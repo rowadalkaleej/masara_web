@@ -28,6 +28,12 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "*.svg",
+                "ignore": ["*-fill.svg"],
+                "input": "node_modules/@material-symbols/svg-400/outlined",
+                "output": "icons"
               }
             ],
             "styles": [
@@ -35,7 +41,6 @@
               "@fontsource/ibm-plex-sans-arabic/500.css",
               "@fontsource/ibm-plex-sans-arabic/600.css",
               "@fontsource/ibm-plex-sans-arabic/700.css",
-              "primeicons/primeicons.css",
               "src/styles.scss"
             ]
           },

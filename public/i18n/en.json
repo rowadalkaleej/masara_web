@@ -23,7 +23,8 @@
     "cancel": "Cancel",
     "save": "Save",
     "search": "Search",
-    "actions": "Actions"
+    "actions": "Actions",
+    "close": "Close"
   },
   "status": {
     "active": "Active",
@@ -51,7 +52,13 @@
     "invalid": "The value is not valid."
   },
   "table": {
-    "pageReport": "{first} – {last} of {totalRecords}",
+    "range": "{{first}} – {{last}} of {{total}}",
+    "rangeEmpty": "0 of 0",
+    "rowsPerPage": "Rows per page:",
+    "nextPage": "Next page",
+    "previousPage": "Previous page",
+    "firstPage": "First page",
+    "lastPage": "Last page",
     "empty": "No records found."
   }
 }

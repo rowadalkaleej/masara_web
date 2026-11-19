@@ -1,24 +1,26 @@
-import { toPageQuery } from './data-table';
+import { toApiSort, toPageQuery } from './data-table';
 
 describe('toPageQuery', () => {
-  it('converts PrimeNG offsets to 1-based pages', () => {
-    expect(toPageQuery({ first: 40, rows: 20 }, 20)).toEqual({
+  it('converts the 0-based page index to the API 1-based page', () => {
+    expect(toPageQuery({ pageIndex: 2, pageSize: 20 })).toEqual({
       page: 3,
       pageSize: 20,
       sort: undefined,
     });
   });
 
+  it('keeps the current sort', () => {
+    expect(toPageQuery({ pageIndex: 0, pageSize: 10, sort: '-createdAt' }).sort).toBe('-createdAt');
+  });
+});
+
+describe('toApiSort', () => {
   it('uses the API sort syntax, with a minus for descending', () => {
-    expect(
-      toPageQuery({ first: 0, rows: 10, sortField: 'createdAt', sortOrder: -1 }, 20).sort,
-    ).toBe('-createdAt');
-    expect(toPageQuery({ first: 0, rows: 10, sortField: 'fullName', sortOrder: 1 }, 20).sort).toBe(
-      'fullName',
-    );
+    expect(toApiSort({ active: 'createdAt', direction: 'desc' })).toBe('-createdAt');
+    expect(toApiSort({ active: 'fullName', direction: 'asc' })).toBe('fullName');
   });
 
-  it('falls back to the default page size', () => {
-    expect(toPageQuery({}, 50)).toEqual({ page: 1, pageSize: 50, sort: undefined });
+  it('clears the sort when the direction is cleared', () => {
+    expect(toApiSort({ active: 'fullName', direction: '' })).toBeUndefined();
   });
 });

@@ -2,12 +2,17 @@ import {
   ChangeDetectionStrategy,
   Component,
   TemplateRef,
+  computed,
   contentChild,
   input,
   output,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { TableLazyLoadEvent, TableModule } from 'primeng/table';
+import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
+import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
+import { MatTableModule } from '@angular/material/table';
+import { DataTablePaginatorIntl } from './paginator-intl';
 
 export interface DataTableColumn {
   field: string;
@@ -29,63 +34,101 @@ export interface PageQuery {
  * Server-paged, server-sorted table in the prototype's compact zebra style. The parent owns the data:
  * it reacts to `pageChange` by calling the API and passes back `items` and `totalCount`. Custom cells:
  * `<ng-template #cell let-row let-column="column">…</ng-template>`; without it the field's value is shown.
+ * Empty state: project an element with the `empty` attribute.
  */
 @Component({
   selector: 'app-data-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TableModule, NgTemplateOutlet],
+  imports: [MatTableModule, MatSort, MatSortHeader, MatPaginator, MatProgressBar, NgTemplateOutlet],
+  providers: [{ provide: MatPaginatorIntl, useClass: DataTablePaginatorIntl }],
   template: `
-    <p-table
-      [value]="$any(items())"
-      [columns]="columns()"
-      [lazy]="true"
-      [paginator]="true"
-      [rows]="pageSize()"
-      [first]="(page() - 1) * pageSize()"
-      [totalRecords]="totalCount()"
-      [loading]="loading()"
-      [rowsPerPageOptions]="[10, 20, 50, 100]"
-      [showCurrentPageReport]="true"
-      [currentPageReportTemplate]="pageReport()"
-      [dataKey]="dataKey()"
-      size="small"
-      [tableStyle]="{ 'min-inline-size': '40rem' }"
-      (onLazyLoad)="onLazyLoad($event)"
-    >
-      <ng-template #header let-columns>
-        <tr>
-          @for (col of columns; track col.field) {
-            @if (col.sortable) {
-              <th [pSortableColumn]="col.field" [style.inline-size]="col.width">
-                {{ col.header }} <p-sort-icon [field]="col.field" />
-              </th>
-            } @else {
-              <th [style.inline-size]="col.width">{{ col.header }}</th>
-            }
-          }
-        </tr>
-      </ng-template>
-      <ng-template #body let-row let-columns="columns">
-        <tr>
-          @for (col of columns; track col.field) {
-            <td>
-              @if (cell(); as tpl) {
-                <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }" />
+    <div class="wrap">
+      @if (loading()) {
+        <mat-progress-bar class="loading" mode="indeterminate" />
+      }
+      <div class="scroll">
+        <table
+          mat-table
+          [dataSource]="$any(items())"
+          [trackBy]="trackBy"
+          matSort
+          [matSortActive]="sortField()"
+          [matSortDirection]="sortDirection()"
+          (matSortChange)="onSort($event)"
+        >
+          @for (col of columns(); track col.field) {
+            <ng-container [matColumnDef]="col.field">
+              @if (col.sortable) {
+                <th
+                  mat-header-cell
+                  *matHeaderCellDef
+                  mat-sort-header
+                  [style.inline-size]="col.width"
+                >
+                  {{ col.header }}
+                </th>
               } @else {
-                {{ row[col.field] }}
+                <th mat-header-cell *matHeaderCellDef [style.inline-size]="col.width">
+                  {{ col.header }}
+                </th>
+              }
+              <td mat-cell *matCellDef="let row">
+                @if (cell(); as tpl) {
+                  <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }" />
+                } @else {
+                  {{ row[col.field] }}
+                }
+              </td>
+            </ng-container>
+          }
+          <tr mat-header-row *matHeaderRowDef="fields()"></tr>
+          <tr mat-row *matRowDef="let row; columns: fields()"></tr>
+          <tr class="mat-row" *matNoDataRow>
+            <td class="empty" [attr.colspan]="fields().length">
+              @if (!loading()) {
+                <ng-content select="[empty]" />
               }
             </td>
-          }
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage let-columns>
-        <tr>
-          <td [attr.colspan]="columns.length">
-            <ng-content select="[empty]" />
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
+          </tr>
+        </table>
+      </div>
+      <mat-paginator
+        [length]="totalCount()"
+        [pageIndex]="page() - 1"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[10, 20, 50, 100]"
+        [showFirstLastButtons]="true"
+        (page)="onPage($event)"
+      />
+    </div>
+  `,
+  styles: `
+    .wrap {
+      position: relative;
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .loading {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 0;
+      z-index: 1;
+    }
+    .scroll {
+      overflow-x: auto;
+    }
+    table {
+      inline-size: 100%;
+      min-inline-size: 40rem;
+    }
+    .empty {
+      padding: 0;
+    }
+    mat-paginator {
+      border-block-start: 1px solid var(--color-border);
+    }
   `,
 })
 export class DataTable<T> {
@@ -94,25 +137,46 @@ export class DataTable<T> {
   readonly totalCount = input(0);
   readonly page = input(1);
   readonly pageSize = input(20);
+  /** Current sort in API syntax (`field` or `-field`), so the header arrow matches the query. */
+  readonly sort = input<string | undefined>(undefined);
   readonly loading = input(false);
   readonly dataKey = input('id');
-  /** Translated "{first} to {last} of {totalRecords}" style template. */
-  readonly pageReport = input('{first} – {last} / {totalRecords}');
 
   readonly pageChange = output<PageQuery>();
 
   protected readonly cell = contentChild<TemplateRef<unknown>>('cell');
+  protected readonly fields = computed(() => this.columns().map((c) => c.field));
+  protected readonly sortField = computed(() => this.sort()?.replace(/^-/, '') ?? '');
+  protected readonly sortDirection = computed(() =>
+    this.sort() ? (this.sort()!.startsWith('-') ? 'desc' : 'asc') : '',
+  );
 
-  protected onLazyLoad(event: TableLazyLoadEvent): void {
-    this.pageChange.emit(toPageQuery(event, this.pageSize()));
+  protected readonly trackBy = (index: number, row: T) =>
+    (row as Record<string, unknown>)[this.dataKey()] ?? index;
+
+  protected onPage(event: PageEvent): void {
+    this.pageChange.emit(toPageQuery({ ...event, sort: this.sort() }));
+  }
+
+  protected onSort(sort: Sort): void {
+    // A new sort starts again from the first page.
+    this.pageChange.emit(
+      toPageQuery({ pageIndex: 0, pageSize: this.pageSize(), sort: toApiSort(sort) }),
+    );
   }
 }
 
-/** Maps PrimeNG's lazy-load event to the API's paging parameters. */
-export function toPageQuery(event: TableLazyLoadEvent, fallbackPageSize: number): PageQuery {
-  const pageSize = event.rows ?? fallbackPageSize;
-  const page = Math.floor((event.first ?? 0) / pageSize) + 1;
-  const field = typeof event.sortField === 'string' ? event.sortField : undefined;
-  const sort = field ? (event.sortOrder === -1 ? `-${field}` : field) : undefined;
-  return { page, pageSize, sort };
+/** Maps the paginator's 0-based page index to the API's 1-based page. */
+export function toPageQuery(event: {
+  pageIndex: number;
+  pageSize: number;
+  sort?: string;
+}): PageQuery {
+  return { page: event.pageIndex + 1, pageSize: event.pageSize, sort: event.sort };
+}
+
+/** Maps Material's sort state to the API sort syntax: `field`, `-field`, or none. */
+export function toApiSort(sort: Sort): string | undefined {
+  if (!sort.active || !sort.direction) return undefined;
+  return sort.direction === 'desc' ? `-${sort.active}` : sort.active;
 }

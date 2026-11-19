@@ -23,7 +23,8 @@
     "cancel": "إلغاء",
     "save": "حفظ",
     "search": "بحث",
-    "actions": "الإجراءات"
+    "actions": "الإجراءات",
+    "close": "إغلاق"
   },
   "status": {
     "active": "نشط",
@@ -51,7 +52,13 @@
     "invalid": "القيمة غير صحيحة."
   },
   "table": {
-    "pageReport": "{first} – {last} من {totalRecords}",
+    "range": "{{first}} – {{last}} من {{total}}",
+    "rangeEmpty": "0 من 0",
+    "rowsPerPage": "عدد الصفوف:",
+    "nextPage": "الصفحة التالية",
+    "previousPage": "الصفحة السابقة",
+    "firstPage": "الصفحة الأولى",
+    "lastPage": "الصفحة الأخيرة",
     "empty": "لا توجد سجلات."
   }
 }

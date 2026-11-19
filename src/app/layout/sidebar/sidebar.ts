@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService, NAV_ITEMS } from '@core';
 
@@ -7,11 +8,11 @@ import { AuthService, NAV_ITEMS } from '@core';
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe],
+  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MatIcon],
   template: `
     <nav class="side" [attr.aria-label]="'layout.mainNavigation' | transloco">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"><i class="pi pi-graduation-cap"></i></span>
+        <span class="brand-mark" aria-hidden="true"><mat-icon svgIcon="school" /></span>
         <span>
           <span class="brand-name">{{ 'app.name' | transloco }}</span>
           <span class="brand-sub">{{ 'app.tagline' | transloco }}</span>
@@ -28,7 +29,7 @@ import { AuthService, NAV_ITEMS } from '@core';
               ariaCurrentWhenActive="page"
             >
               @if (item.icon) {
-                <i [class]="'pi ' + item.icon" aria-hidden="true"></i>
+                <mat-icon class="masara-icon-sm" [svgIcon]="item.icon" aria-hidden="true" />
               }
               <span>{{ item.labelKey | transloco }}</span>
             </a>
@@ -110,7 +111,7 @@ import { AuthService, NAV_ITEMS } from '@core';
       color: #fff;
       font-weight: 600;
     }
-    .nav.on i {
+    .nav.on .mat-icon {
       color: var(--color-gold);
     }
     .nav:focus-visible {

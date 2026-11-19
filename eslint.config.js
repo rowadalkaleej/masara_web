@@ -92,14 +92,13 @@ module.exports = defineConfig([
         { group: ['@layout'], message: 'modules must not depend on layout.' },
         {
           group: [
-            'primeng/table',
-            'primeng/toast',
-            'primeng/confirmdialog',
-            'primeng/config',
-            '@primeuix/*',
+            '@angular/material/table',
+            '@angular/material/sort',
+            '@angular/material/paginator',
+            '@angular/material/snack-bar',
           ],
           message:
-            'Use the @shared/ui wrappers (DataTable, ToastHost, ConfirmService) and the theme in @core; form controls and buttons may come from primeng directly.',
+            'Use the @shared/ui wrappers (DataTable, NotificationService for toasts, ConfirmService for confirmations); form controls, buttons, icons and dialogs may come from @angular/material directly.',
         },
         noDeepModuleImports,
         {

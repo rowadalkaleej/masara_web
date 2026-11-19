@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ButtonModule } from 'primeng/button';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { LanguageService } from '@core';
 
 /**
@@ -10,19 +11,16 @@ import { LanguageService } from '@core';
 @Component({
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, ButtonModule],
+  imports: [TranslocoPipe, MatButton, MatIcon],
   template: `
     <header class="top">
       <a class="skip" href="#main-content">{{ 'layout.skipToContent' | transloco }}</a>
       <span class="top-sp"></span>
       <div class="top-end">
-        <p-button
-          [text]="true"
-          severity="secondary"
-          icon="pi pi-globe"
-          [label]="'layout.switchLanguage' | transloco"
-          (onClick)="language.toggle()"
-        />
+        <button matButton type="button" class="lang" (click)="language.toggle()">
+          <mat-icon svgIcon="language" />
+          {{ 'layout.switchLanguage' | transloco }}
+        </button>
       </div>
     </header>
   `,
@@ -45,6 +43,9 @@ import { LanguageService } from '@core';
       display: flex;
       align-items: center;
       gap: 8px;
+    }
+    .lang {
+      --mat-button-text-label-text-color: var(--color-text-secondary);
     }
     .skip {
       position: absolute;

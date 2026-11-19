@@ -1,107 +1,222 @@
 /* Global styles and design tokens, from the admin prototype (classic ERP look).
    Use CSS logical properties (margin-inline-start, padding-block, ...) instead of left/right so
-   layouts flip automatically for Arabic (dir="rtl"). PrimeNG sits in its own cascade layer below
-   `app`, so these rules win without !important. */
+   layouts flip automatically for Arabic (dir="rtl"). Angular Material is themed below from the same
+   tokens; component styles stay in the app's own rules, not in Material overrides. */
 
-/* Fonts (IBM Plex Sans Arabic, self-hosted) and PrimeIcons are listed in angular.json "styles". */
+/* Fonts (IBM Plex Sans Arabic, self-hosted) are listed in angular.json "styles". Icons are Material
+   Symbols SVGs served from /icons (see core/theme/provide-theme.ts). */
 
-@layer theme, base, primeng, app;
+@use '@angular/material' as mat;
 
-@layer base {
-  :root {
-    --font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+html {
+  color-scheme: light;
 
-    /* Surfaces and text */
-    --color-bg: #f2f4f7;
-    --color-surface: #ffffff;
-    --color-surface-muted: #f3f5f8;
-    --color-border: #e2e7ec;
-    --color-border-strong: #cbd3dc;
-    --color-text: #16202a;
-    --color-text-secondary: #3f4a57;
-    --color-text-muted: #5a6675;
+  /* Material 3, light only, compact: 36 px buttons. Brand colors replace the base palette below. */
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        theme-type: light,
+      ),
+      typography: (
+        plain-family: #{"'IBM Plex Sans Arabic', system-ui, sans-serif"},
+        brand-family: #{"'IBM Plex Sans Arabic', system-ui, sans-serif"},
+        bold-weight: 700,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
+      density: -1,
+    )
+  );
 
-    /* Brand */
-    --color-primary: #264089;
-    --color-primary-ink: #1b2f6b;
-    --color-primary-soft: #e6ebf7;
-    --color-nav: #1b2f6b;
-    --color-nav-text: #dce4f7;
-    --color-nav-section: #a9b8e0;
-    --color-gold: #f5a623;
+  @include mat.theme-overrides(
+    (
+      primary: #264089,
+      on-primary: #ffffff,
+      primary-container: #e6ebf7,
+      on-primary-container: #1b2f6b,
+      secondary: #47525e,
+      on-secondary: #ffffff,
+      secondary-container: #eceff2,
+      on-secondary-container: #16202a,
+      error: #b42318,
+      on-error: #ffffff,
+      error-container: #fdecea,
+      on-error-container: #7a1810,
+      background: #f2f4f7,
+      on-background: #16202a,
+      surface: #ffffff,
+      on-surface: #16202a,
+      on-surface-variant: #5a6675,
+      surface-container-lowest: #ffffff,
+      surface-container-low: #ffffff,
+      surface-container: #ffffff,
+      surface-container-high: #ffffff,
+      surface-container-highest: #f3f5f8,
+      outline: #cbd3dc,
+      outline-variant: #e2e7ec,
+      inverse-surface: #16202a,
+      inverse-on-surface: #ffffff,
+      corner-extra-small: 4px,
+      corner-small: 6px,
+      corner-medium: 8px,
+      corner-large: 8px,
+      corner-extra-large: 12px,
+      body-medium-size: 13.5px,
+      body-large-size: 13.5px,
+      label-large-size: 13.5px,
+      label-large-weight: 600,
+    )
+  );
 
-    /* Status */
-    --color-success: #14724a;
-    --color-success-soft: #e1f3e9;
-    --color-danger: #b42318;
-    --color-danger-soft: #fdecea;
-    --color-warning: #a34a06;
-    --color-warning-soft: #fceedd;
-    --color-info: #2d5bad;
-    --color-info-soft: #e7eefa;
-    --color-neutral: #47525e;
-    --color-neutral-soft: #eceff2;
+  /* Square-ish 6 px buttons and 36 px form fields instead of Material's pills and 56 px fields. */
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 6px,
+      outlined-container-shape: 6px,
+      protected-container-shape: 6px,
+      text-container-shape: 6px,
+      tonal-container-shape: 6px,
+      filled-horizontal-padding: 16px,
+      outlined-horizontal-padding: 16px,
+      tonal-horizontal-padding: 16px,
+    )
+  );
 
-    /* Shape and size */
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --control-height: 36px;
-    --shadow-card: 0 1px 2px rgb(16 24 40 / 5%);
+  @include mat.form-field-overrides(
+    (
+      container-height: 36px,
+      container-vertical-padding: 7px,
+      outlined-container-shape: 6px,
+      outlined-outline-color: #cbd3dc,
+      outlined-hover-outline-color: #9aa5b1,
+      outlined-focus-outline-color: #264089,
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-shape: 8px,
+    )
+  );
+}
+
+:root {
+  --font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Surfaces and text */
+  --color-bg: #f2f4f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f5f8;
+  --color-border: #e2e7ec;
+  --color-border-strong: #cbd3dc;
+  --color-text: #16202a;
+  --color-text-secondary: #3f4a57;
+  --color-text-muted: #5a6675;
+
+  /* Brand */
+  --color-primary: #264089;
+  --color-primary-ink: #1b2f6b;
+  --color-primary-soft: #e6ebf7;
+  --color-nav: #1b2f6b;
+  --color-nav-text: #dce4f7;
+  --color-nav-section: #a9b8e0;
+  --color-gold: #f5a623;
+
+  /* Status */
+  --color-success: #14724a;
+  --color-success-soft: #e1f3e9;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-warning: #a34a06;
+  --color-warning-soft: #fceedd;
+  --color-info: #2d5bad;
+  --color-info-soft: #e7eefa;
+  --color-neutral: #47525e;
+  --color-neutral-soft: #eceff2;
+
+  /* Shape and size */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --control-height: 36px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 5%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-family);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-primary-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+/* Zebra tables with a muted header, as in the prototype (DataTable in @shared/ui). */
+.mat-mdc-table {
+  --mat-table-header-headline-color: var(--color-text-secondary);
+  --mat-table-header-headline-size: 12px;
+  --mat-table-header-headline-weight: 700;
+  --mat-table-header-container-height: 38px;
+  --mat-table-row-item-container-height: 40px;
+  --mat-table-row-item-label-text-size: 13.5px;
+  --mat-table-row-item-outline-color: var(--color-border);
+
+  .mat-mdc-header-row {
+    background: var(--color-surface-muted);
   }
 
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
-  html {
-    font-family: var(--font-family);
-    font-size: 13.5px;
-    line-height: 1.45;
-  }
-
-  body {
-    margin: 0;
-    background: var(--color-bg);
-    color: var(--color-text);
-  }
-
-  a {
-    color: var(--color-primary-ink);
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 1px;
+  .mat-mdc-row:nth-child(even) {
+    background: #fafbfc;
   }
 }
 
-@layer app {
-  /* Compact ERP density: 36 px controls and buttons everywhere. */
-  .p-inputtext,
-  .p-select,
-  .p-multiselect,
-  .p-datepicker-input {
-    min-block-size: var(--control-height);
-    font-size: 13.5px;
+/* Toasts (ToastHost): a colored start edge per severity on a white card. */
+.mat-mdc-snack-bar-container.masara-toast {
+  --mat-snack-bar-container-color: var(--color-surface);
+  --mat-snack-bar-supporting-text-color: var(--color-text);
+  --mat-snack-bar-button-color: var(--color-primary);
+  --mat-snack-bar-container-shape: 8px;
+
+  .mat-mdc-snackbar-surface {
+    border-inline-start: 4px solid var(--toast-edge, var(--color-info));
+    box-shadow: 0 4px 16px rgb(16 24 40 / 14%);
   }
 
-  .p-button {
-    min-block-size: var(--control-height);
-    font-weight: 600;
-    font-size: 13.5px;
+  &.masara-toast-success {
+    --toast-edge: var(--color-success);
   }
+  &.masara-toast-error {
+    --toast-edge: var(--color-danger);
+  }
+  &.masara-toast-warn {
+    --toast-edge: var(--color-warning);
+  }
+  &.masara-toast-info {
+    --toast-edge: var(--color-info);
+  }
+}
 
-  /* Zebra tables with a muted header, as in the prototype. */
-  .p-datatable .p-datatable-thead > tr > th {
-    background: var(--color-surface-muted);
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .p-datatable .p-datatable-tbody > tr:nth-child(even) {
-    background: #fafbfc;
-  }
+/* Material Symbols SVGs: size to the text around them. */
+.mat-icon.masara-icon-sm {
+  inline-size: 18px;
+  block-size: 18px;
+  font-size: 18px;
 }

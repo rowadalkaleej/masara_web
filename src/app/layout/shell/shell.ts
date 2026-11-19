@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ConfirmHost, ToastHost } from '@shared';
+import { ToastHost } from '@shared';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
 
@@ -11,7 +11,7 @@ import { Sidebar } from '../sidebar/sidebar';
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, Header, Sidebar, ToastHost, ConfirmHost],
+  imports: [RouterOutlet, Header, Sidebar, ToastHost],
   template: `
     <div class="shell">
       <app-sidebar class="shell-sidebar" />
@@ -23,7 +23,6 @@ import { Sidebar } from '../sidebar/sidebar';
       </div>
     </div>
     <app-toast-host />
-    <app-confirm-host />
   `,
   styles: `
     .shell {

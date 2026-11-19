@@ -8,7 +8,9 @@ import { controlErrorKey } from '../../forms/control-error-key';
 /**
  * Label, control, hint and error message, laid out as in the prototype. The error shown is the first
  * of the control's errors, once it is touched; server errors applied with `applyApiErrors` appear the
- * same way. Project the input itself (`<input pInputText id="nameAr" formControlName="nameAr" />`).
+ * same way. Project a label-less Material field (defaults: outline, 36 px, no required marker, set in
+ * `provideTheme`):
+ * `<mat-form-field><input matInput id="nameAr" formControlName="nameAr" /></mat-form-field>`.
  */
 @Component({
   selector: 'app-form-field',
