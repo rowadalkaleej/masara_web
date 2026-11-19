@@ -18,7 +18,7 @@ test('Mohamed signs in, stays signed in across a reload, and signs out', async (
   await expect(page).not.toHaveURL(/\/auth\/sign-in/);
   await expect(page.getByText('Mohamed Al-Otaibi')).toBeVisible();
 
-  await page.getByRole('button', { name: /account menu|user menu/i }).click();
+  await page.getByRole('button', { name: 'Mohamed Al-Otaibi' }).click();
   await page.getByRole('menuitem', { name: /Sign out/i }).click();
   await expect(page).toHaveURL(/\/auth\/sign-in/);
 

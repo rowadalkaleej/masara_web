@@ -124,7 +124,11 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
           [control]="form.controls.preferredLanguage"
         >
           <mat-form-field>
-            <mat-select id="preferredLanguage" formControlName="preferredLanguage">
+            <mat-select
+              id="preferredLanguage"
+              aria-labelledby="preferredLanguage-label"
+              formControlName="preferredLanguage"
+            >
               <mat-option value="ar">العربية</mat-option>
               <mat-option value="en">English</mat-option>
             </mat-select>

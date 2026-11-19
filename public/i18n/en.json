@@ -8,7 +8,6 @@
     "mainNavigation": "Main navigation",
     "administration": "Administration",
     "skipToContent": "Skip to content",
-    "userMenu": "User menu",
     "signOut": "Sign out",
     "switchBranch": "Switch branch",
     "myProfile": "My profile",
@@ -33,7 +32,8 @@
     "save": "Save",
     "search": "Search",
     "actions": "Actions",
-    "close": "Close"
+    "close": "Close",
+    "loading": "Loading"
   },
   "status": {
     "active": "Active",

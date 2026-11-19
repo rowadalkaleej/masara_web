@@ -22,7 +22,7 @@ import { AuthService, BranchContextService, LanguageService, MyBranch } from '@c
         type="button"
         class="switch"
         [matMenuTriggerFor]="menu"
-        [attr.aria-label]="'layout.switchBranch' | transloco"
+        [attr.aria-label]="activeName() + ', ' + ('layout.switchBranch' | transloco)"
       >
         <mat-icon svgIcon="apartment" />
         <span class="name">{{ activeName() }}</span>

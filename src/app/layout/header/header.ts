@@ -34,13 +34,7 @@ import { BranchSwitcher } from './branch-switcher';
           {{ 'layout.switchLanguage' | transloco }}
         </button>
         @if (auth.user(); as user) {
-          <button
-            matButton
-            type="button"
-            class="user"
-            [matMenuTriggerFor]="userMenu"
-            [attr.aria-label]="'layout.userMenu' | transloco"
-          >
+          <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
             <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
             <span class="user-name">{{ user.fullName }}</span>
             <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />

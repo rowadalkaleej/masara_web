@@ -12,6 +12,7 @@ import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/pag
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DataTablePaginatorIntl } from './paginator-intl';
 
 export interface DataTableColumn {
@@ -39,12 +40,24 @@ export interface PageQuery {
 @Component({
   selector: 'app-data-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatTableModule, MatSort, MatSortHeader, MatPaginator, MatProgressBar, NgTemplateOutlet],
+  imports: [
+    MatTableModule,
+    MatSort,
+    MatSortHeader,
+    MatPaginator,
+    MatProgressBar,
+    NgTemplateOutlet,
+    TranslocoPipe,
+  ],
   providers: [{ provide: MatPaginatorIntl, useClass: DataTablePaginatorIntl }],
   template: `
     <div class="wrap">
       @if (loading()) {
-        <mat-progress-bar class="loading" mode="indeterminate" />
+        <mat-progress-bar
+          class="loading"
+          mode="indeterminate"
+          [attr.aria-label]="'common.loading' | transloco"
+        />
       }
       <div class="scroll">
         <table

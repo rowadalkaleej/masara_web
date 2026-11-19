@@ -8,7 +8,6 @@
     "mainNavigation": "القائمة الرئيسية",
     "administration": "الإدارة",
     "skipToContent": "انتقل إلى المحتوى",
-    "userMenu": "قائمة المستخدم",
     "signOut": "تسجيل الخروج",
     "switchBranch": "تبديل الفرع",
     "myProfile": "ملفي الشخصي",
@@ -33,7 +32,8 @@
     "save": "حفظ",
     "search": "بحث",
     "actions": "الإجراءات",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "loading": "جارٍ التحميل"
   },
   "status": {
     "active": "نشط",

@@ -68,7 +68,7 @@ import { inlineErrorKey } from '../ui/errors';
           [hint]="(roleId() ? 'identity.roles.levelFixed' : 'identity.roles.levelHint') | transloco"
         >
           <mat-form-field>
-            <mat-select id="level" formControlName="level">
+            <mat-select id="level" aria-labelledby="level-label" formControlName="level">
               @for (l of levels; track l) {
                 <mat-option [value]="l">{{ 'level.' + l | transloco }}</mat-option>
               }
