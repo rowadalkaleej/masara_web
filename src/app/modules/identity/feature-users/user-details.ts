@@ -19,11 +19,13 @@ import {
   StatusBadge,
   applyApiErrors,
 } from '@shared';
+import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
 import { SessionItem, UserDetails } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { AuditTable } from '../ui/audit-table';
 import { inlineErrorKey } from '../ui/errors';
+import { showNotFoundOn404 } from '../ui/not-found';
 import { SecurityEvents } from '../ui/security-events';
 import { SessionsTable } from '../ui/sessions-table';
 import { UserAccessTab } from './user-access';
@@ -271,6 +273,7 @@ import { UserAccessTab } from './user-access';
 export class UserDetailsPage implements OnInit {
   private readonly api = inject(IdentityApi);
   private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   protected readonly auth = inject(AuthService);
 
@@ -342,6 +345,7 @@ export class UserDetailsPage implements OnInit {
   protected async setActive(user: UserDetails, active: boolean): Promise<void> {
     const ok = await this.confirm.ask({
       titleKey: active ? 'identity.users.activate' : 'identity.users.deactivate',
+      acceptKey: active ? 'identity.users.activate' : 'identity.users.deactivate',
       messageKey: active ? 'identity.users.activateConfirm' : 'identity.users.deactivateConfirm',
       params: { name: user.fullName },
       danger: !active,
@@ -421,7 +425,10 @@ export class UserDetailsPage implements OnInit {
   }
 
   private load(): void {
-    this.api.user(this.userId()).subscribe((user) => this.apply(user));
+    this.api.user(this.userId()).subscribe({
+      next: (user) => this.apply(user),
+      error: (error: ApiError) => showNotFoundOn404(this.router, error),
+    });
   }
 
   private loadSessions(): void {

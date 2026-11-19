@@ -10,7 +10,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { forkJoin } from 'rxjs';
 import { ApiError, AuthService, NotificationService } from '@core';
@@ -26,6 +26,7 @@ import { PermissionModule, RoleDetails } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { AuditTable } from '../ui/audit-table';
 import { inlineErrorKey } from '../ui/errors';
+import { showNotFoundOn404 } from '../ui/not-found';
 import { LocalNamePipe } from '../ui/local-name';
 import { PermissionMatrix } from '../ui/permission-matrix';
 
@@ -147,6 +148,7 @@ import { PermissionMatrix } from '../ui/permission-matrix';
 export class RoleDetailsPage implements OnInit {
   private readonly api = inject(IdentityApi);
   private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   protected readonly auth = inject(AuthService);
 
@@ -172,12 +174,13 @@ export class RoleDetailsPage implements OnInit {
     this.api.roleHistory(this.roleId(), page, pageSize);
 
   ngOnInit(): void {
-    forkJoin([this.api.role(this.roleId()), this.api.permissionCatalog()]).subscribe(
-      ([role, catalog]) => {
+    forkJoin([this.api.role(this.roleId()), this.api.permissionCatalog()]).subscribe({
+      next: ([role, catalog]) => {
         this.catalog.set(catalog);
         this.apply(role);
       },
-    );
+      error: (error: ApiError) => showNotFoundOn404(this.router, error),
+    });
   }
 
   /** For the unsaved-changes guard. */
@@ -212,6 +215,7 @@ export class RoleDetailsPage implements OnInit {
     const activating = !role.isActive;
     const ok = await this.confirm.ask({
       titleKey: activating ? 'identity.roles.activate' : 'identity.roles.deactivate',
+      acceptKey: activating ? 'identity.roles.activate' : 'identity.roles.deactivate',
       messageKey: activating
         ? 'identity.roles.activateConfirm'
         : 'identity.roles.deactivateConfirm',

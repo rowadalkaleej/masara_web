@@ -1,0 +1,27 @@
+import { AHMED, expect, run, signIn, test } from './support';
+
+// AC-004: administrators can create roles and assign permissions.
+test('Ahmed creates the Speech Therapist role and ticks its permissions', async ({ page }) => {
+  const name = `Speech Therapist ${run}`;
+  await signIn(page, AHMED);
+
+  await page.goto('/identity/roles/new');
+  await page.locator('#nameAr').fill(`أخصائي نطق ${run}`);
+  await page.locator('#nameEn').fill(name);
+  await page.locator('button[type=submit]').click();
+  await expect(page).toHaveURL(/\/identity\/roles\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+
+  await page.getByRole('checkbox', { name: /^View users/ }).check();
+  await page.getByRole('checkbox', { name: /^View branches/ }).check();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Role saved.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /^View users/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^View branches/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^Create users/ })).not.toBeChecked();
+
+  await page.goto('/identity/roles');
+  await expect(page.getByRole('row', { name: new RegExp(name) })).toBeVisible();
+});
