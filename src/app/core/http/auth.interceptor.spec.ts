@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthResponse } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
+import { flushAccess } from '../auth/testing';
 import { APP_CONFIG } from '../config/app-config';
 import { authInterceptor } from './auth.interceptor';
 import { errorInterceptor } from './error.interceptor';
@@ -48,6 +49,7 @@ describe('authInterceptor', () => {
 
     const signedIn = firstValueFrom(auth.signIn('admin@masara.test', 'x'));
     controller.expectOne(LOGIN).flush(authResponse('old'));
+    await flushAccess(controller);
     await signedIn;
   });
 

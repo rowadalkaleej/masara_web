@@ -1,9 +1,21 @@
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  firstValueFrom,
+  from,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { BranchContextService } from '../branch/branch-context.service';
 import { APP_CONFIG } from '../config/app-config';
-import { skipAuthRetry } from '../http/http-context';
+import { silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
 import { AuthResponse, AuthUser } from './auth.models';
 
@@ -27,7 +39,9 @@ export const SIGN_IN_PATH = '/auth/sign-in';
  * The signed-in session. The access token lives only in memory; the refresh token is an HttpOnly cookie
  * the browser sends to `auth/*` only. On start-up `restore()` exchanges that cookie for a new access token
  * (so a reload keeps the user signed in), a timer refreshes shortly before expiry, and `refresh()` is
- * single-flight so concurrent 401s share one refresh. Permissions arrive per active branch in W3.
+ * single-flight so concurrent 401s share one refresh. After sign-in or restore, the user's branches and the
+ * permissions of the active branch are loaded (`me/branches`, `me/permissions`); switching branch reloads
+ * the permissions. A user holding a temporary password gets none until they change it.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -35,6 +49,7 @@ export class AuthService {
   private readonly config = inject(APP_CONFIG);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly branchContext = inject(BranchContextService);
 
   private readonly session = signal<Session | null>(null);
   private readonly statusState = signal<AuthStatus>('unknown');
@@ -55,20 +70,66 @@ export class AuthService {
   signIn(email: string, password: string): Observable<AuthUser> {
     return this.http
       .post<AuthResponse>(this.url('login'), { email, password }, { context: skipAuthRetry() })
-      .pipe(map((response) => this.apply(response).user));
+      .pipe(
+        map((response) => this.apply(response).user),
+        switchMap((user) => from(this.loadAccess()).pipe(map(() => user))),
+      );
   }
 
   /** Start-up: resumes the session from the refresh cookie if there is one. Never throws. */
   restore(): Promise<void> {
     return firstValueFrom(
       this.refresh().pipe(
-        map(() => undefined),
+        switchMap(() => from(this.loadAccess())),
         catchError(() => {
           this.clear();
           return of(undefined);
         }),
       ),
     );
+  }
+
+  /**
+   * Loads the user's branches, then the permissions of the active branch. Called after sign-in, restore and
+   * a password change; a failure leaves the user with no permissions rather than signed out.
+   */
+  async loadAccess(): Promise<void> {
+    const user = this.user();
+    if (!user || user.mustChangePassword) {
+      this.branchContext.clear();
+      this.grantedPermissions.set(new Set());
+      return;
+    }
+    try {
+      await this.branchContext.load(user.id);
+      await this.loadPermissions();
+    } catch {
+      this.grantedPermissions.set(new Set());
+    }
+  }
+
+  /** Works in another of the user's branches: its permissions replace the current ones. */
+  async switchBranch(branchId: string): Promise<boolean> {
+    if (!this.branchContext.select(branchId)) {
+      return false;
+    }
+    await this.loadPermissions();
+    return true;
+  }
+
+  /** The profile changed (`PUT me`, image, password): keep the session, show the new values. */
+  updateUser(user: AuthUser): void {
+    this.session.update((s) => (s ? { ...s, user } : s));
+  }
+
+  private async loadPermissions(): Promise<void> {
+    const response = await firstValueFrom(
+      this.http.get<{ branchId: string | null; permissions: string[] }>(
+        `${this.config.apiBaseUrl}/v1/identity/me/permissions`,
+        { context: silentErrors() },
+      ),
+    );
+    this.grantedPermissions.set(new Set(response.permissions));
   }
 
   /** A new access token from the refresh cookie. Concurrent callers share one request. */
@@ -118,6 +179,12 @@ export class AuthService {
     return required.every((p) => granted.has(p));
   }
 
+  /** True when the user holds at least one of `permissions` (menu entries leading to several pages). */
+  hasPermissionAny(permissions: readonly string[]): boolean {
+    const granted = this.grantedPermissions();
+    return permissions.some((p) => granted.has(p));
+  }
+
   private apply(response: AuthResponse): Session {
     const session: Session = {
       accessToken: response.accessToken,
@@ -134,6 +201,7 @@ export class AuthService {
     clearTimeout(this.refreshTimer);
     this.session.set(null);
     this.grantedPermissions.set(new Set());
+    this.branchContext.clear();
     this.statusState.set('anonymous');
   }
 

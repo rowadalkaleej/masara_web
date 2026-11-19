@@ -4,21 +4,31 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatDivider } from '@angular/material/divider';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
+import { BranchSwitcher } from './branch-switcher';
 
-/**
- * White top bar: language toggle and the user menu (sign out; My profile and My sessions arrive in W5).
- * The branch switcher (W3) joins them in `.top-end`.
- */
+/** White top bar: branch switcher, language toggle and the user menu (profile, sessions, password, sign out). */
 @Component({
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, MatDivider],
+  imports: [
+    TranslocoPipe,
+    RouterLink,
+    BranchSwitcher,
+    MatButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatDivider,
+  ],
   template: `
     <header class="top">
       <a class="skip" href="#main-content">{{ 'layout.skipToContent' | transloco }}</a>
       <span class="top-sp"></span>
       <div class="top-end">
+        <app-branch-switcher />
         <button matButton type="button" class="lang" (click)="language.toggle()">
           <mat-icon svgIcon="language" />
           {{ 'layout.switchLanguage' | transloco }}
@@ -33,13 +43,28 @@ import { AuthService, LanguageService } from '@core';
           >
             <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
             <span class="user-name">{{ user.fullName }}</span>
-            <mat-icon svgIcon="expand_more" />
+            <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
             <div class="menu-head">
               <div class="menu-name">{{ user.fullName }}</div>
               <div class="menu-email" dir="ltr">{{ user.email }}</div>
             </div>
+            <mat-divider />
+            @if (!user.mustChangePassword) {
+              <a mat-menu-item routerLink="/me">
+                <mat-icon svgIcon="person" />
+                <span>{{ 'layout.myProfile' | transloco }}</span>
+              </a>
+              <a mat-menu-item routerLink="/me/sessions">
+                <mat-icon svgIcon="devices" />
+                <span>{{ 'layout.mySessions' | transloco }}</span>
+              </a>
+            }
+            <a mat-menu-item routerLink="/me/password">
+              <mat-icon svgIcon="password" />
+              <span>{{ 'layout.changePassword' | transloco }}</span>
+            </a>
             <mat-divider />
             <button mat-menu-item type="button" (click)="auth.signOut()">
               <mat-icon svgIcon="logout" />

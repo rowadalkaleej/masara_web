@@ -1,0 +1,115 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { Router } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { AuthService, BranchContextService, LanguageService, MyBranch } from '@core';
+
+/**
+ * The active branch, and a menu to switch to another one with the roles held there (AC-007). Shown only when
+ * the user may work in more than one branch. Switching reloads the permissions and re-opens the current page,
+ * so its guard and data follow the new branch.
+ */
+@Component({
+  selector: 'app-branch-switcher',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, TranslocoPipe],
+  template: `
+    @if (context.branches().length > 1) {
+      <button
+        matButton="outlined"
+        type="button"
+        class="switch"
+        [matMenuTriggerFor]="menu"
+        [attr.aria-label]="'layout.switchBranch' | transloco"
+      >
+        <mat-icon svgIcon="apartment" />
+        <span class="name">{{ activeName() }}</span>
+        <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
+      </button>
+      <mat-menu #menu="matMenu" xPosition="before">
+        @for (branch of context.branches(); track branch.id) {
+          <button
+            mat-menu-item
+            type="button"
+            [class.on]="branch.id === context.activeBranchId()"
+            [attr.aria-current]="branch.id === context.activeBranchId() ? 'true' : null"
+            (click)="switchTo(branch)"
+          >
+            <span class="item">
+              <span class="item-name">
+                {{ name(branch) }}
+                @if (!branch.isActive) {
+                  <span class="inactive">{{ 'status.inactive' | transloco }}</span>
+                }
+              </span>
+              <span class="roles">{{ roles(branch) }}</span>
+            </span>
+          </button>
+        }
+      </mat-menu>
+    }
+  `,
+  styles: `
+    .switch {
+      --mat-button-outlined-label-text-color: var(--color-text);
+    }
+    .name {
+      max-inline-size: 14rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.35;
+      padding-block: 4px;
+    }
+    .item-name {
+      font-weight: 600;
+    }
+    .roles {
+      font-size: 12px;
+      color: var(--color-text-muted);
+    }
+    .on {
+      background: var(--color-primary-soft);
+    }
+    .inactive {
+      margin-inline-start: 6px;
+      font-size: 11px;
+      color: var(--color-neutral);
+    }
+  `,
+})
+export class BranchSwitcher {
+  protected readonly context = inject(BranchContextService);
+  private readonly auth = inject(AuthService);
+  private readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
+
+  protected readonly activeName = computed(() => {
+    const branch = this.context.activeBranch();
+    return branch ? this.name(branch) : '';
+  });
+
+  protected name(branch: MyBranch): string {
+    return this.language.code() === 'ar' ? branch.nameAr : branch.nameEn;
+  }
+
+  protected roles(branch: MyBranch): string {
+    const ar = this.language.code() === 'ar';
+    return branch.roles.map((r) => (ar ? r.nameAr : r.nameEn)).join(ar ? '، ' : ', ');
+  }
+
+  protected async switchTo(branch: MyBranch): Promise<void> {
+    if (branch.id === this.context.activeBranchId() || !(await this.auth.switchBranch(branch.id))) {
+      return;
+    }
+    const url = this.router.url;
+    await this.router.navigateByUrl('/', { skipLocationChange: true });
+    await this.router.navigateByUrl(url);
+  }
+}

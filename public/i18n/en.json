@@ -9,12 +9,19 @@
     "administration": "Administration",
     "skipToContent": "Skip to content",
     "userMenu": "User menu",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "switchBranch": "Switch branch",
+    "myProfile": "My profile",
+    "mySessions": "My sessions",
+    "changePassword": "Change password"
   },
   "nav": {
     "identity": "Identity & Access",
     "organization": "Organization",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "users": "Users",
+    "roles": "Roles & permissions",
+    "securityActivity": "Security activity"
   },
   "notFound": {
     "title": "Page not found",
@@ -65,5 +72,85 @@
   },
   "auth": {
     "sessionEnded": "Your session has ended. Please sign in again."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "message": "Your roles in the current branch do not allow this page. Switch branch or ask your administrator."
+  },
+  "permissions": {
+    "modules": {
+      "identity": "Identity & Access",
+      "organization": "Organization",
+      "configuration": "Configuration",
+      "audit": "Audit"
+    },
+    "groups": {
+      "identity": {
+        "users": "Users",
+        "roles": "Roles",
+        "access": "Role assignments",
+        "sessions": "Sessions",
+        "security_events": "Security activity"
+      },
+      "organization": {
+        "company": "Company",
+        "branches": "Branches"
+      },
+      "configuration": {
+        "settings": "Settings",
+        "history": "Settings history"
+      },
+      "audit": {
+        "audit": "Audit log"
+      }
+    },
+    "identity": {
+      "users": {
+        "view": "View users",
+        "create": "Create users",
+        "update": "Edit users",
+        "activate": "Activate and deactivate users",
+        "reset_password": "Reset passwords"
+      },
+      "roles": {
+        "view": "View roles",
+        "manage": "Create and edit roles"
+      },
+      "access": {
+        "assign": "Assign and remove roles"
+      },
+      "sessions": {
+        "manage": "View and end users' sessions"
+      },
+      "security_events": {
+        "view": "View security activity"
+      }
+    },
+    "organization": {
+      "company": {
+        "view": "View company",
+        "update": "Edit company"
+      },
+      "branches": {
+        "view": "View branches",
+        "create": "Create branches",
+        "update": "Edit branches",
+        "manage": "Activate, deactivate and manage branches"
+      }
+    },
+    "configuration": {
+      "settings": {
+        "view": "View settings",
+        "update_company": "Change company settings",
+        "manage_branch_overrides": "Manage branch overrides",
+        "update_global": "Change platform settings"
+      },
+      "history": {
+        "view": "View settings history"
+      }
+    },
+    "audit": {
+      "view": "View the audit log"
+    }
   }
 }

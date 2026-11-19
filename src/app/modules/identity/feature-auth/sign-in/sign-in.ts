@@ -5,7 +5,7 @@ import { MatFormField, MatSuffix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, safeReturnUrl } from '@core';
 import { FormField } from '@shared';
@@ -17,6 +17,7 @@ import { SignInMessage, signInError } from './sign-in-error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     TranslocoPipe,
     FormField,
     MatFormField,
@@ -94,6 +95,9 @@ import { SignInMessage, signInError } from './sign-in-error';
         }
         {{ 'identity.signIn.submit' | transloco }}
       </button>
+      <a class="forgot" routerLink="../forgot-password">{{
+        'identity.signIn.forgot' | transloco
+      }}</a>
     </form>
   `,
   styles: `
@@ -129,6 +133,10 @@ import { SignInMessage, signInError } from './sign-in-error';
       flex: none;
       inline-size: 20px;
       block-size: 20px;
+    }
+    .forgot {
+      align-self: center;
+      font-size: 13px;
     }
     .submit {
       margin-block-start: 4px;

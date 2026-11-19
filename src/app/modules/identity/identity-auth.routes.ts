@@ -16,6 +16,18 @@ export const identityAuthRoutes: Routes = [
         title: 'Masara',
         loadComponent: () => import('./feature-auth/sign-in/sign-in').then((c) => c.SignIn),
       },
+      {
+        path: 'forgot-password',
+        canActivate: [guestGuard],
+        title: 'Masara',
+        loadComponent: () => import('./feature-auth/forgot-password').then((c) => c.ForgotPassword),
+      },
+      {
+        // The emailed link (invitation or reset); open whether or not someone is signed in here.
+        path: 'reset-password',
+        title: 'Masara',
+        loadComponent: () => import('./feature-auth/reset-password').then((c) => c.ResetPassword),
+      },
     ],
   },
 ];

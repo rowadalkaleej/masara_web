@@ -1,0 +1,80 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { DatePipe, KeyValuePipe } from '@angular/common';
+import { MatButton } from '@angular/material/button';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogActions,
+  MatDialogClose,
+  MatDialogContent,
+  MatDialogTitle,
+} from '@angular/material/dialog';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { SecurityEventItem } from '../data-access/models';
+
+/** One security event in full: the people, the place, and its details with translated labels. */
+@Component({
+  selector: 'app-security-event-details',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    DatePipe,
+    KeyValuePipe,
+    TranslocoPipe,
+    MatButton,
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatDialogClose,
+  ],
+  template: `
+    <h2 mat-dialog-title>{{ 'identity.events.types.' + event.type | transloco }}</h2>
+    <mat-dialog-content>
+      <dl>
+        <dt>{{ 'identity.events.when' | transloco }}</dt>
+        <dd dir="ltr">{{ event.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</dd>
+        <dt>{{ 'identity.events.actor' | transloco }}</dt>
+        <dd>{{ event.actorName ?? ('identity.events.system' | transloco) }}</dd>
+        <dt>{{ 'identity.events.target' | transloco }}</dt>
+        <dd>{{ event.targetName ?? event.targetEmail ?? '—' }}</dd>
+        <dt>{{ 'identity.events.scope' | transloco }}</dt>
+        <dd>{{ event.scopeType ? ('level.' + event.scopeType | transloco) : '—' }}</dd>
+        <dt>{{ 'identity.events.ip' | transloco }}</dt>
+        <dd dir="ltr">{{ event.ipAddress ?? '—' }}</dd>
+        <dt>{{ 'identity.events.userAgent' | transloco }}</dt>
+        <dd dir="ltr" class="small">{{ event.userAgent ?? '—' }}</dd>
+        @for (entry of event.details ?? {} | keyvalue; track entry.key) {
+          <dt>{{ 'identity.events.details.' + entry.key | transloco }}</dt>
+          <dd dir="ltr" class="mono">{{ format(entry.value) }}</dd>
+        }
+      </dl>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton mat-dialog-close type="button">{{ 'common.close' | transloco }}</button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 6px 16px;
+      margin: 0;
+    }
+    dt {
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+    dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .small {
+      font-size: 12px;
+    }
+  `,
+})
+export class SecurityEventDetails {
+  protected readonly event = inject<SecurityEventItem>(MAT_DIALOG_DATA);
+
+  protected format(value: unknown): string {
+    return typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value);
+  }
+}

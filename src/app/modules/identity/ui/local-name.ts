@@ -1,0 +1,20 @@
+import { Pipe, PipeTransform, inject } from '@angular/core';
+import { LanguageService } from '@core';
+
+/** `{{ role | localName }}`: `nameAr` in Arabic, `nameEn` otherwise. Impure so it follows a language switch. */
+@Pipe({ name: 'localName', pure: false })
+export class LocalNamePipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+
+  transform(value: { nameAr: string; nameEn: string } | null | undefined): string {
+    if (!value) {
+      return '';
+    }
+    return this.language.code() === 'ar' ? value.nameAr : value.nameEn;
+  }
+}
+
+/** The same choice for code, given the two names. */
+export function localName(language: string, nameAr: string, nameEn: string): string {
+  return language === 'ar' ? nameAr : nameEn;
+}

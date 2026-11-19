@@ -1,6 +1,19 @@
 import { NavItem } from '@core';
+import { P } from './data-access/permissions';
 
 /** Menu entries this module contributes to the shell. Kept separate from routes so it can load eagerly. */
 export const IDENTITY_NAV_ITEMS: NavItem[] = [
-  { labelKey: 'nav.identity', route: '/identity', icon: 'manage_accounts' },
+  { labelKey: 'nav.users', route: '/identity/users', icon: 'group', permissions: [P.usersView] },
+  {
+    labelKey: 'nav.roles',
+    route: '/identity/roles',
+    icon: 'admin_panel_settings',
+    permissions: [P.rolesView],
+  },
+  {
+    labelKey: 'nav.securityActivity',
+    route: '/identity/security-activity',
+    icon: 'shield_person',
+    permissions: [P.securityEventsView],
+  },
 ];

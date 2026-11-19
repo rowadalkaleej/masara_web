@@ -17,3 +17,8 @@ export function skipAuthRetry(options: { silent?: boolean } = {}): HttpContext {
     .set(SKIP_AUTH_RETRY, true)
     .set(SKIP_ERROR_TOAST, options.silent ?? false);
 }
+
+/** No error toast for this request (the caller handles or ignores the failure); auth retry still applies. */
+export function silentErrors(): HttpContext {
+  return new HttpContext().set(SKIP_ERROR_TOAST, true);
+}

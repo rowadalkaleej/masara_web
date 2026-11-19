@@ -18,7 +18,9 @@ import { AuthService, NAV_ITEMS } from '@core';
           <span class="brand-sub">{{ 'app.tagline' | transloco }}</span>
         </span>
       </div>
-      <div class="nav-sec">{{ 'layout.administration' | transloco }}</div>
+      @if (items().length) {
+        <div class="nav-sec">{{ 'layout.administration' | transloco }}</div>
+      }
       <ul>
         @for (item of items(); track item.route) {
           <li>
@@ -123,13 +125,10 @@ export class Sidebar {
   private readonly auth = inject(AuthService);
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
 
-  // Permission filtering switches on once sign-in is wired to the Identity API (W1/W3).
+  /** Items whose permissions the user holds in the active branch. */
   protected readonly items = computed(() =>
     this.allItems.filter(
-      (item) =>
-        !item.permissions?.length ||
-        !this.auth.isAuthenticated() ||
-        this.auth.hasPermission(item.permissions),
+      (item) => !item.permissions?.length || this.auth.hasPermissionAny(item.permissions),
     ),
   );
 }
