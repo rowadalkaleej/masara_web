@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { Shell } from '@layout';
+import { authGuard } from '@core';
 
 /**
  * Composition root for routing. Each business module is lazy-loaded from its own
@@ -7,8 +7,15 @@ import { Shell } from '@layout';
  */
 export const routes: Routes = [
   {
+    path: 'auth',
+    loadChildren: () =>
+      import('@modules/identity/identity-auth.routes').then((m) => m.identityAuthRoutes),
+  },
+  {
     path: '',
-    component: Shell,
+    // Lazy, so the sign-in page does not download the shell (sidebar, header, menus).
+    loadComponent: () => import('@layout').then((m) => m.Shell),
+    canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'organization' },
       {

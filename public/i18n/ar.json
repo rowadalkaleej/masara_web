@@ -7,7 +7,9 @@
     "switchLanguage": "English",
     "mainNavigation": "القائمة الرئيسية",
     "administration": "الإدارة",
-    "skipToContent": "انتقل إلى المحتوى"
+    "skipToContent": "انتقل إلى المحتوى",
+    "userMenu": "قائمة المستخدم",
+    "signOut": "تسجيل الخروج"
   },
   "nav": {
     "identity": "الهوية والصلاحيات",
@@ -60,5 +62,8 @@
     "firstPage": "الصفحة الأولى",
     "lastPage": "الصفحة الأخيرة",
     "empty": "لا توجد سجلات."
+  },
+  "auth": {
+    "sessionEnded": "انتهت جلستك. سجّل الدخول مرة أخرى."
   }
 }

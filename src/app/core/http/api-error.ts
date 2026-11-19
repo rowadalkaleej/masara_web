@@ -16,6 +16,11 @@ export interface ApiError {
   detail?: string;
   errors?: ApiFieldError[];
   traceId?: string;
+  /**
+   * Seconds to wait before trying again: the problem body's `retryAfterSeconds` (account locked) or the
+   * `Retry-After` header (rate limited, 429).
+   */
+  retryAfterSeconds?: number;
 }
 
 export function toApiError(error: HttpErrorResponse): ApiError {
@@ -27,5 +32,18 @@ export function toApiError(error: HttpErrorResponse): ApiError {
     detail: body.detail,
     errors: Array.isArray(body.errors) ? body.errors : undefined,
     traceId: body.traceId,
+    retryAfterSeconds: retryAfter(body.retryAfterSeconds, error.headers?.get('Retry-After')),
   };
+}
+
+function retryAfter(fromBody: unknown, fromHeader: string | null | undefined): number | undefined {
+  if (typeof fromBody === 'number' && fromBody > 0) {
+    return fromBody;
+  }
+  const seconds = Number(fromHeader);
+  return fromHeader && Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+export function isApiError(value: unknown): value is ApiError {
+  return typeof value === 'object' && value !== null && 'status' in value && 'code' in value;
 }

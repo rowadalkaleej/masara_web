@@ -1,4 +1,19 @@
 {
   "title": "Identity & Access",
-  "subtitle": "Users, roles, permissions and sessions."
+  "subtitle": "Users, roles, permissions and sessions.",
+  "signIn": {
+    "title": "Sign in",
+    "subtitle": "Enter your email and password to continue.",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "errors": {
+      "invalidCredentials": "The email or password is incorrect.",
+      "lockedOut": "The account is locked after too many failed attempts. Try again in {{minutes}} min.",
+      "inactive": "This account is deactivated. Contact your administrator.",
+      "tooManyAttempts": "Too many attempts. Try again in {{minutes}} min."
+    }
+  }
 }

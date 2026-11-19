@@ -7,7 +7,9 @@
     "switchLanguage": "العربية",
     "mainNavigation": "Main navigation",
     "administration": "Administration",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "userMenu": "User menu",
+    "signOut": "Sign out"
   },
   "nav": {
     "identity": "Identity & Access",
@@ -60,5 +62,8 @@
     "firstPage": "First page",
     "lastPage": "Last page",
     "empty": "No records found."
+  },
+  "auth": {
+    "sessionEnded": "Your session has ended. Please sign in again."
   }
 }

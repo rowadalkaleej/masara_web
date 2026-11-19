@@ -6,6 +6,7 @@ import { APP_CONFIG } from '../config/app-config';
 import { NotificationService } from '../notifications/notification.service';
 import { ApiError } from './api-error';
 import { errorInterceptor } from './error.interceptor';
+import { skipAuthRetry } from './http-context';
 
 describe('errorInterceptor', () => {
   let http: HttpClient;
@@ -69,5 +70,17 @@ describe('errorInterceptor', () => {
     await fail(503, {});
 
     expect(notifications.notifications()[0].messageKey).toBe('errors.unavailable');
+  });
+
+  it('raises no toast for a silent background request', async () => {
+    const request = firstValueFrom(
+      http.post('/api/v1/identity/auth/refresh', null, {
+        context: skipAuthRetry({ silent: true }),
+      }),
+    );
+    controller.expectOne('/api/v1/identity/auth/refresh').flush({}, { status: 0, statusText: 'x' });
+    await request.catch(() => undefined);
+
+    expect(notifications.notifications()).toEqual([]);
   });
 });
