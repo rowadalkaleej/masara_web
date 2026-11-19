@@ -1,7 +1,7 @@
 import { Directive, TemplateRef, ViewContainerRef, effect, inject, input } from '@angular/core';
 import { AuthService } from '@core';
 
-/** Renders its content only when the user holds every listed permission: `*appHasPermission="'Identity.Users.Create'"`. */
+/** Renders its content only when the user holds every listed permission: `*appHasPermission="'identity.users.create'"`. */
 @Directive({ selector: '[appHasPermission]' })
 export class HasPermissionDirective {
   private readonly auth = inject(AuthService);
