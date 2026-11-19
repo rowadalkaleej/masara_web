@@ -255,7 +255,8 @@
       "failed": "Some fields need attention."
     },
     "common": {
-      "concurrency_conflict": "Someone else changed this record. Reload to see the latest version."
+      "concurrency_conflict": "Someone else changed this record. Reload to see the latest version.",
+      "duplicate": "A record with the same values already exists. Refresh and check the details."
     },
     "auth": {
       "reset_token_invalid": "This link is no longer valid. Ask for a new one.",
