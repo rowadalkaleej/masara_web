@@ -1,34 +1,107 @@
-/* Global styles. Use CSS logical properties (margin-inline-start, padding-block, ...)
-   instead of left/right so layouts flip automatically for Arabic (dir="rtl"). */
+/* Global styles and design tokens, from the admin prototype (classic ERP look).
+   Use CSS logical properties (margin-inline-start, padding-block, ...) instead of left/right so
+   layouts flip automatically for Arabic (dir="rtl"). PrimeNG sits in its own cascade layer below
+   `app`, so these rules win without !important. */
 
-:root {
-  --font-family-en: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-family-ar: 'Noto Kufi Arabic', 'Segoe UI', Tahoma, sans-serif;
-  --color-bg: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-border: #e3e6ea;
-  --color-text: #1d2430;
-  --color-text-muted: #5f6b7a;
-  --color-primary: #2f6fde;
-  --color-active: #eef3fd;
+/* Fonts (IBM Plex Sans Arabic, self-hosted) and PrimeIcons are listed in angular.json "styles". */
+
+@layer theme, base, primeng, app;
+
+@layer base {
+  :root {
+    --font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Surfaces and text */
+    --color-bg: #f2f4f7;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f3f5f8;
+    --color-border: #e2e7ec;
+    --color-border-strong: #cbd3dc;
+    --color-text: #16202a;
+    --color-text-secondary: #3f4a57;
+    --color-text-muted: #5a6675;
+
+    /* Brand */
+    --color-primary: #264089;
+    --color-primary-ink: #1b2f6b;
+    --color-primary-soft: #e6ebf7;
+    --color-nav: #1b2f6b;
+    --color-nav-text: #dce4f7;
+    --color-nav-section: #a9b8e0;
+    --color-gold: #f5a623;
+
+    /* Status */
+    --color-success: #14724a;
+    --color-success-soft: #e1f3e9;
+    --color-danger: #b42318;
+    --color-danger-soft: #fdecea;
+    --color-warning: #a34a06;
+    --color-warning-soft: #fceedd;
+    --color-info: #2d5bad;
+    --color-info-soft: #e7eefa;
+    --color-neutral: #47525e;
+    --color-neutral-soft: #eceff2;
+
+    /* Shape and size */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --control-height: 36px;
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 5%);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: var(--font-family);
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  a {
+    color: var(--color-primary-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer app {
+  /* Compact ERP density: 36 px controls and buttons everywhere. */
+  .p-inputtext,
+  .p-select,
+  .p-multiselect,
+  .p-datepicker-input {
+    min-block-size: var(--control-height);
+    font-size: 13.5px;
+  }
 
-html {
-  font-family: var(--font-family-en);
-}
+  .p-button {
+    min-block-size: var(--control-height);
+    font-weight: 600;
+    font-size: 13.5px;
+  }
 
-html[lang='ar'] {
-  font-family: var(--font-family-ar);
-}
+  /* Zebra tables with a muted header, as in the prototype. */
+  .p-datatable .p-datatable-thead > tr > th {
+    background: var(--color-surface-muted);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+  }
 
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
+  .p-datatable .p-datatable-tbody > tr:nth-child(even) {
+    background: #fafbfc;
+  }
 }

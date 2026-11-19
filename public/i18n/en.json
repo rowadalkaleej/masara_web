@@ -1,10 +1,57 @@
 {
-  "app": { "name": "Masara" },
-  "layout": { "switchLanguage": "العربية", "mainNavigation": "Main navigation" },
+  "app": {
+    "name": "Masara",
+    "tagline": "School management"
+  },
+  "layout": {
+    "switchLanguage": "العربية",
+    "mainNavigation": "Main navigation",
+    "administration": "Administration",
+    "skipToContent": "Skip to content"
+  },
   "nav": {
     "identity": "Identity & Access",
     "organization": "Organization",
     "configuration": "Configuration"
   },
-  "notFound": { "title": "Page not found", "backHome": "Back to home" }
+  "notFound": {
+    "title": "Page not found",
+    "backHome": "Back to home"
+  },
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "save": "Save",
+    "search": "Search",
+    "actions": "Actions"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "failed": "Failed",
+    "current": "Current"
+  },
+  "level": {
+    "platform": "Platform",
+    "company": "Company",
+    "branch": "Branch"
+  },
+  "errors": {
+    "forbidden": "You don't have permission to do that.",
+    "unavailable": "The service is unavailable. Try again in a moment.",
+    "concurrencyConflict": "Someone else changed this record. Reload to see the latest version."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "max_length": "Use at most {{max}} characters.",
+    "min_length": "Use at least {{min}} characters.",
+    "length": "The length is not allowed.",
+    "range": "The value is out of range.",
+    "invalid": "The value is not valid."
+  },
+  "table": {
+    "pageReport": "{first} – {last} of {totalRecords}",
+    "empty": "No records found."
+  }
 }

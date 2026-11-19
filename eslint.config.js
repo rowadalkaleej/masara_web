@@ -90,6 +90,17 @@ module.exports = defineConfig([
     rules: {
       '@typescript-eslint/no-restricted-imports': restrict(
         { group: ['@layout'], message: 'modules must not depend on layout.' },
+        {
+          group: [
+            'primeng/table',
+            'primeng/toast',
+            'primeng/confirmdialog',
+            'primeng/config',
+            '@primeuix/*',
+          ],
+          message:
+            'Use the @shared/ui wrappers (DataTable, ToastHost, ConfirmService) and the theme in @core; form controls and buttons may come from primeng directly.',
+        },
         noDeepModuleImports,
         {
           regex: '^\\.\\./\\.\\./',

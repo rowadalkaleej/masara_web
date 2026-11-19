@@ -1,41 +1,57 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ButtonModule } from 'primeng/button';
 import { LanguageService } from '@core';
 
+/**
+ * White top bar. The branch switcher (W3) and the user menu (W1) take their place in `.top-end`; for now
+ * it holds the language toggle.
+ */
 @Component({
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
+  imports: [TranslocoPipe, ButtonModule],
   template: `
-    <header class="header">
-      <span class="brand">{{ 'app.name' | transloco }}</span>
-      <button type="button" class="lang-toggle" (click)="language.toggle()">
-        {{ 'layout.switchLanguage' | transloco }}
-      </button>
+    <header class="top">
+      <a class="skip" href="#main-content">{{ 'layout.skipToContent' | transloco }}</a>
+      <span class="top-sp"></span>
+      <div class="top-end">
+        <p-button
+          [text]="true"
+          severity="secondary"
+          icon="pi pi-globe"
+          [label]="'layout.switchLanguage' | transloco"
+          (onClick)="language.toggle()"
+        />
+      </div>
     </header>
   `,
   styles: `
-    .header {
+    .top {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding-inline: 1.5rem;
-      block-size: 3.5rem;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-block-size: 56px;
+      padding-block: 6px;
+      padding-inline: 20px;
       background: var(--color-surface);
-      border-block-end: 1px solid var(--color-border);
+      border-block-end: 1px solid var(--color-border-strong);
     }
-    .brand {
-      font-weight: 600;
+    .top-sp {
+      flex: 1 1 0;
     }
-    .lang-toggle {
-      font: inherit;
-      padding-block: 0.25rem;
-      padding-inline: 0.75rem;
-      border: 1px solid var(--color-border);
-      border-radius: 0.375rem;
-      background: transparent;
-      color: inherit;
-      cursor: pointer;
+    .top-end {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .skip {
+      position: absolute;
+      inset-inline-start: -9999px;
+    }
+    .skip:focus {
+      position: static;
     }
   `,
 })

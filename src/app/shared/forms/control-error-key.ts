@@ -1,0 +1,31 @@
+import { ValidationErrors } from '@angular/forms';
+
+export interface ErrorKey {
+  key: string;
+  params: Record<string, unknown>;
+}
+
+/**
+ * The translation key for a control's first error. Client validators map to `validation.*` keys (the
+ * same codes the API uses); a server error set by `applyApiErrors` carries its own code.
+ */
+export function controlErrorKey(errors: ValidationErrors | null): ErrorKey | null {
+  if (!errors) {
+    return null;
+  }
+  const [name, value] = Object.entries(errors)[0];
+  switch (name) {
+    case 'api':
+      return { key: value.code, params: value.args ?? {} };
+    case 'required':
+      return { key: 'validation.required', params: {} };
+    case 'email':
+      return { key: 'validation.email', params: {} };
+    case 'maxlength':
+      return { key: 'validation.max_length', params: { max: value.requiredLength } };
+    case 'minlength':
+      return { key: 'validation.min_length', params: { min: value.requiredLength } };
+    default:
+      return { key: 'validation.invalid', params: {} };
+  }
+}
