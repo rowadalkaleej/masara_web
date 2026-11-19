@@ -1,0 +1,10 @@
+{
+  "app": { "name": "Masara" },
+  "layout": { "switchLanguage": "العربية", "mainNavigation": "Main navigation" },
+  "nav": {
+    "identity": "Identity & Access",
+    "organization": "Organization",
+    "configuration": "Configuration"
+  },
+  "notFound": { "title": "Page not found", "backHome": "Back to home" }
+}

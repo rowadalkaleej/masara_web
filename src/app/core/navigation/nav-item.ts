@@ -1,0 +1,13 @@
+import { InjectionToken } from '@angular/core';
+
+export interface NavItem {
+  /** Translation key for the label. */
+  labelKey: string;
+  route: string;
+  icon?: string;
+  /** Hide the item unless the user holds all of these permissions. */
+  permissions?: readonly string[];
+}
+
+/** Each business module contributes its menu entries through this token (registered in app.config.ts). */
+export const NAV_ITEMS = new InjectionToken<readonly (readonly NavItem[])[]>('NAV_ITEMS');

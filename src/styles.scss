@@ -1,0 +1,34 @@
+/* Global styles. Use CSS logical properties (margin-inline-start, padding-block, ...)
+   instead of left/right so layouts flip automatically for Arabic (dir="rtl"). */
+
+:root {
+  --font-family-en: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-family-ar: 'Noto Kufi Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border: #e3e6ea;
+  --color-text: #1d2430;
+  --color-text-muted: #5f6b7a;
+  --color-primary: #2f6fde;
+  --color-active: #eef3fd;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-family-en);
+}
+
+html[lang='ar'] {
+  font-family: var(--font-family-ar);
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}

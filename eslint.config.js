@@ -1,0 +1,107 @@
+// @ts-check
+const eslint = require('@eslint/js');
+const { defineConfig } = require('eslint/config');
+const tseslint = require('typescript-eslint');
+const angular = require('angular-eslint');
+
+// Modular-monolith boundaries. Allowed dependency direction:
+//   app (composition root) -> layout, modules, shared, core
+//   layout -> shared, core
+//   modules/<name> -> shared, core, and other modules only through '@modules/<other>' (its index.ts)
+//   shared -> core
+//   core -> nothing inside the app
+const restrict = (...patterns) => ['error', { patterns }];
+const noDeepModuleImports = {
+  regex: '^@modules/[^/]+/.+',
+  message: "Import another module only through its public API: '@modules/<name>'.",
+};
+const noRelativeEscape = (folder) => ({
+  regex: `^(\\.\\./)+(core|shared|layout|modules|pages)(/|$)`,
+  message: `Use the path aliases (@core, @shared, @layout, @modules/*) instead of relative imports out of ${folder}.`,
+});
+
+module.exports = defineConfig([
+  {
+    files: ['**/*.ts'],
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.recommended,
+      tseslint.configs.stylistic,
+      angular.configs.tsRecommended,
+    ],
+    processor: angular.processInlineTemplates,
+    rules: {
+      '@angular-eslint/directive-selector': [
+        'error',
+        {
+          type: 'attribute',
+          prefix: 'app',
+          style: 'camelCase',
+        },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        {
+          type: 'element',
+          prefix: 'app',
+          style: 'kebab-case',
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/app/core/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': restrict(
+        {
+          group: ['@shared', '@layout', '@modules/*'],
+          message: 'core must not depend on shared, layout or modules.',
+        },
+        noRelativeEscape('core'),
+      ),
+    },
+  },
+  {
+    files: ['src/app/shared/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': restrict(
+        {
+          group: ['@layout', '@modules/*'],
+          message: 'shared must not depend on layout or modules.',
+        },
+        noRelativeEscape('shared'),
+      ),
+    },
+  },
+  {
+    files: ['src/app/layout/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': restrict(
+        {
+          group: ['@modules/*'],
+          message: 'layout must not depend on modules; modules register nav items via NAV_ITEMS.',
+        },
+        noRelativeEscape('layout'),
+      ),
+    },
+  },
+  {
+    files: ['src/app/modules/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': restrict(
+        { group: ['@layout'], message: 'modules must not depend on layout.' },
+        noDeepModuleImports,
+        {
+          regex: '^\\.\\./\\.\\./',
+          message:
+            "Do not reach outside the module with relative imports; use '@core', '@shared' or '@modules/<name>'.",
+        },
+      ),
+    },
+  },
+  {
+    files: ['**/*.html'],
+    extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
+    rules: {},
+  },
+]);

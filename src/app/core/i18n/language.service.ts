@@ -1,0 +1,66 @@
+import { DOCUMENT } from '@angular/common';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { TranslocoService } from '@jsverse/transloco';
+import { firstValueFrom } from 'rxjs';
+import { DEFAULT_LANGUAGE, LANGUAGES, Language, LanguageCode } from './languages';
+
+const STORAGE_KEY = 'masara.lang';
+
+/** Owns the active UI language and keeps `<html lang dir>` in sync for RTL support. */
+@Injectable({ providedIn: 'root' })
+export class LanguageService {
+  private readonly document = inject(DOCUMENT);
+  private readonly transloco = inject(TranslocoService);
+
+  readonly languages = LANGUAGES;
+  private readonly current = signal<Language>(this.find(DEFAULT_LANGUAGE));
+
+  readonly language = this.current.asReadonly();
+  readonly code = computed(() => this.current().code);
+  readonly dir = computed(() => this.current().dir);
+
+  /** Called once at startup. Resolves after the root translation file is loaded. */
+  init(): Promise<unknown> {
+    return this.use(this.readStored() ?? DEFAULT_LANGUAGE);
+  }
+
+  use(code: LanguageCode): Promise<unknown> {
+    const language = this.find(code);
+    this.current.set(language);
+    this.applyToDocument(language);
+    this.store(code);
+    this.transloco.setActiveLang(code);
+    return firstValueFrom(this.transloco.load(code));
+  }
+
+  toggle(): Promise<unknown> {
+    return this.use(this.code() === 'ar' ? 'en' : 'ar');
+  }
+
+  private applyToDocument(language: Language): void {
+    const html = this.document.documentElement;
+    html.lang = language.code;
+    html.dir = language.dir;
+  }
+
+  private find(code: LanguageCode): Language {
+    return LANGUAGES.find((l) => l.code === code) ?? LANGUAGES[0];
+  }
+
+  private readStored(): LanguageCode | null {
+    try {
+      const value = localStorage.getItem(STORAGE_KEY);
+      return LANGUAGES.some((l) => l.code === value) ? (value as LanguageCode) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private store(code: LanguageCode): void {
+    try {
+      localStorage.setItem(STORAGE_KEY, code);
+    } catch {
+      // Storage may be unavailable (private mode); language still applies for this session.
+    }
+  }
+}
