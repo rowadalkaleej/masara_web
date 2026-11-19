@@ -4,6 +4,7 @@ export interface NavItem {
   /** Translation key for the label. */
   labelKey: string;
   route: string;
+  /** Material Symbols name (outlined), e.g. 'manage_accounts'. */
   icon?: string;
   /** Hide the item unless the user holds all of these permissions. */
   permissions?: readonly string[];

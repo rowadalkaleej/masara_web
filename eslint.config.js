@@ -90,6 +90,16 @@ module.exports = defineConfig([
     rules: {
       '@typescript-eslint/no-restricted-imports': restrict(
         { group: ['@layout'], message: 'modules must not depend on layout.' },
+        {
+          group: [
+            '@angular/material/table',
+            '@angular/material/sort',
+            '@angular/material/paginator',
+            '@angular/material/snack-bar',
+          ],
+          message:
+            'Use the @shared/ui wrappers (DataTable, NotificationService for toasts, ConfirmService for confirmations); form controls, buttons, icons and dialogs may come from @angular/material directly.',
+        },
         noDeepModuleImports,
         {
           regex: '^\\.\\./\\.\\./',

@@ -28,17 +28,29 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "*.svg",
+                "ignore": ["*-fill.svg"],
+                "input": "node_modules/@material-symbols/svg-400/outlined",
+                "output": "icons"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "@fontsource/ibm-plex-sans-arabic/400.css",
+              "@fontsource/ibm-plex-sans-arabic/500.css",
+              "@fontsource/ibm-plex-sans-arabic/600.css",
+              "@fontsource/ibm-plex-sans-arabic/700.css",
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "800kB",
+                  "maximumError": "1.2MB"
                 },
                 {
                   "type": "anyComponentStyle",

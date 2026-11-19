@@ -1,10 +1,64 @@
 {
-  "app": { "name": "Masara" },
-  "layout": { "switchLanguage": "English", "mainNavigation": "القائمة الرئيسية" },
+  "app": {
+    "name": "Masara",
+    "tagline": "إدارة المدارس"
+  },
+  "layout": {
+    "switchLanguage": "English",
+    "mainNavigation": "القائمة الرئيسية",
+    "administration": "الإدارة",
+    "skipToContent": "انتقل إلى المحتوى"
+  },
   "nav": {
     "identity": "الهوية والصلاحيات",
     "organization": "المؤسسة",
     "configuration": "الإعدادات"
   },
-  "notFound": { "title": "الصفحة غير موجودة", "backHome": "العودة للرئيسية" }
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "backHome": "العودة للرئيسية"
+  },
+  "common": {
+    "confirm": "تأكيد",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "search": "بحث",
+    "actions": "الإجراءات",
+    "close": "إغلاق"
+  },
+  "status": {
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "failed": "فشل",
+    "current": "الحالية"
+  },
+  "level": {
+    "platform": "المنصة",
+    "company": "الشركة",
+    "branch": "الفرع"
+  },
+  "errors": {
+    "forbidden": "ليست لديك صلاحية لتنفيذ هذا الإجراء.",
+    "unavailable": "الخدمة غير متاحة حاليًا. حاول مرة أخرى بعد قليل.",
+    "concurrencyConflict": "عدّل شخص آخر هذا السجل. أعد التحميل لعرض أحدث نسخة."
+  },
+  "validation": {
+    "required": "هذا الحقل مطلوب.",
+    "email": "أدخل بريدًا إلكترونيًا صحيحًا.",
+    "max_length": "استخدم {{max}} حرفًا على الأكثر.",
+    "min_length": "استخدم {{min}} أحرف على الأقل.",
+    "length": "الطول غير مسموح.",
+    "range": "القيمة خارج النطاق المسموح.",
+    "invalid": "القيمة غير صحيحة."
+  },
+  "table": {
+    "range": "{{first}} – {{last}} من {{total}}",
+    "rangeEmpty": "0 من 0",
+    "rowsPerPage": "عدد الصفوف:",
+    "nextPage": "الصفحة التالية",
+    "previousPage": "الصفحة السابقة",
+    "firstPage": "الصفحة الأولى",
+    "lastPage": "الصفحة الأخيرة",
+    "empty": "لا توجد سجلات."
+  }
 }
