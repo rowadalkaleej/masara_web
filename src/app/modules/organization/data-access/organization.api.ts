@@ -1,22 +1,27 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, silentErrors } from '@core';
+import { AuditPage } from '@shared';
 import { Observable } from 'rxjs';
 import {
   BranchDetails,
   BranchInput,
   BranchListItem,
   BranchListQuery,
+  BranchUser,
   CompanyDetails,
   CompanyInput,
+  OrganizationOverview,
   Page,
+  UserOption,
 } from './models';
 
 /** Typed access to `/api/v1/organization`. */
 @Injectable({ providedIn: 'root' })
 export class OrganizationApi {
   private readonly http = inject(HttpClient);
-  private readonly base = `${inject(APP_CONFIG).apiBaseUrl}/v1/organization`;
+  private readonly root = `${inject(APP_CONFIG).apiBaseUrl}/v1`;
+  private readonly base = `${this.root}/organization`;
 
   company(): Observable<CompanyDetails> {
     return this.http.get<CompanyDetails>(`${this.base}/company`);
@@ -83,6 +88,44 @@ export class OrganizationApi {
 
   activateBranch(id: string): Observable<BranchDetails> {
     return this.http.post<BranchDetails>(`${this.base}/branches/${id}/activate`, null);
+  }
+
+  /** Sets or clears (`null`) the branch manager. Grants no role (decision D1). */
+  setManager(id: string, userId: string | null, version: number): Observable<BranchDetails> {
+    return this.http.put<BranchDetails>(
+      `${this.base}/branches/${id}/manager`,
+      { userId },
+      { headers: ifMatch(version) },
+    );
+  }
+
+  branchUsers(
+    id: string,
+    query: { page: number; pageSize: number; search?: string },
+  ): Observable<Page<BranchUser>> {
+    return this.http.get<Page<BranchUser>>(`${this.base}/branches/${id}/users`, {
+      params: toParams(query),
+    });
+  }
+
+  branchHistory(id: string, page: number, pageSize: number): Observable<AuditPage> {
+    return this.http.get<AuditPage>(`${this.base}/branches/${id}/history`, {
+      params: toParams({ page, pageSize }),
+    });
+  }
+
+  /** Answers 403 `organization.overview.company_wide_only` to branch-only users; the caller handles it. */
+  overview(): Observable<OrganizationOverview> {
+    return this.http.get<OrganizationOverview>(`${this.base}/overview`, {
+      context: silentErrors(),
+    });
+  }
+
+  /** Active users matching `search` (name or email), for pickers. Needs `identity.users.view`. */
+  searchUsers(search: string, pageSize = 10): Observable<Page<UserOption>> {
+    return this.http.get<Page<UserOption>>(`${this.root}/identity/users`, {
+      params: toParams({ search, status: 'active', page: 1, pageSize }),
+    });
   }
 }
 

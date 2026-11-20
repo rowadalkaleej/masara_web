@@ -1,7 +1,7 @@
 import { Signal, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
-import { filter, map, merge, startWith } from 'rxjs';
+import { asapScheduler, filter, map, merge, observeOn, startWith } from 'rxjs';
 
 /**
  * A signal that changes when the language changes or a translation file (a module's scope) finishes
@@ -18,6 +18,8 @@ export function translationChanges(): Signal<string> {
         map(() => transloco.getActiveLang()),
       ),
     ).pipe(
+      // A pipe can finish loading a scope while a template renders; notify just after, never during.
+      observeOn(asapScheduler),
       // A new string each time, so a reload of the same language still notifies.
       map((lang) => `${lang}:${Date.now()}:${Math.random()}`),
       startWith(`${transloco.getActiveLang()}:start`),

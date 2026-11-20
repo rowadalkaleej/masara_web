@@ -79,5 +79,38 @@
     "deactivated": "Branch deactivated.",
     "code_taken": "Another branch already uses this code.",
     "code_invalid": "Use 2–20 letters A–Z, digits or \"-\"."
+  },
+  "details": {
+    "profile": "Profile",
+    "users": "Users",
+    "settings": "Settings",
+    "back": "All branches",
+    "edit": "Edit",
+    "name": "Name",
+    "roles": "Roles in this branch",
+    "noUsers": "No user holds a role in this branch.",
+    "settingsNote": "Branch settings (academic year, grading and similar) are managed in Configuration.",
+    "openSettings": "Open branch settings"
+  },
+  "manager": {
+    "title": "Branch manager",
+    "note": "Choose an active user. This does not grant any role: give the Branch Manager role on the user's access page.",
+    "none": "No manager",
+    "change": "Change manager",
+    "clear": "Remove manager",
+    "noRole": "{{name}} does not hold the Branch Manager role in this branch.",
+    "openAccess": "Open their access"
+  },
+  "pickers": {
+    "userPlaceholder": "Type at least 2 letters of a name or email",
+    "branchPlaceholder": "Type a code or name",
+    "noMatch": "No match"
+  },
+  "overview": {
+    "title": "Overview",
+    "branches": "Branches",
+    "activeBranches": "Active branches",
+    "users": "Users in branches",
+    "empty": "There are no branches yet."
   }
 }

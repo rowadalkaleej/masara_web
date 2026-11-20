@@ -56,19 +56,7 @@ export interface PermissionModule {
   groups: PermissionGroup[];
 }
 
-export interface AuditEntry {
-  id: string;
-  timestamp: string;
-  action: 'Create' | 'Update' | 'Delete' | string;
-  entityName: string;
-  entityId: string | null;
-  module: string | null;
-  userId: string | null;
-  userEmail: string | null;
-  oldValues: Record<string, unknown> | null;
-  newValues: Record<string, unknown> | null;
-  changedColumns: string[];
-}
+export type { AuditEntry } from '@shared';
 
 export interface UserListItem {
   id: string;

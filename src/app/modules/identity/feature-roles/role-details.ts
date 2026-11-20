@@ -119,7 +119,7 @@ import { PermissionMatrix } from '../ui/permission-matrix';
             }
           </div>
         </mat-tab>
-        <mat-tab [label]="'identity.audit.history' | transloco">
+        <mat-tab [label]="'audit.history' | transloco">
           <div class="tab-body">
             <app-audit-table [load]="history" />
           </div>

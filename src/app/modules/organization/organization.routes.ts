@@ -40,7 +40,11 @@ export const organizationRoutes: Routes = [
             canMatch: [permissionGuard(P.branchesUpdate)],
             loadComponent: () => import('./feature-branches/branch-form').then((c) => c.BranchForm),
           },
-          { path: ':branchId', redirectTo: ':branchId/edit' },
+          {
+            path: ':branchId',
+            loadComponent: () =>
+              import('./feature-branches/branch-details').then((c) => c.BranchDetails),
+          },
         ],
       },
     ],

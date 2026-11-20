@@ -105,14 +105,16 @@ export interface PageQuery {
           </tr>
         </table>
       </div>
-      <mat-paginator
-        [length]="totalCount()"
-        [pageIndex]="page() - 1"
-        [pageSize]="pageSize()"
-        [pageSizeOptions]="[10, 20, 50, 100]"
-        [showFirstLastButtons]="true"
-        (page)="onPage($event)"
-      />
+      @if (paginated()) {
+        <mat-paginator
+          [length]="totalCount()"
+          [pageIndex]="page() - 1"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="[10, 20, 50, 100]"
+          [showFirstLastButtons]="true"
+          (page)="onPage($event)"
+        />
+      }
     </div>
   `,
   styles: `
@@ -153,6 +155,8 @@ export class DataTable<T> {
   /** Current sort in API syntax (`field` or `-field`), so the header arrow matches the query. */
   readonly sort = input<string | undefined>(undefined);
   readonly loading = input(false);
+  /** False for a complete list that needs no paginator. */
+  readonly paginated = input(true);
   readonly dataKey = input('id');
 
   readonly pageChange = output<PageQuery>();

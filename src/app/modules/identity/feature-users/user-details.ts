@@ -242,7 +242,7 @@ import { UserAccessTab } from './user-access';
                 <h2 class="card-title">{{ 'identity.users.securityActivity' | transloco }}</h2>
                 <app-security-events [userId]="u.id" [filters]="false" />
               }
-              <h2 class="card-title history">{{ 'identity.audit.history' | transloco }}</h2>
+              <h2 class="card-title history">{{ 'audit.history' | transloco }}</h2>
               <app-audit-table [load]="history" />
             </div>
           </ng-template>

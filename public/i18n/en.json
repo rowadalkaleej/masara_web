@@ -159,5 +159,18 @@
     "title": "No branch available",
     "message": "You have no active branch to work in. Your branch may have been deactivated. Ask an administrator for access; nothing has been deleted.",
     "checkAgain": "Check again"
+  },
+  "audit": {
+    "history": "History",
+    "when": "When",
+    "who": "By",
+    "what": "Change",
+    "changes": "Details",
+    "empty": "No changes recorded.",
+    "actions": {
+      "Create": "Created",
+      "Update": "Updated",
+      "Delete": "Deleted"
+    }
   }
 }

@@ -145,9 +145,13 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
         </app-form-field>
       </div>
       <div class="form-actions">
-        <a matButton [routerLink]="branchId() ? '../..' : '..'">{{
-          'common.cancel' | transloco
-        }}</a>
+        <a
+          matButton
+          [routerLink]="
+            branchId() ? ['/organization/branches', branchId()] : '/organization/branches'
+          "
+          >{{ 'common.cancel' | transloco }}</a
+        >
         <button matButton="filled" type="submit" [disabled]="saving()">
           {{ 'common.save' | transloco }}
         </button>

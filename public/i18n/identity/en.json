@@ -61,19 +61,6 @@
     "aboveLevel": "This permission needs a higher role level.",
     "notHeld": "You can only grant permissions you hold."
   },
-  "audit": {
-    "history": "History",
-    "when": "When",
-    "who": "By",
-    "what": "Change",
-    "changes": "Details",
-    "empty": "No changes recorded.",
-    "actions": {
-      "Create": "Created",
-      "Update": "Updated",
-      "Delete": "Deleted"
-    }
-  },
   "users": {
     "title": "Users",
     "subtitle": "Accounts, their roles per branch, and their access.",

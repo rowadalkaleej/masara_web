@@ -40,13 +40,13 @@ export interface BranchListItem {
   createdAt: string;
 }
 
-/** The branch manager; `hasBranchRole` false means "manager by name only" (decision D1). */
+/** The branch manager; `hasManagerRole` false: not Branch Manager there, so the page warns (decision D1). */
 export interface BranchManager {
   userId: string;
   fullName: string;
   email: string;
   isActive: boolean;
-  hasBranchRole: boolean;
+  hasManagerRole: boolean;
 }
 
 export interface BranchDetails {
@@ -82,4 +82,45 @@ export interface BranchListQuery {
   search?: string;
   city?: string | null;
   status?: 'active' | 'inactive' | null;
+}
+
+export interface RoleName {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+/** A user who holds at least one role in the branch, with those roles. */
+export interface BranchUser {
+  id: string;
+  fullName: string;
+  email: string;
+  isActive: boolean;
+  roles: RoleName[];
+}
+
+/** A user as a picker offers it. */
+export interface UserOption {
+  id: string;
+  fullName: string;
+  email: string;
+}
+
+export interface OverviewBranch {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  city: string;
+  isActive: boolean;
+  managerName: string | null;
+  userCount: number;
+}
+
+/** `GET organization/overview`, company-wide holders only. */
+export interface OrganizationOverview {
+  branchCount: number;
+  activeBranchCount: number;
+  userCount: number;
+  branches: OverviewBranch[];
 }
