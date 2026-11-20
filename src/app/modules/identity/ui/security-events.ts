@@ -8,7 +8,6 @@ import {
   OnInit,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -24,6 +23,7 @@ import {
   LevelBadge,
   PageQuery,
   translationChanges,
+  AppDatePipe,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
 import { BranchOption, Page, SecurityEventItem } from '../data-access/models';
@@ -42,7 +42,7 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    DatePipe,
+    AppDatePipe,
     TranslocoPipe,
     DataTable,
     EmptyState,
@@ -121,7 +121,7 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('occurredAt') {
-            <span dir="ltr">{{ row.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</span>
+            <span dir="ltr">{{ row.occurredAt | appDate: 'datetime-seconds' }}</span>
           }
           @case ('type') {
             <button class="link-button" type="button" (click)="open(row)">

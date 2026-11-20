@@ -1,5 +1,6 @@
+import { AppDatePipe } from '@shared';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { KeyValuePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -16,7 +17,7 @@ import { SecurityEventItem } from '../data-access/models';
   selector: 'app-security-event-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
+    AppDatePipe,
     KeyValuePipe,
     TranslocoPipe,
     MatButton,
@@ -30,7 +31,7 @@ import { SecurityEventItem } from '../data-access/models';
     <mat-dialog-content>
       <dl>
         <dt>{{ 'identity.events.when' | transloco }}</dt>
-        <dd dir="ltr">{{ event.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</dd>
+        <dd dir="ltr">{{ event.occurredAt | appDate: 'datetime-seconds' }}</dd>
         <dt>{{ 'identity.events.actor' | transloco }}</dt>
         <dd>{{ event.actorName ?? ('identity.events.system' | transloco) }}</dd>
         <dt>{{ 'identity.events.target' | transloco }}</dt>

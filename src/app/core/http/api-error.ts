@@ -21,7 +21,21 @@ export interface ApiError {
    * `Retry-After` header (rate limited, 429).
    */
   retryAfterSeconds?: number;
+  /** The problem body's extra members that messages interpolate (`min`, `max`, `allowed`, `key`, ...). */
+  args?: Record<string, unknown>;
 }
+
+/** Problem members that are part of the standard shape, so not interpolation arguments. */
+const STANDARD_MEMBERS = new Set([
+  'type',
+  'title',
+  'status',
+  'detail',
+  'instance',
+  'code',
+  'errors',
+  'traceId',
+]);
 
 export function toApiError(error: HttpErrorResponse): ApiError {
   const body = typeof error.error === 'object' && error.error !== null ? error.error : {};
@@ -33,6 +47,7 @@ export function toApiError(error: HttpErrorResponse): ApiError {
     errors: Array.isArray(body.errors) ? body.errors : undefined,
     traceId: body.traceId,
     retryAfterSeconds: retryAfter(body.retryAfterSeconds, error.headers?.get('Retry-After')),
+    args: extraMembers(body),
   };
 }
 
@@ -42,6 +57,11 @@ function retryAfter(fromBody: unknown, fromHeader: string | null | undefined): n
   }
   const seconds = Number(fromHeader);
   return fromHeader && Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+function extraMembers(body: Record<string, unknown>): Record<string, unknown> | undefined {
+  const entries = Object.entries(body).filter(([name]) => !STANDARD_MEMBERS.has(name));
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 export function isApiError(value: unknown): value is ApiError {

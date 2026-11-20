@@ -15,3 +15,4 @@ export * from './navigation/nav-item';
 export * from './theme/provide-theme';
 export * from './notifications/notification.service';
 export * from './branding/company-branding.service';
+export * from './settings/effective-settings.service';

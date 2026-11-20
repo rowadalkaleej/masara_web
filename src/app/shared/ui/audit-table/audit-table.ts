@@ -1,6 +1,6 @@
+import { AppDatePipe } from '../../pipes/app-date';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Observable, catchError, combineLatest, of, switchMap } from 'rxjs';
 import { DataTable, DataTableColumn, PageQuery } from '../data-table/data-table';
@@ -51,7 +51,7 @@ export interface AuditPage {
 @Component({
   selector: 'app-audit-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataTable, EmptyState, TranslocoPipe, DatePipe],
+  imports: [AppDatePipe, DataTable, EmptyState, TranslocoPipe],
   template: `
     <app-data-table
       [columns]="columns()"
@@ -64,7 +64,7 @@ export interface AuditPage {
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('timestamp') {
-            <span dir="ltr">{{ row.timestamp | date: 'yyyy-MM-dd HH:mm' }}</span>
+            <span dir="ltr">{{ row.timestamp | appDate: 'datetime' }}</span>
           }
           @case ('action') {
             {{ 'audit.actions.' + row.action | transloco }} ·

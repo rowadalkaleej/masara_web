@@ -8,7 +8,6 @@ import {
   OnInit,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -27,6 +26,7 @@ import {
   PageQuery,
   StatusBadge,
   translationChanges,
+  AppDatePipe,
 } from '@shared';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
 import { BranchOption, Page, RoleListItem, UserListItem } from '../data-access/models';
@@ -45,7 +45,7 @@ type StatusFilter = 'active' | 'inactive' | null;
   imports: [
     FormsModule,
     RouterLink,
-    DatePipe,
+    AppDatePipe,
     TranslocoPipe,
     PageHeader,
     DataTable,
@@ -146,7 +146,7 @@ type StatusFilter = 'active' | 'inactive' | null;
           }
           @case ('lastSignInAt') {
             <span dir="ltr">{{
-              row.lastSignInAt ? (row.lastSignInAt | date: 'yyyy-MM-dd HH:mm') : '—'
+              row.lastSignInAt ? (row.lastSignInAt | appDate: 'datetime') : '—'
             }}</span>
           }
           @case ('status') {

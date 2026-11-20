@@ -33,6 +33,25 @@ export class LanguageService {
     return firstValueFrom(this.transloco.load(code));
   }
 
+  /** Whether this browser already has a language the user picked (or the app applied) before. */
+  hasStoredChoice(): boolean {
+    return this.readStored() !== null;
+  }
+
+  /** The company's default language (decision D1) for a browser with no choice yet: applied, not stored, so
+   * a later change of the default still reaches it until the user picks a language themselves. */
+  applyDefault(code: string): Promise<unknown> {
+    const known = LANGUAGES.find((l) => l.code === code);
+    if (!known || this.hasStoredChoice() || known.code === this.code()) {
+      return Promise.resolve();
+    }
+    const language = known;
+    this.current.set(language);
+    this.applyToDocument(language);
+    this.transloco.setActiveLang(language.code);
+    return firstValueFrom(this.transloco.load(language.code));
+  }
+
   toggle(): Promise<unknown> {
     return this.use(this.code() === 'ar' ? 'en' : 'ar');
   }

@@ -8,7 +8,6 @@ import {
   signal,
   OnInit,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
@@ -23,6 +22,7 @@ import {
   LocalNamePipe,
   PageHeader,
   StatusBadge,
+  AppDatePipe,
 } from '@shared';
 import { BranchDetails as Branch } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -43,7 +43,7 @@ const AUDIT_VIEW = 'audit.view';
   selector: 'app-branch-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
+    AppDatePipe,
     RouterLink,
     TranslocoPipe,
     PageHeader,
@@ -125,9 +125,7 @@ const AUDIT_VIEW = 'audit.view';
               <dd>
                 <app-status-badge [status]="b.isActive ? 'active' : 'inactive'" />
                 @if (b.deactivatedAt) {
-                  <span class="muted since" dir="ltr">{{
-                    b.deactivatedAt | date: 'yyyy-MM-dd'
-                  }}</span>
+                  <span class="muted since" dir="ltr">{{ b.deactivatedAt | appDate }}</span>
                 }
               </dd>
               <dt>{{ 'organization.fields.manager' | transloco }}</dt>
