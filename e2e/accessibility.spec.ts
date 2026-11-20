@@ -12,7 +12,8 @@ async function expectNoViolations(page: Page, where: string): Promise<void> {
   expect(found, found.join('\n')).toEqual([]);
 }
 
-// W6 accessibility pass: no WCAG 2.1 A/AA violations on the Identity screens, in both directions.
+// W6 and WO4 accessibility passes: no WCAG 2.1 A/AA violations on the Identity and Organization screens,
+// in both directions.
 const screens = [
   '/identity/users',
   '/identity/users/new',
@@ -22,13 +23,17 @@ const screens = [
   '/me',
   '/me/sessions',
   '/me/password',
+  '/organization',
+  '/organization/company',
+  '/organization/branches',
+  '/organization/branches/new',
 ];
 
 for (const language of ['en', 'ar'] as const) {
   test.describe(`accessibility (${language})`, () => {
     test.use({ language });
 
-    test('Identity screens have no WCAG A/AA violations', async ({ page }) => {
+    test('Identity and Organization screens have no WCAG A/AA violations', async ({ page }) => {
       await signIn(page, AHMED);
       for (const path of screens) {
         await page.goto(path);
@@ -47,6 +52,22 @@ for (const language of ['en', 'ar'] as const) {
       await page.getByRole('row').nth(1).getByRole('link').first().click();
       await expect(page.locator('main h1')).toBeVisible();
       await expectNoViolations(page, 'role details');
+
+      await page.goto('/organization/branches');
+      await page.getByRole('row').nth(1).getByRole('link').first().click();
+      await expect(page.locator('main h1')).toBeVisible();
+      await expectNoViolations(page, 'branch details');
+      for (const tab of [1, 3]) {
+        await page.getByRole('tab').nth(tab).click();
+        await page.waitForTimeout(300);
+        await expectNoViolations(page, `branch details tab ${tab}`);
+      }
+      await page.getByRole('tab').first().click();
+      await page.locator('.manager button').click();
+      await page.getByRole('dialog').waitFor();
+      await page.waitForTimeout(500); // the dialog fades in; scan it once fully shown
+      await expectNoViolations(page, 'manager dialog');
+      await page.keyboard.press('Escape');
     });
   });
 }

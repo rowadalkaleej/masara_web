@@ -29,6 +29,9 @@ test('Mohamed signs in, stays signed in across a reload, and signs out', async (
 test('forgot password answers the same for any address', async ({ page }) => {
   await page.goto('/auth/sign-in');
   await page.getByRole('link', { name: /Forgot/i }).click();
+  // Both pages have #email: wait for the new page before typing.
+  await expect(page).toHaveURL(/forgot/);
+  await expect(page.getByRole('heading', { name: /Forgot/i })).toBeVisible();
   await page.locator('#email').fill('nobody@example.test');
   await page.locator('button[type=submit]').click();
   await expect(page.getByRole('status')).toBeVisible();

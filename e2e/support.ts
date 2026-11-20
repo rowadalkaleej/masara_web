@@ -83,6 +83,12 @@ export class ApiAs {
     return (await response.json()) as T;
   }
 
+  /** A request whose answer has no body to read (204). */
+  async send(method: 'post' | 'put', path: string, data: unknown): Promise<void> {
+    const response = await this.request[method](path, { headers: this.headers(), data });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+
   async branchId(code: string): Promise<string> {
     const page = await this.get<{ items: { id: string; code: string }[] }>(
       '/api/v1/organization/branches?pageSize=100',
