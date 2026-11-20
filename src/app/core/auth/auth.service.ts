@@ -1,29 +1,260 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  Observable,
+  catchError,
+  finalize,
+  firstValueFrom,
+  from,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { BranchContextService } from '../branch/branch-context.service';
+import { APP_CONFIG } from '../config/app-config';
+import { silentErrors, skipAuthRetry } from '../http/http-context';
+import { NotificationService } from '../notifications/notification.service';
+import { AuthResponse, AuthUser } from './auth.models';
 
-export interface AuthSession {
+/** `unknown` until the start-up restore has answered. */
+export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
+
+interface Session {
   accessToken: string;
-  permissions: readonly string[];
+  expiresAt: number;
+  user: AuthUser;
 }
 
+/** Refresh this long before the access token expires. */
+const REFRESH_LEAD_MS = 60_000;
+/** Never schedule a refresh sooner than this (a clock skew or a very short token). */
+const MIN_REFRESH_DELAY_MS = 5_000;
+
+export const SIGN_IN_PATH = '/auth/sign-in';
+
 /**
- * Holds the signed-in session. Sign-in, refresh and sign-out will call the
- * Identity API once it exists; for now this is only the client-side state.
+ * The signed-in session. The access token lives only in memory; the refresh token is an HttpOnly cookie
+ * the browser sends to `auth/*` only. On start-up `restore()` exchanges that cookie for a new access token
+ * (so a reload keeps the user signed in), a timer refreshes shortly before expiry, and `refresh()` is
+ * single-flight so concurrent 401s share one refresh. After sign-in or restore, the user's branches and the
+ * permissions of the active branch are loaded (`me/branches`, `me/permissions`); switching branch reloads
+ * the permissions. A user holding a temporary password gets none until they change it.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly session = signal<AuthSession | null>(null);
+  private readonly http = inject(HttpClient);
+  private readonly config = inject(APP_CONFIG);
+  private readonly router = inject(Router);
+  private readonly notifications = inject(NotificationService);
+  private readonly branchContext = inject(BranchContextService);
 
+  private readonly session = signal<Session | null>(null);
+  private readonly statusState = signal<AuthStatus>('unknown');
+  private readonly grantedPermissions = signal<ReadonlySet<string>>(new Set());
+  private refreshInFlight: Observable<string> | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private recoveringBranch = false;
+
+  readonly status = this.statusState.asReadonly();
   readonly isAuthenticated = computed(() => this.session() !== null);
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
-  readonly permissions = computed(() => new Set(this.session()?.permissions ?? []));
+  readonly user = computed(() => this.session()?.user ?? null);
+  readonly permissions = this.grantedPermissions.asReadonly();
 
-  setSession(session: AuthSession | null): void {
-    this.session.set(session);
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
+  }
+
+  signIn(email: string, password: string): Observable<AuthUser> {
+    return this.http
+      .post<AuthResponse>(this.url('login'), { email, password }, { context: skipAuthRetry() })
+      .pipe(
+        map((response) => this.apply(response).user),
+        switchMap((user) => from(this.loadAccess()).pipe(map(() => user))),
+      );
+  }
+
+  /** Start-up: resumes the session from the refresh cookie if there is one. Never throws. */
+  restore(): Promise<void> {
+    return firstValueFrom(
+      this.refresh().pipe(
+        switchMap(() => from(this.loadAccess())),
+        catchError(() => {
+          this.clear();
+          return of(undefined);
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Loads the user's branches, then the permissions of the active branch. Called after sign-in, restore and
+   * a password change; a failure leaves the user with no permissions rather than signed out.
+   */
+  async loadAccess(): Promise<void> {
+    const user = this.user();
+    if (!user || user.mustChangePassword) {
+      this.branchContext.clear();
+      this.grantedPermissions.set(new Set());
+      return;
+    }
+    try {
+      await this.branchContext.load(user.id);
+      await this.loadPermissions();
+    } catch {
+      this.grantedPermissions.set(new Set());
+    }
+  }
+
+  /** Works in another of the user's branches: its permissions replace the current ones. */
+  async switchBranch(branchId: string): Promise<boolean> {
+    if (!this.branchContext.select(branchId)) {
+      return false;
+    }
+    await this.loadPermissions();
+    return true;
+  }
+
+  /**
+   * The API refused the active branch (the user's role there was removed, or the branch was closed): reload
+   * their branches and permissions, pick another branch, and open the current page again. Several requests
+   * failing together recover once.
+   */
+  async recoverBranch(): Promise<void> {
+    if (this.recoveringBranch || !this.session()) {
+      return;
+    }
+    this.recoveringBranch = true;
+    try {
+      this.branchContext.setActiveBranch(null);
+      await this.loadAccess();
+      this.notifications.warn('layout.branchChanged');
+      const url = this.router.url;
+      await this.router.navigateByUrl('/', { skipLocationChange: true });
+      await this.router.navigateByUrl(url);
+    } finally {
+      this.recoveringBranch = false;
+    }
+  }
+
+  /** The profile changed (`PUT me`, image, password): keep the session, show the new values. */
+  updateUser(user: AuthUser): void {
+    this.session.update((s) => (s ? { ...s, user } : s));
+  }
+
+  private async refreshPermissions(): Promise<void> {
+    if (this.user()?.mustChangePassword) {
+      return;
+    }
+    try {
+      await this.loadPermissions();
+    } catch {
+      // Keep the current set; the server still checks every request.
+    }
+  }
+
+  private async loadPermissions(): Promise<void> {
+    const response = await firstValueFrom(
+      this.http.get<{ branchId: string | null; permissions: string[] }>(
+        `${this.config.apiBaseUrl}/v1/identity/me/permissions`,
+        { context: silentErrors() },
+      ),
+    );
+    this.grantedPermissions.set(new Set(response.permissions));
+  }
+
+  /** A new access token from the refresh cookie. Concurrent callers share one request. */
+  refresh(): Observable<string> {
+    this.refreshInFlight ??= this.http
+      .post<AuthResponse>(this.url('refresh'), null, { context: skipAuthRetry({ silent: true }) })
+      .pipe(
+        map((response) => this.apply(response).accessToken),
+        finalize(() => (this.refreshInFlight = null)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    return this.refreshInFlight;
+  }
+
+  /** Ends the session on the server (best effort) and here, then goes to the sign-in page. */
+  async signOut(): Promise<void> {
+    if (this.session()) {
+      await firstValueFrom(
+        this.http
+          .post(this.url('logout'), null, { context: skipAuthRetry({ silent: true }) })
+          .pipe(catchError(() => of(null))),
+      );
+    }
+    this.clear();
+    await this.router.navigateByUrl(SIGN_IN_PATH);
+  }
+
+  /**
+   * The server ended the session (signed out elsewhere, revoked, deactivated, expired): forget it, say so,
+   * and send the user to sign in, coming back here afterwards.
+   */
+  endSession(): void {
+    if (!this.session()) {
+      return;
+    }
+    this.clear();
+    this.notifications.warn('auth.sessionEnded');
+    const returnUrl = this.router.url;
+    void this.router.navigate([SIGN_IN_PATH], {
+      queryParams: returnUrl && returnUrl !== '/' ? { returnUrl } : {},
+    });
   }
 
   hasPermission(permission: string | readonly string[]): boolean {
     const required = typeof permission === 'string' ? [permission] : permission;
-    const granted = this.permissions();
+    const granted = this.grantedPermissions();
     return required.every((p) => granted.has(p));
+  }
+
+  /** True when the user holds at least one of `permissions` (menu entries leading to several pages). */
+  hasPermissionAny(permissions: readonly string[]): boolean {
+    const granted = this.grantedPermissions();
+    return permissions.some((p) => granted.has(p));
+  }
+
+  private apply(response: AuthResponse): Session {
+    const session: Session = {
+      accessToken: response.accessToken,
+      expiresAt: Date.parse(response.expiresAt),
+      user: response.user,
+    };
+    this.session.set(session);
+    this.statusState.set('authenticated');
+    this.scheduleRefresh(session.expiresAt);
+    return session;
+  }
+
+  private clear(): void {
+    clearTimeout(this.refreshTimer);
+    this.session.set(null);
+    this.grantedPermissions.set(new Set());
+    this.branchContext.clear();
+    this.statusState.set('anonymous');
+  }
+
+  private scheduleRefresh(expiresAt: number): void {
+    clearTimeout(this.refreshTimer);
+    const delay = Math.max(expiresAt - Date.now() - REFRESH_LEAD_MS, MIN_REFRESH_DELAY_MS);
+    this.refreshTimer = setTimeout(() => {
+      this.refresh()
+        .pipe(
+          // Roles may have changed since sign-in: the menu and guards follow without a reload.
+          switchMap(() => from(this.refreshPermissions())),
+          tap({ error: () => this.endSession() }),
+          catchError(() => of(null)),
+        )
+        .subscribe();
+    }, delay);
+  }
+
+  private url(action: 'login' | 'refresh' | 'logout'): string {
+    return `${this.config.apiBaseUrl}/v1/identity/auth/${action}`;
   }
 }

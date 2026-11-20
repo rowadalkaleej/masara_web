@@ -1,0 +1,237 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal, OnInit } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatFormField } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
+import { MatOption, MatSelect } from '@angular/material/select';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiError, LanguageService, NotificationService } from '@core';
+import { ConfirmService, HasPermissionDirective, LevelBadge } from '@shared';
+import { IdentityApi } from '../data-access/identity.api';
+import { AssignmentItem, UserAccess } from '../data-access/models';
+import { P } from '../data-access/permissions';
+import { AssignmentOptions } from '../ui/assignment-options';
+import { inlineErrorKey } from '../ui/errors';
+import { LocalNamePipe, localName } from '../ui/local-name';
+
+/**
+ * A user's access grouped Platform, Company and each branch (BR-IAM-005), as in the Sara example: two
+ * branches, a different role in each. Add a role in a scope, or remove one, with the server checking that
+ * the administrator may grant it (BR-014).
+ */
+@Component({
+  selector: 'app-user-access',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [AssignmentOptions],
+  imports: [
+    FormsModule,
+    NgTemplateOutlet,
+    TranslocoPipe,
+    LevelBadge,
+    HasPermissionDirective,
+    LocalNamePipe,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+    MatFormField,
+    MatSelect,
+    MatOption,
+  ],
+  template: `
+    @if (error(); as e) {
+      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    }
+
+    <div class="card" *appHasPermission="P.accessAssign">
+      <h2 class="card-title">{{ 'identity.access.add' | transloco }}</h2>
+      <div class="add">
+        <mat-form-field>
+          <mat-select
+            [(ngModel)]="roleId"
+            [placeholder]="'identity.users.role' | transloco"
+            [attr.aria-label]="'identity.users.role' | transloco"
+          >
+            @for (role of options.roles(); track role.id) {
+              <mat-option [value]="role.id"
+                >{{ role | localName }} · {{ 'level.' + role.level | transloco }}</mat-option
+              >
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (needsBranch()) {
+          <mat-form-field>
+            <mat-select
+              [(ngModel)]="branchId"
+              [placeholder]="'identity.users.branch' | transloco"
+              [attr.aria-label]="'identity.users.branch' | transloco"
+            >
+              @for (branch of options.branches(); track branch.id) {
+                <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        <button matButton="filled" type="button" [disabled]="!canAdd() || busy()" (click)="add()">
+          {{ 'identity.access.assign' | transloco }}
+        </button>
+      </div>
+    </div>
+
+    @if (access(); as a) {
+      <div class="card">
+        <h2 class="card-title"><app-level-badge level="platform" /></h2>
+        <ng-container *ngTemplateOutlet="list; context: { $implicit: a.platform }" />
+      </div>
+      <div class="card">
+        <h2 class="card-title"><app-level-badge level="company" /></h2>
+        <ng-container *ngTemplateOutlet="list; context: { $implicit: a.company }" />
+      </div>
+      @for (branch of a.branches; track branch.branchId) {
+        <div class="card">
+          <h2 class="card-title">
+            <app-level-badge level="branch" />
+            <span class="branch">{{ branch | localName }}</span>
+            @if (!branch.isActive) {
+              <span class="muted">({{ 'status.inactive' | transloco }})</span>
+            }
+          </h2>
+          <ng-container *ngTemplateOutlet="list; context: { $implicit: branch.assignments }" />
+        </div>
+      }
+    }
+
+    <ng-template #list let-items>
+      @if (items.length === 0) {
+        <p class="muted none">{{ 'identity.access.none' | transloco }}</p>
+      } @else {
+        <ul class="assignments">
+          @for (item of items; track item.id) {
+            <li>
+              <span>{{ roleName(item) }}</span>
+              @if (!item.roleIsActive) {
+                <span class="muted">({{ 'identity.access.roleInactive' | transloco }})</span>
+              }
+              <button
+                *appHasPermission="P.accessAssign"
+                matIconButton
+                type="button"
+                (click)="remove(item)"
+                [attr.aria-label]="'identity.access.remove' | transloco"
+              >
+                <mat-icon svgIcon="close" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </ng-template>
+  `,
+  styles: `
+    .add {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .add mat-form-field {
+      inline-size: 16rem;
+    }
+    .card-title {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .assignments {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .assignments li {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding-inline-start: 10px;
+      border: 1px solid var(--color-border);
+      border-radius: 999px;
+      background: var(--color-surface-muted);
+    }
+    .none {
+      margin: 0;
+    }
+  `,
+})
+export class UserAccessTab implements OnInit {
+  private readonly api = inject(IdentityApi);
+  private readonly confirm = inject(ConfirmService);
+  private readonly notifications = inject(NotificationService);
+  protected readonly options = inject(AssignmentOptions);
+
+  readonly userId = input.required<string>();
+
+  protected readonly P = P;
+  protected readonly access = signal<UserAccess | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected roleId: string | null = null;
+  protected branchId: string | null = null;
+
+  protected readonly needsBranch = () => this.options.role(this.roleId)?.level === 'branch';
+  protected readonly canAdd = () => !!this.roleId && (!this.needsBranch() || !!this.branchId);
+  private readonly language = inject(LanguageService);
+
+  ngOnInit(): void {
+    this.options.load();
+    this.branchId = this.options.defaultBranchId();
+    this.reload();
+  }
+
+  protected roleName(item: AssignmentItem): string {
+    return localName(this.language.code(), item.roleNameAr, item.roleNameEn);
+  }
+
+  protected add(): void {
+    if (!this.roleId) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    this.api
+      .assignRole(this.userId(), this.roleId, this.needsBranch() ? this.branchId : null)
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.roleId = null;
+          this.notifications.success('identity.access.assigned');
+          this.reload();
+        },
+        error: (error: ApiError) => {
+          this.busy.set(false);
+          this.error.set(inlineErrorKey(error));
+        },
+      });
+  }
+
+  protected async remove(item: AssignmentItem): Promise<void> {
+    const ok = await this.confirm.ask({
+      titleKey: 'identity.access.remove',
+      messageKey: 'identity.access.removeConfirm',
+      params: { role: this.roleName(item) },
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    this.api.unassignRole(this.userId(), item.id).subscribe({
+      next: () => this.reload(),
+      error: (error: ApiError) => this.error.set(inlineErrorKey(error)),
+    });
+  }
+
+  private reload(): void {
+    this.api.userAccess(this.userId()).subscribe((access) => this.access.set(access));
+  }
+}

@@ -7,12 +7,21 @@
     "switchLanguage": "English",
     "mainNavigation": "القائمة الرئيسية",
     "administration": "الإدارة",
-    "skipToContent": "انتقل إلى المحتوى"
+    "skipToContent": "انتقل إلى المحتوى",
+    "signOut": "تسجيل الخروج",
+    "switchBranch": "تبديل الفرع",
+    "myProfile": "ملفي الشخصي",
+    "mySessions": "جلساتي",
+    "changePassword": "تغيير كلمة المرور",
+    "branchChanged": "لم يعد هذا الفرع متاحًا لك. انتقلت إلى فرع آخر من فروعك."
   },
   "nav": {
     "identity": "الهوية والصلاحيات",
     "organization": "المؤسسة",
-    "configuration": "الإعدادات"
+    "configuration": "الإعدادات",
+    "users": "المستخدمون",
+    "roles": "الأدوار والصلاحيات",
+    "securityActivity": "النشاط الأمني"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -24,7 +33,8 @@
     "save": "حفظ",
     "search": "بحث",
     "actions": "الإجراءات",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "loading": "جارٍ التحميل"
   },
   "status": {
     "active": "نشط",
@@ -60,5 +70,107 @@
     "firstPage": "الصفحة الأولى",
     "lastPage": "الصفحة الأخيرة",
     "empty": "لا توجد سجلات."
+  },
+  "auth": {
+    "sessionEnded": "انتهت جلستك. سجّل الدخول مرة أخرى."
+  },
+  "forbidden": {
+    "title": "لا تملك صلاحية الوصول",
+    "message": "أدوارك في الفرع الحالي لا تسمح بهذه الصفحة. بدّل الفرع أو تواصل مع مسؤول النظام."
+  },
+  "permissions": {
+    "modules": {
+      "identity": "الهوية والصلاحيات",
+      "organization": "المؤسسة",
+      "configuration": "الإعدادات",
+      "audit": "سجل التدقيق"
+    },
+    "groups": {
+      "identity": {
+        "users": "المستخدمون",
+        "roles": "الأدوار",
+        "access": "إسناد الأدوار",
+        "sessions": "الجلسات",
+        "security_events": "النشاط الأمني"
+      },
+      "organization": {
+        "company": "الشركة",
+        "branches": "الفروع"
+      },
+      "configuration": {
+        "settings": "الإعدادات",
+        "history": "سجل الإعدادات"
+      },
+      "audit": {
+        "audit": "سجل التدقيق"
+      }
+    },
+    "identity": {
+      "users": {
+        "view": "عرض المستخدمين",
+        "create": "إنشاء المستخدمين",
+        "update": "تعديل المستخدمين",
+        "activate": "تفعيل المستخدمين وتعطيلهم",
+        "reset_password": "إعادة تعيين كلمات المرور"
+      },
+      "roles": {
+        "view": "عرض الأدوار",
+        "manage": "إنشاء الأدوار وتعديلها"
+      },
+      "access": {
+        "assign": "إسناد الأدوار وإزالتها"
+      },
+      "sessions": {
+        "manage": "عرض جلسات المستخدمين وإنهاؤها"
+      },
+      "security_events": {
+        "view": "عرض النشاط الأمني"
+      }
+    },
+    "organization": {
+      "company": {
+        "view": "عرض الشركة",
+        "update": "تعديل الشركة",
+        "manage_status": "تفعيل الشركة وإيقافها"
+      },
+      "branches": {
+        "view": "عرض الفروع",
+        "create": "إنشاء الفروع",
+        "update": "تعديل الفروع",
+        "manage": "تفعيل الفروع وتعطيلها وإدارتها"
+      }
+    },
+    "configuration": {
+      "settings": {
+        "view": "عرض الإعدادات",
+        "update_company": "تغيير إعدادات الشركة",
+        "manage_branch_overrides": "إدارة استثناءات الفروع",
+        "update_global": "تغيير إعدادات المنصة"
+      },
+      "history": {
+        "view": "عرض سجل الإعدادات"
+      }
+    },
+    "audit": {
+      "view": "عرض سجل التدقيق"
+    }
+  },
+  "noBranch": {
+    "title": "لا يوجد فرع متاح",
+    "message": "لا يوجد لديك فرع نشط للعمل فيه، ربما تم إيقاف فرعك. اطلب الصلاحية من المسؤول، ولم يُحذف أي شيء.",
+    "checkAgain": "تحقق مرة أخرى"
+  },
+  "audit": {
+    "history": "السجل",
+    "when": "الوقت",
+    "who": "بواسطة",
+    "what": "التغيير",
+    "changes": "التفاصيل",
+    "empty": "لا توجد تغييرات مسجلة.",
+    "actions": {
+      "Create": "إنشاء",
+      "Update": "تعديل",
+      "Delete": "حذف"
+    }
   }
 }

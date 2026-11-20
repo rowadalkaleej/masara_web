@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, NAV_ITEMS } from '@core';
+import { AuthService, CompanyBrandingService, NAV_ITEMS } from '@core';
 
 /** Navy side navigation built from every module's `NAV_ITEMS`; the active item's icon turns gold. */
 @Component({
@@ -12,13 +12,21 @@ import { AuthService, NAV_ITEMS } from '@core';
   template: `
     <nav class="side" [attr.aria-label]="'layout.mainNavigation' | transloco">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"><mat-icon svgIcon="school" /></span>
+        <span class="brand-mark" aria-hidden="true">
+          @if (branding.logoUrl(); as logo) {
+            <img [src]="logo" alt="" />
+          } @else {
+            <mat-icon svgIcon="school" />
+          }
+        </span>
         <span>
-          <span class="brand-name">{{ 'app.name' | transloco }}</span>
+          <span class="brand-name">{{ branding.name() ?? ('app.name' | transloco) }}</span>
           <span class="brand-sub">{{ 'app.tagline' | transloco }}</span>
         </span>
       </div>
-      <div class="nav-sec">{{ 'layout.administration' | transloco }}</div>
+      @if (items().length) {
+        <div class="nav-sec">{{ 'layout.administration' | transloco }}</div>
+      }
       <ul>
         @for (item of items(); track item.route) {
           <li>
@@ -64,6 +72,13 @@ import { AuthService, NAV_ITEMS } from '@core';
       align-items: center;
       justify-content: center;
       font-size: 17px;
+      overflow: hidden;
+    }
+    .brand-mark img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      background: #fff;
     }
     .brand-name {
       display: block;
@@ -121,15 +136,13 @@ import { AuthService, NAV_ITEMS } from '@core';
 })
 export class Sidebar {
   private readonly auth = inject(AuthService);
+  protected readonly branding = inject(CompanyBrandingService);
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
 
-  // Permission filtering switches on once sign-in is wired to the Identity API (W1/W3).
+  /** Items whose permissions the user holds in the active branch. */
   protected readonly items = computed(() =>
     this.allItems.filter(
-      (item) =>
-        !item.permissions?.length ||
-        !this.auth.isAuthenticated() ||
-        this.auth.hasPermission(item.permissions),
+      (item) => !item.permissions?.length || this.auth.hasPermissionAny(item.permissions),
     ),
   );
 }

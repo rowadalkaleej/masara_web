@@ -12,6 +12,7 @@ import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/pag
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSort, MatSortHeader, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { DataTablePaginatorIntl } from './paginator-intl';
 
 export interface DataTableColumn {
@@ -39,12 +40,24 @@ export interface PageQuery {
 @Component({
   selector: 'app-data-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatTableModule, MatSort, MatSortHeader, MatPaginator, MatProgressBar, NgTemplateOutlet],
+  imports: [
+    MatTableModule,
+    MatSort,
+    MatSortHeader,
+    MatPaginator,
+    MatProgressBar,
+    NgTemplateOutlet,
+    TranslocoPipe,
+  ],
   providers: [{ provide: MatPaginatorIntl, useClass: DataTablePaginatorIntl }],
   template: `
     <div class="wrap">
       @if (loading()) {
-        <mat-progress-bar class="loading" mode="indeterminate" />
+        <mat-progress-bar
+          class="loading"
+          mode="indeterminate"
+          [attr.aria-label]="'common.loading' | transloco"
+        />
       }
       <div class="scroll">
         <table
@@ -92,14 +105,16 @@ export interface PageQuery {
           </tr>
         </table>
       </div>
-      <mat-paginator
-        [length]="totalCount()"
-        [pageIndex]="page() - 1"
-        [pageSize]="pageSize()"
-        [pageSizeOptions]="[10, 20, 50, 100]"
-        [showFirstLastButtons]="true"
-        (page)="onPage($event)"
-      />
+      @if (paginated()) {
+        <mat-paginator
+          [length]="totalCount()"
+          [pageIndex]="page() - 1"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="[10, 20, 50, 100]"
+          [showFirstLastButtons]="true"
+          (page)="onPage($event)"
+        />
+      }
     </div>
   `,
   styles: `
@@ -140,6 +155,8 @@ export class DataTable<T> {
   /** Current sort in API syntax (`field` or `-field`), so the header arrow matches the query. */
   readonly sort = input<string | undefined>(undefined);
   readonly loading = input(false);
+  /** False for a complete list that needs no paginator. */
+  readonly paginated = input(true);
   readonly dataKey = input('id');
 
   readonly pageChange = output<PageQuery>();

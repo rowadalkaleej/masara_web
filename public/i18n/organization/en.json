@@ -1,4 +1,116 @@
 {
   "title": "Organization",
-  "subtitle": "Company, branches and organizational structure."
+  "subtitle": "Company, branches and organizational structure.",
+  "fields": {
+    "nameAr": "Name (Arabic)",
+    "nameEn": "Name (English)",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address",
+    "code": "Code",
+    "name": "Name",
+    "city": "City",
+    "manager": "Manager",
+    "status": "Status"
+  },
+  "logo": {
+    "alt": "Logo",
+    "hint": "PNG, JPEG or WebP, up to 1 MB.",
+    "upload": "Upload logo",
+    "remove": "Remove logo"
+  },
+  "company": {
+    "title": "Company profile",
+    "subtitle": "The school group's name, contact details and logo.",
+    "details": "Company details",
+    "code": "Code",
+    "status": "Status",
+    "saved": "Company profile saved.",
+    "activate": "Activate company",
+    "deactivate": "Deactivate company",
+    "activateMessage": "Mark the company as active?",
+    "deactivateMessage": "Mark the company as inactive? In this release the status is for display only: users keep working."
+  },
+  "errors": {
+    "organization": {
+      "branches": {
+        "not_found": "The branch was not found.",
+        "code_taken": "Another branch already uses this code.",
+        "code_invalid": "Use 2–20 letters A–Z, digits or \"-\".",
+        "manager_invalid": "The manager must be an active user."
+      },
+      "branch": {
+        "inactive": "The branch is inactive."
+      },
+      "overview": {
+        "company_wide_only": "The overview needs company-wide access."
+      },
+      "company": {
+        "not_found": "The company was not found."
+      },
+      "files": {
+        "not_found": "There is no logo.",
+        "unsupported_type": "Upload a PNG, JPEG or WebP image.",
+        "too_large": "The image is larger than 1 MB."
+      }
+    },
+    "common": {
+      "not_found": "The record was not found.",
+      "duplicate": "A record with the same values already exists."
+    }
+  },
+  "branches": {
+    "title": "Branches",
+    "subtitle": "The schools of the group, their details and status.",
+    "create": "New branch",
+    "createTitle": "New branch",
+    "editTitle": "Edit branch",
+    "searchPlaceholder": "Search by code or name",
+    "allCities": "All cities",
+    "allStatuses": "All statuses",
+    "codeHint": "2–20 letters A–Z, digits or \"-\". It cannot be changed later.",
+    "codeFixed": "The code cannot be changed.",
+    "saved": "Branch saved.",
+    "activate": "Activate branch",
+    "deactivate": "Deactivate branch",
+    "activateMessage": "Activate branch {{code}}? Its users get their access back.",
+    "deactivateMessage": "Deactivate branch {{code}}? Its users lose access to it, and users who have no other branch are signed out. Users, roles, settings and history are kept, and you can activate it again at any time.",
+    "activated": "Branch activated.",
+    "deactivated": "Branch deactivated.",
+    "code_taken": "Another branch already uses this code.",
+    "code_invalid": "Use 2–20 letters A–Z, digits or \"-\"."
+  },
+  "details": {
+    "profile": "Profile",
+    "users": "Users",
+    "settings": "Settings",
+    "back": "All branches",
+    "edit": "Edit",
+    "name": "Name",
+    "roles": "Roles in this branch",
+    "noUsers": "No user holds a role in this branch.",
+    "settingsNote": "Branch settings (academic year, grading and similar) are managed in Configuration.",
+    "openSettings": "Open branch settings"
+  },
+  "manager": {
+    "title": "Branch manager",
+    "note": "Choose an active user. This does not grant any role: give the Branch Manager role on the user's access page.",
+    "none": "No manager",
+    "change": "Change manager",
+    "clear": "Remove manager",
+    "noRole": "{{name}} does not hold the Branch Manager role in this branch.",
+    "openAccess": "Open their access"
+  },
+  "pickers": {
+    "userPlaceholder": "Type at least 2 letters of a name or email",
+    "branchPlaceholder": "Type a code or name",
+    "noMatch": "No match"
+  },
+  "overview": {
+    "title": "Overview",
+    "branches": "Branches",
+    "activeBranches": "Active branches",
+    "users": "Users in branches",
+    "empty": "There are no branches yet."
+  }
 }

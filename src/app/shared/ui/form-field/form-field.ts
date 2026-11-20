@@ -18,7 +18,7 @@ import { controlErrorKey } from '../../forms/control-error-key';
   imports: [TranslocoPipe],
   template: `
     <div class="field">
-      <label class="label" [attr.for]="for()">
+      <label class="label" [attr.for]="for()" [attr.id]="for() ? for() + '-label' : null">
         {{ label() }}
         @if (required()) {
           <span class="required" aria-hidden="true">*</span>

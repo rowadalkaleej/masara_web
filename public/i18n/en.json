@@ -7,12 +7,21 @@
     "switchLanguage": "العربية",
     "mainNavigation": "Main navigation",
     "administration": "Administration",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "signOut": "Sign out",
+    "switchBranch": "Switch branch",
+    "myProfile": "My profile",
+    "mySessions": "My sessions",
+    "changePassword": "Change password",
+    "branchChanged": "That branch is no longer available to you. You were moved to another of your branches."
   },
   "nav": {
     "identity": "Identity & Access",
     "organization": "Organization",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "users": "Users",
+    "roles": "Roles & permissions",
+    "securityActivity": "Security activity"
   },
   "notFound": {
     "title": "Page not found",
@@ -24,7 +33,8 @@
     "save": "Save",
     "search": "Search",
     "actions": "Actions",
-    "close": "Close"
+    "close": "Close",
+    "loading": "Loading"
   },
   "status": {
     "active": "Active",
@@ -60,5 +70,107 @@
     "firstPage": "First page",
     "lastPage": "Last page",
     "empty": "No records found."
+  },
+  "auth": {
+    "sessionEnded": "Your session has ended. Please sign in again."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "message": "Your roles in the current branch do not allow this page. Switch branch or ask your administrator."
+  },
+  "permissions": {
+    "modules": {
+      "identity": "Identity & Access",
+      "organization": "Organization",
+      "configuration": "Configuration",
+      "audit": "Audit"
+    },
+    "groups": {
+      "identity": {
+        "users": "Users",
+        "roles": "Roles",
+        "access": "Role assignments",
+        "sessions": "Sessions",
+        "security_events": "Security activity"
+      },
+      "organization": {
+        "company": "Company",
+        "branches": "Branches"
+      },
+      "configuration": {
+        "settings": "Settings",
+        "history": "Settings history"
+      },
+      "audit": {
+        "audit": "Audit log"
+      }
+    },
+    "identity": {
+      "users": {
+        "view": "View users",
+        "create": "Create users",
+        "update": "Edit users",
+        "activate": "Activate and deactivate users",
+        "reset_password": "Reset passwords"
+      },
+      "roles": {
+        "view": "View roles",
+        "manage": "Create and edit roles"
+      },
+      "access": {
+        "assign": "Assign and remove roles"
+      },
+      "sessions": {
+        "manage": "View and end users' sessions"
+      },
+      "security_events": {
+        "view": "View security activity"
+      }
+    },
+    "organization": {
+      "company": {
+        "view": "View company",
+        "update": "Edit company",
+        "manage_status": "Activate and deactivate the company"
+      },
+      "branches": {
+        "view": "View branches",
+        "create": "Create branches",
+        "update": "Edit branches",
+        "manage": "Activate, deactivate and manage branches"
+      }
+    },
+    "configuration": {
+      "settings": {
+        "view": "View settings",
+        "update_company": "Change company settings",
+        "manage_branch_overrides": "Manage branch overrides",
+        "update_global": "Change platform settings"
+      },
+      "history": {
+        "view": "View settings history"
+      }
+    },
+    "audit": {
+      "view": "View the audit log"
+    }
+  },
+  "noBranch": {
+    "title": "No branch available",
+    "message": "You have no active branch to work in. Your branch may have been deactivated. Ask an administrator for access; nothing has been deleted.",
+    "checkAgain": "Check again"
+  },
+  "audit": {
+    "history": "History",
+    "when": "When",
+    "who": "By",
+    "what": "Change",
+    "changes": "Details",
+    "empty": "No changes recorded.",
+    "actions": {
+      "Create": "Created",
+      "Update": "Updated",
+      "Delete": "Deleted"
+    }
   }
 }

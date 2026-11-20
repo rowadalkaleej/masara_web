@@ -1,4 +1,303 @@
 {
   "title": "Identity & Access",
-  "subtitle": "Users, roles, permissions and sessions."
+  "subtitle": "Users, roles, permissions and sessions.",
+  "signIn": {
+    "title": "Sign in",
+    "subtitle": "Enter your email and password to continue.",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "errors": {
+      "invalidCredentials": "The email or password is incorrect.",
+      "lockedOut": "The account is locked after too many failed attempts. Try again in {{minutes}} min.",
+      "inactive": "This account is deactivated. Contact your administrator.",
+      "tooManyAttempts": "Too many attempts. Try again in {{minutes}} min."
+    },
+    "forgot": "Forgot your password?"
+  },
+  "common": {
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "allLevels": "All levels",
+    "copy": "Copy",
+    "copied": "Copied",
+    "unsavedTitle": "Leave without saving?",
+    "unsavedMessage": "Your changes on this page will be lost.",
+    "leave": "Leave"
+  },
+  "roles": {
+    "title": "Roles & permissions",
+    "subtitle": "Roles group permissions; users get them through role assignments.",
+    "create": "New role",
+    "searchPlaceholder": "Search by name",
+    "name": "Role",
+    "level": "Level",
+    "users": "Users",
+    "permissions": "Permissions",
+    "system": "System",
+    "createTitle": "New role",
+    "editTitle": "Edit role",
+    "nameAr": "Name (Arabic)",
+    "nameEn": "Name (English)",
+    "description": "Description",
+    "levelHint": "Where the role is assigned: the whole platform, the company, or one branch. It cannot change later.",
+    "levelFixed": "The level is fixed after creation.",
+    "saved": "Role saved.",
+    "edit": "Edit",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activateConfirm": "Activate this role? Users who hold it get its permissions again.",
+    "deactivateConfirm": "Deactivate this role? Users who hold it lose its permissions until it is activated again.",
+    "userCount": "{{count}} users",
+    "systemNote": "System role",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "permissionsSaved": "Permissions saved."
+  },
+  "matrix": {
+    "readOnly": "This role cannot be changed.",
+    "aboveLevel": "This permission needs a higher role level.",
+    "notHeld": "You can only grant permissions you hold."
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Accounts, their roles per branch, and their access.",
+    "create": "New user",
+    "searchPlaceholder": "Search by name or email",
+    "role": "Role",
+    "allRoles": "All roles",
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "name": "Name",
+    "roles": "Roles",
+    "lastSignIn": "Last sign-in",
+    "invitationPending": "Invitation pending",
+    "createTitle": "New user",
+    "profile": "Profile",
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "language": "Preferred language",
+    "initialRoles": "Roles",
+    "initialRolesHint": "Optional. More can be added later from the user's Access tab.",
+    "addRole": "Add role",
+    "removeRole": "Remove role",
+    "sendInvitation": "Send an invitation email",
+    "sendInvitationHint": "The user gets a link to set their own password (valid 72 hours).",
+    "temporaryHint": "A temporary password is shown once here; the user must change it at first sign-in.",
+    "temporaryShownOnce": "Copy this temporary password now; it will not be shown again.",
+    "temporaryPassword": "Temporary password",
+    "invitationSent": "An invitation was sent to {{email}}.",
+    "backToList": "Back to users",
+    "openUser": "Open user",
+    "access": "Access",
+    "sessions": "Sessions",
+    "activity": "Activity",
+    "securityActivity": "Security activity",
+    "saved": "User saved.",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activateConfirm": "Activate {{name}}? They can sign in again.",
+    "deactivateConfirm": "Deactivate {{name}}? They are signed out everywhere at once and cannot sign in until activated.",
+    "activated": "User activated.",
+    "deactivated": "User deactivated.",
+    "resendInvitation": "Resend invitation",
+    "invitationResent": "A new invitation was sent.",
+    "resetWithLink": "Email a reset link",
+    "resetWithTemporary": "Set a temporary password",
+    "resetConfirm": "Reset the password of {{name}}? They are signed out everywhere.",
+    "resetLinkSent": "A reset link was emailed.",
+    "resetDone": "Temporary password set.",
+    "revokeAccess": "End all sessions",
+    "revokeAccessConfirm": "Sign {{name}} out everywhere now?",
+    "accessRevoked": "All sessions ended.",
+    "mustChangePassword": "Must change password",
+    "lockedOut": "Locked out"
+  },
+  "access": {
+    "add": "Add a role",
+    "assign": "Assign",
+    "assigned": "Role assigned.",
+    "none": "No roles here.",
+    "remove": "Remove role",
+    "removeConfirm": "Remove the role {{role}}?",
+    "roleInactive": "role deactivated"
+  },
+  "sessions": {
+    "none": "No active sessions.",
+    "device": "Device",
+    "ip": "Address",
+    "started": "Started",
+    "lastSeen": "Last seen",
+    "expires": "Expires",
+    "end": "End session",
+    "endConfirm": "End this session? That device must sign in again.",
+    "ended": "Session ended.",
+    "mineTitle": "My sessions",
+    "mineSubtitle": "Where you are signed in. End any session you don't recognize."
+  },
+  "events": {
+    "title": "Security activity",
+    "subtitle": "Sign-ins, password changes and access changes in your scope.",
+    "type": "Event",
+    "allTypes": "All events",
+    "from": "From",
+    "to": "To",
+    "clear": "Clear filters",
+    "when": "When",
+    "actor": "By",
+    "target": "User",
+    "scope": "Scope",
+    "ip": "Address",
+    "userAgent": "Device",
+    "system": "System",
+    "empty": "No activity found.",
+    "types": {
+      "loginSucceeded": "Signed in",
+      "loginFailed": "Sign-in failed",
+      "loggedOut": "Signed out",
+      "sessionRevoked": "Session ended",
+      "accountLockedOut": "Account locked",
+      "passwordChanged": "Password changed",
+      "passwordResetRequested": "Password reset requested",
+      "passwordResetCompleted": "Password set from link",
+      "passwordResetByAdmin": "Password reset by administrator",
+      "userCreated": "User created",
+      "userActivated": "User activated",
+      "userDeactivated": "User deactivated",
+      "roleAssigned": "Role assigned",
+      "roleUnassigned": "Role removed",
+      "rolePermissionsChanged": "Role permissions changed",
+      "roleCreated": "Role created",
+      "roleDeactivated": "Role deactivated",
+      "accessRevokedByAdmin": "Access revoked by administrator",
+      "roleActivated": "Role activated",
+      "roleUpdated": "Role updated"
+    },
+    "details": {
+      "reason": "Reason",
+      "roleId": "Role",
+      "sessionId": "Session",
+      "sessions": "Sessions ended",
+      "sent": "Email sent",
+      "purpose": "Purpose",
+      "link": "Reset link",
+      "invited": "Invitation",
+      "added": "Added",
+      "removed": "Removed",
+      "previous": "Previous",
+      "current": "New"
+    }
+  },
+  "forgot": {
+    "title": "Forgot your password?",
+    "subtitle": "Enter your email. If it belongs to an account, we'll send a link to set a new password.",
+    "submit": "Send link",
+    "sent": "If this email belongs to an account, a link to reset the password is on its way. The link works for 30 minutes.",
+    "backToSignIn": "Back to sign in",
+    "tooMany": "Too many requests. Try again in a few minutes."
+  },
+  "reset": {
+    "title": "Set a new password",
+    "inviteTitle": "Welcome to Masara",
+    "subtitle": "Choose a password to sign in with.",
+    "submit": "Set password",
+    "done": "Your password is set. Sign in with it now.",
+    "askAgain": "Ask for a new link"
+  },
+  "password": {
+    "new": "New password",
+    "confirm": "Confirm the new password",
+    "current": "Current password",
+    "change": "Change password",
+    "changeTitle": "Change password",
+    "mustChange": "You signed in with a temporary password. Choose your own to continue.",
+    "changed": "Password changed. Your other sessions were signed out.",
+    "mismatch": "The two passwords do not match.",
+    "policyFailed": "The password does not meet the policy below.",
+    "rulesTitle": "Password rules",
+    "rules": {
+      "length": "At least 8 characters",
+      "upper": "An uppercase letter",
+      "lower": "A lowercase letter",
+      "digit": "A digit",
+      "symbol": "A symbol"
+    }
+  },
+  "me": {
+    "title": "My profile",
+    "image": "Profile image",
+    "imageHint": "PNG, JPEG or WebP, up to 2 MB.",
+    "uploadImage": "Upload image",
+    "removeImage": "Remove",
+    "emailHint": "Ask an administrator to change your email.",
+    "saved": "Profile saved.",
+    "branches": "My branches and roles",
+    "noBranches": "You work at company level, with no branch roles."
+  },
+  "errors": {
+    "validation": {
+      "failed": "Some fields need attention."
+    },
+    "common": {
+      "concurrency_conflict": "Someone else changed this record. Reload to see the latest version.",
+      "duplicate": "A record with the same values already exists. Refresh and check the details."
+    },
+    "auth": {
+      "reset_token_invalid": "This link is no longer valid. Ask for a new one.",
+      "current_password_invalid": "The current password is incorrect.",
+      "password_policy": "The password does not meet the password policy."
+    },
+    "identity": {
+      "users": {
+        "not_found": "The user was not found.",
+        "email_taken": "Another user already uses this email.",
+        "cannot_deactivate_self": "You cannot deactivate your own account.",
+        "assignment_required": "Give the new user at least one role you may assign.",
+        "inactive": "The user is deactivated. Activate the account first.",
+        "invitation_accepted": "The user has already set a password."
+      },
+      "roles": {
+        "not_found": "The role was not found.",
+        "name_taken": "A role with this name already exists.",
+        "permission_unknown": "One or more permissions do not exist.",
+        "permission_level": "One or more permissions cannot be held at this role's level.",
+        "system_locked": "This system role cannot be changed.",
+        "cannot_deactivate": "This role cannot be deactivated."
+      },
+      "access": {
+        "not_found": "The assignment was not found.",
+        "already_assigned": "The user already holds this role in this scope.",
+        "role_inactive": "A deactivated role cannot be assigned.",
+        "branch_required": "Choose the branch for a branch-level role.",
+        "last_platform_admin": "At least one active platform administrator must remain."
+      },
+      "delegation": {
+        "exceeds_scope": "You cannot grant more access than you hold."
+      },
+      "scope": {
+        "branch_not_accessible": "You cannot work in this branch."
+      },
+      "sessions": {
+        "not_found": "The session was not found."
+      },
+      "audit": {
+        "company_wide_only": "The audit log needs audit access for the whole company."
+      },
+      "auth": {
+        "password_change_required": "Change your password to continue."
+      },
+      "me": {
+        "image_type": "The image must be a PNG, JPEG or WebP file.",
+        "image_too_large": "The image must be 2 MB or smaller.",
+        "image_not_found": "There is no profile image."
+      }
+    },
+    "unexpected": "Something went wrong. Try again.",
+    "network": {
+      "unreachable": "The service is unavailable. Try again in a moment."
+    }
+  }
 }
