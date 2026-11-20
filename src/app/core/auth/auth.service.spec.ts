@@ -1,6 +1,7 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG } from '../config/app-config';
 import { authInterceptor } from '../http/auth.interceptor';
@@ -120,6 +121,24 @@ describe('AuthService branch context', () => {
     expect(context.activeBranchId()).toBe('jed');
     expect(auth.hasPermission('identity.users.view')).toBe(false);
     expect(localStorage.getItem('masara.branch.u1')).toBe('jed');
+  });
+
+  it('a refused branch reloads access once and moves to a branch the user still has', async () => {
+    await signIn('jed', ['identity.users.view']);
+    const http = TestBed.inject(HttpClient);
+    const refused = { code: 'identity.scope.branch_not_accessible', title: 'x' };
+
+    const first = firstValueFrom(http.get('/api/v1/identity/users')).catch(() => null);
+    const second = firstValueFrom(http.get('/api/v1/identity/roles')).catch(() => null);
+    controller.expectOne('/api/v1/identity/users').flush(refused, { status: 403, statusText: 'x' });
+    controller.expectOne('/api/v1/identity/roles').flush(refused, { status: 403, statusText: 'x' });
+    await Promise.all([first, second]);
+
+    expect(context.activeBranchId()).toBeNull();
+    await flushAccess(controller, [branch('ruh', 'RUH')], ['identity.roles.view']);
+
+    expect(context.activeBranchId()).toBe('ruh');
+    expect(auth.hasPermission('identity.roles.view')).toBe(true);
   });
 
   it('loads no access for a user who must change a temporary password', async () => {

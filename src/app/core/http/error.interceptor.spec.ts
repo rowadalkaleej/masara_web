@@ -39,11 +39,11 @@ describe('errorInterceptor', () => {
 
   it('maps the body to ApiError and toasts a 403', async () => {
     const error = await fail(403, {
-      code: 'identity.scope.branch_not_accessible',
+      code: 'common.forbidden',
       title: 'Forbidden',
     });
 
-    expect(error.code).toBe('identity.scope.branch_not_accessible');
+    expect(error.code).toBe('common.forbidden');
     expect(notifications.notifications().map((n) => n.messageKey)).toEqual(['errors.forbidden']);
   });
 

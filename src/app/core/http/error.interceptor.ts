@@ -1,11 +1,15 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { Injector, inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { NotificationService } from '../notifications/notification.service';
 import { ApiError, toApiError } from './api-error';
 import { isApiRequest } from './is-api-request';
 import { SKIP_ERROR_TOAST } from './http-context';
 import { APP_CONFIG } from '../config/app-config';
+import { AuthService } from '../auth/auth.service';
+
+/** The API refused the `X-Branch-Id` the request carried. */
+export const BRANCH_NOT_ACCESSIBLE_CODE = 'identity.scope.branch_not_accessible';
 
 /** The error code the API uses when an `If-Match` version is stale. */
 export const CONCURRENCY_CONFLICT_CODE = 'common.concurrency_conflict';
@@ -19,6 +23,7 @@ export const CONCURRENCY_CONFLICT_CODE = 'common.concurrency_conflict';
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const notifications = inject(NotificationService);
+  const injector = inject(Injector);
   const isApi = isApiRequest(req, inject(APP_CONFIG));
   return next(req).pipe(
     catchError((error: unknown) => {
@@ -26,6 +31,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
       const apiError = toApiError(error);
+      if (isApi && apiError.code === BRANCH_NOT_ACCESSIBLE_CODE) {
+        // Not "you may not do this" but "this branch is no longer yours": move to one that is.
+        void injector.get(AuthService).recoverBranch();
+        return throwError(() => apiError);
+      }
       if (isApi && !req.context.get(SKIP_ERROR_TOAST)) {
         notifyGlobalFailure(apiError, notifications);
       }

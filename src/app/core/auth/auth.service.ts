@@ -56,6 +56,7 @@ export class AuthService {
   private readonly grantedPermissions = signal<ReadonlySet<string>>(new Set());
   private refreshInFlight: Observable<string> | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private recoveringBranch = false;
 
   readonly status = this.statusState.asReadonly();
   readonly isAuthenticated = computed(() => this.session() !== null);
@@ -117,9 +118,42 @@ export class AuthService {
     return true;
   }
 
+  /**
+   * The API refused the active branch (the user's role there was removed, or the branch was closed): reload
+   * their branches and permissions, pick another branch, and open the current page again. Several requests
+   * failing together recover once.
+   */
+  async recoverBranch(): Promise<void> {
+    if (this.recoveringBranch || !this.session()) {
+      return;
+    }
+    this.recoveringBranch = true;
+    try {
+      this.branchContext.setActiveBranch(null);
+      await this.loadAccess();
+      this.notifications.warn('layout.branchChanged');
+      const url = this.router.url;
+      await this.router.navigateByUrl('/', { skipLocationChange: true });
+      await this.router.navigateByUrl(url);
+    } finally {
+      this.recoveringBranch = false;
+    }
+  }
+
   /** The profile changed (`PUT me`, image, password): keep the session, show the new values. */
   updateUser(user: AuthUser): void {
     this.session.update((s) => (s ? { ...s, user } : s));
+  }
+
+  private async refreshPermissions(): Promise<void> {
+    if (this.user()?.mustChangePassword) {
+      return;
+    }
+    try {
+      await this.loadPermissions();
+    } catch {
+      // Keep the current set; the server still checks every request.
+    }
   }
 
   private async loadPermissions(): Promise<void> {
@@ -211,6 +245,8 @@ export class AuthService {
     this.refreshTimer = setTimeout(() => {
       this.refresh()
         .pipe(
+          // Roles may have changed since sign-in: the menu and guards follow without a reload.
+          switchMap(() => from(this.refreshPermissions())),
           tap({ error: () => this.endSession() }),
           catchError(() => of(null)),
         )

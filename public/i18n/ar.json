@@ -12,7 +12,8 @@
     "switchBranch": "تبديل الفرع",
     "myProfile": "ملفي الشخصي",
     "mySessions": "جلساتي",
-    "changePassword": "تغيير كلمة المرور"
+    "changePassword": "تغيير كلمة المرور",
+    "branchChanged": "لم يعد هذا الفرع متاحًا لك. انتقلت إلى فرع آخر من فروعك."
   },
   "nav": {
     "identity": "الهوية والصلاحيات",

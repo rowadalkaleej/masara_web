@@ -12,7 +12,8 @@
     "switchBranch": "Switch branch",
     "myProfile": "My profile",
     "mySessions": "My sessions",
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "branchChanged": "That branch is no longer available to you. You were moved to another of your branches."
   },
   "nav": {
     "identity": "Identity & Access",
