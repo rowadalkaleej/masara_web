@@ -171,6 +171,48 @@
       "Create": "Created",
       "Update": "Updated",
       "Delete": "Deleted"
+    },
+    "fields": {
+      "Code": "Code",
+      "NameAr": "Name (Arabic)",
+      "NameEn": "Name (English)",
+      "City": "City",
+      "Email": "Email",
+      "PhoneNumber": "Phone",
+      "Address": "Address",
+      "LogoKey": "Logo",
+      "IsActive": "Active",
+      "ManagerUserId": "Manager",
+      "DeactivatedAt": "Deactivated at",
+      "DeactivatedBy": "Deactivated by",
+      "CreatedAt": "Created at",
+      "CreatedBy": "Created by",
+      "FullName": "Full name",
+      "MustChangePassword": "Must change password",
+      "PreferredLanguage": "Language",
+      "ProfileImageKey": "Profile picture",
+      "Description": "Description",
+      "IsSystem": "System role",
+      "Level": "Level",
+      "OwnerScopeId": "Owner",
+      "OwnerScopeType": "Owner level",
+      "PermissionsUpdatedAt": "Permissions changed at",
+      "SystemKey": "System key",
+      "PermissionCode": "Permission",
+      "RoleId": "Role",
+      "UserId": "User",
+      "ScopeId": "Branch",
+      "ScopeType": "Level",
+      "AssignedAt": "Assigned at",
+      "AssignedBy": "Assigned by"
+    },
+    "entities": {
+      "ApplicationUser": "User",
+      "Branch": "Branch",
+      "Company": "Company",
+      "Role": "Role",
+      "RolePermission": "Role permission",
+      "UserRoleAssignment": "Role assignment"
     }
   }
 }

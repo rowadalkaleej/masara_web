@@ -171,6 +171,48 @@
       "Create": "إنشاء",
       "Update": "تعديل",
       "Delete": "حذف"
+    },
+    "fields": {
+      "Code": "الرمز",
+      "NameAr": "الاسم (عربي)",
+      "NameEn": "الاسم (إنجليزي)",
+      "City": "المدينة",
+      "Email": "البريد الإلكتروني",
+      "PhoneNumber": "الهاتف",
+      "Address": "العنوان",
+      "LogoKey": "الشعار",
+      "IsActive": "نشط",
+      "ManagerUserId": "المدير",
+      "DeactivatedAt": "تاريخ الإيقاف",
+      "DeactivatedBy": "أوقفه",
+      "CreatedAt": "تاريخ الإنشاء",
+      "CreatedBy": "أنشأه",
+      "FullName": "الاسم الكامل",
+      "MustChangePassword": "يجب تغيير كلمة المرور",
+      "PreferredLanguage": "اللغة",
+      "ProfileImageKey": "الصورة الشخصية",
+      "Description": "الوصف",
+      "IsSystem": "دور نظام",
+      "Level": "المستوى",
+      "OwnerScopeId": "المالك",
+      "OwnerScopeType": "مستوى المالك",
+      "PermissionsUpdatedAt": "تاريخ تغيير الصلاحيات",
+      "SystemKey": "مفتاح النظام",
+      "PermissionCode": "الصلاحية",
+      "RoleId": "الدور",
+      "UserId": "المستخدم",
+      "ScopeId": "الفرع",
+      "ScopeType": "المستوى",
+      "AssignedAt": "تاريخ الإسناد",
+      "AssignedBy": "أسنده"
+    },
+    "entities": {
+      "ApplicationUser": "مستخدم",
+      "Branch": "فرع",
+      "Company": "الشركة",
+      "Role": "دور",
+      "RolePermission": "صلاحية دور",
+      "UserRoleAssignment": "إسناد دور"
     }
   }
 }

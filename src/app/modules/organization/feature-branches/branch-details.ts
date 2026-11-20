@@ -9,31 +9,26 @@ import {
   OnInit,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { MatTab, MatTabGroup } from '@angular/material/tabs';
+import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, combineLatest, of, switchMap } from 'rxjs';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService } from '@core';
 import {
   AuditTable,
-  DataTable,
-  DataTableColumn,
   EmptyState,
   HasPermissionDirective,
   LocalNamePipe,
   PageHeader,
-  PageQuery,
   StatusBadge,
-  translationChanges,
 } from '@shared';
-import { BranchDetails as Branch, BranchUser, Page } from '../data-access/models';
+import { BranchDetails as Branch } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { P } from '../data-access/permissions';
 import { BranchStatusService } from '../ui/branch-status.service';
+import { BranchUsers } from '../ui/branch-users';
 import { ManagerDialog } from '../ui/manager-dialog';
 
 const USERS_VIEW = 'identity.users.view';
@@ -54,7 +49,6 @@ const AUDIT_VIEW = 'audit.view';
     PageHeader,
     StatusBadge,
     EmptyState,
-    DataTable,
     AuditTable,
     HasPermissionDirective,
     LocalNamePipe,
@@ -62,6 +56,8 @@ const AUDIT_VIEW = 'audit.view';
     MatIcon,
     MatTabGroup,
     MatTab,
+    MatTabContent,
+    BranchUsers,
   ],
   template: `
     @if (notFound()) {
@@ -171,36 +167,9 @@ const AUDIT_VIEW = 'audit.view';
 
         @if (canViewUsers()) {
           <mat-tab [label]="'organization.details.users' | transloco">
-            <div class="tab-body">
-              <app-data-table
-                [columns]="userColumns()"
-                [items]="users().items"
-                [totalCount]="users().totalCount"
-                [page]="usersPaging().page"
-                [pageSize]="usersPaging().pageSize"
-                (pageChange)="usersPaging.set($event)"
-              >
-                <ng-template #cell let-row let-column="column">
-                  @switch (column.field) {
-                    @case ('fullName') {
-                      <a [routerLink]="['/identity/users', row.id]">{{ row.fullName }}</a>
-                    }
-                    @case ('email') {
-                      <span dir="ltr">{{ row.email }}</span>
-                    }
-                    @case ('roles') {
-                      @for (role of row.roles; track role.id; let last = $last) {
-                        {{ role | localName }}{{ last ? '' : '، ' }}
-                      }
-                    }
-                    @default {
-                      <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />
-                    }
-                  }
-                </ng-template>
-                <app-empty-state empty [title]="'organization.details.noUsers' | transloco" />
-              </app-data-table>
-            </div>
+            <ng-template matTabContent>
+              <div class="tab-body"><app-branch-users [branchId]="b.id" /></div>
+            </ng-template>
           </mat-tab>
         }
 
@@ -215,9 +184,9 @@ const AUDIT_VIEW = 'audit.view';
 
         @if (canViewHistory()) {
           <mat-tab [label]="'audit.history' | transloco">
-            <div class="tab-body">
-              <app-audit-table [load]="history" />
-            </div>
+            <ng-template matTabContent>
+              <div class="tab-body"><app-audit-table [load]="history" /></div>
+            </ng-template>
           </mat-tab>
         }
       </mat-tab-group>
@@ -276,7 +245,6 @@ export class BranchDetails implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly status = inject(BranchStatusService);
-  private readonly transloco = inject(TranslocoService);
   protected readonly P = P;
 
   /** From the route (`:branchId`). */
@@ -288,35 +256,6 @@ export class BranchDetails implements OnInit {
 
   protected readonly canViewUsers = computed(() => this.auth.permissions().has(USERS_VIEW));
   protected readonly canViewHistory = computed(() => this.auth.permissions().has(AUDIT_VIEW));
-
-  protected readonly usersPaging = signal<PageQuery>({ page: 1, pageSize: 10 });
-  private readonly translations = translationChanges();
-  private readonly lang = toSignal(this.transloco.langChanges$, {
-    initialValue: this.transloco.getActiveLang(),
-  });
-
-  protected readonly userColumns = computed<DataTableColumn[]>(() => {
-    this.lang();
-    this.translations();
-    const t = (key: string) => this.transloco.translate(key);
-    return [
-      { field: 'fullName', header: t('organization.details.name') },
-      { field: 'email', header: t('organization.fields.email') },
-      { field: 'roles', header: t('organization.details.roles') },
-      { field: 'status', header: t('organization.fields.status'), width: '8rem' },
-    ];
-  });
-
-  protected readonly users = toSignal(
-    combineLatest([toObservable(this.branchId), toObservable(this.usersPaging)]).pipe(
-      switchMap(([id, paging]) =>
-        this.canViewUsers()
-          ? this.api.branchUsers(id, paging).pipe(catchError(() => of(emptyPage<BranchUser>())))
-          : of(emptyPage<BranchUser>()),
-      ),
-    ),
-    { initialValue: emptyPage<BranchUser>() },
-  );
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.branchHistory(this.branchId(), page, pageSize);
@@ -379,8 +318,4 @@ export class BranchDetails implements OnInit {
     }
     this.logoUrl.set(url);
   }
-}
-
-function emptyPage<T>(): Page<T> {
-  return { items: [], page: 1, pageSize: 10, totalCount: 0 };
 }

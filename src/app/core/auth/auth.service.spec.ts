@@ -141,6 +141,23 @@ describe('AuthService branch context', () => {
     expect(auth.hasPermission('identity.roles.view')).toBe(true);
   });
 
+  it('the timed refresh picks up a newly assigned branch and keeps the chosen one', async () => {
+    await signIn('jed', []);
+    const refreshed = (
+      auth as unknown as { refreshPermissions(): Promise<void> }
+    ).refreshPermissions();
+    await flushAccess(
+      controller,
+      [branch('ruh', 'RUH'), branch('jed', 'JED'), branch('mkk', 'MKK')],
+      ['identity.users.view'],
+    );
+    await refreshed;
+
+    expect(context.branches().map((b) => b.code)).toEqual(['RUH', 'JED', 'MKK']);
+    expect(context.activeBranchId()).toBe('jed');
+    expect(auth.hasPermission('identity.users.view')).toBe(true);
+  });
+
   it('loads no access for a user who must change a temporary password', async () => {
     const restored = auth.restore();
     controller.expectOne('/api/v1/identity/auth/refresh').flush({

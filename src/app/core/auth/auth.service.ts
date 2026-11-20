@@ -145,11 +145,15 @@ export class AuthService {
     this.session.update((s) => (s ? { ...s, user } : s));
   }
 
+  /** After a timed token refresh: branches and roles may have changed since sign-in. */
   private async refreshPermissions(): Promise<void> {
-    if (this.user()?.mustChangePassword) {
+    const user = this.user();
+    if (!user || user.mustChangePassword) {
       return;
     }
     try {
+      // A branch assigned or closed meanwhile appears in or leaves the switcher; the last choice is kept.
+      await this.branchContext.load(user.id);
       await this.loadPermissions();
     } catch {
       // Keep the current set; the server still checks every request.
