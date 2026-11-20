@@ -154,5 +154,10 @@
     "audit": {
       "view": "View the audit log"
     }
+  },
+  "noBranch": {
+    "title": "No branch available",
+    "message": "You have no active branch to work in. Your branch may have been deactivated. Ask an administrator for access; nothing has been deleted.",
+    "checkAgain": "Check again"
   }
 }

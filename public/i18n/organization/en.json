@@ -6,7 +6,12 @@
     "nameEn": "Name (English)",
     "email": "Email",
     "phone": "Phone",
-    "address": "Address"
+    "address": "Address",
+    "code": "Code",
+    "name": "Name",
+    "city": "City",
+    "manager": "Manager",
+    "status": "Status"
   },
   "logo": {
     "alt": "Logo",
@@ -28,6 +33,18 @@
   },
   "errors": {
     "organization": {
+      "branches": {
+        "not_found": "The branch was not found.",
+        "code_taken": "Another branch already uses this code.",
+        "code_invalid": "Use 2–20 letters A–Z, digits or \"-\".",
+        "manager_invalid": "The manager must be an active user."
+      },
+      "branch": {
+        "inactive": "The branch is inactive."
+      },
+      "overview": {
+        "company_wide_only": "The overview needs company-wide access."
+      },
       "company": {
         "not_found": "The company was not found."
       },
@@ -41,5 +58,26 @@
       "not_found": "The record was not found.",
       "duplicate": "A record with the same values already exists."
     }
+  },
+  "branches": {
+    "title": "Branches",
+    "subtitle": "The schools of the group, their details and status.",
+    "create": "New branch",
+    "createTitle": "New branch",
+    "editTitle": "Edit branch",
+    "searchPlaceholder": "Search by code or name",
+    "allCities": "All cities",
+    "allStatuses": "All statuses",
+    "codeHint": "2–20 letters A–Z, digits or \"-\". It cannot be changed later.",
+    "codeFixed": "The code cannot be changed.",
+    "saved": "Branch saved.",
+    "activate": "Activate branch",
+    "deactivate": "Deactivate branch",
+    "activateMessage": "Activate branch {{code}}? Its users get their access back.",
+    "deactivateMessage": "Deactivate branch {{code}}? Its users lose access to it, and users who have no other branch are signed out. Users, roles, settings and history are kept, and you can activate it again at any time.",
+    "activated": "Branch activated.",
+    "deactivated": "Branch deactivated.",
+    "code_taken": "Another branch already uses this code.",
+    "code_invalid": "Use 2–20 letters A–Z, digits or \"-\"."
   }
 }

@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
+import { BranchContextService } from '../branch/branch-context.service';
 import { AuthService, SIGN_IN_PATH } from './auth.service';
 
 /** The app shell: signed-in users only. Others go to sign-in and come back to the page they asked for. */
@@ -24,3 +25,23 @@ export function safeReturnUrl(value: string | null | undefined): string {
     ? value
     : '/';
 }
+
+export const NO_BRANCH_PATH = '/no-branch';
+
+/**
+ * A signed-in user with no branch to work in and no company-wide role (decision D4: their only branch was
+ * deactivated) sees the "no branch available" page instead of an empty shell. Their profile stays reachable.
+ * Once access returns, the page sends them home.
+ */
+export const branchAvailableGuard: CanActivateChildFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const stranded =
+    !auth.user()?.mustChangePassword &&
+    inject(BranchContextService).branches().length === 0 &&
+    auth.permissions().size === 0;
+  const onPage = state.url.startsWith(NO_BRANCH_PATH);
+  if (!stranded) {
+    return onPage ? inject(Router).parseUrl('/') : true;
+  }
+  return onPage || state.url.startsWith('/me') ? true : inject(Router).parseUrl(NO_BRANCH_PATH);
+};

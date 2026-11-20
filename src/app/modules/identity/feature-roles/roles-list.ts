@@ -18,6 +18,7 @@ import {
   PageHeader,
   PageQuery,
   StatusBadge,
+  translationChanges,
 } from '@shared';
 import { IdentityApi, RoleListQuery } from '../data-access/identity.api';
 import { AccessLevel, Page, RoleListItem } from '../data-access/models';
@@ -154,12 +155,15 @@ export class RolesList {
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
   protected readonly loading = signal(false);
 
+  private readonly translations = translationChanges();
+
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.lang();
+    this.translations();
     const t = (key: string) => this.transloco.translate(key);
     return [
       { field: 'name', header: t('identity.roles.name') },

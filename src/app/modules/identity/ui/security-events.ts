@@ -17,7 +17,14 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
-import { DataTable, DataTableColumn, EmptyState, LevelBadge, PageQuery } from '@shared';
+import {
+  DataTable,
+  DataTableColumn,
+  EmptyState,
+  LevelBadge,
+  PageQuery,
+  translationChanges,
+} from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
 import { BranchOption, Page, SecurityEventItem } from '../data-access/models';
 import { LocalNamePipe } from './local-name';
@@ -160,12 +167,15 @@ export class SecurityEvents implements OnInit {
   protected readonly loading = signal(false);
   protected readonly types = signal<string[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
+  private readonly translations = translationChanges();
+
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.lang();
+    this.translations();
     const t = (key: string) => this.transloco.translate(key);
     return [
       { field: 'occurredAt', header: t('identity.events.when'), width: '11rem' },

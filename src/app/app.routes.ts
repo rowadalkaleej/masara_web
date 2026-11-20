@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, passwordChangeGuard } from '@core';
+import { authGuard, branchAvailableGuard, passwordChangeGuard } from '@core';
 
 /**
  * Composition root for routing. Each business module is lazy-loaded from its own
@@ -16,7 +16,7 @@ export const routes: Routes = [
     // Lazy, so the sign-in page does not download the shell (sidebar, header, menus).
     loadComponent: () => import('@layout').then((m) => m.Shell),
     canActivate: [authGuard],
-    canActivateChild: [passwordChangeGuard],
+    canActivateChild: [passwordChangeGuard, branchAvailableGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'organization' },
       {
@@ -28,6 +28,10 @@ export const routes: Routes = [
         path: 'me',
         loadChildren: () =>
           import('@modules/identity/identity-me.routes').then((m) => m.identityMeRoutes),
+      },
+      {
+        path: 'no-branch',
+        loadComponent: () => import('./pages/no-branch/no-branch').then((c) => c.NoBranch),
       },
       {
         path: 'forbidden',

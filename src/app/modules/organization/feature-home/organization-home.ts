@@ -23,6 +23,13 @@ import { P } from '../data-access/permissions';
           <span class="muted">{{ 'organization.company.subtitle' | transloco }}</span>
         </span>
       </a>
+      <a class="card tile" routerLink="branches" *appHasPermission="P.branchesView">
+        <mat-icon svgIcon="account_tree" aria-hidden="true" />
+        <span>
+          <strong>{{ 'organization.branches.title' | transloco }}</strong>
+          <span class="muted">{{ 'organization.branches.subtitle' | transloco }}</span>
+        </span>
+      </a>
     </div>
   `,
   styles: `

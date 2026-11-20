@@ -26,6 +26,7 @@ import {
   PageHeader,
   PageQuery,
   StatusBadge,
+  translationChanges,
 } from '@shared';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
 import { BranchOption, Page, RoleListItem, UserListItem } from '../data-access/models';
@@ -192,6 +193,8 @@ export class UsersList implements OnInit {
   protected readonly loading = signal(false);
   protected readonly roles = signal<RoleListItem[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
+  private readonly translations = translationChanges();
+
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
@@ -212,6 +215,7 @@ export class UsersList implements OnInit {
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.lang();
+    this.translations();
     const t = (key: string) => this.transloco.translate(key);
     return [
       { field: 'name', header: t('identity.users.name'), sortable: true },

@@ -11,3 +11,4 @@ export * from './ui/empty-state/empty-state';
 export * from './forms/apply-api-errors';
 export * from './forms/control-error-key';
 export * from './pipes/local-name';
+export * from './i18n/translation-changes';

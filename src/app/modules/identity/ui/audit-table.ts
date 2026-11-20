@@ -3,7 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Observable, catchError, combineLatest, of, switchMap } from 'rxjs';
-import { DataTable, DataTableColumn, EmptyState, PageQuery } from '@shared';
+import { DataTable, DataTableColumn, EmptyState, PageQuery, translationChanges } from '@shared';
 import { AuditEntry, Page } from '../data-access/models';
 
 /** A record's change history (audit rows), newest first: when, who, what changed, from and to. */
@@ -68,12 +68,15 @@ export class AuditTable {
     input.required<(page: number, pageSize: number) => Observable<Page<AuditEntry>>>();
 
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 10 });
+  private readonly translations = translationChanges();
+
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.lang();
+    this.translations();
     const t = (key: string) => this.transloco.translate(key);
     return [
       { field: 'timestamp', header: t('identity.audit.when'), width: '10rem' },
