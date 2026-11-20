@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LanguageService } from '@core';
+import { CompanyBrandingService, LanguageService } from '@core';
 
 /** Frame for the pages used before signing in: navy brand panel and a white card, as in the prototype. */
 @Component({
@@ -13,8 +13,14 @@ import { LanguageService } from '@core';
   template: `
     <div class="page">
       <section class="brand" aria-hidden="true">
-        <span class="mark"><mat-icon svgIcon="school" /></span>
-        <span class="name">{{ 'app.name' | transloco }}</span>
+        <span class="mark">
+          @if (branding.logoUrl(); as logo) {
+            <img [src]="logo" alt="" />
+          } @else {
+            <mat-icon svgIcon="school" />
+          }
+        </span>
+        <span class="name">{{ branding.name() ?? ('app.name' | transloco) }}</span>
         <span class="tagline">{{ 'app.tagline' | transloco }}</span>
       </section>
       <main class="panel">
@@ -56,6 +62,13 @@ import { LanguageService } from '@core';
       border-radius: 12px;
       background: var(--color-primary-soft);
       color: var(--color-primary);
+      overflow: hidden;
+    }
+    .mark img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      background: #fff;
     }
     .name {
       font-size: 26px;
@@ -111,4 +124,5 @@ import { LanguageService } from '@core';
 })
 export class AuthLayout {
   protected readonly language = inject(LanguageService);
+  protected readonly branding = inject(CompanyBrandingService);
 }

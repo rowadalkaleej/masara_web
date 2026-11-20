@@ -130,7 +130,8 @@
     "organization": {
       "company": {
         "view": "View company",
-        "update": "Edit company"
+        "update": "Edit company",
+        "manage_status": "Activate and deactivate the company"
       },
       "branches": {
         "view": "View branches",

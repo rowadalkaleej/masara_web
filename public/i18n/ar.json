@@ -130,7 +130,8 @@
     "organization": {
       "company": {
         "view": "عرض الشركة",
-        "update": "تعديل الشركة"
+        "update": "تعديل الشركة",
+        "manage_status": "تفعيل الشركة وإيقافها"
       },
       "branches": {
         "view": "عرض الفروع",
