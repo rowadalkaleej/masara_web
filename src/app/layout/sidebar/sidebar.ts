@@ -44,10 +44,13 @@ import { AuthService, CompanyBrandingService, NAV_ITEMS } from '@core';
           </li>
         }
       </ul>
+      <div class="product">{{ 'app.poweredBy' | transloco }}</div>
     </nav>
   `,
   styles: `
     .side {
+      display: flex;
+      flex-direction: column;
       block-size: 100%;
       min-block-size: 100%;
       background: var(--color-nav);
@@ -131,6 +134,13 @@ import { AuthService, CompanyBrandingService, NAV_ITEMS } from '@core';
     }
     .nav:focus-visible {
       outline-color: var(--color-gold);
+    }
+    .product {
+      margin-block-start: auto;
+      padding-block-start: 16px;
+      padding-inline: 10px;
+      font-size: 11.5px;
+      color: var(--color-nav-section);
     }
   `,
 })

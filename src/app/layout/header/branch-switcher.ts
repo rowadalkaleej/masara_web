@@ -56,10 +56,17 @@ import { AuthService, BranchContextService, LanguageService, MyBranch } from '@c
       --mat-button-outlined-label-text-color: var(--color-text);
     }
     .name {
+      display: inline-block;
+      vertical-align: bottom;
       max-inline-size: 14rem;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    @media (max-width: 560px) {
+      .name {
+        max-inline-size: 7.5rem;
+      }
     }
     .item {
       display: flex;

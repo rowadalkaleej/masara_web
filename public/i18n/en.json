@@ -1,11 +1,13 @@
 {
   "app": {
     "name": "Masara",
-    "tagline": "School management"
+    "tagline": "Special Education Management System",
+    "poweredBy": "Powered by Masara"
   },
   "layout": {
     "switchLanguage": "العربية",
     "mainNavigation": "Main navigation",
+    "openNavigation": "Menu",
     "administration": "Administration",
     "skipToContent": "Skip to content",
     "signOut": "Sign out",
