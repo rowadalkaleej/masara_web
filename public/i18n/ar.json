@@ -1,11 +1,13 @@
 {
   "app": {
-    "name": "Masara",
-    "tagline": "إدارة المدارس"
+    "name": "مسارة",
+    "tagline": "نظام إدارة التربية الخاصة",
+    "poweredBy": "بواسطة مسارة"
   },
   "layout": {
     "switchLanguage": "English",
     "mainNavigation": "القائمة الرئيسية",
+    "openNavigation": "القائمة",
     "administration": "الإدارة",
     "skipToContent": "انتقل إلى المحتوى",
     "signOut": "تسجيل الخروج",

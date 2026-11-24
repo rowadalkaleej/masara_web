@@ -22,6 +22,7 @@ import { CompanyBrandingService, LanguageService } from '@core';
         </span>
         <span class="name">{{ branding.name() ?? ('app.name' | transloco) }}</span>
         <span class="tagline">{{ 'app.tagline' | transloco }}</span>
+        <span class="product">{{ 'app.poweredBy' | transloco }}</span>
       </section>
       <main class="panel">
         <div class="top">
@@ -77,6 +78,11 @@ import { CompanyBrandingService, LanguageService } from '@core';
     .tagline {
       color: var(--color-nav-text);
     }
+    .product {
+      margin-block-start: 18px;
+      font-size: 12px;
+      color: var(--color-nav-section);
+    }
     .panel {
       flex: 2 1 420px;
       display: flex;
@@ -116,7 +122,8 @@ import { CompanyBrandingService, LanguageService } from '@core';
       .name {
         font-size: 18px;
       }
-      .tagline {
+      .tagline,
+      .product {
         display: none;
       }
     }
