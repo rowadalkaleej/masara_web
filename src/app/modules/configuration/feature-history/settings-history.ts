@@ -7,7 +7,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { BranchContextService } from '@core';
+import { BranchContextService, LanguageService } from '@core';
 import {
   AppDatePipe,
   DataTable,
@@ -149,7 +149,8 @@ const LEVELS: SettingLevel[] = ['global', 'company', 'branch'];
                 [type]="typeOf(row)"
                 [value]="row.oldValue"
               />
-              →
+              <!-- Points from the old value to the new one in either reading direction. -->
+              <span aria-hidden="true">{{ language.dir() === 'rtl' ? '←' : '→' }}</span>
               <app-setting-value
                 [settingKey]="row.key"
                 [type]="typeOf(row)"
@@ -179,6 +180,7 @@ export class SettingsHistory {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   protected readonly branches = inject(BranchContextService).branches;
+  protected readonly language = inject(LanguageService);
 
   // Query parameters (component input binding).
   readonly key = input<string>();
