@@ -1,0 +1,219 @@
+import { Routes } from '@angular/router';
+import { provideTranslocoScope } from '@jsverse/transloco';
+import { permissionGuard } from '@core';
+import {
+  definitionRoutes,
+  loadDefinitionOverview,
+  loadModuleHistory,
+  loadModuleLayout,
+} from '@shared';
+import { ModuleNavGroup } from '@shared/definitions-ui';
+import { EDUCATION_CONFIGS } from './configs/education-configs';
+import { P } from './data-access/permissions';
+
+const AUDIT_VIEW = 'audit.view';
+
+const NAV: ModuleNavGroup[] = [
+  { links: [{ labelKey: 'education.nav.overview', route: '/education', exact: true }] },
+  {
+    labelKey: 'education.nav.calendar',
+    links: [
+      {
+        labelKey: 'education.years.title',
+        route: '/education/academic-years',
+        anyOf: [P.calendarView],
+      },
+      {
+        labelKey: 'education.branchCalendar.title',
+        route: '/education/branch-calendar',
+        anyOf: [P.calendarView],
+      },
+    ],
+  },
+  {
+    labelKey: 'education.nav.structure',
+    links: [
+      { labelKey: 'education.stages.title', route: '/education/stages' },
+      { labelKey: 'education.grades.title', route: '/education/grades' },
+      { labelKey: 'education.subjects.title', route: '/education/subjects' },
+      { labelKey: 'education.gradeSubjects.title', route: '/education/grade-subjects' },
+      { labelKey: 'education.programs.title', route: '/education/programs' },
+    ],
+  },
+  {
+    labelKey: 'education.nav.branch',
+    links: [
+      {
+        labelKey: 'education.offerings.title',
+        route: '/education/offerings',
+        anyOf: [P.offeringsView],
+      },
+      {
+        labelKey: 'education.facilities.title',
+        route: '/education/facilities',
+        anyOf: [P.facilitiesView],
+      },
+      { labelKey: 'education.groups.title', route: '/education/groups', anyOf: [P.groupsView] },
+    ],
+  },
+  {
+    labelKey: 'education.nav.lists',
+    links: [
+      { labelKey: 'education.facilityTypes.title', route: '/education/facility-types' },
+      { labelKey: 'education.groupTypes.title', route: '/education/group-types' },
+    ],
+  },
+  {
+    links: [
+      { labelKey: 'definitions.history.title', route: '/education/history', anyOf: [AUDIT_VIEW] },
+    ],
+  },
+];
+
+const segment = (type: string) =>
+  ({
+    'education.stage': 'stages',
+    'education.grade': 'grades',
+    'education.subject': 'subjects',
+    'education.program': 'programs',
+    'education.facility_type': 'facility-types',
+    'education.group_type': 'group-types',
+  })[type]!;
+
+/** List, new, :id/edit and :id routes for a branch-scoped entity, all behind one view permission. */
+function branchRoutes(
+  view: string,
+  manage: string,
+  load: () => Promise<Record<string, unknown>>,
+  names: [string, string, string],
+): Routes {
+  const [list, form, details] = names;
+  const pick = (name: string) => () => load().then((m) => m[name] as never);
+  return [
+    { path: '', pathMatch: 'full', canMatch: [permissionGuard(view)], loadComponent: pick(list) },
+    { path: 'new', canMatch: [permissionGuard(manage)], loadComponent: pick(form) },
+    { path: ':id/edit', canMatch: [permissionGuard(manage)], loadComponent: pick(form) },
+    { path: ':id', canMatch: [permissionGuard(view)], loadComponent: pick(details) },
+  ];
+}
+
+/** Lazy entry point of the Education module. Loaded by app.routes.ts only. Every page checks its permission. */
+export const educationRoutes: Routes = [
+  {
+    path: '',
+    providers: [provideTranslocoScope('education')],
+    canMatch: [permissionGuard(P.structureView)],
+    loadComponent: loadModuleLayout,
+    data: { nav: NAV, titleKey: 'education.title' },
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: loadDefinitionOverview,
+        data: {
+          configs: EDUCATION_CONFIGS,
+          titleKey: 'education.title',
+          subtitleKey: 'education.subtitle',
+          extraLinks: [
+            {
+              labelKey: 'education.years.title',
+              textKey: 'education.years.subtitle',
+              route: '/education/academic-years',
+              icon: 'calendar_month',
+              anyOf: [P.calendarView],
+            },
+            {
+              labelKey: 'education.gradeSubjects.title',
+              textKey: 'education.gradeSubjects.subtitle',
+              route: '/education/grade-subjects',
+              icon: 'grid_on',
+            },
+            {
+              labelKey: 'education.offerings.title',
+              textKey: 'education.offerings.subtitle',
+              route: '/education/offerings',
+              icon: 'storefront',
+              anyOf: [P.offeringsView],
+            },
+            {
+              labelKey: 'education.facilities.title',
+              textKey: 'education.facilities.subtitle',
+              route: '/education/facilities',
+              icon: 'meeting_room',
+              anyOf: [P.facilitiesView],
+            },
+            {
+              labelKey: 'education.groups.title',
+              textKey: 'education.groups.subtitle',
+              route: '/education/groups',
+              icon: 'groups',
+              anyOf: [P.groupsView],
+            },
+          ],
+        },
+      },
+      ...EDUCATION_CONFIGS.map((config) => ({
+        path: segment(config.type),
+        children: definitionRoutes(config),
+      })),
+      {
+        path: 'academic-years',
+        canMatch: [permissionGuard(P.calendarView)],
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('./feature-calendar/academic-years').then((c) => c.AcademicYears),
+          },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./feature-calendar/academic-years').then((c) => c.AcademicYearDetailsPage),
+          },
+        ],
+      },
+      {
+        path: 'branch-calendar',
+        canMatch: [permissionGuard(P.calendarView)],
+        loadComponent: () =>
+          import('./feature-calendar/branch-calendar').then((c) => c.BranchCalendarPage),
+      },
+      {
+        path: 'grade-subjects',
+        loadComponent: () =>
+          import('./feature-structure/grade-subject-matrix').then((c) => c.GradeSubjectMatrix),
+      },
+      {
+        path: 'offerings',
+        canMatch: [permissionGuard(P.offeringsView)],
+        loadComponent: () =>
+          import('./feature-offerings/offerings-page').then((c) => c.OfferingsPage),
+      },
+      {
+        path: 'facilities',
+        children: branchRoutes(
+          P.facilitiesView,
+          P.facilitiesManage,
+          () => import('./feature-facilities/facilities'),
+          ['FacilitiesList', 'FacilityForm', 'FacilityDetailsPage'],
+        ),
+      },
+      {
+        path: 'groups',
+        children: branchRoutes(
+          P.groupsView,
+          P.groupsManage,
+          () => import('./feature-groups/groups'),
+          ['GroupsList', 'GroupForm', 'GroupDetailsPage'],
+        ),
+      },
+      {
+        path: 'history',
+        canMatch: [permissionGuard(AUDIT_VIEW)],
+        loadComponent: loadModuleHistory,
+        data: { module: 'education' },
+      },
+    ],
+  },
+];

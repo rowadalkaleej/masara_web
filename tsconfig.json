@@ -16,6 +16,7 @@
     "paths": {
       "@core": ["./src/app/core/index.ts"],
       "@shared": ["./src/app/shared/index.ts"],
+      "@shared/definitions-ui": ["./src/app/shared/ui/definitions/index.ts"],
       "@layout": ["./src/app/layout/index.ts"],
       "@modules/*": ["./src/app/modules/*"]
     }

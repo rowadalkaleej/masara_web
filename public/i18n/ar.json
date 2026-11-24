@@ -21,7 +21,9 @@
     "configuration": "الإعدادات",
     "users": "المستخدمون",
     "roles": "الأدوار والصلاحيات",
-    "securityActivity": "النشاط الأمني"
+    "securityActivity": "النشاط الأمني",
+    "catalog": "دليل التربية الخاصة",
+    "education": "الإدارة التعليمية"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -34,7 +36,9 @@
     "search": "بحث",
     "actions": "الإجراءات",
     "close": "إغلاق",
-    "loading": "جارٍ التحميل"
+    "loading": "جارٍ التحميل",
+    "remove": "إزالة",
+    "clear": "مسح"
   },
   "status": {
     "active": "نشط",
@@ -59,7 +63,14 @@
     "min_length": "استخدم {{min}} أحرف على الأقل.",
     "length": "الطول غير مسموح.",
     "range": "القيمة خارج النطاق المسموح.",
-    "invalid": "القيمة غير صحيحة."
+    "invalid": "القيمة غير صحيحة.",
+    "failed": "بعض الحقول تحتاج إلى مراجعة.",
+    "not_allowed": "هذه القيمة غير مسموح بها.",
+    "out_of_range": "القيمة خارج النطاق المسموح.",
+    "reference_inactive": "العنصر المختار غير نشط.",
+    "reference_not_found": "العنصر المختار لم يعد موجودًا.",
+    "too_long": "القيمة أطول من المسموح.",
+    "unknown": "حقل غير معروف."
   },
   "table": {
     "range": "{{first}} – {{last}} من {{total}}",
@@ -83,7 +94,9 @@
       "identity": "الهوية والصلاحيات",
       "organization": "المؤسسة",
       "configuration": "الإعدادات",
-      "audit": "سجل التدقيق"
+      "audit": "سجل التدقيق",
+      "catalog": "دليل التربية الخاصة",
+      "education": "الإدارة التعليمية"
     },
     "groups": {
       "identity": {
@@ -103,6 +116,22 @@
       },
       "audit": {
         "audit": "سجل التدقيق"
+      },
+      "catalog": {
+        "catalog": "الدليل",
+        "diagnoses": "التشخيصات",
+        "development": "النمو والمهارات",
+        "measurement": "القياس",
+        "services": "الخدمات",
+        "definitions": "التعريفات",
+        "branch_services": "خدمات الفروع"
+      },
+      "education": {
+        "calendar": "التقويم الأكاديمي",
+        "structure": "الهيكل التعليمي",
+        "offerings": "عروض الفروع",
+        "facilities": "المرافق",
+        "groups": "المجموعات"
       }
     },
     "identity": {
@@ -153,6 +182,51 @@
     },
     "audit": {
       "view": "عرض سجل التدقيق"
+    },
+    "catalog": {
+      "view": "عرض الدليل",
+      "diagnoses": {
+        "manage": "إدارة التشخيصات"
+      },
+      "development": {
+        "manage": "إدارة المجالات والمهارات"
+      },
+      "measurement": {
+        "manage": "إدارة المقاييس وطرق القياس"
+      },
+      "services": {
+        "manage": "إدارة تعريفات الخدمات"
+      },
+      "definitions": {
+        "review": "مراجعة البيانات الأولية"
+      },
+      "branch_services": {
+        "view": "عرض خدمات الفروع",
+        "manage": "إدارة خدمات الفروع"
+      }
+    },
+    "education": {
+      "calendar": {
+        "view": "عرض التقويم الأكاديمي",
+        "manage": "إدارة الأعوام والفصول الدراسية",
+        "manage_branch": "بدء العام الدراسي للفرع وإغلاقه"
+      },
+      "structure": {
+        "view": "عرض الهيكل التعليمي",
+        "manage": "إدارة المراحل والصفوف والمواد والبرامج"
+      },
+      "offerings": {
+        "view": "عرض عروض الفروع",
+        "manage": "إدارة عروض الفروع"
+      },
+      "facilities": {
+        "view": "عرض المرافق",
+        "manage": "إدارة المرافق"
+      },
+      "groups": {
+        "view": "عرض المجموعات",
+        "manage": "إدارة المجموعات"
+      }
     }
   },
   "noBranch": {
@@ -204,7 +278,39 @@
       "ScopeId": "الفرع",
       "ScopeType": "المستوى",
       "AssignedAt": "تاريخ الإسناد",
-      "AssignedBy": "أسنده"
+      "AssignedBy": "أسنده",
+      "Type": "النوع",
+      "ParentId": "الأصل",
+      "Sequence": "الترتيب",
+      "DescriptionAr": "الوصف (عربي)",
+      "DescriptionEn": "الوصف (إنجليزي)",
+      "Attributes": "التفاصيل",
+      "NeedsReview": "بحاجة إلى مراجعة",
+      "ReviewedAt": "تاريخ المراجعة",
+      "ReviewedBy": "راجعه",
+      "Revision": "الإصدار",
+      "Status": "الحالة",
+      "StartDate": "تاريخ البداية",
+      "EndDate": "تاريخ النهاية",
+      "AcademicYearId": "العام الدراسي",
+      "BranchId": "الفرع",
+      "Kind": "النوع",
+      "Capacity": "السعة",
+      "GroupTypeId": "نوع المجموعة",
+      "ProgramId": "البرنامج",
+      "StageId": "المرحلة",
+      "GradeId": "الصف",
+      "SubjectId": "المادة",
+      "FacilityTypeId": "نوع المرفق",
+      "DefaultFacilityId": "المرفق الافتراضي",
+      "Requirement": "الإلزام",
+      "DefinitionId": "التعريف",
+      "Building": "المبنى",
+      "Floor": "الطابق",
+      "Room": "الغرفة",
+      "AccessibilityFeatures": "إمكانية الوصول",
+      "UnavailableFrom": "غير متاح من",
+      "UnavailableUntil": "غير متاح حتى"
     },
     "entities": {
       "ApplicationUser": "مستخدم",
@@ -212,7 +318,200 @@
       "Company": "الشركة",
       "Role": "دور",
       "RolePermission": "صلاحية دور",
-      "UserRoleAssignment": "إسناد دور"
+      "UserRoleAssignment": "إسناد دور",
+      "ReferenceDefinition": "تعريف",
+      "DefinitionLink": "ربط تعريف",
+      "DefinitionRevision": "إصدار تعريف",
+      "AcademicYear": "عام دراسي",
+      "AcademicTerm": "فصل دراسي",
+      "BranchAcademicYear": "عام الفرع",
+      "BranchOffering": "عرض فرع",
+      "BranchService": "خدمة فرع",
+      "Facility": "مرفق",
+      "GradeSubject": "مادة الصف",
+      "Group": "مجموعة"
+    }
+  },
+  "definitions": {
+    "fields": {
+      "code": "الرمز",
+      "name": "الاسم",
+      "nameAr": "الاسم (عربي)",
+      "nameEn": "الاسم (إنجليزي)",
+      "description": "الوصف",
+      "descriptionAr": "الوصف (عربي)",
+      "descriptionEn": "الوصف (إنجليزي)",
+      "status": "الحالة",
+      "createdAt": "تاريخ الإنشاء",
+      "path": "المسار",
+      "unit": "الوحدة",
+      "parent": "الأصل",
+      "sequence": "الترتيب",
+      "children": "العناصر"
+    },
+    "form": {
+      "create": "جديد",
+      "edit": "تعديل",
+      "saved": "تم الحفظ.",
+      "codeHint": "من 2 إلى 30 حرفًا لاتينيًا كبيرًا أو رقمًا أو - أو _. لا يمكن تغييره لاحقًا.",
+      "codeFixed": "لا يمكن تغيير الرمز.",
+      "parentType": "نوع الأصل",
+      "changeNote": "ملاحظة التغيير",
+      "changeNoteHint": "سبب هذا الإصدار؟ يظهر في تبويب الإصدارات."
+    },
+    "list": {
+      "search": "ابحث بالرمز أو الاسم",
+      "allStatuses": "كل الحالات",
+      "any": "الكل",
+      "none": "لا يوجد",
+      "empty": "لا توجد عناصر بعد.",
+      "parentInactive": "الأصل غير نشط"
+    },
+    "actions": {
+      "open": "فتح",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "deleteMessage": "حذف {{code}}؟ لا يمكن التراجع عن ذلك.",
+      "deleted": "تم الحذف.",
+      "activate": "تفعيل",
+      "activateMessage": "تفعيل {{code}}؟ سيصبح متاحًا للاختيارات الجديدة.",
+      "activated": "تم التفعيل.",
+      "deactivate": "إيقاف",
+      "deactivateMessage": "إيقاف {{code}}؟ تبقى السجلات الحالية مرتبطة به لكن لا يمكن اختياره مجددًا.",
+      "deactivated": "تم الإيقاف.",
+      "review": "تأكيد المراجعة",
+      "reviewMessage": "تأكيد أن {{code}} تمت مراجعته ويناسب المدرسة؟",
+      "reviewed": "تم تأكيد المراجعة."
+    },
+    "review": {
+      "label": "المراجعة",
+      "all": "الكل",
+      "needed": "بحاجة إلى مراجعة",
+      "done": "تمت مراجعته",
+      "needsReview": "بحاجة إلى مراجعة",
+      "reviewed": "تمت مراجعته",
+      "reviewedBy": "راجعه {{name}}"
+    },
+    "order": {
+      "button": "إعادة الترتيب",
+      "title": "تغيير الترتيب",
+      "up": "تحريك لأعلى",
+      "down": "تحريك لأسفل",
+      "save": "حفظ الترتيب",
+      "saved": "تم حفظ الترتيب."
+    },
+    "matrix": {
+      "definition": "العنصر",
+      "definitionInactive": "غير نشط",
+      "totals": "المتاح",
+      "discard": "تجاهل التغييرات",
+      "summary": "{{added}} متاح، {{unavailable}} غير متاح مؤقتًا، {{discontinued}} متوقف",
+      "confirmTitle": "حفظ التغييرات",
+      "confirmMessage": "حفظ: {{added}} متاح، {{unavailable}} غير متاح مؤقتًا، {{discontinued}} متوقف؟",
+      "saved": "تم حفظ التغييرات.",
+      "status": {
+        "none": "غير مقدَّم",
+        "Available": "متاح",
+        "TemporarilyUnavailable": "غير متاح مؤقتًا",
+        "Discontinued": "متوقف"
+      },
+      "short": {
+        "none": "–",
+        "Available": "✓",
+        "TemporarilyUnavailable": "‖",
+        "Discontinued": "✕"
+      }
+    },
+    "usage": {
+      "none": "لا يستخدم أي سجل هذا العنصر.",
+      "cannotDelete": "لا يمكن حذف عنصر مستخدم. أوقفه بدلًا من ذلك.",
+      "catalog_branch_services": "خدمات الفروع",
+      "education_offerings": "عروض الفروع",
+      "education_grade_subjects": "مواد الصفوف",
+      "education_facilities": "المرافق",
+      "education_groups": "المجموعات"
+    },
+    "tabs": {
+      "overview": "نظرة عامة",
+      "usage": "الاستخدام",
+      "revisions": "الإصدارات"
+    },
+    "revisions": {
+      "current": "الإصدار {{n}}",
+      "number": "الإصدار {{n}}"
+    },
+    "children": {
+      "add": "إضافة",
+      "none": "لا توجد عناصر بعد."
+    },
+    "overview": {
+      "lists": "القوائم",
+      "count": "{{n}} عنصر",
+      "needsReview": "{{n}} بحاجة إلى مراجعة"
+    },
+    "history": {
+      "title": "السجل",
+      "subtitle": "من غيّر ماذا ومتى."
+    },
+    "lang": {
+      "ar": "عربي",
+      "en": "إنجليزي"
+    },
+    "picker": {
+      "search": "اكتب للبحث",
+      "none": "لا توجد نتائج"
+    },
+    "units": {
+      "Weeks": "أسابيع",
+      "Months": "أشهر",
+      "Years": "سنوات"
+    },
+    "yes": "نعم",
+    "no": "لا",
+    "readOnly": "يمكنك عرض هذه القائمة دون تعديلها.",
+    "errors": {
+      "code_immutable": "لا يمكن تغيير الرمز.",
+      "code_invalid": "استخدم من 2 إلى 30 حرفًا لاتينيًا كبيرًا أو رقمًا أو - أو _.",
+      "code_taken": "هذا الرمز مستخدم بالفعل.",
+      "name_taken": "هذا الاسم مستخدم بالفعل هنا.",
+      "depth_exceeded": "تجاوزت الشجرة العمق المسموح.",
+      "in_use": "هذا العنصر مستخدم.",
+      "link_inactive": "لا يمكن ربط عنصر غير نشط.",
+      "link_self": "لا يمكن ربط العنصر بنفسه.",
+      "not_found": "هذا العنصر لم يعد موجودًا.",
+      "not_ordered": "هذه القائمة ليس لها ترتيب يدوي.",
+      "not_reviewable": "هذا العنصر لا يحتاج إلى مراجعة.",
+      "parent_inactive": "الأصل غير نشط.",
+      "parent_invalid": "هذا الأصل غير مسموح.",
+      "revision_not_found": "هذا الإصدار غير موجود.",
+      "sequence_invalid": "الترتيب الجديد لا يطابق القائمة.",
+      "concurrency_conflict": "عدّل شخص آخر هذا العنصر. تظهر الآن أحدث نسخة.",
+      "forbidden": "ليس لديك صلاحية لهذا الإجراء.",
+      "not_found_generic": "غير موجود."
+    },
+    "types": {
+      "catalog_diagnosis_category": "فئات التشخيص",
+      "catalog_diagnosis": "التشخيصات",
+      "catalog_support_level": "مستويات الدعم",
+      "catalog_specialization": "التخصصات",
+      "catalog_domain": "المجالات النمائية",
+      "catalog_skill_category": "فئات المهارات",
+      "catalog_developmental_level": "المستويات النمائية",
+      "catalog_evaluation_scale": "مقاييس التقييم",
+      "catalog_measurement_method": "طرق القياس",
+      "catalog_skill": "المهارات",
+      "catalog_assessment_type": "أنواع التقييم",
+      "catalog_plan_type": "أنواع الخطط",
+      "catalog_intervention_type": "أنواع التدخل",
+      "catalog_teaching_strategy": "استراتيجيات التدريس",
+      "catalog_assistive_tool_category": "فئات الأدوات المساعدة",
+      "catalog_assistive_tool": "الأدوات المساعدة",
+      "education_stage": "المراحل",
+      "education_grade": "الصفوف",
+      "education_subject": "المواد",
+      "education_program": "البرامج",
+      "education_facility_type": "أنواع المرافق",
+      "education_group_type": "أنواع المجموعات"
     }
   }
 }

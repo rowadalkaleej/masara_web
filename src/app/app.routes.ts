@@ -48,6 +48,15 @@ export const routes: Routes = [
           import('@modules/configuration/configuration.routes').then((m) => m.configurationRoutes),
       },
       {
+        path: 'education',
+        loadChildren: () =>
+          import('@modules/education/education.routes').then((m) => m.educationRoutes),
+      },
+      {
+        path: 'catalog',
+        loadChildren: () => import('@modules/catalog/catalog.routes').then((m) => m.catalogRoutes),
+      },
+      {
         path: '**',
         loadComponent: () => import('./pages/not-found/not-found').then((c) => c.NotFound),
       },

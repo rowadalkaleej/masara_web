@@ -1,0 +1,275 @@
+{
+  "title": "دليل التربية الخاصة",
+  "subtitle": "القوائم المشتركة للتشخيصات والنمو والقياس والخدمات.",
+  "nav": {
+    "overview": "نظرة عامة",
+    "diagnoses": "التشخيصات",
+    "development": "النمو والمهارات",
+    "measurement": "القياس",
+    "services": "الخدمات",
+    "branch": "الفرع"
+  },
+  "diagnosisCategories": {
+    "title": "فئات التشخيص",
+    "singular": "فئة تشخيص",
+    "new": "فئة جديدة",
+    "subtitle": "مجموعات التشخيصات، مثل النمائية أو الحسية.",
+    "subcategories": "الفئات الفرعية"
+  },
+  "diagnoses": {
+    "title": "التشخيصات",
+    "singular": "تشخيص",
+    "new": "تشخيص جديد",
+    "subtitle": "التشخيصات مع رموز التصنيف.",
+    "note": "التشخيصات بيانات مرجعية تسجّل ما قرره المختص المؤهل، والنظام لا يشخّص."
+  },
+  "supportLevels": {
+    "title": "مستويات الدعم",
+    "singular": "مستوى دعم",
+    "new": "مستوى دعم جديد",
+    "subtitle": "مقدار الدعم الذي يحتاجه الطالب.",
+    "note": "رتّبها من الأقل دعمًا إلى الأكثر."
+  },
+  "specializations": {
+    "title": "التخصصات",
+    "singular": "تخصص",
+    "new": "تخصص جديد",
+    "subtitle": "أدوار الأخصائيين، مثل أخصائي النطق.",
+    "note": "تُستخدم لمطابقة الأخصائيين مع الخطط والخدمات."
+  },
+  "domains": {
+    "title": "المجالات النمائية",
+    "singular": "مجال",
+    "new": "مجال جديد",
+    "subtitle": "مجالات النمو، مثل التواصل أو المهارات الحركية."
+  },
+  "skillCategories": {
+    "title": "فئات المهارات",
+    "singular": "فئة مهارات",
+    "new": "فئة مهارات جديدة",
+    "subtitle": "مجموعات المهارات داخل المجال.",
+    "subcategories": "الفئات الفرعية"
+  },
+  "developmentalLevels": {
+    "title": "المستويات النمائية",
+    "singular": "مستوى نمائي",
+    "new": "مستوى جديد",
+    "subtitle": "المستويات داخل المجال، من الناشئ إلى المتقدم.",
+    "note": "تنتمي المستويات إلى مجال واحد وتُرتب داخله."
+  },
+  "scales": {
+    "title": "مقاييس التقييم",
+    "singular": "مقياس تقييم",
+    "new": "مقياس جديد",
+    "subtitle": "مستويات التقدير لتسجيل الإنجاز أو الاستقلالية.",
+    "addLevel": "إضافة مستوى",
+    "value": "القيمة",
+    "meetsMastery": "يحقق الإتقان",
+    "notAssessed": "لم يُقيّم",
+    "fixedRow": "متاح دائمًا ولا يُحتسب ضمن الإتقان."
+  },
+  "measurementMethods": {
+    "title": "طرق القياس",
+    "singular": "طريقة قياس",
+    "new": "طريقة جديدة",
+    "subtitle": "كيفية قياس التقدم في المهارة.",
+    "dimensionHint": "مأخوذ من المقياس."
+  },
+  "skills": {
+    "title": "المهارات",
+    "singular": "مهارة",
+    "new": "مهارة جديدة",
+    "subtitle": "مهارات قابلة للملاحظة مجمعة حسب الفئة.",
+    "levelHint": "مستوى من المجال نفسه.",
+    "masteryPlaceholderAr": "مثال: 4 من 5 محاولات خلال 3 أيام",
+    "masteryPlaceholderEn": "مثال: 4 من 5 محاولات خلال 3 أيام"
+  },
+  "assessmentTypes": {
+    "title": "أنواع التقييم",
+    "singular": "نوع تقييم",
+    "new": "نوع تقييم جديد",
+    "subtitle": "التقييمات الرسمية والتربوية التي تستخدمها المدرسة.",
+    "natureHint": "التقييمات التشخيصية الرسمية تسجّل نتائج المختص فقط."
+  },
+  "planTypes": {
+    "title": "أنواع الخطط",
+    "singular": "نوع خطة",
+    "new": "نوع خطة جديد",
+    "subtitle": "أنواع الخطط، مثل الخطة التربوية الفردية."
+  },
+  "interventionTypes": {
+    "title": "أنواع التدخل",
+    "singular": "نوع تدخل",
+    "new": "نوع تدخل جديد",
+    "subtitle": "خدمات العلاج والدعم."
+  },
+  "strategies": {
+    "title": "استراتيجيات التدريس",
+    "singular": "استراتيجية تدريس",
+    "new": "استراتيجية جديدة",
+    "subtitle": "طرق قائمة على الأدلة لتعليم المهارات."
+  },
+  "toolCategories": {
+    "title": "فئات الأدوات المساعدة",
+    "singular": "فئة أدوات",
+    "new": "فئة أدوات جديدة",
+    "subtitle": "مجموعات الأدوات المساعدة."
+  },
+  "tools": {
+    "title": "الأدوات المساعدة",
+    "singular": "أداة مساعدة",
+    "new": "أداة جديدة",
+    "subtitle": "الأجهزة والمواد التي تدعم الطلاب.",
+    "note": "الأدوات تصف أنواع الوسائل وليست قطعًا في المخزون."
+  },
+  "branchServices": {
+    "title": "خدمات الفروع",
+    "subtitle": "التقييمات والخطط والتدخلات والأدوات التي يقدمها كل فرع.",
+    "note": "انقر على الخلية للتبديل: متاح، غير متاح مؤقتًا، متوقف، غير مقدَّم.",
+    "view": "الفروع المعروضة",
+    "noBranch": "الفرع النشط",
+    "allBranches": "كل الفروع",
+    "kinds": {
+      "AssessmentType": "التقييمات",
+      "PlanType": "الخطط",
+      "InterventionType": "التدخلات",
+      "Specialization": "التخصصات",
+      "AssistiveToolCategory": "فئات الأدوات",
+      "AssistiveTool": "الأدوات"
+    }
+  },
+  "sections": {
+    "links": "الروابط"
+  },
+  "fields": {
+    "category": "الفئة",
+    "parentCategory": "الفئة الأم",
+    "parentDomainOrCategory": "المجال أو الفئة الأم",
+    "domain": "المجال",
+    "items": "العناصر",
+    "classificationSystem": "نظام التصنيف",
+    "classificationSystemOther": "نظام آخر",
+    "classificationCode": "رمز التصنيف",
+    "scope": "النطاق",
+    "expectedAbilities": "القدرات المتوقعة",
+    "recommendedSkills": "المهارات الموصى بها",
+    "dimension": "البُعد",
+    "levels": "المستويات",
+    "kind": "النوع",
+    "scale": "المقياس",
+    "unit": "الوحدة",
+    "min": "الحد الأدنى",
+    "max": "الحد الأعلى",
+    "observableBehavior": "السلوك القابل للملاحظة",
+    "developmentalLevel": "المستوى النمائي",
+    "subject": "المادة",
+    "gradeEquivalent": "الصف المكافئ",
+    "mastery": "معيار الإتقان",
+    "responseModes": "أنماط الاستجابة",
+    "prerequisites": "المتطلبات السابقة",
+    "methods": "طرق القياس",
+    "nature": "الطبيعة",
+    "purpose": "الغرض",
+    "onDemand": "عند الحاجة",
+    "frequency": "التكرار",
+    "domains": "المجالات",
+    "skillCategories": "فئات المهارات",
+    "skills": "المهارات",
+    "scales": "المقاييس",
+    "specializations": "التخصصات",
+    "role": "الدور",
+    "duration": "المدة",
+    "reviewFrequency": "المراجعة كل",
+    "interventions": "التدخلات",
+    "strategies": "الاستراتيجيات",
+    "assistiveTools": "الأدوات المساعدة",
+    "objectives": "الأهداف",
+    "deliveryMethod": "طريقة التقديم",
+    "sessionMinutes": "مدة الجلسة بالدقائق",
+    "planTypes": "أنواع الخطط",
+    "guidance": "الإرشادات",
+    "interventionTypes": "أنواع التدخل"
+  },
+  "values": {
+    "classificationSystems": {
+      "None": "بدون",
+      "ICD10": "ICD-10",
+      "ICD11": "ICD-11",
+      "DSM5TR": "DSM-5-TR",
+      "Other": "أخرى"
+    },
+    "dimensions": {
+      "Achievement": "الإنجاز",
+      "Independence": "الاستقلالية"
+    },
+    "measurementKinds": {
+      "AchievementLevel": "مستوى الإنجاز",
+      "IndependenceLevel": "مستوى الاستقلالية",
+      "Percentage": "نسبة مئوية",
+      "Frequency": "التكرار",
+      "Duration": "المدة",
+      "TrialBased": "المحاولات",
+      "Binary": "نعم / لا",
+      "NumericalRating": "تقدير رقمي",
+      "TaskCompletion": "إنجاز المهمة",
+      "ResponseTime": "زمن الاستجابة"
+    },
+    "units": {
+      "Seconds": "ثوانٍ",
+      "Minutes": "دقائق",
+      "Count": "عدد",
+      "Percent": "نسبة مئوية",
+      "Steps": "خطوات",
+      "Trials": "محاولات"
+    },
+    "responseModes": {
+      "Verbal": "لفظي",
+      "Sign": "لغة الإشارة",
+      "AAC": "جهاز تواصل بديل",
+      "PictureExchange": "تبادل الصور",
+      "Gesture": "إيماءة",
+      "Pointing": "الإشارة باليد",
+      "Written": "كتابي",
+      "Typing": "طباعة",
+      "Other": "أخرى"
+    },
+    "assessmentNatures": {
+      "FormalDiagnostic": "تشخيصي رسمي",
+      "Educational": "تربوي"
+    },
+    "planRoles": {
+      "Overarching": "شاملة",
+      "Component": "جزئية"
+    },
+    "deliveryMethods": {
+      "Individual": "فردي",
+      "Group": "جماعي",
+      "Both": "كلاهما"
+    }
+  },
+  "errors": {
+    "evaluation_scales": {
+      "levels_invalid": "يحتاج كل مستوى إلى قيمة فريدة واسمين.",
+      "levels_order": "رتّب المستويات حسب القيمة.",
+      "mastery_required": "حدد مستوى واحدًا على الأقل يحقق الإتقان.",
+      "reserved_level": "هذا الرمز محجوز لـ\"لم يُقيّم\"."
+    },
+    "skill_categories": {
+      "in_use": "ما زالت هذه الفئة تحتوي على مهارات أو فئات فرعية."
+    },
+    "branch_services": {
+      "definition_inactive": "لا يمكن إتاحة عنصر غير نشط.",
+      "definition_invalid": "لا يمكن تقديم هذا العنصر هنا."
+    },
+    "developmental_levels": {
+      "skill_domain": "يجب أن تنتمي المهارات الموصى بها إلى المجال نفسه."
+    },
+    "measurement_methods": {
+      "scale_dimension": "المقياس لا يناسب هذا النوع من الطرق."
+    },
+    "skills": {
+      "level_domain": "اختر مستوى من مجال المهارة نفسه.",
+      "prerequisite_cycle": "هذه المتطلبات السابقة ستكوّن حلقة."
+    }
+  }
+}
