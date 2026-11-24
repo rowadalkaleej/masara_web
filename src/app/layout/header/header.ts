@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { MatButton } from '@angular/material/button';
+import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatDivider } from '@angular/material/divider';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
@@ -17,6 +17,7 @@ import { BranchSwitcher } from './branch-switcher';
     RouterLink,
     BranchSwitcher,
     MatButton,
+    MatIconButton,
     MatIcon,
     MatMenu,
     MatMenuItem,
@@ -26,12 +27,32 @@ import { BranchSwitcher } from './branch-switcher';
   template: `
     <header class="top">
       <a class="skip" href="#main-content">{{ 'layout.skipToContent' | transloco }}</a>
+      @if (showMenuButton()) {
+        <button
+          matIconButton
+          type="button"
+          id="nav-toggle"
+          class="menu"
+          aria-controls="main-nav"
+          [attr.aria-expanded]="menuOpen()"
+          [attr.aria-label]="'layout.openNavigation' | transloco"
+          (click)="menuToggle.emit()"
+        >
+          <mat-icon svgIcon="menu" />
+        </button>
+      }
       <span class="top-sp"></span>
       <div class="top-end">
         <app-branch-switcher />
-        <button matButton type="button" class="lang" (click)="language.toggle()">
+        <button
+          matButton
+          type="button"
+          class="lang"
+          [attr.aria-label]="'layout.switchLanguage' | transloco"
+          (click)="language.toggle()"
+        >
           <mat-icon svgIcon="language" />
-          {{ 'layout.switchLanguage' | transloco }}
+          <span class="lang-name">{{ 'layout.switchLanguage' | transloco }}</span>
         </button>
         @if (auth.user(); as user) {
           <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
@@ -81,6 +102,10 @@ import { BranchSwitcher } from './branch-switcher';
       background: var(--color-surface);
       border-block-end: 1px solid var(--color-border-strong);
     }
+    .menu {
+      margin-inline-start: -8px;
+      color: var(--color-text);
+    }
     .top-sp {
       flex: 1 1 0;
     }
@@ -119,8 +144,17 @@ import { BranchSwitcher } from './branch-switcher';
       font-size: 12px;
     }
     @media (max-width: 560px) {
-      .user-name {
+      .top {
+        flex-wrap: nowrap;
+        gap: 4px;
+        padding-inline: 12px;
+      }
+      .user-name,
+      .lang-name {
         display: none;
+      }
+      .top-end {
+        gap: 4px;
       }
     }
     .skip {
@@ -133,6 +167,11 @@ import { BranchSwitcher } from './branch-switcher';
   `,
 })
 export class Header {
+  /** Narrow screens: the sidebar is a drawer this button opens and closes. */
+  readonly showMenuButton = input(false);
+  readonly menuOpen = input(false);
+  readonly menuToggle = output<void>();
+
   protected readonly language = inject(LanguageService);
   protected readonly auth = inject(AuthService);
 

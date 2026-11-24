@@ -1,21 +1,45 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
 
+/** Below this width the sidebar becomes a drawer opened from the top bar's menu button. */
+export const NARROW_SHELL_QUERY = '(max-width: 820px)';
+
 /**
  * Authenticated application frame, as in the prototype: navy sidebar, white top bar, routed content on
- * the grey page background. The sidebar wraps above the content on narrow screens.
+ * the grey page background. On narrow screens the sidebar is a drawer over the content: the menu button
+ * opens it, and a click outside, Escape or a navigation closes it.
  */
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, Header, Sidebar],
+  host: { '(keydown.escape)': 'closeNav(true)' },
   template: `
-    <div class="shell">
-      <app-sidebar class="shell-sidebar" />
+    <div class="shell" [class.narrow]="narrow()">
+      <app-sidebar
+        id="main-nav"
+        class="shell-sidebar"
+        [class.open]="navOpen()"
+        [attr.inert]="narrow() && !navOpen() ? '' : null"
+      />
+      @if (narrow() && navOpen()) {
+        <div class="backdrop" aria-hidden="true" (click)="closeNav(false)"></div>
+      }
       <div class="shell-main">
-        <app-header />
+        <app-header [showMenuButton]="narrow()" [menuOpen]="navOpen()" (menuToggle)="toggleNav()" />
         <main class="shell-content" id="main-content">
           <router-outlet />
         </main>
@@ -25,15 +49,13 @@ import { Sidebar } from '../sidebar/sidebar';
   styles: `
     .shell {
       display: flex;
-      flex-wrap: wrap;
       min-block-size: 100vh;
     }
     .shell-sidebar {
-      flex: 1 1 236px;
-      max-inline-size: 260px;
+      flex: 0 0 248px;
     }
     .shell-main {
-      flex: 999 1 560px;
+      flex: 1 1 0;
       min-inline-size: 0;
       display: flex;
       flex-direction: column;
@@ -44,15 +66,90 @@ import { Sidebar } from '../sidebar/sidebar';
       inline-size: 100%;
       max-inline-size: 1600px;
     }
-    /* Narrow screens: the sidebar wraps above the content and keeps its natural height. */
-    @media (max-width: 820px) {
-      .shell {
-        align-content: flex-start;
+    .narrow .shell-sidebar {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 1001;
+      inline-size: min(280px, 85vw);
+      overflow-y: auto;
+      translate: -100% 0;
+      visibility: hidden;
+      /* Hidden only once it has slid out; shown at once on open, so focus can move into it. */
+      transition:
+        translate 200ms ease,
+        visibility 0s 200ms;
+    }
+    :host-context([dir='rtl']) .narrow .shell-sidebar {
+      translate: 100% 0;
+    }
+    .narrow .shell-sidebar.open,
+    :host-context([dir='rtl']) .narrow .shell-sidebar.open {
+      translate: 0 0;
+      visibility: visible;
+      transition: translate 200ms ease;
+      box-shadow: var(--shadow-card);
+    }
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgb(0 0 0 / 32%);
+    }
+    @media (max-width: 560px) {
+      .shell-content {
+        padding-inline: 12px;
       }
-      .shell-sidebar {
-        max-inline-size: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .narrow .shell-sidebar {
+        transition: none;
       }
     }
   `,
 })
-export class Shell {}
+export class Shell {
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
+
+  protected readonly narrow = toSignal(
+    inject(BreakpointObserver)
+      .observe(NARROW_SHELL_QUERY)
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+  protected readonly navOpen = signal(false);
+
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.navOpen.set(false));
+  }
+
+  protected toggleNav(): void {
+    if (this.navOpen()) {
+      this.closeNav(true);
+      return;
+    }
+    this.navOpen.set(true);
+    // Keyboard users land in the drawer they just opened.
+    afterNextRender(
+      () => this.document.querySelector<HTMLElement>('#main-nav a, #main-nav button')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /** Closes the drawer; `returnFocus` puts focus back on the menu button (Escape, second press). */
+  protected closeNav(returnFocus: boolean): void {
+    if (!this.narrow() || !this.navOpen()) {
+      return;
+    }
+    this.navOpen.set(false);
+    if (returnFocus) {
+      this.document.getElementById('nav-toggle')?.focus();
+    }
+  }
+}
