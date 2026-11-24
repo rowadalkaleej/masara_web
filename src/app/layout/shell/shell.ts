@@ -15,7 +15,7 @@ import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
 
 /** Below this width the sidebar becomes a drawer opened from the top bar's menu button. */
-export const NARROW_SHELL_QUERY = '(max-width: 820px)';
+export const NARROW_SHELL_QUERY = '(max-width: 1023.98px)';
 
 /**
  * Authenticated application frame, as in the prototype: navy sidebar, white top bar, routed content on
