@@ -76,7 +76,7 @@ describe('BranchDetails', () => {
     http.expectNone((r) => r.url.endsWith('/users'));
   });
 
-  it('adds Users and History for holders of those permissions', () => {
+  it('adds Users and History for holders of those permissions, loaded when opened', async () => {
     const { fixture, http, el } = setUp([
       'organization.branches.view',
       'identity.users.view',
@@ -91,6 +91,12 @@ describe('BranchDetails', () => {
       'organization.details.settings',
       'audit.history',
     ]);
+    // Tab contents load only when opened.
+    http.expectNone((r) => r.url.endsWith('/users') || r.url.endsWith('/history'));
+    el.querySelectorAll<HTMLElement>('[role="tab"]')[1].click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     http.expectOne((r) => r.url === '/api/v1/organization/branches/b1/users');
   });
 

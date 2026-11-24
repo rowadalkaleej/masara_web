@@ -15,7 +15,9 @@ test('Ahmed creates the Speech Therapist role and ticks its permissions', async 
   await page.getByRole('checkbox', { name: /^View users/ }).check();
   await page.getByRole('checkbox', { name: /^View branches/ }).check();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Role saved.')).toBeVisible();
+  // Not "Role saved.": that toast from creating the role may still be showing, and reloading before
+  // the save finishes would cancel it.
+  await expect(page.getByText('Permissions saved.')).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('checkbox', { name: /^View users/ })).toBeChecked();

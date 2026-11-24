@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal, OnInit } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -18,6 +17,7 @@ import {
   PageHeader,
   StatusBadge,
   applyApiErrors,
+  AppDatePipe,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -39,7 +39,7 @@ import { UserAccessTab } from './user-access';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    DatePipe,
+    AppDatePipe,
     TranslocoPipe,
     PageHeader,
     StatusBadge,
@@ -144,9 +144,7 @@ import { UserAccessTab } from './user-access';
         }
         <span class="muted">
           {{ 'identity.users.lastSignIn' | transloco }}:
-          <span dir="ltr">{{
-            u.lastSignInAt ? (u.lastSignInAt | date: 'yyyy-MM-dd HH:mm') : '—'
-          }}</span>
+          <span dir="ltr">{{ u.lastSignInAt ? (u.lastSignInAt | appDate: 'datetime') : '—' }}</span>
         </span>
       </div>
 

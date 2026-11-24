@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { StatusBadge } from '@shared';
+import { StatusBadge, AppDatePipe } from '@shared';
 import { SessionItem } from '../data-access/models';
 
 /** Live sessions: device, address, started, last seen, expiry; the current one marked; end one. */
 @Component({
   selector: 'app-sessions-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TranslocoPipe, MatButton, StatusBadge],
+  imports: [AppDatePipe, TranslocoPipe, MatButton, StatusBadge],
   template: `
     @if (sessions().length === 0) {
       <p class="muted">{{ 'identity.sessions.none' | transloco }}</p>
@@ -38,9 +37,9 @@ import { SessionItem } from '../data-access/models';
                   }
                 </td>
                 <td dir="ltr">{{ s.ipAddress ?? '—' }}</td>
-                <td dir="ltr">{{ s.createdAt | date: 'yyyy-MM-dd HH:mm' }}</td>
-                <td dir="ltr">{{ s.lastSeenAt | date: 'yyyy-MM-dd HH:mm' }}</td>
-                <td dir="ltr">{{ s.expiresAt | date: 'yyyy-MM-dd HH:mm' }}</td>
+                <td dir="ltr">{{ s.createdAt | appDate: 'datetime' }}</td>
+                <td dir="ltr">{{ s.lastSeenAt | appDate: 'datetime' }}</td>
+                <td dir="ltr">{{ s.expiresAt | appDate: 'datetime' }}</td>
                 <td class="end">
                   @if (!s.isCurrent || allowEndCurrent()) {
                     <button matButton type="button" (click)="end.emit(s)">

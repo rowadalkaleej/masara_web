@@ -1,4 +1,242 @@
 {
   "title": "Configuration",
-  "subtitle": "Platform and branch settings."
+  "subtitle": "Settings for the platform, the company and each branch.",
+  "backToSettings": "Back to settings",
+  "saved": "Setting saved.",
+  "restored": "Inherited value restored.",
+  "home": {
+    "global": {
+      "title": "General settings",
+      "text": "Platform-wide defaults for every company and branch."
+    },
+    "company": {
+      "title": "Company settings",
+      "text": "The company's values; branches inherit them unless they customize."
+    },
+    "branch": {
+      "title": "Branch settings",
+      "text": "The active branch's values and what it inherits."
+    },
+    "history": {
+      "title": "Settings history",
+      "text": "Who changed which setting, where and when."
+    }
+  },
+  "screens": {
+    "global": {
+      "title": "General settings",
+      "subtitle": "Platform-wide defaults. Companies and branches inherit them unless they customize."
+    },
+    "company": {
+      "title": "Company settings",
+      "subtitle": "Values for the whole company. Branches inherit them unless they customize."
+    },
+    "branch": {
+      "title": "Branch settings",
+      "subtitle": "Values for one branch, inherited from the company unless customized here.",
+      "choose": "Branch"
+    }
+  },
+  "problems": {
+    "notFound": "This branch was not found, or you cannot open its settings.",
+    "companyWideOnly": "Company settings need company-wide access. Open your branch's settings instead."
+  },
+  "categories": {
+    "general": "General",
+    "localization": "Localization",
+    "branding": "Branding",
+    "security": "Security",
+    "notifications": "Notifications",
+    "academic": "Academic",
+    "attendance": "Attendance",
+    "studentManagement": "Student management",
+    "specialEducation": "Special education",
+    "documents": "Documents"
+  },
+  "levels": {
+    "global": "Global",
+    "company": "Company",
+    "branch": "Branch"
+  },
+  "source": {
+    "default": "Default",
+    "global": "Global",
+    "company": "Company",
+    "branch": "Branch"
+  },
+  "state": {
+    "customized": "Customized here",
+    "inherited": "Inherited",
+    "ignored": "A value stored at a level this setting no longer allows is ignored."
+  },
+  "readOnly": {
+    "notOverridable": "Set at a higher level only",
+    "restricted": "Can only be changed at a higher level",
+    "noPermission": "You cannot change this here"
+  },
+  "actions": {
+    "edit": "Edit",
+    "customize": "Customize",
+    "restore": "Restore inherited"
+  },
+  "restore": {
+    "title": "Restore the inherited value?",
+    "message": "This level's own value is removed. The setting goes back to {{ value }} from {{ source }}."
+  },
+  "editor": {
+    "value": "Value",
+    "inheritedFrom": "Currently inherited from {{ source }}:",
+    "range": "Between {{ min }} and {{ max }}"
+  },
+  "values": {
+    "none": "Not set",
+    "hidden": "Hidden",
+    "yes": "Yes",
+    "no": "No",
+    "language": {
+      "ar": "Arabic",
+      "en": "English"
+    }
+  },
+  "settings": {
+    "general": {
+      "platformName": {
+        "label": "Platform name",
+        "description": "The product name shown in titles and emails."
+      },
+      "supportEmail": {
+        "label": "Support email",
+        "description": "Where users are told to write for help."
+      }
+    },
+    "localization": {
+      "defaultLanguage": {
+        "label": "Default language",
+        "description": "The sign-in page's language and the language of users who have not chosen one."
+      },
+      "timeZone": {
+        "label": "Time zone",
+        "description": "Dates and times are shown in this time zone."
+      },
+      "dateFormat": {
+        "label": "Date format",
+        "description": "How dates are written.",
+        "values": {
+          "dd/MM/yyyy": "31/12/2026",
+          "yyyy-MM-dd": "2026-12-31",
+          "MM/dd/yyyy": "12/31/2026"
+        }
+      },
+      "calendar": {
+        "label": "Calendar",
+        "description": "Hijri shows dates in the Umm al-Qura calendar; dates are still entered in Gregorian.",
+        "values": {
+          "gregorian": "Gregorian",
+          "hijri": "Hijri (Umm al-Qura)"
+        }
+      },
+      "weekStartDay": {
+        "label": "First day of the week",
+        "description": "The first day in calendars and weekly views.",
+        "values": {
+          "saturday": "Saturday",
+          "sunday": "Sunday",
+          "monday": "Monday"
+        }
+      }
+    },
+    "security": {
+      "password": {
+        "minLength": {
+          "label": "Minimum password length",
+          "description": "Characters a new password needs at least."
+        }
+      },
+      "lockout": {
+        "maxFailedAttempts": {
+          "label": "Failed sign-ins before lockout",
+          "description": "Wrong passwords in a row that lock the account."
+        },
+        "durationMinutes": {
+          "label": "Lockout duration (minutes)",
+          "description": "How long a locked account stays locked."
+        }
+      },
+      "session": {
+        "accessTokenMinutes": {
+          "label": "Access token lifetime (minutes)",
+          "description": "How often the app renews its sign-in in the background."
+        },
+        "idleTimeoutMinutes": {
+          "label": "Idle timeout (minutes)",
+          "description": "A session with no activity for this long ends."
+        },
+        "absoluteTimeoutHours": {
+          "label": "Session limit (hours)",
+          "description": "A session ends after this long, active or not. At least the idle timeout."
+        }
+      },
+      "activity": {
+        "retentionDays": {
+          "label": "Security activity retention (days)",
+          "description": "How long sign-in and access events are kept."
+        }
+      }
+    },
+    "test": {
+      "restricted": {
+        "label": "Test: restricted",
+        "description": "Used by automated tests."
+      },
+      "secret": {
+        "label": "Test: secret",
+        "description": "Used by automated tests."
+      }
+    }
+  },
+  "history": {
+    "title": "Settings history",
+    "subtitle": "Every change to a setting: who, where, when, from what to what.",
+    "category": "Category",
+    "level": "Level",
+    "branch": "Branch",
+    "from": "From",
+    "to": "To",
+    "all": "All",
+    "when": "When",
+    "who": "Changed by",
+    "setting": "Setting",
+    "where": "Where",
+    "change": "Change",
+    "values": "Old → new",
+    "masked": "Value changed (hidden)",
+    "empty": "No changes match these filters."
+  },
+  "changeTypes": {
+    "globalUpdated": "Global value set",
+    "overrideSet": "Customized",
+    "overrideUpdated": "Changed",
+    "overrideRemoved": "Restored inherited"
+  },
+  "errors": {
+    "configuration": {
+      "settings": {
+        "not_found": "This setting does not exist.",
+        "not_overridable": "This setting cannot be set at this level.",
+        "restricted": "This setting can only be changed at a higher level.",
+        "company_wide_only": "Company settings need company-wide access."
+      },
+      "value": {
+        "invalid_type": "Enter a valid value.",
+        "required": "A value is required.",
+        "out_of_range": "Enter a value between {{ min }} and {{ max }}.",
+        "not_allowed": "Choose one of: {{ allowed }}.",
+        "too_long": "Use at most {{ max }} characters.",
+        "dependency": "This conflicts with {{ setting }}."
+      }
+    },
+    "common": {
+      "not_found": "This branch was not found."
+    }
+  }
 }

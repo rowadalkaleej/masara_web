@@ -1,9 +1,21 @@
-import { APIRequestContext, Browser, Page, expect, test as base } from '@playwright/test';
+import { APIRequestContext, Browser, Locator, Page, expect, test as base } from '@playwright/test';
 
 /** Demo users seeded by the API (BRD fixture). */
 export const AHMED = 'ahmed@demo.masara.local';
 export const SARA = 'sara@demo.masara.local';
 export const MOHAMED = 'mohamed@demo.masara.local';
+
+/** The Platform Administrator the API seeds from MASARA_SEED_ADMIN_EMAIL and MASARA_SEED_ADMIN_PASSWORD. */
+export function admin(): { email: string; password: string } {
+  const email = process.env['MASARA_SEED_ADMIN_EMAIL'] ?? 'admin@masara.test';
+  const password = process.env['MASARA_SEED_ADMIN_PASSWORD'];
+  if (!password) {
+    throw new Error(
+      'Set MASARA_SEED_ADMIN_PASSWORD to the administrator password the API was seeded with.',
+    );
+  }
+  return { email, password };
+}
 
 export function demoPassword(): string {
   const password = process.env['MASARA_SEED_DEMO_PASSWORD'];
@@ -48,6 +60,30 @@ export async function newSession(browser: Browser, language: Language = 'en'): P
   return context.newPage();
 }
 
+/** A setting's row on a settings screen, opening its category tab first. */
+export async function settingRow(page: Page, category: string, key: string) {
+  await page.getByRole('tab', { name: category, exact: true }).click();
+  const row = page.locator(`li[data-key="${key}"]`);
+  await expect(row).toBeVisible();
+  return row;
+}
+
+/** Opens the row's editor, picks `option` from its list and saves. */
+export async function chooseSetting(
+  page: Page,
+  row: Locator,
+  button: string,
+  option: string,
+): Promise<void> {
+  await row.getByRole('button', { name: button }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#setting-value').click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Setting saved.')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+}
+
 /** Picks a branch in the header's branch switcher. */
 export async function switchBranch(page: Page, name: RegExp): Promise<void> {
   await page.locator('app-branch-switcher button').click();
@@ -87,6 +123,28 @@ export class ApiAs {
   async send(method: 'post' | 'put', path: string, data: unknown): Promise<void> {
     const response = await this.request[method](path, { headers: this.headers(), data });
     expect(response.ok(), await response.text()).toBeTruthy();
+  }
+
+  /** Sets a setting's value at a level, e.g. `localization.calendar/company` or `…/branches/{id}`. */
+  async setSetting(path: string, value: unknown): Promise<void> {
+    await this.send('put', `/api/v1/configuration/settings/${path}`, { value });
+  }
+
+  /** Removes a Company or Branch value; nothing happens when there is none. */
+  async removeSetting(path: string): Promise<void> {
+    const response = await this.request.delete(`/api/v1/configuration/settings/${path}`, {
+      headers: this.headers(),
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+
+  /** The shell's value of `key` (a localization setting) while working in `branchId`. */
+  async effective(key: string, branchId: string): Promise<unknown> {
+    const response = await this.request.get('/api/v1/configuration/settings/effective', {
+      headers: { ...this.headers(), 'X-Branch-Id': branchId },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+    return ((await response.json()) as Record<string, unknown>)[key];
   }
 
   async branchId(code: string): Promise<string> {

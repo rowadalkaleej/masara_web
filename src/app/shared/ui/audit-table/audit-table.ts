@@ -1,11 +1,29 @@
+import { AppDatePipe } from '../../pipes/app-date';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Observable, catchError, combineLatest, of, switchMap } from 'rxjs';
 import { DataTable, DataTableColumn, PageQuery } from '../data-table/data-table';
 import { EmptyState } from '../empty-state/empty-state';
 import { translationChanges } from '../../i18n/translation-changes';
+import { DefinitionTypes } from '../../definitions/definition-types';
+
+/** Bookkeeping columns that mean nothing to a reader (ids, normalized copies, stamps). */
+const HIDDEN_COLUMNS = new Set([
+  'Id',
+  'CompanyId',
+  'ConcurrencyStamp',
+  'SecurityStamp',
+  'PasswordHash',
+  'NormalizedEmail',
+  'NormalizedUserName',
+  'NormalizedName',
+  'UserName',
+  'EmailConfirmed',
+  'PhoneNumberConfirmed',
+  'TwoFactorEnabled',
+  'LockoutEnabled',
+]);
 
 /** One row of `shared.audit_logs` as the API returns it. */
 export interface AuditEntry {
@@ -34,7 +52,7 @@ export interface AuditPage {
 @Component({
   selector: 'app-audit-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataTable, EmptyState, TranslocoPipe, DatePipe],
+  imports: [AppDatePipe, DataTable, EmptyState, TranslocoPipe],
   template: `
     <app-data-table
       [columns]="columns()"
@@ -47,16 +65,17 @@ export interface AuditPage {
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('timestamp') {
-            <span dir="ltr">{{ row.timestamp | date: 'yyyy-MM-dd HH:mm' }}</span>
+            <span dir="ltr">{{ row.timestamp | appDate: 'datetime' }}</span>
           }
           @case ('action') {
-            {{ 'audit.actions.' + row.action | transloco }} · {{ row.entityName }}
+            {{ 'audit.actions.' + row.action | transloco }} ·
+            {{ label('entities', row.entityName) }}
           }
           @case ('changes') {
             <ul class="changes">
               @for (column of changed(row); track column) {
                 <li>
-                  <strong>{{ column }}</strong>
+                  <strong>{{ label('fields', column) }}</strong>
                   <span class="muted" dir="ltr"
                     >{{ value(row.oldValues, column) }} → {{ value(row.newValues, column) }}</span
                   >
@@ -86,6 +105,7 @@ export interface AuditPage {
 })
 export class AuditTable {
   private readonly transloco = inject(TranslocoService);
+  private readonly types = inject(DefinitionTypes);
 
   /** Loads one page of history. */
   readonly load = input.required<(page: number, pageSize: number) => Observable<AuditPage>>();
@@ -123,16 +143,31 @@ export class AuditTable {
   );
 
   protected changed(row: AuditEntry): string[] {
-    if (row.changedColumns.length) {
-      return row.changedColumns;
-    }
-    // A create or delete lists every column; leave out the ones that were empty.
-    const values = row.newValues ?? row.oldValues ?? {};
-    return Object.keys(values).filter((k) => values[k] !== null && values[k] !== undefined);
+    const columns = row.changedColumns.length
+      ? row.changedColumns
+      : // A create or delete lists every column; leave out the ones that were empty.
+        Object.entries(row.newValues ?? row.oldValues ?? {})
+          .filter(([, v]) => v !== null && v !== undefined)
+          .map(([k]) => k);
+    return columns.filter((c) => !HIDDEN_COLUMNS.has(c));
+  }
+
+  /** A translated entity or field name, or the raw name when there is no translation for it. */
+  protected label(kind: 'entities' | 'fields', name: string): string {
+    this.lang();
+    this.translations();
+    const key = `audit.${kind}.${name}`;
+    const value = this.transloco.getTranslation(this.transloco.getActiveLang())[key];
+    if (typeof value === 'string') return value;
+    // Definitions are audited under their type, e.g. `catalog.skill`.
+    const type = kind === 'entities' ? this.types.find(name) : undefined;
+    return type ? this.transloco.translate(type.labelKey) : name;
   }
 
   protected value(values: Record<string, unknown> | null, column: string): string {
     const v = values?.[column];
+    const type = column === 'Type' && typeof v === 'string' ? this.types.find(v) : undefined;
+    if (type) return this.transloco.translate(type.labelKey);
     return v === undefined || v === null
       ? '—'
       : typeof v === 'object'

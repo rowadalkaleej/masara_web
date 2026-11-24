@@ -1,0 +1,275 @@
+{
+  "title": "Special Education Catalog",
+  "subtitle": "Shared lists for diagnoses, development, measurement and services.",
+  "nav": {
+    "overview": "Overview",
+    "diagnoses": "Diagnoses",
+    "development": "Development",
+    "measurement": "Measurement",
+    "services": "Services",
+    "branch": "Branch"
+  },
+  "diagnosisCategories": {
+    "title": "Diagnosis categories",
+    "singular": "Diagnosis category",
+    "new": "New category",
+    "subtitle": "Groups of diagnoses, such as developmental or sensory.",
+    "subcategories": "Subcategories"
+  },
+  "diagnoses": {
+    "title": "Diagnoses",
+    "singular": "Diagnosis",
+    "new": "New diagnosis",
+    "subtitle": "Diagnoses with their classification codes.",
+    "note": "Diagnoses are reference data. They record what a qualified specialist decided; the system never diagnoses."
+  },
+  "supportLevels": {
+    "title": "Support levels",
+    "singular": "Support level",
+    "new": "New support level",
+    "subtitle": "How much support a student needs.",
+    "note": "Order them from the least to the most support."
+  },
+  "specializations": {
+    "title": "Specializations",
+    "singular": "Specialization",
+    "new": "New specialization",
+    "subtitle": "Specialist roles, such as speech therapist.",
+    "note": "Used to match staff with plans and services."
+  },
+  "domains": {
+    "title": "Developmental domains",
+    "singular": "Domain",
+    "new": "New domain",
+    "subtitle": "Areas of development, such as communication or motor skills."
+  },
+  "skillCategories": {
+    "title": "Skill categories",
+    "singular": "Skill category",
+    "new": "New skill category",
+    "subtitle": "Groups of skills inside a domain.",
+    "subcategories": "Subcategories"
+  },
+  "developmentalLevels": {
+    "title": "Developmental levels",
+    "singular": "Developmental level",
+    "new": "New level",
+    "subtitle": "Levels inside a domain, from emerging to advanced.",
+    "note": "Levels belong to one domain and are ordered within it."
+  },
+  "scales": {
+    "title": "Evaluation scales",
+    "singular": "Evaluation scale",
+    "new": "New scale",
+    "subtitle": "Rating levels used to record achievement or independence.",
+    "addLevel": "Add level",
+    "value": "Value",
+    "meetsMastery": "Meets mastery",
+    "notAssessed": "Not assessed",
+    "fixedRow": "Always available; it never counts toward mastery."
+  },
+  "measurementMethods": {
+    "title": "Measurement methods",
+    "singular": "Measurement method",
+    "new": "New method",
+    "subtitle": "How progress on a skill is measured.",
+    "dimensionHint": "Taken from the scale."
+  },
+  "skills": {
+    "title": "Skills",
+    "singular": "Skill",
+    "new": "New skill",
+    "subtitle": "Observable skills grouped by category.",
+    "levelHint": "A level of the same domain.",
+    "masteryPlaceholderAr": "e.g. 4 out of 5 trials on 3 days",
+    "masteryPlaceholderEn": "e.g. 4 out of 5 trials on 3 days"
+  },
+  "assessmentTypes": {
+    "title": "Assessment types",
+    "singular": "Assessment type",
+    "new": "New assessment type",
+    "subtitle": "Formal and educational assessments the school uses.",
+    "natureHint": "Formal diagnostic assessments record a specialist's findings only."
+  },
+  "planTypes": {
+    "title": "Plan types",
+    "singular": "Plan type",
+    "new": "New plan type",
+    "subtitle": "Kinds of plans, such as the individual education plan."
+  },
+  "interventionTypes": {
+    "title": "Intervention types",
+    "singular": "Intervention type",
+    "new": "New intervention type",
+    "subtitle": "Therapy and support services."
+  },
+  "strategies": {
+    "title": "Teaching strategies",
+    "singular": "Teaching strategy",
+    "new": "New strategy",
+    "subtitle": "Evidence-based ways of teaching skills."
+  },
+  "toolCategories": {
+    "title": "Assistive tool categories",
+    "singular": "Tool category",
+    "new": "New tool category",
+    "subtitle": "Groups of assistive tools."
+  },
+  "tools": {
+    "title": "Assistive tools",
+    "singular": "Assistive tool",
+    "new": "New tool",
+    "subtitle": "Devices and materials that support students.",
+    "note": "Tools describe kinds of aids, not individual stock items."
+  },
+  "branchServices": {
+    "title": "Branch services",
+    "subtitle": "Which assessments, plans, interventions and tools each branch offers.",
+    "note": "Click a cell to cycle: available, temporarily unavailable, discontinued, not offered.",
+    "view": "Branches shown",
+    "noBranch": "Active branch",
+    "allBranches": "All branches",
+    "kinds": {
+      "AssessmentType": "Assessments",
+      "PlanType": "Plans",
+      "InterventionType": "Interventions",
+      "Specialization": "Specializations",
+      "AssistiveToolCategory": "Tool categories",
+      "AssistiveTool": "Tools"
+    }
+  },
+  "sections": {
+    "links": "Links"
+  },
+  "fields": {
+    "category": "Category",
+    "parentCategory": "Parent category",
+    "parentDomainOrCategory": "Domain or parent category",
+    "domain": "Domain",
+    "items": "Items",
+    "classificationSystem": "Classification system",
+    "classificationSystemOther": "Other system",
+    "classificationCode": "Classification code",
+    "scope": "Scope",
+    "expectedAbilities": "Expected abilities",
+    "recommendedSkills": "Recommended skills",
+    "dimension": "Dimension",
+    "levels": "Levels",
+    "kind": "Kind",
+    "scale": "Scale",
+    "unit": "Unit",
+    "min": "Minimum",
+    "max": "Maximum",
+    "observableBehavior": "Observable behavior",
+    "developmentalLevel": "Developmental level",
+    "subject": "Subject",
+    "gradeEquivalent": "Grade equivalent",
+    "mastery": "Mastery criterion",
+    "responseModes": "Response modes",
+    "prerequisites": "Prerequisites",
+    "methods": "Measurement methods",
+    "nature": "Nature",
+    "purpose": "Purpose",
+    "onDemand": "On demand",
+    "frequency": "Frequency",
+    "domains": "Domains",
+    "skillCategories": "Skill categories",
+    "skills": "Skills",
+    "scales": "Scales",
+    "specializations": "Specializations",
+    "role": "Role",
+    "duration": "Duration",
+    "reviewFrequency": "Review every",
+    "interventions": "Interventions",
+    "strategies": "Strategies",
+    "assistiveTools": "Assistive tools",
+    "objectives": "Objectives",
+    "deliveryMethod": "Delivery",
+    "sessionMinutes": "Session minutes",
+    "planTypes": "Plan types",
+    "guidance": "Guidance",
+    "interventionTypes": "Intervention types"
+  },
+  "values": {
+    "classificationSystems": {
+      "None": "None",
+      "ICD10": "ICD-10",
+      "ICD11": "ICD-11",
+      "DSM5TR": "DSM-5-TR",
+      "Other": "Other"
+    },
+    "dimensions": {
+      "Achievement": "Achievement",
+      "Independence": "Independence"
+    },
+    "measurementKinds": {
+      "AchievementLevel": "Achievement level",
+      "IndependenceLevel": "Independence level",
+      "Percentage": "Percentage",
+      "Frequency": "Frequency",
+      "Duration": "Duration",
+      "TrialBased": "Trial based",
+      "Binary": "Yes / no",
+      "NumericalRating": "Numerical rating",
+      "TaskCompletion": "Task completion",
+      "ResponseTime": "Response time"
+    },
+    "units": {
+      "Seconds": "Seconds",
+      "Minutes": "Minutes",
+      "Count": "Count",
+      "Percent": "Percent",
+      "Steps": "Steps",
+      "Trials": "Trials"
+    },
+    "responseModes": {
+      "Verbal": "Verbal",
+      "Sign": "Sign language",
+      "AAC": "AAC device",
+      "PictureExchange": "Picture exchange",
+      "Gesture": "Gesture",
+      "Pointing": "Pointing",
+      "Written": "Written",
+      "Typing": "Typing",
+      "Other": "Other"
+    },
+    "assessmentNatures": {
+      "FormalDiagnostic": "Formal diagnostic",
+      "Educational": "Educational"
+    },
+    "planRoles": {
+      "Overarching": "Overarching",
+      "Component": "Component"
+    },
+    "deliveryMethods": {
+      "Individual": "Individual",
+      "Group": "Group",
+      "Both": "Both"
+    }
+  },
+  "errors": {
+    "evaluation_scales": {
+      "levels_invalid": "Each level needs a unique value and both names.",
+      "levels_order": "Order the levels by value.",
+      "mastery_required": "Mark at least one level as meeting mastery.",
+      "reserved_level": "This code is reserved for \"Not assessed\"."
+    },
+    "skill_categories": {
+      "in_use": "This category still has skills or subcategories."
+    },
+    "branch_services": {
+      "definition_inactive": "An inactive item cannot be made available.",
+      "definition_invalid": "This item cannot be offered here."
+    },
+    "developmental_levels": {
+      "skill_domain": "Recommended skills must belong to the same domain."
+    },
+    "measurement_methods": {
+      "scale_dimension": "The scale does not fit this kind of method."
+    },
+    "skills": {
+      "level_domain": "Choose a level of the skill's own domain.",
+      "prerequisite_cycle": "These prerequisites would form a loop."
+    }
+  }
+}

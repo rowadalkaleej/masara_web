@@ -1,0 +1,550 @@
+import { JsonPipe, NgComponentOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatIcon } from '@angular/material/icon';
+import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '@core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { catchError, combineLatest, of, switchMap } from 'rxjs';
+import { DefinitionApis } from '../../definitions/definition.api';
+import { DefinitionField, DefinitionScreenConfig } from '../../definitions/definition-config';
+import {
+  DefinitionDetails,
+  DefinitionRevision,
+  DefinitionSummary,
+  UsageCount,
+} from '../../definitions/definition.models';
+import { DefinitionTypes, usageKindKey } from '../../definitions/definition-types';
+import { AppDatePipe } from '../../pipes/app-date';
+import { LocalNamePipe } from '../../pipes/local-name';
+import { AuditTable } from '../audit-table/audit-table';
+import { PageHeader } from '../page-header/page-header';
+import { StatusBadge } from '../status-badge/status-badge';
+import { Tag } from '../tag/tag';
+import { DefinitionActions } from './definition-actions.service';
+import { formatAttribute } from './definition-list-page';
+
+const AUDIT_VIEW = 'audit.view';
+
+/**
+ * A definition's page: code, names, status and review stamp with the allowed actions; tabs Overview (all
+ * fields, references and links), one tab per child type, Used by, Revisions (revisioned types) and History.
+ */
+@Component({
+  selector: 'app-definition-details-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    NgComponentOutlet,
+    JsonPipe,
+    TranslocoPipe,
+    PageHeader,
+    StatusBadge,
+    Tag,
+    AuditTable,
+    AppDatePipe,
+    LocalNamePipe,
+    MatButton,
+    MatIcon,
+    MatTabGroup,
+    MatTab,
+    MatTabContent,
+    MatExpansionModule,
+  ],
+  template: `
+    @if (details(); as d) {
+      <app-page-header [title]="(d | localName) || d.code" [subtitle]="other(d)">
+        <div actions class="actions">
+          @if (canManage()) {
+            <a matButton="filled" [routerLink]="['edit']">
+              <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
+            </a>
+            <button matButton="outlined" type="button" (click)="toggle(d)">
+              {{
+                (d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
+                  | transloco
+              }}
+            </button>
+          }
+          @if (canReview() && !d.reviewedAt) {
+            <button matButton="outlined" type="button" (click)="markReviewed(d)">
+              <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
+            </button>
+          }
+        </div>
+      </app-page-header>
+
+      <div class="summary card">
+        <span class="mono code" dir="ltr">{{ d.code }}</span>
+        @if (d.isActive && !d.isEffectivelyActive) {
+          <app-tag>{{ 'definitions.list.parentInactive' | transloco }}</app-tag>
+        } @else {
+          <app-status-badge [status]="d.isActive ? 'active' : 'inactive'" />
+        }
+        @if (config().permissions.review) {
+          @if (d.reviewedAt) {
+            <app-tag tone="success"
+              >{{
+                'definitions.review.reviewedBy' | transloco: { name: d.reviewedByName ?? '—' }
+              }}
+              · {{ d.reviewedAt | appDate }}</app-tag
+            >
+          } @else {
+            <app-tag tone="warning">{{ 'definitions.review.needsReview' | transloco }}</app-tag>
+          }
+        }
+        @if (config().revisioned) {
+          <app-tag tone="primary">{{
+            'definitions.revisions.current' | transloco: { n: d.revision }
+          }}</app-tag>
+        }
+        @if (d.ancestors.length) {
+          <nav class="path" [attr.aria-label]="'definitions.fields.path' | transloco">
+            @for (a of d.ancestors; track a.id) {
+              <a [routerLink]="link(a)">{{ a | localName }}</a> ›
+            }
+            <span>{{ d | localName }}</span>
+          </nav>
+        }
+      </div>
+
+      <mat-tab-group animationDuration="0ms" class="tabs">
+        <mat-tab [label]="'definitions.tabs.overview' | transloco">
+          <ng-template matTabContent>
+            <dl class="card fields">
+              <dt>{{ 'definitions.fields.nameAr' | transloco }}</dt>
+              <dd lang="ar" dir="rtl">{{ d.nameAr }}</dd>
+              <dt>{{ 'definitions.fields.nameEn' | transloco }}</dt>
+              <dd lang="en" dir="ltr">{{ d.nameEn }}</dd>
+              @if (d.descriptionAr || d.descriptionEn) {
+                <dt>{{ 'definitions.fields.description' | transloco }}</dt>
+                <dd>
+                  @if (d.descriptionAr) {
+                    <p lang="ar" dir="rtl">{{ d.descriptionAr }}</p>
+                  }
+                  @if (d.descriptionEn) {
+                    <p lang="en" dir="ltr">{{ d.descriptionEn }}</p>
+                  }
+                </dd>
+              }
+              @for (f of config().fields; track f.key) {
+                @if (hasValue(d, f)) {
+                  <dt>{{ f.labelKey | transloco }}</dt>
+                  <dd>
+                    @switch (f.kind) {
+                      @case ('reference') {
+                        @for (r of d.references[f.key] ?? []; track r.id) {
+                          <a
+                            [routerLink]="link(r)"
+                            class="chip"
+                            [class.muted]="!r.isEffectivelyActive"
+                            >{{ r.code }} · {{ r | localName }}</a
+                          >
+                        }
+                      }
+                      @case ('links') {
+                        <div class="chips">
+                          @for (r of d.links[f.key] ?? []; track r.id) {
+                            <a
+                              [routerLink]="link(r)"
+                              class="chip"
+                              [class.muted]="!r.isEffectivelyActive"
+                              >{{ r.code }} · {{ r | localName }}
+                              @if (!r.isEffectivelyActive) {
+                                <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
+                              }
+                            </a>
+                          }
+                        </div>
+                      }
+                      @case ('custom') {
+                        @if (f.view) {
+                          <ng-container
+                            *ngComponentOutlet="f.view; inputs: { value: d.attributes[f.key] }"
+                          />
+                        } @else {
+                          <pre>{{ d.attributes[f.key] | json }}</pre>
+                        }
+                      }
+                      @default {
+                        {{ text(f, d.attributes[f.key]) }}
+                      }
+                    }
+                  </dd>
+                }
+              }
+              <dt>{{ 'definitions.fields.createdAt' | transloco }}</dt>
+              <dd>{{ d.createdAt | appDate }}</dd>
+            </dl>
+          </ng-template>
+        </mat-tab>
+
+        @for (child of config().children ?? []; track child.type) {
+          <mat-tab [label]="child.labelKey | transloco">
+            <ng-template matTabContent>
+              <div class="card">
+                <div class="child-actions">
+                  @if (canManage()) {
+                    <a
+                      matButton="filled"
+                      [routerLink]="[childRoute(child.type), 'new']"
+                      [queryParams]="{ parentId: d.id }"
+                    >
+                      <mat-icon svgIcon="add" /> {{ 'definitions.children.add' | transloco }}
+                    </a>
+                    @if (child.ordered && (children()[child.type] ?? []).length > 1) {
+                      <button matButton="outlined" type="button" (click)="reorder(child.type)">
+                        <mat-icon svgIcon="swap_vert" />
+                        {{ 'definitions.order.button' | transloco }}
+                      </button>
+                    }
+                  }
+                </div>
+                <ol class="children">
+                  @for (c of children()[child.type] ?? []; track c.id) {
+                    <li [class.muted]="!c.isEffectivelyActive">
+                      <a [routerLink]="link(c)"
+                        ><span class="mono" dir="ltr">{{ c.code }}</span> {{ c | localName }}</a
+                      >
+                      @if (!c.isActive) {
+                        <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
+                      }
+                    </li>
+                  } @empty {
+                    <li class="muted">{{ 'definitions.children.none' | transloco }}</li>
+                  }
+                </ol>
+              </div>
+            </ng-template>
+          </mat-tab>
+        }
+
+        <mat-tab [label]="'definitions.tabs.usage' | transloco">
+          <ng-template matTabContent>
+            <div class="card">
+              @if (usageTotal() === 0) {
+                <p>{{ 'definitions.usage.none' | transloco }}</p>
+                @if (canManage()) {
+                  <button matButton="outlined" type="button" class="danger" (click)="remove(d)">
+                    <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
+                  </button>
+                }
+              } @else {
+                <ul class="usage">
+                  @for (u of usage(); track u.kind) {
+                    <li>
+                      <span>{{ usageLabel(u.kind) }}</span> · <strong>{{ u.count }}</strong>
+                    </li>
+                  }
+                </ul>
+                <p class="muted">{{ 'definitions.usage.cannotDelete' | transloco }}</p>
+              }
+            </div>
+          </ng-template>
+        </mat-tab>
+
+        @if (config().revisioned) {
+          <mat-tab [label]="'definitions.tabs.revisions' | transloco">
+            <ng-template matTabContent>
+              <mat-accordion class="revisions">
+                @for (r of revisions(); track r.revision) {
+                  <mat-expansion-panel>
+                    <mat-expansion-panel-header>
+                      <mat-panel-title>{{
+                        'definitions.revisions.number' | transloco: { n: r.revision }
+                      }}</mat-panel-title>
+                      <mat-panel-description
+                        >{{ r.createdAt | appDate }} · {{ r.createdByName ?? '—' }}
+                        @if (r.changeNote) {
+                          · {{ r.changeNote }}
+                        }
+                      </mat-panel-description>
+                    </mat-expansion-panel-header>
+                    <dl class="fields">
+                      <dt>{{ 'definitions.fields.name' | transloco }}</dt>
+                      <dd>{{ $any(r.content)['nameAr'] }} · {{ $any(r.content)['nameEn'] }}</dd>
+                      @for (f of config().fields; track f.key) {
+                        @if (
+                          f.kind !== 'links' &&
+                          f.kind !== 'reference' &&
+                          revisionValue(r, f.key) !== undefined
+                        ) {
+                          <dt>{{ f.labelKey | transloco }}</dt>
+                          <dd>
+                            @if (f.kind === 'custom' && f.view) {
+                              <ng-container
+                                *ngComponentOutlet="
+                                  f.view;
+                                  inputs: { value: revisionValue(r, f.key) }
+                                "
+                              />
+                            } @else {
+                              {{ text(f, revisionValue(r, f.key)) }}
+                            }
+                          </dd>
+                        }
+                      }
+                    </dl>
+                  </mat-expansion-panel>
+                }
+              </mat-accordion>
+            </ng-template>
+          </mat-tab>
+        }
+
+        @if (canViewHistory()) {
+          <mat-tab [label]="'audit.history' | transloco">
+            <ng-template matTabContent>
+              <app-audit-table [load]="history" />
+            </ng-template>
+          </mat-tab>
+        }
+      </mat-tab-group>
+    }
+  `,
+  styles: `
+    .actions,
+    .child-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-block-end: 8px;
+    }
+    .summary {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .code {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .path {
+      font-size: 13px;
+      color: var(--color-text-muted);
+    }
+    .tabs {
+      margin-block-start: 16px;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: minmax(10rem, 14rem) 1fr;
+      gap: 8px 16px;
+      margin: 0;
+    }
+    dt {
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+    dd {
+      margin: 0;
+    }
+    dd p {
+      margin: 0 0 4px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--color-primary-soft);
+      color: var(--color-primary-ink);
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .children {
+      margin: 0;
+      padding-inline-start: 1.5rem;
+    }
+    .children li {
+      padding: 4px 0;
+    }
+    .usage {
+      margin: 0;
+    }
+    .danger {
+      color: var(--color-danger);
+    }
+    @media (max-width: 640px) {
+      .fields {
+        grid-template-columns: 1fr;
+      }
+    }
+  `,
+})
+export class DefinitionDetailsPage {
+  private readonly apis = inject(DefinitionApis);
+  private readonly types = inject(DefinitionTypes);
+  private readonly auth = inject(AuthService);
+  private readonly actions = inject(DefinitionActions);
+  private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
+
+  readonly config = input.required<DefinitionScreenConfig>();
+  readonly id = input.required<string>();
+
+  private readonly reload = signal(0);
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+
+  protected readonly details = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+      switchMap(([id]) =>
+        this.apis
+          .for(this.config().type)
+          .get(id)
+          .pipe(catchError(() => of(null))),
+      ),
+    ),
+    { initialValue: null },
+  );
+
+  protected readonly usage = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+      switchMap(([id]) =>
+        this.apis
+          .for(this.config().type)
+          .usage(id)
+          .pipe(catchError(() => of<UsageCount[]>([]))),
+      ),
+    ),
+    { initialValue: [] as UsageCount[] },
+  );
+  protected readonly usageTotal = computed(() => this.usage().reduce((sum, u) => sum + u.count, 0));
+
+  protected readonly revisions = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+      switchMap(([id]) =>
+        this.config().revisioned
+          ? this.apis
+              .for(this.config().type)
+              .revisions(id)
+              .pipe(catchError(() => of<DefinitionRevision[]>([])))
+          : of<DefinitionRevision[]>([]),
+      ),
+    ),
+    { initialValue: [] as DefinitionRevision[] },
+  );
+
+  protected readonly children = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+      switchMap(([id]) => {
+        const kids = this.config().children ?? [];
+        if (!kids.length) {
+          return of({} as Record<string, DefinitionSummary[]>);
+        }
+        return combineLatest(
+          kids.map((k) =>
+            this.apis
+              .for(k.type)
+              .lookup({ parentId: id, includeInactive: true, limit: 200 })
+              .pipe(catchError(() => of<DefinitionSummary[]>([]))),
+          ),
+        ).pipe(
+          switchMap((lists) =>
+            of(
+              Object.fromEntries(
+                kids.map((k, i) => [k.type, [...lists[i]].sort((a, b) => a.sequence - b.sequence)]),
+              ),
+            ),
+          ),
+        );
+      }),
+    ),
+    { initialValue: {} as Record<string, DefinitionSummary[]> },
+  );
+
+  protected readonly canManage = computed(() =>
+    this.auth.hasPermission(this.config().permissions.manage),
+  );
+  protected readonly canReview = computed(() => {
+    const review = this.config().permissions.review;
+    return !!review && this.auth.hasPermission(review);
+  });
+  protected readonly canViewHistory = computed(() => this.auth.permissions().has(AUDIT_VIEW));
+
+  protected readonly history = (page: number, pageSize: number) =>
+    this.apis.for(this.config().type).history(this.id(), page, pageSize);
+
+  protected other(d: DefinitionDetails): string {
+    return this.lang() === 'ar' ? d.nameEn : d.nameAr;
+  }
+
+  protected link(d: DefinitionSummary): unknown[] {
+    const info = this.types.find(d.type);
+    return info ? [info.route, d.id] : [];
+  }
+
+  protected childRoute(type: string): string {
+    return this.types.get(type).route;
+  }
+
+  protected usageLabel(kind: string): string {
+    const key = usageKindKey(kind);
+    const translated = this.transloco.translate(key);
+    if (translated !== key) return translated;
+    // A child type ("catalog.skill") or a link ("catalog.skill.prerequisites"): name the type, then the link.
+    const parts = kind.split('.');
+    const info = this.types.find(parts.slice(0, 2).join('.'));
+    if (!info) return kind;
+    const label = this.transloco.translate(info.labelKey);
+    if (parts.length < 3) return label;
+    const fieldKey = `${parts[0]}.fields.${parts.slice(2).join('.')}`;
+    const field = this.transloco.translate(fieldKey);
+    return `${label} · ${field === fieldKey ? parts.slice(2).join('.') : field}`;
+  }
+
+  protected hasValue(d: DefinitionDetails, f: DefinitionField): boolean {
+    if (f.kind === 'links') return (d.links?.[f.key] ?? []).length > 0;
+    if (f.kind === 'reference') return (d.references?.[f.key] ?? []).length > 0;
+    const v = d.attributes?.[f.key];
+    return v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0);
+  }
+
+  protected text(f: DefinitionField, value: unknown): string {
+    return value === undefined || value === null
+      ? '—'
+      : formatAttribute(f, value, (k) => this.transloco.translate(k), this.lang());
+  }
+
+  protected revisionValue(r: DefinitionRevision, key: string): unknown {
+    const attributes = (r.content['attributes'] ?? {}) as Record<string, unknown>;
+    return attributes[key];
+  }
+
+  protected async toggle(d: DefinitionDetails): Promise<void> {
+    if (await this.actions.toggle(this.config().type, d)) {
+      this.reload.update((n) => n + 1);
+    }
+  }
+
+  protected async markReviewed(d: DefinitionDetails): Promise<void> {
+    if (await this.actions.review(this.config().type, d)) {
+      this.reload.update((n) => n + 1);
+    }
+  }
+
+  protected async remove(d: DefinitionDetails): Promise<void> {
+    if (await this.actions.delete(this.config().type, d)) {
+      void this.router.navigate([this.types.get(this.config().type).route]);
+    }
+  }
+
+  protected async reorder(type: string): Promise<void> {
+    const items = (this.children()[type] ?? []).map((c) => ({ ...c, isActive: c.isActive }));
+    if (await this.actions.reorder(type, this.id(), items)) {
+      this.reload.update((n) => n + 1);
+    }
+  }
+}

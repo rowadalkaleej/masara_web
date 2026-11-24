@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
-import { AHMED, expect, signIn, test } from './support';
+import { AHMED, ApiAs, admin, expect, newSession, signIn, test } from './support';
 
 async function expectNoViolations(page: Page, where: string): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -68,6 +68,50 @@ for (const language of ['en', 'ar'] as const) {
       await page.waitForTimeout(500); // the dialog fades in; scan it once fully shown
       await expectNoViolations(page, 'manager dialog');
       await page.keyboard.press('Escape');
+    });
+  });
+}
+
+// WC4 accessibility pass: the three settings levels, an open editor and the history, in both directions.
+for (const language of ['en', 'ar'] as const) {
+  test.describe(`configuration accessibility (${language})`, () => {
+    test.use({ language });
+
+    test('Configuration screens have no WCAG A/AA violations', async ({
+      page,
+      browser,
+      request,
+    }) => {
+      const riyadh = await (await ApiAs.signIn(request, AHMED)).branchId('RUH');
+      await signIn(page, AHMED);
+      for (const path of [
+        '/configuration',
+        '/configuration/settings/company',
+        `/configuration/settings/branches/${riyadh}`,
+        '/configuration/history',
+      ]) {
+        await page.goto(path);
+        await page.locator('main h1').first().waitFor();
+        await page.waitForTimeout(300);
+        await expectNoViolations(page, path);
+      }
+
+      await page.goto('/configuration/settings/company');
+      await page.getByRole('tab').nth(1).click();
+      await page.locator('li[data-key] button').first().click();
+      await page.getByRole('dialog').waitFor();
+      await page.waitForTimeout(500);
+      await expectNoViolations(page, 'setting editor');
+      await page.keyboard.press('Escape');
+
+      const { email, password } = admin();
+      const adminPage = await newSession(browser, language);
+      await signIn(adminPage, email, password);
+      await adminPage.goto('/configuration/settings/global');
+      await adminPage.locator('main h1').first().waitFor();
+      await adminPage.waitForTimeout(300);
+      await expectNoViolations(adminPage, 'general settings');
+      await adminPage.context().close();
     });
   });
 }
