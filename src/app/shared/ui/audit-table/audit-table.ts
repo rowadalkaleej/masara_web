@@ -6,6 +6,7 @@ import { Observable, catchError, combineLatest, of, switchMap } from 'rxjs';
 import { DataTable, DataTableColumn, PageQuery } from '../data-table/data-table';
 import { EmptyState } from '../empty-state/empty-state';
 import { translationChanges } from '../../i18n/translation-changes';
+import { DefinitionTypes } from '../../definitions/definition-types';
 
 /** Bookkeeping columns that mean nothing to a reader (ids, normalized copies, stamps). */
 const HIDDEN_COLUMNS = new Set([
@@ -104,6 +105,7 @@ export interface AuditPage {
 })
 export class AuditTable {
   private readonly transloco = inject(TranslocoService);
+  private readonly types = inject(DefinitionTypes);
 
   /** Loads one page of history. */
   readonly load = input.required<(page: number, pageSize: number) => Observable<AuditPage>>();
@@ -156,11 +158,16 @@ export class AuditTable {
     this.translations();
     const key = `audit.${kind}.${name}`;
     const value = this.transloco.getTranslation(this.transloco.getActiveLang())[key];
-    return typeof value === 'string' ? value : name;
+    if (typeof value === 'string') return value;
+    // Definitions are audited under their type, e.g. `catalog.skill`.
+    const type = kind === 'entities' ? this.types.find(name) : undefined;
+    return type ? this.transloco.translate(type.labelKey) : name;
   }
 
   protected value(values: Record<string, unknown> | null, column: string): string {
     const v = values?.[column];
+    const type = column === 'Type' && typeof v === 'string' ? this.types.find(v) : undefined;
+    if (type) return this.transloco.translate(type.labelKey);
     return v === undefined || v === null
       ? '—'
       : typeof v === 'object'

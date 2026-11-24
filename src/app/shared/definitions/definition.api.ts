@@ -1,0 +1,122 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { APP_CONFIG } from '@core';
+import { Observable } from 'rxjs';
+import { AuditPage } from '../ui/audit-table/audit-table';
+import {
+  DefinitionDetails,
+  DefinitionInput,
+  DefinitionListQuery,
+  DefinitionPage,
+  DefinitionRevision,
+  DefinitionSummary,
+  LookupQuery,
+  UsageCount,
+} from './definition.models';
+import { DefinitionTypes } from './definition-types';
+
+/** HTTP for one definition type: the common resource shape every definition type shares. */
+export class DefinitionApi {
+  constructor(
+    private readonly http: HttpClient,
+    private readonly root: string,
+    readonly type: string,
+    private readonly path: string,
+  ) {}
+
+  private get base(): string {
+    return `${this.root}${this.path}`;
+  }
+
+  list(query: DefinitionListQuery): Observable<DefinitionPage> {
+    return this.http.get<DefinitionPage>(this.base, { params: toParams(query) });
+  }
+
+  lookup(query: LookupQuery = {}): Observable<DefinitionSummary[]> {
+    const { ids, ...rest } = query;
+    return this.http.get<DefinitionSummary[]>(`${this.base}/lookup`, {
+      params: toParams({ ...rest, ids: ids?.length ? ids.join(',') : null }),
+    });
+  }
+
+  get(id: string): Observable<DefinitionDetails> {
+    return this.http.get<DefinitionDetails>(`${this.base}/${id}`);
+  }
+
+  create(input: DefinitionInput): Observable<DefinitionDetails> {
+    return this.http.post<DefinitionDetails>(this.base, input);
+  }
+
+  update(id: string, input: DefinitionInput, version: number): Observable<DefinitionDetails> {
+    return this.http.put<DefinitionDetails>(`${this.base}/${id}`, input, {
+      headers: { 'If-Match': `"${version}"` },
+    });
+  }
+
+  setActive(id: string, active: boolean): Observable<DefinitionDetails> {
+    return this.http.post<DefinitionDetails>(
+      `${this.base}/${id}/${active ? 'activate' : 'deactivate'}`,
+      null,
+    );
+  }
+
+  review(id: string): Observable<DefinitionDetails> {
+    return this.http.post<DefinitionDetails>(`${this.base}/${id}/review`, null);
+  }
+
+  delete(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  usage(id: string): Observable<UsageCount[]> {
+    return this.http.get<UsageCount[]>(`${this.base}/${id}/usage`);
+  }
+
+  order(parentId: string | null, ids: readonly string[]): Observable<void> {
+    return this.http.put<void>(`${this.base}/order`, { parentId, ids });
+  }
+
+  revisions(id: string): Observable<DefinitionRevision[]> {
+    return this.http.get<DefinitionRevision[]>(`${this.base}/${id}/revisions`);
+  }
+
+  revision(id: string, revision: number): Observable<DefinitionRevision> {
+    return this.http.get<DefinitionRevision>(`${this.base}/${id}/revisions/${revision}`);
+  }
+
+  history(id: string, page: number, pageSize: number): Observable<AuditPage> {
+    return this.http.get<AuditPage>(`${this.root}/audit`, {
+      params: toParams({ entity: 'ReferenceDefinition', entityId: id, page, pageSize }),
+    });
+  }
+}
+
+/** Hands out a `DefinitionApi` per registered type. */
+@Injectable({ providedIn: 'root' })
+export class DefinitionApis {
+  private readonly http = inject(HttpClient);
+  private readonly root = `${inject(APP_CONFIG).apiBaseUrl}/v1`;
+  private readonly types = inject(DefinitionTypes);
+  private readonly cache = new Map<string, DefinitionApi>();
+
+  for(type: string): DefinitionApi {
+    let api = this.cache.get(type);
+    if (!api) {
+      api = new DefinitionApi(this.http, this.root, type, this.types.get(type).api);
+      this.cache.set(type, api);
+    }
+    return api;
+  }
+}
+
+/** Query parameters without empty values; booleans and numbers as text. */
+export function toParams(query: object): HttpParams {
+  let params = new HttpParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === null || value === undefined || value === '') {
+      continue;
+    }
+    params = params.set(key, String(value));
+  }
+  return params;
+}

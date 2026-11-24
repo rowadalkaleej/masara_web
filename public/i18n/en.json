@@ -21,7 +21,9 @@
     "configuration": "Configuration",
     "users": "Users",
     "roles": "Roles & permissions",
-    "securityActivity": "Security activity"
+    "securityActivity": "Security activity",
+    "catalog": "Special Education Catalog",
+    "education": "Educational Management"
   },
   "notFound": {
     "title": "Page not found",
@@ -34,7 +36,9 @@
     "search": "Search",
     "actions": "Actions",
     "close": "Close",
-    "loading": "Loading"
+    "loading": "Loading",
+    "remove": "Remove",
+    "clear": "Clear"
   },
   "status": {
     "active": "Active",
@@ -59,7 +63,14 @@
     "min_length": "Use at least {{min}} characters.",
     "length": "The length is not allowed.",
     "range": "The value is out of range.",
-    "invalid": "The value is not valid."
+    "invalid": "The value is not valid.",
+    "failed": "Some fields need attention.",
+    "not_allowed": "This value is not allowed.",
+    "out_of_range": "The value is out of the allowed range.",
+    "reference_inactive": "The selected item is inactive.",
+    "reference_not_found": "The selected item no longer exists.",
+    "too_long": "The value is too long.",
+    "unknown": "Unknown field."
   },
   "table": {
     "range": "{{first}} – {{last}} of {{total}}",
@@ -83,7 +94,9 @@
       "identity": "Identity & Access",
       "organization": "Organization",
       "configuration": "Configuration",
-      "audit": "Audit"
+      "audit": "Audit",
+      "catalog": "Special Education Catalog",
+      "education": "Educational Management"
     },
     "groups": {
       "identity": {
@@ -103,6 +116,22 @@
       },
       "audit": {
         "audit": "Audit log"
+      },
+      "catalog": {
+        "catalog": "Catalog",
+        "diagnoses": "Diagnoses",
+        "development": "Development",
+        "measurement": "Measurement",
+        "services": "Services",
+        "definitions": "Definitions",
+        "branch_services": "Branch services"
+      },
+      "education": {
+        "calendar": "Academic calendar",
+        "structure": "Educational structure",
+        "offerings": "Branch offerings",
+        "facilities": "Facilities",
+        "groups": "Groups"
       }
     },
     "identity": {
@@ -153,6 +182,51 @@
     },
     "audit": {
       "view": "View the audit log"
+    },
+    "catalog": {
+      "view": "View the catalog",
+      "diagnoses": {
+        "manage": "Manage diagnoses"
+      },
+      "development": {
+        "manage": "Manage domains and skills"
+      },
+      "measurement": {
+        "manage": "Manage scales and methods"
+      },
+      "services": {
+        "manage": "Manage service definitions"
+      },
+      "definitions": {
+        "review": "Review starter data"
+      },
+      "branch_services": {
+        "view": "View branch services",
+        "manage": "Manage branch services"
+      }
+    },
+    "education": {
+      "calendar": {
+        "view": "View the academic calendar",
+        "manage": "Manage academic years and terms",
+        "manage_branch": "Start and close the branch year"
+      },
+      "structure": {
+        "view": "View the educational structure",
+        "manage": "Manage stages, grades, subjects and programs"
+      },
+      "offerings": {
+        "view": "View branch offerings",
+        "manage": "Manage branch offerings"
+      },
+      "facilities": {
+        "view": "View facilities",
+        "manage": "Manage facilities"
+      },
+      "groups": {
+        "view": "View groups",
+        "manage": "Manage groups"
+      }
     }
   },
   "noBranch": {
@@ -204,7 +278,39 @@
       "ScopeId": "Branch",
       "ScopeType": "Level",
       "AssignedAt": "Assigned at",
-      "AssignedBy": "Assigned by"
+      "AssignedBy": "Assigned by",
+      "Type": "Type",
+      "ParentId": "Parent",
+      "Sequence": "Order",
+      "DescriptionAr": "Description (Arabic)",
+      "DescriptionEn": "Description (English)",
+      "Attributes": "Details",
+      "NeedsReview": "Needs review",
+      "ReviewedAt": "Reviewed at",
+      "ReviewedBy": "Reviewed by",
+      "Revision": "Revision",
+      "Status": "Status",
+      "StartDate": "Start date",
+      "EndDate": "End date",
+      "AcademicYearId": "Academic year",
+      "BranchId": "Branch",
+      "Kind": "Kind",
+      "Capacity": "Capacity",
+      "GroupTypeId": "Group type",
+      "ProgramId": "Program",
+      "StageId": "Stage",
+      "GradeId": "Grade",
+      "SubjectId": "Subject",
+      "FacilityTypeId": "Facility type",
+      "DefaultFacilityId": "Default facility",
+      "Requirement": "Requirement",
+      "DefinitionId": "Definition",
+      "Building": "Building",
+      "Floor": "Floor",
+      "Room": "Room",
+      "AccessibilityFeatures": "Accessibility",
+      "UnavailableFrom": "Unavailable from",
+      "UnavailableUntil": "Unavailable until"
     },
     "entities": {
       "ApplicationUser": "User",
@@ -212,7 +318,200 @@
       "Company": "Company",
       "Role": "Role",
       "RolePermission": "Role permission",
-      "UserRoleAssignment": "Role assignment"
+      "UserRoleAssignment": "Role assignment",
+      "ReferenceDefinition": "Definition",
+      "DefinitionLink": "Definition link",
+      "DefinitionRevision": "Definition revision",
+      "AcademicYear": "Academic year",
+      "AcademicTerm": "Term",
+      "BranchAcademicYear": "Branch year",
+      "BranchOffering": "Branch offering",
+      "BranchService": "Branch service",
+      "Facility": "Facility",
+      "GradeSubject": "Grade subject",
+      "Group": "Group"
+    }
+  },
+  "definitions": {
+    "fields": {
+      "code": "Code",
+      "name": "Name",
+      "nameAr": "Name (Arabic)",
+      "nameEn": "Name (English)",
+      "description": "Description",
+      "descriptionAr": "Description (Arabic)",
+      "descriptionEn": "Description (English)",
+      "status": "Status",
+      "createdAt": "Created",
+      "path": "Path",
+      "unit": "Unit",
+      "parent": "Parent",
+      "sequence": "Order",
+      "children": "Items"
+    },
+    "form": {
+      "create": "New",
+      "edit": "Edit",
+      "saved": "Saved.",
+      "codeHint": "2–30 capital letters, digits, - or _. It cannot change later.",
+      "codeFixed": "The code cannot change.",
+      "parentType": "Parent type",
+      "changeNote": "Change note",
+      "changeNoteHint": "Why this revision? Shown in the revisions tab."
+    },
+    "list": {
+      "search": "Search by code or name",
+      "allStatuses": "All statuses",
+      "any": "Any",
+      "none": "None",
+      "empty": "Nothing here yet.",
+      "parentInactive": "Parent inactive"
+    },
+    "actions": {
+      "open": "Open",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteMessage": "Delete {{code}}? This cannot be undone.",
+      "deleted": "Deleted.",
+      "activate": "Activate",
+      "activateMessage": "Activate {{code}}? It becomes available for new selections.",
+      "activated": "Activated.",
+      "deactivate": "Deactivate",
+      "deactivateMessage": "Deactivate {{code}}? Existing records keep it, but it cannot be chosen again.",
+      "deactivated": "Deactivated.",
+      "review": "Mark reviewed",
+      "reviewMessage": "Confirm that {{code}} has been reviewed and fits this school?",
+      "reviewed": "Marked as reviewed."
+    },
+    "review": {
+      "label": "Review",
+      "all": "All",
+      "needed": "Needs review",
+      "done": "Reviewed",
+      "needsReview": "Needs review",
+      "reviewed": "Reviewed",
+      "reviewedBy": "Reviewed by {{name}}"
+    },
+    "order": {
+      "button": "Reorder",
+      "title": "Change the order",
+      "up": "Move up",
+      "down": "Move down",
+      "save": "Save order",
+      "saved": "Order saved."
+    },
+    "matrix": {
+      "definition": "Item",
+      "definitionInactive": "inactive",
+      "totals": "Available",
+      "discard": "Discard",
+      "summary": "{{added}} available, {{unavailable}} temporarily unavailable, {{discontinued}} discontinued",
+      "confirmTitle": "Save changes",
+      "confirmMessage": "Save: {{added}} available, {{unavailable}} temporarily unavailable, {{discontinued}} discontinued?",
+      "saved": "Changes saved.",
+      "status": {
+        "none": "Not offered",
+        "Available": "Available",
+        "TemporarilyUnavailable": "Temporarily unavailable",
+        "Discontinued": "Discontinued"
+      },
+      "short": {
+        "none": "–",
+        "Available": "✓",
+        "TemporarilyUnavailable": "‖",
+        "Discontinued": "✕"
+      }
+    },
+    "usage": {
+      "none": "Nothing uses this item.",
+      "cannotDelete": "Items in use cannot be deleted. Deactivate it instead.",
+      "catalog_branch_services": "Branch services",
+      "education_offerings": "Branch offerings",
+      "education_grade_subjects": "Grade subjects",
+      "education_facilities": "Facilities",
+      "education_groups": "Groups"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "usage": "Usage",
+      "revisions": "Revisions"
+    },
+    "revisions": {
+      "current": "Revision {{n}}",
+      "number": "Revision {{n}}"
+    },
+    "children": {
+      "add": "Add",
+      "none": "No items yet."
+    },
+    "overview": {
+      "lists": "Lists",
+      "count": "{{n}} items",
+      "needsReview": "{{n}} need review"
+    },
+    "history": {
+      "title": "History",
+      "subtitle": "Who changed what, and when."
+    },
+    "lang": {
+      "ar": "Arabic",
+      "en": "English"
+    },
+    "picker": {
+      "search": "Type to search",
+      "none": "No matches"
+    },
+    "units": {
+      "Weeks": "weeks",
+      "Months": "months",
+      "Years": "years"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "readOnly": "You can view this list but not change it.",
+    "errors": {
+      "code_immutable": "The code cannot change.",
+      "code_invalid": "Use 2–30 capital letters, digits, - or _.",
+      "code_taken": "This code is already used.",
+      "name_taken": "This name is already used here.",
+      "depth_exceeded": "The tree is too deep here.",
+      "in_use": "This item is in use.",
+      "link_inactive": "An inactive item cannot be linked.",
+      "link_self": "An item cannot link to itself.",
+      "not_found": "This item no longer exists.",
+      "not_ordered": "This list has no manual order.",
+      "not_reviewable": "This item does not need review.",
+      "parent_inactive": "The parent is inactive.",
+      "parent_invalid": "This parent is not allowed.",
+      "revision_not_found": "This revision does not exist.",
+      "sequence_invalid": "The new order does not match the list.",
+      "concurrency_conflict": "Someone else changed this. The latest version is shown.",
+      "forbidden": "You do not have permission to do this.",
+      "not_found_generic": "Not found."
+    },
+    "types": {
+      "catalog_diagnosis_category": "Diagnosis categories",
+      "catalog_diagnosis": "Diagnoses",
+      "catalog_support_level": "Support levels",
+      "catalog_specialization": "Specializations",
+      "catalog_domain": "Developmental domains",
+      "catalog_skill_category": "Skill categories",
+      "catalog_developmental_level": "Developmental levels",
+      "catalog_evaluation_scale": "Evaluation scales",
+      "catalog_measurement_method": "Measurement methods",
+      "catalog_skill": "Skills",
+      "catalog_assessment_type": "Assessment types",
+      "catalog_plan_type": "Plan types",
+      "catalog_intervention_type": "Intervention types",
+      "catalog_teaching_strategy": "Teaching strategies",
+      "catalog_assistive_tool_category": "Assistive tool categories",
+      "catalog_assistive_tool": "Assistive tools",
+      "education_stage": "Stages",
+      "education_grade": "Grades",
+      "education_subject": "Subjects",
+      "education_program": "Programs",
+      "education_facility_type": "Facility types",
+      "education_group_type": "Group types"
     }
   }
 }
