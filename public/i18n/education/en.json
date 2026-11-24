@@ -1,0 +1,290 @@
+{
+  "title": "Educational Management",
+  "subtitle": "Academic calendar, structure, branch offerings, facilities and groups.",
+  "nav": {
+    "overview": "Overview",
+    "calendar": "Calendar",
+    "structure": "Structure",
+    "branch": "Branch operations",
+    "lists": "Lists"
+  },
+  "stages": {
+    "title": "Stages",
+    "singular": "Stage",
+    "new": "New stage",
+    "subtitle": "Educational stages, such as early intervention or primary.",
+    "ageHint": "Age in months.",
+    "note": "Order the stages from youngest to oldest. Grades belong to a stage."
+  },
+  "grades": {
+    "title": "Grades",
+    "singular": "Grade",
+    "new": "New grade",
+    "subtitle": "Grades inside each stage."
+  },
+  "subjects": {
+    "title": "Subjects",
+    "singular": "Subject",
+    "new": "New subject",
+    "subtitle": "Academic subjects."
+  },
+  "programs": {
+    "title": "Programs",
+    "singular": "Program",
+    "new": "New program",
+    "subtitle": "Educational and rehabilitation programs.",
+    "note": "A program links stages, grades and subjects with developmental domains.",
+    "structureHint": "Leave empty when the program is open to every stage.",
+    "sections": {
+      "goals": "Goals",
+      "structure": "Structure",
+      "development": "Development"
+    }
+  },
+  "facilityTypes": {
+    "title": "Facility types",
+    "singular": "Facility type",
+    "new": "New facility type",
+    "subtitle": "Kinds of rooms, such as classroom or therapy room."
+  },
+  "groupTypes": {
+    "title": "Group types",
+    "singular": "Group type",
+    "new": "New group type",
+    "subtitle": "Kinds of groups, such as class or therapy group."
+  },
+  "fields": {
+    "ageMinMonths": "Minimum age (months)",
+    "ageMaxMonths": "Maximum age (months)",
+    "ageRange": "Age range",
+    "grades": "Grades",
+    "stage": "Stage",
+    "stages": "Stages",
+    "grade": "Grade",
+    "gradeOrStage": "Grade / stage",
+    "subjects": "Subjects",
+    "domains": "Developmental domains",
+    "specializations": "Specializations",
+    "duration": "Duration",
+    "objectives": "Objectives",
+    "eligibility": "Eligibility",
+    "isPrimary": "Primary group",
+    "academicYear": "Academic year",
+    "program": "Program",
+    "groupType": "Group type",
+    "facilityType": "Facility type",
+    "capacity": "Capacity",
+    "location": "Location",
+    "building": "Building",
+    "floor": "Floor",
+    "room": "Room",
+    "accessibility": "Accessibility",
+    "equipmentAr": "Equipment (Arabic)",
+    "equipmentEn": "Equipment (English)",
+    "from": "From",
+    "until": "Until",
+    "reasonAr": "Reason (Arabic)",
+    "reasonEn": "Reason (English)",
+    "defaultFacility": "Default facility",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "dates": "Dates",
+    "kind": "Kind",
+    "sequence": "Order"
+  },
+  "status": {
+    "Planned": "Planned",
+    "Active": "Active",
+    "Completed": "Completed",
+    "Archived": "Archived",
+    "Current": "Current",
+    "Closed": "Closed"
+  },
+  "years": {
+    "title": "Academic years",
+    "subtitle": "Company academic years and their terms.",
+    "new": "New academic year",
+    "edit": "Edit academic year",
+    "saved": "Academic year saved.",
+    "empty": "No academic years yet.",
+    "showArchived": "Show archived",
+    "branchCounts": "{{current}} branches current · {{closed}} closed",
+    "branches": "Branches",
+    "noBranches": "No branch has started this year.",
+    "actions": {
+      "activate": "Activate",
+      "complete": "Complete",
+      "archive": "Archive"
+    },
+    "confirm": {
+      "activate": "Activate {{name}}? Branches can then start it.",
+      "complete": "Complete {{name}}? Every branch must have closed it.",
+      "archive": "Archive {{name}}? It becomes read-only."
+    }
+  },
+  "terms": {
+    "title": "Terms",
+    "new": "New term",
+    "edit": "Edit term",
+    "saved": "Term saved.",
+    "deleted": "Term deleted.",
+    "delete": "Delete term",
+    "deleteMessage": "Delete {{name}}?",
+    "empty": "No terms yet.",
+    "overlap": "Terms cannot overlap.",
+    "kinds": {
+      "Regular": "Regular",
+      "Supplementary": "Supplementary"
+    }
+  },
+  "branchCalendar": {
+    "title": "Branch calendar",
+    "noBranch": "Choose a branch first.",
+    "company": "Company: {{status}}",
+    "ownTerms": "Branch terms",
+    "start": "Start year",
+    "startMessage": "Start {{name}} in this branch?",
+    "close": "Close year",
+    "closeMessage": "Close {{name}} in this branch?",
+    "closeAndStart": "Close current and start",
+    "closeAndStartMessage": "Close {{current}} and start {{next}} in this branch?",
+    "reopen": "Reopen",
+    "addTerm": "Add branch term",
+    "saved": "Branch calendar updated."
+  },
+  "gradeSubjects": {
+    "title": "Grade subjects",
+    "subtitle": "Which subjects each grade studies.",
+    "program": "Program",
+    "programHint": "Leave empty to edit the default for every program.",
+    "legend": "Click a cell to cycle: mandatory, elective, none.",
+    "pending": "{{n}} unsaved changes",
+    "confirmTitle": "Save grade subjects",
+    "confirmMessage": "Save {{n}} changes in {{grades}} grades?",
+    "saved": "Grade subjects saved.",
+    "none": "None",
+    "Mandatory": "Mandatory",
+    "Elective": "Elective",
+    "short": {
+      "none": "–",
+      "Mandatory": "M",
+      "Elective": "E"
+    }
+  },
+  "offerings": {
+    "title": "Branch offerings",
+    "subtitle": "Which programs, stages, grades and subjects each branch offers.",
+    "allBranches": "All branches",
+    "year": "Academic year",
+    "allYears": "Every year",
+    "kinds": {
+      "Program": "Programs",
+      "Stage": "Stages",
+      "Grade": "Grades",
+      "Subject": "Subjects"
+    },
+    "view": "Branches shown"
+  },
+  "facilities": {
+    "title": "Facilities",
+    "subtitle": "Rooms and spaces of the active branch.",
+    "new": "New facility",
+    "edit": "Edit facility",
+    "saved": "Facility saved.",
+    "markUnavailable": "Mark unavailable",
+    "defaultFor": "Default room for groups",
+    "status": {
+      "Active": "Active",
+      "Unavailable": "Unavailable",
+      "Inactive": "Inactive"
+    },
+    "features": {
+      "WheelchairAccess": "Wheelchair access",
+      "Elevator": "Elevator",
+      "AccessibleRestroom": "Accessible restroom",
+      "SensoryFriendlyLighting": "Sensory-friendly lighting",
+      "SoundInsulation": "Sound insulation",
+      "HearingLoop": "Hearing loop",
+      "TactileSignage": "Tactile signage",
+      "Other": "Other"
+    }
+  },
+  "groups": {
+    "title": "Groups",
+    "subtitle": "Classes and therapy groups of the active branch.",
+    "new": "New group",
+    "edit": "Edit group",
+    "saved": "Group saved.",
+    "allYears": "All years",
+    "copy": "Copy to another year",
+    "copyHint": "Groups whose code already exists in the target year are skipped.",
+    "targetYear": "Target year",
+    "selectAll": "Select all",
+    "copied": "{{created}} groups copied, {{skipped}} skipped.",
+    "gradeHint": "Only grades the branch offers can be chosen.",
+    "ageRange": "{{min}}–{{max}} months",
+    "openFacility": "Open facility",
+    "activate": "Activate group",
+    "activateMessage": "Activate {{name}}?",
+    "close": "Close group",
+    "closeMessage": "Close {{name}}? It can no longer be edited.",
+    "status": {
+      "Planned": "Planned",
+      "Active": "Active",
+      "Closed": "Closed"
+    }
+  },
+  "errors": {
+    "academic_years": {
+      "archived": "This year is archived.",
+      "current_in_branches": "Some branches still have this year open.",
+      "dates_invalid": "The end date must come after the start date.",
+      "name_taken": "An academic year with this name exists.",
+      "not_found": "This academic year no longer exists.",
+      "status_invalid": "This action is not allowed in the year's current status.",
+      "terms_outside": "Some terms fall outside these dates.",
+      "too_long": "An academic year cannot be longer than 18 months."
+    },
+    "calendar": {
+      "current_exists": "The branch already has a current year. Close it first.",
+      "not_closed": "The year is not closed in this branch.",
+      "not_current": "The year is not current in this branch.",
+      "year_closed": "The year is closed in this branch.",
+      "year_not_active": "The company year is not active."
+    },
+    "facilities": {
+      "code_invalid": "Use capital letters, digits, - or _.",
+      "code_taken": "This code is used by another facility in the branch.",
+      "name_taken": "This name is used by another facility in the branch.",
+      "not_found": "This facility no longer exists."
+    },
+    "grade_subjects": {
+      "invalid": "A subject or grade is not valid here."
+    },
+    "grades": {
+      "in_use": "This grade is used by groups or offerings."
+    },
+    "groups": {
+      "code_invalid": "Use capital letters, digits, - or _.",
+      "code_taken": "This code is used by another group in this year.",
+      "name_taken": "This name is used by another group in this year.",
+      "facility_capacity_below": "The default facility holds fewer students than the group's capacity.",
+      "facility_invalid": "Choose an active facility of this branch.",
+      "not_found": "This group no longer exists.",
+      "not_offered": "The branch does not offer this program, stage or grade.",
+      "year_closed": "The year is closed in this branch."
+    },
+    "offerings": {
+      "definition_inactive": "An inactive item cannot be offered.",
+      "definition_invalid": "This item cannot be offered here."
+    },
+    "terms": {
+      "branch_terms_not_allowed": "Branch terms are turned off in settings.",
+      "name_taken": "A term with this name exists in the year.",
+      "not_found": "This term no longer exists.",
+      "outside_year": "The term must fall within the year.",
+      "overlap": "Terms cannot overlap.",
+      "sequence_taken": "Another term has this order."
+    }
+  }
+}

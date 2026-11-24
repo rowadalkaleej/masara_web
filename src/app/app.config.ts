@@ -1,6 +1,7 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
+  DEFINITION_TYPES,
   NAV_ITEMS,
   provideAuth,
   provideBranding,
@@ -9,7 +10,11 @@ import {
   provideI18n,
   provideTheme,
 } from '@core';
+import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
+import { CATALOG_NAV_ITEMS } from '@modules/catalog/catalog.navigation';
 import { CONFIGURATION_NAV_ITEMS } from '@modules/configuration/configuration.navigation';
+import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
+import { EDUCATION_NAV_ITEMS } from '@modules/education/education.navigation';
 import { IDENTITY_NAV_ITEMS } from '@modules/identity/identity.navigation';
 import { ORGANIZATION_NAV_ITEMS } from '@modules/organization/organization.navigation';
 import { routes } from './app.routes';
@@ -27,5 +32,9 @@ export const appConfig: ApplicationConfig = {
     { provide: NAV_ITEMS, multi: true, useValue: ORGANIZATION_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: IDENTITY_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: CONFIGURATION_NAV_ITEMS },
+    { provide: NAV_ITEMS, multi: true, useValue: EDUCATION_NAV_ITEMS },
+    { provide: NAV_ITEMS, multi: true, useValue: CATALOG_NAV_ITEMS },
+    { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
+    { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
   ],
 };
