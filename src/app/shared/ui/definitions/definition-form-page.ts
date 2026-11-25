@@ -257,7 +257,11 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
                   }
                   @case ('enum') {
                     <mat-form-field>
-                      <mat-select [id]="'attr-' + field.key" [formControlName]="field.key">
+                      <mat-select
+                        [id]="'attr-' + field.key"
+                        [aria-labelledby]="'attr-' + field.key + '-label'"
+                        [formControlName]="field.key"
+                      >
                         @if (!field.required) {
                           <mat-option [value]="null">—</mat-option>
                         }

@@ -192,6 +192,26 @@
         "label": "Test: secret",
         "description": "Used by automated tests."
       }
+    },
+    "academic": {
+      "branchTermsAllowed": {
+        "label": "Branches may set their own terms",
+        "description": "When on, a branch can replace the company's standard terms of a year with its own."
+      }
+    },
+    "education": {
+      "groups": {
+        "defaultCapacity": {
+          "label": "Default group capacity",
+          "description": "The capacity a new educational group starts with when none is entered."
+        }
+      }
+    },
+    "catalog": {
+      "showReviewBadges": {
+        "label": "Show review badges",
+        "description": "Mark catalog items that a specialist has not reviewed yet in lists and pickers."
+      }
     }
   },
   "history": {

@@ -63,9 +63,23 @@ test('a company year is activated and started in the branch calendar', async ({
 });
 
 // v2:AC-020/021: a facility and a group are created for the active branch.
-test('a facility is created, then a group uses it as its default room', async ({ page }) => {
+test('a facility is created, then a group uses it as its default room', async ({
+  page,
+  request,
+}) => {
   const facility = code('RM');
   const group = code('GR');
+  // Its own planned year: the first year listed may already be closed in Riyadh by an earlier run.
+  const start = 2100 + (Date.now() % 50);
+  const api = await ApiAs.signIn(request, AHMED);
+  await api.post('/api/v1/education/academic-years', {
+    nameAr: `عام المجموعات ${run}`,
+    nameEn: `Groups year ${run}`,
+    startDate: `${start}-09-01`,
+    endDate: `${start + 1}-06-30`,
+    descriptionAr: null,
+    descriptionEn: null,
+  });
   await signIn(page, AHMED);
 
   await page.goto('/education/facilities/new');
@@ -81,7 +95,7 @@ test('a facility is created, then a group uses it as its default room', async ({
 
   await page.goto('/education/groups/new');
   await page.locator('#academicYearId').click();
-  await page.getByRole('option').first().click();
+  await page.getByRole('option', { name: `Groups year ${run}` }).click();
   await page.locator('#code').fill(group);
   await page.locator('#nameAr').fill(`مجموعة ${run}`);
   await page.locator('#nameEn').fill(`Group ${run}`);

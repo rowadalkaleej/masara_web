@@ -286,7 +286,7 @@ export interface TermDialogData {
             [control]="form.controls.kind"
           >
             <mat-form-field>
-              <mat-select id="termKind" formControlName="kind">
+              <mat-select id="termKind" aria-labelledby="termKind-label" formControlName="kind">
                 <mat-option value="Regular">{{
                   'education.terms.kinds.Regular' | transloco
                 }}</mat-option>
@@ -312,7 +312,11 @@ export interface TermDialogData {
             [control]="form.controls.status"
           >
             <mat-form-field>
-              <mat-select id="termStatus" formControlName="status">
+              <mat-select
+                id="termStatus"
+                aria-labelledby="termStatus-label"
+                formControlName="status"
+              >
                 @for (s of statuses; track s) {
                   <mat-option [value]="s">{{ 'education.status.' + s | transloco }}</mat-option>
                 }

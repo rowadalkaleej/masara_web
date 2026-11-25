@@ -509,7 +509,11 @@ export class GroupsList {
           [control]="form.controls.academicYearId"
         >
           <mat-form-field>
-            <mat-select id="academicYearId" formControlName="academicYearId">
+            <mat-select
+              id="academicYearId"
+              aria-labelledby="academicYearId-label"
+              formControlName="academicYearId"
+            >
               @for (y of years(); track y.id) {
                 <mat-option [value]="y.id">{{ y | localName }}</mat-option>
               }
@@ -613,7 +617,11 @@ export class GroupsList {
           [control]="form.controls.defaultFacilityId"
         >
           <mat-form-field>
-            <mat-select id="defaultFacilityId" formControlName="defaultFacilityId">
+            <mat-select
+              id="defaultFacilityId"
+              aria-labelledby="defaultFacilityId-label"
+              formControlName="defaultFacilityId"
+            >
               <mat-option [value]="null">—</mat-option>
               @for (f of facilities(); track f.id) {
                 <mat-option [value]="f.id"
