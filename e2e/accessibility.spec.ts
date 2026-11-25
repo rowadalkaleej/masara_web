@@ -116,6 +116,55 @@ for (const language of ['en', 'ar'] as const) {
   });
 }
 
+// Educational Foundation: the definition list, form and details screens shared by every Education and Catalog
+// type, and each module's own screens, in both directions.
+const foundationScreens = [
+  '/education',
+  '/education/stages',
+  '/education/stages/new',
+  '/education/programs/new',
+  '/education/academic-years',
+  '/education/branch-calendar',
+  '/education/grade-subjects',
+  '/education/offerings',
+  '/education/facilities',
+  '/education/facilities/new',
+  '/education/groups',
+  '/education/groups/new',
+  '/education/history',
+  '/catalog',
+  '/catalog/domains',
+  '/catalog/skills',
+  '/catalog/skills/new',
+  '/catalog/evaluation-scales/new',
+  '/catalog/measurement-methods/new',
+  '/catalog/diagnosis-categories',
+  '/catalog/branch-services',
+];
+
+for (const language of ['en', 'ar'] as const) {
+  test.describe(`educational foundation accessibility (${language})`, () => {
+    test.use({ language });
+
+    test('Education and Catalog screens have no WCAG A/AA violations', async ({ page }) => {
+      test.setTimeout(180_000);
+      await signIn(page, AHMED);
+      for (const path of foundationScreens) {
+        await page.goto(path);
+        await page.locator('main h1').first().waitFor();
+        await page.waitForTimeout(300);
+        await expectNoViolations(page, path);
+      }
+
+      await page.goto('/catalog/domains');
+      await page.getByRole('row').nth(1).getByRole('link').first().click();
+      await expect(page.locator('main h1')).toBeVisible();
+      await page.waitForTimeout(300);
+      await expectNoViolations(page, 'domain details');
+    });
+  });
+}
+
 test('the sign-in page has no WCAG A/AA violations', async ({ page }) => {
   await page.goto('/auth/sign-in');
   await page.locator('#email').waitFor();
