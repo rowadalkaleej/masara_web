@@ -6,7 +6,10 @@ const API = '/api/v1/education';
  * Grade subjects by term (masara_docs plans/grade-subject-terms): a subject removed from a grade from the second term
  * on is still part of that grade in the first term.
  */
-test('a subject removed from the next term stays in the earlier term', async ({ page, request }) => {
+test('a subject removed from the next term stays in the earlier term', async ({
+  page,
+  request,
+}) => {
   const api = await ApiAs.signIn(request, AHMED);
   const tag = run.toUpperCase();
   // A year of its own far in the future, so repeated runs against one database never overlap.
