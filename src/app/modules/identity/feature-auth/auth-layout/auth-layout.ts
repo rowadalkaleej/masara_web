@@ -17,7 +17,7 @@ import { CompanyBrandingService, LanguageService } from '@core';
           @if (branding.logoUrl(); as logo) {
             <img [src]="logo" alt="" />
           } @else {
-            <mat-icon svgIcon="school" />
+            <img src="brand/mark.png" alt="" />
           }
         </span>
         <span class="name">{{ branding.name() ?? ('app.name' | transloco) }}</span>
@@ -57,10 +57,10 @@ import { CompanyBrandingService, LanguageService } from '@core';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      inline-size: 48px;
-      block-size: 48px;
-      margin-block-end: 10px;
-      border-radius: 12px;
+      inline-size: 96px;
+      block-size: 96px;
+      margin-block-end: 14px;
+      border-radius: 16px;
       background: var(--color-primary-soft);
       color: var(--color-primary);
       overflow: hidden;
@@ -70,6 +70,8 @@ import { CompanyBrandingService, LanguageService } from '@core';
       block-size: 100%;
       object-fit: contain;
       background: #fff;
+      padding: 6px;
+      box-sizing: border-box;
     }
     .name {
       font-size: 26px;
@@ -116,8 +118,8 @@ import { CompanyBrandingService, LanguageService } from '@core';
       }
       .mark {
         margin: 0;
-        inline-size: 36px;
-        block-size: 36px;
+        inline-size: 44px;
+        block-size: 44px;
       }
       .name {
         font-size: 18px;
