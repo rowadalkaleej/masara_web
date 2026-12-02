@@ -96,7 +96,29 @@ export interface GradeSubjectItem {
   subjectId: string;
   programId: string | null;
   requirement: Requirement;
+  /** In the requested term when a term was given, else "still running". */
   isActive: boolean;
+  periods: GradeSubjectPeriodItem[];
+}
+
+/** From `startTermId` (null: since before terms were tracked) until the term before `endTermId` (null: running). */
+export interface GradeSubjectPeriodItem {
+  id: string;
+  startTermId: string | null;
+  endTermId: string | null;
+  requirement: Requirement;
+}
+
+export interface GradeSubjectTermItem {
+  id: string;
+  academicYearId: string;
+  yearNameAr: string;
+  yearNameEn: string;
+  nameAr: string;
+  nameEn: string;
+  startDate: string;
+  endDate: string;
+  isCurrent: boolean;
 }
 
 export type OfferingKind = 'Stage' | 'Grade' | 'Subject' | 'Program';

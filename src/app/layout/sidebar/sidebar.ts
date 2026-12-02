@@ -16,7 +16,7 @@ import { AuthService, CompanyBrandingService, NAV_ITEMS } from '@core';
           @if (branding.logoUrl(); as logo) {
             <img [src]="logo" alt="" />
           } @else {
-            <mat-icon svgIcon="school" />
+            <img src="brand/mark.png" alt="" />
           }
         </span>
         <span>

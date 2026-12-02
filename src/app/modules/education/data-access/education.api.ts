@@ -13,6 +13,7 @@ import {
   FacilityItem,
   FacilityStatusInput,
   GradeSubjectItem,
+  GradeSubjectTermItem,
   GroupDetails,
   GroupInput,
   GroupItem,
@@ -112,23 +113,45 @@ export class EducationApi {
   }
 
   // Structure (BR-EDU-006, 008)
-  gradeSubjects(programId: string | null): Observable<GradeSubjectItem[]> {
+  gradeSubjects(
+    programId: string | null,
+    termId: string | null = null,
+  ): Observable<GradeSubjectItem[]> {
     return this.http.get<GradeSubjectItem[]>(`${this.base}/grade-subjects`, {
-      params: toParams({ programId }),
+      params: toParams({ programId, termId }),
     });
   }
 
+  /** Company terms a grade-subject change can start from (plans/grade-subject-terms). */
+  gradeSubjectTerms(): Observable<GradeSubjectTermItem[]> {
+    return this.http.get<GradeSubjectTermItem[]>(`${this.base}/grade-subjects/terms`);
+  }
+
+  /** Changes one grade's subjects from `termId` onwards (null: the current term). */
   setGradeSubjects(
     gradeId: string,
     programId: string | null,
+    termId: string | null,
     cells: { subjectId: string; requirement: Requirement | null }[],
   ): Observable<GradeSubjectItem[]> {
     return this.http.put<GradeSubjectItem[]>(
       `${this.base}/grade-subjects/grades/${gradeId}`,
       cells,
-      {
-        params: toParams({ programId }),
-      },
+      { params: toParams({ programId, termId }) },
+    );
+  }
+
+  /** Changes one subject's grades from `termId` onwards. */
+  setSubjectGrades(
+    subjectId: string,
+    programId: string | null,
+    termId: string | null,
+    cells: { gradeId: string; requirement: Requirement | null }[],
+  ): Observable<GradeSubjectItem[]> {
+    return this.http.put<GradeSubjectItem[]>(
+      `${this.base}/grade-subjects/subjects/${subjectId}`,
+      cells,
+      { params: toParams({ programId, termId }) },
     );
   }
 

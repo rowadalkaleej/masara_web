@@ -169,7 +169,20 @@
       "none": "–",
       "Mandatory": "إ",
       "Elective": "خ"
-    }
+    },
+    "view": "طريقة العرض",
+    "byGrade": "حسب الصف",
+    "bySubject": "حسب المادة",
+    "term": "الفصل الدراسي",
+    "subject": "المادة",
+    "noTerms": "لا توجد فصول دراسية",
+    "termHint": "يظهر الجدول المواد كما هي في {{term}}، والحفظ يطبق التغييرات من هذا الفصل فما بعده، وتبقى الفصول السابقة كما هي.",
+    "confirmMessageTerm": "حفظ {{n}} تغييرات في {{grades}} صفوف ابتداءً من {{term}}؟ الفصول السابقة لا تتغير.",
+    "discardTitle": "تجاهل التغييرات",
+    "discardMessage": "لديك تغييرات غير محفوظة. هل تريد تجاهلها؟",
+    "periodFrom": "{{requirement}} من {{from}}",
+    "periodUntil": "{{requirement}} حتى ما قبل {{until}}",
+    "periodBetween": "{{requirement}} من {{from}} حتى ما قبل {{until}}"
   },
   "offerings": {
     "title": "عروض الفروع",

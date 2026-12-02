@@ -169,7 +169,20 @@
       "none": "–",
       "Mandatory": "M",
       "Elective": "E"
-    }
+    },
+    "view": "View",
+    "byGrade": "By grade",
+    "bySubject": "By subject",
+    "term": "Term",
+    "subject": "Subject",
+    "noTerms": "No terms yet",
+    "termHint": "The table shows the subjects as they are in {{term}}; saving applies changes from this term onwards, and earlier terms keep what they had.",
+    "confirmMessageTerm": "Save {{n}} changes in {{grades}} grades from {{term}} onwards? Earlier terms stay as they are.",
+    "discardTitle": "Discard changes",
+    "discardMessage": "You have unsaved changes. Discard them?",
+    "periodFrom": "{{requirement}} from {{from}}",
+    "periodUntil": "{{requirement}} until before {{until}}",
+    "periodBetween": "{{requirement}} from {{from}} until before {{until}}"
   },
   "offerings": {
     "title": "Branch offerings",
