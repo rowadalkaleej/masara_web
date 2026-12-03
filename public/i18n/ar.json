@@ -298,12 +298,10 @@
       "BranchId": "الفرع",
       "Kind": "النوع",
       "Capacity": "السعة",
-      "GroupTypeId": "نوع المجموعة",
       "ProgramId": "البرنامج",
       "StageId": "المرحلة",
       "GradeId": "الصف",
       "SubjectId": "المادة",
-      "FacilityTypeId": "نوع المرفق",
       "DefaultFacilityId": "المرفق الافتراضي",
       "Requirement": "الإلزام",
       "DefinitionId": "التعريف",
@@ -511,9 +509,7 @@
       "education_stage": "المراحل",
       "education_grade": "الصفوف",
       "education_subject": "المواد",
-      "education_program": "البرامج",
-      "education_facility_type": "أنواع المرافق",
-      "education_group_type": "أنواع المجموعات"
+      "education_program": "البرامج"
     }
   }
 }

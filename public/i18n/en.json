@@ -298,12 +298,10 @@
       "BranchId": "Branch",
       "Kind": "Kind",
       "Capacity": "Capacity",
-      "GroupTypeId": "Group type",
       "ProgramId": "Program",
       "StageId": "Stage",
       "GradeId": "Grade",
       "SubjectId": "Subject",
-      "FacilityTypeId": "Facility type",
       "DefaultFacilityId": "Default facility",
       "Requirement": "Requirement",
       "DefinitionId": "Definition",
@@ -511,9 +509,7 @@
       "education_stage": "Stages",
       "education_grade": "Grades",
       "education_subject": "Subjects",
-      "education_program": "Programs",
-      "education_facility_type": "Facility types",
-      "education_group_type": "Group types"
+      "education_program": "Programs"
     }
   }
 }

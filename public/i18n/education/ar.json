@@ -5,8 +5,7 @@
     "overview": "نظرة عامة",
     "calendar": "التقويم",
     "structure": "الهيكل التعليمي",
-    "branch": "عمليات الفرع",
-    "lists": "القوائم"
+    "branch": "عمليات الفرع"
   },
   "stages": {
     "title": "المراحل",
@@ -41,18 +40,6 @@
       "development": "النمو"
     }
   },
-  "facilityTypes": {
-    "title": "أنواع المرافق",
-    "singular": "نوع مرفق",
-    "new": "نوع مرفق جديد",
-    "subtitle": "أنواع الغرف، مثل الفصل أو غرفة العلاج."
-  },
-  "groupTypes": {
-    "title": "أنواع المجموعات",
-    "singular": "نوع مجموعة",
-    "new": "نوع مجموعة جديد",
-    "subtitle": "أنواع المجموعات، مثل الفصل أو مجموعة العلاج."
-  },
   "fields": {
     "ageMinMonths": "أدنى عمر (بالأشهر)",
     "ageMaxMonths": "أعلى عمر (بالأشهر)",
@@ -68,11 +55,8 @@
     "duration": "المدة",
     "objectives": "الأهداف",
     "eligibility": "معايير القبول",
-    "isPrimary": "مجموعة أساسية",
     "academicYear": "العام الدراسي",
     "program": "البرنامج",
-    "groupType": "نوع المجموعة",
-    "facilityType": "نوع المرفق",
     "capacity": "السعة",
     "location": "الموقع",
     "building": "المبنى",

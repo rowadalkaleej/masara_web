@@ -303,9 +303,6 @@ export class CopyGroupsDialog {
           @case ('name') {
             {{ row | localName }}
           }
-          @case ('type') {
-            {{ name(types(), row.groupTypeId) }}
-          }
           @case ('program') {
             {{ row.programId ? name(programs(), row.programId) : '—' }}
           }
@@ -372,9 +369,6 @@ export class GroupsList {
       initialValue: [] as AcademicYearItem[],
     },
   );
-  protected readonly types = toSignal(definitionNames(this.apis, 'education.group_type'), {
-    initialValue: new Map(),
-  });
   protected readonly programs = toSignal(definitionNames(this.apis, 'education.program'), {
     initialValue: new Map(),
   });
@@ -393,7 +387,6 @@ export class GroupsList {
       { field: 'code', header: t('definitions.fields.code'), width: '8rem' },
       { field: 'name', header: t('definitions.fields.name') },
       { field: 'year', header: t('education.fields.academicYear') },
-      { field: 'type', header: t('education.fields.groupType') },
       { field: 'program', header: t('education.fields.program') },
       { field: 'grade', header: t('education.fields.gradeOrStage') },
       { field: 'capacity', header: t('education.fields.capacity'), width: '7rem' },
@@ -549,19 +542,6 @@ export class GroupsList {
           <mat-form-field
             ><input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en"
           /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.groupType' | transloco"
-          for="groupTypeId"
-          [required]="true"
-          [control]="form.controls.groupTypeId"
-        >
-          <app-definition-picker
-            inputId="groupTypeId"
-            formControlName="groupTypeId"
-            type="education.group_type"
-            [label]="'education.fields.groupType' | transloco"
-          />
         </app-form-field>
         <app-form-field
           [label]="'education.fields.program' | transloco"
@@ -756,7 +736,6 @@ export class GroupForm implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(200)],
     }),
-    groupTypeId: new FormControl<string | null>(null, Validators.required),
     programId: new FormControl<string | null>(null),
     stageId: new FormControl<string | null>(null),
     gradeId: new FormControl<string | null>(null),
@@ -799,7 +778,6 @@ export class GroupForm implements OnInit {
       academicYearId: v.academicYearId,
       nameAr: v.nameAr.trim(),
       nameEn: v.nameEn.trim(),
-      groupTypeId: v.groupTypeId,
       programId: v.programId,
       stageId: v.stageId,
       gradeId: v.gradeId,
@@ -844,7 +822,6 @@ export class GroupForm implements OnInit {
       code: g.code,
       nameAr: g.nameAr,
       nameEn: g.nameEn,
-      groupTypeId: g.groupTypeId,
       programId: g.programId,
       stageId: g.stageId,
       gradeId: g.gradeId,
@@ -910,8 +887,6 @@ export class GroupForm implements OnInit {
         </dd>
         <dt>{{ 'education.fields.academicYear' | transloco }}</dt>
         <dd>{{ yearName(g.academicYearId) }}</dd>
-        <dt>{{ 'education.fields.groupType' | transloco }}</dt>
-        <dd>{{ name(types(), g.groupTypeId) }}</dd>
         <dt>{{ 'education.fields.program' | transloco }}</dt>
         <dd>{{ name(programs(), g.programId) }}</dd>
         <dt>{{ 'education.fields.stage' | transloco }}</dt>
@@ -1010,9 +985,6 @@ export class GroupDetailsPage {
       initialValue: [] as AcademicYearItem[],
     },
   );
-  protected readonly types = toSignal(definitionNames(this.apis, 'education.group_type'), {
-    initialValue: new Map(),
-  });
   protected readonly programs = toSignal(definitionNames(this.apis, 'education.program'), {
     initialValue: new Map(),
   });
