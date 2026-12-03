@@ -138,8 +138,15 @@ type StatusFilter = 'active' | 'inactive' | null;
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('name') {
-            <a [routerLink]="row.id">{{ row.fullName }}</a>
-            <div class="muted small" dir="ltr">{{ row.email }}</div>
+            <a [routerLink]="row.id">{{
+              lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName
+            }}</a>
+            <div class="muted small" dir="ltr">
+              {{ row.email }}
+              @if (row.employeeCode) {
+                · {{ row.employeeCode }}
+              }
+            </div>
           }
           @case ('roles') {
             {{ roleNames(row) }}
@@ -195,7 +202,7 @@ export class UsersList implements OnInit {
   protected readonly branches = signal<BranchOption[]>([]);
   private readonly translations = translationChanges();
 
-  private readonly lang = toSignal(this.transloco.langChanges$, {
+  protected readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
 

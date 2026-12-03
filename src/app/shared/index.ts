@@ -16,4 +16,5 @@ export * from './i18n/translation-changes';
 export * from './ui/audit-table/audit-table';
 export * from './definitions';
 export * from './ui/tag/tag';
+export * from './ui/person-profile/person-profile-fields';
 // Heavy definition screens and widgets live in '@shared/definitions-ui' so they load with the modules that use them.

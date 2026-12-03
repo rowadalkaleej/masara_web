@@ -133,7 +133,10 @@
         "structure": "Educational structure",
         "offerings": "Branch offerings",
         "facilities": "Facilities",
-        "groups": "Groups"
+        "groups": "Groups",
+        "teaching": "Teaching",
+        "teachers": "Teachers",
+        "assignments": "Teaching assignments"
       }
     },
     "identity": {
@@ -228,6 +231,18 @@
       "groups": {
         "view": "View groups",
         "manage": "Manage groups"
+      },
+      "teaching": {
+        "assignable": "Is a teacher in the branch (can be assigned subjects)"
+      },
+      "teachers": {
+        "view": "View teachers",
+        "manage": "Manage teachers and their specializations"
+      },
+      "assignments": {
+        "view": "View the branch's teaching assignments",
+        "view_assigned": "View only my own assignments",
+        "manage": "Manage teaching assignments"
       }
     }
   },
@@ -526,5 +541,19 @@
       "education_subject": "Subjects",
       "education_program": "Programs"
     }
+  },
+  "profile": {
+    "title": "Employment details",
+    "fullNameEn": "English name",
+    "gender": "Gender",
+    "genderUnset": "Not set",
+    "male": "Male",
+    "female": "Female",
+    "employeeCode": "Employee code",
+    "employeeCodeHint": "Letters, digits and \"-\"; unique in the company",
+    "nationalId": "National ID",
+    "jobTitle": "Job title",
+    "qualification": "Qualification",
+    "hireDate": "Hire date"
   }
 }

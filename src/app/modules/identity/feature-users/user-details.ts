@@ -18,6 +18,10 @@ import {
   StatusBadge,
   applyApiErrors,
   AppDatePipe,
+  PersonProfileFields,
+  personProfileForm,
+  personProfileValue,
+  resetPersonProfile,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -44,6 +48,7 @@ import { UserAccessTab } from './user-access';
     PageHeader,
     StatusBadge,
     FormField,
+    PersonProfileFields,
     HasPermissionDirective,
     AuditTable,
     SecurityEvents,
@@ -207,6 +212,8 @@ import { UserAccessTab } from './user-access';
                 </mat-form-field>
               </app-form-field>
             </div>
+            <h2 class="card-title profile-title">{{ 'profile.title' | transloco }}</h2>
+            <app-person-profile-fields [group]="form.controls.profile" />
             @if (auth.hasPermission(P.usersUpdate)) {
               <div class="form-actions">
                 <button matButton="filled" type="submit" [disabled]="saving() || form.pristine">
@@ -249,6 +256,9 @@ import { UserAccessTab } from './user-access';
     }
   `,
   styles: `
+    .profile-title {
+      margin-block: 20px 8px;
+    }
     .meta {
       display: flex;
       align-items: center;
@@ -293,6 +303,7 @@ export class UserDetailsPage implements OnInit {
     email: ['', [Validators.required, Validators.email, Validators.maxLength(256)]],
     phoneNumber: ['', Validators.maxLength(32)],
     preferredLanguage: ['ar'],
+    profile: personProfileForm(),
   });
 
   protected readonly history = (page: number, pageSize: number) =>
@@ -324,6 +335,7 @@ export class UserDetailsPage implements OnInit {
           email: v.email.trim(),
           phoneNumber: v.phoneNumber.trim() || null,
           preferredLanguage: v.preferredLanguage,
+          profile: personProfileValue(this.form.controls.profile),
         },
         user.version,
       )
@@ -447,6 +459,7 @@ export class UserDetailsPage implements OnInit {
       phoneNumber: user.phoneNumber ?? '',
       preferredLanguage: user.preferredLanguage ?? 'ar',
     });
+    resetPersonProfile(this.form.controls.profile, user.profile);
     if (!this.auth.hasPermission(P.usersUpdate)) {
       this.form.disable();
     }

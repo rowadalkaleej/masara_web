@@ -1,3 +1,4 @@
+import { PersonProfile } from '@shared';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, AuthUser, MyBranch, silentErrors } from '@core';
@@ -61,6 +62,8 @@ export interface UserInput {
   email: string;
   phoneNumber: string | null;
   preferredLanguage: string | null;
+  /** Omitted: the shared profile fields stay as they are. */
+  profile?: PersonProfile;
 }
 
 /** HTTP calls of the Identity module (`/api/v1/identity/...` and `/api/v1/audit`). */
@@ -201,7 +204,9 @@ export class IdentityApi {
   }
 
   // Self-service (W5)
-  updateMe(input: Omit<UserInput, 'email'>): Observable<AuthUser> {
+  updateMe(
+    input: Omit<UserInput, 'email' | 'profile'> & { fullNameEn: string | null },
+  ): Observable<AuthUser> {
     return this.http.put<AuthUser>(`${this.base}/me`, input);
   }
 

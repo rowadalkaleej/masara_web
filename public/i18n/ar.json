@@ -133,7 +133,10 @@
         "structure": "الهيكل التعليمي",
         "offerings": "عروض الفروع",
         "facilities": "المرافق",
-        "groups": "المجموعات"
+        "groups": "المجموعات",
+        "teaching": "التدريس",
+        "teachers": "المعلمون",
+        "assignments": "إسناد المواد"
       }
     },
     "identity": {
@@ -228,6 +231,18 @@
       "groups": {
         "view": "عرض المجموعات",
         "manage": "إدارة المجموعات"
+      },
+      "teaching": {
+        "assignable": "معلم في الفرع (يمكن إسناد المواد إليه)"
+      },
+      "teachers": {
+        "view": "عرض المعلمين",
+        "manage": "إدارة المعلمين وتخصصاتهم"
+      },
+      "assignments": {
+        "view": "عرض إسناد المواد في الفرع",
+        "view_assigned": "عرض ما أُسند إليّ فقط",
+        "manage": "إدارة إسناد المواد"
       }
     }
   },
@@ -526,5 +541,19 @@
       "education_subject": "المواد",
       "education_program": "البرامج"
     }
+  },
+  "profile": {
+    "title": "البيانات الوظيفية",
+    "fullNameEn": "الاسم بالإنجليزية",
+    "gender": "الجنس",
+    "genderUnset": "غير محدد",
+    "male": "ذكر",
+    "female": "أنثى",
+    "employeeCode": "الرقم الوظيفي",
+    "employeeCodeHint": "أحرف إنجليزية وأرقام و\"-\"؛ فريد في المنشأة",
+    "nationalId": "رقم الهوية",
+    "jobTitle": "المسمى الوظيفي",
+    "qualification": "المؤهل",
+    "hireDate": "تاريخ التعيين"
   }
 }

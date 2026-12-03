@@ -16,7 +16,14 @@ import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '@core';
-import { FormField, PageHeader, applyApiErrors } from '@shared';
+import {
+  FormField,
+  PageHeader,
+  PersonProfileFields,
+  applyApiErrors,
+  personProfileForm,
+  personProfileValue,
+} from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { CreatedUser } from '../data-access/models';
 import { AssignmentOptions } from '../ui/assignment-options';
@@ -42,6 +49,7 @@ type AssignmentRow = FormGroup<{
     TranslocoPipe,
     PageHeader,
     FormField,
+    PersonProfileFields,
     LocalNamePipe,
     MatFormField,
     MatInput,
@@ -140,6 +148,9 @@ type AssignmentRow = FormGroup<{
             </mat-form-field>
           </app-form-field>
         </div>
+
+        <h2 class="card-title section">{{ 'profile.title' | transloco }}</h2>
+        <app-person-profile-fields [group]="form.controls.profile" />
 
         <h2 class="card-title section">{{ 'identity.users.initialRoles' | transloco }}</h2>
         <p class="muted">{{ 'identity.users.initialRolesHint' | transloco }}</p>
@@ -265,6 +276,7 @@ export class UserCreate implements OnInit {
     phoneNumber: ['', Validators.maxLength(32)],
     preferredLanguage: ['ar'],
     sendInvitation: [true],
+    profile: personProfileForm(),
     assignments: this.assignments,
   });
 
@@ -296,6 +308,7 @@ export class UserCreate implements OnInit {
         phoneNumber: value.phoneNumber.trim() || null,
         preferredLanguage: value.preferredLanguage,
         sendInvitation: value.sendInvitation,
+        profile: personProfileValue(this.form.controls.profile),
         assignments: value.assignments.map((a) => ({
           roleId: a.roleId,
           branchId: this.options.role(a.roleId)?.level === 'branch' ? a.branchId : null,

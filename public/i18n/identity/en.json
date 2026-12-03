@@ -257,7 +257,8 @@
         "cannot_deactivate_self": "You cannot deactivate your own account.",
         "assignment_required": "Give the new user at least one role you may assign.",
         "inactive": "The user is deactivated. Activate the account first.",
-        "invitation_accepted": "The user has already set a password."
+        "invitation_accepted": "The user has already set a password.",
+        "employee_code_taken": "Another user already has this employee code."
       },
       "roles": {
         "not_found": "The role was not found.",
