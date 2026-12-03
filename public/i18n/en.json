@@ -310,7 +310,18 @@
       "Room": "Room",
       "AccessibilityFeatures": "Accessibility",
       "UnavailableFrom": "Unavailable from",
-      "UnavailableUntil": "Unavailable until"
+      "UnavailableUntil": "Unavailable until",
+      "AgeMinMonths": "Minimum age (months)",
+      "AgeMaxMonths": "Maximum age (months)",
+      "ObjectivesAr": "Objectives (Arabic)",
+      "ObjectivesEn": "Objectives (English)",
+      "EligibilityAr": "Eligibility (Arabic)",
+      "EligibilityEn": "Eligibility (English)",
+      "DurationValue": "Duration",
+      "DurationUnit": "Duration unit",
+      "Links": "Links",
+      "GradeSubjectId": "Grade subject",
+      "Domains": "Domains"
     },
     "entities": {
       "ApplicationUser": "User",
@@ -329,7 +340,11 @@
       "BranchService": "Branch service",
       "Facility": "Facility",
       "GradeSubject": "Grade subject",
-      "Group": "Group"
+      "Group": "Group",
+      "Stage": "Stage",
+      "Grade": "Grade",
+      "Subject": "Subject",
+      "Program": "Program"
     }
   },
   "definitions": {

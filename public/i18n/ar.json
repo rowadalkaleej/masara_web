@@ -310,7 +310,18 @@
       "Room": "الغرفة",
       "AccessibilityFeatures": "إمكانية الوصول",
       "UnavailableFrom": "غير متاح من",
-      "UnavailableUntil": "غير متاح حتى"
+      "UnavailableUntil": "غير متاح حتى",
+      "AgeMinMonths": "أدنى عمر (بالأشهر)",
+      "AgeMaxMonths": "أعلى عمر (بالأشهر)",
+      "ObjectivesAr": "الأهداف (عربي)",
+      "ObjectivesEn": "الأهداف (إنجليزي)",
+      "EligibilityAr": "شروط الالتحاق (عربي)",
+      "EligibilityEn": "شروط الالتحاق (إنجليزي)",
+      "DurationValue": "المدة",
+      "DurationUnit": "وحدة المدة",
+      "Links": "الروابط",
+      "GradeSubjectId": "مادة الصف",
+      "Domains": "المجالات"
     },
     "entities": {
       "ApplicationUser": "مستخدم",
@@ -329,7 +340,11 @@
       "BranchService": "خدمة فرع",
       "Facility": "مرفق",
       "GradeSubject": "مادة الصف",
-      "Group": "مجموعة"
+      "Group": "مجموعة",
+      "Stage": "المرحلة",
+      "Grade": "الصف",
+      "Subject": "المادة",
+      "Program": "البرنامج"
     }
   },
   "definitions": {
