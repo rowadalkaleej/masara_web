@@ -264,3 +264,155 @@ export interface Page<T> {
   pageSize: number;
   totalCount: number;
 }
+
+// Teachers plan (WT2–WT4): teachers, teaching assignments and "My teaching".
+
+/** A subject, grade or professional specialization a teacher links to. */
+export interface TeacherRef {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  isActive: boolean;
+}
+
+export interface TeacherItem {
+  userId: string;
+  fullName: string;
+  fullNameEn: string | null;
+  email: string;
+  employeeCode: string | null;
+  primarySubjectId: string | null;
+  subjects: TeacherRef[];
+  grades: TeacherRef[];
+  runningAssignments: number;
+}
+
+export interface TeacherDetails {
+  userId: string;
+  fullName: string;
+  fullNameEn: string | null;
+  email: string;
+  employeeCode: string | null;
+  isActive: boolean;
+  primarySubjectId: string | null;
+  subjects: TeacherRef[];
+  grades: TeacherRef[];
+  specializations: TeacherRef[];
+  branchIds: string[];
+  temporaryPassword: string | null;
+}
+
+export interface TeacherOption {
+  userId: string;
+  fullName: string;
+  fullNameEn: string | null;
+  employeeCode: string | null;
+  isSpecialized: boolean;
+}
+
+export interface TeacherSpecializationInput {
+  subjectIds: string[];
+  primarySubjectId: string | null;
+  gradeIds: string[];
+  specializationIds: string[];
+}
+
+export interface TeacherPersonInput {
+  fullName: string;
+  email: string;
+  phoneNumber: string | null;
+  preferredLanguage: string | null;
+  fullNameEn: string | null;
+  gender: 'Male' | 'Female' | null;
+  employeeCode: string | null;
+  nationalId: string | null;
+  jobTitle: string | null;
+  qualification: string | null;
+  hireDate: string | null;
+}
+
+export interface CreateTeacherInput {
+  person: TeacherPersonInput;
+  specialization: TeacherSpecializationInput;
+  otherBranchIds: string[];
+  sendInvitation: boolean;
+}
+
+export type AssignmentKind = 'Subject' | 'ClassTeacher';
+export type AssignmentRole = 'Lead' | 'CoTeacher';
+
+export interface TeachingAssignmentItem {
+  id: string;
+  userId: string;
+  teacherName: string;
+  teacherNameEn: string | null;
+  academicYearId: string;
+  kind: AssignmentKind;
+  gradeSubjectId: string | null;
+  gradeId: string | null;
+  subjectId: string | null;
+  groupId: string | null;
+  role: AssignmentRole;
+  startTermId: string | null;
+  endTermId: string | null;
+  note: string | null;
+  isRunning: boolean;
+  version: number;
+}
+
+export interface TeachingAssignmentInput {
+  userId: string;
+  academicYearId: string;
+  kind: AssignmentKind;
+  gradeSubjectId: string | null;
+  groupId: string | null;
+  role: AssignmentRole;
+  startTermId: string | null;
+  endTermId: string | null;
+  note: string | null;
+}
+
+export interface TeachingAssignmentSaved {
+  assignment: TeachingAssignmentItem;
+  warnings: string[];
+}
+
+export interface CoverageTeacher {
+  assignmentId: string;
+  userId: string;
+  fullName: string;
+  fullNameEn: string | null;
+  stillTeacher: boolean;
+}
+
+export interface CoverageRow {
+  kind: AssignmentKind;
+  gradeSubjectId: string | null;
+  gradeId: string | null;
+  subjectId: string | null;
+  groupId: string | null;
+  lead: CoverageTeacher | null;
+  coTeachers: CoverageTeacher[];
+}
+
+export interface TeachingCoverage {
+  academicYearId: string;
+  termId: string | null;
+  unassigned: number;
+  rows: CoverageRow[];
+}
+
+export interface CopyAssignmentsResult {
+  created: number;
+  skipped: { id: string; reason: string }[];
+}
+
+export interface MyTeaching {
+  branchId: string;
+  academicYearId: string | null;
+  termId: string | null;
+  subjects: TeacherRef[];
+  grades: TeacherRef[];
+  assignments: TeachingAssignmentItem[];
+}

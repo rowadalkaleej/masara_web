@@ -100,7 +100,7 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "activateConfirm": "Activate {{name}}? They can sign in again.",
-    "deactivateConfirm": "Deactivate {{name}}? They are signed out everywhere at once and cannot sign in until activated.",
+    "deactivateConfirm": "Deactivate {{name}}? They are signed out everywhere at once and cannot sign in until activated. Their running teaching assignments end from the current term.",
     "activated": "User activated.",
     "deactivated": "User deactivated.",
     "resendInvitation": "Resend invitation",

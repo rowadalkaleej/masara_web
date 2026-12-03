@@ -5,6 +5,17 @@ import { AuditPage, toParams } from '@shared';
 import { Observable } from 'rxjs';
 import {
   AcademicYearDetails,
+  CopyAssignmentsResult,
+  CreateTeacherInput,
+  MyTeaching,
+  TeacherDetails,
+  TeacherItem,
+  TeacherOption,
+  TeacherSpecializationInput,
+  TeachingAssignmentInput,
+  TeachingAssignmentItem,
+  TeachingAssignmentSaved,
+  TeachingCoverage,
   AcademicYearInput,
   AcademicYearItem,
   BranchCalendar,
@@ -258,6 +269,141 @@ export class EducationApi {
       `${this.base}/branches/${branchId}/groups/copy`,
       { targetAcademicYearId, groupIds },
     );
+  }
+
+  // Teachers (teachers plan WT2)
+  teachers(
+    branchId: string,
+    query: {
+      search?: string;
+      subjectId?: string | null;
+      gradeId?: string | null;
+      page: number;
+      pageSize: number;
+    },
+  ): Observable<Page<TeacherItem>> {
+    return this.http.get<Page<TeacherItem>>(`${this.base}/branches/${branchId}/teachers`, {
+      params: toParams(query),
+    });
+  }
+
+  teacherLookup(
+    branchId: string,
+    query: { gradeSubjectId?: string | null; gradeId?: string | null; search?: string },
+  ): Observable<TeacherOption[]> {
+    return this.http.get<TeacherOption[]>(`${this.base}/branches/${branchId}/teachers/lookup`, {
+      params: toParams(query),
+    });
+  }
+
+  teacher(branchId: string, userId: string): Observable<TeacherDetails> {
+    return this.http.get<TeacherDetails>(`${this.base}/branches/${branchId}/teachers/${userId}`);
+  }
+
+  createTeacher(branchId: string, input: CreateTeacherInput): Observable<TeacherDetails> {
+    return this.http.post<TeacherDetails>(`${this.base}/branches/${branchId}/teachers`, input);
+  }
+
+  setSpecialization(
+    branchId: string,
+    userId: string,
+    input: TeacherSpecializationInput,
+  ): Observable<TeacherDetails> {
+    return this.http.put<TeacherDetails>(
+      `${this.base}/branches/${branchId}/teachers/${userId}/specialization`,
+      input,
+    );
+  }
+
+  // Teaching assignments (WT3)
+  assignments(
+    branchId: string,
+    query: {
+      academicYearId?: string | null;
+      termId?: string | null;
+      userId?: string | null;
+      gradeId?: string | null;
+      subjectId?: string | null;
+      groupId?: string | null;
+      kind?: string | null;
+    },
+  ): Observable<TeachingAssignmentItem[]> {
+    return this.http.get<TeachingAssignmentItem[]>(
+      `${this.base}/branches/${branchId}/assignments`,
+      {
+        params: toParams(query),
+      },
+    );
+  }
+
+  coverage(
+    branchId: string,
+    academicYearId: string | null,
+    termId: string | null,
+  ): Observable<TeachingCoverage> {
+    return this.http.get<TeachingCoverage>(
+      `${this.base}/branches/${branchId}/assignments/coverage`,
+      { params: toParams({ academicYearId, termId }) },
+    );
+  }
+
+  createAssignment(
+    branchId: string,
+    input: TeachingAssignmentInput,
+  ): Observable<TeachingAssignmentSaved> {
+    return this.http.post<TeachingAssignmentSaved>(
+      `${this.base}/branches/${branchId}/assignments`,
+      input,
+    );
+  }
+
+  updateAssignment(
+    branchId: string,
+    a: TeachingAssignmentItem,
+    change: { role: string; note: string | null; endTermId: string | null },
+  ): Observable<TeachingAssignmentItem> {
+    return this.http.put<TeachingAssignmentItem>(
+      `${this.base}/branches/${branchId}/assignments/${a.id}`,
+      change,
+      { headers: ifMatch(a.version) },
+    );
+  }
+
+  endAssignment(
+    branchId: string,
+    id: string,
+    termId: string,
+  ): Observable<{ removed: boolean; assignment: TeachingAssignmentItem | null }> {
+    return this.http.post<{ removed: boolean; assignment: TeachingAssignmentItem | null }>(
+      `${this.base}/branches/${branchId}/assignments/${id}/end`,
+      { termId },
+    );
+  }
+
+  deleteAssignment(branchId: string, id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/branches/${branchId}/assignments/${id}`);
+  }
+
+  copyAssignments(
+    branchId: string,
+    fromAcademicYearId: string,
+    toAcademicYearId: string,
+  ): Observable<CopyAssignmentsResult> {
+    return this.http.post<CopyAssignmentsResult>(
+      `${this.base}/branches/${branchId}/assignments/copy`,
+      { fromAcademicYearId, toAcademicYearId },
+    );
+  }
+
+  // My teaching (WT4)
+  myTeaching(
+    branchId: string,
+    academicYearId: string | null,
+    termId: string | null,
+  ): Observable<MyTeaching> {
+    return this.http.get<MyTeaching>(`${this.base}/me/teaching`, {
+      params: toParams({ branchId, academicYearId, termId }),
+    });
   }
 
   history(entity: string, id: string, page: number, pageSize: number): Observable<AuditPage> {
