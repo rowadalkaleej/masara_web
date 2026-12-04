@@ -1,3 +1,4 @@
+import { PersonProfile } from '@shared';
 import { RoleName } from '@core';
 
 export type AccessLevel = 'platform' | 'company' | 'branch';
@@ -68,6 +69,9 @@ export interface UserListItem {
   lastSignInAt: string | null;
   createdAt: string;
   roles: RoleName[];
+  fullNameEn: string | null;
+  employeeCode: string | null;
+  jobTitle: string | null;
 }
 
 export interface UserDetails {
@@ -86,6 +90,7 @@ export interface UserDetails {
   createdAt: string;
   deactivatedAt: string | null;
   version: number;
+  profile: PersonProfile;
 }
 
 export interface InitialAssignment {

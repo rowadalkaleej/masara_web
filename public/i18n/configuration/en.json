@@ -205,6 +205,12 @@
           "label": "Default group capacity",
           "description": "The capacity a new educational group starts with when none is entered."
         }
+      },
+      "teaching": {
+        "requireSpecialization": {
+          "label": "Require the specialization for teaching assignments",
+          "description": "When on, assigning a subject or grade outside the teacher's specialization is refused; when off, it is saved with a warning."
+        }
       }
     },
     "catalog": {

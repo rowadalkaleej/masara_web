@@ -7,6 +7,7 @@ export interface AuthUser {
   preferredLanguage: string | null;
   hasProfileImage: boolean;
   mustChangePassword: boolean;
+  fullNameEn?: string | null;
 }
 
 /** Body of `POST auth/login` and `POST auth/refresh`. The refresh token travels only in its HttpOnly cookie. */

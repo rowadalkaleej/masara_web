@@ -100,6 +100,15 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
           /></mat-form-field>
         </app-form-field>
         <app-form-field
+          [label]="'profile.fullNameEn' | transloco"
+          for="fullNameEn"
+          [control]="form.controls.fullNameEn"
+        >
+          <mat-form-field
+            ><input matInput id="fullNameEn" formControlName="fullNameEn" dir="ltr"
+          /></mat-form-field>
+        </app-form-field>
+        <app-form-field
           [label]="'identity.users.email' | transloco"
           for="email"
           [control]="form.controls.email"
@@ -217,6 +226,7 @@ export class MyProfile implements OnInit {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     fullName: ['', [Validators.required, Validators.maxLength(200)]],
+    fullNameEn: ['', Validators.maxLength(200)],
     email: [{ value: '', disabled: true }],
     phoneNumber: ['', Validators.maxLength(32)],
     preferredLanguage: ['ar'],
@@ -248,6 +258,7 @@ export class MyProfile implements OnInit {
     this.api
       .updateMe({
         fullName: v.fullName.trim(),
+        fullNameEn: v.fullNameEn.trim() || null,
         phoneNumber: v.phoneNumber.trim() || null,
         preferredLanguage: v.preferredLanguage,
       })
@@ -321,6 +332,7 @@ export class MyProfile implements OnInit {
   private apply(user: AuthUser): void {
     this.form.reset({
       fullName: user.fullName,
+      fullNameEn: user.fullNameEn ?? '',
       email: user.email,
       phoneNumber: user.phoneNumber ?? '',
       preferredLanguage: user.preferredLanguage ?? this.language.code(),

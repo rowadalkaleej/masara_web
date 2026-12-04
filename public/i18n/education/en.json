@@ -5,7 +5,8 @@
     "overview": "Overview",
     "calendar": "Calendar",
     "structure": "Structure",
-    "branch": "Branch operations"
+    "branch": "Branch operations",
+    "teaching": "Teaching"
   },
   "stages": {
     "title": "Stages",
@@ -74,7 +75,8 @@
     "endDate": "End date",
     "dates": "Dates",
     "kind": "Kind",
-    "sequence": "Order"
+    "sequence": "Order",
+    "subject": "Subject"
   },
   "status": {
     "Planned": "Planned",
@@ -282,6 +284,115 @@
       "outside_year": "The term must fall within the year.",
       "overlap": "Terms cannot overlap.",
       "sequence_taken": "Another term has this order."
+    },
+    "teachers": {
+      "already_teacher": "This user is already a teacher in this branch.",
+      "role_not_teaching": "The chosen role cannot teach.",
+      "specialization_required": "Choose at least one subject and one grade.",
+      "subject_invalid": "A chosen subject does not exist or is inactive.",
+      "grade_invalid": "A chosen grade does not exist or is inactive.",
+      "specialization_invalid": "A chosen professional specialization does not exist or is inactive.",
+      "primary_subject_invalid": "The main subject must be one of the teacher's subjects.",
+      "specialization_in_use": "Running teaching assignments use a subject or grade you removed."
+    },
+    "teaching": {
+      "not_teacher": "This user is not a teacher in this branch.",
+      "invalid": "Check the teacher, role and slot.",
+      "year_closed": "The year is closed in this branch.",
+      "term_invalid": "Choose terms of this year; the end must come after the start.",
+      "grade_subject_invalid": "This grade subject no longer exists.",
+      "not_in_term": "The subject does not apply to this grade in every chosen term.",
+      "not_offered": "The branch does not offer this grade subject in the year.",
+      "group_invalid": "Choose an open group of this branch and year.",
+      "group_grade_mismatch": "The group belongs to another grade.",
+      "outside_specialization": "The subject or grade is outside the teacher's specialization.",
+      "lead_taken": "Another lead teacher has this slot in an overlapping term.",
+      "started": "This assignment already covered a term: set its end term instead of removing it."
     }
+  },
+  "teachers": {
+    "title": "Teachers",
+    "subtitle": "Teachers of the active branch, their subjects and grades.",
+    "new": "New teacher",
+    "search": "Search name, English name, employee code or email",
+    "empty": "No teachers in this branch yet.",
+    "running": "Assignments",
+    "newHint": "Creates the user account with the Teacher role in this branch. If the email already belongs to a user, the role is added to that user instead.",
+    "account": "Account",
+    "fullName": "Full name (Arabic)",
+    "email": "Email",
+    "phone": "Phone",
+    "otherBranches": "Also teaches in",
+    "otherBranchesHint": "The Teacher role is given in each chosen branch too.",
+    "sendInvitation": "Send an invitation email (otherwise a temporary password is shown once)",
+    "specialization": "Specialization",
+    "primarySubject": "Main subject",
+    "primary": "main",
+    "gradesHint": "Choose every grade the teacher can teach.",
+    "created": "Teacher created",
+    "temporaryPassword": "Give this temporary password to the teacher; it is shown only once and must be changed at first sign-in.",
+    "invited": "An invitation was sent to {{email}}.",
+    "open": "Open teacher",
+    "saved": "Teacher saved.",
+    "openUser": "Open user account",
+    "editSpecialization": "Edit specialization",
+    "inactiveUser": "This user account is deactivated.",
+    "branches": "Teaches in",
+    "assignments": "Teaching assignments",
+    "openAssignments": "Open in teaching assignments",
+    "noAssignments": "No assignments yet.",
+    "identityErrors": {
+      "email_taken": "This email is already used.",
+      "employee_code_taken": "This employee code is used by another user.",
+      "exceeds_scope": "You cannot give the Teacher role in a branch you do not manage.",
+      "inactive": "This user account is deactivated.",
+      "assignment_required": "Choose at least one branch.",
+      "role_inactive": "The Teacher role is inactive.",
+      "already_assigned": "The user already has this role."
+    }
+  },
+  "assignments": {
+    "title": "Teaching assignments",
+    "subtitle": "Who teaches each grade subject and group, term by term.",
+    "term": "Term",
+    "teacher": "Teacher",
+    "allTeachers": "All teachers",
+    "group": "Group",
+    "wholeGrade": "Whole grade",
+    "role": "Role",
+    "roles": {
+      "Lead": "Lead teacher",
+      "CoTeacher": "Co-teachers"
+    },
+    "kinds": {
+      "Subject": "Subject",
+      "ClassTeacher": "Class teacher"
+    },
+    "unassigned": "{{count}} slots have no lead teacher in this term.",
+    "none": "Unassigned",
+    "needsTeacher": "Needs a new teacher",
+    "empty": "Nothing is offered in this term yet: check the grade subjects and offerings.",
+    "noYear": "No academic year with terms yet.",
+    "assign": "Assign a teacher",
+    "edit": "Edit assignment",
+    "outside": "outside specialization",
+    "from": "From term",
+    "until": "Ends before term",
+    "untilHint": "Leave empty to teach until the end of the year.",
+    "yearEnd": "End of the year",
+    "note": "Note",
+    "saved": "Assignment saved.",
+    "removed": "Assignment removed.",
+    "remove": "Remove",
+    "ended": "Ended",
+    "copy": "Copy to another year",
+    "copyHint": "Assignments that run to the end of this year are copied to the first term of the target year; groups are matched by code.",
+    "copied": "{{created}} assignments copied, {{skipped}} skipped."
+  },
+  "myTeaching": {
+    "title": "My teaching",
+    "subtitle": "Your subjects, grades and classes this term.",
+    "assignments": "My classes",
+    "empty": "You have no teaching assignments in this term."
   }
 }

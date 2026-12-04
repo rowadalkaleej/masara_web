@@ -57,6 +57,26 @@ const NAV: ModuleNavGroup[] = [
     ],
   },
   {
+    labelKey: 'education.nav.teaching',
+    links: [
+      {
+        labelKey: 'education.myTeaching.title',
+        route: '/education/my-teaching',
+        anyOf: [P.assignmentsViewAssigned],
+      },
+      {
+        labelKey: 'education.teachers.title',
+        route: '/education/teachers',
+        anyOf: [P.teachersView],
+      },
+      {
+        labelKey: 'education.assignments.title',
+        route: '/education/assignments',
+        anyOf: [P.assignmentsView],
+      },
+    ],
+  },
+  {
     links: [
       { labelKey: 'definitions.history.title', route: '/education/history', anyOf: [AUDIT_VIEW] },
     ],
@@ -140,6 +160,27 @@ export const educationRoutes: Routes = [
               icon: 'groups',
               anyOf: [P.groupsView],
             },
+            {
+              labelKey: 'education.myTeaching.title',
+              textKey: 'education.myTeaching.subtitle',
+              route: '/education/my-teaching',
+              icon: 'co_present',
+              anyOf: [P.assignmentsViewAssigned],
+            },
+            {
+              labelKey: 'education.teachers.title',
+              textKey: 'education.teachers.subtitle',
+              route: '/education/teachers',
+              icon: 'badge',
+              anyOf: [P.teachersView],
+            },
+            {
+              labelKey: 'education.assignments.title',
+              textKey: 'education.assignments.subtitle',
+              route: '/education/assignments',
+              icon: 'assignment_ind',
+              anyOf: [P.assignmentsView],
+            },
           ],
         },
       },
@@ -198,6 +239,40 @@ export const educationRoutes: Routes = [
           () => import('./feature-groups/groups'),
           ['GroupsList', 'GroupForm', 'GroupDetailsPage'],
         ),
+      },
+      {
+        path: 'teachers',
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            canMatch: [permissionGuard(P.teachersView)],
+            loadComponent: () => import('./feature-teachers/teachers').then((c) => c.TeachersList),
+          },
+          {
+            path: 'new',
+            canMatch: [permissionGuard(P.teachersManage)],
+            loadComponent: () => import('./feature-teachers/teachers').then((c) => c.TeacherForm),
+          },
+          {
+            path: ':id',
+            canMatch: [permissionGuard(P.teachersView)],
+            loadComponent: () =>
+              import('./feature-teachers/teachers').then((c) => c.TeacherDetailsPage),
+          },
+        ],
+      },
+      {
+        path: 'assignments',
+        canMatch: [permissionGuard(P.assignmentsView)],
+        loadComponent: () =>
+          import('./feature-assignments/assignments').then((c) => c.TeachingAssignmentsPage),
+      },
+      {
+        path: 'my-teaching',
+        canMatch: [permissionGuard(P.assignmentsViewAssigned)],
+        loadComponent: () =>
+          import('./feature-assignments/my-teaching').then((c) => c.MyTeachingPage),
       },
       {
         path: 'history',
