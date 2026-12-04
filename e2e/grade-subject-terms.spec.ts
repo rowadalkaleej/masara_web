@@ -15,8 +15,8 @@ test('a subject removed from the next term stays in the earlier term', async ({
   // A year of its own far in the future, so repeated runs against one database never overlap.
   const y = 2100 + (Date.now() % 800);
   const year = await api.post<{ id: string }>(`${API}/academic-years`, {
-    nameAr: `عام ${tag}`,
-    nameEn: `Year ${tag}`,
+    nameAr: `عام الفصول ${tag}`,
+    nameEn: `Terms year ${tag}`,
     startDate: `${y}-01-01`,
     endDate: `${y}-12-31`,
   });

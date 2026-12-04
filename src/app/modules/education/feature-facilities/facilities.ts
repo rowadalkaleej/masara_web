@@ -37,7 +37,6 @@ import {
   AuditTable,
   DataTable,
   DataTableColumn,
-  DefinitionApis,
   EmptyState,
   FormField,
   LocalNamePipe,
@@ -49,7 +48,6 @@ import {
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
-import { DefinitionPicker } from '@shared/definitions-ui';
 import { TranslocoService } from '@jsverse/transloco';
 import {
   catchError,
@@ -71,7 +69,6 @@ import {
   Page,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { definitionNames } from '../ui/branch-scope';
 
 /** Building · floor · room, or a dash. */
 export function facilityLocation(f: {
@@ -90,7 +87,7 @@ export const FACILITY_TONE: Record<FacilityStatus, TagTone> = {
 
 const EMPTY: Page<FacilityItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
-/** Facilities of the active branch (BR-EDU-009): type, capacity, location and availability. */
+/** Facilities of the active branch (BR-EDU-009): capacity, location and availability. */
 @Component({
   selector: 'app-facilities-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -170,9 +167,6 @@ const EMPTY: Page<FacilityItem> = { items: [], page: 1, pageSize: 20, totalCount
           @case ('name') {
             {{ row | localName }}
           }
-          @case ('type') {
-            {{ typeName(row.facilityTypeId) }}
-          }
           @case ('location') {
             {{ location(row) }}
           }
@@ -192,7 +186,6 @@ const EMPTY: Page<FacilityItem> = { items: [], page: 1, pageSize: 20, totalCount
 })
 export class FacilitiesList {
   private readonly api = inject(EducationApi);
-  private readonly apis = inject(DefinitionApis);
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly transloco = inject(TranslocoService);
@@ -207,9 +200,6 @@ export class FacilitiesList {
   protected readonly loading = signal(false);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.facilitiesManage));
   private readonly translations = translationChanges();
-  private readonly types = toSignal(definitionNames(this.apis, 'education.facility_type'), {
-    initialValue: new Map(),
-  });
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
@@ -221,7 +211,6 @@ export class FacilitiesList {
     return [
       { field: 'code', header: t('definitions.fields.code'), width: '8rem' },
       { field: 'name', header: t('definitions.fields.name') },
-      { field: 'type', header: t('education.fields.facilityType') },
       { field: 'capacity', header: t('education.fields.capacity'), width: '7rem' },
       { field: 'location', header: t('education.fields.location') },
       { field: 'status', header: t('definitions.fields.status'), width: '9rem' },
@@ -251,11 +240,6 @@ export class FacilitiesList {
     ),
     { requireSync: true },
   );
-
-  protected typeName(id: string): string {
-    const t = this.types().get(id);
-    return t ? (this.lang() === 'ar' ? t.nameAr : t.nameEn) : '—';
-  }
 }
 
 /** Create or edit a facility of the active branch. */
@@ -268,7 +252,6 @@ export class FacilitiesList {
     TranslocoPipe,
     PageHeader,
     FormField,
-    DefinitionPicker,
     MatFormField,
     MatInput,
     MatButton,
@@ -293,19 +276,6 @@ export class FacilitiesList {
           <mat-form-field
             ><input matInput id="code" formControlName="code" dir="ltr" (input)="upper()"
           /></mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'education.fields.facilityType' | transloco"
-          for="facilityTypeId"
-          [required]="true"
-          [control]="form.controls.facilityTypeId"
-        >
-          <app-definition-picker
-            inputId="facilityTypeId"
-            formControlName="facilityTypeId"
-            type="education.facility_type"
-            [label]="'education.fields.facilityType' | transloco"
-          />
         </app-form-field>
         <app-form-field
           [label]="'definitions.fields.nameAr' | transloco"
@@ -479,7 +449,6 @@ export class FacilityForm implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(200)],
     }),
-    facilityTypeId: new FormControl<string | null>(null, Validators.required),
     capacity: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
     building: new FormControl('', { nonNullable: true }),
     floor: new FormControl('', { nonNullable: true }),
@@ -514,7 +483,6 @@ export class FacilityForm implements OnInit {
     const input = {
       nameAr: v.nameAr.trim(),
       nameEn: v.nameEn.trim(),
-      facilityTypeId: v.facilityTypeId,
       capacity: Number(v.capacity),
       building: t(v.building),
       floor: t(v.floor),
@@ -557,7 +525,6 @@ export class FacilityForm implements OnInit {
       code: f.code,
       nameAr: f.nameAr,
       nameEn: f.nameEn,
-      facilityTypeId: f.facilityTypeId,
       capacity: f.capacity,
       building: f.building ?? '',
       floor: f.floor ?? '',

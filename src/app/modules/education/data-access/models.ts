@@ -165,7 +165,6 @@ export interface FacilityItem {
   code: string;
   nameAr: string;
   nameEn: string;
-  facilityTypeId: string;
   capacity: number;
   building: string | null;
   floor: string | null;
@@ -178,7 +177,6 @@ export interface FacilityInput {
   code?: string;
   nameAr: string;
   nameEn: string;
-  facilityTypeId: string | null;
   capacity: number | null;
   building: string | null;
   floor: string | null;
@@ -196,7 +194,6 @@ export interface FacilityDetails extends Omit<FacilityInput, 'code'> {
   id: string;
   branchId: string;
   code: string;
-  facilityTypeId: string;
   capacity: number;
   status: FacilityStatus;
   unavailableFrom: string | null;
@@ -225,7 +222,6 @@ export interface GroupItem {
   code: string;
   nameAr: string;
   nameEn: string;
-  groupTypeId: string;
   programId: string | null;
   stageId: string | null;
   gradeId: string | null;
@@ -239,7 +235,6 @@ export interface GroupInput {
   code?: string;
   nameAr: string;
   nameEn: string;
-  groupTypeId: string | null;
   programId: string | null;
   stageId: string | null;
   gradeId: string | null;

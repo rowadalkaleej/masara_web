@@ -298,12 +298,10 @@
       "BranchId": "Branch",
       "Kind": "Kind",
       "Capacity": "Capacity",
-      "GroupTypeId": "Group type",
       "ProgramId": "Program",
       "StageId": "Stage",
       "GradeId": "Grade",
       "SubjectId": "Subject",
-      "FacilityTypeId": "Facility type",
       "DefaultFacilityId": "Default facility",
       "Requirement": "Requirement",
       "DefinitionId": "Definition",
@@ -312,7 +310,18 @@
       "Room": "Room",
       "AccessibilityFeatures": "Accessibility",
       "UnavailableFrom": "Unavailable from",
-      "UnavailableUntil": "Unavailable until"
+      "UnavailableUntil": "Unavailable until",
+      "AgeMinMonths": "Minimum age (months)",
+      "AgeMaxMonths": "Maximum age (months)",
+      "ObjectivesAr": "Objectives (Arabic)",
+      "ObjectivesEn": "Objectives (English)",
+      "EligibilityAr": "Eligibility (Arabic)",
+      "EligibilityEn": "Eligibility (English)",
+      "DurationValue": "Duration",
+      "DurationUnit": "Duration unit",
+      "Links": "Links",
+      "GradeSubjectId": "Grade subject",
+      "Domains": "Domains"
     },
     "entities": {
       "ApplicationUser": "User",
@@ -331,7 +340,11 @@
       "BranchService": "Branch service",
       "Facility": "Facility",
       "GradeSubject": "Grade subject",
-      "Group": "Group"
+      "Group": "Group",
+      "Stage": "Stage",
+      "Grade": "Grade",
+      "Subject": "Subject",
+      "Program": "Program"
     }
   },
   "definitions": {
@@ -511,9 +524,7 @@
       "education_stage": "Stages",
       "education_grade": "Grades",
       "education_subject": "Subjects",
-      "education_program": "Programs",
-      "education_facility_type": "Facility types",
-      "education_group_type": "Group types"
+      "education_program": "Programs"
     }
   }
 }

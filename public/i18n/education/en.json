@@ -5,8 +5,7 @@
     "overview": "Overview",
     "calendar": "Calendar",
     "structure": "Structure",
-    "branch": "Branch operations",
-    "lists": "Lists"
+    "branch": "Branch operations"
   },
   "stages": {
     "title": "Stages",
@@ -41,18 +40,6 @@
       "development": "Development"
     }
   },
-  "facilityTypes": {
-    "title": "Facility types",
-    "singular": "Facility type",
-    "new": "New facility type",
-    "subtitle": "Kinds of rooms, such as classroom or therapy room."
-  },
-  "groupTypes": {
-    "title": "Group types",
-    "singular": "Group type",
-    "new": "New group type",
-    "subtitle": "Kinds of groups, such as class or therapy group."
-  },
   "fields": {
     "ageMinMonths": "Minimum age (months)",
     "ageMaxMonths": "Maximum age (months)",
@@ -68,11 +55,8 @@
     "duration": "Duration",
     "objectives": "Objectives",
     "eligibility": "Eligibility",
-    "isPrimary": "Primary group",
     "academicYear": "Academic year",
     "program": "Program",
-    "groupType": "Group type",
-    "facilityType": "Facility type",
     "capacity": "Capacity",
     "location": "Location",
     "building": "Building",

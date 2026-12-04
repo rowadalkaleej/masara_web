@@ -15,6 +15,21 @@ import {
 } from './definition.models';
 import { DefinitionTypes } from './definition-types';
 
+/**
+ * The audit entity name of a definition type. Education's stages, grades, subjects and programs have their own
+ * tables (and entity names); Catalog's definitions are rows of one generic table.
+ */
+const EDUCATION_ENTITIES: Readonly<Record<string, string>> = {
+  'education.stage': 'Stage',
+  'education.grade': 'Grade',
+  'education.subject': 'Subject',
+  'education.program': 'Program',
+};
+
+export function auditEntityOf(type: string): string {
+  return EDUCATION_ENTITIES[type] ?? 'ReferenceDefinition';
+}
+
 /** HTTP for one definition type: the common resource shape every definition type shares. */
 export class DefinitionApi {
   constructor(
@@ -86,7 +101,7 @@ export class DefinitionApi {
 
   history(id: string, page: number, pageSize: number): Observable<AuditPage> {
     return this.http.get<AuditPage>(`${this.root}/audit`, {
-      params: toParams({ entity: 'ReferenceDefinition', entityId: id, page, pageSize }),
+      params: toParams({ entity: auditEntityOf(this.type), entityId: id, page, pageSize }),
     });
   }
 }

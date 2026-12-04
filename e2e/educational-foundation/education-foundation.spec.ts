@@ -84,8 +84,6 @@ test('a facility is created, then a group uses it as its default room', async ({
 
   await page.goto('/education/facilities/new');
   await page.locator('#code').fill(facility);
-  await page.locator('#facilityTypeId').click();
-  await page.getByRole('option').first().click();
   await page.locator('#nameAr').fill(`غرفة ${run}`);
   await page.locator('#nameEn').fill(`Room ${run}`);
   await page.locator('#capacity').fill('8');
@@ -99,8 +97,6 @@ test('a facility is created, then a group uses it as its default room', async ({
   await page.locator('#code').fill(group);
   await page.locator('#nameAr').fill(`مجموعة ${run}`);
   await page.locator('#nameEn').fill(`Group ${run}`);
-  await page.locator('#groupTypeId').click();
-  await page.getByRole('option').first().click();
   await page.locator('#capacity').fill('10');
   await page.locator('#defaultFacilityId').click();
   await page.getByRole('option', { name: new RegExp(facility) }).click();

@@ -57,13 +57,6 @@ const NAV: ModuleNavGroup[] = [
     ],
   },
   {
-    labelKey: 'education.nav.lists',
-    links: [
-      { labelKey: 'education.facilityTypes.title', route: '/education/facility-types' },
-      { labelKey: 'education.groupTypes.title', route: '/education/group-types' },
-    ],
-  },
-  {
     links: [
       { labelKey: 'definitions.history.title', route: '/education/history', anyOf: [AUDIT_VIEW] },
     ],
@@ -76,8 +69,6 @@ const segment = (type: string) =>
     'education.grade': 'grades',
     'education.subject': 'subjects',
     'education.program': 'programs',
-    'education.facility_type': 'facility-types',
-    'education.group_type': 'group-types',
   })[type]!;
 
 /** List, new, :id/edit and :id routes for a branch-scoped entity, all behind one view permission. */

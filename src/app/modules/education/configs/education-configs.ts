@@ -76,13 +76,4 @@ export const PROGRAMS = base('program', 'programs', 'auto_stories', {
   ],
 });
 
-export const FACILITY_TYPES = base('facility_type', 'facilityTypes', 'meeting_room', {
-  ordered: true,
-});
-
-export const GROUP_TYPES = base('group_type', 'groupTypes', 'groups', {
-  ordered: true,
-  fields: [f('isPrimary', 'boolean', { column: true })],
-});
-
-export const EDUCATION_CONFIGS = [STAGES, GRADES, SUBJECTS, PROGRAMS, FACILITY_TYPES, GROUP_TYPES];
+export const EDUCATION_CONFIGS = [STAGES, GRADES, SUBJECTS, PROGRAMS];

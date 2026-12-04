@@ -170,7 +170,6 @@ export class EducationApi {
     branchId?: string | null;
     search?: string;
     status?: string | null;
-    facilityTypeId?: string | null;
     page: number;
     pageSize: number;
   }): Observable<Page<FacilityItem>> {
