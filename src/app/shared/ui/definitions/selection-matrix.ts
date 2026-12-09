@@ -41,7 +41,7 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
 };
 
 /**
- * Branch selections (offerings, services): definitions as rows, branches as columns, a status chip per cell.
+ * Branch selections (services): definitions as rows, branches as columns, a status chip per cell.
  * Clicking a cell, or Space/Enter on it, moves it to the next status; arrow keys move between cells. Changes are
  * collected and saved together after a confirm that sums them up ("3 added, 1 discontinued"). A branch view is
  * the same matrix with one column.

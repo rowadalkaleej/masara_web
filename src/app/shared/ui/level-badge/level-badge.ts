@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-export type ScopeLevel = 'platform' | 'company' | 'branch';
+export type ScopeLevel = 'platform' | 'branch';
 
-/** Organizational level tag for roles and assignments: Platform (purple), Company (navy), Branch (amber). */
+/** Organizational level tag for roles and assignments: Platform (purple), Branch (amber). */
 @Component({
   selector: 'app-level-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,10 +22,6 @@ export type ScopeLevel = 'platform' | 'company' | 'branch';
     .lvl-platform {
       background: #efe8fb;
       color: #58379f;
-    }
-    .lvl-company {
-      background: var(--color-primary-soft);
-      color: var(--color-primary-ink);
     }
     .lvl-branch {
       background: var(--color-warning-soft);

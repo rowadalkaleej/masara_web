@@ -36,7 +36,7 @@ describe('OrganizationHome', () => {
     return { fixture, http: TestBed.inject(HttpTestingController) };
   }
 
-  it('shows the totals to company-wide users', () => {
+  it('shows the totals to organization-wide users', () => {
     const { fixture, http } = setUp();
     http.expectOne('/api/v1/organization/overview').flush({
       branchCount: 3,
@@ -54,7 +54,7 @@ describe('OrganizationHome', () => {
     http
       .expectOne('/api/v1/organization/overview')
       .flush(
-        { code: 'organization.overview.company_wide_only' },
+        { code: 'organization.overview.organization_wide_only' },
         { status: 403, statusText: 'Forbidden' },
       );
     await TestBed.inject(Router).navigated;

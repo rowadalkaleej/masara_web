@@ -37,9 +37,9 @@ const DEFAULTS: ShellSettings = {
 };
 
 /**
- * Time zone, date format, calendar and week start for the active company and branch, so every date in the app
+ * Time zone, date format, calendar and week start for the organization and the active branch, so every date in the app
  * is shown the way the scope is configured (BR-009…011). Reloads after sign-in and on every branch switch; the
- * settings page calls `reload()` after a save. Before sign-in it reads the company's default language once and
+ * settings page calls `reload()` after a save. Before sign-in it reads the organization's default language once and
  * applies it when the browser has no language yet (decision D1). A failed load keeps the defaults.
  */
 @Injectable({ providedIn: 'root' })
@@ -76,7 +76,7 @@ export class EffectiveSettingsService {
       .subscribe({ next: (v) => this.values.set({ ...DEFAULTS, ...v }), error: () => undefined });
   }
 
-  /** Start-up, before sign-in: the company's default language for a first visit. Never throws. */
+  /** Start-up, before sign-in: the organization's default language for a first visit. Never throws. */
   loadPublic(): Promise<unknown> {
     if (this.language.hasStoredChoice()) {
       return Promise.resolve();

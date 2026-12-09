@@ -36,13 +36,13 @@ describe('branchAvailableGuard', () => {
     );
   const path = (result: unknown) => TestBed.inject(Router).serializeUrl(result as UrlTree);
 
-  it('sends a user with no branch and no company-wide role to the "no branch" page', () => {
+  it('sends a user with no branch and no organization-wide role to the "no branch" page', () => {
     expect(path(run('/organization'))).toBe('/no-branch');
     expect(run('/no-branch')).toBe(true);
     expect(run('/me')).toBe(true);
   });
 
-  it('lets a company-wide user without branches work, and sends a user with access home', () => {
+  it('lets a organization-wide user without branches work, and sends a user with access home', () => {
     permissions.set(new Set(['organization.branches.view']));
     expect(run('/organization')).toBe(true);
     expect(path(run('/no-branch'))).toBe('/');

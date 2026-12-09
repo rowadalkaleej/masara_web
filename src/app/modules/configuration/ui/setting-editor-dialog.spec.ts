@@ -14,7 +14,7 @@ import {
 } from './setting-editor-dialog';
 
 describe('SettingEditorDialog', () => {
-  function setUp(r: SettingRow, level: 'company' | 'branch' = 'company') {
+  function setUp(r: SettingRow, level: 'global' | 'branch' = 'global') {
     const ref = { close: vi.fn() };
     TestBed.configureTestingModule({
       imports: [
@@ -88,7 +88,7 @@ describe('SettingEditorDialog', () => {
     component.save();
 
     const req = http.expectOne(
-      '/api/v1/configuration/settings/security.password.minLength/company',
+      '/api/v1/configuration/settings/security.password.minLength/global',
     );
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ value: 12 });

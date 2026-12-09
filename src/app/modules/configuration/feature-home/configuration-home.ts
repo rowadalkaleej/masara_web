@@ -7,12 +7,12 @@ import { PageHeader } from '@shared';
 import { P } from '../data-access/permissions';
 
 interface Entry {
-  key: 'global' | 'company' | 'branch' | 'history';
+  key: 'global' | 'branch' | 'history';
   link: string[];
   icon: string;
 }
 
-/** The settings screens the user may open: General, Company, Branch (the active one) and Settings History. */
+/** The settings screens the user may open: General (Global), Branch (the active one) and Settings History. */
 @Component({
   selector: 'app-configuration-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,11 +67,8 @@ export class ConfigurationHome {
     const has = (p: string) => this.auth.hasPermission(p);
     const branchId = this.branch.activeBranchId();
     const list: Entry[] = [];
-    if (has(P.updateGlobal)) {
-      list.push({ key: 'global', link: ['/configuration/settings/global'], icon: 'public' });
-    }
     if (has(P.settingsView)) {
-      list.push({ key: 'company', link: ['/configuration/settings/company'], icon: 'domain' });
+      list.push({ key: 'global', link: ['/configuration/settings/global'], icon: 'public' });
       if (branchId) {
         list.push({
           key: 'branch',

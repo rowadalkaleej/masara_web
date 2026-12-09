@@ -50,7 +50,6 @@
   },
   "level": {
     "platform": "Platform",
-    "company": "Company",
     "branch": "Branch"
   },
   "errors": {
@@ -109,7 +108,6 @@
         "security_events": "Security activity"
       },
       "organization": {
-        "company": "Company",
         "branches": "Branches"
       },
       "configuration": {
@@ -131,7 +129,6 @@
       "education": {
         "calendar": "Academic calendar",
         "structure": "Educational structure",
-        "offerings": "Branch offerings",
         "facilities": "Facilities",
         "groups": "Groups",
         "teaching": "Teaching",
@@ -162,11 +159,6 @@
       }
     },
     "organization": {
-      "company": {
-        "view": "View company",
-        "update": "Edit company",
-        "manage_status": "Activate and deactivate the company"
-      },
       "branches": {
         "view": "View branches",
         "create": "Create branches",
@@ -177,7 +169,6 @@
     "configuration": {
       "settings": {
         "view": "View settings",
-        "update_company": "Change company settings",
         "manage_branch_overrides": "Manage branch overrides",
         "update_global": "Change platform settings"
       },
@@ -213,16 +204,11 @@
     "education": {
       "calendar": {
         "view": "View the academic calendar",
-        "manage": "Manage academic years and terms",
-        "manage_branch": "Start and close the branch year"
+        "manage": "Manage academic years and terms"
       },
       "structure": {
         "view": "View the educational structure",
         "manage": "Manage stages, grades, subjects and programs"
-      },
-      "offerings": {
-        "view": "View branch offerings",
-        "manage": "Manage branch offerings"
       },
       "facilities": {
         "view": "View facilities",
@@ -341,7 +327,6 @@
     "entities": {
       "ApplicationUser": "User",
       "Branch": "Branch",
-      "Company": "Company",
       "Role": "Role",
       "RolePermission": "Role permission",
       "UserRoleAssignment": "Role assignment",
@@ -351,7 +336,6 @@
       "AcademicYear": "Academic year",
       "AcademicTerm": "Term",
       "BranchAcademicYear": "Branch year",
-      "BranchOffering": "Branch offering",
       "BranchService": "Branch service",
       "Facility": "Facility",
       "GradeSubject": "Grade subject",
@@ -456,7 +440,6 @@
       "none": "Nothing uses this item.",
       "cannotDelete": "Items in use cannot be deleted. Deactivate it instead.",
       "catalog_branch_services": "Branch services",
-      "education_offerings": "Branch offerings",
       "education_grade_subjects": "Grade subjects",
       "education_facilities": "Facilities",
       "education_groups": "Groups"
@@ -550,7 +533,7 @@
     "male": "Male",
     "female": "Female",
     "employeeCode": "Employee code",
-    "employeeCodeHint": "Letters, digits and \"-\"; unique in the company",
+    "employeeCodeHint": "Letters, digits and \"-\"; unique in the organization",
     "nationalId": "National ID",
     "jobTitle": "Job title",
     "qualification": "Qualification",

@@ -26,9 +26,9 @@ import { OrganizationApi } from '../data-access/organization.api';
 import { P } from '../data-access/permissions';
 
 /**
- * The module's landing page. Company-wide users see the overview (totals and every branch with its manager
+ * The module's landing page. Organization-wide users see the overview (totals and every branch with its manager
  * and user count) under the area cards; branch-only users go straight to Branches, since the overview is
- * company-wide only.
+ * organization-wide only.
  */
 @Component({
   selector: 'app-organization-home',
@@ -50,13 +50,6 @@ import { P } from '../data-access/permissions';
       [subtitle]="'organization.subtitle' | transloco"
     />
     <div class="tiles">
-      <a class="card tile" routerLink="company" *appHasPermission="P.companyView">
-        <mat-icon svgIcon="apartment" aria-hidden="true" />
-        <span>
-          <strong>{{ 'organization.company.title' | transloco }}</strong>
-          <span class="muted">{{ 'organization.company.subtitle' | transloco }}</span>
-        </span>
-      </a>
       <a class="card tile" routerLink="branches" *appHasPermission="P.branchesView">
         <mat-icon svgIcon="account_tree" aria-hidden="true" />
         <span>
@@ -196,7 +189,7 @@ export class OrganizationHome implements OnInit {
     this.api.overview().subscribe({
       next: (o) => this.overview.set(o),
       error: (error: ApiError) => {
-        if (error.code === 'organization.overview.company_wide_only') {
+        if (error.code === 'organization.overview.organization_wide_only') {
           void this.router.navigate(['/organization/branches'], { replaceUrl: true });
         }
       },

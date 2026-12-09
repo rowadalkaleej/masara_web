@@ -9,8 +9,6 @@ import {
   BranchListItem,
   BranchListQuery,
   BranchUser,
-  CompanyDetails,
-  CompanyInput,
   OrganizationOverview,
   Page,
   UserOption,
@@ -22,28 +20,6 @@ export class OrganizationApi {
   private readonly http = inject(HttpClient);
   private readonly root = `${inject(APP_CONFIG).apiBaseUrl}/v1`;
   private readonly base = `${this.root}/organization`;
-
-  company(): Observable<CompanyDetails> {
-    return this.http.get<CompanyDetails>(`${this.base}/company`);
-  }
-
-  updateCompany(input: CompanyInput, version: number): Observable<CompanyDetails> {
-    return this.http.put<CompanyDetails>(`${this.base}/company`, input, {
-      headers: ifMatch(version),
-    });
-  }
-
-  setCompanyLogo(file: File): Observable<CompanyDetails> {
-    return this.http.post<CompanyDetails>(`${this.base}/company/logo`, imageForm(file));
-  }
-
-  removeCompanyLogo(): Observable<CompanyDetails> {
-    return this.http.delete<CompanyDetails>(`${this.base}/company/logo`);
-  }
-
-  setCompanyStatus(isActive: boolean): Observable<CompanyDetails> {
-    return this.http.post<CompanyDetails>(`${this.base}/company/status`, { isActive });
-  }
 
   branches(query: BranchListQuery): Observable<Page<BranchListItem>> {
     return this.http.get<Page<BranchListItem>>(`${this.base}/branches`, {
@@ -114,7 +90,7 @@ export class OrganizationApi {
     });
   }
 
-  /** Answers 403 `organization.overview.company_wide_only` to branch-only users; the caller handles it. */
+  /** Answers 403 `organization.overview.organization_wide_only` to branch-only users; the caller handles it. */
   overview(): Observable<OrganizationOverview> {
     return this.http.get<OrganizationOverview>(`${this.base}/overview`, {
       context: silentErrors(),

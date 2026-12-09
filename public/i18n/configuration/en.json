@@ -1,17 +1,13 @@
 {
   "title": "Configuration",
-  "subtitle": "Settings for the platform, the company and each branch.",
+  "subtitle": "Settings for the whole organization and for each branch.",
   "backToSettings": "Back to settings",
   "saved": "Setting saved.",
   "restored": "Inherited value restored.",
   "home": {
     "global": {
       "title": "General settings",
-      "text": "Platform-wide defaults for every company and branch."
-    },
-    "company": {
-      "title": "Company settings",
-      "text": "The company's values; branches inherit them unless they customize."
+      "text": "Values for the whole organization; every branch inherits them unless it customizes."
     },
     "branch": {
       "title": "Branch settings",
@@ -25,21 +21,17 @@
   "screens": {
     "global": {
       "title": "General settings",
-      "subtitle": "Platform-wide defaults. Companies and branches inherit them unless they customize."
-    },
-    "company": {
-      "title": "Company settings",
-      "subtitle": "Values for the whole company. Branches inherit them unless they customize."
+      "subtitle": "Values for the whole organization. Branches inherit them unless they customize."
     },
     "branch": {
       "title": "Branch settings",
-      "subtitle": "Values for one branch, inherited from the company unless customized here.",
+      "subtitle": "Values for one branch, inherited from the global values unless customized here.",
       "choose": "Branch"
     }
   },
   "problems": {
     "notFound": "This branch was not found, or you cannot open its settings.",
-    "companyWideOnly": "Company settings need company-wide access. Open your branch's settings instead."
+    "organizationWideOnly": "Global settings need organization-wide access. Open your branch's settings instead."
   },
   "categories": {
     "general": "General",
@@ -55,13 +47,11 @@
   },
   "levels": {
     "global": "Global",
-    "company": "Company",
     "branch": "Branch"
   },
   "source": {
     "default": "Default",
     "global": "Global",
-    "company": "Company",
     "branch": "Branch"
   },
   "state": {
@@ -193,12 +183,7 @@
         "description": "Used by automated tests."
       }
     },
-    "academic": {
-      "branchTermsAllowed": {
-        "label": "Branches may set their own terms",
-        "description": "When on, a branch can replace the company's standard terms of a year with its own."
-      }
-    },
+    "academic": {},
     "education": {
       "groups": {
         "defaultCapacity": {
@@ -250,7 +235,7 @@
         "not_found": "This setting does not exist.",
         "not_overridable": "This setting cannot be set at this level.",
         "restricted": "This setting can only be changed at a higher level.",
-        "company_wide_only": "Company settings need company-wide access."
+        "organization_wide_only": "Global settings need organization-wide access."
       },
       "value": {
         "invalid_type": "Enter a valid value.",

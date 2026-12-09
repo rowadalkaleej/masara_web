@@ -27,7 +27,7 @@ const STORAGE_PREFIX = 'masara.branch.';
 /**
  * The branch the user is working in, sent to the API as `X-Branch-Id`. `load()` reads the user's branches
  * and restores their last choice from `localStorage` when it is still one of them (a stale or tampered value
- * is ignored); otherwise the first active branch is chosen. A user who works company-wide and holds no
+ * is ignored); otherwise the first active branch is chosen. A user who works organization-wide and holds no
  * branch role has no active branch.
  */
 @Injectable({ providedIn: 'root' })

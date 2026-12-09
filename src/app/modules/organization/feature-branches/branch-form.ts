@@ -230,7 +230,7 @@ export class BranchForm implements OnInit {
       next: async (branch) => {
         this.notifications.success('organization.branches.saved');
         if (!id) {
-          // A new branch appears in the switcher of a company-wide administrator at once.
+          // A new branch appears in the switcher of an organization-wide administrator at once.
           await this.auth.loadAccess();
         }
         void this.router.navigate(['/organization/branches', branch.id]);

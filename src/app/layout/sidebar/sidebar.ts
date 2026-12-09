@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, CompanyBrandingService, NAV_ITEMS } from '@core';
+import { AuthService, NAV_ITEMS } from '@core';
 
 /** Navy side navigation built from every module's `NAV_ITEMS`; the active item's icon turns gold. */
 @Component({
@@ -13,14 +13,10 @@ import { AuthService, CompanyBrandingService, NAV_ITEMS } from '@core';
     <nav class="side" [attr.aria-label]="'layout.mainNavigation' | transloco">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          @if (branding.logoUrl(); as logo) {
-            <img [src]="logo" alt="" />
-          } @else {
-            <img src="brand/mark.png" alt="" />
-          }
+          <img src="brand/mark.png" alt="" />
         </span>
         <span>
-          <span class="brand-name">{{ branding.name() ?? ('app.name' | transloco) }}</span>
+          <span class="brand-name">{{ 'app.name' | transloco }}</span>
           <span class="brand-sub">{{ 'app.tagline' | transloco }}</span>
         </span>
       </div>
@@ -146,7 +142,6 @@ import { AuthService, CompanyBrandingService, NAV_ITEMS } from '@core';
 })
 export class Sidebar {
   private readonly auth = inject(AuthService);
-  protected readonly branding = inject(CompanyBrandingService);
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
 
   /** Items whose permissions the user holds in the active branch. */

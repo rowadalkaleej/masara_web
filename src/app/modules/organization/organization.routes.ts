@@ -16,12 +16,6 @@ export const organizationRoutes: Routes = [
           import('./feature-home/organization-home').then((c) => c.OrganizationHome),
       },
       {
-        path: 'company',
-        canMatch: [permissionGuard(P.companyView)],
-        loadComponent: () =>
-          import('./feature-company/company-profile').then((c) => c.CompanyProfile),
-      },
-      {
         path: 'branches',
         canMatch: [permissionGuard(P.branchesView)],
         children: [

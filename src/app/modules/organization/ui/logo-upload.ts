@@ -8,7 +8,7 @@ export const MAX_LOGO_BYTES = 1024 * 1024;
 const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 /**
- * A logo with upload and remove buttons, for the company and for branches. The parent does the upload and
+ * A logo with upload and remove buttons, for branches. The parent does the upload and
  * passes back an error key when the server refuses the file.
  */
 @Component({
