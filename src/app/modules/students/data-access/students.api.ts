@@ -11,6 +11,7 @@ import {
   FamilyInput,
   GeneralGradeItem,
   GroupOption,
+  GroupResultRow,
   GuardianItem,
   GuardianLinkInput,
   MasteryLevelItem,
@@ -79,12 +80,19 @@ export class StudentsApi {
     return this.http.get<StudentDetails>(`${this.base}/${id}`);
   }
 
+  /** Registers the student with its guardians in one request (the API links them in the same transaction, so a
+   * guardian error leaves no half-registered student). */
   register(
     branchId: string,
     student: StudentInput,
     status: StudentStatus | null = null,
+    guardians: {
+      userId: string | null;
+      parent: ParentAccountInput | null;
+      link: GuardianLinkInput;
+    }[] = [],
   ): Observable<StudentDetails> {
-    return this.http.post<StudentDetails>(this.base, { branchId, student, status });
+    return this.http.post<StudentDetails>(this.base, { branchId, student, status, guardians });
   }
 
   update(s: StudentDetails, student: StudentInput): Observable<StudentDetails> {
@@ -339,6 +347,11 @@ export class StudentsApi {
     return this.http.get<YearResults[]>(`${this.base}/${id}/results`, {
       params: toParams({ academicYearId }),
     });
+  }
+
+  /** Every student's results for the group's year in one call (the approval screen). */
+  groupResults(groupId: string): Observable<GroupResultRow[]> {
+    return this.http.get<GroupResultRow[]>(`${this.base}/results/groups/${groupId}`);
   }
 
   saveYearResult(
