@@ -102,7 +102,7 @@ export class RoleForm implements OnInit {
   /** From the route (`:roleId`), absent when creating. */
   readonly roleId = input<string>();
 
-  protected readonly levels: AccessLevel[] = ['branch', 'company', 'platform'];
+  protected readonly levels: AccessLevel[] = ['branch', 'platform'];
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   private version = 0;

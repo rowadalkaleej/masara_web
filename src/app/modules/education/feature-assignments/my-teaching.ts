@@ -38,7 +38,7 @@ import { defaultYearAndTerm } from './assignments';
     <app-page-header
       [title]="'education.myTeaching.title' | transloco"
       [subtitle]="
-        branch() ? (branch()! | localName) : ('education.branchCalendar.noBranch' | transloco)
+        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
       "
     />
     <div class="toolbar">

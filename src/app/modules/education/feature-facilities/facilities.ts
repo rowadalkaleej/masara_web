@@ -112,7 +112,7 @@ const EMPTY: Page<FacilityItem> = { items: [], page: 1, pageSize: 20, totalCount
     <app-page-header
       [title]="'education.facilities.title' | transloco"
       [subtitle]="
-        branch() ? (branch()! | localName) : ('education.branchCalendar.noBranch' | transloco)
+        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
       "
     >
       <div actions>

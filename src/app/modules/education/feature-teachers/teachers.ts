@@ -205,7 +205,7 @@ export class TeacherSpecializationFields {
     <app-page-header
       [title]="'education.teachers.title' | transloco"
       [subtitle]="
-        branch() ? (branch()! | localName) : ('education.branchCalendar.noBranch' | transloco)
+        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
       "
     >
       <div actions>

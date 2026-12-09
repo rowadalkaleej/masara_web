@@ -16,7 +16,7 @@ import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe, localName } from '../ui/local-name';
 
 /**
- * A user's access grouped Platform, Company and each branch (BR-IAM-005), as in the Sara example: two
+ * A user's access grouped Platform (the whole organization) and each branch (BR-IAM-005), as in the Sara example: two
  * branches, a different role in each. Add a role in a scope, or remove one, with the server checking that
  * the administrator may grant it (BR-014).
  */
@@ -82,10 +82,6 @@ import { LocalNamePipe, localName } from '../ui/local-name';
       <div class="card">
         <h2 class="card-title"><app-level-badge level="platform" /></h2>
         <ng-container *ngTemplateOutlet="list; context: { $implicit: a.platform }" />
-      </div>
-      <div class="card">
-        <h2 class="card-title"><app-level-badge level="company" /></h2>
-        <ng-container *ngTemplateOutlet="list; context: { $implicit: a.company }" />
       </div>
       @for (branch of a.branches; track branch.branchId) {
         <div class="card">

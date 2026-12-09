@@ -18,7 +18,6 @@ import {
   TeachingCoverage,
   AcademicYearInput,
   AcademicYearItem,
-  BranchCalendar,
   FacilityDetails,
   FacilityInput,
   FacilityItem,
@@ -29,9 +28,6 @@ import {
   GroupInput,
   GroupItem,
   GroupStatus,
-  OfferingInput,
-  OfferingKind,
-  OfferingsMatrix,
   Page,
   Requirement,
   TermInput,
@@ -79,48 +75,18 @@ export class EducationApi {
     return this.http.post<AcademicYearDetails>(`${this.base}/academic-years/${id}/${action}`, null);
   }
 
-  createTerm(yearId: string, input: TermInput, branchId?: string | null): Observable<TermItem> {
-    return this.http.post<TermItem>(
-      branchId
-        ? `${this.base}/branches/${branchId}/academic-years/${yearId}/terms`
-        : `${this.base}/academic-years/${yearId}/terms`,
-      input,
-    );
+  createTerm(yearId: string, input: TermInput): Observable<TermItem> {
+    return this.http.post<TermItem>(`${this.base}/academic-years/${yearId}/terms`, input);
   }
 
   updateTerm(term: TermItem, input: TermInput): Observable<TermItem> {
-    return this.http.put<TermItem>(
-      term.branchId
-        ? `${this.base}/branches/${term.branchId}/terms/${term.id}`
-        : `${this.base}/terms/${term.id}`,
-      input,
-      { headers: ifMatch(term.version) },
-    );
+    return this.http.put<TermItem>(`${this.base}/terms/${term.id}`, input, {
+      headers: ifMatch(term.version),
+    });
   }
 
   deleteTerm(term: TermItem): Observable<void> {
-    return this.http.delete<void>(
-      term.branchId
-        ? `${this.base}/branches/${term.branchId}/terms/${term.id}`
-        : `${this.base}/terms/${term.id}`,
-    );
-  }
-
-  branchCalendar(branchId: string): Observable<BranchCalendar> {
-    return this.http.get<BranchCalendar>(`${this.base}/branches/${branchId}/calendar`);
-  }
-
-  branchYear(
-    branchId: string,
-    yearId: string,
-    action: 'start' | 'close' | 'reopen',
-    closeCurrent = false,
-  ): Observable<BranchCalendar> {
-    return this.http.post<BranchCalendar>(
-      `${this.base}/branches/${branchId}/academic-years/${yearId}/${action}`,
-      null,
-      { params: toParams(action === 'start' && closeCurrent ? { closeCurrent: true } : {}) },
-    );
+    return this.http.delete<void>(`${this.base}/terms/${term.id}`);
   }
 
   // Structure (BR-EDU-006, 008)
@@ -133,7 +99,7 @@ export class EducationApi {
     });
   }
 
-  /** Company terms a grade-subject change can start from (plans/grade-subject-terms). */
+  /** The terms a grade-subject change can start from (plans/grade-subject-terms). */
   gradeSubjectTerms(): Observable<GradeSubjectTermItem[]> {
     return this.http.get<GradeSubjectTermItem[]>(`${this.base}/grade-subjects/terms`);
   }
@@ -164,16 +130,6 @@ export class EducationApi {
       cells,
       { params: toParams({ programId, termId }) },
     );
-  }
-
-  offeringsMatrix(kind: OfferingKind, academicYearId: string | null): Observable<OfferingsMatrix> {
-    return this.http.get<OfferingsMatrix>(`${this.base}/offerings/matrix`, {
-      params: toParams({ kind, academicYearId }),
-    });
-  }
-
-  setOffering(branchId: string, input: OfferingInput): Observable<unknown> {
-    return this.http.put(`${this.base}/branches/${branchId}/offerings`, input);
   }
 
   // Facilities (BR-EDU-009)

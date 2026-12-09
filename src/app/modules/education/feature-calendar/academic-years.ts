@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, AuthService, BranchContextService, NotificationService } from '@core';
+import { ApiError, AuthService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AuditTable,
@@ -33,7 +33,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
   Closed: 'primary',
 };
 
-/** Company academic years (FR-EDU-001): list with lifecycle states and how many branches run each. */
+/** The academic years of the one calendar (FR-EDU-001), with their lifecycle states; one is Active at a time. */
 @Component({
   selector: 'app-academic-years',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,10 +74,6 @@ export const YEAR_TONE: Record<string, TagTone> = {
           <app-tag [tone]="tone[y.status]">{{
             'education.status.' + y.status | transloco
           }}</app-tag>
-          <span class="muted">{{
-            'education.years.branchCounts'
-              | transloco: { current: y.branchesCurrent, closed: y.branchesClosed }
-          }}</span>
         </a>
       } @empty {
         <app-empty-state [title]="'education.years.empty' | transloco" />
@@ -90,7 +86,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
     }
     .row {
       display: grid;
-      grid-template-columns: 2fr 2fr auto 2fr;
+      grid-template-columns: 2fr 2fr auto;
       gap: 12px;
       align-items: center;
       padding: 12px 16px;
@@ -139,7 +135,7 @@ export class AcademicYears {
   }
 }
 
-/** One academic year: dates, lifecycle actions, the term timeline and editor, and the branches running it. */
+/** One academic year: dates, lifecycle actions (activating a completed year reopens it), and the term timeline and editor. */
 @Component({
   selector: 'app-academic-year-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -257,21 +253,6 @@ export class AcademicYears {
           </tbody>
         </table>
       </section>
-      <section class="card">
-        <h2 class="card-title">{{ 'education.years.branches' | transloco }}</h2>
-        <ul class="branches">
-          @for (b of y.branches; track b.branchId) {
-            <li>
-              {{ branchName(b.branchId) }}
-              <app-tag [tone]="tone[b.status]">{{
-                'education.status.' + b.status | transloco
-              }}</app-tag>
-            </li>
-          } @empty {
-            <li class="muted">{{ 'education.years.noBranches' | transloco }}</li>
-          }
-        </ul>
-      </section>
       @if (canViewHistory()) {
         <section class="card">
           <h2 class="card-title">{{ 'audit.history' | transloco }}</h2>
@@ -317,12 +298,6 @@ export class AcademicYears {
       border-block-end: 1px solid var(--color-border);
       font-size: 13px;
     }
-    .branches {
-      margin: 0;
-      padding-inline-start: 1.25rem;
-      display: grid;
-      gap: 6px;
-    }
     .sr-only {
       position: absolute;
       inline-size: 1px;
@@ -335,7 +310,6 @@ export class AcademicYears {
 export class AcademicYearDetailsPage {
   private readonly api = inject(EducationApi);
   private readonly auth = inject(AuthService);
-  private readonly branches = inject(BranchContextService);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
@@ -365,17 +339,10 @@ export class AcademicYearDetailsPage {
       case 'Active':
         return ['complete'];
       case 'Completed':
-        return ['archive'];
+        return ['activate', 'archive'];
       default:
         return [];
     }
-  }
-
-  protected branchName(id: string): string {
-    const b = this.branches.branches().find((x) => x.id === id);
-    return b
-      ? `${b.code} · ${document.documentElement.lang === 'ar' ? b.nameAr : b.nameEn}`
-      : id.slice(0, 8);
   }
 
   protected async act(

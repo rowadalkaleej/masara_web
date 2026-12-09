@@ -9,7 +9,7 @@ import {
   PermissionModule,
 } from '../data-access/models';
 
-const RANK: Record<AccessLevel, number> = { branch: 0, company: 1, platform: 2 };
+const RANK: Record<AccessLevel, number> = { branch: 0, platform: 1 };
 
 /** Why a permission cannot be ticked, as a translation key, or null when it can. */
 export function lockReason(

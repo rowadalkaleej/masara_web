@@ -42,7 +42,7 @@
     "nameAr": "Name (Arabic)",
     "nameEn": "Name (English)",
     "description": "Description",
-    "levelHint": "Where the role is assigned: the whole platform, the company, or one branch. It cannot change later.",
+    "levelHint": "Where the role is assigned: the whole organization or one branch. It cannot change later.",
     "levelFixed": "The level is fixed after creation.",
     "saved": "Role saved.",
     "edit": "Edit",
@@ -235,7 +235,7 @@
     "emailHint": "Ask an administrator to change your email.",
     "saved": "Profile saved.",
     "branches": "My branches and roles",
-    "noBranches": "You work at company level, with no branch roles."
+    "noBranches": "You work at organization level, with no branch roles."
   },
   "errors": {
     "validation": {
@@ -285,7 +285,7 @@
         "not_found": "The session was not found."
       },
       "audit": {
-        "company_wide_only": "The audit log needs audit access for the whole company."
+        "organization_wide_only": "The audit log needs audit access for the whole organization."
       },
       "auth": {
         "password_change_required": "Change your password to continue."

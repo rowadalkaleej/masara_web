@@ -322,7 +322,7 @@ export class GradeSubjectMatrix {
     this.api.gradeSubjectTerms().pipe(catchError(() => of([] as GradeSubjectTermItem[]))),
     { initialValue: [] as GradeSubjectTermItem[] },
   );
-  /** The chosen term, else the current one; null while the company has no terms. */
+  /** The chosen term, else the current one; null while the calendar has no terms. */
   protected readonly termId = computed(
     () => this.chosenTermId() ?? this.terms().find((t) => t.isCurrent)?.id ?? null,
   );
