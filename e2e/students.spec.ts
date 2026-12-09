@@ -1,0 +1,356 @@
+import AxeBuilder from '@axe-core/playwright';
+import { readFileSync } from 'node:fs';
+import { Page } from '@playwright/test';
+import { AHMED, ApiAs, expect, run, signIn, test } from './support';
+
+/**
+ * Students plan (frontend.md "Tests"): registering a student through the screens, the file's tabs, score entry,
+ * the parent's phone sign-in with an SMS code and their area, the notification bell, and axe checks in Arabic and
+ * English. Every name and number here is made up.
+ *
+ * The parent's code is read from the API's console log (plan H1: no SMS provider yet), so the code test needs
+ * E2E_API_LOG set to the file the API writes its console output to; it is skipped otherwise.
+ */
+
+const STUDENTS = '/api/v1/students';
+const EDU = '/api/v1/education';
+
+async function expectNoViolations(page: Page, where: string): Promise<void> {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const found = results.violations.map(
+    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
+  );
+  expect(found, found.join('\n')).toEqual([]);
+}
+
+/** Ten digits of this run, so ID numbers and phones stay unique against the same database. */
+function digits(offset: number): string {
+  return String((Date.now() + offset) % 1_000_000_000).padStart(9, '0');
+}
+
+async function pick(page: Page, select: string, option: string | RegExp): Promise<void> {
+  await page.locator(select).click();
+  await page.getByRole('option', { name: option }).first().click();
+}
+
+interface World {
+  tag: string;
+  branchId: string;
+  yearId: string;
+  yearName: string;
+  termId: string;
+  termName: string;
+  gradeSubjectId: string;
+  groupId: string;
+  studentId: string;
+  studentNumber: string;
+  fatherPhone: string;
+}
+
+/**
+ * The open year (made when there is none, with one term around today), a grade with one subject and a scale,
+ * a group of that grade in Ahmed's branch, and a student with a father who may sign in, enrolled in the group.
+ */
+async function schoolWorld(api: ApiAs): Promise<World> {
+  const tag = run.toUpperCase();
+  const branches = await api.get<{ id: string; isActive: boolean }[]>(
+    '/api/v1/identity/me/branches',
+  );
+  const branchId = (branches.find((b) => b.isActive) ?? branches[0]).id;
+
+  const today = new Date();
+  const day = (offset: number) =>
+    new Date(today.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  const years = await api.get<{ id: string; status: string }[]>(`${EDU}/academic-years`);
+  let yearId = years.find((y) => y.status === 'Active')?.id;
+  if (!yearId) {
+    yearId = (
+      await api.post<{ id: string }>(`${EDU}/academic-years`, {
+        nameAr: `العام ${tag}`,
+        nameEn: `Year ${tag}`,
+        startDate: day(-60),
+        endDate: day(240),
+      })
+    ).id;
+    await api.post(`${EDU}/academic-years/${yearId}/terms`, {
+      nameAr: `الفصل ${tag}`,
+      nameEn: `Term ${tag}`,
+      startDate: day(-60),
+      endDate: day(240),
+    });
+    await api.post(`${EDU}/academic-years/${yearId}/activate`, {});
+  }
+  const year = await api.get<{
+    nameEn: string;
+    terms: { id: string; nameEn: string; startDate: string; endDate: string }[];
+  }>(`${EDU}/academic-years/${yearId}`);
+  const now = day(0);
+  const term = year.terms.find((t) => t.startDate <= now && now <= t.endDate) ?? year.terms[0];
+
+  const stage = await api.post<{ id: string }>(`${EDU}/stages`, {
+    code: `SS-${tag}`,
+    nameAr: `مرحلة ${tag}`,
+    nameEn: `Stage ${tag}`,
+  });
+  const grade = await api.post<{ id: string }>(`${EDU}/grades`, {
+    code: `SG-${tag}`,
+    nameAr: `صف ${tag}`,
+    nameEn: `Grade ${tag}`,
+    parentId: stage.id,
+  });
+  const subject = await api.post<{ id: string }>(`${EDU}/subjects`, {
+    code: `SM-${tag}`,
+    nameAr: `رياضيات ${tag}`,
+    nameEn: `Math ${tag}`,
+  });
+  await api.send('put', `${EDU}/grade-subjects/grades/${grade.id}?termId=${term.id}`, [
+    { subjectId: subject.id, requirement: 'Mandatory' },
+  ]);
+  const links = await api.get<{ id: string; gradeId: string; subjectId: string }[]>(
+    `${EDU}/grade-subjects?termId=${term.id}`,
+  );
+  const gradeSubjectId = links.find(
+    (l) => l.gradeId === grade.id && l.subjectId === subject.id,
+  )!.id;
+  await api.send('put', `${EDU}/grade-subjects/${gradeSubjectId}/scale`, {
+    maxMark: 100,
+    passMark: 50,
+    creditHours: 4,
+    weight: null,
+    resultLayout: null,
+    components: [{ id: null, termSequence: 1, nameAr: 'الفصل', nameEn: 'Term', maxMark: 100 }],
+  });
+  const group = await api.post<{ id: string }>(`${EDU}/branches/${branchId}/groups`, {
+    academicYearId: yearId,
+    code: `SA-${tag}`,
+    nameAr: `فصل ${tag}`,
+    nameEn: `Class ${tag}`,
+    gradeId: grade.id,
+    capacity: 20,
+  });
+
+  const nationalities = await api.get<{ id: string; code: string }[]>(
+    `${STUDENTS}/lists/nationalities`,
+  );
+  const saudi = nationalities.find((n) => n.code === 'SA')!.id;
+  const idNumber = `2${digits(1)}`;
+  const student = await api.post<{ id: string; studentNumber: string }>(STUDENTS, {
+    branchId,
+    student: {
+      nameAr: { first: 'سالم', father: 'خالد', grandfather: 'محمد', family: `التجريبي ${tag}` },
+      nameEn: { first: 'Salem', father: 'Khaled', grandfather: 'Mohammed', family: `Test ${tag}` },
+      gender: 'Male',
+      nationalityId: saudi,
+      idType: 'NationalId',
+      idNumber,
+      dateOfBirth: '2016-03-10',
+      primaryLanguage: 'Arabic',
+    },
+  });
+  const fatherPhone = `05${digits(2).slice(1)}`;
+  await api.post(`${STUDENTS}/${student.id}/parents`, {
+    parent: {
+      email: `father-${run}@parents.test`,
+      phone: fatherPhone,
+      gender: 'Male',
+      nationalId: `1${digits(3)}`,
+      person: {
+        firstNameAr: 'خالد',
+        fatherNameAr: 'محمد',
+        familyNameAr: `التجريبي ${tag}`,
+        idType: 'NationalId',
+      },
+    },
+    link: { relation: 'Father', hasAccess: true },
+  });
+  await api.post(`${STUDENTS}/${student.id}/enrolments`, {
+    academicYearId: yearId,
+    gradeId: grade.id,
+    groupId: group.id,
+  });
+  return {
+    tag,
+    branchId,
+    yearId,
+    yearName: year.nameEn,
+    termId: term.id,
+    termName: term.nameEn,
+    gradeSubjectId,
+    groupId: group.id,
+    studentId: student.id,
+    studentNumber: student.studentNumber,
+    fatherPhone,
+  };
+}
+
+/** The newest one-time code the API wrote to its console for a phone (masked: matched by its last 2 digits). */
+async function codeFromLog(phone: string): Promise<string> {
+  const file = process.env['E2E_API_LOG']!;
+  const tail = phone.slice(-2);
+  for (let i = 0; i < 40; i++) {
+    const lines = readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((l) => l.includes('[notifications:console]') && l.includes(`******${tail}`));
+    const code = lines.at(-1)?.match(/\b(\d{6})\b/)?.[1];
+    if (code) return code;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`No code in the API log for …${tail}`);
+}
+
+// S-AC-01/02 through the screens: the student, a new father (email and phone required), then register.
+test('a student is registered with a new father through the screens', async ({ page }) => {
+  const idNumber = `2${digits(10)}`;
+  await signIn(page, AHMED);
+  await page.goto('/students/new');
+
+  await page.locator('#nameAr-first').fill('فهد');
+  await page.locator('#nameAr-father').fill('سعد');
+  await page.locator('#nameAr-family').fill(`التجريبي ${run}`);
+  await page.locator('#nameEn-first').fill('Fahad');
+  await page.locator('#nameEn-family').fill(`Test ${run}`);
+  await pick(page, '#gender', /^Male$/);
+  await pick(page, '#nationalityId', /Saudi/);
+  await page.locator('#idNumber').fill(idNumber);
+  await page.locator('#dateOfBirth').fill('2017-05-01');
+  await expectNoViolations(page, 'register: student');
+  await page.getByRole('button', { name: 'Next' }).first().click();
+
+  await page.getByRole('button', { name: 'Add parent or guardian' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'New parent' }).click();
+  await dialog.locator('#parent-nameAr-first').fill('سعد');
+  await dialog.locator('#parent-nameAr-family').fill(`التجريبي ${run}`);
+  await dialog.locator('#parent-email').fill(`saad-${run}@parents.test`);
+  await dialog.locator('#parent-phone').fill(`05${digits(11).slice(1)}`);
+  await pick(page, '#link-relation', /^Father$/);
+  await expectNoViolations(page, 'register: guardian dialog');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  const activeStep = page.getByRole('tabpanel');
+  await expect(activeStep.getByText(/سعد/).first()).toBeVisible();
+
+  // Parents → Family → Previous schools → Enrolment → Review.
+  for (const step of ['Parents and guardians', 'Family', 'Previous schools', 'Enrolment']) {
+    await page.getByRole('tabpanel', { name: step }).getByRole('button', { name: 'Next' }).click();
+  }
+  await page.getByRole('button', { name: 'Register', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/students\/[0-9a-f-]{36}$/);
+  await expect(page.getByText(`RA${idNumber}`).first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Family', exact: true }).click();
+  await expect(page.getByText(`saad-${run}@parents.test`).first()).toBeVisible();
+});
+
+test.describe('the student file, scores and the parent area', () => {
+  let world: World;
+
+  test.beforeAll(async ({ playwright }) => {
+    const request = await playwright.request.newContext({
+      baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4200',
+    });
+    world = await schoolWorld(await ApiAs.signIn(request, AHMED));
+  });
+
+  // S-AC-05/09: the file's tabs; S15/S16: a mark entered on the sheet is saved and submitted.
+  test('the file shows every tab and a mark is entered on the score sheet', async ({ page }) => {
+    await signIn(page, AHMED);
+    await page.goto(`/students/${world.studentId}`);
+    await expect(page.getByText(world.studentNumber).first()).toBeVisible();
+    for (const tab of [
+      'Personal',
+      'Family',
+      'Relations',
+      'Enrolment',
+      'Grades',
+      'Previous schools',
+    ]) {
+      await page.getByRole('tab', { name: tab, exact: true }).click();
+      await expectNoViolations(page, `file: ${tab}`);
+    }
+    await page.getByRole('tab', { name: 'Enrolment', exact: true }).click();
+    await expect(page.getByText(`Class ${world.tag}`).first()).toBeVisible();
+
+    await page.goto('/students/scores');
+    await pick(page, 'mat-select[aria-label="Academic year"]', world.yearName);
+    await pick(page, 'mat-select[aria-label="Term"]', world.termName);
+    await pick(page, 'mat-select[aria-label="Group"]', `Class ${world.tag}`);
+    await pick(page, 'mat-select[aria-label="Subject"]', new RegExp(`Math ${world.tag}`));
+    const cell = page.locator('table input').first();
+    await cell.fill('87');
+    await cell.press('Tab');
+    await expectNoViolations(page, 'score sheet');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Scores saved.')).toBeVisible();
+    await page.getByRole('button', { name: 'Submit for approval' }).click();
+    await expect(page.getByText('Sent for approval.')).toBeVisible();
+  });
+
+  // G5: the father signs in with his phone and an SMS code, sees only his child and the bell.
+  test('the father signs in with an SMS code and sees his child', async ({ page }) => {
+    test.skip(
+      !process.env['E2E_API_LOG'],
+      'Set E2E_API_LOG to the API console log to read the code.',
+    );
+    await page.goto('/auth/sign-in');
+    await page.getByRole('radio', { name: 'Mobile (parents)' }).click();
+    await page.locator('#phone').fill(world.fatherPhone);
+    await page.getByRole('button', { name: 'Sign in with a code by SMS instead' }).click();
+    await page.getByRole('button', { name: 'Send code' }).click();
+    await expect(page.locator('#code')).toBeVisible();
+    await page.locator('#code').fill(await codeFromLog(world.fatherPhone));
+    await page.locator('button[type=submit]').click();
+
+    await expect(page).toHaveURL(/\/my-children$/);
+    await expect(page.getByText(world.studentNumber)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Notifications, \d+ unread/ })).toBeVisible();
+    await expectNoViolations(page, 'my children');
+    await page.getByText(world.studentNumber).click();
+    await expect(page).toHaveURL(new RegExp(`/my-children/${world.studentId}$`));
+    await expectNoViolations(page, 'my child');
+    await page.goto('/my-children/contact');
+    await expect(page.getByText(world.fatherPhone.slice(-4)).first()).toBeVisible();
+    await expectNoViolations(page, 'my contact');
+    await page.goto('/notifications');
+    await expectNoViolations(page, 'notifications');
+  });
+});
+
+test.describe('in Arabic', () => {
+  test.use({ language: 'ar' });
+
+  test('the students screens pass axe in Arabic', async ({ page }) => {
+    await signIn(page, AHMED);
+    for (const path of [
+      '/students',
+      '/students/new',
+      '/students/parents',
+      '/students/scores',
+      '/students/results',
+      '/notifications/templates',
+      '/notifications/deliveries',
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('app-page-header h1')).toBeVisible();
+      await expectNoViolations(page, `ar ${path}`);
+    }
+  });
+});
+
+test('the students screens pass axe in English', async ({ page }) => {
+  await signIn(page, AHMED);
+  for (const path of [
+    '/students',
+    '/students/parents',
+    '/students/results',
+    '/notifications',
+    '/notifications/templates',
+    '/notifications/deliveries',
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('app-page-header h1')).toBeVisible();
+    await expectNoViolations(page, `en ${path}`);
+  }
+});

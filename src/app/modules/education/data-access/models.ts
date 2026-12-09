@@ -359,3 +359,52 @@ export interface MyTeaching {
   grades: TeacherRef[];
   assignments: TeachingAssignmentItem[];
 }
+
+export type ResultLayout = 'TermAverages' | 'WeightedMarks' | 'MasteryLevels';
+
+/**
+ * A grade subject's scale (students plan S15, the same every year) and its term components. `resultLayout` is the
+ * subject's own choice; `effectiveLayout` follows the subject, then the programme, then the grade (G4).
+ */
+export interface GradeSubjectScale {
+  gradeSubjectId: string;
+  gradeId: string;
+  subjectId: string;
+  programId: string | null;
+  subjectCode: string;
+  subjectNameAr: string;
+  subjectNameEn: string;
+  subjectSequence: number;
+  maxMark: number;
+  passMark: number;
+  creditHours: number | null;
+  weight: number | null;
+  resultLayout: ResultLayout | null;
+  effectiveLayout: ResultLayout;
+  components: ScaleComponent[];
+  version: number;
+}
+
+export interface ScaleComponent {
+  id: string;
+  termSequence: number;
+  nameAr: string;
+  nameEn: string;
+  maxMark: number;
+  sequence: number;
+}
+
+export interface GradeSubjectScaleInput {
+  maxMark: number;
+  passMark: number;
+  creditHours: number | null;
+  weight: number | null;
+  resultLayout: ResultLayout | null;
+  components: {
+    id: string | null;
+    termSequence: number;
+    nameAr: string;
+    nameEn: string;
+    maxMark: number;
+  }[];
+}

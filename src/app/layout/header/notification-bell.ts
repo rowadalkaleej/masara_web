@@ -1,0 +1,150 @@
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { MatIconButton, MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { MatDivider } from '@angular/material/divider';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { Router, RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { APP_CONFIG, LanguageService } from '@core';
+import { catchError, of } from 'rxjs';
+
+interface BellItem {
+  id: string;
+  titleAr: string;
+  titleEn: string;
+  link: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
+interface BellPage {
+  unreadCount: number;
+  page: { items: BellItem[] };
+}
+
+/** How often the unread count is refreshed while the app is open. */
+const REFRESH_MS = 60_000;
+
+/**
+ * The bell in the top bar (students plan, notifications.md): the unread count and the five newest unread in-app
+ * notifications. Opening one marks it read and follows its link; "See all" opens `/notifications`. The layout may
+ * not import feature modules, so this calls the API directly.
+ */
+@Component({
+  selector: 'app-notification-bell',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    TranslocoPipe,
+    RouterLink,
+    MatIconButton,
+    MatButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+    MatDivider,
+  ],
+  template: `
+    <button
+      matIconButton
+      type="button"
+      class="bell"
+      [matMenuTriggerFor]="menu"
+      (menuOpened)="load()"
+      [attr.aria-label]="'layout.notifications.open' | transloco: { count: unread() }"
+    >
+      <mat-icon svgIcon="notifications" />
+      @if (unread() > 0) {
+        <span class="badge" aria-hidden="true">{{ unread() > 99 ? '99+' : unread() }}</span>
+      }
+    </button>
+    <mat-menu #menu="matMenu" xPosition="before" class="bell-menu">
+      <div class="head">{{ 'layout.notifications.title' | transloco }}</div>
+      <mat-divider />
+      @for (n of items(); track n.id) {
+        <button mat-menu-item type="button" (click)="open(n)">
+          <span class="title">{{ language.code() === 'ar' ? n.titleAr : n.titleEn }}</span>
+        </button>
+      } @empty {
+        <div class="empty">{{ 'layout.notifications.empty' | transloco }}</div>
+      }
+      <mat-divider />
+      <div class="foot">
+        <a matButton routerLink="/notifications">{{ 'layout.notifications.all' | transloco }}</a>
+      </div>
+    </mat-menu>
+  `,
+  styles: `
+    :host {
+      position: relative;
+      display: inline-flex;
+    }
+    .badge {
+      position: absolute;
+      inset-block-start: 4px;
+      inset-inline-end: 2px;
+      min-inline-size: 18px;
+      block-size: 18px;
+      padding-inline: 4px;
+      border-radius: 9px;
+      background: var(--color-danger);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 18px;
+      text-align: center;
+      pointer-events: none;
+    }
+    .head {
+      padding: 8px 16px;
+      font-weight: 700;
+    }
+    .empty {
+      padding: 12px 16px;
+      color: var(--color-text-muted);
+    }
+    .title {
+      white-space: normal;
+    }
+    .foot {
+      display: flex;
+      justify-content: center;
+      padding: 4px;
+    }
+  `,
+})
+export class NotificationBell {
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly url = `${inject(APP_CONFIG).apiBaseUrl}/v1/notifications/me`;
+  protected readonly language = inject(LanguageService);
+
+  protected readonly unread = signal(0);
+  protected readonly items = signal<BellItem[]>([]);
+
+  constructor() {
+    this.load();
+    const timer = setInterval(() => this.load(), REFRESH_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected load(): void {
+    this.http
+      .get<BellPage>(this.url, { params: { unread: true, pageSize: 5 } })
+      .pipe(catchError(() => of(null)))
+      .subscribe((page) => {
+        if (!page) return;
+        this.unread.set(page.unreadCount);
+        this.items.set(page.page.items);
+      });
+  }
+
+  protected open(item: BellItem): void {
+    this.http
+      .post(`${this.url}/${item.id}/read`, null)
+      .pipe(catchError(() => of(null)))
+      .subscribe(() => this.load());
+    if (item.link) void this.router.navigateByUrl(item.link);
+  }
+}

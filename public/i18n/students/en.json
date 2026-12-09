@@ -1,0 +1,461 @@
+{
+  "title": "Students",
+  "saved": "Saved.",
+  "yes": "Yes",
+  "no": "No",
+  "unknown": "Not recorded",
+  "noBranch": "Choose a branch from the top bar.",
+  "nav": {
+    "scores": "Scores and results"
+  },
+  "list": {
+    "title": "Students",
+    "search": "Search by name, student number or ID",
+    "allStatuses": "All statuses",
+    "anyYear": "Any year",
+    "empty": "No students match.",
+    "assignedOnly": "Only the students of the groups you teach are shown."
+  },
+  "register": {
+    "title": "Register a student",
+    "steps": {
+      "student": "Student",
+      "parents": "Parents and guardians",
+      "family": "Family",
+      "previousSchools": "Previous schools",
+      "enrolment": "Enrolment",
+      "review": "Review"
+    },
+    "back": "Back",
+    "next": "Next",
+    "save": "Register",
+    "saved": "The student was registered.",
+    "partlySaved": "The student was registered, but some details were not saved. Open the file to finish.",
+    "fixStudent": "Check the student's details.",
+    "parentsHint": "Add at least one parent or guardian with access, and choose the primary one.",
+    "familyHint": "Family details are optional and can be added later.",
+    "enrolmentHint": "Leave empty to enrol the student later.",
+    "willEnrol": "The student will be enrolled in the chosen group.",
+    "noEnrol": "The student will be registered as an applicant, without a group."
+  },
+  "file": {
+    "notFound": "This student was not found, or is not in your branch.",
+    "photo": "Change photo",
+    "photoAlt": "Photo of {{name}}",
+    "status": "Change status",
+    "readOnly": "You can view this file but not change it."
+  },
+  "tabs": {
+    "overview": "Overview",
+    "personal": "Personal",
+    "guardians": "Guardians",
+    "family": "Family",
+    "relations": "Relations",
+    "siblings": "Siblings",
+    "enrolment": "Enrolment",
+    "grades": "Grades",
+    "previousSchools": "Previous schools",
+    "history": "History"
+  },
+  "overview": {
+    "basics": "Basic details",
+    "legalGuardian": "Legal guardian",
+    "emergency": "Emergency contact"
+  },
+  "sections": {
+    "contact": "Contact",
+    "address": "National address",
+    "passport": "Passport",
+    "noor": "Noor system",
+    "social": "Social research"
+  },
+  "name": {
+    "first": "First name",
+    "father": "Father's name",
+    "grandfather": "Grandfather's name",
+    "family": "Family name"
+  },
+  "fields": {
+    "name": "Name",
+    "nameAr": "Name in Arabic",
+    "nameEn": "Name in English",
+    "studentNumber": "Student number",
+    "status": "Status",
+    "gender": "Gender",
+    "dateOfBirth": "Date of birth",
+    "nationality": "Nationality",
+    "birthCountry": "Country of birth",
+    "birthCity": "City of birth",
+    "birthRegion": "Region of birth",
+    "race": "Race",
+    "idType": "ID type",
+    "idNumber": "ID number",
+    "idIssueDate": "ID issue date",
+    "idExpiryDate": "ID expiry date",
+    "passportNumber": "Passport number",
+    "passportIssueDate": "Passport issue date",
+    "passportExpiryDate": "Passport expiry date",
+    "primaryLanguage": "Primary language",
+    "primaryLanguageOther": "Other language",
+    "siblingOrder": "Order among siblings",
+    "livesWith": "Lives with",
+    "hasFriendsOfSameAge": "Has friends of the same age",
+    "leisureActivities": "Leisure activities",
+    "leisureHint": "Separate activities with commas.",
+    "priorSchooling": "Prior schooling",
+    "researchDate": "Research date",
+    "researcherName": "Researcher",
+    "mobile": "Mobile",
+    "homePhone": "Home phone",
+    "workPhone": "Work phone",
+    "email": "Email",
+    "poBox": "P.O. box",
+    "noorUsername": "Noor username",
+    "noorEducationOffice": "Education office",
+    "noorStudySystem": "Study system",
+    "noorFileStatus": "File status",
+    "noorRecordStatus": "Record status",
+    "previousEnvironment": "Previous environment",
+    "currentEnvironment": "Current environment",
+    "interestsAndHobbies": "Interests and hobbies",
+    "guardianObservations": "Guardian's observations",
+    "socialWorkerObservations": "Social worker's observations",
+    "notes": "Notes",
+    "year": "Academic year",
+    "grade": "Grade",
+    "group": "Group",
+    "program": "Programme",
+    "startTerm": "From term",
+    "studySystem": "Study system",
+    "passportIssuePlace": "Passport issue place"
+  },
+  "address": {
+    "title": "National address",
+    "buildingNumber": "Building number",
+    "street": "Street",
+    "district": "District",
+    "city": "City",
+    "postalCode": "Postal code",
+    "additionalNumber": "Additional number",
+    "shortCode": "Short address",
+    "unitNumber": "Unit number",
+    "hints": {
+      "buildingNumber": "4 digits",
+      "postalCode": "5 digits",
+      "additionalNumber": "4 digits",
+      "shortCode": "4 letters and 4 digits, e.g. ABCD1234"
+    }
+  },
+  "statuses": {
+    "Applicant": "Applicant",
+    "Active": "Active",
+    "Withdrawn": "Withdrawn",
+    "Transferred": "Transferred",
+    "Graduated": "Graduated",
+    "Enrolled": "Enrolled",
+    "Moved": "Moved",
+    "Completed": "Completed",
+    "Draft": "Draft",
+    "Submitted": "Submitted",
+    "Approved": "Approved",
+    "Published": "Published"
+  },
+  "idTypes": {
+    "NationalId": "National ID",
+    "Iqama": "Iqama",
+    "Passport": "Passport",
+    "Other": "Other"
+  },
+  "languages": {
+    "Arabic": "Arabic",
+    "English": "English",
+    "Other": "Other"
+  },
+  "relations": {
+    "Father": "Father",
+    "Mother": "Mother",
+    "Grandfather": "Grandfather",
+    "Grandmother": "Grandmother",
+    "Uncle": "Uncle",
+    "Aunt": "Aunt",
+    "Brother": "Brother",
+    "Sister": "Sister",
+    "Other": "Other"
+  },
+  "outcomes": {
+    "Passed": "Passed",
+    "PassedSecondSession": "Passed (second session)",
+    "Repeat": "Repeats the grade"
+  },
+  "layouts": {
+    "TermAverages": "Term averages and credit hours",
+    "WeightedMarks": "Weighted marks",
+    "MasteryLevels": "Mastery levels"
+  },
+  "guardians": {
+    "add": "Add parent or guardian",
+    "edit": "Edit",
+    "none": "No parents or guardians yet.",
+    "findNationalId": "ID number",
+    "findPhone": "Mobile",
+    "findButton": "Find",
+    "findHint": "Look for a parent already registered at the school by ID number or mobile.",
+    "notFound": "No parent found. Enter the new parent's details.",
+    "alreadyParentOf": "Already a parent of:",
+    "existing": "Registered parent",
+    "newParent": "New parent",
+    "person": "Personal details",
+    "link": "Relation to the student",
+    "email": "Email",
+    "phone": "Mobile",
+    "phoneHint": "Used to sign in. Saudi mobile, e.g. 05XXXXXXXX.",
+    "alternatePhone": "Other mobile",
+    "homePhone": "Home phone",
+    "workPhone": "Work phone",
+    "occupation": "Occupation",
+    "employer": "Employer",
+    "educationLevel": "Education level",
+    "language": "Language of messages",
+    "relation": "Relation",
+    "relationOther": "Other relation",
+    "kinshipDegree": "Degree of kinship",
+    "isPrimary": "Primary guardian",
+    "hasAccess": "Can sign in and see the student",
+    "isLegalGuardian": "Legal guardian",
+    "isEmergencyContact": "Emergency contact",
+    "livesWithStudent": "Lives with the student",
+    "isAlive": "Alive",
+    "deceased": "Deceased",
+    "othersHaveAccess": "Anyone other than the father or mother is recorded only as a guardian with access.",
+    "invitationPending": "Has not signed in yet",
+    "removeTitle": "Remove this guardian?",
+    "removeMessage": "The person stays registered and keeps access to their other children."
+  },
+  "family": {
+    "edit": "Edit family",
+    "head": "Head of the family",
+    "cardNumber": "Family card number",
+    "membersCount": "Family members",
+    "sonsCount": "Sons",
+    "daughtersCount": "Daughters",
+    "housingType": "Housing type",
+    "incomeLevel": "Income level",
+    "address": "Family address",
+    "parentsRelated": "Parents are relatives",
+    "parentsRelationText": "Kinship between the parents",
+    "hasFamilyProblems": "Family problems"
+  },
+  "siblings": {
+    "add": "Add sibling",
+    "byNumber": "Student number of the sibling",
+    "none": "No brothers or sisters at the school.",
+    "not_found": "No student has this number.",
+    "SameFamily": "Same family",
+    "Added": "Added by hand"
+  },
+  "enrolment": {
+    "none": "Not enrolled in a group.",
+    "noGroups": "No groups for this grade in the branch this year.",
+    "fromTerm": "From term",
+    "lastTerm": "Last term",
+    "toBranch": "To branch",
+    "actions": {
+      "enrol": "Enrol",
+      "move": "Move to another group",
+      "withdraw": "Withdraw",
+      "transfer": "Transfer to another branch"
+    }
+  },
+  "previousSchools": {
+    "add": "Add previous school",
+    "edit": "Edit",
+    "none": "No previous schools recorded.",
+    "schoolName": "School",
+    "location": "Location",
+    "curriculumType": "Curriculum",
+    "licenceNumber": "Licence number",
+    "year": "Year",
+    "lastGrade": "Last grade",
+    "average": "Average",
+    "removeTitle": "Remove this school?",
+    "removeMessage": "The school's record is removed from the file."
+  },
+  "idChange": {
+    "title": "Change ID number",
+    "hint": "A code is sent by SMS to the primary guardian. The student number changes with the ID.",
+    "send": "Send code",
+    "resend": "Send again",
+    "sent": "Code sent to {{phone}}.",
+    "code": "Code",
+    "newId": "New ID number",
+    "change": "Change",
+    "done": "ID changed. The new student number is {{number}}."
+  },
+  "parents": {
+    "title": "Parents",
+    "search": "Search by name, mobile or ID",
+    "empty": "No parents match.",
+    "notFound": "This parent was not found.",
+    "children": "Children",
+    "signIn": "Sign-in",
+    "canSignIn": "Can sign in",
+    "noSignIn": "Cannot sign in"
+  },
+  "scores": {
+    "title": "Score entry",
+    "pick": "Choose a year, term, group and subject.",
+    "term": "Term",
+    "period": "Period",
+    "periodN": "Period {{n}}",
+    "maxPass": "Out of {{max}}, pass {{pass}}",
+    "level": "Mastery level",
+    "absent": "Absent",
+    "exempt": "Exempt",
+    "noComponents": "This subject has no scale components yet.",
+    "noStudents": "No students in this group.",
+    "readOnly": "read only",
+    "yearClosed": "The year is closed. Scores can no longer be changed.",
+    "keyboardHint": "Use the arrow keys and Enter to move. Type A for absent and E for exempt.",
+    "fixCells": "Some marks are outside the allowed range.",
+    "saved": "Scores saved.",
+    "submit": "Submit for approval",
+    "approve": "Approve",
+    "publish": "Publish to parents",
+    "done": {
+      "submit": "Sent for approval.",
+      "approve": "Approved.",
+      "publish": "Published. Parents can see them now."
+    }
+  },
+  "approval": {
+    "title": "Year results",
+    "pick": "Choose a year and group.",
+    "open": "Open"
+  },
+  "results": {
+    "none": "No results yet.",
+    "print": "Print",
+    "subject": "Subject",
+    "mark": "Mark",
+    "average": "Average",
+    "points": "Points",
+    "gpa": "GPA",
+    "creditHours": "Credit hours",
+    "weight": "Weight",
+    "weighted": "Weighted",
+    "totalWeighted": "Total weighted",
+    "generalGrade": "General grade",
+    "conduct": "Conduct",
+    "outcome": "Result",
+    "pass": "Pass",
+    "fail": "Fail",
+    "passed": "Passed",
+    "yearResult": "Year result",
+    "session": "Session",
+    "issuedOn": "Issued on",
+    "attendanceNote": "Attendance",
+    "generalNote": "Note",
+    "incomplete": "Some subjects have no published marks yet.",
+    "incompleteShort": "Incomplete"
+  },
+  "myChildren": {
+    "title": "My children",
+    "subtitle": "Your children at the school.",
+    "empty": "No children are linked to your account.",
+    "notFound": "This child was not found.",
+    "publishedOnly": "Only published results are shown."
+  },
+  "myContact": {
+    "title": "My contact details",
+    "subtitle": "Your mobile, email and address.",
+    "phoneTitle": "Mobile (sign-in)",
+    "currentPhone": "Current mobile",
+    "newPhone": "New mobile",
+    "sendCode": "Send code",
+    "code": "Code",
+    "codeHint": "Sent by SMS to the new mobile.",
+    "codeSent": "A code was sent to the new mobile.",
+    "changePhone": "Change mobile",
+    "phoneChanged": "Mobile changed.",
+    "contactTitle": "Email, phones and address",
+    "emailUnconfirmed": "Not confirmed yet",
+    "saved": "Contact details saved."
+  },
+  "errors": {
+    "enrolments": {
+      "ended": "This enrolment has already ended.",
+      "grade_invalid": "Choose a valid grade.",
+      "group_grade_mismatch": "The group is not of the chosen grade.",
+      "group_invalid": "Choose a valid group of this branch and year.",
+      "not_found": "This enrolment was not found.",
+      "overlap": "The student is already enrolled in this period.",
+      "program_invalid": "Choose a valid programme.",
+      "term_invalid": "Choose a term of this year.",
+      "year_closed": "The year is closed."
+    },
+    "families": {
+      "card_taken": "Another family has this family card number.",
+      "head_invalid": "The head of the family must be one of the student's parents.",
+      "not_found": "This family was not found."
+    },
+    "guardians": {
+      "access_required": "Anyone other than the father or mother must have access.",
+      "not_found": "This guardian was not found.",
+      "primary_required": "Choose a primary guardian."
+    },
+    "parents": {
+      "already_linked": "This person is already linked to the student.",
+      "contact_mismatch": "The mobile and ID belong to different people.",
+      "not_found": "This parent was not found.",
+      "parent_required": "Enter the parent's details."
+    },
+    "photo": {
+      "not_found": "No photo.",
+      "too_large": "The photo is too large (at most 2 MB).",
+      "type": "Use a JPEG, PNG or WebP photo."
+    },
+    "previous_schools": {
+      "not_found": "This school was not found."
+    },
+    "scores": {
+      "component_invalid": "This component is not part of the subject's scale.",
+      "enrolment_invalid": "The student is not in this group in this term.",
+      "mark_out_of_range": "A mark is outside the allowed range.",
+      "no_components": "This subject has no scale components yet.",
+      "not_allowed": "You cannot do this for these scores now.",
+      "period_required": "Choose a period.",
+      "sheet_not_found": "This score sheet was not found."
+    },
+    "siblings": {
+      "already": "They are already recorded as siblings.",
+      "invalid": "A student cannot be their own sibling.",
+      "not_found": "No student has this number."
+    },
+    "students": {
+      "branch_invalid": "Choose a valid branch.",
+      "id_change_needs_code": "Changing the ID needs the code sent to the primary guardian.",
+      "id_number_taken": "Another student has this ID number.",
+      "nationality_invalid": "Choose a nationality from the list.",
+      "no_primary_phone": "The primary guardian has no mobile."
+    },
+    "transfer": {
+      "not_allowed": "You cannot transfer students.",
+      "same_branch": "Choose another branch."
+    },
+    "year_results": {
+      "not_approved": "Approve the result before publishing it.",
+      "not_found": "This result was not found."
+    },
+    "other": {
+      "identity_me_code_invalid": "The code is wrong or has expired.",
+      "identity_me_phone_invalid": "Enter a valid Saudi mobile.",
+      "identity_me_phone_change_needs_code": "Changing the mobile needs the code sent to it.",
+      "identity_users_phone_taken": "Another account uses this mobile.",
+      "identity_users_email_taken": "Another account uses this email.",
+      "identity_users_national_id_taken": "Another account has this ID number.",
+      "identity_users_not_found": "This account was not found.",
+      "notifications_codes_rate_limited": "Too many codes were sent. Try again later.",
+      "notifications_codes_phone_invalid": "Enter a valid Saudi mobile."
+    }
+  }
+}

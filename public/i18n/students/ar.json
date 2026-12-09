@@ -1,0 +1,461 @@
+{
+  "title": "الطلاب",
+  "saved": "تم الحفظ.",
+  "yes": "نعم",
+  "no": "لا",
+  "unknown": "غير مسجل",
+  "noBranch": "اختر فرعاً من الشريط العلوي.",
+  "nav": {
+    "scores": "الدرجات والنتائج"
+  },
+  "list": {
+    "title": "الطلاب",
+    "search": "ابحث بالاسم أو رقم الطالب أو رقم الهوية",
+    "allStatuses": "كل الحالات",
+    "anyYear": "أي عام",
+    "empty": "لا يوجد طلاب مطابقون.",
+    "assignedOnly": "تظهر فقط طلاب الفصول التي تدرّسها."
+  },
+  "register": {
+    "title": "تسجيل طالب",
+    "steps": {
+      "student": "الطالب",
+      "parents": "أولياء الأمور",
+      "family": "الأسرة",
+      "previousSchools": "المدارس السابقة",
+      "enrolment": "التسجيل الدراسي",
+      "review": "المراجعة"
+    },
+    "back": "السابق",
+    "next": "التالي",
+    "save": "تسجيل",
+    "saved": "تم تسجيل الطالب.",
+    "partlySaved": "تم تسجيل الطالب لكن بعض البيانات لم تُحفظ. افتح الملف لإكمالها.",
+    "fixStudent": "راجع بيانات الطالب.",
+    "parentsHint": "أضف ولي أمر واحداً على الأقل له صلاحية الدخول، وحدد ولي الأمر الأساسي.",
+    "familyHint": "بيانات الأسرة اختيارية ويمكن إضافتها لاحقاً.",
+    "enrolmentHint": "اتركه فارغاً لتسجيل الطالب في فصل لاحقاً.",
+    "willEnrol": "سيُسجَّل الطالب في الفصل المختار.",
+    "noEnrol": "سيُسجَّل الطالب كمتقدم دون فصل."
+  },
+  "file": {
+    "notFound": "لم يُعثر على هذا الطالب، أو أنه ليس في فرعك.",
+    "photo": "تغيير الصورة",
+    "photoAlt": "صورة {{name}}",
+    "status": "تغيير الحالة",
+    "readOnly": "يمكنك عرض هذا الملف دون تعديله."
+  },
+  "tabs": {
+    "overview": "نظرة عامة",
+    "personal": "البيانات الشخصية",
+    "guardians": "أولياء الأمور",
+    "family": "الأسرة",
+    "relations": "الأقارب",
+    "siblings": "الإخوة",
+    "enrolment": "التسجيل الدراسي",
+    "grades": "الدرجات",
+    "previousSchools": "المدارس السابقة",
+    "history": "السجل"
+  },
+  "overview": {
+    "basics": "البيانات الأساسية",
+    "legalGuardian": "الولي الشرعي",
+    "emergency": "جهة الاتصال في الطوارئ"
+  },
+  "sections": {
+    "contact": "التواصل",
+    "address": "العنوان الوطني",
+    "passport": "جواز السفر",
+    "noor": "نظام نور",
+    "social": "البحث الاجتماعي"
+  },
+  "name": {
+    "first": "الاسم الأول",
+    "father": "اسم الأب",
+    "grandfather": "اسم الجد",
+    "family": "اسم العائلة"
+  },
+  "fields": {
+    "name": "الاسم",
+    "nameAr": "الاسم بالعربية",
+    "nameEn": "الاسم بالإنجليزية",
+    "studentNumber": "رقم الطالب",
+    "status": "الحالة",
+    "gender": "الجنس",
+    "dateOfBirth": "تاريخ الميلاد",
+    "nationality": "الجنسية",
+    "birthCountry": "بلد الميلاد",
+    "birthCity": "مدينة الميلاد",
+    "birthRegion": "منطقة الميلاد",
+    "race": "العِرق",
+    "idType": "نوع الهوية",
+    "idNumber": "رقم الهوية",
+    "idIssueDate": "تاريخ إصدار الهوية",
+    "idExpiryDate": "تاريخ انتهاء الهوية",
+    "passportNumber": "رقم الجواز",
+    "passportIssueDate": "تاريخ إصدار الجواز",
+    "passportExpiryDate": "تاريخ انتهاء الجواز",
+    "primaryLanguage": "اللغة الأساسية",
+    "primaryLanguageOther": "لغة أخرى",
+    "siblingOrder": "الترتيب بين الإخوة",
+    "livesWith": "يعيش مع",
+    "hasFriendsOfSameAge": "لديه أصدقاء من نفس العمر",
+    "leisureActivities": "أنشطة وقت الفراغ",
+    "leisureHint": "افصل بين الأنشطة بفواصل.",
+    "priorSchooling": "الدراسة السابقة",
+    "researchDate": "تاريخ البحث",
+    "researcherName": "الباحث",
+    "mobile": "الجوال",
+    "homePhone": "هاتف المنزل",
+    "workPhone": "هاتف العمل",
+    "email": "البريد الإلكتروني",
+    "poBox": "صندوق البريد",
+    "noorUsername": "اسم المستخدم في نور",
+    "noorEducationOffice": "مكتب التعليم",
+    "noorStudySystem": "نظام الدراسة",
+    "noorFileStatus": "حالة الملف",
+    "noorRecordStatus": "حالة السجل",
+    "previousEnvironment": "البيئة السابقة",
+    "currentEnvironment": "البيئة الحالية",
+    "interestsAndHobbies": "الاهتمامات والهوايات",
+    "guardianObservations": "ملاحظات ولي الأمر",
+    "socialWorkerObservations": "ملاحظات الأخصائي الاجتماعي",
+    "notes": "ملاحظات",
+    "year": "العام الدراسي",
+    "grade": "الصف",
+    "group": "الفصل",
+    "program": "البرنامج",
+    "startTerm": "من الفصل الدراسي",
+    "studySystem": "نظام الدراسة",
+    "passportIssuePlace": "مكان إصدار الجواز"
+  },
+  "address": {
+    "title": "العنوان الوطني",
+    "buildingNumber": "رقم المبنى",
+    "street": "الشارع",
+    "district": "الحي",
+    "city": "المدينة",
+    "postalCode": "الرمز البريدي",
+    "additionalNumber": "الرقم الإضافي",
+    "shortCode": "العنوان المختصر",
+    "unitNumber": "رقم الوحدة",
+    "hints": {
+      "buildingNumber": "٤ أرقام",
+      "postalCode": "٥ أرقام",
+      "additionalNumber": "٤ أرقام",
+      "shortCode": "٤ أحرف و٤ أرقام، مثل ABCD1234"
+    }
+  },
+  "statuses": {
+    "Applicant": "متقدم",
+    "Active": "منتظم",
+    "Withdrawn": "منسحب",
+    "Transferred": "منقول",
+    "Graduated": "متخرج",
+    "Enrolled": "مسجل",
+    "Moved": "منقول لفصل آخر",
+    "Completed": "مكتمل",
+    "Draft": "مسودة",
+    "Submitted": "مرسلة للاعتماد",
+    "Approved": "معتمدة",
+    "Published": "منشورة"
+  },
+  "idTypes": {
+    "NationalId": "هوية وطنية",
+    "Iqama": "إقامة",
+    "Passport": "جواز سفر",
+    "Other": "أخرى"
+  },
+  "languages": {
+    "Arabic": "العربية",
+    "English": "الإنجليزية",
+    "Other": "أخرى"
+  },
+  "relations": {
+    "Father": "الأب",
+    "Mother": "الأم",
+    "Grandfather": "الجد",
+    "Grandmother": "الجدة",
+    "Uncle": "العم أو الخال",
+    "Aunt": "العمة أو الخالة",
+    "Brother": "الأخ",
+    "Sister": "الأخت",
+    "Other": "أخرى"
+  },
+  "outcomes": {
+    "Passed": "ناجح",
+    "PassedSecondSession": "ناجح (الدور الثاني)",
+    "Repeat": "يعيد الصف"
+  },
+  "layouts": {
+    "TermAverages": "معدلات الفصول والساعات المعتمدة",
+    "WeightedMarks": "الدرجات الموزونة",
+    "MasteryLevels": "مستويات الإتقان"
+  },
+  "guardians": {
+    "add": "إضافة ولي أمر",
+    "edit": "تعديل",
+    "none": "لا يوجد أولياء أمور بعد.",
+    "findNationalId": "رقم الهوية",
+    "findPhone": "الجوال",
+    "findButton": "بحث",
+    "findHint": "ابحث عن ولي أمر مسجل في المدرسة برقم الهوية أو الجوال.",
+    "notFound": "لم يُعثر على ولي أمر. أدخل بيانات ولي الأمر الجديد.",
+    "alreadyParentOf": "ولي أمر مسجل لـ:",
+    "existing": "ولي أمر مسجل",
+    "newParent": "ولي أمر جديد",
+    "person": "البيانات الشخصية",
+    "link": "الصلة بالطالب",
+    "email": "البريد الإلكتروني",
+    "phone": "الجوال",
+    "phoneHint": "يُستخدم لتسجيل الدخول. جوال سعودي، مثل 05XXXXXXXX.",
+    "alternatePhone": "جوال آخر",
+    "homePhone": "هاتف المنزل",
+    "workPhone": "هاتف العمل",
+    "occupation": "المهنة",
+    "employer": "جهة العمل",
+    "educationLevel": "المستوى التعليمي",
+    "language": "لغة الرسائل",
+    "relation": "صلة القرابة",
+    "relationOther": "صلة أخرى",
+    "kinshipDegree": "درجة القرابة",
+    "isPrimary": "ولي الأمر الأساسي",
+    "hasAccess": "يمكنه الدخول ومتابعة الطالب",
+    "isLegalGuardian": "الولي الشرعي",
+    "isEmergencyContact": "جهة اتصال للطوارئ",
+    "livesWithStudent": "يعيش مع الطالب",
+    "isAlive": "على قيد الحياة",
+    "deceased": "متوفى",
+    "othersHaveAccess": "أي شخص غير الأب أو الأم يُسجَّل فقط كولي أمر له صلاحية الدخول.",
+    "invitationPending": "لم يسجل الدخول بعد",
+    "removeTitle": "إزالة ولي الأمر؟",
+    "removeMessage": "يبقى الشخص مسجلاً ويحتفظ بالوصول إلى أبنائه الآخرين."
+  },
+  "family": {
+    "edit": "تعديل بيانات الأسرة",
+    "head": "رب الأسرة",
+    "cardNumber": "رقم سجل الأسرة",
+    "membersCount": "عدد أفراد الأسرة",
+    "sonsCount": "عدد الأبناء",
+    "daughtersCount": "عدد البنات",
+    "housingType": "نوع السكن",
+    "incomeLevel": "مستوى الدخل",
+    "address": "عنوان الأسرة",
+    "parentsRelated": "الوالدان أقارب",
+    "parentsRelationText": "صلة القرابة بين الوالدين",
+    "hasFamilyProblems": "مشكلات أسرية"
+  },
+  "siblings": {
+    "add": "إضافة أخ أو أخت",
+    "byNumber": "رقم الطالب للأخ أو الأخت",
+    "none": "لا يوجد إخوة في المدرسة.",
+    "not_found": "لا يوجد طالب بهذا الرقم.",
+    "SameFamily": "نفس الأسرة",
+    "Added": "مضاف يدوياً"
+  },
+  "enrolment": {
+    "none": "غير مسجل في فصل.",
+    "noGroups": "لا توجد فصول لهذا الصف في الفرع هذا العام.",
+    "fromTerm": "من الفصل الدراسي",
+    "lastTerm": "آخر فصل دراسي",
+    "toBranch": "إلى الفرع",
+    "actions": {
+      "enrol": "تسجيل في فصل",
+      "move": "نقل لفصل آخر",
+      "withdraw": "سحب",
+      "transfer": "نقل لفرع آخر"
+    }
+  },
+  "previousSchools": {
+    "add": "إضافة مدرسة سابقة",
+    "edit": "تعديل",
+    "none": "لا توجد مدارس سابقة.",
+    "schoolName": "المدرسة",
+    "location": "الموقع",
+    "curriculumType": "المنهج",
+    "licenceNumber": "رقم الترخيص",
+    "year": "العام",
+    "lastGrade": "آخر صف",
+    "average": "المعدل",
+    "removeTitle": "حذف هذه المدرسة؟",
+    "removeMessage": "تُحذف بيانات المدرسة من الملف."
+  },
+  "idChange": {
+    "title": "تغيير رقم الهوية",
+    "hint": "يُرسل رمز برسالة نصية إلى ولي الأمر الأساسي. يتغير رقم الطالب مع رقم الهوية.",
+    "send": "إرسال الرمز",
+    "resend": "إعادة الإرسال",
+    "sent": "أُرسل الرمز إلى {{phone}}.",
+    "code": "الرمز",
+    "newId": "رقم الهوية الجديد",
+    "change": "تغيير",
+    "done": "تم تغيير الهوية. رقم الطالب الجديد {{number}}."
+  },
+  "parents": {
+    "title": "أولياء الأمور",
+    "search": "ابحث بالاسم أو الجوال أو رقم الهوية",
+    "empty": "لا يوجد أولياء أمور مطابقون.",
+    "notFound": "لم يُعثر على ولي الأمر.",
+    "children": "الأبناء",
+    "signIn": "الدخول",
+    "canSignIn": "يمكنه الدخول",
+    "noSignIn": "لا يمكنه الدخول"
+  },
+  "scores": {
+    "title": "رصد الدرجات",
+    "pick": "اختر العام والفصل الدراسي والفصل والمادة.",
+    "term": "الفصل الدراسي",
+    "period": "الفترة",
+    "periodN": "الفترة {{n}}",
+    "maxPass": "من {{max}}، النجاح {{pass}}",
+    "level": "مستوى الإتقان",
+    "absent": "غائب",
+    "exempt": "معفى",
+    "noComponents": "لا توجد مكونات لمقياس هذه المادة بعد.",
+    "noStudents": "لا يوجد طلاب في هذا الفصل.",
+    "readOnly": "للعرض فقط",
+    "yearClosed": "العام مغلق ولا يمكن تعديل الدرجات.",
+    "keyboardHint": "استخدم الأسهم وEnter للتنقل. اكتب A للغياب وE للإعفاء.",
+    "fixCells": "بعض الدرجات خارج النطاق المسموح.",
+    "saved": "تم حفظ الدرجات.",
+    "submit": "إرسال للاعتماد",
+    "approve": "اعتماد",
+    "publish": "نشر لأولياء الأمور",
+    "done": {
+      "submit": "أُرسلت للاعتماد.",
+      "approve": "تم الاعتماد.",
+      "publish": "تم النشر. يمكن لأولياء الأمور رؤيتها الآن."
+    }
+  },
+  "approval": {
+    "title": "النتائج السنوية",
+    "pick": "اختر العام والفصل.",
+    "open": "فتح"
+  },
+  "results": {
+    "none": "لا توجد نتائج بعد.",
+    "print": "طباعة",
+    "subject": "المادة",
+    "mark": "الدرجة",
+    "average": "المعدل",
+    "points": "النقاط",
+    "gpa": "المعدل التراكمي",
+    "creditHours": "الساعات المعتمدة",
+    "weight": "الوزن",
+    "weighted": "الموزونة",
+    "totalWeighted": "مجموع الموزونة",
+    "generalGrade": "التقدير العام",
+    "conduct": "السلوك",
+    "outcome": "النتيجة",
+    "pass": "ناجح",
+    "fail": "راسب",
+    "passed": "ناجح",
+    "yearResult": "النتيجة السنوية",
+    "session": "الدور",
+    "issuedOn": "تاريخ الإصدار",
+    "attendanceNote": "الحضور",
+    "generalNote": "ملاحظة",
+    "incomplete": "بعض المواد ليس لها درجات منشورة بعد.",
+    "incompleteShort": "غير مكتملة"
+  },
+  "myChildren": {
+    "title": "أبنائي",
+    "subtitle": "أبناؤك في المدرسة.",
+    "empty": "لا يوجد أبناء مرتبطون بحسابك.",
+    "notFound": "لم يُعثر على هذا الابن.",
+    "publishedOnly": "تظهر النتائج المنشورة فقط."
+  },
+  "myContact": {
+    "title": "بيانات التواصل",
+    "subtitle": "جوالك وبريدك الإلكتروني وعنوانك.",
+    "phoneTitle": "الجوال (لتسجيل الدخول)",
+    "currentPhone": "الجوال الحالي",
+    "newPhone": "الجوال الجديد",
+    "sendCode": "إرسال الرمز",
+    "code": "الرمز",
+    "codeHint": "أُرسل برسالة نصية إلى الجوال الجديد.",
+    "codeSent": "أُرسل رمز إلى الجوال الجديد.",
+    "changePhone": "تغيير الجوال",
+    "phoneChanged": "تم تغيير الجوال.",
+    "contactTitle": "البريد والهواتف والعنوان",
+    "emailUnconfirmed": "لم يُؤكَّد بعد",
+    "saved": "تم حفظ بيانات التواصل."
+  },
+  "errors": {
+    "enrolments": {
+      "ended": "انتهى هذا التسجيل.",
+      "grade_invalid": "اختر صفاً صحيحاً.",
+      "group_grade_mismatch": "الفصل لا يتبع الصف المختار.",
+      "group_invalid": "اختر فصلاً صحيحاً من هذا الفرع والعام.",
+      "not_found": "لم يُعثر على التسجيل.",
+      "overlap": "الطالب مسجل بالفعل في هذه الفترة.",
+      "program_invalid": "اختر برنامجاً صحيحاً.",
+      "term_invalid": "اختر فصلاً دراسياً من هذا العام.",
+      "year_closed": "العام الدراسي مغلق."
+    },
+    "families": {
+      "card_taken": "رقم سجل الأسرة مستخدم لأسرة أخرى.",
+      "head_invalid": "يجب أن يكون رب الأسرة أحد والدي الطالب.",
+      "not_found": "لم يُعثر على الأسرة."
+    },
+    "guardians": {
+      "access_required": "يجب أن يكون لغير الأب والأم صلاحية الدخول.",
+      "not_found": "لم يُعثر على ولي الأمر.",
+      "primary_required": "حدد ولي الأمر الأساسي."
+    },
+    "parents": {
+      "already_linked": "هذا الشخص مرتبط بالطالب بالفعل.",
+      "contact_mismatch": "الجوال ورقم الهوية لشخصين مختلفين.",
+      "not_found": "لم يُعثر على ولي الأمر.",
+      "parent_required": "أدخل بيانات ولي الأمر."
+    },
+    "photo": {
+      "not_found": "لا توجد صورة.",
+      "too_large": "الصورة كبيرة جداً (الحد ٢ ميجابايت).",
+      "type": "استخدم صورة JPEG أو PNG أو WebP."
+    },
+    "previous_schools": {
+      "not_found": "لم يُعثر على المدرسة."
+    },
+    "scores": {
+      "component_invalid": "هذا المكوّن ليس ضمن مقياس المادة.",
+      "enrolment_invalid": "الطالب ليس في هذا الفصل في هذا الفصل الدراسي.",
+      "mark_out_of_range": "درجة خارج النطاق المسموح.",
+      "no_components": "لا توجد مكونات لمقياس هذه المادة بعد.",
+      "not_allowed": "لا يمكنك تنفيذ ذلك على هذه الدرجات الآن.",
+      "period_required": "اختر الفترة.",
+      "sheet_not_found": "لم يُعثر على كشف الدرجات."
+    },
+    "siblings": {
+      "already": "مسجلان كإخوة بالفعل.",
+      "invalid": "لا يمكن إضافة الطالب كأخ لنفسه.",
+      "not_found": "لا يوجد طالب بهذا الرقم."
+    },
+    "students": {
+      "branch_invalid": "اختر فرعاً صحيحاً.",
+      "id_change_needs_code": "تغيير الهوية يحتاج الرمز المرسل لولي الأمر الأساسي.",
+      "id_number_taken": "رقم الهوية مسجل لطالب آخر.",
+      "nationality_invalid": "اختر الجنسية من القائمة.",
+      "no_primary_phone": "لا يوجد جوال لولي الأمر الأساسي."
+    },
+    "transfer": {
+      "not_allowed": "لا يمكنك نقل الطلاب.",
+      "same_branch": "اختر فرعاً آخر."
+    },
+    "year_results": {
+      "not_approved": "اعتمد النتيجة قبل نشرها.",
+      "not_found": "لم يُعثر على النتيجة."
+    },
+    "other": {
+      "identity_me_code_invalid": "الرمز غير صحيح أو منتهي الصلاحية.",
+      "identity_me_phone_invalid": "أدخل رقم جوال سعودي صحيح.",
+      "identity_me_phone_change_needs_code": "تغيير الجوال يحتاج الرمز المرسل إليه.",
+      "identity_users_phone_taken": "الجوال مستخدم لحساب آخر.",
+      "identity_users_email_taken": "البريد الإلكتروني مستخدم لحساب آخر.",
+      "identity_users_national_id_taken": "رقم الهوية مسجل لحساب آخر.",
+      "identity_users_not_found": "لم يُعثر على الحساب.",
+      "notifications_codes_rate_limited": "أُرسلت رموز كثيرة. حاول لاحقاً.",
+      "notifications_codes_phone_invalid": "أدخل رقم جوال سعودي صحيح."
+    }
+  }
+}

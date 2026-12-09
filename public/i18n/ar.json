@@ -15,7 +15,13 @@
     "myProfile": "ملفي الشخصي",
     "mySessions": "جلساتي",
     "changePassword": "تغيير كلمة المرور",
-    "branchChanged": "لم يعد هذا الفرع متاحًا لك. انتقلت إلى فرع آخر من فروعك."
+    "branchChanged": "لم يعد هذا الفرع متاحًا لك. انتقلت إلى فرع آخر من فروعك.",
+    "notifications": {
+      "open": "الإشعارات، {{count}} غير مقروءة",
+      "title": "الإشعارات",
+      "empty": "لا توجد إشعارات غير مقروءة.",
+      "all": "عرض الكل"
+    }
   },
   "nav": {
     "identity": "الهوية والصلاحيات",
@@ -25,7 +31,13 @@
     "roles": "الأدوار والصلاحيات",
     "securityActivity": "النشاط الأمني",
     "catalog": "دليل التربية الخاصة",
-    "education": "الإدارة التعليمية"
+    "education": "الإدارة التعليمية",
+    "students": "الطلاب",
+    "scores": "الدرجات والنتائج",
+    "myChildren": "أبنائي",
+    "myContact": "بيانات التواصل",
+    "notificationTemplates": "قوالب الرسائل",
+    "deliveries": "سجل الإرسال"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -97,7 +109,9 @@
       "configuration": "الإعدادات",
       "audit": "سجل التدقيق",
       "catalog": "دليل التربية الخاصة",
-      "education": "الإدارة التعليمية"
+      "education": "الإدارة التعليمية",
+      "students": "الطلاب",
+      "notifications": "الإشعارات"
     },
     "groups": {
       "identity": {
@@ -105,7 +119,8 @@
         "roles": "الأدوار",
         "access": "إسناد الأدوار",
         "sessions": "الجلسات",
-        "security_events": "النشاط الأمني"
+        "security_events": "النشاط الأمني",
+        "my_contact": "بيانات التواصل"
       },
       "organization": {
         "branches": "الفروع"
@@ -134,6 +149,21 @@
         "teaching": "التدريس",
         "teachers": "المعلمون",
         "assignments": "إسناد المواد"
+      },
+      "students": {
+        "students": "ملفات الطلاب",
+        "parents": "أولياء الأمور",
+        "relations": "الأقارب",
+        "enrolments": "التسجيل الدراسي",
+        "transfer": "النقل بين الفروع",
+        "scores": "الدرجات",
+        "results": "النتائج",
+        "id_number": "رقم الهوية",
+        "my_children": "منطقة ولي الأمر"
+      },
+      "notifications": {
+        "templates": "قوالب الرسائل",
+        "deliveries": "سجل الإرسال"
       }
     },
     "identity": {
@@ -156,6 +186,9 @@
       },
       "security_events": {
         "view": "عرض النشاط الأمني"
+      },
+      "my_contact": {
+        "update": "تعديل بيانات التواصل الخاصة بي"
       }
     },
     "organization": {
@@ -229,6 +262,46 @@
         "view": "عرض إسناد المواد في الفرع",
         "view_assigned": "عرض ما أُسند إليّ فقط",
         "manage": "إدارة إسناد المواد"
+      }
+    },
+    "students": {
+      "students": {
+        "view": "عرض طلاب الفرع",
+        "view_assigned": "عرض طلاب فصولي فقط",
+        "manage": "تسجيل الطلاب وتعديل بياناتهم"
+      },
+      "parents": {
+        "manage": "إدارة أولياء الأمور"
+      },
+      "relations": {
+        "view": "عرض الأسرة والأقارب",
+        "manage": "إدارة الأسرة والأقارب"
+      },
+      "enrolments": {
+        "manage": "تسجيل الطلاب في الفصول ونقلهم وسحبهم"
+      },
+      "transfer": "نقل الطلاب بين الفروع",
+      "scores": {
+        "view": "عرض الدرجات",
+        "enter": "رصد درجات أي فصل",
+        "enter_assigned": "رصد درجات فصولي"
+      },
+      "results": {
+        "approve": "اعتماد النتائج ونشرها"
+      },
+      "id_number": {
+        "change": "تغيير رقم هوية الطالب"
+      },
+      "my_children": {
+        "view": "متابعة أبنائي (أولياء الأمور)"
+      }
+    },
+    "notifications": {
+      "templates": {
+        "manage": "تعديل قوالب الرسائل"
+      },
+      "deliveries": {
+        "view": "عرض سجل الإرسال وإعادة المحاولة"
       }
     }
   },

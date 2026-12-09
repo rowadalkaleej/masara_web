@@ -147,7 +147,9 @@ export class Sidebar {
   /** Items whose permissions the user holds in the active branch. */
   protected readonly items = computed(() =>
     this.allItems.filter(
-      (item) => !item.permissions?.length || this.auth.hasPermissionAny(item.permissions),
+      (item) =>
+        (!item.permissions?.length || this.auth.hasPermission(item.permissions)) &&
+        (!item.anyOf?.length || this.auth.hasPermissionAny(item.anyOf)),
     ),
   );
 }

@@ -1,0 +1,278 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
+import { RouterLink } from '@angular/router';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { AppDatePipe, EmptyState, PageHeader } from '@shared';
+import { catchError, map, of, switchMap } from 'rxjs';
+import { MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
+import { StudentsApi } from '../data-access/students.api';
+import { GuardianCard } from '../feature-students/file-tabs';
+import { ResultsView } from '../ui/results-view';
+import { StatusTag } from '../ui/status-tag';
+import { StudentPhoto } from '../ui/student-photo';
+import { HijriPipe, LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
+
+/** The Parent's home: a card per child (photo, name, grade, group, branch). Only their own children (S7). */
+@Component({
+  selector: 'app-my-children',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    PageHeader,
+    EmptyState,
+    StudentPhoto,
+    StudentNamePipe,
+    LocalPairPipe,
+  ],
+  template: `
+    <app-page-header
+      [title]="'students.myChildren.title' | transloco"
+      [subtitle]="'students.myChildren.subtitle' | transloco"
+    />
+    @if (children(); as list) {
+      <ul class="cards">
+        @for (c of list; track c.studentId) {
+          <li>
+            <a class="card child" [routerLink]="c.studentId">
+              <app-student-photo
+                [studentId]="c.studentId"
+                [hasPhoto]="c.hasPhoto"
+                [parent]="true"
+                [name]="c.fullNameAr"
+                [size]="64"
+              />
+              <span class="text">
+                <strong>{{ c | studentName }}</strong>
+                <span class="muted"
+                  >{{ c | localPair: 'grade' }} · {{ c | localPair: 'group' }}</span
+                >
+                <span class="muted">{{ c.branchName }}</span>
+                <span dir="ltr" class="mono">{{ c.studentNumber }}</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+      @if (!list.length) {
+        <app-empty-state [title]="'students.myChildren.empty' | transloco" />
+      }
+    }
+  `,
+  styles: `
+    .cards {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    }
+    .child {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+    }
+    .child:hover {
+      border-color: var(--color-primary);
+    }
+    .text {
+      display: grid;
+      gap: 2px;
+    }
+  `,
+})
+export class MyChildren {
+  private readonly api = inject(StudentsApi);
+  protected readonly children = toSignal(
+    this.api.myChildren().pipe(catchError(() => of([] as MyChildItem[]))),
+    { initialValue: null },
+  );
+}
+
+/** A child's file for the parent (S7): Personal, Family, Enrolment and Grades (published only), read-only. */
+@Component({
+  selector: 'app-my-child',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    PageHeader,
+    AppDatePipe,
+    HijriPipe,
+    StudentNamePipe,
+    LocalPairPipe,
+    StatusTag,
+    StudentPhoto,
+    GuardianCard,
+    ResultsView,
+    MatTabGroup,
+    MatTab,
+    MatTabContent,
+  ],
+  template: `
+    @if (missing()) {
+      <div class="card">
+        <p>{{ 'students.myChildren.notFound' | transloco }}</p>
+        <a routerLink="/my-children">{{ 'students.myChildren.title' | transloco }}</a>
+      </div>
+    }
+    @if (child(); as d) {
+      <app-page-header [title]="d.student | studentName" [subtitle]="d.student.studentNumber" />
+      <section class="card hero">
+        <app-student-photo
+          [studentId]="d.student.id"
+          [hasPhoto]="d.student.hasPhoto"
+          [parent]="true"
+          [name]="d.student.fullNameAr"
+          [size]="72"
+        />
+        <div>
+          <strong>{{ d.student.fullNameAr }}</strong>
+          @if (d.student.fullNameEn) {
+            <div dir="ltr">{{ d.student.fullNameEn }}</div>
+          }
+        </div>
+      </section>
+      <mat-tab-group mat-stretch-tabs="false">
+        <mat-tab [label]="'students.tabs.personal' | transloco">
+          <dl class="card fields">
+            <dt>{{ 'students.fields.dateOfBirth' | transloco }}</dt>
+            <dd>{{ d.student.dateOfBirth | appDate }} · {{ d.student.dateOfBirth | hijri }}</dd>
+            <dt>{{ 'students.fields.gender' | transloco }}</dt>
+            <dd>
+              {{ (d.student.gender === 'Male' ? 'profile.male' : 'profile.female') | transloco }}
+            </dd>
+            <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
+            <dd dir="ltr">{{ d.student.idNumber }}</dd>
+            <dt>{{ 'students.fields.primaryLanguage' | transloco }}</dt>
+            <dd>
+              {{
+                d.student.primaryLanguage
+                  ? ('students.languages.' + d.student.primaryLanguage | transloco)
+                  : '—'
+              }}
+            </dd>
+            <dt>{{ 'students.sections.address' | transloco }}</dt>
+            <dd>{{ line(d) }}</dd>
+          </dl>
+        </mat-tab>
+        <mat-tab [label]="'students.tabs.family' | transloco">
+          <div class="tab">
+            @for (g of d.guardians; track g.userId) {
+              <section class="card"><app-guardian-card [g]="g" /></section>
+            }
+            <section class="card">
+              <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
+              <ul class="plain">
+                @for (s of d.siblings; track s.studentId) {
+                  <li>
+                    {{ s | studentName }} · {{ 'students.relations.' + s.relation | transloco }}
+                  </li>
+                } @empty {
+                  <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
+                }
+              </ul>
+            </section>
+          </div>
+        </mat-tab>
+        <mat-tab [label]="'students.tabs.enrolment' | transloco">
+          <ul class="card plain">
+            @for (e of d.enrolments; track e.id) {
+              <li>
+                <strong>{{ e | localPair: 'grade' }} · {{ e | localPair: 'group' }}</strong>
+                <app-status-tag [status]="e.status" />
+                <span class="muted">{{ e.branchName }} · {{ e | localPair: 'startTerm' }}</span>
+              </li>
+            } @empty {
+              <li class="muted">{{ 'students.enrolment.none' | transloco }}</li>
+            }
+          </ul>
+        </mat-tab>
+        <mat-tab [label]="'students.tabs.grades' | transloco">
+          <ng-template matTabContent>
+            <div class="tab">
+              <p class="muted">{{ 'students.myChildren.publishedOnly' | transloco }}</p>
+              <app-results-view [results]="results()" [showStatus]="false" />
+            </div>
+          </ng-template>
+        </mat-tab>
+      </mat-tab-group>
+    }
+  `,
+  styles: `
+    .hero {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-block-end: 12px;
+    }
+    .tab {
+      padding-block: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: minmax(8rem, 12rem) 1fr;
+      gap: 6px 12px;
+      margin-block: 16px;
+    }
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+    }
+    .plain {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+      margin-block: 16px;
+    }
+    .plain li {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+  `,
+})
+export class MyChild {
+  private readonly api = inject(StudentsApi);
+  readonly id = input.required<string>();
+  protected readonly missing = signal(false);
+  protected readonly child = toSignal(
+    toObservable(this.id).pipe(
+      switchMap((id) =>
+        this.api.myChild(id).pipe(
+          map((d) => {
+            this.missing.set(false);
+            return d;
+          }),
+          catchError(() => {
+            this.missing.set(true);
+            return of(null);
+          }),
+        ),
+      ),
+    ),
+    { initialValue: null },
+  );
+  protected readonly results = toSignal(
+    toObservable(this.id).pipe(
+      switchMap((id) =>
+        this.api.myChildResults(id).pipe(catchError(() => of([] as YearResults[]))),
+      ),
+    ),
+    { initialValue: [] as YearResults[] },
+  );
+
+  protected line(d: MyChildDetails): string {
+    return addressLine(d.student.address);
+  }
+}

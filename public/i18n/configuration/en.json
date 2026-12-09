@@ -203,6 +203,36 @@
         "label": "Show review badges",
         "description": "Mark catalog items that a specialist has not reviewed yet in lists and pickers."
       }
+    },
+    "notifications": {
+      "primaryChannel": {
+        "label": "Primary message channel",
+        "description": "How parents get messages besides the in-app notification. Until a provider is subscribed, messages are written to the server log.",
+        "values": {
+          "Sms": "SMS",
+          "Email": "Email",
+          "WhatsApp": "WhatsApp",
+          "None": "In the app only"
+        }
+      },
+      "otp": {
+        "length": {
+          "label": "Code length",
+          "description": "Digits in one-time codes sent by SMS."
+        },
+        "ttlMinutes": {
+          "label": "Code lifetime (minutes)",
+          "description": "How long a one-time code can be used."
+        },
+        "maxAttempts": {
+          "label": "Code attempts",
+          "description": "Wrong tries before a code stops working."
+        },
+        "perPhoneLimit": {
+          "label": "Codes per mobile per hour",
+          "description": "At most this many codes are sent to one mobile in an hour."
+        }
+      }
     }
   },
   "history": {

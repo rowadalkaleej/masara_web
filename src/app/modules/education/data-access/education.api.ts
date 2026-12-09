@@ -23,6 +23,8 @@ import {
   FacilityItem,
   FacilityStatusInput,
   GradeSubjectItem,
+  GradeSubjectScale,
+  GradeSubjectScaleInput,
   GradeSubjectTermItem,
   GroupDetails,
   GroupInput,
@@ -96,6 +98,21 @@ export class EducationApi {
   ): Observable<GradeSubjectItem[]> {
     return this.http.get<GradeSubjectItem[]>(`${this.base}/grade-subjects`, {
       params: toParams({ programId, termId }),
+    });
+  }
+
+  /** A grade subject's scale and term components (students plan S15). */
+  gradeSubjectScale(id: string): Observable<GradeSubjectScale> {
+    return this.http.get<GradeSubjectScale>(`${this.base}/grade-subjects/${id}/scale`);
+  }
+
+  setGradeSubjectScale(
+    id: string,
+    input: GradeSubjectScaleInput,
+    version: number,
+  ): Observable<GradeSubjectScale> {
+    return this.http.put<GradeSubjectScale>(`${this.base}/grade-subjects/${id}/scale`, input, {
+      headers: ifMatch(version),
     });
   }
 

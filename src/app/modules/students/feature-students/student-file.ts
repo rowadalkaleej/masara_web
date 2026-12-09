@@ -1,0 +1,474 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
+import { RouterLink } from '@angular/router';
+import { ApiError, AuthService, NotificationService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { AppDatePipe, AuditTable, LocalNamePipe, PageHeader, applyDefinitionErrors } from '@shared';
+import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import {
+  EnrolmentItem,
+  GuardianItem,
+  STUDENT_STATUSES,
+  StudentDetails,
+  StudentStatus,
+} from '../data-access/models';
+import { SP } from '../data-access/permissions';
+import { StudentsApi } from '../data-access/students.api';
+import { IdChangeDialog } from '../ui/id-change-dialog';
+import { StatusTag } from '../ui/status-tag';
+import {
+  StudentPersonalFields,
+  nationalityList,
+  requireArabicName,
+  resetStudentForm,
+  studentForm,
+  studentValue,
+} from '../ui/student-form';
+import { StudentPhoto } from '../ui/student-photo';
+import {
+  HijriPipe,
+  LocalPairPipe,
+  StudentNamePipe,
+  addressLine,
+  studentsErrorKey,
+} from '../ui/student-ui';
+import {
+  FileEnrolment,
+  FileFamily,
+  FileGrades,
+  FilePreviousSchools,
+  FileRelations,
+  GuardianCard,
+} from './file-tabs';
+
+/**
+ * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
+ * Overview, Personal, Family, Relations (managers), Enrolment, Subjects and grades, Previous schools and History.
+ */
+@Component({
+  selector: 'app-student-file',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    PageHeader,
+    AuditTable,
+    LocalNamePipe,
+    AppDatePipe,
+    HijriPipe,
+    StudentNamePipe,
+    LocalPairPipe,
+    StatusTag,
+    StudentPhoto,
+    StudentPersonalFields,
+    GuardianCard,
+    FileFamily,
+    FileRelations,
+    FileEnrolment,
+    FileGrades,
+    FilePreviousSchools,
+    MatTabGroup,
+    MatTab,
+    MatTabContent,
+    MatButton,
+    MatIcon,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
+  ],
+  template: `
+    @if (notFound()) {
+      <div class="card">
+        <p>{{ 'students.file.notFound' | transloco }}</p>
+        <a routerLink="/students">{{ 'students.list.title' | transloco }}</a>
+      </div>
+    }
+    @if (student(); as s) {
+      <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber">
+        <div actions class="actions">
+          @if (canManage()) {
+            <button matButton="outlined" type="button" [matMenuTriggerFor]="statusMenu">
+              <mat-icon svgIcon="flag" /> {{ 'students.file.status' | transloco }}
+            </button>
+            <mat-menu #statusMenu="matMenu">
+              @for (st of statuses; track st) {
+                <button
+                  mat-menu-item
+                  type="button"
+                  [disabled]="st === s.status"
+                  (click)="setStatus(s, st)"
+                >
+                  {{ 'students.statuses.' + st | transloco }}
+                </button>
+              }
+            </mat-menu>
+            <label matButton="outlined" class="file-button">
+              <mat-icon svgIcon="photo_camera" /> {{ 'students.file.photo' | transloco }}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                (change)="upload(s, $event)"
+              />
+            </label>
+          }
+          @if (canChangeId()) {
+            <button matButton="outlined" type="button" (click)="changeId(s)">
+              <mat-icon svgIcon="badge" /> {{ 'students.idChange.title' | transloco }}
+            </button>
+          }
+        </div>
+      </app-page-header>
+      <section class="card hero">
+        <app-student-photo
+          [studentId]="s.id"
+          [hasPhoto]="s.hasPhoto"
+          [version]="photoVersion()"
+          [name]="s.fullNameAr"
+          [alt]="'students.file.photoAlt' | transloco: { name: s.fullNameAr }"
+          [size]="72"
+        />
+        <div class="hero-text">
+          <div class="names">
+            <strong>{{ s.fullNameAr }}</strong>
+            @if (s.fullNameEn) {
+              <span dir="ltr">{{ s.fullNameEn }}</span>
+            }
+          </div>
+          <div class="meta">
+            <app-status-tag [status]="s.status" />
+            <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
+            @if (current(); as e) {
+              <span
+                >{{ e.branchName }} · {{ e | localPair: 'grade' }} ·
+                {{ e | localPair: 'group' }}</span
+              >
+            }
+          </div>
+        </div>
+      </section>
+
+      <mat-tab-group
+        mat-stretch-tabs="false"
+        [selectedIndex]="tab()"
+        (selectedIndexChange)="tab.set($event)"
+      >
+        <mat-tab [label]="'students.tabs.overview' | transloco">
+          <div class="tab">
+            <div class="cards">
+              <section class="card">
+                <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
+                @if (primary(); as g) {
+                  <app-guardian-card [g]="g" />
+                } @else {
+                  <p class="muted">{{ 'students.guardians.none' | transloco }}</p>
+                }
+              </section>
+              <section class="card">
+                <h2 class="card-title">{{ 'students.overview.emergency' | transloco }}</h2>
+                @for (g of emergency(); track g.userId) {
+                  <app-guardian-card [g]="g" />
+                } @empty {
+                  <p class="muted">—</p>
+                }
+              </section>
+              <section class="card">
+                <h2 class="card-title">{{ 'students.overview.basics' | transloco }}</h2>
+                <dl class="fields">
+                  <dt>{{ 'students.fields.dateOfBirth' | transloco }}</dt>
+                  <dd>{{ s.dateOfBirth | appDate }} · {{ s.dateOfBirth | hijri }}</dd>
+                  <dt>{{ 'students.fields.nationality' | transloco }}</dt>
+                  <dd>{{ (nationality(s.nationalityId) | localName) || '—' }}</dd>
+                  <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
+                  <dd dir="ltr">{{ s.idNumber }}</dd>
+                  <dt>{{ 'students.sections.address' | transloco }}</dt>
+                  <dd>{{ line(s) }}</dd>
+                </dl>
+              </section>
+            </div>
+          </div>
+        </mat-tab>
+        <mat-tab [label]="'students.tabs.personal' | transloco">
+          <div class="tab">
+            <form class="card" (submit)="$event.preventDefault(); save(s)" novalidate>
+              @if (error(); as e) {
+                <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+              }
+              @if (!canManage()) {
+                <p class="muted">{{ 'students.file.readOnly' | transloco }}</p>
+              }
+              <app-student-personal-fields [form]="form" />
+              @if (canManage()) {
+                <div class="form-actions">
+                  <button matButton type="button" (click)="reset(s)">
+                    {{ 'common.cancel' | transloco }}
+                  </button>
+                  <button matButton="filled" type="submit" [disabled]="saving() || form.pristine">
+                    {{ 'common.save' | transloco }}
+                  </button>
+                </div>
+              }
+            </form>
+          </div>
+        </mat-tab>
+        <mat-tab [label]="'students.tabs.family' | transloco">
+          <ng-template matTabContent>
+            <div class="tab"><app-file-family [student]="s" (changed)="refresh()" /></div>
+          </ng-template>
+        </mat-tab>
+        @if (canViewRelations()) {
+          <mat-tab [label]="'students.tabs.relations' | transloco">
+            <ng-template matTabContent>
+              <div class="tab"><app-file-relations [student]="s" /></div>
+            </ng-template>
+          </mat-tab>
+        }
+        <mat-tab [label]="'students.tabs.enrolment' | transloco">
+          <ng-template matTabContent>
+            <div class="tab"><app-file-enrolment [student]="s" (changed)="refresh()" /></div>
+          </ng-template>
+        </mat-tab>
+        <mat-tab [label]="'students.tabs.grades' | transloco">
+          <ng-template matTabContent>
+            <div class="tab"><app-file-grades [student]="s" /></div>
+          </ng-template>
+        </mat-tab>
+        <mat-tab [label]="'students.tabs.previousSchools' | transloco">
+          <ng-template matTabContent>
+            <div class="tab"><app-file-previous-schools [student]="s" (changed)="refresh()" /></div>
+          </ng-template>
+        </mat-tab>
+        @if (canViewHistory()) {
+          <mat-tab [label]="'students.tabs.history' | transloco">
+            <ng-template matTabContent>
+              <div class="tab"><app-audit-table [load]="history" /></div>
+            </ng-template>
+          </mat-tab>
+        }
+      </mat-tab-group>
+    }
+  `,
+  styles: `
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .file-button {
+      position: relative;
+      cursor: pointer;
+    }
+    .file-button input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .hero {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-block-end: 12px;
+    }
+    .hero-text,
+    .names {
+      display: grid;
+      gap: 4px;
+    }
+    .names strong {
+      font-size: 18px;
+    }
+    .meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding-block: 16px;
+      display: grid;
+      gap: 16px;
+    }
+    .cards {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: minmax(8rem, 11rem) 1fr;
+      gap: 6px 12px;
+      margin: 0;
+    }
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+    }
+  `,
+})
+export class StudentFile {
+  private readonly api = inject(StudentsApi);
+  private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly notifications = inject(NotificationService);
+
+  readonly id = input.required<string>();
+  private readonly reload = signal(0);
+  protected readonly tab = signal(0);
+  protected readonly photoVersion = signal(0);
+  protected readonly notFound = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly statuses = STUDENT_STATUSES;
+  protected readonly form = studentForm();
+  protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+  protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
+  protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
+  protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
+  private readonly nationalities = toSignal(nationalityList(this.api), { initialValue: [] });
+
+  protected readonly student = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+      switchMap(([id]) =>
+        this.api.student(id).pipe(
+          map((s) => {
+            this.notFound.set(false);
+            this.reset(s);
+            return s;
+          }),
+          catchError(() => {
+            this.notFound.set(true);
+            return of(null);
+          }),
+        ),
+      ),
+    ),
+    { initialValue: null },
+  );
+
+  private readonly guardians = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+      switchMap(([id]) => this.api.guardians(id).pipe(catchError(() => of([] as GuardianItem[])))),
+    ),
+    { initialValue: [] as GuardianItem[] },
+  );
+  protected readonly primary = computed(() => this.guardians().find((g) => g.isPrimary) ?? null);
+  protected readonly emergency = computed(() =>
+    this.guardians().filter((g) => g.isEmergencyContact),
+  );
+
+  private readonly enrolments = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+      switchMap(([id]) =>
+        this.api.enrolments(id).pipe(catchError(() => of([] as EnrolmentItem[]))),
+      ),
+    ),
+    { initialValue: [] as EnrolmentItem[] },
+  );
+  protected readonly current = computed(
+    () => this.enrolments().find((e) => e.status === 'Enrolled') ?? null,
+  );
+
+  protected readonly history = (page: number, pageSize: number) =>
+    this.api.history('Student', this.id(), page, pageSize);
+
+  constructor() {
+    requireArabicName(this.form);
+  }
+
+  protected nationality(id: string | null) {
+    return this.nationalities().find((x) => x.id === id) ?? null;
+  }
+
+  protected line(s: StudentDetails): string {
+    return addressLine(s.address);
+  }
+
+  protected refresh(): void {
+    this.reload.update((n) => n + 1);
+  }
+
+  protected reset(s: StudentDetails): void {
+    resetStudentForm(this.form, s);
+    // The ID changes only with the code sent to the primary guardian (G3).
+    this.form.controls.idType.disable({ emitEvent: false });
+    this.form.controls.idNumber.disable({ emitEvent: false });
+    if (!this.canManage()) this.form.disable({ emitEvent: false });
+    this.form.markAsPristine();
+    this.error.set(null);
+  }
+
+  protected save(s: StudentDetails): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+    this.saving.set(true);
+    this.error.set(null);
+    this.api.update(s, studentValue(this.form)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.notifications.success('students.saved');
+        this.refresh();
+      },
+      error: (e: ApiError) => {
+        this.saving.set(false);
+        this.error.set(
+          e.code === 'validation.failed'
+            ? (applyDefinitionErrors(this.form, e)[0] ?? 'validation.failed')
+            : studentsErrorKey(e),
+        );
+      },
+    });
+  }
+
+  protected setStatus(s: StudentDetails, status: StudentStatus): void {
+    this.api.setStatus(s.id, status).subscribe({
+      next: () => {
+        this.notifications.success('students.saved');
+        this.refresh();
+      },
+      error: (e: ApiError) => {
+        const key = studentsErrorKey(e);
+        if (key) this.notifications.error(key);
+      },
+    });
+  }
+
+  protected upload(s: StudentDetails, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.api.setPhoto(s.id, file).subscribe({
+      next: () => {
+        this.notifications.success('students.saved');
+        this.photoVersion.update((n) => n + 1);
+        this.refresh();
+      },
+      error: (e: ApiError) => {
+        const key = studentsErrorKey(e);
+        if (key) this.notifications.error(key);
+      },
+    });
+  }
+
+  protected changeId(s: StudentDetails): void {
+    this.dialog
+      .open<IdChangeDialog, StudentDetails, StudentDetails>(IdChangeDialog, {
+        width: '36rem',
+        maxWidth: 'calc(100vw - 32px)',
+        data: s,
+      })
+      .afterClosed()
+      .subscribe((changed) => {
+        if (!changed) return;
+        this.notifications.success('students.idChange.done', { number: changed.studentNumber });
+        this.refresh();
+      });
+  }
+}

@@ -1,0 +1,861 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { ApiError, AuthService, BranchContextService, NotificationService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ConfirmService, Tag } from '@shared';
+import { FormsModule } from '@angular/forms';
+import { MatFormField } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { catchError, combineLatest, of, switchMap } from 'rxjs';
+import {
+  EnrolmentItem,
+  FamilyDetails,
+  GuardianItem,
+  PreviousSchoolItem,
+  StudentDetails,
+  YearResults,
+} from '../data-access/models';
+import { SP } from '../data-access/permissions';
+import { StudentsApi } from '../data-access/students.api';
+import {
+  EnrolmentAction,
+  EnrolmentDialog,
+  EnrolmentDialogData,
+  PreviousSchoolDialog,
+  PreviousSchoolDialogData,
+} from '../ui/enrolment-dialogs';
+import { FamilyFields, familyForm, familyValue, resetFamily } from '../ui/family-form';
+import { GuardianDialog, GuardianDialogData } from '../ui/guardian-dialog';
+import { ResultsView } from '../ui/results-view';
+import { StatusTag } from '../ui/status-tag';
+import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
+import { YearResultDialog, YearResultDialogData } from '../ui/year-result-dialog';
+
+const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
+
+/** A guardian's card: relation, phones, email, flags. */
+@Component({
+  selector: 'app-guardian-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslocoPipe, Tag],
+  template: `
+    <div class="g-head">
+      <strong>{{ g().parent.fullName }}</strong>
+      <app-tag tone="neutral">{{ 'students.relations.' + g().relation | transloco }}</app-tag>
+      @if (g().isPrimary) {
+        <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
+      }
+      @if (g().hasAccess) {
+        <app-tag tone="success">{{ 'students.guardians.hasAccess' | transloco }}</app-tag>
+      }
+      @if (g().isEmergencyContact) {
+        <app-tag tone="warning">{{ 'students.guardians.isEmergencyContact' | transloco }}</app-tag>
+      }
+      @if (!g().isAlive) {
+        <app-tag tone="neutral">{{ 'students.guardians.deceased' | transloco }}</app-tag>
+      }
+    </div>
+    <div class="g-body">
+      @if (g().parent.phone; as p) {
+        <a [href]="'tel:' + p" dir="ltr">{{ p }}</a>
+      }
+      <a [href]="'mailto:' + g().parent.email" dir="ltr">{{ g().parent.email }}</a>
+      @if (g().parent.occupation; as o) {
+        <span>{{ o }}</span>
+      }
+      @if (g().parent.invitationPending) {
+        <span class="muted">{{ 'students.guardians.invitationPending' | transloco }}</span>
+      }
+    </div>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 4px;
+    }
+    .g-head,
+    .g-body {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+  `,
+})
+export class GuardianCard {
+  readonly g = input.required<GuardianItem>();
+}
+
+/** Family tab: all family information in one place (S3, S5): guardians, the family record, brothers and sisters. */
+@Component({
+  selector: 'app-file-family',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    StudentNamePipe,
+    LocalPairPipe,
+    GuardianCard,
+    FamilyFields,
+    StatusTag,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+  ],
+  template: `
+    <section class="card">
+      <header class="head">
+        <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
+        @if (canManageParents()) {
+          <button matButton="outlined" type="button" (click)="add()">
+            <mat-icon svgIcon="person_add" /> {{ 'students.guardians.add' | transloco }}
+          </button>
+        }
+      </header>
+      <ul class="plain">
+        @for (g of guardians(); track g.userId) {
+          <li class="row">
+            <app-guardian-card [g]="g" class="grow" />
+            @if (canManageParents()) {
+              <button
+                matIconButton
+                type="button"
+                (click)="edit(g)"
+                [attr.aria-label]="'students.guardians.edit' | transloco"
+              >
+                <mat-icon svgIcon="edit" />
+              </button>
+              <button
+                matIconButton
+                type="button"
+                (click)="remove(g)"
+                [attr.aria-label]="'common.remove' | transloco"
+              >
+                <mat-icon svgIcon="link_off" />
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ 'students.guardians.none' | transloco }}</li>
+        }
+      </ul>
+    </section>
+
+    @if (family(); as f) {
+      <section class="card">
+        <header class="head">
+          <h2 class="card-title">{{ 'students.tabs.family' | transloco }}</h2>
+          @if (canManageParents() && !editing()) {
+            <button matButton="outlined" type="button" (click)="startEdit(f)">
+              <mat-icon svgIcon="edit" /> {{ 'students.family.edit' | transloco }}
+            </button>
+          }
+        </header>
+        @if (error(); as e) {
+          <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+        }
+        @if (editing()) {
+          <form (submit)="$event.preventDefault(); saveFamily(f)" novalidate>
+            <app-family-fields [form]="form" [guardians]="guardians()" />
+            <div class="form-actions">
+              <button matButton type="button" (click)="editing.set(false)">
+                {{ 'common.cancel' | transloco }}
+              </button>
+              <button matButton="filled" type="submit" [disabled]="saving()">
+                {{ 'common.save' | transloco }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          <dl class="fields">
+            <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
+            <dd dir="ltr">{{ f.familyCardNumber ?? '—' }}</dd>
+            <dt>{{ 'students.family.head' | transloco }}</dt>
+            <dd>{{ headName(f) }}</dd>
+            <dt>{{ 'students.family.address' | transloco }}</dt>
+            <dd>{{ line(f) }}</dd>
+            <dt>{{ 'students.family.membersCount' | transloco }}</dt>
+            <dd>
+              {{ f.membersCount ?? '—' }} ({{ f.sonsCount ?? '—' }} / {{ f.daughtersCount ?? '—' }})
+            </dd>
+            <dt>{{ 'students.family.housingType' | transloco }}</dt>
+            <dd>{{ f.housingType ?? '—' }}</dd>
+            <dt>{{ 'students.family.incomeLevel' | transloco }}</dt>
+            <dd>{{ f.incomeLevel ?? '—' }}</dd>
+            <dt>{{ 'students.family.parentsRelated' | transloco }}</dt>
+            <dd>{{ yesNo(f.parentsRelated) | transloco }} {{ f.parentsRelationText ?? '' }}</dd>
+            <dt>{{ 'students.family.hasFamilyProblems' | transloco }}</dt>
+            <dd>{{ yesNo(f.hasFamilyProblems) | transloco }}</dd>
+          </dl>
+        }
+      </section>
+    }
+
+    <section class="card">
+      <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
+      <ul class="plain">
+        @for (s of relations()?.siblings ?? []; track s.studentId) {
+          <li class="row">
+            @if (s.isLimited) {
+              <span>{{ s | studentName }}</span>
+            } @else {
+              <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
+            }
+            <span class="muted">{{ 'students.relations.' + s.relation | transloco }}</span>
+            <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+            @if (s.status && !s.isLimited) {
+              <app-status-tag [status]="s.status" />
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
+        }
+      </ul>
+    </section>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 16px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .plain {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .grow {
+      flex: 1;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: minmax(9rem, 14rem) 1fr;
+      gap: 8px 16px;
+    }
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+    }
+  `,
+})
+export class FileFamily {
+  private readonly api = inject(StudentsApi);
+  private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
+  private readonly notifications = inject(NotificationService);
+
+  readonly student = input.required<StudentDetails>();
+  readonly changed = output<void>();
+  private readonly reload = signal(0);
+  protected readonly editing = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly form = familyForm();
+  protected readonly canManageParents = computed(() => this.auth.hasPermission(SP.parentsManage));
+
+  protected readonly guardians = toSignal(
+    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
+      switchMap(([s]) => this.api.guardians(s.id).pipe(catchError(() => of([] as GuardianItem[])))),
+    ),
+    { initialValue: [] as GuardianItem[] },
+  );
+  protected readonly relations = toSignal(
+    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
+      switchMap(([s]) => this.api.relations(s.id).pipe(catchError(() => of(null)))),
+    ),
+    { initialValue: null },
+  );
+  protected readonly family = computed(() => this.relations()?.family ?? null);
+
+  protected headName(f: FamilyDetails): string {
+    return this.guardians().find((g) => g.userId === f.headUserId)?.parent.fullName ?? '—';
+  }
+
+  protected line(f: FamilyDetails): string {
+    return addressLine(f.address);
+  }
+
+  protected yesNo(v: boolean | null): string {
+    return v === null ? 'students.unknown' : v ? 'students.yes' : 'students.no';
+  }
+
+  protected add(): void {
+    const s = this.student();
+    this.dialog
+      .open<GuardianDialog, GuardianDialogData, boolean>(GuardianDialog, {
+        ...WIDE,
+        data: {
+          branchId: s.branchId,
+          linkedUserIds: this.guardians().map((g) => g.userId),
+          save: (d) =>
+            this.api.addGuardian(s.id, {
+              userId: d.userId,
+              parent: d.userId ? null : d.parent,
+              link: d.link,
+            }),
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && this.done());
+  }
+
+  protected edit(g: GuardianItem): void {
+    const s = this.student();
+    this.dialog
+      .open<GuardianDialog, GuardianDialogData, boolean>(GuardianDialog, {
+        ...WIDE,
+        data: {
+          branchId: s.branchId,
+          guardian: g,
+          linkedUserIds: [],
+          save: (d) => this.api.updateGuardian(s.id, g, d.parent, d.link),
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && this.done());
+  }
+
+  protected async remove(g: GuardianItem): Promise<void> {
+    const ok = await this.confirm.ask({
+      titleKey: 'students.guardians.removeTitle',
+      messageKey: 'students.guardians.removeMessage',
+      params: { name: g.parent.fullName },
+      danger: true,
+    });
+    if (!ok) return;
+    this.api.removeGuardian(this.student().id, g.userId).subscribe({
+      next: () => this.done(),
+      error: (e: ApiError) => {
+        const key = studentsErrorKey(e);
+        if (key) this.notifications.error(key);
+      },
+    });
+  }
+
+  protected startEdit(f: FamilyDetails): void {
+    resetFamily(this.form, f);
+    this.error.set(null);
+    this.editing.set(true);
+  }
+
+  protected saveFamily(f: FamilyDetails): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+    this.saving.set(true);
+    this.api.updateFamily(f, familyValue(this.form)).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.editing.set(false);
+        this.done();
+      },
+      error: (e: ApiError) => {
+        this.saving.set(false);
+        this.error.set(studentsErrorKey(e));
+      },
+    });
+  }
+
+  private done(): void {
+    this.notifications.success('students.saved');
+    this.reload.update((n) => n + 1);
+    this.changed.emit();
+  }
+}
+
+/**
+ * Relations tab (managers): every relation of the student, grouped: guardians (relation and degree), brothers and
+ * sisters ("same family" or "added"). Add or remove a brother/sister link by student number. A sibling in another
+ * branch shows only name, branch and grade (S10).
+ */
+@Component({
+  selector: 'app-file-relations',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule,
+    RouterLink,
+    TranslocoPipe,
+    StudentNamePipe,
+    LocalPairPipe,
+    Tag,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+    MatFormField,
+    MatInput,
+  ],
+  template: `
+    <section class="card">
+      <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
+      <table class="simple">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'students.fields.name' | transloco }}</th>
+            <th scope="col">{{ 'students.guardians.relation' | transloco }}</th>
+            <th scope="col">{{ 'students.guardians.kinshipDegree' | transloco }}</th>
+            <th scope="col">{{ 'students.guardians.hasAccess' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (g of relations()?.guardians ?? []; track g.userId) {
+            <tr>
+              <td>{{ g.parent.fullName }}</td>
+              <td>{{ 'students.relations.' + g.relation | transloco }}</td>
+              <td>{{ g.kinshipDegree }}</td>
+              <td>{{ (g.hasAccess ? 'students.yes' : 'students.no') | transloco }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+    <section class="card">
+      <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
+      @if (error(); as e) {
+        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      }
+      <ul class="plain">
+        @for (s of relations()?.siblings ?? []; track s.studentId) {
+          <li class="row">
+            @if (s.isLimited) {
+              <span>{{ s | studentName }}</span>
+            } @else {
+              <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
+              <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
+            }
+            <app-tag tone="neutral">{{ 'students.relations.' + s.relation | transloco }}</app-tag>
+            <app-tag [tone]="s.source === 'SameFamily' ? 'primary' : 'gold'">{{
+              'students.siblings.' + s.source | transloco
+            }}</app-tag>
+            <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+            @if (canManage() && s.source === 'Added') {
+              <button
+                matIconButton
+                type="button"
+                (click)="unlink(s.studentId)"
+                [attr.aria-label]="'common.remove' | transloco"
+              >
+                <mat-icon svgIcon="link_off" />
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
+        }
+      </ul>
+      @if (canManage()) {
+        <form class="row" (submit)="$event.preventDefault(); link()">
+          <mat-form-field>
+            <input
+              matInput
+              name="siblingNumber"
+              [(ngModel)]="number"
+              dir="ltr"
+              [attr.aria-label]="'students.siblings.byNumber' | transloco"
+              [placeholder]="'students.siblings.byNumber' | transloco"
+            />
+          </mat-form-field>
+          <button matButton="outlined" type="submit">
+            <mat-icon svgIcon="add_link" /> {{ 'students.siblings.add' | transloco }}
+          </button>
+        </form>
+      }
+    </section>
+  `,
+  styles: `
+    :host {
+      display: grid;
+      gap: 16px;
+    }
+    .plain {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 12px;
+      display: grid;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .simple {
+      inline-size: 100%;
+      border-collapse: collapse;
+    }
+    .simple th,
+    .simple td {
+      text-align: start;
+      padding: 6px 8px;
+      border-block-end: 1px solid var(--color-border-strong);
+    }
+  `,
+})
+export class FileRelations {
+  private readonly api = inject(StudentsApi);
+  private readonly auth = inject(AuthService);
+  private readonly context = inject(BranchContextService);
+  readonly student = input.required<StudentDetails>();
+  private readonly reload = signal(0);
+  protected readonly error = signal<string | null>(null);
+  protected number = '';
+  protected readonly canManage = computed(() => this.auth.hasPermission(SP.relationsManage));
+  protected readonly relations = toSignal(
+    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
+      switchMap(([s]) => this.api.relations(s.id).pipe(catchError(() => of(null)))),
+    ),
+    { initialValue: null },
+  );
+
+  /** Finds the other student by number in the branch, then links them. */
+  protected link(): void {
+    const number = this.number.trim();
+    const branchId = this.context.activeBranchId();
+    if (!number || !branchId) return;
+    this.error.set(null);
+    this.api
+      .students({ branchId, search: number, page: 1, pageSize: 5 })
+      .pipe(
+        switchMap((p) => {
+          const other =
+            p.items.find((x) => x.studentNumber.toUpperCase() === number.toUpperCase()) ??
+            p.items[0];
+          if (!other) throw { status: 404, code: 'students.siblings.not_found' } as ApiError;
+          return this.api.addSibling(this.student().id, other.id);
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.number = '';
+          this.reload.update((n) => n + 1);
+        },
+        error: (e: ApiError) =>
+          this.error.set(
+            e.code === 'students.siblings.not_found'
+              ? 'students.errors.siblings.not_found'
+              : studentsErrorKey(e),
+          ),
+      });
+  }
+
+  protected unlink(otherId: string): void {
+    this.api.removeSibling(this.student().id, otherId).subscribe({
+      next: () => this.reload.update((n) => n + 1),
+      error: (e: ApiError) => this.error.set(studentsErrorKey(e)),
+    });
+  }
+}
+
+/** Enrolment tab: the timeline of enrolments; enrol, move, withdraw, transfer (ST3). */
+@Component({
+  selector: 'app-file-enrolment',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslocoPipe, LocalPairPipe, StatusTag, MatButton, MatIcon],
+  template: `
+    <section class="card">
+      <header class="head">
+        <h2 class="card-title">{{ 'students.tabs.enrolment' | transloco }}</h2>
+        @if (canManage() && !current()) {
+          <button matButton="filled" type="button" (click)="open('enrol')">
+            <mat-icon svgIcon="how_to_reg" /> {{ 'students.enrolment.actions.enrol' | transloco }}
+          </button>
+        }
+      </header>
+      <ol class="timeline">
+        @for (e of enrolments(); track e.id) {
+          <li>
+            <div class="row">
+              <strong>{{ e | localPair: 'grade' }} · {{ e | localPair: 'group' }}</strong>
+              <app-status-tag [status]="e.status" />
+            </div>
+            <div class="muted">
+              {{ e.branchName }} · {{ e | localPair: 'program' }} · {{ e | localPair: 'startTerm' }}
+              @if (e.endTermId) {
+                → {{ e | localPair: 'endTerm' }}
+              }
+            </div>
+            @if (canManage() && e.status === 'Enrolled') {
+              <div class="row">
+                <button matButton type="button" (click)="open('move', e)">
+                  <mat-icon svgIcon="swap_horiz" />
+                  {{ 'students.enrolment.actions.move' | transloco }}
+                </button>
+                <button matButton type="button" (click)="open('withdraw', e)">
+                  <mat-icon svgIcon="logout" />
+                  {{ 'students.enrolment.actions.withdraw' | transloco }}
+                </button>
+                @if (canTransfer()) {
+                  <button matButton type="button" (click)="open('transfer', e)">
+                    <mat-icon svgIcon="move_up" />
+                    {{ 'students.enrolment.actions.transfer' | transloco }}
+                  </button>
+                }
+              </div>
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ 'students.enrolment.none' | transloco }}</li>
+        }
+      </ol>
+    </section>
+  `,
+  styles: `
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 12px;
+    }
+    .timeline li {
+      border-inline-start: 3px solid var(--color-primary);
+      padding-inline-start: 12px;
+      display: grid;
+      gap: 4px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  `,
+})
+export class FileEnrolment {
+  private readonly api = inject(StudentsApi);
+  private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly notifications = inject(NotificationService);
+  readonly student = input.required<StudentDetails>();
+  readonly changed = output<void>();
+  private readonly reload = signal(0);
+  protected readonly canManage = computed(() => this.auth.hasPermission(SP.enrolmentsManage));
+  protected readonly canTransfer = computed(() => this.auth.hasPermission(SP.transfer));
+  protected readonly enrolments = toSignal(
+    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
+      switchMap(([s]) =>
+        this.api.enrolments(s.id).pipe(catchError(() => of([] as EnrolmentItem[]))),
+      ),
+    ),
+    { initialValue: [] as EnrolmentItem[] },
+  );
+  protected readonly current = computed(() =>
+    this.enrolments().find((e) => e.status === 'Enrolled'),
+  );
+
+  protected open(action: EnrolmentAction, enrolment?: EnrolmentItem): void {
+    const s = this.student();
+    this.dialog
+      .open<EnrolmentDialog, EnrolmentDialogData, EnrolmentItem>(EnrolmentDialog, {
+        ...WIDE,
+        data: { action, studentId: s.id, branchId: s.branchId, enrolment },
+      })
+      .afterClosed()
+      .subscribe((item) => {
+        if (!item) return;
+        this.notifications.success('students.saved');
+        this.reload.update((n) => n + 1);
+        this.changed.emit();
+      });
+  }
+}
+
+/** Previous schools with year and average (F6). */
+@Component({
+  selector: 'app-file-previous-schools',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon],
+  template: `
+    <section class="card">
+      <header class="head">
+        <h2 class="card-title">{{ 'students.tabs.previousSchools' | transloco }}</h2>
+        @if (canManage()) {
+          <button matButton="outlined" type="button" (click)="edit()">
+            <mat-icon svgIcon="add" /> {{ 'students.previousSchools.add' | transloco }}
+          </button>
+        }
+      </header>
+      <table class="simple">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'students.previousSchools.schoolName' | transloco }}</th>
+            <th scope="col">{{ 'students.previousSchools.year' | transloco }}</th>
+            <th scope="col">{{ 'students.previousSchools.lastGrade' | transloco }}</th>
+            <th scope="col">{{ 'students.previousSchools.average' | transloco }}</th>
+            <th scope="col">{{ 'students.previousSchools.curriculumType' | transloco }}</th>
+            @if (canManage()) {
+              <th scope="col">
+                <span class="cdk-visually-hidden">{{ 'common.actions' | transloco }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of student().previousSchools; track p.id) {
+            <tr>
+              <td>{{ p.schoolName }}</td>
+              <td dir="ltr">{{ p.year ?? '—' }}</td>
+              <td>{{ p.lastGrade ?? '—' }}</td>
+              <td>{{ p.average ?? '—' }}</td>
+              <td>{{ p.curriculumType ?? '—' }}</td>
+              @if (canManage()) {
+                <td>
+                  <button
+                    matIconButton
+                    type="button"
+                    (click)="edit(p)"
+                    [attr.aria-label]="'students.previousSchools.edit' | transloco"
+                  >
+                    <mat-icon svgIcon="edit" />
+                  </button>
+                  <button
+                    matIconButton
+                    type="button"
+                    (click)="remove(p)"
+                    [attr.aria-label]="'common.remove' | transloco"
+                  >
+                    <mat-icon svgIcon="delete" />
+                  </button>
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="muted">{{ 'students.previousSchools.none' | transloco }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  `,
+  styles: `
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .simple {
+      inline-size: 100%;
+      border-collapse: collapse;
+    }
+    .simple th,
+    .simple td {
+      text-align: start;
+      padding: 6px 8px;
+      border-block-end: 1px solid var(--color-border-strong);
+    }
+  `,
+})
+export class FilePreviousSchools {
+  private readonly api = inject(StudentsApi);
+  private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
+  readonly student = input.required<StudentDetails>();
+  readonly changed = output<void>();
+  protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+
+  protected edit(item?: PreviousSchoolItem): void {
+    const id = this.student().id;
+    this.dialog
+      .open<PreviousSchoolDialog, PreviousSchoolDialogData, boolean>(PreviousSchoolDialog, {
+        width: '40rem',
+        maxWidth: 'calc(100vw - 32px)',
+        data: {
+          item,
+          save: (input) =>
+            item
+              ? this.api.updatePreviousSchool(id, item.id, input)
+              : this.api.addPreviousSchool(id, input),
+        },
+      })
+      .afterClosed()
+      .subscribe((ok) => ok && this.changed.emit());
+  }
+
+  protected async remove(item: PreviousSchoolItem): Promise<void> {
+    const ok = await this.confirm.ask({
+      titleKey: 'students.previousSchools.removeTitle',
+      messageKey: 'students.previousSchools.removeMessage',
+      params: { name: item.schoolName },
+      danger: true,
+    });
+    if (ok)
+      this.api
+        .removePreviousSchool(this.student().id, item.id)
+        .subscribe(() => this.changed.emit());
+  }
+}
+
+/** Subjects and grades tab (S14): the results of each year in their layouts; the year result for approvers. */
+@Component({
+  selector: 'app-file-grades',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslocoPipe, ResultsView],
+  template: `
+    @if (results(); as r) {
+      <app-results-view [results]="r" [showActions]="canEditYear()" (editYear)="editYear($event)" />
+    } @else {
+      <p class="muted">{{ 'common.loading' | transloco }}</p>
+    }
+  `,
+})
+export class FileGrades {
+  private readonly api = inject(StudentsApi);
+  private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  readonly student = input.required<StudentDetails>();
+  private readonly reload = signal(0);
+  protected readonly canEditYear = computed(
+    () => this.auth.hasPermission(SP.scoresEnter) || this.auth.hasPermission(SP.resultsApprove),
+  );
+  protected readonly results = toSignal(
+    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
+      switchMap(([s]) => this.api.results(s.id).pipe(catchError(() => of([] as YearResults[])))),
+    ),
+    { initialValue: null },
+  );
+
+  protected editYear(year: YearResults): void {
+    this.dialog
+      .open<YearResultDialog, YearResultDialogData>(YearResultDialog, {
+        width: '44rem',
+        maxWidth: 'calc(100vw - 32px)',
+        data: { year, canApprove: this.auth.hasPermission(SP.resultsApprove) },
+      })
+      .afterClosed()
+      .subscribe(() => this.reload.update((n) => n + 1));
+  }
+}
