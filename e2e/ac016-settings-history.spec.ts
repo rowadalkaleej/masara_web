@@ -8,22 +8,25 @@ test('Ahmed changes the calendar and finds the change in Settings history', asyn
   request,
 }) => {
   const ahmedApi = await ApiAs.signIn(request, AHMED);
-  await ahmedApi.removeSetting(`${KEY}/company`);
+  const before = (
+    await ahmedApi.get<{ key: string; value: unknown }[]>('/api/v1/configuration/settings/global')
+  ).find((r) => r.key === KEY)!.value;
+  await ahmedApi.setSetting(`${KEY}/global`, 'gregorian');
 
   try {
     await signIn(page, AHMED);
-    await page.goto('/configuration/settings/company');
+    await page.goto('/configuration/settings/global');
     const row = await settingRow(page, 'Localization', KEY);
-    await chooseSetting(page, row, 'Customize', 'Hijri (Umm al-Qura)');
+    await chooseSetting(page, row, 'Edit', 'Hijri (Umm al-Qura)');
 
     await page.getByRole('link', { name: 'Settings history' }).click();
-    await expect(page).toHaveURL(/\/configuration\/history\?level=company/);
+    await expect(page).toHaveURL(/\/configuration\/history\?level=global/);
     const latest = page.getByRole('row').nth(1);
     await expect(latest).toContainText('Calendar');
-    await expect(latest).toContainText('Company');
+    await expect(latest).toContainText('Global');
     await expect(latest).toContainText(/Ahmed|ahmed@/);
-    await expect(latest).toContainText(/Not set\s*→\s*Hijri \(Umm al-Qura\)/);
+    await expect(latest).toContainText(/Gregorian\s*→\s*Hijri \(Umm al-Qura\)/);
   } finally {
-    await ahmedApi.removeSetting(`${KEY}/company`);
+    await ahmedApi.setSetting(`${KEY}/global`, before);
   }
 });

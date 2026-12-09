@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, run, signIn, test } from '../support';
+import { AHMED, ApiAs, SARA, expect, run, signIn, switchBranch, test } from '../support';
 
 const confirm = (page: Page) =>
   page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
@@ -32,12 +32,11 @@ test('a developmental domain is created, then deactivated without being deleted'
   await expect(page.getByRole('link', { name: domain })).toBeVisible();
 });
 
-// v2:AC-010…012: a year is activated by the company and started by the branch.
-test('a company year is activated and started in the branch calendar', async ({
-  page,
-  request,
-}) => {
+// v2:AC-010…012 (one calendar): a year is activated once for every branch; only one year is active.
+test('an academic year is activated for the whole organization', async ({ page, request }) => {
   const api = await ApiAs.signIn(request, AHMED);
+  const years = await api.get<{ id: string; status: string }[]>('/api/v1/education/academic-years');
+  const active = years.find((y) => y.status === 'Active');
   const start = 2040 + (Date.now() % 50);
   const year = await api.post<{ id: string }>('/api/v1/education/academic-years', {
     nameAr: `عام ${run}`,
@@ -49,17 +48,27 @@ test('a company year is activated and started in the branch calendar', async ({
   });
 
   await signIn(page, AHMED);
-  await page.goto(`/education/academic-years/${year.id}`);
-  await page.getByRole('button', { name: 'Activate', exact: true }).click();
-  await confirm(page);
-  await expect(page.getByText('Academic year saved.')).toBeVisible();
+  try {
+    if (active) {
+      // Another year is active: activating this one is refused until that one is completed.
+      await page.goto(`/education/academic-years/${year.id}`);
+      await page.getByRole('button', { name: 'Activate', exact: true }).click();
+      await confirm(page);
+      await expect(page.getByText('Another academic year is active. Complete it first.')).toBeVisible();
+      await api.post(`/api/v1/education/academic-years/${active.id}/complete`, null);
+    }
 
-  await page.goto('/education/branch-calendar');
-  const card = page.locator('section.year', { hasText: `Year ${run}` });
-  await card.getByRole('button', { name: /Start year|Close current and start/ }).click();
-  await confirm(page);
-  await expect(page.getByText('Branch calendar updated.')).toBeVisible();
-  await expect(card.getByText('Current', { exact: true })).toBeVisible();
+    await page.goto(`/education/academic-years/${year.id}`);
+    await page.getByRole('button', { name: 'Activate', exact: true }).click();
+    await confirm(page);
+    await expect(page.getByText('Academic year saved.')).toBeVisible();
+    await expect(page.locator('.step.current')).toHaveText('Active');
+  } finally {
+    await api.post(`/api/v1/education/academic-years/${year.id}/complete`, null);
+    if (active) {
+      await api.post(`/api/v1/education/academic-years/${active.id}/activate`, null);
+    }
+  }
 });
 
 // v2:AC-020/021: a facility and a group are created for the active branch.
@@ -108,14 +117,21 @@ test('a facility is created, then a group uses it as its default room', async ({
   ).toBeVisible();
 });
 
-// v2:AC-015: the offerings matrix saves a branch's selection after the summary confirm.
-test('a subject is offered in the branch from the offerings matrix', async ({ page }) => {
-  await signIn(page, AHMED);
-  await page.goto('/education/offerings');
-  await page.getByRole('tab', { name: 'Subjects' }).click();
-  const cell = page.locator('button[data-cell]').first();
-  await cell.click();
-  await page.getByRole('button', { name: 'Save' }).click();
-  await confirm(page);
-  await expect(page.getByText('Changes saved.')).toBeVisible();
+// One organization: a subject made once is listed in every branch.
+test('a subject created once is listed in two branches', async ({ page, request }) => {
+  const subject = code('SUB');
+  const api = await ApiAs.signIn(request, AHMED);
+  await api.post('/api/v1/education/subjects', {
+    code: subject,
+    nameAr: `مادة ${run}`,
+    nameEn: `Subject ${run}`,
+  });
+
+  await signIn(page, SARA);
+  for (const branch of [/Riyadh/, /Jeddah/]) {
+    await switchBranch(page, branch);
+    await page.goto('/education/subjects');
+    await page.getByPlaceholder('Search by code or name').fill(subject);
+    await expect(page.getByRole('link', { name: subject })).toBeVisible();
+  }
 });

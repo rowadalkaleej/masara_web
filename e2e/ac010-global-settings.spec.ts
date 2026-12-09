@@ -1,7 +1,7 @@
 import {
   AHMED,
   ApiAs,
-  admin,
+  SARA,
   chooseSetting,
   expect,
   newSession,
@@ -12,24 +12,26 @@ import {
 
 const KEY = 'localization.weekStartDay';
 
-// AC-010: global settings are platform-wide defaults that every company and branch inherits.
-test('the platform administrator sets a global value that the company inherits', async ({
+/** The stored global value of `key`, to put back after a test. */
+async function globalValue(api: ApiAs, key: string): Promise<unknown> {
+  return (
+    await api.get<{ key: string; value: unknown }[]>('/api/v1/configuration/settings/global')
+  ).find((r) => r.key === key)!.value;
+}
+
+// AC-010: global settings are the organization's values, which every branch inherits.
+test('the organization administrator sets a global value that every branch inherits', async ({
   page,
   browser,
   request,
 }) => {
-  const { email, password } = admin();
-  const adminApi = await ApiAs.signIn(request, email, password);
   const ahmedApi = await ApiAs.signIn(request, AHMED);
   const riyadh = await ahmedApi.branchId('RUH');
-  await ahmedApi.removeSetting(`${KEY}/company`);
   await ahmedApi.removeSetting(`${KEY}/branches/${riyadh}`);
-  const before = (
-    await adminApi.get<{ key: string; value: unknown }[]>('/api/v1/configuration/settings/global')
-  ).find((r) => r.key === KEY)!.value;
+  const before = await globalValue(ahmedApi, KEY);
 
   try {
-    await signIn(page, email, password);
+    await signIn(page, AHMED);
     await page.goto('/configuration/settings/global');
     await expect(page.locator('main h1')).toHaveText('General settings');
     const row = await settingRow(page, 'Localization', KEY);
@@ -37,21 +39,44 @@ test('the platform administrator sets a global value that the company inherits',
     await expect(row).toContainText('Monday');
     await expect(row.locator('app-source-badge')).toHaveText('Global');
 
-    // Ahmed's company has no value of its own: it shows the global one, and so does every branch.
-    const ahmed = await newSession(browser);
-    await signIn(ahmed, AHMED);
-    await ahmed.goto('/configuration/settings/company');
-    const companyRow = await settingRow(ahmed, 'Localization', KEY);
-    await expect(companyRow).toContainText('Monday');
-    await expect(companyRow.locator('app-source-badge')).toHaveText('Global');
-    await expect(companyRow).toContainText('Inherited');
+    // Riyadh has no value of its own: it shows the global one.
+    await page.goto(`/configuration/settings/branches/${riyadh}`);
+    const branchRow = await settingRow(page, 'Localization', KEY);
+    await expect(branchRow).toContainText('Monday');
+    await expect(branchRow.locator('app-source-badge')).toHaveText('Global');
+    await expect(branchRow).toContainText('Inherited');
     expect(await ahmedApi.effective(KEY, riyadh)).toBe('monday');
 
-    // Global values are the platform administrator's alone.
-    await ahmed.goto('/configuration/settings/global');
-    await expect(ahmed.locator('main h1')).toHaveText('Access denied');
-    await ahmed.context().close();
+    // Global values need organization-wide access: Sara manages one branch only.
+    const sara = await newSession(browser);
+    await signIn(sara, SARA);
+    await sara.goto('/configuration/settings/global');
+    await expect(sara.getByText('Global settings need organization-wide access')).toBeVisible();
+    await sara.context().close();
   } finally {
-    await adminApi.setSetting(`${KEY}/global`, before);
+    await ahmedApi.setSetting(`${KEY}/global`, before);
+  }
+});
+
+const DATE_FORMAT = 'localization.dateFormat';
+
+// AC-011 (one organization): a global value applies across the app at once.
+test('Ahmed changes the date format for the whole organization', async ({ page, request }) => {
+  const ahmedApi = await ApiAs.signIn(request, AHMED);
+  const before = await globalValue(ahmedApi, DATE_FORMAT);
+
+  try {
+    await signIn(page, AHMED);
+    await page.goto('/configuration/settings/global');
+    const row = await settingRow(page, 'Localization', DATE_FORMAT);
+    await chooseSetting(page, row, 'Edit', '2026-12-31');
+    await expect(row).toContainText('2026-12-31');
+    await expect(row.locator('app-source-badge')).toHaveText('Global');
+
+    // Dates across the app now follow the new format.
+    await page.goto('/identity/security-activity');
+    await expect(page.getByRole('row').nth(1)).toContainText(/\d{4}-\d{2}-\d{2}/);
+  } finally {
+    await ahmedApi.setSetting(`${DATE_FORMAT}/global`, before);
   }
 });

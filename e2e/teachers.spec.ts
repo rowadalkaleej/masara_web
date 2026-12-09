@@ -14,7 +14,7 @@ async function expectNoViolations(page: Page, where: string): Promise<void> {
   expect(found, found.join('\n')).toEqual([]);
 }
 
-/** A year of its own with one term, Grade + Math offered in Ahmed's first branch and one group of that grade. */
+/** A year of its own with one term, Grade + Math and one group of that grade in Ahmed's first branch. */
 async function teachingWorld(api: ApiAs) {
   const tag = run.toUpperCase();
   const branches = await api.get<{ id: string; isActive: boolean }[]>(
@@ -42,7 +42,7 @@ async function teachingWorld(api: ApiAs) {
   const grade = await api.post<{ id: string }>(`${API}/grades`, {
     code: `TG-${tag}`,
     nameAr: `صف التدريس ${tag}`,
-    nameEn: `Grade ${tag}`,
+    nameEn: `Teaching grade ${tag}`,
     parentId: stage.id,
   });
   const math = await api.post<{ id: string }>(`${API}/subjects`, {
@@ -53,10 +53,6 @@ async function teachingWorld(api: ApiAs) {
   await api.send('put', `${API}/grade-subjects/grades/${grade.id}?termId=${term.id}`, [
     { subjectId: math.id, requirement: 'Mandatory' },
   ]);
-  await api.send('put', `${API}/branches/${branchId}/offerings`, {
-    kind: 'Grade',
-    definitionId: grade.id,
-  });
   await api.post(`${API}/branches/${branchId}/groups`, {
     academicYearId: year.id,
     code: `TA-${tag}`,
@@ -93,7 +89,7 @@ test('a teacher is created with her specialization and assigned to an unassigned
       .click();
   };
   await pick('spec-subjects', `Math ${w.tag}`);
-  await pick('spec-grades', `Grade ${w.tag}`);
+  await pick('spec-grades', `Teaching grade ${w.tag}`);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Teacher created')).toBeVisible();
   await expect(page.locator('.password')).not.toBeEmpty();
