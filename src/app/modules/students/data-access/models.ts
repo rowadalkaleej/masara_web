@@ -247,6 +247,8 @@ export interface ParentAccount {
   person: PersonFields;
   version: number;
   preferredLanguage: string | null;
+  /** The user also holds a staff role: no ID or personal fields, and the account is changed on the Users page. */
+  isStaff?: boolean;
 }
 
 export interface GuardianLinkInput {

@@ -270,7 +270,9 @@
         "assignment_required": "Give the new user at least one role you may assign.",
         "inactive": "The user is deactivated. Activate the account first.",
         "invitation_accepted": "The user has already set a password.",
-        "employee_code_taken": "Another user already has this employee code."
+        "employee_code_taken": "Another user already has this employee code.",
+        "phone_taken": "Another user has this mobile number.",
+        "national_id_taken": "Another user has this ID number."
       },
       "roles": {
         "not_found": "The role was not found.",
@@ -278,7 +280,8 @@
         "permission_unknown": "One or more permissions do not exist.",
         "permission_level": "One or more permissions cannot be held at this role's level.",
         "system_locked": "This system role cannot be changed.",
-        "cannot_deactivate": "This role cannot be deactivated."
+        "cannot_deactivate": "This role cannot be deactivated.",
+        "system_managed": "The Parent role is given and removed with the student's guardians."
       },
       "access": {
         "not_found": "The assignment was not found.",
@@ -305,7 +308,14 @@
       "me": {
         "image_type": "The image must be a PNG, JPEG or WebP file.",
         "image_too_large": "The image must be 2 MB or smaller.",
-        "image_not_found": "There is no profile image."
+        "image_not_found": "There is no profile image.",
+        "phone_change_needs_code": "Your mobile is your sign-in name. Change it with the code sent to the new mobile.",
+        "phone_invalid": "Enter a valid mobile number.",
+        "code_invalid": "The code is wrong or has expired."
+      },
+      "parents": {
+        "contact_required": "A parent needs a valid email and mobile number.",
+        "staff_account": "This account belongs to a staff member. Change it on the Users page."
       }
     },
     "unexpected": "Something went wrong. Try again.",

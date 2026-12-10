@@ -16,7 +16,13 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LocalNamePipe, applyDefinitionErrors } from '@shared';
+import {
+  FormField,
+  LocalNamePipe,
+  LocalPhonePipe,
+  applyDefinitionErrors,
+  localPhone,
+} from '@shared';
 import { Observable, catchError, of } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -129,6 +135,7 @@ function linkForm() {
     TranslocoPipe,
     FormField,
     LocalNamePipe,
+    LocalPhonePipe,
     StudentNamePipe,
     NameFields,
     AddressFields,
@@ -196,7 +203,7 @@ function linkForm() {
         @if (existing(); as p) {
           <div class="alert alert-info" role="status">
             <strong>{{ p.fullName }}</strong>
-            <span dir="ltr">{{ p.phone }}</span>
+            <span dir="ltr">{{ p.phone | localPhone }}</span>
             @if (existingChildren().length) {
               <div>
                 {{ 'students.guardians.alreadyParentOf' | transloco }}
@@ -207,7 +214,12 @@ function linkForm() {
             }
           </div>
         }
-        @if (mode() === 'new' || data.guardian) {
+        @if (staffAccount()) {
+          <p class="alert alert-info" role="status">
+            {{ 'students.guardians.staffAccount' | transloco }}
+          </p>
+        }
+        @if (mode() === 'new' || (data.guardian && !staffAccount())) {
           <h3 class="section">{{ 'students.guardians.person' | transloco }}</h3>
           <div class="grid" [formGroup]="parent">
             <app-name-fields
@@ -504,6 +516,8 @@ export class GuardianDialog {
   protected readonly error = signal<string | null>(null);
   protected readonly notFound = signal(false);
   protected readonly existing = signal<ParentAccount | null>(null);
+  /** A staff member linked as a guardian: only the link is edited here (review fix C1). */
+  protected readonly staffAccount = () => !!this.data.guardian?.parent.isStaff;
   protected readonly existingChildren = signal<ParentChild[]>([]);
   protected readonly nationalities = toSignal(nationalityList(this.api), { initialValue: [] });
   protected readonly educationLevels = toSignal(
@@ -630,7 +644,7 @@ export class GuardianDialog {
     resetAddress(this.parent.controls.address, person.address);
     this.parent.patchValue({
       email: p.email,
-      phone: p.phone ?? '',
+      phone: localPhone(p.phone),
       gender: p.gender ?? '',
       nationalId: p.nationalId ?? '',
       idType: person.idType ?? 'NationalId',
@@ -697,7 +711,7 @@ export class GuardianDialog {
   }
 
   protected submit(): void {
-    const withParent = this.mode() === 'new' || !!this.data.guardian;
+    const withParent = this.mode() === 'new' || (!!this.data.guardian && !this.staffAccount());
     if (withParent) {
       this.parent.markAllAsTouched();
       if (this.parent.invalid) return;

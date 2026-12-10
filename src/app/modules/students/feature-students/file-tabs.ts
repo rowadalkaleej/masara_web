@@ -14,7 +14,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError, AuthService, BranchContextService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, Tag } from '@shared';
+import { ConfirmService, LocalPhonePipe, Tag } from '@shared';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -49,7 +49,7 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
 @Component({
   selector: 'app-guardian-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, Tag],
+  imports: [TranslocoPipe, Tag, LocalPhonePipe],
   template: `
     <div class="g-head">
       <strong>{{ g().parent.fullName }}</strong>
@@ -69,9 +69,11 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
     </div>
     <div class="g-body">
       @if (g().parent.phone; as p) {
-        <a [href]="'tel:' + p" dir="ltr">{{ p }}</a>
+        <a [href]="'tel:' + p" dir="ltr">{{ p | localPhone }}</a>
       }
-      <a [href]="'mailto:' + g().parent.email" dir="ltr">{{ g().parent.email }}</a>
+      @if (g().parent.email; as e) {
+        <a [href]="'mailto:' + e" dir="ltr">{{ e }}</a>
+      }
       @if (g().parent.occupation; as o) {
         <span>{{ o }}</span>
       }

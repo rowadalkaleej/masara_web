@@ -229,7 +229,8 @@
     "othersHaveAccess": "Anyone other than the father or mother is recorded only as a guardian with access.",
     "invitationPending": "Has not signed in yet",
     "removeTitle": "Remove this guardian?",
-    "removeMessage": "The person stays registered and keeps access to their other children."
+    "removeMessage": "The person stays registered and keeps access to their other children.",
+    "staffAccount": "This guardian is also a staff member. Their account details are changed on the Users page; here you change only the link to the student."
   },
   "family": {
     "edit": "Edit family",
@@ -456,7 +457,9 @@
       "identity_users_national_id_taken": "Another account has this ID number.",
       "identity_users_not_found": "This account was not found.",
       "notifications_codes_rate_limited": "Too many codes were sent. Try again later.",
-      "notifications_codes_phone_invalid": "Enter a valid Saudi mobile."
+      "notifications_codes_phone_invalid": "Enter a valid Saudi mobile.",
+      "identity_parents_staff_account": "This account belongs to a staff member. Change it on the Users page.",
+      "identity_parents_contact_required": "A parent needs a valid email and mobile number."
     }
   }
 }

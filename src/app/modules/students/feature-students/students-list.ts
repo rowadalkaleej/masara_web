@@ -125,13 +125,18 @@ const EMPTY: Page<StudentListItem> = { items: [], page: 1, pageSize: 20, totalCo
             </mat-select>
           </mat-form-field>
         </div>
-        <app-definition-picker
-          type="education.grade"
-          inputId="filter-grade"
-          [label]="'students.fields.grade' | transloco"
-          [ngModel]="gradeId()"
-          (ngModelChange)="gradeId.set($event)"
-        />
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'students.fields.grade' | transloco
+          }}</span>
+          <app-definition-picker
+            type="education.grade"
+            inputId="filter-grade"
+            [label]="'students.fields.grade' | transloco"
+            [ngModel]="gradeId()"
+            (ngModelChange)="gradeId.set($event)"
+          />
+        </div>
       }
     </div>
     <app-data-table

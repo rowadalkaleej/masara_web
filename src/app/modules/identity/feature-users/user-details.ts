@@ -22,6 +22,7 @@ import {
   personProfileForm,
   personProfileValue,
   resetPersonProfile,
+  localPhone,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -74,7 +75,7 @@ import { UserAccessTab } from './user-access';
           @if (u.isActive) {
             <button
               *appHasPermission="P.usersActivate"
-              matButton="outlined"
+              matButton="filled"
               type="button"
               class="danger"
               (click)="setActive(u, false)"
@@ -277,8 +278,10 @@ import { UserAccessTab } from './user-access';
     .history {
       margin-block-start: 16px;
     }
+    /* Filled red with white text: readable on the navy title bar (review fix W1). */
     .danger {
-      --mat-button-outlined-label-text-color: var(--color-danger);
+      --mat-button-filled-container-color: var(--color-danger);
+      --mat-button-filled-label-text-color: #fff;
     }
   `,
 })
@@ -456,7 +459,7 @@ export class UserDetailsPage implements OnInit {
     this.form.reset({
       fullName: user.fullName,
       email: user.email,
-      phoneNumber: user.phoneNumber ?? '',
+      phoneNumber: localPhone(user.phoneNumber),
       preferredLanguage: user.preferredLanguage ?? 'ar',
     });
     resetPersonProfile(this.form.controls.profile, user.profile);
