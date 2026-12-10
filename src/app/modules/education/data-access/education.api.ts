@@ -18,10 +18,6 @@ import {
   TeachingCoverage,
   AcademicYearInput,
   AcademicYearItem,
-  FacilityDetails,
-  FacilityInput,
-  FacilityItem,
-  FacilityStatusInput,
   GradeSubjectItem,
   GradeSubjectScale,
   GradeSubjectScaleInput,
@@ -146,53 +142,6 @@ export class EducationApi {
       `${this.base}/grade-subjects/subjects/${subjectId}`,
       cells,
       { params: toParams({ programId, termId }) },
-    );
-  }
-
-  // Facilities (BR-EDU-009)
-  facilities(query: {
-    branchId?: string | null;
-    search?: string;
-    status?: string | null;
-    page: number;
-    pageSize: number;
-  }): Observable<Page<FacilityItem>> {
-    return this.http.get<Page<FacilityItem>>(`${this.base}/facilities`, {
-      params: toParams(query),
-    });
-  }
-
-  facility(branchId: string, id: string): Observable<FacilityDetails> {
-    return this.http.get<FacilityDetails>(`${this.base}/branches/${branchId}/facilities/${id}`);
-  }
-
-  createFacility(branchId: string, input: FacilityInput): Observable<FacilityDetails> {
-    return this.http.post<FacilityDetails>(`${this.base}/branches/${branchId}/facilities`, input);
-  }
-
-  updateFacility(
-    branchId: string,
-    id: string,
-    input: FacilityInput,
-    version: number,
-  ): Observable<FacilityDetails> {
-    return this.http.put<FacilityDetails>(
-      `${this.base}/branches/${branchId}/facilities/${id}`,
-      input,
-      {
-        headers: ifMatch(version),
-      },
-    );
-  }
-
-  setFacilityStatus(
-    branchId: string,
-    id: string,
-    input: FacilityStatusInput,
-  ): Observable<FacilityDetails> {
-    return this.http.post<FacilityDetails>(
-      `${this.base}/branches/${branchId}/facilities/${id}/status`,
-      input,
     );
   }
 

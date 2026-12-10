@@ -4,8 +4,6 @@ export const P = {
   calendarManage: 'education.calendar.manage',
   structureView: 'education.structure.view',
   structureManage: 'education.structure.manage',
-  facilitiesView: 'education.facilities.view',
-  facilitiesManage: 'education.facilities.manage',
   groupsView: 'education.groups.view',
   groupsManage: 'education.groups.manage',
   teachersView: 'education.teachers.view',

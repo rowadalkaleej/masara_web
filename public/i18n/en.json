@@ -144,7 +144,6 @@
       "education": {
         "calendar": "Academic calendar",
         "structure": "Educational structure",
-        "facilities": "Facilities",
         "groups": "Groups",
         "teaching": "Teaching",
         "teachers": "Teachers",
@@ -242,10 +241,6 @@
       "structure": {
         "view": "View the educational structure",
         "manage": "Manage stages, grades, subjects and programs"
-      },
-      "facilities": {
-        "view": "View facilities",
-        "manage": "Manage facilities"
       },
       "groups": {
         "view": "View groups",
@@ -376,7 +371,6 @@
       "StageId": "Stage",
       "GradeId": "Grade",
       "SubjectId": "Subject",
-      "DefaultFacilityId": "Default facility",
       "Requirement": "Requirement",
       "DefinitionId": "Definition",
       "Building": "Building",
@@ -410,7 +404,6 @@
       "AcademicTerm": "Term",
       "BranchAcademicYear": "Branch year",
       "BranchService": "Branch service",
-      "Facility": "Facility",
       "GradeSubject": "Grade subject",
       "Group": "Group",
       "Stage": "Stage",
@@ -514,7 +507,6 @@
       "cannotDelete": "Items in use cannot be deleted. Deactivate it instead.",
       "catalog_branch_services": "Branch services",
       "education_grade_subjects": "Grade subjects",
-      "education_facilities": "Facilities",
       "education_groups": "Groups"
     },
     "tabs": {

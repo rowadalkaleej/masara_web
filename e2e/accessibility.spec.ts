@@ -124,8 +124,6 @@ const foundationScreens = [
   '/education/programs/new',
   '/education/academic-years',
   '/education/grade-subjects',
-  '/education/facilities',
-  '/education/facilities/new',
   '/education/groups',
   '/education/groups/new',
   '/education/history',

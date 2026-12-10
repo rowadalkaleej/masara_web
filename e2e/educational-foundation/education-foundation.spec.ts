@@ -71,12 +71,11 @@ test('an academic year is activated for the whole organization', async ({ page, 
   }
 });
 
-// v2:AC-020/021: a facility and a group are created for the active branch.
-test('a facility is created, then a group uses it as its default room', async ({
+// v2:AC-021: a group is created for the active branch (facilities were removed on 2026-12-10).
+test('a group is created for the active branch', async ({
   page,
   request,
 }) => {
-  const facility = code('RM');
   const group = code('GR');
   // Its own planned year: the first year listed may already be closed in Riyadh by an earlier run.
   const start = 2100 + (Date.now() % 50);
@@ -91,15 +90,6 @@ test('a facility is created, then a group uses it as its default room', async ({
   });
   await signIn(page, AHMED);
 
-  await page.goto('/education/facilities/new');
-  await page.locator('#code').fill(facility);
-  await page.locator('#nameAr').fill(`غرفة ${run}`);
-  await page.locator('#nameEn').fill(`Room ${run}`);
-  await page.locator('#capacity').fill('8');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Facility saved.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: `Room ${run}` })).toBeVisible();
-
   await page.goto('/education/groups/new');
   await page.locator('#academicYearId').click();
   await page.getByRole('option', { name: `Groups year ${run}` }).click();
@@ -107,14 +97,9 @@ test('a facility is created, then a group uses it as its default room', async ({
   await page.locator('#nameAr').fill(`مجموعة ${run}`);
   await page.locator('#nameEn').fill(`Group ${run}`);
   await page.locator('#capacity').fill('10');
-  await page.locator('#defaultFacilityId').click();
-  await page.getByRole('option', { name: new RegExp(facility) }).click();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Group saved.')).toBeVisible();
-  // The room holds fewer students than the group: saved, with a warning.
-  await expect(
-    page.getByText("The default facility holds fewer students than the group's capacity.").first(),
-  ).toBeVisible();
+  await expect(page.locator('#defaultFacilityId')).toHaveCount(0);
 });
 
 // One organization: a subject made once is listed in every branch.

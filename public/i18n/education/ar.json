@@ -1,6 +1,6 @@
 {
   "title": "الإدارة التعليمية",
-  "subtitle": "التقويم الأكاديمي والهيكل التعليمي والمرافق والمجموعات.",
+  "subtitle": "التقويم الأكاديمي والهيكل التعليمي والمجموعات.",
   "nav": {
     "overview": "نظرة عامة",
     "calendar": "التقويم",
@@ -59,18 +59,6 @@
     "academicYear": "العام الدراسي",
     "program": "البرنامج",
     "capacity": "السعة",
-    "location": "الموقع",
-    "building": "المبنى",
-    "floor": "الطابق",
-    "room": "الغرفة",
-    "accessibility": "إمكانية الوصول",
-    "equipmentAr": "التجهيزات (عربي)",
-    "equipmentEn": "التجهيزات (إنجليزي)",
-    "from": "من",
-    "until": "حتى",
-    "reasonAr": "السبب (عربي)",
-    "reasonEn": "السبب (إنجليزي)",
-    "defaultFacility": "المرفق الافتراضي",
     "startDate": "تاريخ البداية",
     "endDate": "تاريخ النهاية",
     "dates": "التواريخ",
@@ -154,30 +142,6 @@
     "periodUntil": "{{requirement}} حتى ما قبل {{until}}",
     "periodBetween": "{{requirement}} من {{from}} حتى ما قبل {{until}}"
   },
-  "facilities": {
-    "title": "المرافق",
-    "subtitle": "غرف ومساحات الفرع النشط.",
-    "new": "مرفق جديد",
-    "edit": "تعديل المرفق",
-    "saved": "تم حفظ المرفق.",
-    "markUnavailable": "تعيين كغير متاح",
-    "defaultFor": "المرفق الافتراضي للمجموعات",
-    "status": {
-      "Active": "نشط",
-      "Unavailable": "غير متاح",
-      "Inactive": "غير نشط"
-    },
-    "features": {
-      "WheelchairAccess": "وصول الكراسي المتحركة",
-      "Elevator": "مصعد",
-      "AccessibleRestroom": "دورة مياه مهيأة",
-      "SensoryFriendlyLighting": "إضاءة مناسبة حسيًا",
-      "SoundInsulation": "عزل صوتي",
-      "HearingLoop": "حلقة سمعية",
-      "TactileSignage": "لوحات لمسية",
-      "Other": "أخرى"
-    }
-  },
   "groups": {
     "title": "المجموعات",
     "subtitle": "الفصول ومجموعات العلاج في الفرع النشط.",
@@ -192,7 +156,6 @@
     "copied": "تم نسخ {{created}} مجموعات وتخطي {{skipped}}.",
     "gradeHint": "يمكن اختيار الصفوف التي يقدمها الفرع فقط.",
     "ageRange": "{{min}}–{{max}} شهرًا",
-    "openFacility": "فتح المرفق",
     "activate": "تفعيل المجموعة",
     "activateMessage": "تفعيل {{name}}؟",
     "close": "إغلاق المجموعة",
@@ -214,12 +177,6 @@
       "too_long": "لا يمكن أن يزيد العام الدراسي على 18 شهرًا.",
       "active_exists": "يوجد عام دراسي آخر نشط. أكمله أولًا."
     },
-    "facilities": {
-      "code_invalid": "استخدم حروفًا لاتينية كبيرة أو أرقامًا أو - أو _.",
-      "code_taken": "هذا الرمز مستخدم لمرفق آخر في الفرع.",
-      "name_taken": "هذا الاسم مستخدم لمرفق آخر في الفرع.",
-      "not_found": "هذا المرفق لم يعد موجودًا."
-    },
     "grade_subjects": {
       "invalid": "مادة أو صف غير صالح هنا.",
       "components_total": "يجب أن يساوي مجموع المكونات الدرجة العظمى.",
@@ -233,8 +190,6 @@
       "code_invalid": "استخدم حروفًا لاتينية كبيرة أو أرقامًا أو - أو _.",
       "code_taken": "هذا الرمز مستخدم لمجموعة أخرى في هذا العام.",
       "name_taken": "هذا الاسم مستخدم لمجموعة أخرى في هذا العام.",
-      "facility_capacity_below": "سعة المرفق الافتراضي أقل من سعة المجموعة.",
-      "facility_invalid": "اختر مرفقًا نشطًا من هذا الفرع.",
       "not_found": "هذه المجموعة لم تعد موجودة.",
       "year_closed": "العام الدراسي مكتمل."
     },

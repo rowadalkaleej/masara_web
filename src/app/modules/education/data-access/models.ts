@@ -89,73 +89,6 @@ export interface GradeSubjectTermItem {
   isCurrent: boolean;
 }
 
-export type FacilityStatus = 'Active' | 'Unavailable' | 'Inactive';
-
-export const ACCESSIBILITY_FEATURES = [
-  'WheelchairAccess',
-  'Elevator',
-  'AccessibleRestroom',
-  'SensoryFriendlyLighting',
-  'SoundInsulation',
-  'HearingLoop',
-  'TactileSignage',
-  'Other',
-] as const;
-
-export interface FacilityItem {
-  id: string;
-  branchId: string;
-  code: string;
-  nameAr: string;
-  nameEn: string;
-  capacity: number;
-  building: string | null;
-  floor: string | null;
-  room: string | null;
-  status: FacilityStatus;
-  unavailableUntil: string | null;
-}
-
-export interface FacilityInput {
-  code?: string;
-  nameAr: string;
-  nameEn: string;
-  capacity: number | null;
-  building: string | null;
-  floor: string | null;
-  room: string | null;
-  accessibilityFeatures: string[];
-  accessibilityNotesAr: string | null;
-  accessibilityNotesEn: string | null;
-  equipmentAr: string | null;
-  equipmentEn: string | null;
-  descriptionAr: string | null;
-  descriptionEn: string | null;
-}
-
-export interface FacilityDetails extends Omit<FacilityInput, 'code'> {
-  id: string;
-  branchId: string;
-  code: string;
-  capacity: number;
-  status: FacilityStatus;
-  unavailableFrom: string | null;
-  unavailableUntil: string | null;
-  unavailableReasonAr: string | null;
-  unavailableReasonEn: string | null;
-  groupsUsingAsDefault: number;
-  createdAt: string;
-  version: number;
-}
-
-export interface FacilityStatusInput {
-  status: FacilityStatus;
-  unavailableFrom?: string | null;
-  unavailableUntil?: string | null;
-  reasonAr?: string | null;
-  reasonEn?: string | null;
-}
-
 export type GroupStatus = 'Planned' | 'Active' | 'Closed';
 
 export interface GroupItem {
@@ -169,7 +102,6 @@ export interface GroupItem {
   stageId: string | null;
   gradeId: string | null;
   capacity: number;
-  defaultFacilityId: string | null;
   status: GroupStatus;
 }
 
@@ -185,7 +117,6 @@ export interface GroupInput {
   ageMinMonths: number | null;
   ageMaxMonths: number | null;
   capacity: number | null;
-  defaultFacilityId: string | null;
   descriptionAr: string | null;
   descriptionEn: string | null;
 }
