@@ -592,26 +592,6 @@ export class GroupsList {
           /></mat-form-field>
         </app-form-field>
         <app-form-field
-          [label]="'education.fields.defaultFacility' | transloco"
-          for="defaultFacilityId"
-          [control]="form.controls.defaultFacilityId"
-        >
-          <mat-form-field>
-            <mat-select
-              id="defaultFacilityId"
-              aria-labelledby="defaultFacilityId-label"
-              formControlName="defaultFacilityId"
-            >
-              <mat-option [value]="null">—</mat-option>
-              @for (f of facilities(); track f.id) {
-                <mat-option [value]="f.id"
-                  >{{ f.code }} · {{ f | localName }} ({{ f.capacity }})</mat-option
-                >
-              }
-            </mat-select>
-          </mat-form-field>
-        </app-form-field>
-        <app-form-field
           [label]="'education.fields.ageMinMonths' | transloco"
           for="ageMin"
           [control]="form.controls.ageMinMonths"
@@ -708,19 +688,6 @@ export class GroupForm implements OnInit {
     ),
     { initialValue: [] as AcademicYearItem[] },
   );
-  protected readonly facilities = toSignal(
-    toObservable(this.context.activeBranchId).pipe(
-      switchMap((branchId) =>
-        branchId
-          ? this.api.facilities({ branchId, status: 'Active', page: 1, pageSize: 200 }).pipe(
-              map((p) => p.items),
-              catchError(() => of([])),
-            )
-          : of([]),
-      ),
-    ),
-    { initialValue: [] },
-  );
 
   protected readonly form = new FormGroup({
     academicYearId: new FormControl<string | null>(null, Validators.required),
@@ -743,7 +710,6 @@ export class GroupForm implements OnInit {
     ageMinMonths: new FormControl<number | null>(null, Validators.min(0)),
     ageMaxMonths: new FormControl<number | null>(null, Validators.min(0)),
     capacity: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
-    defaultFacilityId: new FormControl<string | null>(null),
     descriptionAr: new FormControl('', { nonNullable: true }),
     descriptionEn: new FormControl('', { nonNullable: true }),
   });
@@ -785,7 +751,6 @@ export class GroupForm implements OnInit {
       ageMinMonths: num(v.ageMinMonths),
       ageMaxMonths: num(v.ageMaxMonths),
       capacity: num(v.capacity),
-      defaultFacilityId: v.defaultFacilityId,
       descriptionAr: v.descriptionAr.trim() || null,
       descriptionEn: v.descriptionEn.trim() || null,
     };
@@ -829,7 +794,6 @@ export class GroupForm implements OnInit {
       ageMinMonths: g.ageMinMonths,
       ageMaxMonths: g.ageMaxMonths,
       capacity: g.capacity,
-      defaultFacilityId: g.defaultFacilityId,
       descriptionAr: g.descriptionAr ?? '',
       descriptionEn: g.descriptionEn ?? '',
     });
@@ -914,16 +878,6 @@ export class GroupForm implements OnInit {
         </dd>
         <dt>{{ 'education.fields.capacity' | transloco }}</dt>
         <dd>{{ g.capacity }}</dd>
-        <dt>{{ 'education.fields.defaultFacility' | transloco }}</dt>
-        <dd>
-          @if (g.defaultFacilityId) {
-            <a [routerLink]="['/education/facilities', g.defaultFacilityId]">{{
-              'education.groups.openFacility' | transloco
-            }}</a>
-          } @else {
-            —
-          }
-        </dd>
         @if (g.descriptionAr || g.descriptionEn) {
           <dt>{{ 'definitions.fields.description' | transloco }}</dt>
           <dd>{{ lang() === 'ar' ? g.descriptionAr : g.descriptionEn }}</dd>

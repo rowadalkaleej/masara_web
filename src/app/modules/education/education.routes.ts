@@ -38,11 +38,6 @@ const NAV: ModuleNavGroup[] = [
   {
     labelKey: 'education.nav.branch',
     links: [
-      {
-        labelKey: 'education.facilities.title',
-        route: '/education/facilities',
-        anyOf: [P.facilitiesView],
-      },
       { labelKey: 'education.groups.title', route: '/education/groups', anyOf: [P.groupsView] },
     ],
   },
@@ -130,13 +125,6 @@ export const educationRoutes: Routes = [
               icon: 'grid_on',
             },
             {
-              labelKey: 'education.facilities.title',
-              textKey: 'education.facilities.subtitle',
-              route: '/education/facilities',
-              icon: 'meeting_room',
-              anyOf: [P.facilitiesView],
-            },
-            {
               labelKey: 'education.groups.title',
               textKey: 'education.groups.subtitle',
               route: '/education/groups',
@@ -203,15 +191,6 @@ export const educationRoutes: Routes = [
               import('./feature-structure/subject-scale').then((c) => c.SubjectScalePage),
           },
         ],
-      },
-      {
-        path: 'facilities',
-        children: branchRoutes(
-          P.facilitiesView,
-          P.facilitiesManage,
-          () => import('./feature-facilities/facilities'),
-          ['FacilitiesList', 'FacilityForm', 'FacilityDetailsPage'],
-        ),
       },
       {
         path: 'groups',

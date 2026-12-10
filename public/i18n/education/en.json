@@ -1,6 +1,6 @@
 {
   "title": "Educational Management",
-  "subtitle": "Academic calendar, structure, facilities and groups.",
+  "subtitle": "Academic calendar, structure and groups.",
   "nav": {
     "overview": "Overview",
     "calendar": "Calendar",
@@ -59,18 +59,6 @@
     "academicYear": "Academic year",
     "program": "Program",
     "capacity": "Capacity",
-    "location": "Location",
-    "building": "Building",
-    "floor": "Floor",
-    "room": "Room",
-    "accessibility": "Accessibility",
-    "equipmentAr": "Equipment (Arabic)",
-    "equipmentEn": "Equipment (English)",
-    "from": "From",
-    "until": "Until",
-    "reasonAr": "Reason (Arabic)",
-    "reasonEn": "Reason (English)",
-    "defaultFacility": "Default facility",
     "startDate": "Start date",
     "endDate": "End date",
     "dates": "Dates",
@@ -154,30 +142,6 @@
     "periodUntil": "{{requirement}} until before {{until}}",
     "periodBetween": "{{requirement}} from {{from}} until before {{until}}"
   },
-  "facilities": {
-    "title": "Facilities",
-    "subtitle": "Rooms and spaces of the active branch.",
-    "new": "New facility",
-    "edit": "Edit facility",
-    "saved": "Facility saved.",
-    "markUnavailable": "Mark unavailable",
-    "defaultFor": "Default room for groups",
-    "status": {
-      "Active": "Active",
-      "Unavailable": "Unavailable",
-      "Inactive": "Inactive"
-    },
-    "features": {
-      "WheelchairAccess": "Wheelchair access",
-      "Elevator": "Elevator",
-      "AccessibleRestroom": "Accessible restroom",
-      "SensoryFriendlyLighting": "Sensory-friendly lighting",
-      "SoundInsulation": "Sound insulation",
-      "HearingLoop": "Hearing loop",
-      "TactileSignage": "Tactile signage",
-      "Other": "Other"
-    }
-  },
   "groups": {
     "title": "Groups",
     "subtitle": "Classes and therapy groups of the active branch.",
@@ -192,7 +156,6 @@
     "copied": "{{created}} groups copied, {{skipped}} skipped.",
     "gradeHint": "Only grades the branch offers can be chosen.",
     "ageRange": "{{min}}–{{max}} months",
-    "openFacility": "Open facility",
     "activate": "Activate group",
     "activateMessage": "Activate {{name}}?",
     "close": "Close group",
@@ -214,12 +177,6 @@
       "too_long": "An academic year cannot be longer than 18 months.",
       "active_exists": "Another academic year is active. Complete it first."
     },
-    "facilities": {
-      "code_invalid": "Use capital letters, digits, - or _.",
-      "code_taken": "This code is used by another facility in the branch.",
-      "name_taken": "This name is used by another facility in the branch.",
-      "not_found": "This facility no longer exists."
-    },
     "grade_subjects": {
       "invalid": "A subject or grade is not valid here.",
       "components_total": "The components must add up to the maximum mark.",
@@ -233,8 +190,6 @@
       "code_invalid": "Use capital letters, digits, - or _.",
       "code_taken": "This code is used by another group in this year.",
       "name_taken": "This name is used by another group in this year.",
-      "facility_capacity_below": "The default facility holds fewer students than the group's capacity.",
-      "facility_invalid": "Choose an active facility of this branch.",
       "not_found": "This group no longer exists.",
       "year_closed": "The academic year is completed."
     },

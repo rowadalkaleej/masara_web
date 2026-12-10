@@ -144,7 +144,6 @@
       "education": {
         "calendar": "التقويم الأكاديمي",
         "structure": "الهيكل التعليمي",
-        "facilities": "المرافق",
         "groups": "المجموعات",
         "teaching": "التدريس",
         "teachers": "المعلمون",
@@ -242,10 +241,6 @@
       "structure": {
         "view": "عرض الهيكل التعليمي",
         "manage": "إدارة المراحل والصفوف والمواد والبرامج"
-      },
-      "facilities": {
-        "view": "عرض المرافق",
-        "manage": "إدارة المرافق"
       },
       "groups": {
         "view": "عرض المجموعات",
@@ -376,7 +371,6 @@
       "StageId": "المرحلة",
       "GradeId": "الصف",
       "SubjectId": "المادة",
-      "DefaultFacilityId": "المرفق الافتراضي",
       "Requirement": "الإلزام",
       "DefinitionId": "التعريف",
       "Building": "المبنى",
@@ -410,7 +404,6 @@
       "AcademicTerm": "فصل دراسي",
       "BranchAcademicYear": "عام الفرع",
       "BranchService": "خدمة فرع",
-      "Facility": "مرفق",
       "GradeSubject": "مادة الصف",
       "Group": "مجموعة",
       "Stage": "المرحلة",
@@ -514,7 +507,6 @@
       "cannotDelete": "لا يمكن حذف عنصر مستخدم. أوقفه بدلًا من ذلك.",
       "catalog_branch_services": "خدمات الفروع",
       "education_grade_subjects": "مواد الصفوف",
-      "education_facilities": "المرافق",
       "education_groups": "المجموعات"
     },
     "tabs": {
