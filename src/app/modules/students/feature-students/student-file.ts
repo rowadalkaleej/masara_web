@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -6,7 +15,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
-import { ApiError, AuthService, NotificationService } from '@core';
+import { ApiError, AuthService, NotificationService, STUDENT_FILE_TABS } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, AuditTable, LocalNamePipe, PageHeader, applyDefinitionErrors } from '@shared';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
@@ -19,6 +28,7 @@ import {
 } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
+import { ExtensionOutlet } from '../ui/extension-outlet';
 import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
 import {
@@ -58,6 +68,7 @@ import {
     TranslocoPipe,
     PageHeader,
     AuditTable,
+    ExtensionOutlet,
     LocalNamePipe,
     AppDatePipe,
     HijriPipe,
@@ -242,6 +253,13 @@ import {
             <div class="tab"><app-file-previous-schools [student]="s" (changed)="refresh()" /></div>
           </ng-template>
         </mat-tab>
+        @for (t of extraTabs(); track t.labelKey) {
+          <mat-tab [label]="t.labelKey | transloco">
+            <ng-template matTabContent>
+              <div class="tab"><app-extension-outlet [load]="t.load" [studentId]="s.id" /></div>
+            </ng-template>
+          </mat-tab>
+        }
         @if (canViewHistory()) {
           <mat-tab [label]="'students.tabs.history' | transloco">
             <ng-template matTabContent>
@@ -331,6 +349,14 @@ export class StudentFile {
   protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
   protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
+  /** Tabs other modules contribute (diagnosis plan W0), shown by permission. */
+  private readonly contributedTabs = (inject(STUDENT_FILE_TABS, { optional: true }) ?? []).flat();
+  protected readonly extraTabs = computed(() =>
+    this.contributedTabs.filter((t) => this.auth.hasPermissionAny(t.anyOf)),
+  );
+  private readonly loaded = computed(() => !!this.student());
+  /** `?tab=<key>` opens a contributed tab (a notification's link, e.g. `?tab=diagnosis`). */
+  readonly openTab = input<string | undefined>(undefined, { alias: 'tab' });
   private readonly nationalities = toSignal(nationalityList(this.api), { initialValue: [] });
 
   protected readonly student = toSignal(
@@ -380,6 +406,14 @@ export class StudentFile {
 
   constructor() {
     requireArabicName(this.form);
+    effect(() => {
+      const key = this.openTab();
+      const index = this.extraTabs().findIndex((t) => t.key === key);
+      if (key && index >= 0 && this.loaded()) {
+        // Overview, personal, family, [relations], enrolment, grades, previous schools come first.
+        untracked(() => this.tab.set((this.canViewRelations() ? 7 : 6) + index));
+      }
+    });
   }
 
   protected nationality(id: string | null) {

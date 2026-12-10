@@ -16,10 +16,8 @@ const AUDIT_VIEW = 'audit.view';
 const NAV: ModuleNavGroup[] = [
   { links: [{ labelKey: 'catalog.nav.overview', route: '/catalog', exact: true }] },
   {
-    labelKey: 'catalog.nav.diagnoses',
+    labelKey: 'catalog.nav.support',
     links: [
-      { labelKey: 'catalog.diagnosisCategories.title', route: '/catalog/diagnosis-categories' },
-      { labelKey: 'catalog.diagnoses.title', route: '/catalog/diagnoses' },
       { labelKey: 'catalog.supportLevels.title', route: '/catalog/support-levels' },
     ],
   },
@@ -69,8 +67,6 @@ const NAV: ModuleNavGroup[] = [
 ];
 
 const CONFIGS = [
-  C.DIAGNOSIS_CATEGORIES,
-  C.DIAGNOSES,
   C.SUPPORT_LEVELS,
   C.DOMAINS,
   C.SKILL_CATEGORIES,
@@ -90,8 +86,6 @@ const CONFIGS = [
 /** The URL segment of a config's screens: its API segment. */
 const segment = (type: string) =>
   ({
-    'catalog.diagnosis_category': 'diagnosis-categories',
-    'catalog.diagnosis': 'diagnoses',
     'catalog.support_level': 'support-levels',
     'catalog.specialization': 'specializations',
     'catalog.domain': 'domains',

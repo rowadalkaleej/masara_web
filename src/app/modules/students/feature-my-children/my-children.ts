@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
+import { MY_CHILD_CARDS } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, EmptyState, PageHeader } from '@shared';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { FamilyDetails, MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { GuardianCard } from '../feature-students/file-tabs';
+import { ExtensionOutlet } from '../ui/extension-outlet';
 import { ResultsView } from '../ui/results-view';
 import { StatusTag } from '../ui/status-tag';
 import { StudentPhoto } from '../ui/student-photo';
@@ -112,6 +114,7 @@ export class MyChildren {
     MatTabGroup,
     MatTab,
     MatTabContent,
+    ExtensionOutlet,
   ],
   template: `
     @if (missing()) {
@@ -217,6 +220,11 @@ export class MyChildren {
           </ng-template>
         </mat-tab>
       </mat-tab-group>
+      <div class="extra">
+        @for (c of cards; track $index) {
+          <app-extension-outlet [load]="c.load" [studentId]="d.student.id" />
+        }
+      </div>
     }
   `,
   styles: `
@@ -225,6 +233,11 @@ export class MyChildren {
       gap: 16px;
       align-items: center;
       margin-block-end: 12px;
+    }
+    .extra {
+      display: grid;
+      gap: 16px;
+      margin-block-start: 16px;
     }
     .tab {
       padding-block: 16px;
@@ -260,6 +273,8 @@ export class MyChildren {
 })
 export class MyChild {
   private readonly api = inject(StudentsApi);
+  /** Cards other modules contribute (diagnosis plan W0). */
+  protected readonly cards = (inject(MY_CHILD_CARDS, { optional: true }) ?? []).flat();
   readonly id = input.required<string>();
   protected readonly missing = signal(false);
   protected readonly child = toSignal(

@@ -133,7 +133,6 @@ const foundationScreens = [
   '/catalog/skills/new',
   '/catalog/evaluation-scales/new',
   '/catalog/measurement-methods/new',
-  '/catalog/diagnosis-categories',
   '/catalog/branch-services',
 ];
 

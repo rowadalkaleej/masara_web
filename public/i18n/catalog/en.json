@@ -1,27 +1,13 @@
 {
   "title": "Special Education Catalog",
-  "subtitle": "Shared lists for diagnoses, development, measurement and services.",
+  "subtitle": "Shared lists for development, measurement and services.",
   "nav": {
     "overview": "Overview",
-    "diagnoses": "Diagnoses",
+    "support": "Support levels",
     "development": "Development",
     "measurement": "Measurement",
     "services": "Services",
     "branch": "Branch"
-  },
-  "diagnosisCategories": {
-    "title": "Diagnosis categories",
-    "singular": "Diagnosis category",
-    "new": "New category",
-    "subtitle": "Groups of diagnoses, such as developmental or sensory.",
-    "subcategories": "Subcategories"
-  },
-  "diagnoses": {
-    "title": "Diagnoses",
-    "singular": "Diagnosis",
-    "new": "New diagnosis",
-    "subtitle": "Diagnoses with their classification codes.",
-    "note": "Diagnoses are reference data. They record what a qualified specialist decided; the system never diagnoses."
   },
   "supportLevels": {
     "title": "Support levels",
@@ -191,13 +177,6 @@
     "interventionTypes": "Intervention types"
   },
   "values": {
-    "classificationSystems": {
-      "None": "None",
-      "ICD10": "ICD-10",
-      "ICD11": "ICD-11",
-      "DSM5TR": "DSM-5-TR",
-      "Other": "Other"
-    },
     "dimensions": {
       "Achievement": "Achievement",
       "Independence": "Independence"

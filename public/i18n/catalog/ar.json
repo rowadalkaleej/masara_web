@@ -1,27 +1,13 @@
 {
   "title": "دليل التربية الخاصة",
-  "subtitle": "القوائم المشتركة للتشخيصات والنمو والقياس والخدمات.",
+  "subtitle": "القوائم المشتركة للنمو والقياس والخدمات.",
   "nav": {
     "overview": "نظرة عامة",
-    "diagnoses": "التشخيصات",
+    "support": "مستويات الدعم",
     "development": "النمو والمهارات",
     "measurement": "القياس",
     "services": "الخدمات",
     "branch": "الفرع"
-  },
-  "diagnosisCategories": {
-    "title": "فئات التشخيص",
-    "singular": "فئة تشخيص",
-    "new": "فئة جديدة",
-    "subtitle": "مجموعات التشخيصات، مثل النمائية أو الحسية.",
-    "subcategories": "الفئات الفرعية"
-  },
-  "diagnoses": {
-    "title": "التشخيصات",
-    "singular": "تشخيص",
-    "new": "تشخيص جديد",
-    "subtitle": "التشخيصات مع رموز التصنيف.",
-    "note": "التشخيصات بيانات مرجعية تسجّل ما قرره المختص المؤهل، والنظام لا يشخّص."
   },
   "supportLevels": {
     "title": "مستويات الدعم",
@@ -191,13 +177,6 @@
     "interventionTypes": "أنواع التدخل"
   },
   "values": {
-    "classificationSystems": {
-      "None": "بدون",
-      "ICD10": "ICD-10",
-      "ICD11": "ICD-11",
-      "DSM5TR": "DSM-5-TR",
-      "Other": "أخرى"
-    },
     "dimensions": {
       "Achievement": "الإنجاز",
       "Independence": "الاستقلالية"
