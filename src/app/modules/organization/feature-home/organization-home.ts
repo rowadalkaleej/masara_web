@@ -63,16 +63,25 @@ import { P } from '../data-access/permissions';
       <section class="overview" [attr.aria-label]="'organization.overview.title' | transloco">
         <div class="totals">
           <div class="card total">
-            <span class="muted">{{ 'organization.overview.branches' | transloco }}</span>
-            <strong>{{ o.branchCount }}</strong>
+            <span class="kpi-icon" aria-hidden="true"><mat-icon svgIcon="account_tree" /></span>
+            <span class="kpi-text">
+              <span class="kpi-label">{{ 'organization.overview.branches' | transloco }}</span>
+              <strong>{{ o.branchCount }}</strong>
+            </span>
           </div>
           <div class="card total">
-            <span class="muted">{{ 'organization.overview.activeBranches' | transloco }}</span>
-            <strong>{{ o.activeBranchCount }}</strong>
+            <span class="kpi-icon ink" aria-hidden="true"><mat-icon svgIcon="check_circle" /></span>
+            <span class="kpi-text">
+              <span class="kpi-label">{{ 'organization.overview.activeBranches' | transloco }}</span>
+              <strong>{{ o.activeBranchCount }}</strong>
+            </span>
           </div>
           <div class="card total">
-            <span class="muted">{{ 'organization.overview.users' | transloco }}</span>
-            <strong>{{ o.userCount }}</strong>
+            <span class="kpi-icon gold" aria-hidden="true"><mat-icon svgIcon="group" /></span>
+            <span class="kpi-text">
+              <span class="kpi-label">{{ 'organization.overview.users' | transloco }}</span>
+              <strong>{{ o.userCount }}</strong>
+            </span>
           </div>
         </div>
         <app-data-table
@@ -146,11 +155,41 @@ import { P } from '../data-access/permissions';
     }
     .total {
       display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .kpi-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: 52px;
+      block-size: 52px;
+      border-radius: var(--radius-md);
+      background: var(--color-primary);
+      color: #fff;
+    }
+    .kpi-icon.ink {
+      background: var(--color-primary-ink);
+    }
+    .kpi-icon.gold {
+      background: var(--color-gold);
+      color: var(--color-primary-ink);
+    }
+    .kpi-text {
+      display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
+    }
+    .kpi-label {
+      color: var(--color-text-secondary);
     }
     .total strong {
-      font-size: 24px;
+      font-size: 30px;
+      line-height: 1.1;
+      color: var(--color-primary-ink);
+    }
+    .tile .mat-icon {
+      color: var(--color-primary);
     }
   `,
 })

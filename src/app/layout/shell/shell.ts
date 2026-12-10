@@ -52,7 +52,7 @@ export const NARROW_SHELL_QUERY = '(max-width: 1023.98px)';
       min-block-size: 100vh;
     }
     .shell-sidebar {
-      flex: 0 0 248px;
+      flex: 0 0 256px;
     }
     .shell-main {
       flex: 1 1 0;
@@ -61,10 +61,9 @@ export const NARROW_SHELL_QUERY = '(max-width: 1023.98px)';
       flex-direction: column;
     }
     .shell-content {
-      padding-block: 18px;
-      padding-inline: 20px;
+      padding-block: 20px 28px;
+      padding-inline: 24px;
       inline-size: 100%;
-      max-inline-size: 1600px;
     }
     .narrow .shell-sidebar {
       position: fixed;

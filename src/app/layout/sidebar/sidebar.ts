@@ -4,7 +4,8 @@ import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AuthService, NAV_ITEMS } from '@core';
 
-/** Navy side navigation built from every module's `NAV_ITEMS`; the active item's icon turns gold. */
+/** Navy side navigation built from every module's `NAV_ITEMS`: school logo on a gold-edged band; the active
+ * item is a white tab with a gold edge (redesign option A). */
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -12,13 +13,7 @@ import { AuthService, NAV_ITEMS } from '@core';
   template: `
     <nav class="side" [attr.aria-label]="'layout.mainNavigation' | transloco">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <img src="brand/mark.png" alt="" />
-        </span>
-        <span>
-          <span class="brand-name">{{ 'app.name' | transloco }}</span>
-          <span class="brand-sub">{{ 'app.tagline' | transloco }}</span>
-        </span>
+        <img class="logo" src="brand/logo-horizontal-white.png" [alt]="'app.name' | transloco" />
       </div>
       @if (items().length) {
         <div class="nav-sec">{{ 'layout.administration' | transloco }}</div>
@@ -40,7 +35,10 @@ import { AuthService, NAV_ITEMS } from '@core';
           </li>
         }
       </ul>
-      <div class="product">{{ 'app.poweredBy' | transloco }}</div>
+      <div class="product">
+        <span>{{ 'app.tagline' | transloco }}</span>
+        <span>{{ 'app.poweredBy' | transloco }}</span>
+      </div>
     </nav>
   `,
   styles: `
@@ -51,91 +49,77 @@ import { AuthService, NAV_ITEMS } from '@core';
       min-block-size: 100%;
       background: var(--color-nav);
       color: #fff;
-      padding-block: 12px 20px;
-      padding-inline: 10px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding-block: 4px 16px;
-      padding-inline: 10px;
+      min-block-size: 72px;
+      padding-inline: 18px;
+      background: var(--color-nav-deep);
+      border-block-end: 3px solid var(--color-gold);
     }
-    .brand-mark {
-      inline-size: 34px;
-      block-size: 34px;
-      border-radius: 9px;
-      background: var(--color-primary-soft);
-      color: var(--color-primary);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 17px;
-      overflow: hidden;
-    }
-    .brand-mark img {
-      inline-size: 100%;
-      block-size: 100%;
-      object-fit: contain;
-      background: #fff;
-    }
-    .brand-name {
+    .logo {
       display: block;
-      font-size: 17px;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-    .brand-sub {
-      display: block;
-      font-size: 12px;
-      color: var(--color-nav-section);
+      block-size: 44px;
+      inline-size: auto;
+      max-inline-size: 100%;
     }
     .nav-sec {
-      font-size: 11.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 500;
       color: var(--color-nav-section);
-      padding-block: 14px 4px;
-      padding-inline: 10px;
+      padding-block: 16px 4px;
+      padding-inline: 22px;
     }
     ul {
       list-style: none;
       margin: 0;
-      padding: 0;
+      padding-block: 4px 12px;
+      padding-inline: 12px;
       display: flex;
       flex-direction: column;
-      gap: 1px;
+      gap: 2px;
     }
     .nav {
       display: flex;
       align-items: center;
       gap: 10px;
-      min-block-size: 36px;
-      padding-inline: 10px;
+      min-block-size: 40px;
+      padding-inline: 12px;
       border-radius: var(--radius-sm);
       color: var(--color-nav-text);
       text-decoration: none;
-      font-weight: 500;
+      font-size: 14px;
+      font-weight: 400;
     }
     .nav:hover {
-      background: rgb(255 255 255 / 8%);
+      background: rgb(255 255 255 / 10%);
       color: #fff;
     }
     .nav.on {
-      background: rgb(255 255 255 / 14%);
-      color: #fff;
-      font-weight: 600;
+      background: #fff;
+      color: var(--color-primary-ink);
+      font-weight: 700;
+      box-shadow: inset 4px 0 0 var(--color-gold);
+    }
+    :host-context([dir='rtl']) .nav.on {
+      box-shadow: inset -4px 0 0 var(--color-gold);
     }
     .nav.on .mat-icon {
-      color: var(--color-gold);
+      color: var(--color-primary);
     }
     .nav:focus-visible {
       outline-color: var(--color-gold);
     }
     .product {
       margin-block-start: auto;
-      padding-block-start: 16px;
-      padding-inline: 10px;
-      font-size: 11.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-block: 14px;
+      padding-inline: 18px;
+      border-block-start: 1px solid rgb(255 255 255 / 10%);
+      font-size: 12px;
       color: var(--color-nav-section);
     }
   `,

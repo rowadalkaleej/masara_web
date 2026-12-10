@@ -3,10 +3,40 @@
    layouts flip automatically for Arabic (dir="rtl"). Angular Material is themed below from the same
    tokens; component styles stay in the app's own rules, not in Material overrides. */
 
-/* Fonts (IBM Plex Sans Arabic, self-hosted) are listed in angular.json "styles". Icons are Material
-   Symbols SVGs served from /icons (see core/theme/provide-theme.ts). */
+/* Fonts: DIN Next LT Arabic (the school's brand font, self-hosted from public/fonts), with IBM Plex Sans
+   Arabic (angular.json "styles") as the fallback. Icons are Material Symbols SVGs served from /icons (see
+   core/theme/provide-theme.ts). */
 
 @use '@angular/material' as mat;
+
+@font-face {
+  font-family: 'DIN Next LT Arabic';
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url('/fonts/din-next-arabic-300.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DIN Next LT Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/din-next-arabic-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DIN Next LT Arabic';
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url('/fonts/din-next-arabic-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'DIN Next LT Arabic';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url('/fonts/din-next-arabic-700.woff2') format('woff2');
+}
 
 html {
   color-scheme: light;
@@ -19,10 +49,10 @@ html {
         theme-type: light,
       ),
       typography: (
-        plain-family: #{"'IBM Plex Sans Arabic', system-ui, sans-serif"},
-        brand-family: #{"'IBM Plex Sans Arabic', system-ui, sans-serif"},
+        plain-family: #{"'DIN Next LT Arabic', 'IBM Plex Sans Arabic', system-ui, sans-serif"},
+        brand-family: #{"'DIN Next LT Arabic', 'IBM Plex Sans Arabic', system-ui, sans-serif"},
         bold-weight: 700,
-        medium-weight: 600,
+        medium-weight: 500,
         regular-weight: 400,
       ),
       density: -1,
@@ -43,7 +73,7 @@ html {
       on-error: #ffffff,
       error-container: #fdecea,
       on-error-container: #7a1810,
-      background: #f2f4f7,
+      background: #eef1f5,
       on-background: #16202a,
       surface: #ffffff,
       on-surface: #16202a,
@@ -53,7 +83,7 @@ html {
       surface-container: #ffffff,
       surface-container-high: #ffffff,
       surface-container-highest: #f3f5f8,
-      outline: #cbd3dc,
+      outline: #c3ccd7,
       outline-variant: #e2e7ec,
       inverse-surface: #16202a,
       inverse-on-surface: #ffffff,
@@ -62,14 +92,14 @@ html {
       corner-medium: 8px,
       corner-large: 8px,
       corner-extra-large: 12px,
-      body-medium-size: 13.5px,
-      body-large-size: 13.5px,
-      label-large-size: 13.5px,
-      label-large-weight: 600,
+      body-medium-size: 14px,
+      body-large-size: 14px,
+      label-large-size: 14px,
+      label-large-weight: 500,
     )
   );
 
-  /* Square-ish 6 px buttons and 36 px form fields instead of Material's pills and 56 px fields. */
+  /* Square-ish 6 px buttons and 40 px form fields instead of Material's pills and 56 px fields. */
   @include mat.button-overrides(
     (
       filled-container-shape: 6px,
@@ -80,15 +110,20 @@ html {
       filled-horizontal-padding: 16px,
       outlined-horizontal-padding: 16px,
       tonal-horizontal-padding: 16px,
+      filled-container-height: 40px,
+      outlined-container-height: 40px,
+      text-container-height: 40px,
+      tonal-container-height: 40px,
+      protected-container-height: 40px,
     )
   );
 
   @include mat.form-field-overrides(
     (
-      container-height: 36px,
-      container-vertical-padding: 7px,
+      container-height: 40px,
+      container-vertical-padding: 9px,
       outlined-container-shape: 6px,
-      outlined-outline-color: #cbd3dc,
+      outlined-outline-color: #c3ccd7,
       outlined-hover-outline-color: #9aa5b1,
       outlined-focus-outline-color: #264089,
     )
@@ -102,14 +137,14 @@ html {
 }
 
 :root {
-  --font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family: 'DIN Next LT Arabic', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Surfaces and text */
-  --color-bg: #f2f4f7;
+  --color-bg: #eef1f5;
   --color-surface: #ffffff;
-  --color-surface-muted: #f3f5f8;
-  --color-border: #e2e7ec;
-  --color-border-strong: #cbd3dc;
+  --color-surface-muted: #f6f8fb;
+  --color-border: #d5dce4;
+  --color-border-strong: #c3ccd7;
   --color-text: #16202a;
   --color-text-secondary: #3f4a57;
   --color-text-muted: #5a6675;
@@ -119,12 +154,16 @@ html {
   --color-primary-ink: #1b2f6b;
   --color-primary-soft: #e6ebf7;
   --color-nav: #1b2f6b;
-  --color-nav-text: #dce4f7;
+  --color-nav-deep: #142458;
+  --color-nav-text: #e1e7f5;
   --color-nav-section: #a9b8e0;
-  --color-gold: #f5a623;
+  /* Gold of the school logo files (D:\Rowad\شعار المدرسة); text on gold is navy ink. */
+  --color-gold: #f29d2e;
+  --color-gold-soft: #fdf0dd;
+  --color-gold-ink: #8a4e00;
 
   /* Status */
-  --color-success: #14724a;
+  --color-success: #2e7d4f;
   --color-success-soft: #e1f3e9;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
@@ -138,7 +177,7 @@ html {
   /* Shape and size */
   --radius-sm: 6px;
   --radius-md: 8px;
-  --control-height: 36px;
+  --control-height: 40px;
   --shadow-card: 0 1px 2px rgb(16 24 40 / 5%);
 }
 
@@ -150,8 +189,8 @@ html {
 
 html {
   font-family: var(--font-family);
-  font-size: 13.5px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 body {
@@ -169,22 +208,23 @@ a {
   outline-offset: 1px;
 }
 
-/* Zebra tables with a muted header, as in the prototype (DataTable in @shared/ui). */
+/* Zebra tables with a solid navy header (redesign option A; DataTable in @shared/ui). */
 .mat-mdc-table {
-  --mat-table-header-headline-color: var(--color-text-secondary);
-  --mat-table-header-headline-size: 12px;
-  --mat-table-header-headline-weight: 700;
-  --mat-table-header-container-height: 38px;
-  --mat-table-row-item-container-height: 40px;
-  --mat-table-row-item-label-text-size: 13.5px;
-  --mat-table-row-item-outline-color: var(--color-border);
+  --mat-table-header-headline-color: #ffffff;
+  --mat-table-header-headline-size: 13px;
+  --mat-table-header-headline-weight: 500;
+  --mat-table-header-container-height: 42px;
+  --mat-table-row-item-container-height: 44px;
+  --mat-table-row-item-label-text-size: 14px;
+  --mat-table-row-item-outline-color: #e1e6ec;
+  --mat-sort-arrow-color: #ffffff;
 
   .mat-mdc-header-row {
-    background: var(--color-surface-muted);
+    background: var(--color-primary);
   }
 
   .mat-mdc-row:nth-child(even) {
-    background: #fafbfc;
+    background: var(--color-surface-muted);
   }
 }
 
@@ -221,7 +261,7 @@ a {
   font-size: 18px;
 }
 
-/* Page building blocks shared by feature screens (prototype: white cards on the grey page). */
+/* Page building blocks shared by feature screens (white cards on the grey page). */
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -235,8 +275,9 @@ a {
 
 .card-title {
   margin: 0 0 12px;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
+  color: var(--color-primary-ink);
 }
 
 .toolbar {

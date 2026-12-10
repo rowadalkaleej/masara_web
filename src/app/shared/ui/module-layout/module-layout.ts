@@ -82,18 +82,20 @@ export interface ModuleNavGroup {
       padding: 8px;
     }
     .group {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 500;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--color-text-muted);
       padding: 10px 10px 4px;
     }
     .nav a {
-      display: block;
-      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      min-block-size: 40px;
+      padding-inline: 12px;
       border-radius: 6px;
-      color: var(--color-text);
+      color: var(--color-primary-ink);
       text-decoration: none;
       font-size: 14px;
     }
@@ -101,20 +103,20 @@ export interface ModuleNavGroup {
       background: var(--color-surface-muted);
     }
     .nav a.active {
-      background: var(--color-primary-soft);
-      color: var(--color-primary-ink);
-      font-weight: 600;
-      box-shadow: inset 3px 0 0 var(--color-gold);
+      background: var(--color-primary);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: inset 4px 0 0 var(--color-gold);
     }
     :host-context([dir='rtl']) .nav a.active {
-      box-shadow: inset -3px 0 0 var(--color-gold);
+      box-shadow: inset -4px 0 0 var(--color-gold);
     }
     .toggle {
       display: none;
     }
     @media (max-width: 1024px) {
       .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
       }
       .toggle {

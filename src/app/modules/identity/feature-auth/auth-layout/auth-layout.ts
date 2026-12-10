@@ -5,7 +5,8 @@ import { RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
 
-/** Frame for the pages used before signing in: navy brand panel and a white card, as in the prototype. */
+/** Frame for the pages used before signing in (redesign option A): navy brand panel with the school logo and a
+ * gold edge, and a white card with a navy top edge. */
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -13,10 +14,7 @@ import { LanguageService } from '@core';
   template: `
     <div class="page">
       <section class="brand" aria-hidden="true">
-        <span class="mark">
-          <img src="brand/mark.png" alt="" />
-        </span>
-        <span class="name">{{ 'app.name' | transloco }}</span>
+        <img class="logo" src="brand/logo-horizontal-white.png" alt="" />
         <span class="tagline">{{ 'app.tagline' | transloco }}</span>
         <span class="product">{{ 'app.poweredBy' | transloco }}</span>
       </section>
@@ -38,54 +36,41 @@ import { LanguageService } from '@core';
       display: flex;
       flex-wrap: wrap;
       min-block-size: 100vh;
+      background: var(--color-bg);
     }
     .brand {
-      flex: 1 1 320px;
+      flex: 1 1 360px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 6px;
-      padding: 32px 40px;
+      gap: 24px;
+      padding: 56px;
       background: var(--color-nav);
       color: #fff;
+      border-inline-end: 6px solid var(--color-gold);
     }
-    .mark {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      inline-size: 96px;
-      block-size: 96px;
-      margin-block-end: 14px;
-      border-radius: 16px;
-      background: var(--color-primary-soft);
-      color: var(--color-primary);
-      overflow: hidden;
-    }
-    .mark img {
-      inline-size: 100%;
-      block-size: 100%;
-      object-fit: contain;
-      background: #fff;
-      padding: 6px;
-      box-sizing: border-box;
-    }
-    .name {
-      font-size: 26px;
-      font-weight: 700;
+    .logo {
+      display: block;
+      block-size: 88px;
+      inline-size: auto;
+      max-inline-size: 100%;
+      align-self: flex-start;
     }
     .tagline {
-      color: var(--color-nav-text);
+      margin-block-start: auto;
+      max-inline-size: 30rem;
+      font-size: 38px;
+      line-height: 1.35;
+      font-weight: 700;
     }
     .product {
-      margin-block-start: 18px;
-      font-size: 12px;
+      font-size: 14px;
       color: var(--color-nav-section);
     }
     .panel {
-      flex: 2 1 420px;
+      flex: 1 1 420px;
       display: flex;
       flex-direction: column;
-      padding: 16px;
+      padding: 16px 24px;
     }
     .top {
       display: flex;
@@ -96,13 +81,13 @@ import { LanguageService } from '@core';
     }
     .card {
       align-self: center;
-      inline-size: min(100%, 400px);
+      inline-size: min(100%, 440px);
       margin-block: auto;
-      padding: 28px;
+      padding: 32px;
       background: var(--color-surface);
       border: 1px solid var(--color-border);
+      border-block-start: 4px solid var(--color-primary);
       border-radius: var(--radius-md);
-      box-shadow: var(--shadow-card);
     }
     @media (max-width: 760px) {
       .brand {
@@ -111,18 +96,18 @@ import { LanguageService } from '@core';
         align-items: center;
         gap: 12px;
         padding: 14px 16px;
+        border-inline-end: 0;
+        border-block-end: 4px solid var(--color-gold);
       }
-      .mark {
-        margin: 0;
-        inline-size: 44px;
+      .logo {
         block-size: 44px;
-      }
-      .name {
-        font-size: 18px;
       }
       .tagline,
       .product {
         display: none;
+      }
+      .card {
+        padding: 24px 20px;
       }
     }
   `,
