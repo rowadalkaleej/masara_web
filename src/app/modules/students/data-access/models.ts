@@ -638,6 +638,16 @@ export interface MyChildItem {
   relation: GuardianRelation;
 }
 
+/** One row of `GET students/results/groups/{groupId}`: the student and the group's year (review fix). */
+export interface GroupResultRow {
+  studentId: string;
+  studentNumber: string;
+  fullNameAr: string;
+  fullNameEn: string | null;
+  status: StudentStatus;
+  year: YearResults | null;
+}
+
 export interface MyChildDetails {
   student: StudentDetails;
   guardians: GuardianItem[];
@@ -648,6 +658,8 @@ export interface MyChildDetails {
     relation: string;
   }[];
   enrolments: EnrolmentItem[];
+  /** The family record (S7), without the staff-only flag and member list; null when the child has none. */
+  family: FamilyDetails | null;
 }
 
 export interface StudentIdCodeSent {

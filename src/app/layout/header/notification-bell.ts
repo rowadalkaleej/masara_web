@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { MatIconButton, MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
@@ -7,7 +8,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { APP_CONFIG, LanguageService } from '@core';
-import { catchError, of } from 'rxjs';
+import { catchError, finalize, of } from 'rxjs';
 
 interface BellItem {
   id: string;
@@ -123,16 +124,34 @@ export class NotificationBell {
   protected readonly unread = signal(0);
   protected readonly items = signal<BellItem[]>([]);
 
+  private readonly document = inject(DOCUMENT);
+  private loading = false;
+
   constructor() {
     this.load();
-    const timer = setInterval(() => this.load(), REFRESH_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    // Review fix: no polling while the tab is hidden; refresh as soon as it is shown again.
+    const timer = setInterval(() => {
+      if (this.document.visibilityState !== 'hidden') this.load();
+    }, REFRESH_MS);
+    const shown = () => {
+      if (this.document.visibilityState === 'visible') this.load();
+    };
+    this.document.addEventListener('visibilitychange', shown);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      this.document.removeEventListener('visibilitychange', shown);
+    });
   }
 
   protected load(): void {
+    if (this.loading) return; // a slow answer is not overlapped by the next tick
+    this.loading = true;
     this.http
       .get<BellPage>(this.url, { params: { unread: true, pageSize: 5 } })
-      .pipe(catchError(() => of(null)))
+      .pipe(
+        catchError(() => of(null)),
+        finalize(() => (this.loading = false)),
+      )
       .subscribe((page) => {
         if (!page) return;
         this.unread.set(page.unreadCount);

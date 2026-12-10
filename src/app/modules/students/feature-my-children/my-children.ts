@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, EmptyState, PageHeader } from '@shared';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
+import { FamilyDetails, MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { GuardianCard } from '../feature-students/file-tabs';
 import { ResultsView } from '../ui/results-view';
@@ -162,6 +162,22 @@ export class MyChildren {
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
           <div class="tab">
+            @if (d.family; as f) {
+              <dl class="card fields">
+                <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
+                <dd dir="ltr">{{ f.familyCardNumber ?? '—' }}</dd>
+                <dt>{{ 'students.family.membersCount' | transloco }}</dt>
+                <dd>{{ f.membersCount ?? '—' }}</dd>
+                <dt>{{ 'students.family.sonsCount' | transloco }}</dt>
+                <dd>{{ f.sonsCount ?? '—' }}</dd>
+                <dt>{{ 'students.family.daughtersCount' | transloco }}</dt>
+                <dd>{{ f.daughtersCount ?? '—' }}</dd>
+                <dt>{{ 'students.family.housingType' | transloco }}</dt>
+                <dd>{{ f.housingType ?? '—' }}</dd>
+                <dt>{{ 'students.family.address' | transloco }}</dt>
+                <dd>{{ familyLine(f) }}</dd>
+              </dl>
+            }
             @for (g of d.guardians; track g.userId) {
               <section class="card"><app-guardian-card [g]="g" /></section>
             }
@@ -274,5 +290,9 @@ export class MyChild {
 
   protected line(d: MyChildDetails): string {
     return addressLine(d.student.address);
+  }
+
+  protected familyLine(f: FamilyDetails): string {
+    return addressLine(f.address) || '—';
   }
 }

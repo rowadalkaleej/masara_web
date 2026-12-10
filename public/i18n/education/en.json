@@ -223,7 +223,8 @@
     "grade_subjects": {
       "invalid": "A subject or grade is not valid here.",
       "components_total": "The components must add up to the maximum mark.",
-      "not_found": "This grade subject was not found."
+      "not_found": "This grade subject was not found.",
+      "scale_in_use": "Marks were entered with this scale. Its components, maximum marks, terms and layout can no longer change; names and the pass mark can."
     },
     "grades": {
       "in_use": "This grade is used by groups."

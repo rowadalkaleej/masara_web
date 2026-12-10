@@ -401,7 +401,8 @@
     "guardians": {
       "access_required": "Anyone other than the father or mother must have access.",
       "not_found": "This guardian was not found.",
-      "primary_required": "Choose a primary guardian."
+      "primary_required": "Choose a primary guardian.",
+      "required": "A student needs at least one guardian, and an active student needs a primary guardian with access."
     },
     "parents": {
       "already_linked": "This person is already linked to the student.",

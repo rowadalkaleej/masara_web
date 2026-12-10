@@ -347,25 +347,18 @@ export class RegisterStudent {
     this.saving.set(true);
     this.error.set(null);
     let created: StudentDetails | null = null;
-    // The primary guardian goes first, so the student's first parent is the primary one.
-    const guardians = [...this.guardians()].sort(
-      (a, b) => Number(b.link.isPrimary) - Number(a.link.isPrimary),
-    );
+    // The guardians go with the registration (one transaction); the API links the primary one first.
+    const guardians = this.guardians().map((g) => ({
+      userId: g.userId,
+      parent: g.userId ? null : g.parent,
+      link: g.link,
+    }));
     this.api
-      .register(branchId, studentValue(this.student))
+      .register(branchId, studentValue(this.student), null, guardians)
       .pipe(
         switchMap((s) => {
           created = s;
-          const steps = [
-            ...guardians.map((g) =>
-              this.api.addGuardian(s.id, {
-                userId: g.userId,
-                parent: g.userId ? null : g.parent,
-                link: g.link,
-              }),
-            ),
-            ...this.schools().map((p) => this.api.addPreviousSchool(s.id, p)),
-          ];
+          const steps = this.schools().map((p) => this.api.addPreviousSchool(s.id, p));
           return steps.length ? concat(...steps).pipe(toArray()) : of([]);
         }),
         switchMap(() => this.api.student(created!.id)),

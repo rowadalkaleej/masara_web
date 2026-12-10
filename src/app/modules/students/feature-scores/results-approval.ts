@@ -10,8 +10,8 @@ import { RouterLink } from '@angular/router';
 import { ApiError, AuthService, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, PageHeader } from '@shared';
-import { catchError, combineLatest, forkJoin, map, of, switchMap } from 'rxjs';
-import { GroupOption, StudentListItem, YearOption, YearResults } from '../data-access/models';
+import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import { GroupOption, YearOption, YearResults } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
@@ -19,7 +19,7 @@ import { StudentNamePipe, studentsErrorKey } from '../ui/student-ui';
 import { YearResultDialog, YearResultDialogData } from '../ui/year-result-dialog';
 
 interface Row {
-  student: StudentListItem;
+  student: { id: string; fullNameAr: string; fullNameEn: string | null };
   year: YearResults | null;
 }
 
@@ -199,26 +199,19 @@ export class ResultsApproval {
     ]).pipe(
       switchMap(([branchId, yearId, groupId]) => {
         if (!branchId || !yearId || !groupId) return of([] as Row[]);
-        return this.api
-          .students({ branchId, academicYearId: yearId, groupId, page: 1, pageSize: 200 })
-          .pipe(
-            switchMap((p) =>
-              p.items.length
-                ? forkJoin(
-                    p.items.map((student) =>
-                      this.api.results(student.id, yearId).pipe(
-                        map((ys) => ({ student, year: ys[0] ?? null }) as Row),
-                        catchError(() => of({ student, year: null } as Row)),
-                      ),
-                    ),
-                  )
-                : of([] as Row[]),
-            ),
-            catchError((e: ApiError) => {
-              this.error.set(studentsErrorKey(e));
-              return of([] as Row[]);
-            }),
-          );
+        // One request for the whole group (review fix: one per student before, and at most 100 students).
+        return this.api.groupResults(groupId).pipe(
+          map((list) =>
+            list.map((r): Row => ({
+              student: { id: r.studentId, fullNameAr: r.fullNameAr, fullNameEn: r.fullNameEn },
+              year: r.year,
+            })),
+          ),
+          catchError((e: ApiError) => {
+            this.error.set(studentsErrorKey(e));
+            return of([] as Row[]);
+          }),
+        );
       }),
     ),
     { initialValue: [] as Row[] },
