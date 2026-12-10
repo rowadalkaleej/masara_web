@@ -15,17 +15,19 @@ import { LanguageService } from '@core';
     <div class="page">
       <section class="brand" aria-hidden="true">
         <img class="logo" src="brand/logo-horizontal-white.png" alt="" />
-        <span class="tagline">{{ 'app.tagline' | transloco }}</span>
+        <div class="pitch">
+          <span class="bar"></span>
+          <span class="tagline">{{ 'app.tagline' | transloco }}</span>
+          <span class="description">{{ 'app.description' | transloco }}</span>
+        </div>
         <span class="product">{{ 'app.poweredBy' | transloco }}</span>
       </section>
       <main class="panel">
-        <div class="top">
-          <button matButton type="button" class="lang" (click)="language.toggle()">
+        <div class="card">
+          <button matButton="outlined" type="button" class="lang" (click)="language.toggle()">
             <mat-icon svgIcon="language" />
             {{ 'layout.switchLanguage' | transloco }}
           </button>
-        </div>
-        <div class="card">
           <router-outlet />
         </div>
       </main>
@@ -55,12 +57,28 @@ import { LanguageService } from '@core';
       max-inline-size: 100%;
       align-self: flex-start;
     }
-    .tagline {
+    .pitch {
       margin-block-start: auto;
-      max-inline-size: 30rem;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-inline-size: 32rem;
+    }
+    .bar {
+      inline-size: 56px;
+      block-size: 4px;
+      border-radius: 2px;
+      background: var(--color-gold);
+    }
+    .tagline {
       font-size: 38px;
       line-height: 1.35;
       font-weight: 700;
+    }
+    .description {
+      font-size: 18px;
+      line-height: 1.8;
+      color: var(--color-nav-text);
     }
     .product {
       font-size: 14px;
@@ -70,16 +88,18 @@ import { LanguageService } from '@core';
       flex: 1 1 420px;
       display: flex;
       flex-direction: column;
-      padding: 16px 24px;
+      padding: 40px 24px;
     }
-    .top {
-      display: flex;
-      justify-content: flex-end;
-    }
+    /* Language switch sits in the card's top end corner, beside the page title. */
     .lang {
-      --mat-button-text-label-text-color: var(--color-text-secondary);
+      position: absolute;
+      inset-block-start: 28px;
+      inset-inline-end: 28px;
+      --mat-button-outlined-container-height: 36px;
+      --mat-button-outlined-label-text-color: var(--color-text);
     }
     .card {
+      position: relative;
       align-self: center;
       inline-size: min(100%, 440px);
       margin-block: auto;
@@ -90,8 +110,16 @@ import { LanguageService } from '@core';
       border-radius: var(--radius-md);
     }
     @media (max-width: 760px) {
+      .page {
+        flex-direction: column;
+        flex-wrap: nowrap;
+      }
+      .panel {
+        flex: 1 1 auto;
+        padding: 24px 16px;
+      }
       .brand {
-        flex-basis: 100%;
+        flex: none;
         flex-direction: row;
         align-items: center;
         gap: 12px;
@@ -102,7 +130,7 @@ import { LanguageService } from '@core';
       .logo {
         block-size: 44px;
       }
-      .tagline,
+      .pitch,
       .product {
         display: none;
       }

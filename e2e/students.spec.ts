@@ -295,7 +295,7 @@ test.describe('the student file, scores and the parent area', () => {
       'Set E2E_API_LOG to the API console log to read the code.',
     );
     await page.goto('/auth/sign-in');
-    await page.getByRole('radio', { name: 'Mobile (parents)' }).click();
+    await page.getByRole('radio', { name: 'Parents' }).click();
     await page.locator('#phone').fill(world.fatherPhone);
     await page.getByRole('button', { name: 'Sign in with a code by SMS instead' }).click();
     await page.getByRole('button', { name: 'Send code' }).click();

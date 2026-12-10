@@ -2,7 +2,8 @@
   "app": {
     "name": "Masara",
     "tagline": "Special Education Management System",
-    "poweredBy": "Powered by Masara"
+    "poweredBy": "Powered by Masara",
+    "description": "One file for every student: enrolment, guardians, programmes and scores, across all branches."
   },
   "layout": {
     "switchLanguage": "العربية",

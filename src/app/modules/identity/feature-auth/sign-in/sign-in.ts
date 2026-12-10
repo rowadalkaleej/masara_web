@@ -35,7 +35,12 @@ import { SignInMessage, signInError } from './sign-in-error';
   ],
   template: `
     <h1 class="title">{{ 'identity.signIn.title' | transloco }}</h1>
-    <p class="subtitle">{{ 'identity.signIn.subtitle' | transloco }}</p>
+    <p class="subtitle">
+      {{
+        (method() === 'email' ? 'identity.signIn.subtitle' : 'identity.signIn.subtitlePhone')
+          | transloco
+      }}
+    </p>
 
     @if (message(); as m) {
       <div class="alert" role="alert">
@@ -46,6 +51,7 @@ import { SignInMessage, signInError } from './sign-in-error';
 
     <mat-button-toggle-group
       class="method"
+      hideSingleSelectionIndicator
       [value]="method()"
       (change)="setMethod($event.value)"
       [attr.aria-label]="'identity.signIn.method' | transloco"
@@ -180,6 +186,7 @@ import { SignInMessage, signInError } from './sign-in-error';
     }
     .subtitle {
       margin-block: 4px 20px;
+      padding-inline-end: 96px;
       color: var(--color-text-muted);
     }
     form {
@@ -225,11 +232,12 @@ import { SignInMessage, signInError } from './sign-in-error';
       color: var(--color-text-muted);
     }
     .switch {
-      align-self: center;
+      align-self: flex-start;
+      padding-inline: 0;
     }
     .forgot {
-      align-self: center;
-      font-size: 13px;
+      align-self: flex-start;
+      font-size: 14px;
     }
     .submit {
       margin-block-start: 4px;
