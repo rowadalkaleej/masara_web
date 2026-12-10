@@ -5,8 +5,9 @@ import { RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
 
-/** Frame for the pages used before signing in (redesign option A): navy brand panel with the school logo and a
- * gold edge, and a white card with a navy top edge. */
+/** Frame for the pages used before signing in (sign-in option S1, role dashboards): navy brand panel with the
+ * school logo, the system name and who it serves, and a gold edge; the form sits directly on white (no card), with
+ * the language switch at the top end and the school line at the bottom. No school figures before sign-in. */
 @Component({
   selector: 'app-auth-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,17 +20,25 @@ import { LanguageService } from '@core';
           <span class="bar"></span>
           <span class="tagline">{{ 'app.tagline' | transloco }}</span>
           <span class="description">{{ 'app.description' | transloco }}</span>
+          <ul class="audience">
+            @for (a of audience; track a.key) {
+              <li><mat-icon [svgIcon]="a.icon" />{{ a.key | transloco }}</li>
+            }
+          </ul>
         </div>
         <span class="product">{{ 'app.poweredBy' | transloco }}</span>
       </section>
       <main class="panel">
-        <div class="card">
+        <div class="top">
           <button matButton="outlined" type="button" class="lang" (click)="language.toggle()">
             <mat-icon svgIcon="language" />
             {{ 'layout.switchLanguage' | transloco }}
           </button>
+        </div>
+        <div class="form">
           <router-outlet />
         </div>
+        <p class="school">{{ 'app.school' | transloco }}</p>
       </main>
     </div>
   `,
@@ -80,6 +89,20 @@ import { LanguageService } from '@core';
       line-height: 1.8;
       color: var(--color-nav-text);
     }
+    .audience {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      color: var(--color-nav-text);
+    }
+    .audience li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
     .product {
       font-size: 14px;
       color: var(--color-nav-section);
@@ -88,26 +111,26 @@ import { LanguageService } from '@core';
       flex: 1 1 420px;
       display: flex;
       flex-direction: column;
-      padding: 40px 24px;
+      padding: 32px 56px;
+      background: var(--color-surface);
     }
-    /* Language switch sits in the card's top end corner, beside the page title. */
+    .top {
+      display: flex;
+      justify-content: flex-end;
+    }
     .lang {
-      position: absolute;
-      inset-block-start: 28px;
-      inset-inline-end: 28px;
       --mat-button-outlined-container-height: 36px;
       --mat-button-outlined-label-text-color: var(--color-text);
     }
-    .card {
-      position: relative;
-      align-self: center;
-      inline-size: min(100%, 440px);
+    .form {
+      inline-size: min(100%, 400px);
       margin-block: auto;
-      padding: 32px;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-block-start: 4px solid var(--color-primary);
-      border-radius: var(--radius-md);
+      padding-block: 32px;
+    }
+    .school {
+      margin: 0;
+      font-size: 12px;
+      color: var(--color-text-muted);
     }
     @media (max-width: 760px) {
       .page {
@@ -116,7 +139,10 @@ import { LanguageService } from '@core';
       }
       .panel {
         flex: 1 1 auto;
-        padding: 24px 16px;
+        padding: 16px;
+      }
+      .form {
+        padding-block: 16px;
       }
       .brand {
         flex: none;
@@ -134,12 +160,15 @@ import { LanguageService } from '@core';
       .product {
         display: none;
       }
-      .card {
-        padding: 24px 20px;
-      }
     }
   `,
 })
 export class AuthLayout {
   protected readonly language = inject(LanguageService);
+  protected readonly audience = [
+    { key: 'app.audience.management', icon: 'apartment' },
+    { key: 'app.audience.supervisors', icon: 'fact_check' },
+    { key: 'app.audience.teachers', icon: 'co_present' },
+    { key: 'app.audience.parents', icon: 'family_restroom' },
+  ];
 }

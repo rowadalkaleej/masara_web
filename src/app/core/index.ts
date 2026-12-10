@@ -14,6 +14,7 @@ export * from './branch/branch-context.service';
 export * from './navigation/nav-item';
 export * from './navigation/definition-types';
 export * from './navigation/extensions';
+export * from './navigation/nav-badges';
 export * from './theme/provide-theme';
 export * from './notifications/notification.service';
 export * from './settings/effective-settings.service';

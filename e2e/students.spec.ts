@@ -303,7 +303,10 @@ test.describe('the student file, scores and the parent area', () => {
     await page.locator('#code').fill(await codeFromLog(world.fatherPhone));
     await page.locator('button[type=submit]').click();
 
-    await expect(page).toHaveURL(/\/my-children$/);
+    // A parent lands on their home (role dashboards), which lists their children.
+    await expect(page).toHaveURL(/\/home$/);
+    await expectNoViolations(page, 'parent home');
+    await page.goto('/my-children');
     await expect(page.getByText(world.studentNumber)).toBeVisible();
     await expect(page.getByRole('button', { name: /Notifications, \d+ unread/ })).toBeVisible();
     await expectNoViolations(page, 'my children');

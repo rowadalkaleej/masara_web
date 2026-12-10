@@ -129,8 +129,9 @@ export interface PageQuery {
     .wrap {
       position: relative;
       background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
+      /* A card that already draws the frame (home page) turns these off. */
+      border: var(--data-table-border, 1px solid var(--color-border));
+      border-radius: var(--data-table-radius, var(--radius-md));
       overflow: hidden;
     }
     .loading {
