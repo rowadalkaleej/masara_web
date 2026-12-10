@@ -227,7 +227,7 @@
     "reevaluateHint": "A new record under assessment replaces this one, which then no longer applies.",
     "deleteTitle": "Delete this diagnosis record?",
     "deleteMessage": "Use this only for a record entered by mistake.",
-    "confirmHint": "Confirming needs the specialist's report details.",
+    "confirmHint": "Confirming needs the diagnosis date, the required severity and fields, and the report file attached.",
     "moveTo": {
       "UnderAssessment": "Move to under assessment",
       "Confirmed": "Verify and confirm",
@@ -474,7 +474,7 @@
     "metrics_scale_invalid": "The scale is not an active evaluation scale.",
     "metrics_skill_invalid": "The metric is not an active skill of the catalogue.",
     "profile_noor_invalid": "The Noor category is not valid.",
-    "records_confirm_incomplete": "Fill the report details (source, date and required severity and fields) before confirming.",
+    "records_confirm_incomplete": "Fill the diagnosis date and the required severity and fields, and attach the report file, before confirming.",
     "records_duplicate": "The student already has this diagnosis open.",
     "records_invalid": "Some values of the diagnosis are not valid.",
     "records_locked": "A diagnosis that was ruled out or no longer applies cannot change.",

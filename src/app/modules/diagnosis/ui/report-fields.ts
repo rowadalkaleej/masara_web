@@ -42,7 +42,10 @@ export function filledValues(values: FieldValue[]): FieldValue[] {
  */
 @Component({
   selector: 'app-report-fields',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  // Default on purpose: the diagnosis editor edits the fields in place, so the input keeps its reference and the
+  // preview must follow every change of its parent.
+  // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
+  changeDetection: ChangeDetectionStrategy.Default,
   imports: [
     FormsModule,
     TranslocoPipe,
@@ -55,7 +58,7 @@ export function filledValues(values: FieldValue[]): FieldValue[] {
   ],
   template: `
     <div class="fields">
-      @for (f of active(); track f.code) {
+      @for (f of active(); track $index) {
         <fieldset class="field">
           <legend>
             {{ isAr() ? f.nameAr : f.nameEn }}{{ f.required ? ' *' : '' }}
@@ -227,7 +230,9 @@ export class ReportFields {
   readonly prefix = input('rf');
 
   protected readonly isAr = computed(() => this.language.code() === 'ar');
-  protected readonly active = computed(() => this.fields().filter((f) => f.isActive));
+  protected active(): ReportFieldDto[] {
+    return this.fields().filter((f) => f.isActive);
+  }
   protected readonly sides = sidesOf;
 
   protected value(f: ReportFieldDto, side: string | null): FieldValue {
