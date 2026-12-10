@@ -56,7 +56,7 @@ describe('EffectiveSettingsService', () => {
     expect(service.timeZone()).toBe('UTC');
   });
 
-  it("applies the company's default language on a first visit only", async () => {
+  it("applies the organization's default language on a first visit only", async () => {
     const first = setUp(false);
     const loaded = first.service.loadPublic();
     first.http

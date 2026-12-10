@@ -1,0 +1,76 @@
+{
+  "title": "Notifications",
+  "unread": "{{n}} unread",
+  "unreadOnly": "Unread only",
+  "markAllRead": "Mark all as read",
+  "empty": "No notifications.",
+  "all": "All",
+  "channel": "Channel",
+  "pages": "Pages",
+  "previous": "Previous",
+  "next": "Next",
+  "pageOf": "Page {{page}} of {{pages}}",
+  "draftNotice": "No SMS, WhatsApp or email provider is subscribed yet: those messages are written to the server log only.",
+  "channels": {
+    "Sms": "SMS",
+    "Email": "Email",
+    "WhatsApp": "WhatsApp",
+    "InApp": "In the app"
+  },
+  "templates": {
+    "title": "Message templates",
+    "subtitle": "The text sent for each event and channel. Placeholders in braces are filled when sent.",
+    "titleAr": "Title (Arabic)",
+    "titleEn": "Title (English)",
+    "bodyAr": "Text (Arabic)",
+    "bodyEn": "Text (English)",
+    "active": "Active",
+    "off": "Off",
+    "placeholders": "Placeholders: {student}, {number}, {code}, {minutes}, {grade}, {group}, {year}, {term}",
+    "saved": "Template saved.",
+    "manage": "Edit"
+  },
+  "deliveries": {
+    "title": "Message deliveries",
+    "subtitle": "Every SMS, WhatsApp and email message and whether it was sent.",
+    "event": "Event",
+    "destination": "To",
+    "status": "Status",
+    "attempts": "Attempts",
+    "when": "When",
+    "empty": "No messages.",
+    "retry": "Retry",
+    "retried": "Sent again.",
+    "view": "View",
+    "statuses": {
+      "Pending": "Pending",
+      "Sent": "Sent",
+      "Failed": "Failed"
+    }
+  },
+  "keys": {
+    "auth_one_time_code": "One-time code",
+    "students_registered": "Student registered",
+    "students_parent_linked": "Parent linked to a student",
+    "students_file_changed": "Student file changed",
+    "students_enrolled": "Student enrolled in a group",
+    "students_moved": "Student moved to another group",
+    "students_withdrawn": "Student withdrawn",
+    "students_id_changed": "Student ID changed",
+    "students_term_result_published": "Term results published",
+    "students_year_result_published": "Year result published"
+  },
+  "errors": {
+    "not_found": "This notification was not found.",
+    "templates": {
+      "not_found": "This template was not found."
+    },
+    "deliveries": {
+      "not_found": "This message was not found."
+    },
+    "codes": {
+      "rate_limited": "Too many codes were sent. Try again later.",
+      "phone_invalid": "Enter a valid Saudi mobile."
+    }
+  }
+}

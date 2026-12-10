@@ -1,6 +1,6 @@
 {
   "title": "Organization",
-  "subtitle": "Company, branches and organizational structure.",
+  "subtitle": "Branches and organizational structure.",
   "fields": {
     "nameAr": "Name (Arabic)",
     "nameEn": "Name (English)",
@@ -19,18 +19,6 @@
     "upload": "Upload logo",
     "remove": "Remove logo"
   },
-  "company": {
-    "title": "Company profile",
-    "subtitle": "The school group's name, contact details and logo.",
-    "details": "Company details",
-    "code": "Code",
-    "status": "Status",
-    "saved": "Company profile saved.",
-    "activate": "Activate company",
-    "deactivate": "Deactivate company",
-    "activateMessage": "Mark the company as active?",
-    "deactivateMessage": "Mark the company as inactive? In this release the status is for display only: users keep working."
-  },
   "errors": {
     "organization": {
       "branches": {
@@ -43,10 +31,7 @@
         "inactive": "The branch is inactive."
       },
       "overview": {
-        "company_wide_only": "The overview needs company-wide access."
-      },
-      "company": {
-        "not_found": "The company was not found."
+        "organization_wide_only": "The overview needs organization-wide access."
       },
       "files": {
         "not_found": "There is no logo.",

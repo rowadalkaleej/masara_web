@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatFormField } from '@angular/material/form-field';
@@ -44,6 +45,7 @@ type Mode = 'grade' | 'subject';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
+    RouterLink,
     TranslocoPipe,
     PageHeader,
     LocalNamePipe,
@@ -184,6 +186,20 @@ type Mode = 'grade' | 'subject';
         </table>
       </div>
       <p class="legend muted">{{ 'education.gradeSubjects.legend' | transloco }}</p>
+      @if (mode() === 'subject') {
+        <section class="scales" aria-labelledby="gs-scales-title">
+          <h2 id="gs-scales-title">{{ 'education.scale.listTitle' | transloco }}</h2>
+          <ul>
+            @for (link of scaleLinks(d); track link.id) {
+              <li>
+                <a [routerLink]="[link.id, 'scale']">{{ link.grade | localName }}</a>
+              </li>
+            } @empty {
+              <li class="muted">{{ 'education.scale.none' | transloco }}</li>
+            }
+          </ul>
+        </section>
+      }
       @if (changes(d.items).length) {
         <div class="bar" role="status">
           <span>{{
@@ -200,6 +216,18 @@ type Mode = 'grade' | 'subject';
     }
   `,
   styles: `
+    .scales h2 {
+      margin: 16px 0 8px;
+      font-size: 15px;
+    }
+    .scales ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
     .toolbar {
       align-items: flex-end;
       flex-wrap: wrap;
@@ -322,7 +350,7 @@ export class GradeSubjectMatrix {
     this.api.gradeSubjectTerms().pipe(catchError(() => of([] as GradeSubjectTermItem[]))),
     { initialValue: [] as GradeSubjectTermItem[] },
   );
-  /** The chosen term, else the current one; null while the company has no terms. */
+  /** The chosen term, else the current one; null while the calendar has no terms. */
   protected readonly termId = computed(
     () => this.chosenTermId() ?? this.terms().find((t) => t.isCurrent)?.id ?? null,
   );
@@ -367,6 +395,23 @@ export class GradeSubjectMatrix {
   protected termName(t: GradeSubjectTermItem): string {
     const ar = this.language.code() === 'ar';
     return `${ar ? t.nameAr : t.nameEn} · ${ar ? t.yearNameAr : t.yearNameEn}`;
+  }
+
+  /** "By subject": the grades that teach the chosen subject now, each with a link to its scale (S15). */
+  protected scaleLinks(d: {
+    subjects: DefinitionSummary[];
+    groups: { grades: DefinitionSummary[] }[];
+    items: GradeSubjectItem[];
+  }): { id: string; grade: DefinitionSummary }[] {
+    const subjectId = this.subjectId() ?? d.subjects[0]?.id;
+    return d.groups
+      .flatMap((g) => g.grades)
+      .map((grade) => ({
+        grade,
+        item: d.items.find((i) => i.gradeId === grade.id && i.subjectId === subjectId),
+      }))
+      .filter((x) => !!x.item)
+      .map((x) => ({ id: x.item!.id, grade: x.grade }));
   }
 
   /** The subjects shown as columns: all of them, or the chosen one in "by subject" mode. */

@@ -1,7 +1,4 @@
-import { MatrixBranchColumn, MatrixSelection, SelectionStatus } from '@shared/definitions-ui';
-
 export type YearStatus = 'Planned' | 'Active' | 'Completed' | 'Archived';
-export type BranchYearStatus = 'Planned' | 'Current' | 'Closed';
 export type TermKind = 'Regular' | 'Supplementary';
 export type TermStatus = 'Planned' | 'Active' | 'Completed';
 
@@ -12,14 +9,11 @@ export interface AcademicYearItem {
   startDate: string;
   endDate: string;
   status: YearStatus;
-  branchesCurrent: number;
-  branchesClosed: number;
 }
 
 export interface TermItem {
   id: string;
   academicYearId: string;
-  branchId: string | null;
   kind: TermKind;
   nameAr: string;
   nameEn: string;
@@ -50,12 +44,6 @@ export interface AcademicYearDetails {
   endDate: string;
   status: YearStatus;
   terms: TermItem[];
-  branches: {
-    branchId: string;
-    status: BranchYearStatus;
-    startedAt: string | null;
-    closedAt: string | null;
-  }[];
   version: number;
 }
 
@@ -66,26 +54,6 @@ export interface AcademicYearInput {
   descriptionEn: string | null;
   startDate: string;
   endDate: string;
-}
-
-export interface BranchCalendarYear {
-  academicYearId: string;
-  nameAr: string;
-  nameEn: string;
-  startDate: string;
-  endDate: string;
-  yearStatus: YearStatus;
-  branchStatus: BranchYearStatus;
-  startedAt: string | null;
-  closedAt: string | null;
-  usesOwnTerms: boolean;
-  terms: TermItem[];
-}
-
-export interface BranchCalendar {
-  branchId: string;
-  branchTermsAllowed: boolean;
-  years: BranchCalendarYear[];
 }
 
 export type Requirement = 'Mandatory' | 'Elective';
@@ -119,31 +87,6 @@ export interface GradeSubjectTermItem {
   startDate: string;
   endDate: string;
   isCurrent: boolean;
-}
-
-export type OfferingKind = 'Stage' | 'Grade' | 'Subject' | 'Program';
-
-export interface OfferingsMatrix {
-  kind: OfferingKind;
-  branches: MatrixBranchColumn[];
-  cells: MatrixSelection[];
-}
-
-export interface OfferingInput {
-  kind: OfferingKind;
-  definitionId: string;
-  academicYearId: string | null;
-  status: SelectionStatus;
-}
-
-export interface OfferingItem {
-  id: string;
-  branchId: string;
-  kind: OfferingKind;
-  definitionId: string;
-  academicYearId: string | null;
-  status: SelectionStatus;
-  definitionActive: boolean;
 }
 
 export type FacilityStatus = 'Active' | 'Unavailable' | 'Inactive';
@@ -415,4 +358,53 @@ export interface MyTeaching {
   subjects: TeacherRef[];
   grades: TeacherRef[];
   assignments: TeachingAssignmentItem[];
+}
+
+export type ResultLayout = 'TermAverages' | 'WeightedMarks' | 'MasteryLevels';
+
+/**
+ * A grade subject's scale (students plan S15, the same every year) and its term components. `resultLayout` is the
+ * subject's own choice; `effectiveLayout` follows the subject, then the programme, then the grade (G4).
+ */
+export interface GradeSubjectScale {
+  gradeSubjectId: string;
+  gradeId: string;
+  subjectId: string;
+  programId: string | null;
+  subjectCode: string;
+  subjectNameAr: string;
+  subjectNameEn: string;
+  subjectSequence: number;
+  maxMark: number;
+  passMark: number;
+  creditHours: number | null;
+  weight: number | null;
+  resultLayout: ResultLayout | null;
+  effectiveLayout: ResultLayout;
+  components: ScaleComponent[];
+  version: number;
+}
+
+export interface ScaleComponent {
+  id: string;
+  termSequence: number;
+  nameAr: string;
+  nameEn: string;
+  maxMark: number;
+  sequence: number;
+}
+
+export interface GradeSubjectScaleInput {
+  maxMark: number;
+  passMark: number;
+  creditHours: number | null;
+  weight: number | null;
+  resultLayout: ResultLayout | null;
+  components: {
+    id: string | null;
+    termSequence: number;
+    nameAr: string;
+    nameEn: string;
+    maxMark: number;
+  }[];
 }

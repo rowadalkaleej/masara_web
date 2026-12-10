@@ -1,6 +1,6 @@
 {
   "title": "Educational Management",
-  "subtitle": "Academic calendar, structure, branch offerings, facilities and groups.",
+  "subtitle": "Academic calendar, structure, facilities and groups.",
   "nav": {
     "overview": "Overview",
     "calendar": "Calendar",
@@ -76,7 +76,9 @@
     "dates": "Dates",
     "kind": "Kind",
     "sequence": "Order",
-    "subject": "Subject"
+    "subject": "Subject",
+    "resultLayout": "Result layout",
+    "resultLayoutHint": "How results of this level are shown. A grade subject may choose its own."
   },
   "status": {
     "Planned": "Planned",
@@ -88,23 +90,20 @@
   },
   "years": {
     "title": "Academic years",
-    "subtitle": "Company academic years and their terms.",
+    "subtitle": "The academic years of the whole organization and their terms. One year is active at a time.",
     "new": "New academic year",
     "edit": "Edit academic year",
     "saved": "Academic year saved.",
     "empty": "No academic years yet.",
     "showArchived": "Show archived",
-    "branchCounts": "{{current}} branches current · {{closed}} closed",
-    "branches": "Branches",
-    "noBranches": "No branch has started this year.",
     "actions": {
       "activate": "Activate",
       "complete": "Complete",
       "archive": "Archive"
     },
     "confirm": {
-      "activate": "Activate {{name}}? Branches can then start it.",
-      "complete": "Complete {{name}}? Every branch must have closed it.",
+      "activate": "Activate {{name}}? It becomes the current year for every branch. No other year may be active.",
+      "complete": "Complete {{name}}? The year closes for every branch.",
       "archive": "Archive {{name}}? It becomes read-only."
     }
   },
@@ -122,21 +121,6 @@
       "Regular": "Regular",
       "Supplementary": "Supplementary"
     }
-  },
-  "branchCalendar": {
-    "title": "Branch calendar",
-    "noBranch": "Choose a branch first.",
-    "company": "Company: {{status}}",
-    "ownTerms": "Branch terms",
-    "start": "Start year",
-    "startMessage": "Start {{name}} in this branch?",
-    "close": "Close year",
-    "closeMessage": "Close {{name}} in this branch?",
-    "closeAndStart": "Close current and start",
-    "closeAndStartMessage": "Close {{current}} and start {{next}} in this branch?",
-    "reopen": "Reopen",
-    "addTerm": "Add branch term",
-    "saved": "Branch calendar updated."
   },
   "gradeSubjects": {
     "title": "Grade subjects",
@@ -169,20 +153,6 @@
     "periodFrom": "{{requirement}} from {{from}}",
     "periodUntil": "{{requirement}} until before {{until}}",
     "periodBetween": "{{requirement}} from {{from}} until before {{until}}"
-  },
-  "offerings": {
-    "title": "Branch offerings",
-    "subtitle": "Which programs, stages, grades and subjects each branch offers.",
-    "allBranches": "All branches",
-    "year": "Academic year",
-    "allYears": "Every year",
-    "kinds": {
-      "Program": "Programs",
-      "Stage": "Stages",
-      "Grade": "Grades",
-      "Subject": "Subjects"
-    },
-    "view": "Branches shown"
   },
   "facilities": {
     "title": "Facilities",
@@ -236,20 +206,13 @@
   "errors": {
     "academic_years": {
       "archived": "This year is archived.",
-      "current_in_branches": "Some branches still have this year open.",
       "dates_invalid": "The end date must come after the start date.",
       "name_taken": "An academic year with this name exists.",
       "not_found": "This academic year no longer exists.",
       "status_invalid": "This action is not allowed in the year's current status.",
       "terms_outside": "Some terms fall outside these dates.",
-      "too_long": "An academic year cannot be longer than 18 months."
-    },
-    "calendar": {
-      "current_exists": "The branch already has a current year. Close it first.",
-      "not_closed": "The year is not closed in this branch.",
-      "not_current": "The year is not current in this branch.",
-      "year_closed": "The year is closed in this branch.",
-      "year_not_active": "The company year is not active."
+      "too_long": "An academic year cannot be longer than 18 months.",
+      "active_exists": "Another academic year is active. Complete it first."
     },
     "facilities": {
       "code_invalid": "Use capital letters, digits, - or _.",
@@ -258,10 +221,13 @@
       "not_found": "This facility no longer exists."
     },
     "grade_subjects": {
-      "invalid": "A subject or grade is not valid here."
+      "invalid": "A subject or grade is not valid here.",
+      "components_total": "The components must add up to the maximum mark.",
+      "not_found": "This grade subject was not found.",
+      "scale_in_use": "Marks were entered with this scale. Its components, maximum marks, terms and layout can no longer change; names and the pass mark can."
     },
     "grades": {
-      "in_use": "This grade is used by groups or offerings."
+      "in_use": "This grade is used by groups."
     },
     "groups": {
       "code_invalid": "Use capital letters, digits, - or _.",
@@ -270,12 +236,7 @@
       "facility_capacity_below": "The default facility holds fewer students than the group's capacity.",
       "facility_invalid": "Choose an active facility of this branch.",
       "not_found": "This group no longer exists.",
-      "not_offered": "The branch does not offer this program, stage or grade.",
-      "year_closed": "The year is closed in this branch."
-    },
-    "offerings": {
-      "definition_inactive": "An inactive item cannot be offered.",
-      "definition_invalid": "This item cannot be offered here."
+      "year_closed": "The academic year is completed."
     },
     "terms": {
       "branch_terms_not_allowed": "Branch terms are turned off in settings.",
@@ -298,11 +259,10 @@
     "teaching": {
       "not_teacher": "This user is not a teacher in this branch.",
       "invalid": "Check the teacher, role and slot.",
-      "year_closed": "The year is closed in this branch.",
+      "year_closed": "The academic year is completed.",
       "term_invalid": "Choose terms of this year; the end must come after the start.",
       "grade_subject_invalid": "This grade subject no longer exists.",
       "not_in_term": "The subject does not apply to this grade in every chosen term.",
-      "not_offered": "The branch does not offer this grade subject in the year.",
       "group_invalid": "Choose an open group of this branch and year.",
       "group_grade_mismatch": "The group belongs to another grade.",
       "outside_specialization": "The subject or grade is outside the teacher's specialization.",
@@ -371,7 +331,7 @@
     "unassigned": "{{count}} slots have no lead teacher in this term.",
     "none": "Unassigned",
     "needsTeacher": "Needs a new teacher",
-    "empty": "Nothing is offered in this term yet: check the grade subjects and offerings.",
+    "empty": "Nothing is taught in this term yet: check the grade subjects and the groups.",
     "noYear": "No academic year with terms yet.",
     "assign": "Assign a teacher",
     "edit": "Edit assignment",
@@ -394,5 +354,36 @@
     "subtitle": "Your subjects, grades and classes this term.",
     "assignments": "My classes",
     "empty": "You have no teaching assignments in this term."
+  },
+  "noBranch": "Choose a branch first.",
+  "resultLayouts": {
+    "TermAverages": "Term averages and credit hours",
+    "WeightedMarks": "Weighted marks",
+    "MasteryLevels": "Mastery levels"
+  },
+  "scale": {
+    "title": "Subject scale",
+    "back": "Back to grade subjects",
+    "listTitle": "Scales of this subject",
+    "none": "No grade teaches this subject in this term.",
+    "notFound": "This grade subject was not found.",
+    "maxMark": "Maximum mark",
+    "passMark": "Pass mark",
+    "creditHours": "Credit hours",
+    "creditHint": "Used by the term averages layout.",
+    "weight": "Weight",
+    "weightHint": "Used by the weighted marks layout.",
+    "inherit": "Same as the programme or grade",
+    "layoutHint": "Now used: {{layout}}",
+    "components": "Term components",
+    "componentsHint": "The components' maximum marks must add up to the maximum mark. Now: {{total}}.",
+    "term": "Term",
+    "nameAr": "Name (Arabic)",
+    "nameEn": "Name (English)",
+    "componentMax": "Maximum",
+    "addComponent": "Add component",
+    "removeComponent": "Remove component",
+    "noComponents": "No components: marks are entered as one total.",
+    "saved": "Scale saved."
   }
 }

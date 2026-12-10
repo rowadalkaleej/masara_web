@@ -379,7 +379,7 @@ export class CopyAssignmentsDialog {
     <app-page-header
       [title]="'education.assignments.title' | transloco"
       [subtitle]="
-        branch() ? (branch()! | localName) : ('education.branchCalendar.noBranch' | transloco)
+        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
       "
     >
       <div actions>

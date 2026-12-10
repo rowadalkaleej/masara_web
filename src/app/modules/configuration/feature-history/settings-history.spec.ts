@@ -11,7 +11,7 @@ const change: SettingChange = {
   id: 'c1',
   key: 'test.secret',
   category: 'documents',
-  level: 'company',
+  level: 'global',
   scopeId: 'co',
   branchCode: null,
   branchNameAr: null,

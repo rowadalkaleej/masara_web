@@ -1,0 +1,269 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { MatFormField, MatPrefix } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
+import { MatInput } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
+import { BranchContextService } from '@core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  DataTable,
+  DataTableColumn,
+  EmptyState,
+  LocalNamePipe,
+  PageHeader,
+  PageQuery,
+  Tag,
+  translationChanges,
+} from '@shared';
+import { catchError, combineLatest, debounceTime, map, of, startWith, switchMap } from 'rxjs';
+import { Page, ParentDetails, ParentListItem } from '../data-access/models';
+import { StudentsApi } from '../data-access/students.api';
+import { LocalPairPipe, StudentNamePipe, addressLine, personName } from '../ui/student-ui';
+
+const EMPTY: Page<ParentListItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
+
+/** Parents of the branch's students: find by name, ID or phone (frontend.md). */
+@Component({
+  selector: 'app-parents-list',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule,
+    RouterLink,
+    TranslocoPipe,
+    PageHeader,
+    DataTable,
+    EmptyState,
+    Tag,
+    LocalNamePipe,
+    MatFormField,
+    MatPrefix,
+    MatInput,
+    MatIcon,
+  ],
+  template: `
+    <app-page-header
+      [title]="'students.parents.title' | transloco"
+      [subtitle]="branch() ? (branch()! | localName) : ('students.noBranch' | transloco)"
+    />
+    <div class="toolbar">
+      <mat-form-field class="grow">
+        <mat-icon matPrefix svgIcon="search" />
+        <input
+          matInput
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          [attr.aria-label]="'common.search' | transloco"
+          [placeholder]="'students.parents.search' | transloco"
+        />
+      </mat-form-field>
+    </div>
+    <app-data-table
+      [columns]="columns()"
+      [items]="result().items"
+      [totalCount]="result().totalCount"
+      [page]="paging().page"
+      [pageSize]="paging().pageSize"
+      [loading]="loading()"
+      dataKey="userId"
+      (pageChange)="paging.set($event)"
+    >
+      <ng-template #cell let-row let-column="column">
+        @switch (column.field) {
+          @case ('name') {
+            <a [routerLink]="row.userId">{{ name(row) }}</a>
+          }
+          @case ('phone') {
+            <span dir="ltr">{{ row.phone ?? '—' }}</span>
+          }
+          @case ('email') {
+            <span dir="ltr">{{ row.email }}</span>
+          }
+          @case ('signIn') {
+            @if (row.hasParentRole && row.isActive) {
+              <app-tag tone="success">{{ 'students.parents.canSignIn' | transloco }}</app-tag>
+            } @else {
+              <app-tag tone="neutral">{{ 'students.parents.noSignIn' | transloco }}</app-tag>
+            }
+          }
+          @default {
+            {{ row[column.field] }}
+          }
+        }
+      </ng-template>
+      <app-empty-state empty [title]="'students.parents.empty' | transloco" />
+    </app-data-table>
+  `,
+})
+export class ParentsList {
+  private readonly api = inject(StudentsApi);
+  private readonly context = inject(BranchContextService);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly branch = this.context.activeBranch;
+  protected readonly search = signal('');
+  protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
+  protected readonly loading = signal(false);
+  private readonly translations = translationChanges();
+  private readonly lang = toSignal(this.transloco.langChanges$, {
+    initialValue: this.transloco.getActiveLang(),
+  });
+
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.lang();
+    this.translations();
+    const t = (k: string) => this.transloco.translate(k);
+    return [
+      { field: 'name', header: t('students.fields.name') },
+      { field: 'phone', header: t('students.guardians.phone') },
+      { field: 'email', header: t('students.guardians.email') },
+      { field: 'childrenCount', header: t('students.parents.children'), width: '7rem' },
+      { field: 'signIn', header: t('students.parents.signIn'), width: '9rem' },
+    ];
+  });
+
+  protected readonly result = toSignal(
+    combineLatest([
+      toObservable(this.context.activeBranchId),
+      toObservable(this.search),
+      toObservable(this.paging),
+    ]).pipe(
+      debounceTime(250),
+      switchMap(([branchId, search, paging]) => {
+        if (!branchId) return of(EMPTY);
+        this.loading.set(true);
+        return this.api.parents(branchId, { search: search.trim(), ...paging }).pipe(
+          catchError(() => of(EMPTY)),
+          map((p) => {
+            this.loading.set(false);
+            return p;
+          }),
+        );
+      }),
+      startWith(EMPTY),
+    ),
+    { requireSync: true },
+  );
+
+  protected name(row: ParentListItem): string {
+    return personName(this.lang(), row.fullName, row.fullNameEn);
+  }
+}
+
+/** One parent: their person fields, every child linked to them and their sign-in state. */
+@Component({
+  selector: 'app-parent-details',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, TranslocoPipe, PageHeader, Tag, StudentNamePipe, LocalPairPipe],
+  template: `
+    @if (details(); as d) {
+      <app-page-header [title]="d.parent.fullName" [subtitle]="d.parent.fullNameEn ?? ''" />
+      <section class="card">
+        <dl class="fields">
+          <dt>{{ 'students.guardians.phone' | transloco }}</dt>
+          <dd dir="ltr">{{ d.parent.phone ?? '—' }}</dd>
+          <dt>{{ 'students.guardians.email' | transloco }}</dt>
+          <dd dir="ltr">{{ d.parent.email }}</dd>
+          <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
+          <dd dir="ltr">{{ d.parent.nationalId ?? '—' }}</dd>
+          <dt>{{ 'students.guardians.occupation' | transloco }}</dt>
+          <dd>{{ d.parent.occupation ?? '—' }}</dd>
+          <dt>{{ 'students.guardians.employer' | transloco }}</dt>
+          <dd>{{ d.parent.person.employer ?? '—' }}</dd>
+          <dt>{{ 'students.sections.address' | transloco }}</dt>
+          <dd>{{ line(d) }}</dd>
+          <dt>{{ 'students.parents.signIn' | transloco }}</dt>
+          <dd>
+            @if (d.parent.hasParentRole && d.parent.isActive) {
+              <app-tag tone="success">{{ 'students.parents.canSignIn' | transloco }}</app-tag>
+            } @else {
+              <app-tag tone="neutral">{{ 'students.parents.noSignIn' | transloco }}</app-tag>
+            }
+            @if (d.parent.invitationPending) {
+              <span class="muted">{{ 'students.guardians.invitationPending' | transloco }}</span>
+            }
+          </dd>
+        </dl>
+      </section>
+      <section class="card">
+        <h2 class="card-title">{{ 'students.parents.children' | transloco }}</h2>
+        <ul class="plain">
+          @for (c of d.children; track c.studentId) {
+            <li class="row">
+              @if (c.isLimited) {
+                <span>{{ c | studentName }}</span>
+              } @else {
+                <a [routerLink]="['/students', c.studentId]">{{ c | studentName }}</a>
+              }
+              <app-tag tone="neutral">{{ 'students.relations.' + c.relation | transloco }}</app-tag>
+              @if (c.isPrimary) {
+                <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
+              }
+              <span>{{ c.branchName }} · {{ c | localPair: 'grade' }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    } @else if (missing()) {
+      <p class="card">{{ 'students.parents.notFound' | transloco }}</p>
+    }
+  `,
+  styles: `
+    .fields {
+      display: grid;
+      grid-template-columns: minmax(8rem, 12rem) 1fr;
+      gap: 6px 12px;
+      margin: 0;
+    }
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .plain {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    section {
+      margin-block-end: 16px;
+    }
+  `,
+})
+export class ParentDetailsPage {
+  private readonly api = inject(StudentsApi);
+  private readonly context = inject(BranchContextService);
+  readonly id = input.required<string>();
+  protected readonly missing = signal(false);
+  protected readonly details = toSignal(
+    combineLatest([toObservable(this.id), toObservable(this.context.activeBranchId)]).pipe(
+      switchMap(([id, branchId]) =>
+        branchId
+          ? this.api.parent(branchId, id).pipe(
+              catchError(() => {
+                this.missing.set(true);
+                return of(null);
+              }),
+            )
+          : of(null),
+      ),
+    ),
+    { initialValue: null },
+  );
+
+  protected line(d: ParentDetails): string {
+    return addressLine(d.parent.person.address);
+  }
+}

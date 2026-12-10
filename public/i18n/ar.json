@@ -15,7 +15,13 @@
     "myProfile": "ملفي الشخصي",
     "mySessions": "جلساتي",
     "changePassword": "تغيير كلمة المرور",
-    "branchChanged": "لم يعد هذا الفرع متاحًا لك. انتقلت إلى فرع آخر من فروعك."
+    "branchChanged": "لم يعد هذا الفرع متاحًا لك. انتقلت إلى فرع آخر من فروعك.",
+    "notifications": {
+      "open": "الإشعارات، {{count}} غير مقروءة",
+      "title": "الإشعارات",
+      "empty": "لا توجد إشعارات غير مقروءة.",
+      "all": "عرض الكل"
+    }
   },
   "nav": {
     "identity": "الهوية والصلاحيات",
@@ -25,7 +31,13 @@
     "roles": "الأدوار والصلاحيات",
     "securityActivity": "النشاط الأمني",
     "catalog": "دليل التربية الخاصة",
-    "education": "الإدارة التعليمية"
+    "education": "الإدارة التعليمية",
+    "students": "الطلاب",
+    "scores": "الدرجات والنتائج",
+    "myChildren": "أبنائي",
+    "myContact": "بيانات التواصل",
+    "notificationTemplates": "قوالب الرسائل",
+    "deliveries": "سجل الإرسال"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -50,7 +62,6 @@
   },
   "level": {
     "platform": "المنصة",
-    "company": "الشركة",
     "branch": "الفرع"
   },
   "errors": {
@@ -98,7 +109,9 @@
       "configuration": "الإعدادات",
       "audit": "سجل التدقيق",
       "catalog": "دليل التربية الخاصة",
-      "education": "الإدارة التعليمية"
+      "education": "الإدارة التعليمية",
+      "students": "الطلاب",
+      "notifications": "الإشعارات"
     },
     "groups": {
       "identity": {
@@ -106,10 +119,10 @@
         "roles": "الأدوار",
         "access": "إسناد الأدوار",
         "sessions": "الجلسات",
-        "security_events": "النشاط الأمني"
+        "security_events": "النشاط الأمني",
+        "my_contact": "بيانات التواصل"
       },
       "organization": {
-        "company": "الشركة",
         "branches": "الفروع"
       },
       "configuration": {
@@ -131,12 +144,26 @@
       "education": {
         "calendar": "التقويم الأكاديمي",
         "structure": "الهيكل التعليمي",
-        "offerings": "عروض الفروع",
         "facilities": "المرافق",
         "groups": "المجموعات",
         "teaching": "التدريس",
         "teachers": "المعلمون",
         "assignments": "إسناد المواد"
+      },
+      "students": {
+        "students": "ملفات الطلاب",
+        "parents": "أولياء الأمور",
+        "relations": "الأقارب",
+        "enrolments": "التسجيل الدراسي",
+        "transfer": "النقل بين الفروع",
+        "scores": "الدرجات",
+        "results": "النتائج",
+        "id_number": "رقم الهوية",
+        "my_children": "منطقة ولي الأمر"
+      },
+      "notifications": {
+        "templates": "قوالب الرسائل",
+        "deliveries": "سجل الإرسال"
       }
     },
     "identity": {
@@ -159,14 +186,12 @@
       },
       "security_events": {
         "view": "عرض النشاط الأمني"
+      },
+      "my_contact": {
+        "update": "تعديل بيانات التواصل الخاصة بي"
       }
     },
     "organization": {
-      "company": {
-        "view": "عرض الشركة",
-        "update": "تعديل الشركة",
-        "manage_status": "تفعيل الشركة وإيقافها"
-      },
       "branches": {
         "view": "عرض الفروع",
         "create": "إنشاء الفروع",
@@ -177,7 +202,6 @@
     "configuration": {
       "settings": {
         "view": "عرض الإعدادات",
-        "update_company": "تغيير إعدادات الشركة",
         "manage_branch_overrides": "إدارة استثناءات الفروع",
         "update_global": "تغيير إعدادات المنصة"
       },
@@ -213,16 +237,11 @@
     "education": {
       "calendar": {
         "view": "عرض التقويم الأكاديمي",
-        "manage": "إدارة الأعوام والفصول الدراسية",
-        "manage_branch": "بدء العام الدراسي للفرع وإغلاقه"
+        "manage": "إدارة الأعوام والفصول الدراسية"
       },
       "structure": {
         "view": "عرض الهيكل التعليمي",
         "manage": "إدارة المراحل والصفوف والمواد والبرامج"
-      },
-      "offerings": {
-        "view": "عرض عروض الفروع",
-        "manage": "إدارة عروض الفروع"
       },
       "facilities": {
         "view": "عرض المرافق",
@@ -243,6 +262,46 @@
         "view": "عرض إسناد المواد في الفرع",
         "view_assigned": "عرض ما أُسند إليّ فقط",
         "manage": "إدارة إسناد المواد"
+      }
+    },
+    "students": {
+      "students": {
+        "view": "عرض طلاب الفرع",
+        "view_assigned": "عرض طلاب فصولي فقط",
+        "manage": "تسجيل الطلاب وتعديل بياناتهم"
+      },
+      "parents": {
+        "manage": "إدارة أولياء الأمور"
+      },
+      "relations": {
+        "view": "عرض الأسرة والأقارب",
+        "manage": "إدارة الأسرة والأقارب"
+      },
+      "enrolments": {
+        "manage": "تسجيل الطلاب في الفصول ونقلهم وسحبهم"
+      },
+      "transfer": "نقل الطلاب بين الفروع",
+      "scores": {
+        "view": "عرض الدرجات",
+        "enter": "رصد درجات أي فصل",
+        "enter_assigned": "رصد درجات فصولي"
+      },
+      "results": {
+        "approve": "اعتماد النتائج ونشرها"
+      },
+      "id_number": {
+        "change": "تغيير رقم هوية الطالب"
+      },
+      "my_children": {
+        "view": "متابعة أبنائي (أولياء الأمور)"
+      }
+    },
+    "notifications": {
+      "templates": {
+        "manage": "تعديل قوالب الرسائل"
+      },
+      "deliveries": {
+        "view": "عرض سجل الإرسال وإعادة المحاولة"
       }
     }
   },
@@ -341,7 +400,6 @@
     "entities": {
       "ApplicationUser": "مستخدم",
       "Branch": "فرع",
-      "Company": "الشركة",
       "Role": "دور",
       "RolePermission": "صلاحية دور",
       "UserRoleAssignment": "إسناد دور",
@@ -351,7 +409,6 @@
       "AcademicYear": "عام دراسي",
       "AcademicTerm": "فصل دراسي",
       "BranchAcademicYear": "عام الفرع",
-      "BranchOffering": "عرض فرع",
       "BranchService": "خدمة فرع",
       "Facility": "مرفق",
       "GradeSubject": "مادة الصف",
@@ -456,7 +513,6 @@
       "none": "لا يستخدم أي سجل هذا العنصر.",
       "cannotDelete": "لا يمكن حذف عنصر مستخدم. أوقفه بدلًا من ذلك.",
       "catalog_branch_services": "خدمات الفروع",
-      "education_offerings": "عروض الفروع",
       "education_grade_subjects": "مواد الصفوف",
       "education_facilities": "المرافق",
       "education_groups": "المجموعات"

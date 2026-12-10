@@ -15,7 +15,13 @@
     "myProfile": "My profile",
     "mySessions": "My sessions",
     "changePassword": "Change password",
-    "branchChanged": "That branch is no longer available to you. You were moved to another of your branches."
+    "branchChanged": "That branch is no longer available to you. You were moved to another of your branches.",
+    "notifications": {
+      "open": "Notifications, {{count}} unread",
+      "title": "Notifications",
+      "empty": "No unread notifications.",
+      "all": "See all"
+    }
   },
   "nav": {
     "identity": "Identity & Access",
@@ -25,7 +31,13 @@
     "roles": "Roles & permissions",
     "securityActivity": "Security activity",
     "catalog": "Special Education Catalog",
-    "education": "Educational Management"
+    "education": "Educational Management",
+    "students": "Students",
+    "scores": "Scores and results",
+    "myChildren": "My children",
+    "myContact": "My contact details",
+    "notificationTemplates": "Message templates",
+    "deliveries": "Message deliveries"
   },
   "notFound": {
     "title": "Page not found",
@@ -50,7 +62,6 @@
   },
   "level": {
     "platform": "Platform",
-    "company": "Company",
     "branch": "Branch"
   },
   "errors": {
@@ -98,7 +109,9 @@
       "configuration": "Configuration",
       "audit": "Audit",
       "catalog": "Special Education Catalog",
-      "education": "Educational Management"
+      "education": "Educational Management",
+      "students": "Students",
+      "notifications": "Notifications"
     },
     "groups": {
       "identity": {
@@ -106,10 +119,10 @@
         "roles": "Roles",
         "access": "Role assignments",
         "sessions": "Sessions",
-        "security_events": "Security activity"
+        "security_events": "Security activity",
+        "my_contact": "My contact details"
       },
       "organization": {
-        "company": "Company",
         "branches": "Branches"
       },
       "configuration": {
@@ -131,12 +144,26 @@
       "education": {
         "calendar": "Academic calendar",
         "structure": "Educational structure",
-        "offerings": "Branch offerings",
         "facilities": "Facilities",
         "groups": "Groups",
         "teaching": "Teaching",
         "teachers": "Teachers",
         "assignments": "Teaching assignments"
+      },
+      "students": {
+        "students": "Student files",
+        "parents": "Parents",
+        "relations": "Relations",
+        "enrolments": "Enrolment",
+        "transfer": "Transfers",
+        "scores": "Scores",
+        "results": "Results",
+        "id_number": "ID number",
+        "my_children": "Parent area"
+      },
+      "notifications": {
+        "templates": "Message templates",
+        "deliveries": "Message deliveries"
       }
     },
     "identity": {
@@ -159,14 +186,12 @@
       },
       "security_events": {
         "view": "View security activity"
+      },
+      "my_contact": {
+        "update": "Edit my own contact details"
       }
     },
     "organization": {
-      "company": {
-        "view": "View company",
-        "update": "Edit company",
-        "manage_status": "Activate and deactivate the company"
-      },
       "branches": {
         "view": "View branches",
         "create": "Create branches",
@@ -177,7 +202,6 @@
     "configuration": {
       "settings": {
         "view": "View settings",
-        "update_company": "Change company settings",
         "manage_branch_overrides": "Manage branch overrides",
         "update_global": "Change platform settings"
       },
@@ -213,16 +237,11 @@
     "education": {
       "calendar": {
         "view": "View the academic calendar",
-        "manage": "Manage academic years and terms",
-        "manage_branch": "Start and close the branch year"
+        "manage": "Manage academic years and terms"
       },
       "structure": {
         "view": "View the educational structure",
         "manage": "Manage stages, grades, subjects and programs"
-      },
-      "offerings": {
-        "view": "View branch offerings",
-        "manage": "Manage branch offerings"
       },
       "facilities": {
         "view": "View facilities",
@@ -243,6 +262,46 @@
         "view": "View the branch's teaching assignments",
         "view_assigned": "View only my own assignments",
         "manage": "Manage teaching assignments"
+      }
+    },
+    "students": {
+      "students": {
+        "view": "View students of the branch",
+        "view_assigned": "View only the students of my groups",
+        "manage": "Register and edit students"
+      },
+      "parents": {
+        "manage": "Manage parents and guardians"
+      },
+      "relations": {
+        "view": "View family and relations",
+        "manage": "Manage family and relations"
+      },
+      "enrolments": {
+        "manage": "Enrol, move and withdraw students"
+      },
+      "transfer": "Transfer students between branches",
+      "scores": {
+        "view": "View scores",
+        "enter": "Enter scores of any group",
+        "enter_assigned": "Enter scores of my groups"
+      },
+      "results": {
+        "approve": "Approve and publish results"
+      },
+      "id_number": {
+        "change": "Change a student's ID number"
+      },
+      "my_children": {
+        "view": "See my own children (parents)"
+      }
+    },
+    "notifications": {
+      "templates": {
+        "manage": "Edit message templates"
+      },
+      "deliveries": {
+        "view": "View and retry message deliveries"
       }
     }
   },
@@ -341,7 +400,6 @@
     "entities": {
       "ApplicationUser": "User",
       "Branch": "Branch",
-      "Company": "Company",
       "Role": "Role",
       "RolePermission": "Role permission",
       "UserRoleAssignment": "Role assignment",
@@ -351,7 +409,6 @@
       "AcademicYear": "Academic year",
       "AcademicTerm": "Term",
       "BranchAcademicYear": "Branch year",
-      "BranchOffering": "Branch offering",
       "BranchService": "Branch service",
       "Facility": "Facility",
       "GradeSubject": "Grade subject",
@@ -456,7 +513,6 @@
       "none": "Nothing uses this item.",
       "cannotDelete": "Items in use cannot be deleted. Deactivate it instead.",
       "catalog_branch_services": "Branch services",
-      "education_offerings": "Branch offerings",
       "education_grade_subjects": "Grade subjects",
       "education_facilities": "Facilities",
       "education_groups": "Groups"
@@ -550,7 +606,7 @@
     "male": "Male",
     "female": "Female",
     "employeeCode": "Employee code",
-    "employeeCodeHint": "Letters, digits and \"-\"; unique in the company",
+    "employeeCodeHint": "Letters, digits and \"-\"; unique in the organization",
     "nationalId": "National ID",
     "jobTitle": "Job title",
     "qualification": "Qualification",

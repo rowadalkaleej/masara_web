@@ -24,7 +24,7 @@ import { Page, SettingCategory, SettingChange, SettingLevel } from '../data-acce
 import { SettingValueText } from '../ui/setting-value';
 
 const CATEGORIES: SettingCategory[] = ['general', 'localization', 'security'];
-const LEVELS: SettingLevel[] = ['global', 'company', 'branch'];
+const LEVELS: SettingLevel[] = ['global', 'branch'];
 
 /**
  * Settings History (BR-CFG-008, BR-012): who changed which setting, where, when, from what to what. Filters

@@ -15,11 +15,11 @@ test('Mohamed views Riyadh settings without changing them, and is refused everyw
   await expect(row).toContainText('You cannot change this here');
   await expect(page.locator('li[data-key] button')).toHaveCount(0);
 
-  // A branch that is not his, the company's settings, and the history are closed to him.
+  // A branch that is not his, the global settings, and the history are closed to him.
   await page.goto(`/configuration/settings/branches/${jeddah}`);
   await expect(page.getByText('This branch was not found')).toBeVisible();
-  await page.goto('/configuration/settings/company');
-  await expect(page.getByText('Company settings need company-wide access')).toBeVisible();
+  await page.goto('/configuration/settings/global');
+  await expect(page.getByText('Global settings need organization-wide access')).toBeVisible();
   await page.goto('/configuration/history');
   await expect(page.locator('main h1')).toHaveText('Access denied');
 

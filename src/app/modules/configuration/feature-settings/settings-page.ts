@@ -32,7 +32,7 @@ import { SettingValueText, valueKey } from '../ui/setting-value';
 import { SourceBadge } from '../ui/source-badge';
 
 /**
- * General (Global), Company and Branch Settings in one screen; the level and branch come from the route.
+ * General (Global) and Branch Settings in one screen; the level and branch come from the route.
  * Category tabs, then each setting with its value, where it comes from (BR-CFG-005), whether this level
  * customizes it, and why it is read only. Customize opens the editor on the inherited value; Restore removes
  * this level's value after saying what it falls back to (BR-CFG-006).
@@ -243,7 +243,7 @@ export class SettingsPage {
   readonly branchId = input<string>();
 
   protected readonly rows = signal<SettingRow[] | null>(null);
-  protected readonly problem = signal<'notFound' | 'companyWideOnly' | null>(null);
+  protected readonly problem = signal<'notFound' | 'organizationWideOnly' | null>(null);
 
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(P.historyView));
   protected readonly target = computed<SettingsTarget>(() => ({
@@ -337,8 +337,8 @@ export class SettingsPage {
       error: (error: ApiError) => {
         this.rows.set(null);
         this.problem.set(
-          error.code === 'configuration.settings.company_wide_only'
-            ? 'companyWideOnly'
+          error.code === 'configuration.settings.organization_wide_only'
+            ? 'organizationWideOnly'
             : 'notFound',
         );
       },

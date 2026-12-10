@@ -20,14 +20,8 @@ export const configurationRoutes: Routes = [
       },
       {
         path: 'settings/global',
-        canMatch: [permissionGuard(P.updateGlobal)],
-        data: { level: 'global' },
-        loadComponent: settingsPage,
-      },
-      {
-        path: 'settings/company',
         canMatch: [permissionGuard(P.settingsView)],
-        data: { level: 'company' },
+        data: { level: 'global' },
         loadComponent: settingsPage,
       },
       {
@@ -36,7 +30,7 @@ export const configurationRoutes: Routes = [
         pathMatch: 'full',
         redirectTo: () => {
           const id = inject(BranchContextService).activeBranchId();
-          return id ? `/configuration/settings/branches/${id}` : '/configuration/settings/company';
+          return id ? `/configuration/settings/branches/${id}` : '/configuration/settings/global';
         },
       },
       {

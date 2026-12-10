@@ -77,6 +77,33 @@ export class AuthService {
       );
   }
 
+  /** Parent sign-in with a phone number and password. */
+  signInWithPhone(phone: string, password: string): Observable<AuthUser> {
+    return this.signInAt('login/phone', { phone, password });
+  }
+
+  /** Asks the API to send a one-time sign-in code to the phone (202 even for an unknown phone). */
+  requestSignInCode(phone: string): Observable<void> {
+    return this.http
+      .post(this.url('login/phone/code'), { phone }, { context: skipAuthRetry() })
+      .pipe(map(() => undefined));
+  }
+
+  /** Parent sign-in with the one-time code sent to the phone. */
+  signInWithCode(phone: string, code: string): Observable<AuthUser> {
+    return this.signInAt('login/phone/verify', { phone, code });
+  }
+
+  private signInAt(
+    action: 'login/phone' | 'login/phone/verify',
+    body: object,
+  ): Observable<AuthUser> {
+    return this.http.post<AuthResponse>(this.url(action), body, { context: skipAuthRetry() }).pipe(
+      map((response) => this.apply(response).user),
+      switchMap((user) => from(this.loadAccess()).pipe(map(() => user))),
+    );
+  }
+
   /** Start-up: resumes the session from the refresh cookie if there is one. Never throws. */
   restore(): Promise<void> {
     return firstValueFrom(
@@ -258,7 +285,10 @@ export class AuthService {
     }, delay);
   }
 
-  private url(action: 'login' | 'refresh' | 'logout'): string {
+  private url(
+    action:
+      'login' | 'refresh' | 'logout' | 'login/phone' | 'login/phone/code' | 'login/phone/verify',
+  ): string {
     return `${this.config.apiBaseUrl}/v1/identity/auth/${action}`;
   }
 }

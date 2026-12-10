@@ -12,8 +12,8 @@ export type SettingCategory =
   | 'specialEducation'
   | 'documents';
 
-export type SettingLevel = 'global' | 'company' | 'branch';
-export type SettingSource = 'default' | 'global' | 'company' | 'branch';
+export type SettingLevel = 'global' | 'branch';
+export type SettingSource = 'default' | 'global' | 'branch';
 export type SettingValueType =
   | 'string'
   | 'text'

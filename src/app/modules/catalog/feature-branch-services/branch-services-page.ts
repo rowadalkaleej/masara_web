@@ -27,7 +27,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
 
 /**
  * Branch specialized services (FR-SEC-150…153): which assessments, plans, interventions, specializations and tools
- * each branch offers. The branch view shows the active branch; the company view every branch the user may see.
+ * each branch offers. The branch view shows the active branch; the all-branches view every branch the user may see.
  */
 @Component({
   selector: 'app-branch-services-page',
@@ -61,7 +61,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
               : ('catalog.branchServices.noBranch' | transloco)
           }}
         </mat-button-toggle>
-        <mat-button-toggle value="company">{{
+        <mat-button-toggle value="all">{{
           'catalog.branchServices.allBranches' | transloco
         }}</mat-button-toggle>
       </mat-button-toggle-group>
@@ -101,8 +101,8 @@ export class BranchServicesPage {
 
   protected readonly kinds = KINDS;
   protected readonly kindIndex = signal(0);
-  protected readonly view = signal<'branch' | 'company'>(
-    this.branch.activeBranchId() ? 'branch' : 'company',
+  protected readonly view = signal<'branch' | 'all'>(
+    this.branch.activeBranchId() ? 'branch' : 'all',
   );
   protected readonly saving = signal(false);
   private readonly reload = signal(0);

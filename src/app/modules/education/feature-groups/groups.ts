@@ -229,7 +229,7 @@ export class CopyGroupsDialog {
     <app-page-header
       [title]="'education.groups.title' | transloco"
       [subtitle]="
-        branch() ? (branch()! | localName) : ('education.branchCalendar.noBranch' | transloco)
+        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
       "
     >
       <div actions class="actions">

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { SettingSource } from '../data-access/models';
 
-/** Where a value comes from: Default, Global, Company or Branch (BR-CFG-005). */
+/** Where a value comes from: Default, Global or Branch (BR-CFG-005). */
 @Component({
   selector: 'app-source-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,10 +28,6 @@ import { SettingSource } from '../data-access/models';
     .src-global {
       background: #efe8fb;
       color: #58379f;
-    }
-    .src-company {
-      background: var(--color-primary-soft);
-      color: var(--color-primary-ink);
     }
     .src-branch {
       background: var(--color-warning-soft);

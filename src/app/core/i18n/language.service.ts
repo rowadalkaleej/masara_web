@@ -38,7 +38,7 @@ export class LanguageService {
     return this.readStored() !== null;
   }
 
-  /** The company's default language (decision D1) for a browser with no choice yet: applied, not stored, so
+  /** The organization's default language (decision D1) for a browser with no choice yet: applied, not stored, so
    * a later change of the default still reaches it until the user picks a language themselves. */
   applyDefault(code: string): Promise<unknown> {
     const known = LANGUAGES.find((l) => l.code === code);

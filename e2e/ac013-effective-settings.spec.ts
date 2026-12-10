@@ -1,35 +1,32 @@
-import { AHMED, ApiAs, admin, expect, settingRow, signIn, test } from './support';
+import { AHMED, ApiAs, expect, settingRow, signIn, test } from './support';
 
 const KEY = 'localization.defaultLanguage';
 
-// AC-013: the effective value follows the BRD example. Global English, company Arabic, Riyadh inherits
-// Arabic, Jeddah overrides with English.
+// AC-013: the effective value follows the BRD example with one organization: global Arabic, Riyadh
+// inherits Arabic, Jeddah overrides with English.
 test('each branch shows its effective value and where it comes from', async ({ page, request }) => {
-  const { email, password } = admin();
-  const adminApi = await ApiAs.signIn(request, email, password);
   const ahmedApi = await ApiAs.signIn(request, AHMED);
   const riyadh = await ahmedApi.branchId('RUH');
   const jeddah = await ahmedApi.branchId('JED');
   const before = (
-    await adminApi.get<{ key: string; value: unknown }[]>('/api/v1/configuration/settings/global')
+    await ahmedApi.get<{ key: string; value: unknown }[]>('/api/v1/configuration/settings/global')
   ).find((r) => r.key === KEY)!.value;
 
-  await adminApi.setSetting(`${KEY}/global`, 'en');
-  await ahmedApi.setSetting(`${KEY}/company`, 'ar');
+  await ahmedApi.setSetting(`${KEY}/global`, 'ar');
   await ahmedApi.removeSetting(`${KEY}/branches/${riyadh}`);
   await ahmedApi.setSetting(`${KEY}/branches/${jeddah}`, 'en');
 
   try {
     await signIn(page, AHMED);
-    await page.goto('/configuration/settings/company');
-    const company = await settingRow(page, 'Localization', KEY);
-    await expect(company).toContainText('Arabic');
-    await expect(company.locator('app-source-badge')).toHaveText('Company');
+    await page.goto('/configuration/settings/global');
+    const global = await settingRow(page, 'Localization', KEY);
+    await expect(global).toContainText('Arabic');
+    await expect(global.locator('app-source-badge')).toHaveText('Global');
 
     await page.goto(`/configuration/settings/branches/${riyadh}`);
     const riyadhRow = await settingRow(page, 'Localization', KEY);
     await expect(riyadhRow).toContainText('Arabic');
-    await expect(riyadhRow.locator('app-source-badge')).toHaveText('Company');
+    await expect(riyadhRow.locator('app-source-badge')).toHaveText('Global');
     await expect(riyadhRow).toContainText('Inherited');
 
     await page.goto(`/configuration/settings/branches/${jeddah}`);
@@ -42,7 +39,6 @@ test('each branch shows its effective value and where it comes from', async ({ p
     expect(await ahmedApi.effective(KEY, jeddah)).toBe('en');
   } finally {
     await ahmedApi.removeSetting(`${KEY}/branches/${jeddah}`);
-    await ahmedApi.removeSetting(`${KEY}/company`);
-    await adminApi.setSetting(`${KEY}/global`, before);
+    await ahmedApi.setSetting(`${KEY}/global`, before);
   }
 });

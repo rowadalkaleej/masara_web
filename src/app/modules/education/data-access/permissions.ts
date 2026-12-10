@@ -2,11 +2,8 @@
 export const P = {
   calendarView: 'education.calendar.view',
   calendarManage: 'education.calendar.manage',
-  calendarManageBranch: 'education.calendar.manage_branch',
   structureView: 'education.structure.view',
   structureManage: 'education.structure.manage',
-  offeringsView: 'education.offerings.view',
-  offeringsManage: 'education.offerings.manage',
   facilitiesView: 'education.facilities.view',
   facilitiesManage: 'education.facilities.manage',
   groupsView: 'education.groups.view',

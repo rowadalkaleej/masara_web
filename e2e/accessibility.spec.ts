@@ -24,7 +24,6 @@ const screens = [
   '/me/sessions',
   '/me/password',
   '/organization',
-  '/organization/company',
   '/organization/branches',
   '/organization/branches/new',
 ];
@@ -86,7 +85,7 @@ for (const language of ['en', 'ar'] as const) {
       await signIn(page, AHMED);
       for (const path of [
         '/configuration',
-        '/configuration/settings/company',
+        '/configuration/settings/global',
         `/configuration/settings/branches/${riyadh}`,
         '/configuration/history',
       ]) {
@@ -96,7 +95,7 @@ for (const language of ['en', 'ar'] as const) {
         await expectNoViolations(page, path);
       }
 
-      await page.goto('/configuration/settings/company');
+      await page.goto('/configuration/settings/global');
       await page.getByRole('tab').nth(1).click();
       await page.locator('li[data-key] button').first().click();
       await page.getByRole('dialog').waitFor();
@@ -124,9 +123,7 @@ const foundationScreens = [
   '/education/stages/new',
   '/education/programs/new',
   '/education/academic-years',
-  '/education/branch-calendar',
   '/education/grade-subjects',
-  '/education/offerings',
   '/education/facilities',
   '/education/facilities/new',
   '/education/groups',

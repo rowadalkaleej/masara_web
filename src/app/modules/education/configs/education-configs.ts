@@ -44,8 +44,18 @@ export const STAGES = base('stage', 'stages', 'stairs', {
   noteKey: T('stages.note'),
 });
 
+/** Students plan S14/G4: the result layout of a grade or programme (a grade subject may override it). */
+export const RESULT_LAYOUTS = ['TermAverages', 'WeightedMarks', 'MasteryLevels'] as const;
+const resultLayout = (): DefinitionField =>
+  f('resultLayout', 'enum', {
+    options: RESULT_LAYOUTS,
+    optionsKey: T('resultLayouts'),
+    hintKey: T('fields.resultLayoutHint'),
+  });
+
 export const GRADES = base('grade', 'grades', 'format_list_numbered', {
   ordered: true,
+  fields: [resultLayout()],
   parent: { types: ['education.stage'], required: true, labelKey: T('fields.stage') },
 });
 
@@ -61,6 +71,7 @@ export const PROGRAMS = base('program', 'programs', 'auto_stories', {
       sectionKey: T('programs.sections.goals'),
     }),
     f('eligibility', 'localizedText', { rows: 3, maxLength: 4000 }),
+    resultLayout(),
     f('stages', 'links', {
       targetType: 'education.stage',
       sectionKey: T('programs.sections.structure'),

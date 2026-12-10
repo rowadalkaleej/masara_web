@@ -23,9 +23,9 @@ export function row(overrides: Partial<SettingRow> = {}): SettingRow {
       isRequired: true,
     },
     value: 'ar',
-    source: 'company',
+    source: 'global',
     inheritedValue: 'ar',
-    inheritedFrom: 'company',
+    inheritedFrom: 'global',
     isOverridden: false,
     canEdit: true,
     readOnlyReason: null,
@@ -37,7 +37,7 @@ export function row(overrides: Partial<SettingRow> = {}): SettingRow {
 }
 
 describe('SettingsPage', () => {
-  function setUp(level: 'global' | 'company' | 'branch', branchId?: string) {
+  function setUp(level: 'global' | 'branch', branchId?: string) {
     const granted = signal(new Set(['configuration.settings.view', 'configuration.history.view']));
     const confirm = { ask: vi.fn().mockResolvedValue(true) };
     const dialog = { open: vi.fn() };
@@ -98,16 +98,16 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
 
     const language = card(el, 'localization.defaultLanguage');
-    expect(language.textContent).toContain('configuration.source.company');
+    expect(language.textContent).toContain('configuration.source.global');
     expect(language.textContent).toContain('configuration.state.inherited');
     expect(language.textContent).toContain('configuration.actions.customize');
     expect(el.querySelectorAll('[role="tab"]').length).toBe(2);
   });
 
   it('shows a read-only reason instead of actions', async () => {
-    const { fixture, http, el } = setUp('company');
+    const { fixture, http, el } = setUp('global');
     http
-      .expectOne('/api/v1/configuration/settings/company')
+      .expectOne('/api/v1/configuration/settings/global')
       .flush([row({ canEdit: false, readOnlyReason: 'noPermission', category: 'localization' })]);
     fixture.detectChanges();
 
@@ -142,27 +142,27 @@ describe('SettingsPage', () => {
   });
 
   it('reloads the rows when the editor reports a conflict', () => {
-    const { fixture, http, el, dialog } = setUp('company');
+    const { fixture, http, el, dialog } = setUp('global');
     dialog.open.mockReturnValue({ afterClosed: () => of(null) });
-    http.expectOne('/api/v1/configuration/settings/company').flush([row()]);
+    http.expectOne('/api/v1/configuration/settings/global').flush([row()]);
     fixture.detectChanges();
 
     (card(el, 'localization.defaultLanguage').querySelector('button') as HTMLButtonElement).click();
 
     expect(dialog.open).toHaveBeenCalled();
-    http.expectOne('/api/v1/configuration/settings/company').flush([row()]);
+    http.expectOne('/api/v1/configuration/settings/global').flush([row()]);
   });
 
-  it('explains when company settings need company-wide access', () => {
-    const { fixture, http, el } = setUp('company');
+  it('explains when global settings need organization-wide access', () => {
+    const { fixture, http, el } = setUp('global');
     http
-      .expectOne('/api/v1/configuration/settings/company')
+      .expectOne('/api/v1/configuration/settings/global')
       .flush(
-        { code: 'configuration.settings.company_wide_only' },
+        { code: 'configuration.settings.organization_wide_only' },
         { status: 403, statusText: 'Forbidden' },
       );
     fixture.detectChanges();
 
-    expect(el.textContent).toContain('configuration.problems.companyWideOnly');
+    expect(el.textContent).toContain('configuration.problems.organizationWideOnly');
   });
 });

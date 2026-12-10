@@ -29,7 +29,7 @@ export function safeReturnUrl(value: string | null | undefined): string {
 export const NO_BRANCH_PATH = '/no-branch';
 
 /**
- * A signed-in user with no branch to work in and no company-wide role (decision D4: their only branch was
+ * A signed-in user with no branch to work in and no organization-wide role (decision D4: their only branch was
  * deactivated) sees the "no branch available" page instead of an empty shell. Their profile stays reachable.
  * Once access returns, the page sends them home.
  */

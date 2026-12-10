@@ -125,12 +125,12 @@ export class ApiAs {
     expect(response.ok(), await response.text()).toBeTruthy();
   }
 
-  /** Sets a setting's value at a level, e.g. `localization.calendar/company` or `…/branches/{id}`. */
+  /** Sets a setting's value at a level, e.g. `localization.calendar/global` or `…/branches/{id}`. */
   async setSetting(path: string, value: unknown): Promise<void> {
     await this.send('put', `/api/v1/configuration/settings/${path}`, { value });
   }
 
-  /** Removes a Company or Branch value; nothing happens when there is none. */
+  /** Removes a branch value; nothing happens when there is none. */
   async removeSetting(path: string): Promise<void> {
     const response = await this.request.delete(`/api/v1/configuration/settings/${path}`, {
       headers: this.headers(),

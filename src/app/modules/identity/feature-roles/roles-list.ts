@@ -147,7 +147,7 @@ export class RolesList {
   private readonly transloco = inject(TranslocoService);
 
   protected readonly P = P;
-  protected readonly levels: AccessLevel[] = ['platform', 'company', 'branch'];
+  protected readonly levels: AccessLevel[] = ['platform', 'branch'];
 
   protected readonly search = signal('');
   protected readonly level = signal<AccessLevel | null>(null);

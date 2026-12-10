@@ -1,7 +1,7 @@
 import { PersonProfile } from '@shared';
 import { RoleName } from '@core';
 
-export type AccessLevel = 'platform' | 'company' | 'branch';
+export type AccessLevel = 'platform' | 'branch';
 
 export interface Page<T> {
   items: T[];
@@ -137,7 +137,6 @@ export interface BranchAccess {
 export interface UserAccess {
   userId: string;
   platform: AssignmentItem[];
-  company: AssignmentItem[];
   branches: BranchAccess[];
 }
 

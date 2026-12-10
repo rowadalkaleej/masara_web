@@ -14,12 +14,12 @@ describe('lockReason', () => {
     expect(lockReason(item('identity.users.view', 'branch'), 'branch', holdsAll, true)).toBeNull();
   });
 
-  it('locks a company permission on a branch role', () => {
+  it('locks a platform permission on a branch role', () => {
     expect(
-      lockReason(item('organization.company.update', 'company'), 'branch', holdsAll, true),
+      lockReason(item('identity.roles.manage', 'platform'), 'branch', holdsAll, true),
     ).toBe('identity.matrix.aboveLevel');
     expect(
-      lockReason(item('organization.company.update', 'company'), 'company', holdsAll, true),
+      lockReason(item('identity.roles.manage', 'platform'), 'platform', holdsAll, true),
     ).toBeNull();
   });
 

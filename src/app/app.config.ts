@@ -4,7 +4,6 @@ import {
   DEFINITION_TYPES,
   NAV_ITEMS,
   provideAuth,
-  provideBranding,
   provideEffectiveSettings,
   provideHttp,
   provideI18n,
@@ -16,7 +15,9 @@ import { CONFIGURATION_NAV_ITEMS } from '@modules/configuration/configuration.na
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { EDUCATION_NAV_ITEMS } from '@modules/education/education.navigation';
 import { IDENTITY_NAV_ITEMS } from '@modules/identity/identity.navigation';
+import { NOTIFICATIONS_NAV_ITEMS } from '@modules/notifications/notifications.navigation';
 import { ORGANIZATION_NAV_ITEMS } from '@modules/organization/organization.navigation';
+import { STUDENTS_NAV_ITEMS } from '@modules/students/students.navigation';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -27,13 +28,14 @@ export const appConfig: ApplicationConfig = {
     provideI18n(),
     provideTheme(),
     provideAuth(),
-    provideBranding(),
     provideEffectiveSettings(),
     { provide: NAV_ITEMS, multi: true, useValue: ORGANIZATION_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: IDENTITY_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: CONFIGURATION_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: EDUCATION_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: CATALOG_NAV_ITEMS },
+    { provide: NAV_ITEMS, multi: true, useValue: STUDENTS_NAV_ITEMS },
+    { provide: NAV_ITEMS, multi: true, useValue: NOTIFICATIONS_NAV_ITEMS },
     { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
     { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
   ],

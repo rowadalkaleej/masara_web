@@ -23,11 +23,6 @@ const NAV: ModuleNavGroup[] = [
         route: '/education/academic-years',
         anyOf: [P.calendarView],
       },
-      {
-        labelKey: 'education.branchCalendar.title',
-        route: '/education/branch-calendar',
-        anyOf: [P.calendarView],
-      },
     ],
   },
   {
@@ -43,11 +38,6 @@ const NAV: ModuleNavGroup[] = [
   {
     labelKey: 'education.nav.branch',
     links: [
-      {
-        labelKey: 'education.offerings.title',
-        route: '/education/offerings',
-        anyOf: [P.offeringsView],
-      },
       {
         labelKey: 'education.facilities.title',
         route: '/education/facilities',
@@ -140,13 +130,6 @@ export const educationRoutes: Routes = [
               icon: 'grid_on',
             },
             {
-              labelKey: 'education.offerings.title',
-              textKey: 'education.offerings.subtitle',
-              route: '/education/offerings',
-              icon: 'storefront',
-              anyOf: [P.offeringsView],
-            },
-            {
               labelKey: 'education.facilities.title',
               textKey: 'education.facilities.subtitle',
               route: '/education/facilities',
@@ -206,21 +189,20 @@ export const educationRoutes: Routes = [
         ],
       },
       {
-        path: 'branch-calendar',
-        canMatch: [permissionGuard(P.calendarView)],
-        loadComponent: () =>
-          import('./feature-calendar/branch-calendar').then((c) => c.BranchCalendarPage),
-      },
-      {
         path: 'grade-subjects',
-        loadComponent: () =>
-          import('./feature-structure/grade-subject-matrix').then((c) => c.GradeSubjectMatrix),
-      },
-      {
-        path: 'offerings',
-        canMatch: [permissionGuard(P.offeringsView)],
-        loadComponent: () =>
-          import('./feature-offerings/offerings-page').then((c) => c.OfferingsPage),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('./feature-structure/grade-subject-matrix').then((c) => c.GradeSubjectMatrix),
+          },
+          {
+            path: ':id/scale',
+            loadComponent: () =>
+              import('./feature-structure/subject-scale').then((c) => c.SubjectScalePage),
+          },
+        ],
       },
       {
         path: 'facilities',
