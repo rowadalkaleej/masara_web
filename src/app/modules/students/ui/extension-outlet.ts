@@ -19,5 +19,8 @@ export class ExtensionOutlet {
   readonly load = input.required<() => Promise<Type<unknown>>>();
   readonly studentId = input.required<string>();
   protected readonly inputs = computed(() => ({ studentId: this.studentId() }));
-  protected readonly component = resource({ params: () => this.load(), loader: ({ params }) => params() });
+  protected readonly component = resource({
+    params: () => this.load(),
+    loader: ({ params }) => params(),
+  });
 }

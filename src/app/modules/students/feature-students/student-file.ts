@@ -14,7 +14,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiError, AuthService, NotificationService, STUDENT_FILE_TABS } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, AuditTable, LocalNamePipe, PageHeader, applyDefinitionErrors } from '@shared';
@@ -356,7 +356,10 @@ export class StudentFile {
   );
   private readonly loaded = computed(() => !!this.student());
   /** `?tab=<key>` opens a contributed tab (a notification's link, e.g. `?tab=diagnosis`). */
-  readonly openTab = input<string | undefined>(undefined, { alias: 'tab' });
+  private readonly openTab = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('tab'))),
+    { initialValue: null },
+  );
   private readonly nationalities = toSignal(nationalityList(this.api), { initialValue: [] });
 
   protected readonly student = toSignal(

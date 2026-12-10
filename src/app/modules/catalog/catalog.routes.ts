@@ -17,9 +17,7 @@ const NAV: ModuleNavGroup[] = [
   { links: [{ labelKey: 'catalog.nav.overview', route: '/catalog', exact: true }] },
   {
     labelKey: 'catalog.nav.support',
-    links: [
-      { labelKey: 'catalog.supportLevels.title', route: '/catalog/support-levels' },
-    ],
+    links: [{ labelKey: 'catalog.supportLevels.title', route: '/catalog/support-levels' }],
   },
   {
     labelKey: 'catalog.nav.development',

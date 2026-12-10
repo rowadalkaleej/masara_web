@@ -38,7 +38,10 @@
     "myChildren": "My children",
     "myContact": "My contact details",
     "notificationTemplates": "Message templates",
-    "deliveries": "Message deliveries"
+    "deliveries": "Message deliveries",
+    "diagnosis": "Diagnosis and evaluation",
+    "diagnosisTab": "Diagnosis and evaluation",
+    "evaluationTasks": "My evaluation tasks"
   },
   "notFound": {
     "title": "Page not found",
@@ -112,7 +115,8 @@
       "catalog": "Special Education Catalog",
       "education": "Educational Management",
       "students": "Students",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "diagnosis": "Diagnosis and evaluation"
     },
     "groups": {
       "identity": {
@@ -135,7 +139,6 @@
       },
       "catalog": {
         "catalog": "Catalog",
-        "diagnoses": "Diagnoses",
         "development": "Development",
         "measurement": "Measurement",
         "services": "Services",
@@ -164,6 +167,13 @@
       "notifications": {
         "templates": "Message templates",
         "deliveries": "Message deliveries"
+      },
+      "diagnosis": {
+        "definitions": "Diagnosis catalogue",
+        "records": "Student diagnoses",
+        "attachments": "Diagnosis reports",
+        "care_team": "Care team",
+        "evaluations": "Evaluations"
       }
     },
     "identity": {
@@ -214,9 +224,6 @@
     },
     "catalog": {
       "view": "View the catalog",
-      "diagnoses": {
-        "manage": "Manage diagnoses"
-      },
       "development": {
         "manage": "Manage domains and skills"
       },
@@ -298,6 +305,30 @@
       },
       "deliveries": {
         "view": "View and retry message deliveries"
+      }
+    },
+    "diagnosis": {
+      "definitions": {
+        "manage": "Manage diagnoses, report fields and evaluation metrics"
+      },
+      "records": {
+        "view": "View the diagnoses of all students in the branch",
+        "view_assigned": "View the diagnoses of my students only",
+        "manage": "Record and edit diagnoses",
+        "verify": "Verify and confirm diagnoses",
+        "suggest": "Record a suspected diagnosis only"
+      },
+      "attachments": {
+        "view": "Open diagnosis reports and files"
+      },
+      "care_team": {
+        "manage": "Manage the care team of a student"
+      },
+      "evaluations": {
+        "view": "View evaluations",
+        "manage": "Start evaluations and assign sections",
+        "fill": "Fill my evaluation sections",
+        "approve": "Decide weak points and approve evaluations"
       }
     }
   },
@@ -569,8 +600,6 @@
       "not_found_generic": "Not found."
     },
     "types": {
-      "catalog_diagnosis_category": "Diagnosis categories",
-      "catalog_diagnosis": "Diagnoses",
       "catalog_support_level": "Support levels",
       "catalog_specialization": "Specializations",
       "catalog_domain": "Developmental domains",
