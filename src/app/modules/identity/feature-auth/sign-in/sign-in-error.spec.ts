@@ -37,4 +37,13 @@ describe('signInError', () => {
   it('falls back to the unavailable message', () => {
     expect(signInError(error(0, 'network.unreachable')).key).toBe('errors.unavailable');
   });
+
+  it('explains too many SMS codes and treats a bad phone like bad credentials', () => {
+    expect(signInError(error(409, 'notifications.codes.rate_limited')).key).toBe(
+      'identity.signIn.errors.tooManyCodes',
+    );
+    expect(signInError(error(400, 'notifications.codes.phone_invalid')).key).toBe(
+      'identity.signIn.errors.invalidCredentials',
+    );
+  });
 });

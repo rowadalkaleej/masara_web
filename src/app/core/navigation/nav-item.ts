@@ -8,6 +8,8 @@ export interface NavItem {
   icon?: string;
   /** Hide the item unless the user holds all of these permissions. */
   permissions?: readonly string[];
+  /** Hide the item unless the user holds at least one of these (a page several roles reach differently). */
+  anyOf?: readonly string[];
 }
 
 /** Each business module contributes its menu entries through this token (registered in app.config.ts). */

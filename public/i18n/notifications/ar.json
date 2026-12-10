@@ -1,0 +1,76 @@
+{
+  "title": "الإشعارات",
+  "unread": "{{n}} غير مقروءة",
+  "unreadOnly": "غير المقروءة فقط",
+  "markAllRead": "تحديد الكل كمقروء",
+  "empty": "لا توجد إشعارات.",
+  "all": "الكل",
+  "channel": "القناة",
+  "pages": "الصفحات",
+  "previous": "السابق",
+  "next": "التالي",
+  "pageOf": "صفحة {{page}} من {{pages}}",
+  "draftNotice": "لم يتم الاشتراك مع مزود رسائل نصية أو واتساب أو بريد بعد: تُكتب هذه الرسائل في سجل الخادم فقط.",
+  "channels": {
+    "Sms": "رسالة نصية",
+    "Email": "بريد إلكتروني",
+    "WhatsApp": "واتساب",
+    "InApp": "داخل التطبيق"
+  },
+  "templates": {
+    "title": "قوالب الرسائل",
+    "subtitle": "النص المرسل لكل حدث وقناة. تُملأ المتغيرات بين الأقواس عند الإرسال.",
+    "titleAr": "العنوان (عربي)",
+    "titleEn": "العنوان (إنجليزي)",
+    "bodyAr": "النص (عربي)",
+    "bodyEn": "النص (إنجليزي)",
+    "active": "مفعل",
+    "off": "متوقف",
+    "placeholders": "المتغيرات: {student}، {number}، {code}، {minutes}، {grade}، {group}، {year}، {term}",
+    "saved": "تم حفظ القالب.",
+    "manage": "تعديل"
+  },
+  "deliveries": {
+    "title": "سجل الإرسال",
+    "subtitle": "كل رسالة نصية أو واتساب أو بريد وحالة إرسالها.",
+    "event": "الحدث",
+    "destination": "إلى",
+    "status": "الحالة",
+    "attempts": "المحاولات",
+    "when": "الوقت",
+    "empty": "لا توجد رسائل.",
+    "retry": "إعادة المحاولة",
+    "retried": "أُعيد الإرسال.",
+    "view": "عرض",
+    "statuses": {
+      "Pending": "قيد الانتظار",
+      "Sent": "أُرسلت",
+      "Failed": "فشلت"
+    }
+  },
+  "keys": {
+    "auth_one_time_code": "رمز التحقق",
+    "students_registered": "تسجيل طالب",
+    "students_parent_linked": "ربط ولي أمر بطالب",
+    "students_file_changed": "تعديل ملف الطالب",
+    "students_enrolled": "تسجيل الطالب في فصل",
+    "students_moved": "نقل الطالب لفصل آخر",
+    "students_withdrawn": "سحب الطالب",
+    "students_id_changed": "تغيير هوية الطالب",
+    "students_term_result_published": "نشر نتائج الفصل الدراسي",
+    "students_year_result_published": "نشر النتيجة السنوية"
+  },
+  "errors": {
+    "not_found": "لم يُعثر على الإشعار.",
+    "templates": {
+      "not_found": "لم يُعثر على القالب."
+    },
+    "deliveries": {
+      "not_found": "لم يُعثر على الرسالة."
+    },
+    "codes": {
+      "rate_limited": "أُرسلت رموز كثيرة. حاول لاحقاً.",
+      "phone_invalid": "أدخل رقم جوال سعودي صحيح."
+    }
+  }
+}

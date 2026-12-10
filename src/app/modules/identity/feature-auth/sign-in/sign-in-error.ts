@@ -24,7 +24,10 @@ export function signInError(error: ApiError): SignInMessage {
       };
     case AUTH_ERROR.inactive:
       return { key: 'identity.signIn.errors.inactive' };
+    case 'notifications.codes.rate_limited':
+      return { key: 'identity.signIn.errors.tooManyCodes' };
     case AUTH_ERROR.invalidCredentials:
+    case 'notifications.codes.phone_invalid':
     case 'validation.failed':
       return { key: 'identity.signIn.errors.invalidCredentials' };
     default:

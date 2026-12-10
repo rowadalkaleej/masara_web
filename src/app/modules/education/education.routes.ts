@@ -190,8 +190,19 @@ export const educationRoutes: Routes = [
       },
       {
         path: 'grade-subjects',
-        loadComponent: () =>
-          import('./feature-structure/grade-subject-matrix').then((c) => c.GradeSubjectMatrix),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('./feature-structure/grade-subject-matrix').then((c) => c.GradeSubjectMatrix),
+          },
+          {
+            path: ':id/scale',
+            loadComponent: () =>
+              import('./feature-structure/subject-scale').then((c) => c.SubjectScalePage),
+          },
+        ],
       },
       {
         path: 'facilities',

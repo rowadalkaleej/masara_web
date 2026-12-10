@@ -7,6 +7,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
 import { BranchSwitcher } from './branch-switcher';
+import { NotificationBell } from './notification-bell';
 
 /** White top bar: branch switcher, language toggle and the user menu (profile, sessions, password, sign out). */
 @Component({
@@ -16,6 +17,7 @@ import { BranchSwitcher } from './branch-switcher';
     TranslocoPipe,
     RouterLink,
     BranchSwitcher,
+    NotificationBell,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -55,6 +57,9 @@ import { BranchSwitcher } from './branch-switcher';
           <span class="lang-name">{{ 'layout.switchLanguage' | transloco }}</span>
         </button>
         @if (auth.user(); as user) {
+          @if (!user.mustChangePassword) {
+            <app-notification-bell />
+          }
           <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
             <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
             <span class="user-name">{{ user.fullName }}</span>

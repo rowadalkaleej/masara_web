@@ -13,9 +13,20 @@
       "invalidCredentials": "The email or password is incorrect.",
       "lockedOut": "The account is locked after too many failed attempts. Try again in {{minutes}} min.",
       "inactive": "This account is deactivated. Contact your administrator.",
-      "tooManyAttempts": "Too many attempts. Try again in {{minutes}} min."
+      "tooManyAttempts": "Too many attempts. Try again in {{minutes}} min.",
+      "tooManyCodes": "Too many codes were sent. Try again later."
     },
-    "forgot": "Forgot your password?"
+    "forgot": "Forgot your password?",
+    "method": "Sign in with",
+    "byEmail": "Email",
+    "byPhone": "Mobile (parents)",
+    "phone": "Mobile",
+    "phoneHint": "The mobile registered at the school, e.g. 05XXXXXXXX.",
+    "useCode": "Sign in with a code by SMS instead",
+    "usePassword": "Sign in with my password instead",
+    "sendCode": "Send code",
+    "codeSent": "If this mobile is registered, a code was sent to it.",
+    "code": "Code"
   },
   "common": {
     "status": "Status",
