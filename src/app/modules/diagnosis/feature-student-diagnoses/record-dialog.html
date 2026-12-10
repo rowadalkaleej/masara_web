@@ -283,19 +283,48 @@
                   }}</span>
                 }
                 <mat-form-field>
-                  <mat-select
-                    [aria-label]="
-                      (s | localName) +
-                      (side ? ' — ' + ('diagnosis.sides.' + side | transloco) : '')
-                    "
-                    [ngModel]="level(s, side)"
-                    (ngModelChange)="setLevel(s, side, $event)"
-                  >
-                    <mat-option [value]="null">—</mat-option>
-                    @for (l of s.levels; track l.id) {
-                      <mat-option [value]="l.id">{{ l | localName }}</mat-option>
-                    }
-                  </mat-select>
+                  @if (scaleNumbers(s); as numbers) {
+                    <mat-select
+                      [aria-label]="
+                        (s | localName) +
+                        (side ? ' — ' + ('diagnosis.sides.' + side | transloco) : '')
+                      "
+                      [ngModel]="level(s, side)"
+                      (ngModelChange)="setLevel(s, side, $event)"
+                    >
+                      <mat-option [value]="null">—</mat-option>
+                      @for (n of numbers; track n) {
+                        <mat-option [value]="n"
+                          >{{ n }}
+                          @if (band(s, n); as b) {
+                            — {{ b | localName }}
+                          }
+                        </mat-option>
+                      }
+                    </mat-select>
+                  } @else {
+                    <input
+                      matInput
+                      type="number"
+                      [min]="s.minValue"
+                      [max]="s.maxValue"
+                      step="1"
+                      [attr.aria-label]="
+                        (s | localName) +
+                        (side ? ' — ' + ('diagnosis.sides.' + side | transloco) : '')
+                      "
+                      [ngModel]="level(s, side)"
+                      (ngModelChange)="setLevel(s, side, $event)"
+                    />
+                  }
+                  @if (!scaleNumbers(s)) {
+                    <mat-hint
+                      >{{ s.minValue }}–{{ s.maxValue }}
+                      @if (band(s, level(s, side)); as b) {
+                        · {{ b | localName }}
+                      }
+                    </mat-hint>
+                  }
                 </mat-form-field>
               </div>
             }

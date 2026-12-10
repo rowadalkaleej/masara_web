@@ -35,7 +35,9 @@ import {
   EvaluationSection,
   MetricOptions,
   ParentVisibility,
+  RATING_MAX,
   RESULT_STATES,
+  ScoreSummary,
   VISIBILITIES,
 } from '../data-access/models';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
@@ -47,22 +49,23 @@ import {
   DxStatusTag,
   DxTextPipe,
   ReasonDialog,
+  RatingPicker,
   ReasonDialogData,
-  ScaleChips,
   WIDE_DIALOG,
   diagnosisErrorKey,
+  scoreText,
 } from '../ui/diagnosis-ui';
 
 /** A blank staff answer. */
 export function emptyAnswer(): Answer {
-  return { resultState: null, level: null, number: null, note: null };
+  return { resultState: null, score: null, number: null, note: null };
 }
 
-/** Whether an answer has anything in it (a level, a number, a not-assessed state or a note). */
+/** Whether an answer has anything in it (a score, a number, a not-assessed state or a note). */
 export function answered(a: Answer | null | undefined): boolean {
   return (
     !!a &&
-    (a.level !== null ||
+    (a.score !== null ||
       a.number !== null ||
       (a.resultState !== null && a.resultState !== 'Scored') ||
       !!a.note?.trim())
@@ -84,9 +87,11 @@ interface DecisionDraft {
 }
 
 /**
- * An evaluation (W5, W6): sections by discipline with assignee and progress; items under headings scored with
- * `ScaleChips`; strengths and weaknesses; save, submit and return. Once every section is submitted the supervisor
- * decides the weak points (Add to IEP / Monitor / No action), sets what parents see, and approves.
+ * An evaluation (W5, W6, revision 2): averages per domain and the weak-point line (the approver may move it until
+ * approval); sections by discipline with assignee and progress; items under skill areas scored 0–10 with
+ * `RatingPicker`, or a number in the item's unit; strengths and weaknesses; save, submit and return. Once every
+ * section is submitted the supervisor decides the weak points (Add to IEP / Monitor / No action), sets what parents
+ * see, and approves.
  */
 @Component({
   selector: 'app-dx-evaluation-workspace',
@@ -101,7 +106,7 @@ interface DecisionDraft {
     DxStatusTag,
     DxPairPipe,
     DxTextPipe,
-    ScaleChips,
+    RatingPicker,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -162,6 +167,9 @@ interface DecisionDraft {
       .summary {
         inline-size: 100%;
       }
+      mat-form-field.line {
+        inline-size: 6rem;
+      }
     `,
   ],
 })
@@ -178,6 +186,8 @@ export class EvaluationWorkspace {
   protected readonly resultStates = RESULT_STATES;
   protected readonly decisions = DECISIONS;
   protected readonly visibilities = VISIBILITIES;
+  /** The weak-point line is a number from 1 to 10. */
+  protected readonly lineChoices = Array.from({ length: RATING_MAX }, (_, i) => i + 1);
   protected readonly evaluation = signal<EvaluationDetails | null>(null);
   protected readonly sectionId = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -224,6 +234,10 @@ export class EvaluationWorkspace {
     const e = this.evaluation();
     const s = this.section();
     return !!e && !!s && e.status === 'InProgress' && s.canFill && s.status !== 'Submitted';
+  });
+  protected readonly lineEditable = computed(() => {
+    const e = this.evaluation();
+    return !!e && e.canApprove && (e.status === 'InProgress' || e.status === 'Submitted');
   });
   protected readonly deciding = computed(() => {
     const e = this.evaluation();
@@ -287,16 +301,45 @@ export class EvaluationWorkspace {
     return a;
   }
 
-  protected setLevel(item: EvaluationItem, level: number | null): void {
+  protected setScore(item: EvaluationItem, score: number | null): void {
     const a = this.answer(item);
-    a.level = level;
-    if (level !== null) a.resultState = 'Scored';
+    a.score = score;
+    if (score !== null) a.resultState = 'Scored';
   }
 
-  protected levelName(item: EvaluationItem, value: number | null | undefined): string {
-    if (value === null || value === undefined) return '—';
-    const l = item.levels.find((x) => x.value === value);
-    return l ? (this.isAr() ? l.nameAr : l.nameEn) : String(value);
+  protected setNumber(item: EvaluationItem, value: number | null): void {
+    const a = this.answer(item);
+    a.number = typeof value === 'number' ? value : null;
+    if (a.number !== null) a.resultState = 'Scored';
+  }
+
+  /** A score as "6 / 10 – meaning", or a number with its unit; `—` when empty. */
+  protected valueText(
+    item: EvaluationItem,
+    score: number | null | undefined,
+    number: number | null | undefined,
+  ): string {
+    if (item.unit) return number === null || number === undefined ? '—' : `${number} ${item.unit}`;
+    if (score === null || score === undefined) return '—';
+    const l = this.evaluation()?.rating.find((r) => r.value === score);
+    const meaning = l ? (this.isAr() ? l.meaningAr : l.meaningEn) : '';
+    return meaning ? `${score} / ${RATING_MAX} – ${meaning}` : `${score} / ${RATING_MAX}`;
+  }
+
+  protected score(s: ScoreSummary): string {
+    return scoreText(s);
+  }
+
+  protected sectionScore(sectionId: string): ScoreSummary | undefined {
+    return this.evaluation()?.sectionScores.find((x) => x.id === sectionId);
+  }
+
+  /** Moves this evaluation's weak-point line; weak points are worked out again. */
+  protected setWeakLine(line: number): void {
+    const e = this.evaluation();
+    if (!e || line === e.weakBelow) return;
+    this.busy.set(true);
+    this.api.setEvaluationWeakBelow(e.id, line).subscribe(this.done());
   }
 
   protected isCandidate(userId: string): boolean {
@@ -411,30 +454,23 @@ export class EvaluationWorkspace {
       .afterClosed()
       .subscribe((picked?: BankItem[]) => {
         if (!picked?.length) return;
-        const scales = this.options()?.scales ?? [];
-        const scaleId = (scales.find((x) => x.code === 'WMG-3') ?? scales[0])?.id ?? null;
-        this.addNext(e.id, picked, scaleId, s);
+        this.addNext(e.id, picked, s);
       });
   }
 
-  private addNext(
-    id: string,
-    picked: BankItem[],
-    scaleId: string | null,
-    s: EvaluationSection,
-  ): void {
+  /** Adds the picked skills one by one to the open section's discipline, rated 0–10. */
+  private addNext(id: string, picked: BankItem[], s: EvaluationSection): void {
     const [first, ...rest] = picked;
     this.busy.set(true);
     this.api
       .addItem(id, {
         skillId: first.skillId,
-        scaleId,
-        discipline: s.discipline,
+        disciplineId: s.disciplineId,
         respondent: 'Staff',
       })
       .subscribe({
         next: (e) => {
-          if (rest.length) this.addNext(id, rest, scaleId, s);
+          if (rest.length) this.addNext(id, rest, s);
           else this.done().next(e);
         },
         error: (x: ApiError) => this.fail(x),

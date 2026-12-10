@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTheme } from '@core';
-import { ScaleChips, diagnosisErrorKey } from './diagnosis-ui';
+import { RatingPicker, diagnosisErrorKey } from './diagnosis-ui';
 import { filledValues, sidesOf, valueOf } from './report-fields';
 import { ReportFields } from './report-fields';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -42,25 +42,35 @@ describe('diagnosis ui helpers', () => {
   });
 });
 
-describe('ScaleChips', () => {
-  it('shows one radio per level and sets the value on choice', () => {
+describe('RatingPicker', () => {
+  const rating = Array.from({ length: 11 }, (_, v) => ({
+    value: v,
+    meaningAr: `معنى ${v}`,
+    meaningEn: `Meaning ${v}`,
+  }));
+
+  it('shows one radio per number 0–10, the meaning of the choice and marks a weak point', () => {
     TestBed.configureTestingModule({
-      imports: [ScaleChips, transloco],
+      imports: [RatingPicker, transloco],
       providers: [provideTheme()],
     });
-    const fixture = TestBed.createComponent(ScaleChips);
+    const fixture = TestBed.createComponent(RatingPicker);
     fixture.componentRef.setInput('name', 'x');
-    fixture.componentRef.setInput('levels', [
-      { value: 1, code: 'W', nameAr: 'ضعيف', nameEn: 'Weak', meetsMastery: false },
-      { value: 3, code: 'G', nameAr: 'جيد', nameEn: 'Good', meetsMastery: true },
-    ]);
+    fixture.componentRef.setInput('rating', rating);
+    fixture.componentRef.setInput('weakBelow', 7);
     fixture.detectChanges();
-    const radios = fixture.nativeElement.querySelectorAll(
-      'input[type=radio]',
-    ) as NodeListOf<HTMLInputElement>;
-    expect(radios.length).toBe(2);
-    radios[1].click();
-    expect(fixture.componentInstance.value()).toBe(3);
+    const el = fixture.nativeElement as HTMLElement;
+    const radios = el.querySelectorAll('input[type=radio]') as NodeListOf<HTMLInputElement>;
+    expect(radios.length).toBe(11);
+    expect(radios[4].getAttribute('aria-label')).toContain('معنى 4');
+    radios[4].click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.value()).toBe(4);
+    expect(el.querySelector('.meaning')?.textContent).toContain('معنى 4');
+    expect(el.querySelector('.chip.weak')).not.toBeNull();
+    radios[9].click();
+    fixture.detectChanges();
+    expect(el.querySelector('.chip.weak')).toBeNull();
     fixture.componentRef.setInput('disabled', true);
     fixture.detectChanges();
     expect(radios[0].disabled).toBe(true);

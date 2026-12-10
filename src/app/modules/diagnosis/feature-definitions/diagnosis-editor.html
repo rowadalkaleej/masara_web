@@ -408,6 +408,40 @@
                   </mat-form-field>
                 </div>
                 <div class="stack">
+                  <label class="filter-label" [attr.for]="'sc-min-' + i"
+                    >{{ 'diagnosis.editor.minValue' | transloco }} *</label
+                  >
+                  <mat-form-field>
+                    <input
+                      matInput
+                      type="number"
+                      [id]="'sc-min-' + i"
+                      dir="ltr"
+                      min="0"
+                      max="1000"
+                      [(ngModel)]="s.minValue"
+                      [disabled]="!canManage()"
+                    />
+                  </mat-form-field>
+                </div>
+                <div class="stack">
+                  <label class="filter-label" [attr.for]="'sc-max-' + i"
+                    >{{ 'diagnosis.editor.maxValue' | transloco }} *</label
+                  >
+                  <mat-form-field>
+                    <input
+                      matInput
+                      type="number"
+                      [id]="'sc-max-' + i"
+                      dir="ltr"
+                      min="0"
+                      max="1000"
+                      [(ngModel)]="s.maxValue"
+                      [disabled]="!canManage()"
+                    />
+                  </mat-form-field>
+                </div>
+                <div class="stack">
                   <span class="filter-label" [id]="'sc-side-' + i">{{
                     'diagnosis.editor.perSide' | transloco
                   }}</span>
@@ -454,10 +488,11 @@
                           <th scope="col">{{ 'diagnosis.fields.nameAr' | transloco }}</th>
                           <th scope="col">{{ 'diagnosis.fields.nameEn' | transloco }}</th>
                           <th scope="col" class="num">
-                            {{ 'diagnosis.editor.value' | transloco }}
+                            {{ 'diagnosis.editor.bandFrom' | transloco }}
                           </th>
-                          <th scope="col" class="num">{{ 'diagnosis.editor.min' | transloco }}</th>
-                          <th scope="col" class="num">{{ 'diagnosis.editor.max' | transloco }}</th>
+                          <th scope="col" class="num">
+                            {{ 'diagnosis.editor.bandTo' | transloco }}
+                          </th>
                           <th scope="col" class="actions">
                             <span class="cdk-visually-hidden">{{
                               'common.actions' | transloco
@@ -507,8 +542,8 @@
                                   matInput
                                   type="number"
                                   dir="ltr"
-                                  [(ngModel)]="l.value"
-                                  [attr.aria-label]="'diagnosis.editor.value' | transloco"
+                                  [(ngModel)]="l.from"
+                                  [attr.aria-label]="'diagnosis.editor.bandFrom' | transloco"
                                   [disabled]="!canManage()"
                               /></mat-form-field>
                             </td>
@@ -518,19 +553,8 @@
                                   matInput
                                   type="number"
                                   dir="ltr"
-                                  [(ngModel)]="l.min"
-                                  [attr.aria-label]="'diagnosis.editor.min' | transloco"
-                                  [disabled]="!canManage()"
-                              /></mat-form-field>
-                            </td>
-                            <td class="narrow">
-                              <mat-form-field
-                                ><input
-                                  matInput
-                                  type="number"
-                                  dir="ltr"
-                                  [(ngModel)]="l.max"
-                                  [attr.aria-label]="'diagnosis.editor.max' | transloco"
+                                  [(ngModel)]="l.to"
+                                  [attr.aria-label]="'diagnosis.editor.bandTo' | transloco"
                                   [disabled]="!canManage()"
                               /></mat-form-field>
                             </td>
@@ -545,16 +569,14 @@
                                 >
                                   <mat-icon svgIcon="arrow_upward" />
                                 </button>
-                                @if (!isSaved(l)) {
-                                  <button
-                                    matIconButton
-                                    type="button"
-                                    (click)="removeAt(s.levels, j)"
-                                    [attr.aria-label]="'common.remove' | transloco"
-                                  >
-                                    <mat-icon svgIcon="delete" />
-                                  </button>
-                                }
+                                <button
+                                  matIconButton
+                                  type="button"
+                                  (click)="removeAt(s.levels, j)"
+                                  [attr.aria-label]="'common.remove' | transloco"
+                                >
+                                  <mat-icon svgIcon="delete" />
+                                </button>
                               }
                             </td>
                           </tr>

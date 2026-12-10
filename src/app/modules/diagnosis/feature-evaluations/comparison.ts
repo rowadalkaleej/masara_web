@@ -54,6 +54,10 @@ export function share(atMastery: number, items: number): number {
                 <th scope="col" class="num">{{ 'diagnosis.comparison.items' | transloco }}</th>
                 <th scope="col" class="num">{{ 'diagnosis.comparison.before' | transloco }}</th>
                 <th scope="col" class="num">{{ 'diagnosis.comparison.now' | transloco }}</th>
+                <th scope="col" class="num">
+                  {{ 'diagnosis.comparison.averageBefore' | transloco }}
+                </th>
+                <th scope="col" class="num">{{ 'diagnosis.comparison.averageNow' | transloco }}</th>
                 <th scope="col">{{ 'diagnosis.comparison.bar' | transloco }}</th>
               </tr>
             </thead>
@@ -64,6 +68,8 @@ export function share(atMastery: number, items: number): number {
                   <td class="num">{{ h.items }}</td>
                   <td class="num">{{ pct(h.previousAtMastery, h.items) }}%</td>
                   <td class="num">{{ pct(h.atMastery, h.items) }}%</td>
+                  <td class="num">{{ h.previousAverage ?? '—' }}</td>
+                  <td class="num">{{ h.average ?? '—' }}</td>
                   <td>
                     <div class="bar" role="img" [attr.aria-label]="pct(h.atMastery, h.items) + '%'">
                       <span
@@ -97,8 +103,8 @@ export function share(atMastery: number, items: number): number {
                 <tr>
                   <td>{{ r | dxPair }}</td>
                   <td>{{ r | dxPair: 'heading' }}</td>
-                  <td>{{ r.previousNumber ?? r.previousLevel ?? '—' }}</td>
-                  <td>{{ r.number ?? r.level ?? '—' }}</td>
+                  <td>{{ r.previousNumber ?? r.previousScore ?? '—' }}</td>
+                  <td>{{ r.number ?? r.score ?? '—' }}</td>
                   <td>{{ 'diagnosis.comparison.trend.' + trend(r) | transloco }}</td>
                 </tr>
               }
@@ -155,6 +161,10 @@ export class EvaluationComparisonPage {
   }
 
   protected trend(r: ComparisonRow): 'better' | 'same' | 'worse' | 'unknown' {
+    // Rated items compare the 0–10 scores; quantities compare against their target.
+    if (r.score !== null && r.previousScore !== null) {
+      return r.score > r.previousScore ? 'better' : r.score < r.previousScore ? 'worse' : 'same';
+    }
     if (r.atMastery === null || r.previousAtMastery === null) return 'unknown';
     if (r.atMastery && !r.previousAtMastery) return 'better';
     if (!r.atMastery && r.previousAtMastery) return 'worse';

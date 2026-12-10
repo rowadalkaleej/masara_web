@@ -26,20 +26,15 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe } from '@shared';
-import {
-  EVALUATION_TYPES,
-  EvaluationListItem,
-  EvaluationType,
-  StudentRights,
-} from '../data-access/models';
+import { EvaluationListItem, EvaluationTypeItem, StudentRights } from '../data-access/models';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { DIALOG, DX_STYLES, DxStatusTag, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { DIALOG, DX_STYLES, DxPairPipe, DxStatusTag, diagnosisErrorKey } from '../ui/diagnosis-ui';
 
 /** The student's evaluations (W5): list with progress, and "start evaluation" for a supervisor. */
 @Component({
   selector: 'app-dx-evaluations-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, RouterLink, AppDatePipe, DxStatusTag, MatButton, MatIcon],
+  imports: [TranslocoPipe, RouterLink, AppDatePipe, DxStatusTag, DxPairPipe, MatButton, MatIcon],
   template: `
     <section class="card">
       <div class="card-head">
@@ -72,9 +67,7 @@ import { DIALOG, DX_STYLES, DxStatusTag, diagnosisErrorKey } from '../ui/diagnos
               @for (e of items(); track e.id) {
                 <tr>
                   <td>
-                    <a [routerLink]="['/diagnosis/evaluations', e.id]">{{
-                      'diagnosis.evaluationTypes.' + e.type | transloco
-                    }}</a>
+                    <a [routerLink]="['/diagnosis/evaluations', e.id]">{{ e | dxPair: 'type' }}</a>
                   </td>
                   <td>{{ e.startedAt | appDate }}</td>
                   <td class="num">{{ e.submittedSections }} / {{ e.sectionCount }}</td>
@@ -116,9 +109,9 @@ export class EvaluationsCard {
   protected start(): void {
     const hasApproved = this.items().some((e) => e.status === 'Approved');
     const ref = this.dialog.open(StartEvaluationDialog, { ...DIALOG, data: hasApproved });
-    ref.afterClosed().subscribe((r?: { type: EvaluationType; reason: string }) => {
+    ref.afterClosed().subscribe((r?: { typeId: string; reason: string }) => {
       if (!r) return;
-      this.api.startEvaluation(this.studentId(), r.type, r.reason || null).subscribe({
+      this.api.startEvaluation(this.studentId(), r.typeId, r.reason || null).subscribe({
         next: (e) => void this.router.navigate(['/diagnosis/evaluations', e.id]),
         error: (e: ApiError) => {
           const key = diagnosisErrorKey(e);
@@ -129,7 +122,7 @@ export class EvaluationsCard {
   }
 }
 
-/** Picks the type of a new evaluation: Initial first; Periodic and Final need an approved one before (E5). */
+/** Picks the type of a new evaluation: an Initial-purpose type first; the others need an approved one before (E5). */
 @Component({
   selector: 'app-dx-start-evaluation-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -145,6 +138,7 @@ export class EvaluationsCard {
     MatSelect,
     MatOption,
     MatButton,
+    DxPairPipe,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.evaluations.start' | transloco }}</h2>
@@ -155,10 +149,14 @@ export class EvaluationsCard {
           'diagnosis.evaluations.type' | transloco
         }}</span>
         <mat-form-field>
-          <mat-select aria-labelledby="ev-type" [(ngModel)]="type">
-            @for (t of types; track t) {
-              <mat-option [value]="t" [disabled]="t !== 'Initial' && !hasApproved">{{
-                'diagnosis.evaluationTypes.' + t | transloco
+          <mat-select
+            aria-labelledby="ev-type"
+            [ngModel]="typeId()"
+            (ngModelChange)="typeId.set($event)"
+          >
+            @for (t of types(); track t.id) {
+              <mat-option [value]="t.id" [disabled]="t.purpose !== 'Initial' && !hasApproved">{{
+                t | dxPair
               }}</mat-option>
             }
           </mat-select>
@@ -179,7 +177,12 @@ export class EvaluationsCard {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-      <button matButton="filled" type="button" (click)="ref.close({ type, reason })">
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="!typeId()"
+        (click)="ref.close({ typeId: typeId(), reason })"
+      >
         {{ 'diagnosis.evaluations.start' | transloco }}
       </button>
     </mat-dialog-actions>
@@ -194,8 +197,21 @@ export class EvaluationsCard {
 })
 export class StartEvaluationDialog {
   protected readonly ref = inject(MatDialogRef<StartEvaluationDialog>);
-  protected readonly types = EVALUATION_TYPES;
   protected readonly hasApproved = inject<boolean>(MAT_DIALOG_DATA);
-  protected type: EvaluationType = this.hasApproved ? 'Periodic' : 'Initial';
+  protected readonly types = signal<EvaluationTypeItem[]>([]);
+  protected readonly typeId = signal<string | null>(null);
   protected reason = '';
+
+  constructor() {
+    inject(DiagnosisApi)
+      .evaluationTypes(false)
+      .subscribe((all) => {
+        this.types.set(all);
+        // A review type once an approved evaluation exists, else the initial one.
+        const want = this.hasApproved ? 'Review' : 'Initial';
+        const pick =
+          all.find((t) => t.purpose === want) ?? all.find((t) => t.purpose === 'Initial');
+        this.typeId.set(pick?.id ?? null);
+      });
+  }
 }

@@ -26,9 +26,10 @@ describe('evaluation and record rules in the web', () => {
     expect(defaultDecision({ ...item, decision: 'NoAction' })).toBe('NoAction');
   });
 
-  it('counts an answer once it has a level, a number, a not-assessed state or a note', () => {
+  it('counts an answer once it has a score (0 included), a number, a not-assessed state or a note', () => {
     expect(answered(emptyAnswer())).toBe(false);
-    expect(answered({ ...emptyAnswer(), level: 2 })).toBe(true);
+    expect(answered({ ...emptyAnswer(), score: 0 })).toBe(true);
+    expect(answered({ ...emptyAnswer(), score: 7 })).toBe(true);
     expect(answered({ ...emptyAnswer(), resultState: 'NotApplicable' })).toBe(true);
     expect(answered({ ...emptyAnswer(), resultState: 'Scored' })).toBe(false);
   });

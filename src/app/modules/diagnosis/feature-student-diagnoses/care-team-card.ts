@@ -29,16 +29,15 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ConfirmService } from '@shared';
-import { catchError, debounceTime, of, switchMap } from 'rxjs';
+import { catchError, debounceTime, map, of, switchMap } from 'rxjs';
 import {
   CareTeamCandidate,
   CareTeamMember,
-  DISCIPLINES,
-  Discipline,
+  DisciplineItem,
   StudentRights,
 } from '../data-access/models';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { DIALOG, DX_STYLES, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { DIALOG, DX_STYLES, DxPairPipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 
 /**
  * The student's care team for the current year (R10): who evaluates and supports the student, by discipline.
@@ -47,7 +46,7 @@ import { DIALOG, DX_STYLES, diagnosisErrorKey } from '../ui/diagnosis-ui';
 @Component({
   selector: 'app-dx-care-team-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, MatTooltip],
+  imports: [TranslocoPipe, DxPairPipe, MatButton, MatIconButton, MatIcon, MatTooltip],
   template: `
     <section class="card">
       <div class="card-head">
@@ -78,7 +77,7 @@ import { DIALOG, DX_STYLES, diagnosisErrorKey } from '../ui/diagnosis-ui';
             <tbody>
               @for (m of sorted(); track m.id) {
                 <tr>
-                  <td>{{ 'diagnosis.disciplines.' + m.discipline | transloco }}</td>
+                  <td>{{ m | dxPair: 'discipline' }}</td>
                   <td>
                     {{ m.userName ?? '—' }}
                     @if (m.userEmail) {
@@ -120,10 +119,18 @@ export class CareTeamCard {
   readonly rights = input.required<StudentRights>();
   protected readonly members = signal<CareTeamMember[]>([]);
   protected readonly busy = signal(false);
-  protected readonly sorted = computed(() =>
-    [...this.members()].sort(
-      (a, b) => DISCIPLINES.indexOf(a.discipline) - DISCIPLINES.indexOf(b.discipline),
+  /** Members in the order of their discipline in the definitions list. */
+  protected readonly sorted = computed(() => {
+    const order = this.disciplineOrder();
+    const at = (m: CareTeamMember) => order.get(m.disciplineId) ?? Number.MAX_SAFE_INTEGER;
+    return [...this.members()].sort((a, b) => at(a) - at(b));
+  });
+  private readonly disciplineOrder = toSignal(
+    this.api.disciplines().pipe(
+      map((list) => new Map(list.map((d) => [d.id, d.sequence]))),
+      catchError(() => of(new Map<string, number>())),
     ),
+    { initialValue: new Map<string, number>() },
   );
 
   constructor() {
@@ -190,6 +197,7 @@ export class CareTeamCard {
   imports: [
     FormsModule,
     TranslocoPipe,
+    DxPairPipe,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -242,9 +250,9 @@ export class CareTeamCard {
             >{{ 'diagnosis.metrics.discipline' | transloco }} *</span
           >
           <mat-form-field>
-            <mat-select aria-labelledby="ct-disc" [(ngModel)]="discipline">
-              @for (d of disciplines; track d) {
-                <mat-option [value]="d">{{ 'diagnosis.disciplines.' + d | transloco }}</mat-option>
+            <mat-select aria-labelledby="ct-disc" [(ngModel)]="disciplineId">
+              @for (d of disciplines(); track d.id) {
+                <mat-option [value]="d.id">{{ d | dxPair }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -261,7 +269,12 @@ export class CareTeamCard {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-      <button matButton="filled" type="button" [disabled]="!userId || busy()" (click)="save()">
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="!userId || !disciplineId || busy()"
+        (click)="save()"
+      >
         {{ 'common.save' | transloco }}
       </button>
     </mat-dialog-actions>
@@ -288,12 +301,16 @@ export class CareTeamDialog {
   private readonly api = inject(DiagnosisApi);
   private readonly ref = inject(MatDialogRef<CareTeamDialog, boolean>);
   private readonly data = inject<{ studentId: string }>(MAT_DIALOG_DATA);
-  protected readonly disciplines = DISCIPLINES;
+  /** The active disciplines. */
+  protected readonly disciplines = toSignal(
+    this.api.disciplines(false).pipe(catchError(() => of([] as DisciplineItem[]))),
+    { initialValue: [] as DisciplineItem[] },
+  );
   protected readonly search = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected userId: string | null = null;
-  protected discipline: Discipline = 'SpecialEducation';
+  protected disciplineId: string | null = null;
   protected role = '';
   protected readonly candidates = toSignal(
     toObservable(this.search).pipe(
@@ -308,13 +325,13 @@ export class CareTeamDialog {
   );
 
   protected save(): void {
-    if (!this.userId) return;
+    if (!this.userId || !this.disciplineId) return;
     this.busy.set(true);
     this.error.set(null);
     this.api
       .addCareTeamMember(this.data.studentId, {
         userId: this.userId,
-        discipline: this.discipline,
+        disciplineId: this.disciplineId,
         role: this.role.trim() || null,
       })
       .subscribe({

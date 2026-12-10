@@ -23,7 +23,7 @@ import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone, inlineApiErrorKey } from '@shared';
-import { ScaleLevelItem } from '../data-access/models';
+import { RatingLevel } from '../data-access/models';
 
 /** Translation key of an API error, or null when the global handler already shows it. */
 export function diagnosisErrorKey(error: { status: number; code: string }): string | null {
@@ -87,46 +87,64 @@ export class DxStatusTag {
 }
 
 /**
- * The levels of a Catalog scale as a row of chips (one choice), used to score a metric. Keyboard: a native radio
- * group, so arrows move between levels. Levels that meet mastery are marked.
+ * The 0–10 rating (revision 2, C3) as a row of numbered chips (one choice) with the meaning of the chosen number
+ * shown under them; every chip also carries its meaning as its accessible name. Keyboard: a native radio group,
+ * so arrows move between numbers. With `weakBelow`, a chosen number below the line is marked as a weak point.
  */
 @Component({
-  selector: 'app-scale-chips',
+  selector: 'app-rating-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
+  imports: [TranslocoPipe],
   template: `
     <div class="chips" role="radiogroup" [attr.aria-label]="label()">
-      @for (l of levels(); track l.value) {
-        <label class="chip" [class.on]="value() === l.value" [class.mastery]="l.meetsMastery">
+      @for (l of rating(); track l.value) {
+        <label
+          class="chip"
+          [class.on]="value() === l.value"
+          [class.weak]="value() === l.value && weakBelow() !== null && l.value < weakBelow()!"
+          [title]="isAr() ? l.meaningAr : l.meaningEn"
+        >
           <input
             type="radio"
             [name]="name()"
             [value]="l.value"
             [checked]="value() === l.value"
             [disabled]="disabled()"
+            [attr.aria-label]="l.value + ' – ' + (isAr() ? l.meaningAr : l.meaningEn)"
             (change)="value.set(l.value)"
           />
-          <span>{{ isAr() ? l.nameAr : l.nameEn }}</span>
+          <span>{{ l.value }}</span>
         </label>
       }
     </div>
+    @if (meaning(); as m) {
+      <div class="meaning">
+        {{ m }}
+        @if (isWeak()) {
+          <span class="weak-note">· {{ 'diagnosis.rating.weakPoint' | transloco }}</span>
+        }
+      </div>
+    }
   `,
   styles: `
     .chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
     .chip {
       position: relative;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
+      min-inline-size: 32px;
       min-block-size: 32px;
-      padding-inline: 12px;
+      padding-inline: 8px;
       border: 1px solid var(--color-border, #c8ced6);
       border-radius: 16px;
       cursor: pointer;
       font-size: 13px;
+      font-variant-numeric: tabular-nums;
       background: #fff;
     }
     .chip input {
@@ -145,23 +163,50 @@ export class DxStatusTag {
       border-color: var(--color-primary);
       color: #fff;
     }
-    .chip.mastery:not(.on) {
-      border-color: var(--color-success);
+    .chip.on.weak {
+      background: var(--color-danger);
+      border-color: var(--color-danger);
     }
     .chip:has(input:disabled) {
       cursor: default;
       opacity: 0.8;
     }
+    .meaning {
+      margin-block-start: 4px;
+      font-size: 12px;
+      color: var(--color-text-muted, #5b6573);
+    }
+    .weak-note {
+      color: var(--color-danger);
+    }
   `,
 })
-export class ScaleChips {
+export class RatingPicker {
   private readonly language = inject(LanguageService);
-  readonly levels = input.required<readonly ScaleLevelItem[]>();
+  readonly rating = input.required<readonly RatingLevel[]>();
   readonly name = input.required<string>();
   readonly label = input('');
   readonly disabled = input(false);
+  readonly weakBelow = input<number | null>(null);
   readonly value = model<number | null>(null);
   protected readonly isAr = computed(() => this.language.code() === 'ar');
+  protected readonly meaning = computed(() => {
+    const l = this.rating().find((r) => r.value === this.value());
+    return l ? (this.isAr() ? l.meaningAr : l.meaningEn) : null;
+  });
+  protected readonly isWeak = computed(() => {
+    const v = this.value();
+    const line = this.weakBelow();
+    return v !== null && line !== null && v < line;
+  });
+}
+
+/** Average 0–10 and percent of a summary, e.g. "6.4 · 64%"; `—` when nothing was rated. */
+export function scoreText(
+  s: { average: number | null; percent: number | null } | null | undefined,
+): string {
+  if (!s || s.average === null) return '—';
+  return `${s.average} · ${s.percent ?? Math.round(s.average * 10)}%`;
 }
 
 /** Saves a blob the API returned as a file the browser downloads. */

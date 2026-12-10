@@ -13,17 +13,6 @@ export interface Named {
 }
 
 // ------------------------------------------------------------------ enumerations
-export const DISCIPLINES = [
-  'Psychology',
-  'SpeechLanguage',
-  'OccupationalTherapy',
-  'PhysicalTherapy',
-  'SpecialEducation',
-  'SubjectTeacher',
-  'Behaviour',
-] as const;
-export type Discipline = (typeof DISCIPLINES)[number];
-
 export const RESPONDENTS = ['Staff', 'Parent', 'Both'] as const;
 export type Respondent = (typeof RESPONDENTS)[number];
 
@@ -60,8 +49,8 @@ export const ATTACHMENT_KINDS = [
   'Other',
 ] as const;
 
-export const EVALUATION_TYPES = ['Initial', 'Periodic', 'Final'] as const;
-export type EvaluationType = (typeof EVALUATION_TYPES)[number];
+export const EVALUATION_PURPOSES = ['Initial', 'Review', 'Other'] as const;
+export type EvaluationPurpose = (typeof EVALUATION_PURPOSES)[number];
 export type EvaluationStatus = 'InProgress' | 'Submitted' | 'Approved' | 'Cancelled';
 export type SectionStatus = 'Open' | 'Submitted' | 'Returned';
 export const RESULT_STATES = ['Scored', 'NotAssessed', 'NotApplicable'] as const;
@@ -110,17 +99,20 @@ export interface SubtypeDto extends Named {
   isActive: boolean;
 }
 
+/** A band hint of a severity scale: the numbers from..to carry this name. */
 export interface LevelDto extends Named {
   id?: string | null;
   code: string;
-  value: number;
-  min?: number | null;
-  max?: number | null;
+  from: number;
+  to: number;
 }
 
+/** A severity scale is a number range (revision 2, Q3) with optional band hints. */
 export interface SeverityScaleDto extends Named {
   id?: string | null;
   code: string;
+  minValue: number;
+  maxValue: number;
   levels: LevelDto[];
   perSide?: string | null;
   required: boolean;
@@ -198,6 +190,66 @@ export interface NamedItem extends Named {
   code: string;
 }
 
+// ------------------------------------------------------------------ lookups (revision 2)
+export interface DisciplineItem extends Named {
+  id: string;
+  code: string;
+  needsSubject: boolean;
+  specializationId: string | null;
+  sequence: number;
+  isActive: boolean;
+  inUse: boolean;
+  version: number;
+}
+
+export interface DisciplineInput {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  needsSubject: boolean;
+  specializationId?: string | null;
+}
+
+export interface EvaluationTypeItem extends Named {
+  id: string;
+  code: string;
+  purpose: EvaluationPurpose;
+  sequence: number;
+  isActive: boolean;
+  inUse: boolean;
+  version: number;
+}
+
+export interface EvaluationTypeInput {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  purpose: EvaluationPurpose;
+}
+
+/** One number of the 0–10 rating and what it means. */
+export interface RatingLevel {
+  value: number;
+  meaningAr: string;
+  meaningEn: string;
+}
+
+export interface Rating {
+  levels: RatingLevel[];
+  weakBelow: number;
+}
+
+export const RATING_MIN = 0;
+export const RATING_MAX = 10;
+
+export interface DomainDisciplineItem {
+  domainId: string;
+  domainCode: string;
+  domainNameAr: string;
+  domainNameEn: string;
+  disciplineId: string | null;
+}
+
 // ------------------------------------------------------------------ metrics
 export interface MetricItem extends Named {
   id: string;
@@ -209,11 +261,11 @@ export interface MetricItem extends Named {
   headingNameEn: string;
   domainId: string | null;
   domainCode: string | null;
-  scaleId: string | null;
-  scaleCode: string | null;
-  scaleNameAr: string | null;
-  scaleNameEn: string | null;
-  discipline: Discipline;
+  unit: string | null;
+  disciplineId: string;
+  disciplineCode: string;
+  disciplineNameAr: string;
+  disciplineNameEn: string;
   subjectId: string | null;
   respondent: Respondent;
   required: boolean;
@@ -237,11 +289,13 @@ export interface NewMetricInput {
 export interface MetricInput {
   skillId?: string | null;
   newMetric?: NewMetricInput | null;
-  scaleId: string | null;
-  discipline: Discipline;
+  /** Left out: the domain's default discipline. */
+  disciplineId?: string | null;
   subjectId?: string | null;
   respondent: Respondent;
   required: boolean;
+  /** A quantity: its unit and target; both left out for an item rated 0–10. */
+  unit?: string | null;
   threshold?: number | null;
   higherIsBetter: boolean;
 }
@@ -258,27 +312,26 @@ export interface BankItem extends Named {
   inCore: boolean;
 }
 
-export interface ScaleLevelItem extends Named {
-  value: number;
-  code: string;
-  meetsMastery: boolean;
-}
-
-export interface ScaleOption extends Named {
-  id: string;
-  code: string;
-  levels: ScaleLevelItem[];
-}
-
 export interface HeadingOption extends Named {
   id: string;
   code: string;
   domainId: string | null;
 }
 
+export interface DomainOption extends NamedItem {
+  disciplineId: string | null;
+}
+
+export interface DisciplineOption extends Named {
+  id: string;
+  code: string;
+  needsSubject: boolean;
+  isActive: boolean;
+}
+
 export interface MetricOptions {
-  scales: ScaleOption[];
-  domains: NamedItem[];
+  disciplines: DisciplineOption[];
+  domains: DomainOption[];
   headings: HeadingOption[];
 }
 
@@ -290,7 +343,10 @@ export interface CareTeamMember {
   userId: string;
   userName: string | null;
   userEmail: string | null;
-  discipline: Discipline;
+  disciplineId: string;
+  disciplineCode: string;
+  disciplineNameAr: string;
+  disciplineNameEn: string;
   subjectId: string | null;
   role: string | null;
   createdAt: string;
@@ -298,7 +354,7 @@ export interface CareTeamMember {
 
 export interface CareTeamInput {
   userId: string;
-  discipline: Discipline;
+  disciplineId: string;
   subjectId?: string | null;
   role?: string | null;
   academicYearId?: string | null;
@@ -312,7 +368,7 @@ export interface CareTeamCandidate {
 
 export interface SeverityValue {
   scaleId: string;
-  levelId: string;
+  value: number;
   side?: string | null;
 }
 
@@ -451,7 +507,10 @@ export interface DiagnosedStudent {
 export interface EvaluationListItem {
   id: string;
   studentId: string;
-  type: EvaluationType;
+  typeId: string;
+  typeNameAr: string;
+  typeNameEn: string;
+  purpose: EvaluationPurpose;
   status: EvaluationStatus;
   startedAt: string;
   startedBy: string | null;
@@ -464,7 +523,8 @@ export interface EvaluationListItem {
 
 export interface Answer {
   resultState: ResultState | null;
-  level: number | null;
+  /** 0–10 for a rated item. */
+  score: number | null;
   number: number | null;
   note: string | null;
 }
@@ -483,9 +543,9 @@ export interface EvaluationItem extends Named {
   headingId: string;
   headingNameAr: string;
   headingNameEn: string;
-  scaleId: string | null;
-  scaleCode: string | null;
-  levels: ScaleLevelItem[];
+  domainId: string | null;
+  /** Set for a quantity (number in this unit against the target); null for an item rated 0–10. */
+  unit: string | null;
   threshold: number | null;
   higherIsBetter: boolean;
   respondent: Respondent;
@@ -499,13 +559,26 @@ export interface EvaluationItem extends Named {
   decision: Decision | null;
   priority: number | null;
   decisionNote: string | null;
-  previousLevel: number | null;
+  previousScore: number | null;
   previousNumber: number | null;
+}
+
+/** Average 0–10, percent of 10 and weak count of a domain, skill area or section. */
+export interface ScoreSummary extends Named {
+  id: string;
+  rated: number;
+  average: number | null;
+  percent: number | null;
+  weak: number;
 }
 
 export interface EvaluationSection {
   id: string;
-  discipline: Discipline;
+  disciplineId: string;
+  disciplineCode: string;
+  disciplineNameAr: string;
+  disciplineNameEn: string;
+  needsSubject: boolean;
   subjectId: string | null;
   assigneeId: string | null;
   assigneeName: string | null;
@@ -524,7 +597,10 @@ export interface EvaluationDetails {
   studentId: string;
   branchId: string;
   academicYearId: string | null;
-  type: EvaluationType;
+  typeId: string;
+  typeNameAr: string;
+  typeNameEn: string;
+  purpose: EvaluationPurpose;
   status: EvaluationStatus;
   previousEvaluationId: string | null;
   reason: string | null;
@@ -536,8 +612,15 @@ export interface EvaluationDetails {
   submittedAt: string | null;
   approvedAt: string | null;
   approvedBy: string | null;
+  /** The weak-point line: a staff score below it is a weak point. */
+  weakBelow: number;
+  /** The rating as it was when the evaluation started. */
+  rating: RatingLevel[];
   sections: EvaluationSection[];
   items: EvaluationItem[];
+  domains: ScoreSummary[];
+  skillAreas: ScoreSummary[];
+  sectionScores: ScoreSummary[];
   canManage: boolean;
   canApprove: boolean;
   version: number;
@@ -555,10 +638,10 @@ export interface ComparisonRow extends Named {
   headingId: string;
   headingNameAr: string;
   headingNameEn: string;
-  previousLevel: number | null;
+  previousScore: number | null;
   previousNumber: number | null;
   previousAtMastery: boolean | null;
-  level: number | null;
+  score: number | null;
   number: number | null;
   atMastery: boolean | null;
 }
@@ -568,6 +651,8 @@ export interface HeadingShare extends Named {
   items: number;
   previousAtMastery: number;
   atMastery: number;
+  previousAverage: number | null;
+  average: number | null;
 }
 
 export interface EvaluationComparison {
@@ -584,8 +669,10 @@ export interface EvaluationTask {
   studentNumber: string;
   studentNameAr: string;
   studentNameEn: string | null;
-  type: EvaluationType;
-  discipline: Discipline;
+  typeNameAr: string;
+  typeNameEn: string;
+  disciplineNameAr: string;
+  disciplineNameEn: string;
   status: SectionStatus;
   itemCount: number;
   answeredCount: number;
@@ -604,30 +691,34 @@ export interface QuestionnaireItem extends Named {
   observableBehaviorEn: string | null;
   headingNameAr: string;
   headingNameEn: string;
-  levels: ScaleLevelItem[];
+  unit: string | null;
   answer: Answer | null;
 }
 
 export interface Questionnaire {
   evaluationId: string;
   studentId: string;
-  type: EvaluationType;
+  typeNameAr: string;
+  typeNameEn: string;
   open: boolean;
   startedAt: string;
+  rating: RatingLevel[];
   items: QuestionnaireItem[];
 }
 
 export interface SharedPoint extends Named {
   headingNameAr: string;
   headingNameEn: string;
-  levelNameAr: string | null;
-  levelNameEn: string | null;
+  score: number | null;
+  number: number | null;
+  unit: string | null;
   decision: Decision;
 }
 
 export interface SharedEvaluation {
   evaluationId: string;
-  type: EvaluationType;
+  typeNameAr: string;
+  typeNameEn: string;
   approvedAt: string;
   visibility: ParentVisibility;
   summary: string | null;

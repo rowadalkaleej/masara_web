@@ -1,10 +1,6 @@
 @if (evaluation(); as e) {
   <app-page-header
-    [title]="
-      ('diagnosis.evaluationTypes.' + e.type | transloco) +
-      ' — ' +
-      ('diagnosis.evaluations.evaluation' | transloco)
-    "
+    [title]="(e | dxPair: 'type') + ' — ' + ('diagnosis.evaluations.evaluation' | transloco)"
     [subtitle]="('diagnosis.evaluations.startedAt' | transloco) + ': ' + (e.startedAt | appDate)"
   >
     <div actions>
@@ -34,6 +30,57 @@
     }
   </div>
 
+  <!-- Results: averages per domain and the weak-point line (revision 2, C3) -->
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">{{ 'diagnosis.results.title' | transloco }}</h2>
+      <span class="spacer"></span>
+      <span class="muted" id="ev-line-label">{{
+        'diagnosis.results.weakLine' | transloco: { line: e.weakBelow }
+      }}</span>
+      @if (lineEditable()) {
+        <mat-form-field class="line">
+          <mat-select
+            aria-labelledby="ev-line-label"
+            [ngModel]="e.weakBelow"
+            (ngModelChange)="setWeakLine($event)"
+            [disabled]="busy()"
+          >
+            @for (n of lineChoices; track n) {
+              <mat-option [value]="n">{{ n }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+    @if (e.domains.length) {
+      <div class="dx-wrap">
+        <table class="dx">
+          <thead>
+            <tr>
+              <th scope="col">{{ 'diagnosis.metrics.domain' | transloco }}</th>
+              <th scope="col" class="num">{{ 'diagnosis.results.rated' | transloco }}</th>
+              <th scope="col" class="num">{{ 'diagnosis.results.average' | transloco }}</th>
+              <th scope="col" class="num">{{ 'diagnosis.results.weak' | transloco }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of e.domains; track d.id) {
+              <tr>
+                <td>{{ d | dxPair }}</td>
+                <td class="num">{{ d.rated }}</td>
+                <td class="num">{{ score(d) }}</td>
+                <td class="num">{{ d.weak }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="muted">{{ 'diagnosis.results.none' | transloco }}</p>
+    }
+  </section>
+
   <!-- Sections -->
   <section class="card">
     <h2 class="card-title">{{ 'diagnosis.evaluations.sections' | transloco }}</h2>
@@ -55,7 +102,7 @@
         <tbody>
           @for (s of e.sections; track s.id) {
             <tr [class.on]="s.id === sectionId()">
-              <td>{{ 'diagnosis.disciplines.' + s.discipline | transloco }}</td>
+              <td>{{ s | dxPair: 'discipline' }}</td>
               <td>
                 @if (e.canManage && e.status === 'InProgress' && s.status !== 'Submitted') {
                   <mat-form-field>
@@ -115,8 +162,11 @@
   @if (section(); as s) {
     <section class="card">
       <div class="card-head">
-        <h2 class="card-title">{{ 'diagnosis.disciplines.' + s.discipline | transloco }}</h2>
+        <h2 class="card-title">{{ s | dxPair: 'discipline' }}</h2>
         <app-dx-status [status]="s.status" />
+        @if (sectionScore(s.id); as sc) {
+          <span class="muted">{{ 'diagnosis.results.average' | transloco }}: {{ score(sc) }}</span>
+        }
         <span class="spacer"></span>
         @if (e.canManage && e.status === 'InProgress') {
           <button matButton type="button" (click)="addItems()">
@@ -155,45 +205,65 @@
                   }}</app-tag>
                 }
               </div>
-              @if (item.previousLevel !== null || item.previousNumber !== null) {
+              @if (item.unit) {
+                <span class="muted">{{
+                  'diagnosis.metrics.quantityPreview'
+                    | transloco
+                      : {
+                          unit: item.unit,
+                          target: item.threshold ?? '—',
+                          direction:
+                            (item.higherIsBetter
+                              ? 'diagnosis.metrics.orMore'
+                              : 'diagnosis.metrics.orLess'
+                            ) | transloco,
+                        }
+                }}</span>
+              }
+              @if (item.previousScore !== null || item.previousNumber !== null) {
                 <span class="muted">
                   {{ 'diagnosis.evaluations.previous' | transloco }}:
-                  {{ item.previousNumber ?? levelName(item, item.previousLevel) }}
+                  {{ valueText(item, item.previousScore, item.previousNumber) }}
                 </span>
               }
               @if (item.parent; as p) {
                 <span class="muted">
                   {{ 'diagnosis.evaluations.parentAnswer' | transloco }}:
-                  {{ p.number ?? levelName(item, p.level) }} {{ p.note ? '— ' + p.note : '' }}
+                  {{ valueText(item, p.score, p.number) }} {{ p.note ? '— ' + p.note : '' }}
                 </span>
               }
             </div>
             <div class="answer">
               @if (staffNeeded(item)) {
-                @if (item.levels.length) {
-                  <app-scale-chips
+                @if (!item.unit) {
+                  <app-rating-picker
                     [name]="'it-' + item.id"
-                    [levels]="item.levels"
+                    [rating]="e.rating"
+                    [weakBelow]="e.weakBelow"
                     [label]="item | dxPair"
                     [disabled]="
                       !editable() ||
                       a.resultState === 'NotAssessed' ||
                       a.resultState === 'NotApplicable'
                     "
-                    [value]="a.level"
-                    (valueChange)="setLevel(item, $event)"
+                    [value]="a.score"
+                    (valueChange)="setScore(item, $event)"
                   />
                 } @else {
-                  <mat-form-field>
-                    <input
-                      matInput
-                      type="number"
-                      dir="ltr"
-                      [attr.aria-label]="item | dxPair"
-                      [disabled]="!editable()"
-                      [(ngModel)]="a.number"
-                    />
-                  </mat-form-field>
+                  <div class="row">
+                    <mat-form-field>
+                      <input
+                        matInput
+                        type="number"
+                        dir="ltr"
+                        [attr.aria-label]="(item | dxPair) + ' (' + item.unit + ')'"
+                        [disabled]="!editable()"
+                        [ngModel]="a.number"
+                        (ngModelChange)="setNumber(item, $event)"
+                      />
+                    </mat-form-field>
+                    <span class="muted">{{ item.unit }}</span>
+                  </div>
                 }
                 <div class="row">
                   <mat-form-field>
@@ -318,16 +388,14 @@
                   <td>
                     @for (s of e.sections; track s.id) {
                       @if (s.id === item.sectionId) {
-                        {{ 'diagnosis.disciplines.' + s.discipline | transloco }}
+                        {{ s | dxPair: 'discipline' }}
                       }
                     }
                   </td>
-                  <td>{{ item.staff?.number ?? levelName(item, item.staff?.level) }}</td>
-                  <td>{{ item.previousNumber ?? levelName(item, item.previousLevel) }}</td>
+                  <td>{{ valueText(item, item.staff?.score, item.staff?.number) }}</td>
+                  <td>{{ valueText(item, item.previousScore, item.previousNumber) }}</td>
                   <td>
-                    {{
-                      item.parent ? (item.parent.number ?? levelName(item, item.parent.level)) : '—'
-                    }}
+                    {{ item.parent ? valueText(item, item.parent.score, item.parent.number) : '—' }}
                   </td>
                   @if (deciding()) {
                     <td>

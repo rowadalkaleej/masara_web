@@ -12,6 +12,9 @@ function anyPermission(codes: readonly string[]): CanMatchFn {
     inject(AuthService).hasPermissionAny([...codes]) || inject(Router).parseUrl(FORBIDDEN_PATH);
 }
 
+/** Who may open the evaluation set-up page: catalogue readers and the supervisor who sets the weak line. */
+const SETUP_READERS: readonly string[] = [...CATALOGUE_READERS, DP.evaluationsApprove];
+
 const NAV: ModuleNavGroup[] = [
   {
     labelKey: 'diagnosis.nav.catalogue',
@@ -30,6 +33,11 @@ const NAV: ModuleNavGroup[] = [
         labelKey: 'diagnosis.metrics.coreTitle',
         route: '/diagnosis/core-metrics',
         anyOf: CATALOGUE_READERS,
+      },
+      {
+        labelKey: 'diagnosis.setup.title',
+        route: '/diagnosis/evaluation-setup',
+        anyOf: SETUP_READERS,
       },
       {
         labelKey: 'diagnosis.references.title',
@@ -52,6 +60,7 @@ const start = () => {
   const auth = inject(AuthService);
   if (auth.hasPermissionAny([...CATALOGUE_READERS])) return 'diagnoses';
   if (auth.hasPermissionAny([...TASK_HOLDERS])) return 'tasks';
+  if (auth.hasPermission(DP.evaluationsApprove)) return 'evaluation-setup';
   if (auth.hasPermission(DP.recordsView)) return 'reports';
   return '/forbidden';
 };
@@ -100,6 +109,12 @@ export const diagnosisRoutes: Routes = [
         canMatch: [anyPermission(CATALOGUE_READERS)],
         loadComponent: () =>
           import('./feature-definitions/core-metrics').then((c) => c.CoreMetrics),
+      },
+      {
+        path: 'evaluation-setup',
+        canMatch: [anyPermission(SETUP_READERS)],
+        loadComponent: () =>
+          import('./feature-definitions/evaluation-setup').then((c) => c.EvaluationSetup),
       },
       {
         path: 'references',

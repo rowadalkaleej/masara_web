@@ -51,8 +51,8 @@ import { DX_STYLES, DxPairPipe, DxStatusTag } from '../ui/diagnosis-ui';
                     }}</a>
                     <span class="muted mono" dir="ltr"> {{ t.studentNumber }}</span>
                   </td>
-                  <td>{{ 'diagnosis.evaluationTypes.' + t.type | transloco }}</td>
-                  <td>{{ 'diagnosis.disciplines.' + t.discipline | transloco }}</td>
+                  <td>{{ t | dxPair: 'type' }}</td>
+                  <td>{{ t | dxPair: 'discipline' }}</td>
                   <td>{{ t.startedAt | appDate }}</td>
                   <td class="num">{{ t.answeredCount }} / {{ t.itemCount }}</td>
                   <td><app-dx-status [status]="t.status" /></td>

@@ -11,7 +11,7 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { MatFormField, MatPrefix } from '@angular/material/form-field';
+import { MatFormField, MatHint, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
@@ -24,6 +24,7 @@ import {
   DiagnosisDetails,
   DiagnosisLookupItem,
   FieldValue,
+  LevelDto,
   NamedItem,
   SIDES,
   SOURCE_TYPES,
@@ -75,6 +76,7 @@ export function severityOf(list: SeverityValue[], scaleId: string, side: string 
     MatFormField,
     MatPrefix,
     MatInput,
+    MatHint,
     MatSelect,
     MatOption,
     MatCheckbox,
@@ -220,15 +222,30 @@ export class RecordDialog {
     return s.perSide ? [...SIDES] : [null];
   }
 
-  protected level(s: SeverityScaleDto, side: string | null): string | null {
-    return severityOf(this.model.severities ?? [], s.id!, side)?.levelId ?? null;
+  /** The numbers of a short scale, offered as a list; a long range is typed instead. */
+  protected scaleNumbers(s: SeverityScaleDto): number[] | null {
+    const n = s.maxValue - s.minValue + 1;
+    return n > 0 && n <= 20 ? Array.from({ length: n }, (_, i) => s.minValue + i) : null;
   }
 
-  protected setLevel(s: SeverityScaleDto, side: string | null, levelId: string | null): void {
+  /** The band hint of a number, e.g. "Moderate". */
+  protected band(s: SeverityScaleDto, value: number | null): LevelDto | null {
+    if (value === null) return null;
+    return s.levels.find((l) => value >= l.from && value <= l.to) ?? null;
+  }
+
+  protected level(s: SeverityScaleDto, side: string | null): number | null {
+    return severityOf(this.model.severities ?? [], s.id!, side)?.value ?? null;
+  }
+
+  protected setLevel(s: SeverityScaleDto, side: string | null, raw: number | string | null): void {
     const rest = (this.model.severities ?? []).filter(
       (x) => !(x.scaleId === s.id && (x.side ?? null) === side),
     );
-    this.model.severities = levelId ? [...rest, { scaleId: s.id!, levelId, side }] : rest;
+    const value = raw === null || raw === '' ? null : Number(raw);
+    const ok =
+      value !== null && Number.isInteger(value) && value >= s.minValue && value <= s.maxValue;
+    this.model.severities = ok ? [...rest, { scaleId: s.id!, value, side }] : rest;
   }
 
   // ------------------------------------------------------------ tests

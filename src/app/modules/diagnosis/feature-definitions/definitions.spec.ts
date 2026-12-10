@@ -1,7 +1,8 @@
+import { ratingComplete } from './evaluation-setup';
 import { CategoryItem, DiagnosisInput, MetricItem } from '../data-access/models';
 import { categoryTree } from './categories';
-import { checkDiagnosis } from './diagnosis-editor';
-import { groupByHeading, metricInputs, rowOf } from './metrics-editor';
+import { checkDiagnosis, rangeValid } from './diagnosis-editor';
+import { checkMetrics, groupByHeading, metricInputs, rowOf } from './metrics-editor';
 
 const cat = (id: string, parentId: string | null, sequence: number): CategoryItem => ({
   id,
@@ -54,10 +55,53 @@ describe('diagnosis catalogue helpers', () => {
       checkDiagnosis({
         ...blank(),
         scales: [
-          { code: 'S', nameAr: 'ش', nameEn: 'S', levels: [], required: false, isActive: true },
+          {
+            code: 'S',
+            nameAr: '',
+            nameEn: 'S',
+            minValue: 1,
+            maxValue: 3,
+            levels: [],
+            required: false,
+            isActive: true,
+          },
         ],
       }),
     ).toBe('diagnosis.editor.scalesMissing');
+    const scale = (minValue: number, maxValue: number, bands: [number, number][]) => ({
+      code: 'S',
+      nameAr: 'ش',
+      nameEn: 'S',
+      minValue,
+      maxValue,
+      levels: bands.map(([from, to], i) => ({ code: `B${i}`, nameAr: 'ب', nameEn: 'B', from, to })),
+      required: false,
+      isActive: true,
+    });
+    expect(
+      checkDiagnosis({
+        ...blank(),
+        scales: [
+          scale(1, 3, [
+            [1, 1],
+            [2, 3],
+          ]),
+        ],
+      }),
+    ).toBeNull();
+    expect(rangeValid(scale(3, 3, []))).toBe(false);
+    expect(rangeValid(scale(1, 3, [[2, 4]]))).toBe(false);
+    expect(
+      rangeValid(
+        scale(1, 5, [
+          [1, 3],
+          [3, 5],
+        ]),
+      ),
+    ).toBe(false);
+    expect(checkDiagnosis({ ...blank(), scales: [scale(1, 3, [[0, 1]])] })).toBe(
+      'diagnosis.editor.rangeInvalid',
+    );
     expect(
       checkDiagnosis({
         ...blank(),
@@ -86,13 +130,13 @@ describe('diagnosis catalogue helpers', () => {
     headingId,
     headingNameAr: headingId,
     headingNameEn: headingId,
-    domainId: null,
-    domainCode: null,
-    scaleId: 's',
-    scaleCode: 'WMG-3',
-    scaleNameAr: null,
-    scaleNameEn: null,
-    discipline: 'Psychology',
+    domainId: 'dom',
+    domainCode: 'COG',
+    unit: null,
+    disciplineId: 'psy',
+    disciplineCode: 'PSY',
+    disciplineNameAr: 'نفسي',
+    disciplineNameEn: 'Psychology',
     subjectId: null,
     respondent: 'Both',
     required: true,
@@ -111,13 +155,38 @@ describe('diagnosis catalogue helpers', () => {
     expect(wire[0]).toEqual({
       skillId: 'm1',
       newMetric: null,
-      scaleId: 's',
-      discipline: 'Psychology',
+      disciplineId: 'psy',
       subjectId: null,
       respondent: 'Both',
       required: true,
+      unit: null,
       threshold: null,
       higherIsBetter: true,
     });
+  });
+
+  it('sends a quantity with its unit and target, and refuses one without a target', () => {
+    const row = { ...rowOf(metric('m1', 'h1')), unit: ' words/min ', threshold: 60 };
+    expect(metricInputs([row])[0]).toEqual(
+      expect.objectContaining({ unit: 'words/min', threshold: 60 }),
+    );
+    expect(checkMetrics([row])).toBeNull();
+    expect(checkMetrics([{ ...row, threshold: null }])).toBe('diagnosis.metrics.quantityMissing');
+    expect(metricInputs([{ ...row, unit: null }])[0]).toEqual(
+      expect.objectContaining({ unit: null, threshold: null }),
+    );
+  });
+
+  it('accepts the rating only when every number 0–10 has both meanings', () => {
+    const full = Array.from({ length: 11 }, (_, value) => ({
+      value,
+      meaningAr: 'م' + value,
+      meaningEn: 'm' + value,
+    }));
+    expect(ratingComplete(full)).toBe(true);
+    expect(ratingComplete(full.slice(1))).toBe(false);
+    expect(ratingComplete(full.map((l) => (l.value === 5 ? { ...l, meaningEn: ' ' } : l)))).toBe(
+      false,
+    );
   });
 });

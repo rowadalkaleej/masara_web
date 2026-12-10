@@ -26,19 +26,18 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTooltip } from '@angular/material/tooltip';
-import { ApiError, AuthService, NotificationService } from '@core';
+import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, Tag } from '@shared';
 import { catchError, combineLatest, debounceTime, of, switchMap } from 'rxjs';
 import {
   BankItem,
-  DISCIPLINES,
-  Discipline,
   MetricInput,
   MetricItem,
   MetricOptions,
   NewMetricInput,
   RESPONDENTS,
+  Rating,
   Respondent,
 } from '../data-access/models';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
@@ -46,7 +45,7 @@ import { DP } from '../data-access/permissions';
 import {
   DX_STYLES,
   DxPairPipe,
-  ScaleChips,
+  RatingPicker,
   WIDE_DIALOG,
   diagnosisErrorKey,
 } from '../ui/diagnosis-ui';
@@ -55,6 +54,8 @@ import {
 export interface MetricRow extends MetricInput {
   nameAr: string;
   nameEn: string;
+  /** The domain of the skill (its default discipline applies when `disciplineId` is null). */
+  domainId: string | null;
   headingKey: string;
   headingNameAr: string;
   headingNameEn: string;
@@ -65,15 +66,16 @@ export function rowOf(m: MetricItem): MetricRow {
   return {
     skillId: m.skillId,
     newMetric: null,
-    scaleId: m.scaleId,
-    discipline: m.discipline,
+    disciplineId: m.disciplineId,
     subjectId: m.subjectId,
     respondent: m.respondent,
     required: m.required,
+    unit: m.unit,
     threshold: m.threshold,
     higherIsBetter: m.higherIsBetter,
     nameAr: m.nameAr,
     nameEn: m.nameEn,
+    domainId: m.domainId,
     headingKey: m.headingId,
     headingNameAr: m.headingNameAr,
     headingNameEn: m.headingNameEn,
@@ -81,19 +83,29 @@ export function rowOf(m: MetricItem): MetricRow {
   };
 }
 
-/** The rows to send: only the wire fields. */
+/** The rows to send: only the wire fields. A row rated 0–10 sends neither unit nor target. */
 export function metricInputs(rows: readonly MetricRow[]): MetricInput[] {
-  return rows.map((r) => ({
-    skillId: r.skillId ?? null,
-    newMetric: r.newMetric ?? null,
-    scaleId: r.scaleId,
-    discipline: r.discipline,
-    subjectId: r.subjectId ?? null,
-    respondent: r.respondent,
-    required: r.required,
-    threshold: r.threshold ?? null,
-    higherIsBetter: r.higherIsBetter,
-  }));
+  return rows.map((r) => {
+    const unit = r.unit?.trim() || null;
+    return {
+      skillId: r.skillId ?? null,
+      newMetric: r.newMetric ?? null,
+      disciplineId: r.disciplineId ?? null,
+      subjectId: r.subjectId ?? null,
+      respondent: r.respondent,
+      required: r.required,
+      unit,
+      threshold: unit ? (r.threshold ?? null) : null,
+      higherIsBetter: r.higherIsBetter,
+    };
+  });
+}
+
+/** A quantity needs its unit and target; returns the error key or null. */
+export function checkMetrics(rows: readonly MetricRow[]): string | null {
+  const ok = (r: MetricRow) =>
+    r.unit === null || r.unit === undefined || (!!r.unit.trim() && typeof r.threshold === 'number');
+  return rows.every(ok) ? null : 'diagnosis.metrics.quantityMissing';
 }
 
 /** Groups rows by heading, keeping the first appearance order of headings. */
@@ -111,9 +123,10 @@ export function groupByHeading<T extends { headingKey: string }>(rows: readonly 
 }
 
 /**
- * The evaluation metrics of a diagnosis, or the shared core when `diagnosisId` is null (R3, R4, R11, E7): grouped by
- * heading; scale, discipline, who answers and required per metric; add from the bank or add a new metric (a new
- * Catalog skill); reorder; preview of the evaluation form. Saved as one full list.
+ * The evaluation metrics of a diagnosis, or the shared core when `diagnosisId` is null (R3, R4, R11, E7, revision 2):
+ * grouped by skill area under its domain; per metric the measure (the 0–10 rating, or a quantity with unit, target
+ * and direction), the discipline (by default the domain's), who answers and required; add from the bank or add a
+ * new metric (a new Catalog skill); reorder; preview of the evaluation form. Saved as one full list.
  */
 @Component({
   selector: 'app-dx-metrics-editor',
@@ -123,13 +136,14 @@ export function groupByHeading<T extends { headingKey: string }>(rows: readonly 
     TranslocoPipe,
     LocalNamePipe,
     DxPairPipe,
-    ScaleChips,
+    RatingPicker,
     Tag,
     MatButton,
     MatIconButton,
     MatIcon,
     MatTooltip,
     MatFormField,
+    MatInput,
     MatSelect,
     MatOption,
     MatCheckbox,
@@ -163,7 +177,7 @@ export function groupByHeading<T extends { headingKey: string }>(rows: readonly 
           <thead>
             <tr>
               <th scope="col">{{ 'diagnosis.metrics.metric' | transloco }}</th>
-              <th scope="col">{{ 'diagnosis.metrics.scale' | transloco }}</th>
+              <th scope="col">{{ 'diagnosis.metrics.measure' | transloco }}</th>
               <th scope="col">{{ 'diagnosis.metrics.discipline' | transloco }}</th>
               <th scope="col">{{ 'diagnosis.metrics.respondent' | transloco }}</th>
               <th scope="col">{{ 'diagnosis.editor.required' | transloco }}</th>
@@ -175,7 +189,12 @@ export function groupByHeading<T extends { headingKey: string }>(rows: readonly 
           @for (g of groups(); track g.key) {
             <tbody>
               <tr class="heading">
-                <th scope="colgroup" colspan="6">{{ g.first | dxPair: 'heading' }}</th>
+                <th scope="colgroup" colspan="6">
+                  @if (domainOf(g.first.domainId); as d) {
+                    <span class="domain">{{ d | localName }} ›</span>
+                  }
+                  {{ g.first | dxPair: 'heading' }}
+                </th>
               </tr>
               @for (x of g.rows; track x.index) {
                 @let r = x.row;
@@ -191,35 +210,70 @@ export function groupByHeading<T extends { headingKey: string }>(rows: readonly 
                       }}</app-tag>
                     }
                   </td>
-                  <td>
+                  <td class="measure">
                     <mat-form-field>
                       <mat-select
-                        [(ngModel)]="r.scaleId"
-                        (ngModelChange)="touch()"
+                        [ngModel]="r.unit === null || r.unit === undefined ? 'rating' : 'quantity'"
+                        (ngModelChange)="setMeasure(r, $event)"
                         [disabled]="!canManage()"
-                        [aria-label]="'diagnosis.metrics.scale' | transloco"
+                        [aria-label]="'diagnosis.metrics.measure' | transloco"
                       >
-                        <mat-option [value]="null">{{
-                          'diagnosis.metrics.numberOnly' | transloco
+                        <mat-option value="rating">{{
+                          'diagnosis.metrics.rated' | transloco
                         }}</mat-option>
-                        @for (s of options()?.scales ?? []; track s.id) {
-                          <mat-option [value]="s.id">{{ s | localName }}</mat-option>
-                        }
+                        <mat-option value="quantity">{{
+                          'diagnosis.metrics.quantity' | transloco
+                        }}</mat-option>
                       </mat-select>
                     </mat-form-field>
+                    @if (r.unit !== null && r.unit !== undefined) {
+                      <div class="quantity">
+                        <mat-form-field>
+                          <input
+                            matInput
+                            maxlength="30"
+                            [(ngModel)]="r.unit"
+                            (ngModelChange)="touch()"
+                            [disabled]="!canManage()"
+                            [attr.aria-label]="'diagnosis.metrics.unit' | transloco"
+                            [placeholder]="'diagnosis.metrics.unit' | transloco"
+                          />
+                        </mat-form-field>
+                        <mat-form-field>
+                          <input
+                            matInput
+                            type="number"
+                            dir="ltr"
+                            [(ngModel)]="r.threshold"
+                            (ngModelChange)="touch()"
+                            [disabled]="!canManage()"
+                            [attr.aria-label]="'diagnosis.metrics.target' | transloco"
+                            [placeholder]="'diagnosis.metrics.target' | transloco"
+                          />
+                        </mat-form-field>
+                        <mat-checkbox
+                          [(ngModel)]="r.higherIsBetter"
+                          (ngModelChange)="touch()"
+                          [disabled]="!canManage()"
+                          >{{ 'diagnosis.metrics.higherIsBetter' | transloco }}</mat-checkbox
+                        >
+                      </div>
+                    }
                   </td>
                   <td>
                     <mat-form-field>
                       <mat-select
-                        [(ngModel)]="r.discipline"
+                        [(ngModel)]="r.disciplineId"
                         (ngModelChange)="touch()"
                         [disabled]="!canManage()"
                         [aria-label]="'diagnosis.metrics.discipline' | transloco"
                       >
-                        @for (d of disciplines; track d) {
-                          <mat-option [value]="d">{{
-                            'diagnosis.disciplines.' + d | transloco
-                          }}</mat-option>
+                        <mat-option [value]="null">{{
+                          'diagnosis.metrics.domainDefault'
+                            | transloco: { name: defaultName(r.domainId) }
+                        }}</mat-option>
+                        @for (d of disciplineChoices(r.disciplineId); track d.id) {
+                          <mat-option [value]="d.id">{{ d | localName }}</mat-option>
                         }
                       </mat-select>
                     </mat-form-field>
@@ -294,15 +348,29 @@ export function groupByHeading<T extends { headingKey: string }>(rows: readonly 
           @for (x of g.rows; track x.index) {
             <div class="preview-item">
               <span>{{ x.row | localName }}</span>
-              @if (scale(x.row.scaleId); as s) {
-                <app-scale-chips
-                  [name]="'pv-' + x.index"
-                  [levels]="s.levels"
-                  [label]="x.row | localName"
-                  [disabled]="true"
-                />
+              @if (x.row.unit === null || x.row.unit === undefined) {
+                @if (rating(); as rt) {
+                  <app-rating-picker
+                    [name]="'pv-' + x.index"
+                    [rating]="rt.levels"
+                    [label]="x.row | localName"
+                    [disabled]="true"
+                  />
+                }
               } @else {
-                <span class="muted">{{ 'diagnosis.metrics.numberOnly' | transloco }}</span>
+                <span class="muted">{{
+                  'diagnosis.metrics.quantityPreview'
+                    | transloco
+                      : {
+                          unit: x.row.unit,
+                          target: x.row.threshold ?? '—',
+                          direction:
+                            (x.row.higherIsBetter
+                              ? 'diagnosis.metrics.orMore'
+                              : 'diagnosis.metrics.orLess'
+                            ) | transloco,
+                        }
+                }}</span>
               }
             </div>
           }
@@ -323,6 +391,22 @@ export function groupByHeading<T extends { headingKey: string }>(rows: readonly 
       table.dx td mat-form-field {
         inline-size: 100%;
         min-inline-size: 9rem;
+      }
+      tr.heading .domain {
+        font-weight: 400;
+        color: var(--color-text-muted, #5b6573);
+      }
+      .quantity {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 8px;
+        align-items: center;
+      }
+      .quantity mat-form-field {
+        min-inline-size: 5rem;
+      }
+      .quantity mat-checkbox {
+        grid-column: 1 / -1;
       }
       .preview {
         margin-block-start: 24px;
@@ -347,7 +431,6 @@ export class MetricsEditor {
   /** The diagnosis, or null for the shared core. */
   readonly diagnosisId = input<string | null>(null);
 
-  protected readonly disciplines = DISCIPLINES;
   protected readonly respondents = RESPONDENTS;
   protected readonly rows = signal<MetricRow[]>([]);
   protected readonly loaded = signal(false);
@@ -363,6 +446,11 @@ export class MetricsEditor {
     this.api.metricOptions().pipe(catchError(() => of(null as MetricOptions | null))),
     { initialValue: null },
   );
+  protected readonly rating = toSignal(
+    this.api.rating().pipe(catchError(() => of(null as Rating | null))),
+    { initialValue: null },
+  );
+  private readonly language = inject(LanguageService);
 
   constructor() {
     effect(() => {
@@ -385,8 +473,28 @@ export class MetricsEditor {
     });
   }
 
-  protected scale(id: string | null) {
-    return id ? this.options()?.scales.find((s) => s.id === id) : undefined;
+  protected domainOf(id: string | null) {
+    return id ? this.options()?.domains.find((d) => d.id === id) : undefined;
+  }
+
+  /** The active disciplines, plus the row's own one if it has since been deactivated. */
+  protected disciplineChoices(current: string | null | undefined) {
+    return (this.options()?.disciplines ?? []).filter((d) => d.isActive || d.id === current);
+  }
+
+  /** The name of the domain's default discipline, or a dash when the domain has none. */
+  protected defaultName(domainId: string | null): string {
+    const id = this.domainOf(domainId)?.disciplineId;
+    const d = id ? this.options()?.disciplines.find((x) => x.id === id) : undefined;
+    if (!d) return '—';
+    return this.language.code() === 'ar' ? d.nameAr : d.nameEn;
+  }
+
+  protected setMeasure(r: MetricRow, kind: 'rating' | 'quantity'): void {
+    r.unit = kind === 'rating' ? null : (r.unit ?? '');
+    if (kind === 'rating') r.threshold = null;
+    this.rows.update((list) => [...list]);
+    this.touch();
   }
 
   protected touch(): void {
@@ -407,11 +515,6 @@ export class MetricsEditor {
     this.touch();
   }
 
-  private defaultScaleId(): string | null {
-    const scales = this.options()?.scales ?? [];
-    return (scales.find((s) => s.code === 'WMG-3') ?? scales[0])?.id ?? null;
-  }
-
   protected addFromBank(): void {
     this.dialog
       .open(MetricBankDialog, {
@@ -426,21 +529,21 @@ export class MetricsEditor {
       .afterClosed()
       .subscribe((picked: BankItem[] | undefined) => {
         if (!picked?.length) return;
-        const scaleId = this.defaultScaleId();
         this.rows.update((list) => [
           ...list,
           ...picked.map((b) => ({
             skillId: b.skillId,
             newMetric: null,
-            scaleId,
-            discipline: 'SpecialEducation' as Discipline,
+            disciplineId: null,
             subjectId: null,
             respondent: 'Staff' as Respondent,
             required: true,
+            unit: null,
             threshold: null,
             higherIsBetter: true,
             nameAr: b.nameAr,
             nameEn: b.nameEn,
+            domainId: b.domainId,
             headingKey: b.headingId,
             headingNameAr: b.headingNameAr,
             headingNameEn: b.headingNameEn,
@@ -455,7 +558,7 @@ export class MetricsEditor {
     const options = this.options();
     if (!options) return;
     this.dialog
-      .open(NewMetricDialog, { ...WIDE_DIALOG, data: { options, scaleId: this.defaultScaleId() } })
+      .open(NewMetricDialog, { ...WIDE_DIALOG, data: { options } })
       .afterClosed()
       .subscribe((row: MetricRow | undefined) => {
         if (!row) return;
@@ -465,8 +568,10 @@ export class MetricsEditor {
   }
 
   protected save(): void {
+    const invalid = checkMetrics(this.rows());
+    this.error.set(invalid);
+    if (invalid) return;
     this.busy.set(true);
-    this.error.set(null);
     this.api.setMetrics(this.diagnosisId(), metricInputs(this.rows())).subscribe({
       next: (items) => {
         this.busy.set(false);
@@ -622,7 +727,6 @@ export class MetricBankDialog {
 
 interface NewMetricData {
   options: MetricOptions;
-  scaleId: string | null;
 }
 
 /** A new metric: a new Catalog skill under an existing heading, or under a new heading of a domain. */
@@ -756,28 +860,16 @@ interface NewMetricData {
           </div>
         }
         <div class="stack">
-          <span class="filter-label" id="nm-scale">{{
-            'diagnosis.metrics.scale' | transloco
-          }}</span>
-          <mat-form-field>
-            <mat-select aria-labelledby="nm-scale" [(ngModel)]="scaleId">
-              <mat-option [value]="null">{{
-                'diagnosis.metrics.numberOnly' | transloco
-              }}</mat-option>
-              @for (s of data.options.scales; track s.id) {
-                <mat-option [value]="s.id">{{ s | localName }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="stack">
           <span class="filter-label" id="nm-disc">{{
             'diagnosis.metrics.discipline' | transloco
           }}</span>
           <mat-form-field>
-            <mat-select aria-labelledby="nm-disc" [(ngModel)]="discipline">
-              @for (d of disciplines; track d) {
-                <mat-option [value]="d">{{ 'diagnosis.disciplines.' + d | transloco }}</mat-option>
+            <mat-select aria-labelledby="nm-disc" [(ngModel)]="disciplineId">
+              <mat-option [value]="null">{{
+                'diagnosis.metrics.domainDefaultShort' | transloco
+              }}</mat-option>
+              @for (d of activeDisciplines; track d.id) {
+                <mat-option [value]="d.id">{{ d | localName }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -814,12 +906,11 @@ interface NewMetricData {
 export class NewMetricDialog {
   protected readonly data = inject<NewMetricData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<NewMetricDialog, MetricRow>);
-  protected readonly disciplines = DISCIPLINES;
   protected readonly respondents = RESPONDENTS;
+  protected readonly activeDisciplines = this.data.options.disciplines.filter((d) => d.isActive);
   protected m: NewMetricInput = { nameAr: '', nameEn: '', domainId: null, headingId: null };
   protected newHeading = false;
-  protected scaleId = this.data.scaleId;
-  protected discipline: Discipline = 'SpecialEducation';
+  protected disciplineId: string | null = null;
   protected respondent: Respondent = 'Staff';
 
   protected headings() {
@@ -845,15 +936,16 @@ export class NewMetricDialog {
     this.ref.close({
       skillId: null,
       newMetric,
-      scaleId: this.scaleId,
-      discipline: this.discipline,
+      disciplineId: this.disciplineId,
       subjectId: null,
       respondent: this.respondent,
       required: true,
+      unit: null,
       threshold: null,
       higherIsBetter: true,
       nameAr: m.nameAr,
       nameEn: m.nameEn,
+      domainId: this.newHeading ? (m.domainId ?? null) : (heading?.domainId ?? null),
       headingKey: this.newHeading ? `new:${m.newHeadingNameEn}` : (m.headingId ?? ''),
       headingNameAr: this.newHeading ? (m.newHeadingNameAr ?? '') : (heading?.nameAr ?? ''),
       headingNameEn: this.newHeading ? (m.newHeadingNameEn ?? '') : (heading?.nameEn ?? ''),

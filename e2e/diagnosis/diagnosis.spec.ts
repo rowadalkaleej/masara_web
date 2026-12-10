@@ -14,11 +14,16 @@ const EDU = '/api/v1/education';
 const STUDENTS = '/api/v1/students';
 
 async function expectNoViolations(page: Page, where: string): Promise<void> {
+  // A toast keeps its message hidden from screen readers until it is announced: wait for that first.
+  await expect(page.locator('mat-snack-bar-container div[aria-hidden="true"] button')).toHaveCount(
+    0,
+  );
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   const found = results.violations.map(
-    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
+    (v) =>
+      `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')} ${v.nodes[0]?.html.slice(0, 300)}`,
   );
   expect(found, found.join('\n')).toEqual([]);
 }
@@ -276,9 +281,14 @@ test.describe('Student diagnosis and evaluation', () => {
     const ct = page.getByRole('dialog');
     await expect(ct.locator('mat-radio-button').first()).toBeVisible();
     await ct.locator('mat-radio-button').first().click();
+    await ct.getByRole('combobox', { name: /Discipline/ }).click();
+    await page.getByRole('option', { name: 'Special education' }).click();
     await ct.getByRole('button', { name: 'Save' }).click();
     await expect(ct).toHaveCount(0);
     await expect(tab.locator('app-dx-care-team-card tbody tr')).toHaveCount(1);
+    // Wait for the dialog's overlay to go and the save toast to show (axe runs once it is announced).
+    await expect(page.locator('.cdk-overlay-backdrop')).toHaveCount(0);
+    await expect(page.locator('mat-snack-bar-container').first()).toBeVisible();
     await expectNoViolations(page, 'student diagnosis tab');
 
     // Start the initial evaluation; it opens the workspace.
@@ -289,10 +299,11 @@ test.describe('Student diagnosis and evaluation', () => {
     await expect(page.getByRole('heading', { name: 'Sections' })).toBeVisible();
     await expectNoViolations(page, 'evaluation workspace');
 
-    // Answer every staff item of every section through the API (the screen's chips are covered below), the
+    // Answer every staff item of every section through the API (the 0–10 picker is covered here), the
     // first item of the open section through the screen, and submit everything.
-    const chips = page.locator('app-scale-chips').first();
-    await chips.locator('input[type=radio]').first().check({ force: true });
+    const picker = page.locator('app-rating-picker').first();
+    await picker.locator('input[type=radio]').nth(8).check({ force: true });
+    await expect(picker.locator('.meaning')).toBeVisible();
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(page.getByText('Saved.').first()).toBeVisible();
 
@@ -302,21 +313,25 @@ test.describe('Student diagnosis and evaluation', () => {
         id: string;
         sectionId: string;
         respondent: string;
-        levels: { value: number; meetsMastery: boolean }[];
+        unit: string | null;
       }[];
     };
     const ev = await api.get<Ev>(`${DX}/evaluations/${evaluationId}`);
     for (const section of ev.sections) {
       const answers = ev.items
         .filter((i) => i.sectionId === section.id && i.respondent !== 'Parent')
-        .map((i, n) => {
-          const weak = i.levels.find((l) => !l.meetsMastery);
-          const good = i.levels.find((l) => l.meetsMastery);
-          const level = n % 4 === 0 ? weak : good;
-          return level
-            ? { itemId: i.id, resultState: 'Scored', level: level.value, number: null, note: null }
-            : { itemId: i.id, resultState: 'Scored', level: null, number: 90, note: null };
-        });
+        .map((i, n) =>
+          // Every fourth rated item scores 3 (below the default line 7): a weak point.
+          i.unit
+            ? { itemId: i.id, resultState: 'Scored', score: null, number: 90, note: null }
+            : {
+                itemId: i.id,
+                resultState: 'Scored',
+                score: n % 4 === 0 ? 3 : 8,
+                number: null,
+                note: null,
+              },
+        );
       await api.send('put', `${DX}/evaluations/${evaluationId}/sections/${section.id}`, {
         answers,
         strengths: 'Good attention',
@@ -327,6 +342,7 @@ test.describe('Student diagnosis and evaluation', () => {
 
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Weak points and decisions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Results by domain' })).toBeVisible();
     await expect(page.locator('app-dx-status').first()).toHaveText('Submitted');
     await page.locator('#ev-summary').fill('Summary for the parents');
     await page.getByLabel('What parents see').click();
@@ -352,11 +368,55 @@ test.describe('Student diagnosis and evaluation', () => {
     await page.goto(`/students/${s.id}?tab=diagnosis`);
     await expect(page.locator('app-dx-care-team-card')).toBeVisible();
     await expectNoViolations(page, 'student tab (ar)');
+    const types = await api.get<{ id: string; purpose: string }[]>(
+      `${DX}/evaluation-types?includeInactive=false`,
+    );
+    const initial = types.find((t) => t.purpose === 'Initial')!;
     const started = await api.post<{ id: string }>(`${DX}/students/${s.id}/evaluations`, {
-      type: 'Initial',
+      typeId: initial.id,
     });
     await page.goto(`/diagnosis/evaluations/${started.id}`);
-    await expect(page.locator('app-scale-chips').first()).toBeVisible();
+    await expect(page.locator('app-rating-picker').first()).toBeVisible();
     await expectNoViolations(page, 'workspace (ar)');
+  });
+});
+
+test.describe('Evaluation set-up', () => {
+  test('lists disciplines and types, edits a rating meaning, and passes axe', async ({
+    page,
+    request,
+  }) => {
+    const api = await adminApi(request);
+    await signInAdmin(page);
+    await page.goto('/diagnosis/evaluation-setup');
+    await expect(page.getByRole('heading', { name: 'Evaluation set-up' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'SPED', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'INITIAL', exact: true })).toBeVisible();
+
+    // Add a discipline through the dialog.
+    await page
+      .locator('section.card', { hasText: 'Disciplines' })
+      .getByRole('button', { name: 'Add' })
+      .click();
+    const d = page.getByRole('dialog');
+    await d.locator('#lk-code').fill(`E2E${run}`.slice(0, 20));
+    await d.locator('#lk-ar').fill('تخصص تجريبي');
+    await d.locator('#lk-en').fill(`Test discipline ${run}`);
+    await d.getByRole('button', { name: 'Save' }).click();
+    await expect(d).toHaveCount(0);
+    await expect(page.getByRole('cell', { name: `Test discipline ${run}` })).toBeVisible();
+
+    // The meaning of rating 10 is saved.
+    const rating = await api.get<{ levels: { value: number; meaningEn: string }[] }>(
+      `${DX}/rating`,
+    );
+    const ten = page.getByLabel('Meaning (English) 10');
+    await ten.fill(`${rating.levels.find((l) => l.value === 10)!.meaningEn}`);
+    await page
+      .locator('section.card', { hasText: 'Rating 0–10' })
+      .getByRole('button', { name: 'Save' })
+      .click();
+    await expect(page.getByText('Saved.').first()).toBeVisible();
+    await expectNoViolations(page, 'evaluation set-up');
   });
 });

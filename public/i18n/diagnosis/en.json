@@ -120,7 +120,12 @@
     "codesMissing": "Every code needs a value (and a system name for Other).",
     "subtypesMissing": "Every sub-type needs a code and both names.",
     "scalesMissing": "Every scale needs a code, both names and at least one level with a code and both names.",
-    "fieldsMissing": "Every field needs a code and both names; choice fields need options."
+    "fieldsMissing": "Every field needs a code and both names; choice fields need options.",
+    "minValue": "Lowest number",
+    "maxValue": "Highest number",
+    "bandFrom": "From",
+    "bandTo": "To",
+    "rangeInvalid": "Each severity scale needs a lowest number below its highest, and every band must sit inside the range without overlapping another band."
   },
   "systems": {
     "ICD10": "ICD-10",
@@ -172,16 +177,19 @@
     "newHeading": "New heading",
     "headingAr": "Heading (Arabic)",
     "headingEn": "Heading (English)",
-    "add": "Add"
-  },
-  "disciplines": {
-    "Psychology": "Psychology",
-    "SpeechLanguage": "Speech and language",
-    "OccupationalTherapy": "Occupational therapy",
-    "PhysicalTherapy": "Physical therapy",
-    "SpecialEducation": "Special education",
-    "SubjectTeacher": "Subject teacher",
-    "Behaviour": "Behaviour"
+    "add": "Add",
+    "measure": "Measure",
+    "rated": "Rated 0–10",
+    "quantity": "Quantity",
+    "unit": "Unit",
+    "target": "Target",
+    "higherIsBetter": "Higher is better",
+    "domainDefault": "Domain default ({{name}})",
+    "domainDefaultShort": "Domain default",
+    "quantityPreview": "Measured in {{unit}}, target {{target}} {{direction}}",
+    "orMore": "or more",
+    "orLess": "or less",
+    "quantityMissing": "A quantity metric needs a unit and a target."
   },
   "respondents": {
     "Staff": "Staff",
@@ -345,11 +353,6 @@
     "approveMessage": "The decisions become final and the weak points marked Add to IEP go to the IEP.",
     "approved": "Evaluation approved."
   },
-  "evaluationTypes": {
-    "Initial": "Initial",
-    "Periodic": "Periodic",
-    "Final": "Final"
-  },
   "resultStates": {
     "Scored": "Scored",
     "NotAssessed": "Not assessed",
@@ -400,7 +403,9 @@
       "same": "Same",
       "worse": "Lower",
       "unknown": "—"
-    }
+    },
+    "averageBefore": "Average before",
+    "averageNow": "Average now"
   },
   "tasks": {
     "title": "My evaluation tasks",
@@ -483,6 +488,62 @@
     "records_reason_required": "Give a reason.",
     "records_status_move": "This status change is not allowed.",
     "records_suggest_only": "You may record a suspected diagnosis only.",
-    "students_not_found": "The student was not found."
+    "students_not_found": "The student was not found.",
+    "disciplines_code_taken": "Another discipline already uses this code.",
+    "disciplines_in_use": "This discipline is in use; deactivate it instead.",
+    "disciplines_inactive": "Choose an active discipline.",
+    "disciplines_invalid": "Give a code and the Arabic and English names.",
+    "disciplines_not_found": "The discipline was not found.",
+    "domains_invalid": "Choose an active domain and an active discipline.",
+    "evaluation_types_code_taken": "Another evaluation type already uses this code.",
+    "evaluation_types_in_use": "This evaluation type is in use; deactivate it instead.",
+    "evaluation_types_invalid": "Give a code, the Arabic and English names, and the purpose.",
+    "evaluation_types_not_found": "The evaluation type was not found.",
+    "evaluation_types_purpose_immutable": "A type’s purpose cannot change once saved.",
+    "evaluation_types_purpose_taken": "Another active type already has this purpose; deactivate it first.",
+    "metrics_discipline_missing": "Choose a discipline: the metric’s domain has no default discipline.",
+    "metrics_measure_invalid": "A quantity metric needs a unit and a target.",
+    "metrics_new_needs_catalog": "New metrics need the Catalog permission to add skills.",
+    "rating_invalid": "Give a meaning in Arabic and English for every number from 0 to 10.",
+    "rating_weak_below_invalid": "The weak-point line is a number from 1 to 10."
+  },
+  "purposes": {
+    "Initial": "Initial (first evaluation)",
+    "Review": "Review (at an IEP review)",
+    "Other": "Other"
+  },
+  "rating": {
+    "weakPoint": "weak point"
+  },
+  "results": {
+    "title": "Results by domain",
+    "weakLine": "Weak point: a score below {{line}}",
+    "rated": "Rated",
+    "average": "Average",
+    "weak": "Weak points",
+    "none": "No item has a score yet."
+  },
+  "setup": {
+    "title": "Evaluation set-up",
+    "subtitle": "Disciplines, evaluation types, what each rating number means, and the default discipline of each domain.",
+    "disciplines": "Disciplines",
+    "types": "Evaluation types",
+    "add": "Add",
+    "edit": "Edit",
+    "deleteTitle": "Delete this entry?",
+    "purpose": "Purpose",
+    "purposeHint": "Only one active type may have the Initial or the Review purpose. The purpose cannot change once saved.",
+    "needsSubject": "Needs a subject",
+    "rating": "Rating 0–10",
+    "ratingHint": "Every item is rated from 0 to 10. Give each number its meaning in Arabic and English.",
+    "weakLine": "Default weak-point line",
+    "below": "Below {{n}}",
+    "number": "Number",
+    "meaningAr": "Meaning (Arabic)",
+    "meaningEn": "Meaning (English)",
+    "domains": "Default discipline of each domain",
+    "domainsHint": "A metric with no discipline of its own goes to the evaluation section of its domain’s discipline.",
+    "domain": "Domain",
+    "discipline": "Discipline"
   }
 }

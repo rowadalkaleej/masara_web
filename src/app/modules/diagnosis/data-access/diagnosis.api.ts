@@ -21,12 +21,15 @@ import {
   DiagnosisLookupItem,
   DisabilityProfile,
   DisabilityProfileInput,
-  Discipline,
+  DisciplineInput,
+  DisciplineItem,
+  DomainDisciplineItem,
   EvaluationComparison,
   EvaluationDetails,
   EvaluationListItem,
   EvaluationTask,
-  EvaluationType,
+  EvaluationTypeInput,
+  EvaluationTypeItem,
   MetricInput,
   MetricItem,
   MetricOptions,
@@ -34,6 +37,8 @@ import {
   Page,
   ParentVisibility,
   Questionnaire,
+  Rating,
+  RatingLevel,
   RecordStatus,
   Respondent,
   SharedEvaluation,
@@ -64,9 +69,12 @@ export interface ReportQuery {
 
 export interface NewItemInput {
   skillId: string;
-  scaleId: string | null;
-  discipline: Discipline;
+  /** Left out: the default discipline of the skill's domain. */
+  disciplineId: string | null;
   respondent: Respondent;
+  unit?: string | null;
+  threshold?: number | null;
+  higherIsBetter?: boolean;
 }
 
 /** Typed access to `/api/v1/diagnosis` (diagnosis plan, A2–A8). */
@@ -153,6 +161,95 @@ export class DiagnosisApi {
 
   instruments(): Observable<NamedItem[]> {
     return this.http.get<NamedItem[]>(`${this.base}/instruments`);
+  }
+
+  // ------------------------------------------------------------ lookups (revision 2)
+  disciplines(includeInactive = true): Observable<DisciplineItem[]> {
+    return this.http.get<DisciplineItem[]>(`${this.base}/disciplines`, {
+      params: toParams({ includeInactive }),
+    });
+  }
+
+  createDiscipline(input: DisciplineInput): Observable<DisciplineItem> {
+    return this.http.post<DisciplineItem>(`${this.base}/disciplines`, input);
+  }
+
+  updateDiscipline(
+    id: string,
+    input: DisciplineInput,
+    version: number,
+  ): Observable<DisciplineItem> {
+    return this.http.put<DisciplineItem>(`${this.base}/disciplines/${id}`, input, {
+      headers: ifMatch(version),
+    });
+  }
+
+  setDisciplineStatus(id: string, active: boolean): Observable<DisciplineItem> {
+    return this.http.post<DisciplineItem>(`${this.base}/disciplines/${id}/status`, { active });
+  }
+
+  deleteDiscipline(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/disciplines/${id}`);
+  }
+
+  reorderDisciplines(orderedIds: string[]): Observable<void> {
+    return this.http.post<void>(`${this.base}/disciplines/order`, { orderedIds });
+  }
+
+  evaluationTypes(includeInactive = true): Observable<EvaluationTypeItem[]> {
+    return this.http.get<EvaluationTypeItem[]>(`${this.base}/evaluation-types`, {
+      params: toParams({ includeInactive }),
+    });
+  }
+
+  createEvaluationType(input: EvaluationTypeInput): Observable<EvaluationTypeItem> {
+    return this.http.post<EvaluationTypeItem>(`${this.base}/evaluation-types`, input);
+  }
+
+  updateEvaluationType(
+    id: string,
+    input: EvaluationTypeInput,
+    version: number,
+  ): Observable<EvaluationTypeItem> {
+    return this.http.put<EvaluationTypeItem>(`${this.base}/evaluation-types/${id}`, input, {
+      headers: ifMatch(version),
+    });
+  }
+
+  setEvaluationTypeStatus(id: string, active: boolean): Observable<EvaluationTypeItem> {
+    return this.http.post<EvaluationTypeItem>(`${this.base}/evaluation-types/${id}/status`, {
+      active,
+    });
+  }
+
+  deleteEvaluationType(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/evaluation-types/${id}`);
+  }
+
+  reorderEvaluationTypes(orderedIds: string[]): Observable<void> {
+    return this.http.post<void>(`${this.base}/evaluation-types/order`, { orderedIds });
+  }
+
+  rating(): Observable<Rating> {
+    return this.http.get<Rating>(`${this.base}/rating`);
+  }
+
+  setRatingLevels(levels: RatingLevel[]): Observable<Rating> {
+    return this.http.put<Rating>(`${this.base}/rating/levels`, { levels });
+  }
+
+  setWeakBelow(weakBelow: number): Observable<Rating> {
+    return this.http.put<Rating>(`${this.base}/rating/weak-below`, { weakBelow });
+  }
+
+  domainDisciplines(): Observable<DomainDisciplineItem[]> {
+    return this.http.get<DomainDisciplineItem[]>(`${this.base}/domain-disciplines`);
+  }
+
+  setDomainDisciplines(
+    items: { domainId: string; disciplineId: string | null }[],
+  ): Observable<DomainDisciplineItem[]> {
+    return this.http.put<DomainDisciplineItem[]>(`${this.base}/domain-disciplines`, { items });
   }
 
   // ------------------------------------------------------------ metrics (A3)
@@ -315,10 +412,17 @@ export class DiagnosisApi {
     return this.http.get<EvaluationListItem[]>(`${this.student(studentId)}/evaluations`);
   }
 
-  startEvaluation(studentId: string, type: EvaluationType, reason: string | null) {
+  startEvaluation(studentId: string, typeId: string, reason: string | null) {
     return this.http.post<EvaluationDetails>(`${this.student(studentId)}/evaluations`, {
-      type,
+      typeId,
       reason,
+    });
+  }
+
+  /** Moves this evaluation's weak-point line (approvers, before approval). */
+  setEvaluationWeakBelow(id: string, weakBelow: number): Observable<EvaluationDetails> {
+    return this.http.put<EvaluationDetails>(`${this.base}/evaluations/${id}/weak-below`, {
+      weakBelow,
     });
   }
 

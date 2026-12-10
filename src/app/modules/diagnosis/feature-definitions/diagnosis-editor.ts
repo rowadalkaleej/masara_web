@@ -79,6 +79,32 @@ function inputOf(d: DiagnosisDetails): DiagnosisInput {
   };
 }
 
+/**
+ * A severity scale is a number range min < max within 0–1000 (Q3); its bands lie inside the range, from <= to,
+ * without overlapping.
+ */
+export function rangeValid(s: SeverityScaleDto): boolean {
+  const ok = (n: unknown) => typeof n === 'number' && Number.isInteger(n);
+  if (
+    !ok(s.minValue) ||
+    !ok(s.maxValue) ||
+    s.minValue < 0 ||
+    s.maxValue > 1000 ||
+    s.minValue >= s.maxValue
+  )
+    return false;
+  const bands = [...s.levels].sort((a, b) => a.from - b.from);
+  return bands.every(
+    (b, i) =>
+      ok(b.from) &&
+      ok(b.to) &&
+      b.from <= b.to &&
+      b.from >= s.minValue &&
+      b.to <= s.maxValue &&
+      (i === 0 || bands[i - 1].to < b.from),
+  );
+}
+
 /** Client-side check before saving: codes and names of every row are filled. Returns an error key or null. */
 export function checkDiagnosis(d: DiagnosisInput): string | null {
   const named = (x: { code: string; nameAr: string; nameEn: string }) =>
@@ -87,8 +113,9 @@ export function checkDiagnosis(d: DiagnosisInput): string | null {
   if (d.codes.some((c) => !c.code.trim() || (c.system === 'Other' && !c.systemOther?.trim())))
     return 'diagnosis.editor.codesMissing';
   if (!d.subtypes.every(named)) return 'diagnosis.editor.subtypesMissing';
-  if (!d.scales.every((s) => named(s) && s.levels.length > 0 && s.levels.every(named)))
+  if (!d.scales.every((s) => named(s) && s.levels.every(named)))
     return 'diagnosis.editor.scalesMissing';
+  if (!d.scales.every(rangeValid)) return 'diagnosis.editor.rangeInvalid';
   if (
     !d.fields.every(
       (f) =>
@@ -250,6 +277,8 @@ export class DiagnosisEditor {
       code: '',
       nameAr: '',
       nameEn: '',
+      minValue: 1,
+      maxValue: 3,
       levels: [],
       perSide: null,
       required: false,
@@ -257,15 +286,12 @@ export class DiagnosisEditor {
     } as SeverityScaleDto);
   }
 
+  /** A new band starts after the last one (or at the scale's lowest number). */
   protected addLevel(s: SeverityScaleDto): void {
-    s.levels.push({
-      code: '',
-      nameAr: '',
-      nameEn: '',
-      value: s.levels.length + 1,
-      min: null,
-      max: null,
-    } as LevelDto);
+    const from = s.levels.length
+      ? Math.min(s.levels[s.levels.length - 1].to + 1, s.maxValue)
+      : s.minValue;
+    s.levels.push({ code: '', nameAr: '', nameEn: '', from, to: from } as LevelDto);
   }
 
   protected addField(): void {

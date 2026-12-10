@@ -18,7 +18,7 @@ import { AppDatePipe, Tag } from '@shared';
 import { forkJoin, of, catchError } from 'rxjs';
 import { Answer, ChildDiagnosis, Questionnaire, SharedEvaluation } from '../data-access/models';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { DxPairPipe, DxTextPipe, ScaleChips, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { DxPairPipe, DxTextPipe, RatingPicker, diagnosisErrorKey } from '../ui/diagnosis-ui';
 
 /**
  * The parent's view of a child's diagnosis and evaluations (W7, E1, E6): the confirmed diagnoses' names, the open
@@ -35,7 +35,7 @@ import { DxPairPipe, DxTextPipe, ScaleChips, diagnosisErrorKey } from '../ui/dia
     Tag,
     DxPairPipe,
     DxTextPipe,
-    ScaleChips,
+    RatingPicker,
     MatButton,
     MatFormField,
     MatInput,
@@ -56,8 +56,9 @@ import { DxPairPipe, DxTextPipe, ScaleChips, diagnosisErrorKey } from '../ui/dia
         @for (q of questionnaires(); track q.evaluationId) {
           <section class="block">
             <h3>
-              {{ 'diagnosis.parent.questionnaire' | transloco }} —
-              {{ 'diagnosis.evaluationTypes.' + q.type | transloco }} ({{ q.startedAt | appDate }})
+              {{ 'diagnosis.parent.questionnaire' | transloco }} — {{ q | dxPair: 'type' }} ({{
+                q.startedAt | appDate
+              }})
             </h3>
             @if (q.open) {
               <p class="muted">{{ 'diagnosis.parent.questionnaireHint' | transloco }}</p>
@@ -75,13 +76,27 @@ import { DxPairPipe, DxTextPipe, ScaleChips, diagnosisErrorKey } from '../ui/dia
                   }
                 </div>
                 <div>
-                  <app-scale-chips
-                    [name]="'q-' + item.itemId"
-                    [levels]="item.levels"
-                    [label]="item | dxPair"
-                    [disabled]="!q.open"
-                    [(value)]="a.level"
-                  />
+                  @if (item.unit) {
+                    <mat-form-field>
+                      <input
+                        matInput
+                        type="number"
+                        dir="ltr"
+                        [disabled]="!q.open"
+                        [(ngModel)]="a.number"
+                        [attr.aria-label]="(item | dxPair) + ' (' + item.unit + ')'"
+                      />
+                    </mat-form-field>
+                    <span class="muted">{{ item.unit }}</span>
+                  } @else {
+                    <app-rating-picker
+                      [name]="'q-' + item.itemId"
+                      [rating]="q.rating"
+                      [label]="item | dxPair"
+                      [disabled]="!q.open"
+                      [(value)]="a.score"
+                    />
+                  }
                   <mat-form-field class="note">
                     <input
                       matInput
@@ -108,7 +123,7 @@ import { DxPairPipe, DxTextPipe, ScaleChips, diagnosisErrorKey } from '../ui/dia
         @for (e of evaluations(); track e.evaluationId) {
           <section class="block">
             <h3>
-              {{ 'diagnosis.evaluationTypes.' + e.type | transloco }} —
+              {{ e | dxPair: 'type' }} —
               {{ 'diagnosis.parent.approvedOn' | transloco: { date: (e.approvedAt | appDate) } }}
             </h3>
             @if (e.summary) {
@@ -120,8 +135,10 @@ import { DxPairPipe, DxTextPipe, ScaleChips, diagnosisErrorKey } from '../ui/dia
                   <li>
                     <strong>{{ p | dxPair }}</strong>
                     <span class="muted">— {{ p | dxPair: 'heading' }}</span>
-                    @if (p | dxPair: 'level'; as level) {
-                      <app-tag tone="neutral">{{ level }}</app-tag>
+                    @if (p.unit && p.number !== null) {
+                      <app-tag tone="neutral">{{ p.number }} {{ p.unit }}</app-tag>
+                    } @else if (p.score !== null) {
+                      <app-tag tone="neutral">{{ p.score }} / 10</app-tag>
                     }
                     <app-tag [tone]="p.decision === 'AddToIep' ? 'primary' : 'neutral'">
                       {{ 'diagnosis.decisionValues.' + p.decision | transloco }}
@@ -218,7 +235,7 @@ export class ChildDiagnosisCard {
   protected answer(itemId: string, saved: Answer | null): Answer {
     let a = this.answers.get(itemId);
     if (!a) {
-      a = { resultState: null, level: null, number: null, note: null, ...(saved ?? {}) };
+      a = { resultState: null, score: null, number: null, note: null, ...(saved ?? {}) };
       this.answers.set(itemId, a);
     }
     return a;
@@ -227,8 +244,11 @@ export class ChildDiagnosisCard {
   protected save(q: Questionnaire): void {
     const answers = q.items
       .map((i) => ({ itemId: i.itemId, ...this.answer(i.itemId, i.answer) }))
-      .filter((a) => a.level !== null || !!a.note?.trim())
-      .map((a) => ({ ...a, resultState: a.level !== null ? ('Scored' as const) : a.resultState }));
+      .filter((a) => a.score !== null || a.number !== null || !!a.note?.trim())
+      .map((a) => ({
+        ...a,
+        resultState: a.score !== null || a.number !== null ? ('Scored' as const) : a.resultState,
+      }));
     this.busy.set(true);
     this.api.saveQuestionnaire(this.studentId(), q.evaluationId, answers).subscribe({
       next: () => {
