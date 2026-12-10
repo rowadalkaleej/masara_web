@@ -228,9 +228,7 @@ export class CopyGroupsDialog {
   template: `
     <app-page-header
       [title]="'education.groups.title' | transloco"
-      [subtitle]="
-        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
-      "
+      [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
     >
       <div actions class="actions">
         @if (canManage() && branch()) {
@@ -259,32 +257,42 @@ export class CopyGroupsDialog {
           [placeholder]="'definitions.list.search' | transloco"
         />
       </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="year()"
-          (ngModelChange)="year.set($event)"
-          [attr.aria-label]="'education.fields.academicYear' | transloco"
-          [placeholder]="'education.fields.academicYear' | transloco"
-        >
-          <mat-option [value]="null">{{ 'education.groups.allYears' | transloco }}</mat-option>
-          @for (y of years(); track y.id) {
-            <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="status()"
-          (ngModelChange)="status.set($event)"
-          [attr.aria-label]="'definitions.fields.status' | transloco"
-          [placeholder]="'definitions.fields.status' | transloco"
-        >
-          <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
-          @for (s of statuses; track s) {
-            <mat-option [value]="s">{{ 'education.groups.status.' + s | transloco }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.academicYear' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="year()"
+            (ngModelChange)="year.set($event)"
+            [attr.aria-label]="'education.fields.academicYear' | transloco"
+            [placeholder]="'education.fields.academicYear' | transloco"
+          >
+            <mat-option [value]="null">{{ 'education.groups.allYears' | transloco }}</mat-option>
+            @for (y of years(); track y.id) {
+              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'definitions.fields.status' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="status()"
+            (ngModelChange)="status.set($event)"
+            [attr.aria-label]="'definitions.fields.status' | transloco"
+            [placeholder]="'definitions.fields.status' | transloco"
+          >
+            <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
+            @for (s of statuses; track s) {
+              <mat-option [value]="s">{{ 'education.groups.status.' + s | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
     <app-data-table
       [columns]="columns()"
@@ -389,7 +397,7 @@ export class GroupsList {
       { field: 'year', header: t('education.fields.academicYear') },
       { field: 'program', header: t('education.fields.program') },
       { field: 'grade', header: t('education.fields.gradeOrStage') },
-      { field: 'capacity', header: t('education.fields.capacity'), width: '7rem' },
+      { field: 'capacity', header: t('education.fields.capacity'), width: '7rem', numeric: true },
       { field: 'status', header: t('definitions.fields.status'), width: '9rem' },
     ];
   });
@@ -908,7 +916,7 @@ export class GroupForm implements OnInit {
     dd {
       margin: 0;
       display: flex;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
       align-items: center;
     }

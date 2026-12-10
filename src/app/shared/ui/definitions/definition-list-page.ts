@@ -114,46 +114,59 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
           [label]="parent.labelKey | transloco"
         />
       }
-      <mat-form-field>
-        <mat-select
-          [ngModel]="status()"
-          (ngModelChange)="setFilter(status, $event)"
-          [attr.aria-label]="'definitions.fields.status' | transloco"
-          [placeholder]="'definitions.fields.status' | transloco"
-        >
-          <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
-          <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
-          <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-      @if (config().permissions.review) {
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'definitions.fields.status' | transloco
+        }}</span>
         <mat-form-field>
           <mat-select
-            [ngModel]="review()"
-            (ngModelChange)="setFilter(review, $event)"
-            [attr.aria-label]="'definitions.review.label' | transloco"
-            [placeholder]="'definitions.review.label' | transloco"
+            [ngModel]="status()"
+            (ngModelChange)="setFilter(status, $event)"
+            [attr.aria-label]="'definitions.fields.status' | transloco"
+            [placeholder]="'definitions.fields.status' | transloco"
           >
-            <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
-            <mat-option value="needed">{{ 'definitions.review.needed' | transloco }}</mat-option>
-            <mat-option value="done">{{ 'definitions.review.done' | transloco }}</mat-option>
+            <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
+            <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
+            <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
           </mat-select>
         </mat-form-field>
+      </div>
+      @if (config().permissions.review) {
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'definitions.review.label' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="review()"
+              (ngModelChange)="setFilter(review, $event)"
+              [attr.aria-label]="'definitions.review.label' | transloco"
+              [placeholder]="'definitions.review.label' | transloco"
+            >
+              <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
+              <mat-option value="needed">{{ 'definitions.review.needed' | transloco }}</mat-option>
+              <mat-option value="done">{{ 'definitions.review.done' | transloco }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
       }
       @for (f of filterFields(); track f.key) {
-        <mat-form-field>
-          <mat-select
-            [ngModel]="attributeFilters()[f.key] ?? null"
-            (ngModelChange)="setAttributeFilter(f.key, $event)"
-            [attr.aria-label]="f.labelKey | transloco"
-            [placeholder]="f.labelKey | transloco"
-          >
-            <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>
-            @for (o of f.options ?? []; track o) {
-              <mat-option [value]="o">{{ f.optionsKey + '.' + o | transloco }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{ f.labelKey | transloco }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="attributeFilters()[f.key] ?? null"
+              (ngModelChange)="setAttributeFilter(f.key, $event)"
+              [attr.aria-label]="f.labelKey | transloco"
+              [placeholder]="f.labelKey | transloco"
+            >
+              <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>
+              @for (o of f.options ?? []; track o) {
+                <mat-option [value]="o">{{ f.optionsKey + '.' + o | transloco }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
       }
     </div>
 
@@ -326,7 +339,12 @@ export class DefinitionListPage {
       columns.push({ field: f.key, header: t(f.labelKey) });
     }
     if (config.childCountKey) {
-      columns.push({ field: 'childCount', header: t(config.childCountKey), width: '8rem' });
+      columns.push({
+        field: 'childCount',
+        header: t(config.childCountKey),
+        width: '8rem',
+        numeric: true,
+      });
     }
     if (config.permissions.review) {
       columns.push({ field: 'review', header: t('definitions.review.label'), width: '9rem' });

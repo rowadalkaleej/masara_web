@@ -220,7 +220,7 @@ import { studentsErrorKey } from '../ui/student-ui';
       padding: 0;
       margin: 0 0 12px;
       display: grid;
-      gap: 6px;
+      gap: 8px;
     }
     .row {
       display: flex;

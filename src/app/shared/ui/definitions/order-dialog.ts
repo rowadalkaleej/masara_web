@@ -106,7 +106,7 @@ export interface OrderDialogData {
       padding: 4px 8px;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-md, 6px);
-      margin-block-end: 6px;
+      margin-block-end: 8px;
       background: var(--color-surface);
     }
     .inactive {

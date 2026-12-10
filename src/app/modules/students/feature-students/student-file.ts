@@ -301,7 +301,7 @@ import {
     .fields {
       display: grid;
       grid-template-columns: minmax(8rem, 11rem) 1fr;
-      gap: 6px 12px;
+      gap: 8px 12px;
       margin: 0;
     }
     dt {

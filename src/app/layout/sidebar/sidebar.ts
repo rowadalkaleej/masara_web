@@ -83,7 +83,7 @@ import { AuthService, NAV_ITEMS } from '@core';
     .nav {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       min-block-size: 40px;
       padding-inline: 12px;
       border-radius: var(--radius-sm);

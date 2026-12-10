@@ -117,7 +117,12 @@ export class ParentsList {
       { field: 'name', header: t('students.fields.name') },
       { field: 'phone', header: t('students.guardians.phone') },
       { field: 'email', header: t('students.guardians.email') },
-      { field: 'childrenCount', header: t('students.parents.children'), width: '7rem' },
+      {
+        field: 'childrenCount',
+        header: t('students.parents.children'),
+        width: '7rem',
+        numeric: true,
+      },
       { field: 'signIn', header: t('students.parents.signIn'), width: '9rem' },
     ];
   });
@@ -212,7 +217,7 @@ export class ParentsList {
     .fields {
       display: grid;
       grid-template-columns: minmax(8rem, 12rem) 1fr;
-      gap: 6px 12px;
+      gap: 8px 12px;
       margin: 0;
     }
     dt {

@@ -487,7 +487,7 @@ function linkForm() {
     }
     .chip {
       display: inline-block;
-      margin-inline-start: 6px;
+      margin-inline-start: 8px;
       padding: 1px 8px;
       border-radius: 999px;
       background: var(--color-surface);

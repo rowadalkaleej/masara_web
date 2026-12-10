@@ -80,7 +80,7 @@ export function lockReason(
   `,
   styles: `
     .module + .module {
-      margin-block-start: 18px;
+      margin-block-start: 16px;
     }
     h3 {
       margin: 0 0 8px;
@@ -91,7 +91,7 @@ export function lockReason(
     .groups {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-      gap: 10px;
+      gap: 12px;
     }
     .group {
       min-width: 0;
@@ -111,7 +111,7 @@ export function lockReason(
     .code {
       display: block;
       overflow-wrap: anywhere;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--color-text-muted);
     }
   `,

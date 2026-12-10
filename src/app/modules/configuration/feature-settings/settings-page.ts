@@ -171,7 +171,7 @@ import { SourceBadge } from '../ui/source-badge';
       margin: 12px 0 0;
       padding: 0;
       display: grid;
-      gap: 10px;
+      gap: 12px;
     }
     .row {
       display: grid;
@@ -194,12 +194,12 @@ import { SourceBadge } from '../ui/source-badge';
     }
     .value {
       display: grid;
-      gap: 6px;
+      gap: 8px;
     }
     .tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       align-items: center;
     }
     .state {
@@ -218,7 +218,7 @@ import { SourceBadge } from '../ui/source-badge';
     .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       justify-content: flex-end;
     }
     .reason {

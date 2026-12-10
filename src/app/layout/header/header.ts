@@ -99,7 +99,7 @@ import { NotificationBell } from './notification-bell';
     .top {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       min-block-size: 72px;
       padding-block: 8px;
@@ -131,7 +131,7 @@ import { NotificationBell } from './notification-bell';
       justify-content: center;
       inline-size: 36px;
       block-size: 36px;
-      margin-inline-end: 10px;
+      margin-inline-end: 12px;
       border-radius: var(--radius-sm);
       background: var(--color-primary);
       color: #fff;

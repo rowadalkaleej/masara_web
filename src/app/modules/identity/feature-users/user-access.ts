@@ -126,7 +126,7 @@ import { LocalNamePipe, localName } from '../ui/local-name';
   styles: `
     .add {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
       align-items: center;
     }

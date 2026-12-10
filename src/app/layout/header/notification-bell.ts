@@ -91,7 +91,7 @@ const REFRESH_MS = 60_000;
       border-radius: 9px;
       background: var(--color-gold);
       color: var(--color-primary-ink);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       line-height: 18px;
       text-align: center;

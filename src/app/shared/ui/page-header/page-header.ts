@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /** Solid navy title bar (redesign option A): page title, optional subtitle, and end-aligned actions
- * (`<div actions>…</div>`); a filled action turns gold. */
+ * (`<div actions>…</div>`); a filled action turns gold. The bar is attached under the top bar, full width and
+ * square (design rules §1), by cancelling the page padding the shell (or module layout) sets. */
 @Component({
   selector: 'app-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,10 +24,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       justify-content: space-between;
       gap: 16px;
       flex-wrap: wrap;
-      margin-block-end: 16px;
+      margin-block: calc(-1 * var(--page-pad-block-start, 0px)) 16px;
+      margin-inline: calc(-1 * var(--page-pad-inline, 0px));
       padding-block: 16px;
-      padding-inline: 20px;
-      border-radius: var(--radius-md);
+      padding-inline: var(--page-pad-inline, 24px);
+      border-radius: 0;
       background: var(--color-primary);
       color: #fff;
     }

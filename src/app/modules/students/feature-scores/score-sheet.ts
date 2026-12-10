@@ -66,74 +66,99 @@ const MAX_PERIODS = 4;
       [subtitle]="branch() ? (branch()! | localName) : ('students.noBranch' | transloco)"
     />
     <div class="toolbar">
-      <mat-form-field>
-        <mat-select
-          [(ngModel)]="yearIdValue"
-          (ngModelChange)="yearId.set($event)"
-          [aria-label]="'students.fields.year' | transloco"
-          [placeholder]="'students.fields.year' | transloco"
-        >
-          @for (y of years(); track y.id) {
-            <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="termId()"
-          (ngModelChange)="termId.set($event)"
-          [aria-label]="'students.scores.term' | transloco"
-          [placeholder]="'students.scores.term' | transloco"
-        >
-          @for (t of terms(); track t.id) {
-            <mat-option [value]="t.id">{{ t | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="groupId()"
-          (ngModelChange)="groupId.set($event)"
-          [aria-label]="'students.fields.group' | transloco"
-          [placeholder]="'students.fields.group' | transloco"
-        >
-          @for (g of groups(); track g.id) {
-            <mat-option [value]="g.id">{{ g | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field class="grow">
-        <mat-select
-          [ngModel]="subjectId()"
-          (ngModelChange)="subjectId.set($event)"
-          [aria-label]="'students.results.subject' | transloco"
-          [placeholder]="'students.results.subject' | transloco"
-        >
-          @for (s of subjects(); track s.scale.gradeSubjectId) {
-            <mat-option [value]="s.scale.gradeSubjectId">
-              {{ s.scale.subjectNameAr }} / {{ s.scale.subjectNameEn }}
-              @if (!s.canEnter) {
-                ({{ 'students.scores.readOnly' | transloco }})
-              }
-            </mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      @if (isLevels()) {
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'students.fields.year' | transloco
+        }}</span>
         <mat-form-field>
           <mat-select
-            [ngModel]="period()"
-            (ngModelChange)="period.set($event)"
-            [aria-label]="'students.scores.period' | transloco"
-            [placeholder]="'students.scores.period' | transloco"
+            [(ngModel)]="yearIdValue"
+            (ngModelChange)="yearId.set($event)"
+            [aria-label]="'students.fields.year' | transloco"
+            [placeholder]="'students.fields.year' | transloco"
           >
-            @for (p of periods; track p) {
-              <mat-option [value]="p">{{
-                'students.scores.periodN' | transloco: { n: p }
-              }}</mat-option>
+            @for (y of years(); track y.id) {
+              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'students.scores.term' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="termId()"
+            (ngModelChange)="termId.set($event)"
+            [aria-label]="'students.scores.term' | transloco"
+            [placeholder]="'students.scores.term' | transloco"
+          >
+            @for (t of terms(); track t.id) {
+              <mat-option [value]="t.id">{{ t | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'students.fields.group' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="groupId()"
+            (ngModelChange)="groupId.set($event)"
+            [aria-label]="'students.fields.group' | transloco"
+            [placeholder]="'students.fields.group' | transloco"
+          >
+            @for (g of groups(); track g.id) {
+              <mat-option [value]="g.id">{{ g | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'students.results.subject' | transloco
+        }}</span>
+        <mat-form-field class="grow">
+          <mat-select
+            [ngModel]="subjectId()"
+            (ngModelChange)="subjectId.set($event)"
+            [aria-label]="'students.results.subject' | transloco"
+            [placeholder]="'students.results.subject' | transloco"
+          >
+            @for (s of subjects(); track s.scale.gradeSubjectId) {
+              <mat-option [value]="s.scale.gradeSubjectId">
+                {{ s.scale.subjectNameAr }} / {{ s.scale.subjectNameEn }}
+                @if (!s.canEnter) {
+                  ({{ 'students.scores.readOnly' | transloco }})
+                }
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      @if (isLevels()) {
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'students.scores.period' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="period()"
+              (ngModelChange)="period.set($event)"
+              [aria-label]="'students.scores.period' | transloco"
+              [placeholder]="'students.scores.period' | transloco"
+            >
+              @for (p of periods; track p) {
+                <mat-option [value]="p">{{
+                  'students.scores.periodN' | transloco: { n: p }
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
       }
     </div>
 

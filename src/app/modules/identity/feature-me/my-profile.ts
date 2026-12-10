@@ -207,7 +207,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
     }
     .branches li {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
   `,

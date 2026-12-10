@@ -264,7 +264,7 @@ type ComponentForm = FormGroup<{
   `,
   styles: `
     h2 {
-      margin: 20px 0 4px;
+      margin: 24px 0 4px;
       font-size: 15px;
     }
     .components {

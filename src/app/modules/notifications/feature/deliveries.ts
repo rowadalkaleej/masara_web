@@ -46,34 +46,44 @@ const EMPTY: Page<DeliveryItem> = { items: [], page: 1, pageSize: 50, totalCount
     />
     <p class="alert alert-warning" role="status">{{ 'notifications.draftNotice' | transloco }}</p>
     <div class="toolbar">
-      <mat-form-field>
-        <mat-select
-          [ngModel]="channel()"
-          (ngModelChange)="channel.set($event)"
-          [aria-label]="'notifications.channel' | transloco"
-          [placeholder]="'notifications.channel' | transloco"
-        >
-          <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
-          @for (c of channels; track c) {
-            <mat-option [value]="c">{{ 'notifications.channels.' + c | transloco }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="status()"
-          (ngModelChange)="status.set($event)"
-          [aria-label]="'notifications.deliveries.status' | transloco"
-          [placeholder]="'notifications.deliveries.status' | transloco"
-        >
-          <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
-          @for (s of statuses; track s) {
-            <mat-option [value]="s">{{
-              'notifications.deliveries.statuses.' + s | transloco
-            }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'notifications.channel' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="channel()"
+            (ngModelChange)="channel.set($event)"
+            [aria-label]="'notifications.channel' | transloco"
+            [placeholder]="'notifications.channel' | transloco"
+          >
+            <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
+            @for (c of channels; track c) {
+              <mat-option [value]="c">{{ 'notifications.channels.' + c | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'notifications.deliveries.status' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="status()"
+            (ngModelChange)="status.set($event)"
+            [aria-label]="'notifications.deliveries.status' | transloco"
+            [placeholder]="'notifications.deliveries.status' | transloco"
+          >
+            <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
+            @for (s of statuses; track s) {
+              <mat-option [value]="s">{{
+                'notifications.deliveries.statuses.' + s | transloco
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
     <app-data-table
       [columns]="columns()"

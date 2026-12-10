@@ -30,7 +30,7 @@ export interface ModuleNavGroup {
   template: `
     <div class="layout">
       <button
-        matButton="outlined"
+        matButton
         type="button"
         class="toggle"
         (click)="open.set(!open())"
@@ -64,37 +64,45 @@ export interface ModuleNavGroup {
     </div>
   `,
   styles: `
+    /* The module menu is a flush white column between the main menu and the page (design rules §1): the host
+       cancels the shell padding, and the content column puts it back so the title bar can attach to its top. */
+    :host {
+      display: block;
+      margin-block: calc(-1 * var(--page-pad-block-start, 0px))
+        calc(-1 * var(--page-pad-block-end, 0px));
+      margin-inline: calc(-1 * var(--page-pad-inline, 0px));
+    }
     .layout {
       display: grid;
       grid-template-columns: 15rem minmax(0, 1fr);
-      gap: 24px;
-      align-items: start;
+      align-items: stretch;
+      min-block-size: calc(100vh - 72px);
+    }
+    .content {
+      min-inline-size: 0;
+      padding-block: var(--page-pad-block-start, 24px) var(--page-pad-block-end, 32px);
+      padding-inline: var(--page-pad-inline, 24px);
     }
     .nav {
-      position: sticky;
-      inset-block-start: 16px;
       display: flex;
       flex-direction: column;
       gap: 2px;
       background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md, 8px);
-      padding: 8px;
+      border-inline-end: 1px solid var(--color-border);
+      padding-block: 12px;
     }
     .group {
       font-size: 12px;
       font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       color: var(--color-text-muted);
-      padding: 10px 10px 4px;
+      padding-block: 12px 4px;
+      padding-inline: 16px;
     }
     .nav a {
       display: flex;
       align-items: center;
       min-block-size: 40px;
-      padding-inline: 12px;
-      border-radius: 6px;
+      padding-inline: 16px;
       color: var(--color-primary-ink);
       text-decoration: none;
       font-size: 14px;
@@ -117,15 +125,24 @@ export interface ModuleNavGroup {
     @media (max-width: 1024px) {
       .layout {
         grid-template-columns: minmax(0, 1fr);
-        gap: 12px;
+        grid-template-rows: auto auto 1fr;
+        min-block-size: 0;
       }
       .toggle {
-        display: inline-flex;
-        justify-self: start;
+        display: flex;
+        inline-size: 100%;
+        justify-content: flex-start;
+        min-block-size: 44px;
+        padding-inline: 16px;
+        --mat-button-text-container-shape: 0;
+        --mat-button-text-label-text-color: var(--color-primary-ink);
+        background: var(--color-surface);
+        border-block-end: 1px solid var(--color-border);
       }
       .nav {
         display: none;
-        position: static;
+        border-inline-end: 0;
+        border-block-end: 1px solid var(--color-border);
       }
       .nav.open {
         display: flex;

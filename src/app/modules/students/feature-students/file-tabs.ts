@@ -241,7 +241,7 @@ export class GuardianCard {
       padding: 0;
       margin: 0;
       display: grid;
-      gap: 10px;
+      gap: 12px;
     }
     .row {
       display: flex;

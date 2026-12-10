@@ -231,7 +231,7 @@ const AUDIT_VIEW = 'audit.view';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px 10px;
+      gap: 4px 12px;
     }
     .since {
       margin-inline-start: 8px;

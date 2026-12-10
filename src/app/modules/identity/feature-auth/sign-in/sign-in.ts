@@ -185,7 +185,7 @@ import { SignInMessage, signInError } from './sign-in-error';
       color: var(--color-primary-ink);
     }
     .subtitle {
-      margin-block: 4px 20px;
+      margin-block: 4px 24px;
       padding-inline-end: 96px;
       color: var(--color-text-muted);
     }
@@ -215,7 +215,7 @@ import { SignInMessage, signInError } from './sign-in-error';
     }
     .method {
       inline-size: 100%;
-      margin-block-end: 18px;
+      margin-block-end: 16px;
       border-color: var(--color-primary);
       --mat-button-toggle-height: 42px;
       --mat-button-toggle-selected-state-background-color: var(--color-primary);

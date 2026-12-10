@@ -281,7 +281,7 @@ export class ScaleLevelsField implements OnInit {
     .mastery {
       color: var(--color-success);
       font-weight: 600;
-      margin-inline-start: 6px;
+      margin-inline-start: 8px;
     }
   `,
 })

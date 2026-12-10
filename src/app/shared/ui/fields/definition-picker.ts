@@ -149,8 +149,8 @@ import { LocalNamePipe } from '../../pipes/local-name';
       opacity: 0.6;
     }
     .badge {
-      font-size: 11px;
-      margin-inline-start: 6px;
+      font-size: 12px;
+      margin-inline-start: 8px;
       padding: 0 6px;
       border-radius: 8px;
       background: var(--color-surface-muted, #eee);

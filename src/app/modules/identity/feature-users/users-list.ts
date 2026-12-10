@@ -85,44 +85,57 @@ type StatusFilter = 'active' | 'inactive' | null;
           [attr.aria-label]="'common.search' | transloco"
         />
       </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="filters().status"
-          (ngModelChange)="update({ status: $event })"
-          [placeholder]="'identity.common.status' | transloco"
-          [attr.aria-label]="'identity.common.status' | transloco"
-        >
-          <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
-          <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
-          <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="filters().roleId"
-          (ngModelChange)="update({ roleId: $event })"
-          [placeholder]="'identity.users.role' | transloco"
-          [attr.aria-label]="'identity.users.role' | transloco"
-        >
-          <mat-option [value]="null">{{ 'identity.users.allRoles' | transloco }}</mat-option>
-          @for (role of roles(); track role.id) {
-            <mat-option [value]="role.id">{{ role | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="filters().branchId"
-          (ngModelChange)="update({ branchId: $event })"
-          [placeholder]="'identity.users.branch' | transloco"
-          [attr.aria-label]="'identity.users.branch' | transloco"
-        >
-          <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
-          @for (branch of branches(); track branch.id) {
-            <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'identity.common.status' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="filters().status"
+            (ngModelChange)="update({ status: $event })"
+            [placeholder]="'identity.common.status' | transloco"
+            [attr.aria-label]="'identity.common.status' | transloco"
+          >
+            <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
+            <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
+            <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{ 'identity.users.role' | transloco }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="filters().roleId"
+            (ngModelChange)="update({ roleId: $event })"
+            [placeholder]="'identity.users.role' | transloco"
+            [attr.aria-label]="'identity.users.role' | transloco"
+          >
+            <mat-option [value]="null">{{ 'identity.users.allRoles' | transloco }}</mat-option>
+            @for (role of roles(); track role.id) {
+              <mat-option [value]="role.id">{{ role | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'identity.users.branch' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="filters().branchId"
+            (ngModelChange)="update({ branchId: $event })"
+            [placeholder]="'identity.users.branch' | transloco"
+            [attr.aria-label]="'identity.users.branch' | transloco"
+          >
+            <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
+            @for (branch of branches(); track branch.id) {
+              <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
 
     <app-data-table
@@ -177,7 +190,7 @@ type StatusFilter = 'active' | 'inactive' | null;
     .pending {
       display: block;
       margin-block-start: 4px;
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--color-warning);
     }
   `,

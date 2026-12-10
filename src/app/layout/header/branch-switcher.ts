@@ -85,8 +85,8 @@ import { AuthService, BranchContextService, LanguageService, MyBranch } from '@c
       background: var(--color-primary-soft);
     }
     .inactive {
-      margin-inline-start: 6px;
-      font-size: 11px;
+      margin-inline-start: 8px;
+      font-size: 12px;
       color: var(--color-neutral);
     }
   `,

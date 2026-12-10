@@ -224,7 +224,7 @@ type AssignmentRow = FormGroup<{
   `,
   styles: `
     .section {
-      margin-block-start: 20px;
+      margin-block-start: 24px;
     }
     .rows {
       display: flex;
@@ -234,7 +234,7 @@ type AssignmentRow = FormGroup<{
     }
     .row {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -242,7 +242,7 @@ type AssignmentRow = FormGroup<{
       inline-size: 16rem;
     }
     .invite {
-      margin-block-start: 18px;
+      margin-block-start: 16px;
     }
     .secret {
       display: flex;

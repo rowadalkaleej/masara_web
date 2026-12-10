@@ -72,31 +72,41 @@ import { LocalNamePipe } from '../ui/local-name';
           [attr.aria-label]="'common.search' | transloco"
         />
       </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="level()"
-          (ngModelChange)="setFilter(level, $event)"
-          [placeholder]="'identity.roles.level' | transloco"
-          [attr.aria-label]="'identity.roles.level' | transloco"
-        >
-          <mat-option [value]="null">{{ 'identity.common.allLevels' | transloco }}</mat-option>
-          @for (l of levels; track l) {
-            <mat-option [value]="l">{{ 'level.' + l | transloco }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="status()"
-          (ngModelChange)="setFilter(status, $event)"
-          [placeholder]="'identity.common.status' | transloco"
-          [attr.aria-label]="'identity.common.status' | transloco"
-        >
-          <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
-          <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
-          <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'identity.roles.level' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="level()"
+            (ngModelChange)="setFilter(level, $event)"
+            [placeholder]="'identity.roles.level' | transloco"
+            [attr.aria-label]="'identity.roles.level' | transloco"
+          >
+            <mat-option [value]="null">{{ 'identity.common.allLevels' | transloco }}</mat-option>
+            @for (l of levels; track l) {
+              <mat-option [value]="l">{{ 'level.' + l | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'identity.common.status' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="status()"
+            (ngModelChange)="setFilter(status, $event)"
+            [placeholder]="'identity.common.status' | transloco"
+            [attr.aria-label]="'identity.common.status' | transloco"
+          >
+            <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
+            <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
+            <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
 
     <app-data-table
@@ -134,7 +144,7 @@ import { LocalNamePipe } from '../ui/local-name';
   styles: `
     .tag {
       margin-inline-start: 8px;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--color-text-muted);
       border: 1px solid var(--color-border);
       border-radius: 4px;
@@ -168,8 +178,13 @@ export class RolesList {
     return [
       { field: 'name', header: t('identity.roles.name') },
       { field: 'level', header: t('identity.roles.level'), width: '9rem' },
-      { field: 'userCount', header: t('identity.roles.users'), width: '7rem' },
-      { field: 'permissionCount', header: t('identity.roles.permissions'), width: '8rem' },
+      { field: 'userCount', header: t('identity.roles.users'), width: '7rem', numeric: true },
+      {
+        field: 'permissionCount',
+        header: t('identity.roles.permissions'),
+        width: '8rem',
+        numeric: true,
+      },
       { field: 'status', header: t('identity.common.status'), width: '8rem' },
     ];
   });
