@@ -72,7 +72,9 @@ import { P } from '../data-access/permissions';
           <div class="card total">
             <span class="kpi-icon ink" aria-hidden="true"><mat-icon svgIcon="check_circle" /></span>
             <span class="kpi-text">
-              <span class="kpi-label">{{ 'organization.overview.activeBranches' | transloco }}</span>
+              <span class="kpi-label">{{
+                'organization.overview.activeBranches' | transloco
+              }}</span>
               <strong>{{ o.activeBranchCount }}</strong>
             </span>
           </div>
