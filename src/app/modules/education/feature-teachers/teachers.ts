@@ -204,9 +204,7 @@ export class TeacherSpecializationFields {
   template: `
     <app-page-header
       [title]="'education.teachers.title' | transloco"
-      [subtitle]="
-        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
-      "
+      [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
     >
       <div actions>
         @if (canManage() && branch()) {
@@ -689,7 +687,7 @@ export class TeacherForm {
     dd {
       margin: 0;
       display: flex;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
       align-items: center;
     }

@@ -69,7 +69,7 @@ import { PICKER_DEBOUNCE_MS } from './user-picker';
     }
     .code {
       font-weight: 600;
-      margin-inline-end: 6px;
+      margin-inline-end: 8px;
     }
   `,
 })

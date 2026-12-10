@@ -77,35 +77,45 @@ import { BranchStatusService } from '../ui/branch-status.service';
           [attr.aria-label]="'common.search' | transloco"
         />
       </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="city()"
-          (ngModelChange)="setFilter(city, $event)"
-          [placeholder]="'organization.fields.city' | transloco"
-          [attr.aria-label]="'organization.fields.city' | transloco"
-        >
-          <mat-option [value]="null">{{
-            'organization.branches.allCities' | transloco
-          }}</mat-option>
-          @for (c of cities(); track c) {
-            <mat-option [value]="c">{{ c }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="status()"
-          (ngModelChange)="setFilter(status, $event)"
-          [placeholder]="'organization.fields.status' | transloco"
-          [attr.aria-label]="'organization.fields.status' | transloco"
-        >
-          <mat-option [value]="null">{{
-            'organization.branches.allStatuses' | transloco
-          }}</mat-option>
-          <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
-          <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'organization.fields.city' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="city()"
+            (ngModelChange)="setFilter(city, $event)"
+            [placeholder]="'organization.fields.city' | transloco"
+            [attr.aria-label]="'organization.fields.city' | transloco"
+          >
+            <mat-option [value]="null">{{
+              'organization.branches.allCities' | transloco
+            }}</mat-option>
+            @for (c of cities(); track c) {
+              <mat-option [value]="c">{{ c }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'organization.fields.status' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="status()"
+            (ngModelChange)="setFilter(status, $event)"
+            [placeholder]="'organization.fields.status' | transloco"
+            [attr.aria-label]="'organization.fields.status' | transloco"
+          >
+            <mat-option [value]="null">{{
+              'organization.branches.allStatuses' | transloco
+            }}</mat-option>
+            <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
+            <mat-option value="inactive">{{ 'status.inactive' | transloco }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
 
     <app-data-table

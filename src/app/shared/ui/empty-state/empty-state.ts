@@ -19,14 +19,14 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       padding-block: 40px;
       text-align: center;
       color: var(--color-text-muted);
     }
     i {
       font-size: 28px;
-      margin-block-end: 6px;
+      margin-block-end: 8px;
     }
     .title {
       margin: 0;

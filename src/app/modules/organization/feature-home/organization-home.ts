@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError, AuthService } from '@core';
@@ -27,7 +28,7 @@ import { P } from '../data-access/permissions';
 
 /**
  * The module's landing page. Organization-wide users see the overview (totals and every branch with its manager
- * and user count) under the area cards; branch-only users go straight to Branches, since the overview is
+ * and user count), with Branches as a title-bar action; branch-only users go straight to Branches, since the overview is
  * organization-wide only.
  */
 @Component({
@@ -38,6 +39,7 @@ import { P } from '../data-access/permissions';
     TranslocoPipe,
     RouterLink,
     MatIcon,
+    MatButton,
     HasPermissionDirective,
     DataTable,
     EmptyState,
@@ -48,31 +50,40 @@ import { P } from '../data-access/permissions';
     <app-page-header
       [title]="'organization.title' | transloco"
       [subtitle]="'organization.subtitle' | transloco"
-    />
-    <div class="tiles">
-      <a class="card tile" routerLink="branches" *appHasPermission="P.branchesView">
-        <mat-icon svgIcon="account_tree" aria-hidden="true" />
-        <span>
-          <strong>{{ 'organization.branches.title' | transloco }}</strong>
-          <span class="muted">{{ 'organization.branches.subtitle' | transloco }}</span>
-        </span>
-      </a>
-    </div>
+    >
+      <div actions>
+        <a matButton="outlined" routerLink="branches" *appHasPermission="P.branchesView">
+          <mat-icon svgIcon="account_tree" />
+          {{ 'organization.branches.title' | transloco }}
+        </a>
+      </div>
+    </app-page-header>
 
     @if (overview(); as o) {
       <section class="overview" [attr.aria-label]="'organization.overview.title' | transloco">
         <div class="totals">
           <div class="card total">
-            <span class="muted">{{ 'organization.overview.branches' | transloco }}</span>
-            <strong>{{ o.branchCount }}</strong>
+            <span class="kpi-icon" aria-hidden="true"><mat-icon svgIcon="account_tree" /></span>
+            <span class="kpi-text">
+              <span class="kpi-label">{{ 'organization.overview.branches' | transloco }}</span>
+              <strong>{{ o.branchCount }}</strong>
+            </span>
           </div>
           <div class="card total">
-            <span class="muted">{{ 'organization.overview.activeBranches' | transloco }}</span>
-            <strong>{{ o.activeBranchCount }}</strong>
+            <span class="kpi-icon ink" aria-hidden="true"><mat-icon svgIcon="check_circle" /></span>
+            <span class="kpi-text">
+              <span class="kpi-label">{{
+                'organization.overview.activeBranches' | transloco
+              }}</span>
+              <strong>{{ o.activeBranchCount }}</strong>
+            </span>
           </div>
           <div class="card total">
-            <span class="muted">{{ 'organization.overview.users' | transloco }}</span>
-            <strong>{{ o.userCount }}</strong>
+            <span class="kpi-icon gold" aria-hidden="true"><mat-icon svgIcon="group" /></span>
+            <span class="kpi-text">
+              <span class="kpi-label">{{ 'organization.overview.users' | transloco }}</span>
+              <strong>{{ o.userCount }}</strong>
+            </span>
           </div>
         </div>
         <app-data-table
@@ -111,32 +122,8 @@ import { P } from '../data-access/permissions';
     }
   `,
   styles: `
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 16px;
-    }
-    .tiles .card,
     .totals .card {
       margin: 0;
-    }
-    .tile {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      color: inherit;
-      text-decoration: none;
-    }
-    .tile:hover,
-    .tile:focus-visible {
-      border-color: var(--color-primary);
-    }
-    .tile strong,
-    .tile .muted {
-      display: block;
-    }
-    .overview {
-      margin-block-start: 24px;
     }
     .totals {
       display: grid;
@@ -146,11 +133,38 @@ import { P } from '../data-access/permissions';
     }
     .total {
       display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .kpi-icon {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: 52px;
+      block-size: 52px;
+      border-radius: var(--radius-md);
+      background: var(--color-primary);
+      color: #fff;
+    }
+    .kpi-icon.ink {
+      background: var(--color-primary-ink);
+    }
+    .kpi-icon.gold {
+      background: var(--color-gold);
+      color: var(--color-primary-ink);
+    }
+    .kpi-text {
+      display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
+    }
+    .kpi-label {
+      color: var(--color-text-secondary);
     }
     .total strong {
-      font-size: 24px;
+      font-size: 30px;
+      line-height: 1.1;
+      color: var(--color-primary-ink);
     }
   `,
 })
@@ -177,7 +191,12 @@ export class OrganizationHome implements OnInit {
       { field: 'name', header: t('organization.fields.name') },
       { field: 'city', header: t('organization.fields.city') },
       { field: 'manager', header: t('organization.fields.manager') },
-      { field: 'userCount', header: t('organization.overview.users'), width: '8rem' },
+      {
+        field: 'userCount',
+        header: t('organization.overview.users'),
+        width: '8rem',
+        numeric: true,
+      },
       { field: 'status', header: t('organization.fields.status'), width: '8rem' },
     ];
   });

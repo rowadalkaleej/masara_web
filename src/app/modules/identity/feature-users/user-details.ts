@@ -257,7 +257,7 @@ import { UserAccessTab } from './user-access';
   `,
   styles: `
     .profile-title {
-      margin-block: 20px 8px;
+      margin-block: 24px 8px;
     }
     .meta {
       display: flex;
@@ -275,7 +275,7 @@ import { UserAccessTab } from './user-access';
       margin-block-start: 12px;
     }
     .history {
-      margin-block-start: 18px;
+      margin-block-start: 16px;
     }
     .danger {
       --mat-button-outlined-label-text-color: var(--color-danger);

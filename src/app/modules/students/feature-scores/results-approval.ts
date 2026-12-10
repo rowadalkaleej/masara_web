@@ -51,30 +51,40 @@ interface Row {
       [subtitle]="branch() ? (branch()! | localName) : ('students.noBranch' | transloco)"
     />
     <div class="toolbar">
-      <mat-form-field>
-        <mat-select
-          [ngModel]="yearId()"
-          (ngModelChange)="yearId.set($event)"
-          [aria-label]="'students.fields.year' | transloco"
-          [placeholder]="'students.fields.year' | transloco"
-        >
-          @for (y of years(); track y.id) {
-            <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="groupId()"
-          (ngModelChange)="groupId.set($event)"
-          [aria-label]="'students.fields.group' | transloco"
-          [placeholder]="'students.fields.group' | transloco"
-        >
-          @for (g of groups(); track g.id) {
-            <mat-option [value]="g.id">{{ g | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'students.fields.year' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="yearId()"
+            (ngModelChange)="yearId.set($event)"
+            [aria-label]="'students.fields.year' | transloco"
+            [placeholder]="'students.fields.year' | transloco"
+          >
+            @for (y of years(); track y.id) {
+              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'students.fields.group' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="groupId()"
+            (ngModelChange)="groupId.set($event)"
+            [aria-label]="'students.fields.group' | transloco"
+            [placeholder]="'students.fields.group' | transloco"
+          >
+            @for (g of groups(); track g.id) {
+              <mat-option [value]="g.id">{{ g | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
       <a matButton routerLink="/students/scores"
         ><mat-icon svgIcon="edit_note" /> {{ 'students.scores.title' | transloco }}</a
       >
@@ -87,7 +97,7 @@ interface Row {
         <thead>
           <tr>
             <th scope="col">{{ 'students.fields.name' | transloco }}</th>
-            <th scope="col">{{ 'students.results.average' | transloco }}</th>
+            <th scope="col" class="num">{{ 'students.results.average' | transloco }}</th>
             <th scope="col">{{ 'students.results.generalGrade' | transloco }}</th>
             <th scope="col">{{ 'students.results.outcome' | transloco }}</th>
             <th scope="col">{{ 'students.fields.status' | transloco }}</th>
@@ -102,7 +112,7 @@ interface Row {
               <th scope="row">
                 <a [routerLink]="['/students', r.student.id]">{{ r.student | studentName }}</a>
               </th>
-              <td>{{ num(r.year?.result?.average ?? r.year?.calculated?.average) }}</td>
+              <td class="num">{{ num(r.year?.result?.average ?? r.year?.calculated?.average) }}</td>
               <td>
                 @if (r.year?.result?.generalGrade ?? r.year?.calculated?.generalGrade; as g) {
                   {{ g | localName }}
@@ -157,6 +167,11 @@ interface Row {
       text-align: start;
       padding: 6px 8px;
       border-block-end: 1px solid var(--color-border-strong);
+      white-space: nowrap;
+    }
+    .simple .num {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
     }
   `,
 })

@@ -99,13 +99,13 @@ import { NotificationBell } from './notification-bell';
     .top {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
-      min-block-size: 56px;
-      padding-block: 6px;
-      padding-inline: 20px;
+      min-block-size: 72px;
+      padding-block: 8px;
+      padding-inline: 24px;
       background: var(--color-surface);
-      border-block-end: 1px solid var(--color-border-strong);
+      border-block-end: 1px solid var(--color-border);
     }
     .menu {
       margin-inline-start: -8px;
@@ -129,14 +129,17 @@ import { NotificationBell } from './notification-bell';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      inline-size: 28px;
-      block-size: 28px;
-      margin-inline-end: 8px;
-      border-radius: 50%;
-      background: var(--color-primary-soft);
-      color: var(--color-primary-ink);
-      font-size: 12px;
+      inline-size: 36px;
+      block-size: 36px;
+      margin-inline-end: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--color-primary);
+      color: #fff;
+      font-size: 13px;
       font-weight: 700;
+    }
+    .user-name {
+      font-weight: 500;
     }
     .menu-head {
       padding: 8px 16px 10px;

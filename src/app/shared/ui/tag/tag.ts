@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type TagTone = 'success' | 'neutral' | 'danger' | 'primary' | 'warning' | 'gold';
 
-/** A small pill for states the status badge does not cover (Planned, Closed, Needs review…). */
+/** A small solid label for states the status badge does not cover (Planned, Closed, Needs review…). */
 @Component({
   selector: 'app-tag',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -11,33 +11,30 @@ export type TagTone = 'success' | 'neutral' | 'danger' | 'primary' | 'warning' |
     .tag {
       display: inline-flex;
       align-items: center;
-      block-size: 22px;
-      padding-inline: 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
+      block-size: 24px;
+      padding-inline: 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
       white-space: nowrap;
+      color: #fff;
     }
     .tag-success {
-      background: var(--color-success-soft);
-      color: var(--color-success);
+      background: var(--color-success);
     }
     .tag-neutral {
-      background: var(--color-neutral-soft);
-      color: var(--color-neutral);
+      background: #6b7785;
     }
     .tag-danger {
-      background: var(--color-danger-soft);
-      color: var(--color-danger);
+      background: var(--color-danger);
     }
     .tag-primary {
-      background: var(--color-primary-soft);
-      color: var(--color-primary-ink);
+      background: var(--color-primary);
     }
     .tag-warning,
     .tag-gold {
-      background: var(--color-warning-soft, #fff4d6);
-      color: var(--color-warning, #8a5a00);
+      background: var(--color-gold);
+      color: var(--color-primary-ink);
     }
   `,
 })

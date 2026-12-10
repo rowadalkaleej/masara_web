@@ -99,7 +99,7 @@ export interface AuditPage {
       font-size: 12.5px;
     }
     .changes strong {
-      margin-inline-end: 6px;
+      margin-inline-end: 8px;
     }
   `,
 })

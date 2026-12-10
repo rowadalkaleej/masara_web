@@ -52,7 +52,7 @@ export const NARROW_SHELL_QUERY = '(max-width: 1023.98px)';
       min-block-size: 100vh;
     }
     .shell-sidebar {
-      flex: 0 0 248px;
+      flex: 0 0 256px;
     }
     .shell-main {
       flex: 1 1 0;
@@ -60,11 +60,15 @@ export const NARROW_SHELL_QUERY = '(max-width: 1023.98px)';
       display: flex;
       flex-direction: column;
     }
+    /* One page padding (design rules §2), shared as variables so the title bar and the module menu can sit
+       flush against the top bar and the page edges. */
     .shell-content {
-      padding-block: 18px;
-      padding-inline: 20px;
+      --page-pad-block-start: 24px;
+      --page-pad-block-end: 32px;
+      --page-pad-inline: 24px;
+      padding-block: var(--page-pad-block-start) var(--page-pad-block-end);
+      padding-inline: var(--page-pad-inline);
       inline-size: 100%;
-      max-inline-size: 1600px;
     }
     .narrow .shell-sidebar {
       position: fixed;
@@ -98,7 +102,8 @@ export const NARROW_SHELL_QUERY = '(max-width: 1023.98px)';
     }
     @media (max-width: 560px) {
       .shell-content {
-        padding-inline: 12px;
+        --page-pad-block-start: 16px;
+        --page-pad-inline: 12px;
       }
     }
     @media (prefers-reduced-motion: reduce) {

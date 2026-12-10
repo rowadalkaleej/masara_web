@@ -349,7 +349,7 @@ const AUDIT_VIEW = 'audit.view';
     .chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
     .chip {
       display: inline-flex;

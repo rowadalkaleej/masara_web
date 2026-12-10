@@ -94,7 +94,7 @@ import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
       font-weight: 700;
     }
     .subtitle {
-      margin-block: 4px 20px;
+      margin-block: 4px 24px;
       color: var(--color-text-muted);
     }
     form {

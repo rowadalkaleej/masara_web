@@ -22,6 +22,8 @@ export interface DataTableColumn {
   sortable?: boolean;
   /** CSS width, e.g. '12rem'. */
   width?: string;
+  /** Counts, amounts and scores: the header and cells align to the end (design rules §3). */
+  numeric?: boolean;
 }
 
 /** A server-side page request, in the API's terms (1-based page, `-field` for descending). */
@@ -77,15 +79,21 @@ export interface PageQuery {
                   *matHeaderCellDef
                   mat-sort-header
                   [style.inline-size]="col.width"
+                  [class.num]="col.numeric"
                 >
                   {{ col.header }}
                 </th>
               } @else {
-                <th mat-header-cell *matHeaderCellDef [style.inline-size]="col.width">
+                <th
+                  mat-header-cell
+                  *matHeaderCellDef
+                  [style.inline-size]="col.width"
+                  [class.num]="col.numeric"
+                >
                   {{ col.header }}
                 </th>
               }
-              <td mat-cell *matCellDef="let row">
+              <td mat-cell *matCellDef="let row" [class.num]="col.numeric">
                 @if (cell(); as tpl) {
                   <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }" />
                 } @else {

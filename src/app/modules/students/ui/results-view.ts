@@ -69,13 +69,15 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
                     @for (t of y.terms; track t.id) {
                       <th scope="col">{{ t | localName }}</th>
                     }
-                    <th scope="col">{{ 'students.results.mark' | transloco }}</th>
+                    <th scope="col" class="num">{{ 'students.results.mark' | transloco }}</th>
                     @if (layout === 'TermAverages') {
-                      <th scope="col">{{ 'students.results.creditHours' | transloco }}</th>
-                      <th scope="col">{{ 'students.results.points' | transloco }}</th>
+                      <th scope="col" class="num">
+                        {{ 'students.results.creditHours' | transloco }}
+                      </th>
+                      <th scope="col" class="num">{{ 'students.results.points' | transloco }}</th>
                     } @else {
-                      <th scope="col">{{ 'students.results.weight' | transloco }}</th>
-                      <th scope="col">{{ 'students.results.weighted' | transloco }}</th>
+                      <th scope="col" class="num">{{ 'students.results.weight' | transloco }}</th>
+                      <th scope="col" class="num">{{ 'students.results.weighted' | transloco }}</th>
                     }
                     <th scope="col">{{ 'students.results.passed' | transloco }}</th>
                   }
@@ -125,16 +127,18 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
                           }
                         </td>
                       }
-                      <td>
+                      <td class="num">
                         {{ s.mark === null ? '—' : (s.mark | number: '1.0-2') }}
                         <span class="muted">/{{ s.maxMark }}</span>
                       </td>
                       @if (layout === 'TermAverages') {
-                        <td>{{ s.creditHours ?? '—' }}</td>
-                        <td>{{ s.points === null ? '—' : (s.points | number: '1.0-2') }}</td>
+                        <td class="num">{{ s.creditHours ?? '—' }}</td>
+                        <td class="num">
+                          {{ s.points === null ? '—' : (s.points | number: '1.0-2') }}
+                        </td>
                       } @else {
-                        <td>{{ s.weight ?? '—' }}</td>
-                        <td>
+                        <td class="num">{{ s.weight ?? '—' }}</td>
+                        <td class="num">
                           {{ s.weightedMark === null ? '—' : (s.weightedMark | number: '1.0-2') }}
                         </td>
                       }
@@ -223,6 +227,11 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
       text-align: start;
       vertical-align: top;
     }
+    th.num,
+    td.num {
+      text-align: end;
+      font-variant-numeric: tabular-nums;
+    }
     thead th {
       background: var(--color-surface-alt, #f4f6fa);
     }
@@ -242,7 +251,7 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
     .totals {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(9rem, max-content) minmax(5rem, 1fr));
-      gap: 6px 12px;
+      gap: 8px 12px;
       margin: 0;
     }
     dt {

@@ -37,23 +37,26 @@ import { defaultYearAndTerm } from './assignments';
   template: `
     <app-page-header
       [title]="'education.myTeaching.title' | transloco"
-      [subtitle]="
-        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
-      "
+      [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
     />
     <div class="toolbar">
-      <mat-form-field>
-        <mat-select
-          [ngModel]="termId()"
-          (ngModelChange)="picked.set($event)"
-          [attr.aria-label]="'education.assignments.term' | transloco"
-          [placeholder]="'education.assignments.term' | transloco"
-        >
-          @for (t of terms(); track t.id) {
-            <mat-option [value]="t.id">{{ t | localName }} · {{ yearName(t) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.assignments.term' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="termId()"
+            (ngModelChange)="picked.set($event)"
+            [attr.aria-label]="'education.assignments.term' | transloco"
+            [placeholder]="'education.assignments.term' | transloco"
+          >
+            @for (t of terms(); track t.id) {
+              <mat-option [value]="t.id">{{ t | localName }} · {{ yearName(t) }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
     @if (mine(); as m) {
       <section class="card">
@@ -108,7 +111,7 @@ import { defaultYearAndTerm } from './assignments';
   styles: `
     .chips {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .mine {

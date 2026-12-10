@@ -35,7 +35,12 @@ import { SignInMessage, signInError } from './sign-in-error';
   ],
   template: `
     <h1 class="title">{{ 'identity.signIn.title' | transloco }}</h1>
-    <p class="subtitle">{{ 'identity.signIn.subtitle' | transloco }}</p>
+    <p class="subtitle">
+      {{
+        (method() === 'email' ? 'identity.signIn.subtitle' : 'identity.signIn.subtitlePhone')
+          | transloco
+      }}
+    </p>
 
     @if (message(); as m) {
       <div class="alert" role="alert">
@@ -46,6 +51,7 @@ import { SignInMessage, signInError } from './sign-in-error';
 
     <mat-button-toggle-group
       class="method"
+      hideSingleSelectionIndicator
       [value]="method()"
       (change)="setMethod($event.value)"
       [attr.aria-label]="'identity.signIn.method' | transloco"
@@ -174,11 +180,13 @@ import { SignInMessage, signInError } from './sign-in-error';
   styles: `
     .title {
       margin: 0;
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
+      color: var(--color-primary-ink);
     }
     .subtitle {
-      margin-block: 4px 20px;
+      margin-block: 4px 24px;
+      padding-inline-end: 96px;
       color: var(--color-text-muted);
     }
     form {
@@ -208,6 +216,13 @@ import { SignInMessage, signInError } from './sign-in-error';
     .method {
       inline-size: 100%;
       margin-block-end: 16px;
+      border-color: var(--color-primary);
+      --mat-button-toggle-height: 42px;
+      --mat-button-toggle-selected-state-background-color: var(--color-primary);
+      --mat-button-toggle-selected-state-text-color: #fff;
+      --mat-button-toggle-text-color: var(--color-primary);
+      --mat-button-toggle-divider-color: var(--color-primary);
+      --mat-button-toggle-label-text-weight: 500;
     }
     .method mat-button-toggle {
       flex: 1;
@@ -217,15 +232,18 @@ import { SignInMessage, signInError } from './sign-in-error';
       color: var(--color-text-muted);
     }
     .switch {
-      align-self: center;
+      align-self: flex-start;
+      padding-inline: 0;
     }
     .forgot {
-      align-self: center;
-      font-size: 13px;
+      align-self: flex-start;
+      font-size: 14px;
     }
     .submit {
       margin-block-start: 4px;
       inline-size: 100%;
+      --mat-button-filled-container-height: 46px;
+      font-size: 16px;
     }
     .submit mat-progress-spinner {
       --mat-progress-spinner-active-indicator-color: currentColor;

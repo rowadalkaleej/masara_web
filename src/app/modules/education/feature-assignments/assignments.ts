@@ -378,9 +378,7 @@ export class CopyAssignmentsDialog {
   template: `
     <app-page-header
       [title]="'education.assignments.title' | transloco"
-      [subtitle]="
-        branch() ? (branch()! | localName) : ('education.noBranch' | transloco)
-      "
+      [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
     >
       <div actions>
         @if (canManage() && branch() && yearId()) {
@@ -391,46 +389,61 @@ export class CopyAssignmentsDialog {
       </div>
     </app-page-header>
     <div class="toolbar">
-      <mat-form-field>
-        <mat-select
-          data-testid="ta-year"
-          [ngModel]="yearId()"
-          (ngModelChange)="pickYear($event)"
-          [attr.aria-label]="'education.fields.academicYear' | transloco"
-          [placeholder]="'education.fields.academicYear' | transloco"
-        >
-          @for (y of yearsWithTerms(); track y.id) {
-            <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="termId.value()"
-          (ngModelChange)="termId.set($event)"
-          [attr.aria-label]="'education.assignments.term' | transloco"
-          [placeholder]="'education.assignments.term' | transloco"
-        >
-          @for (t of yearTerms(); track t.id) {
-            <mat-option [value]="t.id">{{ t | localName }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-select
-          [ngModel]="teacherFilter.value()"
-          (ngModelChange)="teacherFilter.set($event)"
-          [attr.aria-label]="'education.assignments.teacher' | transloco"
-          [placeholder]="'education.assignments.allTeachers' | transloco"
-        >
-          <mat-option [value]="null">{{
-            'education.assignments.allTeachers' | transloco
-          }}</mat-option>
-          @for (t of teacherOptions(); track t.userId) {
-            <mat-option [value]="t.userId">{{ t.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.academicYear' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            data-testid="ta-year"
+            [ngModel]="yearId()"
+            (ngModelChange)="pickYear($event)"
+            [attr.aria-label]="'education.fields.academicYear' | transloco"
+            [placeholder]="'education.fields.academicYear' | transloco"
+          >
+            @for (y of yearsWithTerms(); track y.id) {
+              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.assignments.term' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="termId.value()"
+            (ngModelChange)="termId.set($event)"
+            [attr.aria-label]="'education.assignments.term' | transloco"
+            [placeholder]="'education.assignments.term' | transloco"
+          >
+            @for (t of yearTerms(); track t.id) {
+              <mat-option [value]="t.id">{{ t | localName }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.assignments.teacher' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="teacherFilter.value()"
+            (ngModelChange)="teacherFilter.set($event)"
+            [attr.aria-label]="'education.assignments.teacher' | transloco"
+            [placeholder]="'education.assignments.allTeachers' | transloco"
+          >
+            <mat-option [value]="null">{{
+              'education.assignments.allTeachers' | transloco
+            }}</mat-option>
+            @for (t of teacherOptions(); track t.userId) {
+              <mat-option [value]="t.userId">{{ t.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
     @if (coverage(); as c) {
       @if (c.unassigned) {

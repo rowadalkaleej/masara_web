@@ -36,7 +36,7 @@ import { controlErrorKey } from '../../forms/control-error-key';
     .field {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
     .label {
       font-weight: 600;

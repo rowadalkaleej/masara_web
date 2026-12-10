@@ -47,17 +47,22 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
     />
     <p class="alert alert-warning" role="status">{{ 'notifications.draftNotice' | transloco }}</p>
     <div class="toolbar">
-      <mat-form-field>
-        <mat-select
-          [ngModel]="channel()"
-          (ngModelChange)="channel.set($event)"
-          [aria-label]="'notifications.channel' | transloco"
-        >
-          @for (c of channels; track c) {
-            <mat-option [value]="c">{{ 'notifications.channels.' + c | transloco }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'notifications.channel' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [ngModel]="channel()"
+            (ngModelChange)="channel.set($event)"
+            [aria-label]="'notifications.channel' | transloco"
+          >
+            @for (c of channels; track c) {
+              <mat-option [value]="c">{{ 'notifications.channels.' + c | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
     </div>
     <div class="layout">
       <ul class="keys">

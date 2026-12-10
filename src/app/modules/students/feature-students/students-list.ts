@@ -89,32 +89,42 @@ const EMPTY: Page<StudentListItem> = { items: [], page: 1, pageSize: 20, totalCo
         />
       </mat-form-field>
       @if (!assignedOnly()) {
-        <mat-form-field>
-          <mat-select
-            [ngModel]="status()"
-            (ngModelChange)="status.set($event)"
-            [aria-label]="'students.fields.status' | transloco"
-            [placeholder]="'students.fields.status' | transloco"
-          >
-            <mat-option [value]="null">{{ 'students.list.allStatuses' | transloco }}</mat-option>
-            @for (s of statuses; track s) {
-              <mat-option [value]="s">{{ 'students.statuses.' + s | transloco }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="yearId()"
-            (ngModelChange)="yearId.set($event)"
-            [aria-label]="'students.fields.year' | transloco"
-            [placeholder]="'students.fields.year' | transloco"
-          >
-            <mat-option [value]="null">{{ 'students.list.anyYear' | transloco }}</mat-option>
-            @for (y of years(); track y.id) {
-              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'students.fields.status' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="status()"
+              (ngModelChange)="status.set($event)"
+              [aria-label]="'students.fields.status' | transloco"
+              [placeholder]="'students.fields.status' | transloco"
+            >
+              <mat-option [value]="null">{{ 'students.list.allStatuses' | transloco }}</mat-option>
+              @for (s of statuses; track s) {
+                <mat-option [value]="s">{{ 'students.statuses.' + s | transloco }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'students.fields.year' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="yearId()"
+              (ngModelChange)="yearId.set($event)"
+              [aria-label]="'students.fields.year' | transloco"
+              [placeholder]="'students.fields.year' | transloco"
+            >
+              <mat-option [value]="null">{{ 'students.list.anyYear' | transloco }}</mat-option>
+              @for (y of years(); track y.id) {
+                <mat-option [value]="y.id">{{ y | localName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
         <app-definition-picker
           type="education.grade"
           inputId="filter-grade"
