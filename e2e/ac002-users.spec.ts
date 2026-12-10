@@ -24,10 +24,12 @@ test('Ahmed creates a user, finds them, and edits their profile', async ({ page 
   await row.getByRole('link').first().click();
 
   await expect(page.getByRole('heading', { name: `Noura ${run}` })).toBeVisible();
-  await page.locator('#phoneNumber').fill('0500000000');
+  // A new number each run: phone numbers are unique, and the suite may run again on the same database.
+  const phone = `05${String(Date.now()).slice(-8)}`;
+  await page.locator('#phoneNumber').fill(phone);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('User saved.')).toBeVisible();
 
   await page.reload();
-  await expect(page.locator('#phoneNumber')).toHaveValue('0500000000');
+  await expect(page.locator('#phoneNumber')).toHaveValue(phone);
 });

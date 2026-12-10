@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, NotificationService } from '@core';
-import { FormField, PageHeader, applyApiErrors } from '@shared';
+import { FormField, PageHeader, applyApiErrors, localPhone } from '@shared';
 import { BranchDetails } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { inlineErrorKey } from '../ui/errors';
@@ -152,7 +152,7 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
           "
           >{{ 'common.cancel' | transloco }}</a
         >
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [disabled]="saving() || loading()">
           {{ 'common.save' | transloco }}
         </button>
       </div>
@@ -169,6 +169,7 @@ export class BranchForm implements OnInit {
   readonly branchId = input<string>();
 
   protected readonly saving = signal(false);
+  protected readonly loading = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly logoUrl = signal<string | null>(null);
   protected readonly logoBusy = signal(false);
@@ -194,7 +195,9 @@ export class BranchForm implements OnInit {
     if (!id) {
       return;
     }
-    this.form.controls.code.disable();
+    // Nothing can be typed until the branch has loaded: loading resets the form (review fix W2).
+    this.form.disable();
+    this.loading.set(true);
     this.api.branch(id).subscribe((b) => this.show(b));
   }
 
@@ -288,9 +291,12 @@ export class BranchForm implements OnInit {
       nameEn: b.nameEn,
       city: b.city,
       email: b.email ?? '',
-      phoneNumber: b.phoneNumber ?? '',
+      phoneNumber: localPhone(b.phoneNumber),
       address: b.address ?? '',
     });
+    this.form.enable();
+    this.form.controls.code.disable();
+    this.loading.set(false);
     this.loadLogo(b);
   }
 

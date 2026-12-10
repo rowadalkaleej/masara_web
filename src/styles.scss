@@ -310,6 +310,16 @@ a {
   flex: 1 1 16rem;
 }
 
+/* On a phone every search box and filter takes the full width, one per line (review fix W5). */
+@media (max-width: 600px) {
+  .toolbar > *,
+  .toolbar .filter,
+  .toolbar .mat-mdc-form-field {
+    flex: 1 1 100%;
+    inline-size: 100%;
+  }
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));

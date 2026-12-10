@@ -229,7 +229,8 @@
     "othersHaveAccess": "أي شخص غير الأب أو الأم يُسجَّل فقط كولي أمر له صلاحية الدخول.",
     "invitationPending": "لم يسجل الدخول بعد",
     "removeTitle": "إزالة ولي الأمر؟",
-    "removeMessage": "يبقى الشخص مسجلاً ويحتفظ بالوصول إلى أبنائه الآخرين."
+    "removeMessage": "يبقى الشخص مسجلاً ويحتفظ بالوصول إلى أبنائه الآخرين.",
+    "staffAccount": "ولي الأمر هذا موظف أيضًا. تُعدَّل بيانات حسابه من صفحة المستخدمين، وهنا تُعدَّل صلته بالطالب فقط."
   },
   "family": {
     "edit": "تعديل بيانات الأسرة",
@@ -456,7 +457,9 @@
       "identity_users_national_id_taken": "رقم الهوية مسجل لحساب آخر.",
       "identity_users_not_found": "لم يُعثر على الحساب.",
       "notifications_codes_rate_limited": "أُرسلت رموز كثيرة. حاول لاحقاً.",
-      "notifications_codes_phone_invalid": "أدخل رقم جوال سعودي صحيح."
+      "notifications_codes_phone_invalid": "أدخل رقم جوال سعودي صحيح.",
+      "identity_parents_staff_account": "هذا الحساب لموظف، عدّله من صفحة المستخدمين.",
+      "identity_parents_contact_required": "ولي الأمر يحتاج بريدًا إلكترونيًا ورقم جوال صحيحين."
     }
   }
 }

@@ -22,7 +22,7 @@ import {
   MyBranch,
   NotificationService,
 } from '@core';
-import { FormField, PageHeader, applyApiErrors } from '@shared';
+import { FormField, PageHeader, applyApiErrors, localPhone } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe } from '../ui/local-name';
@@ -334,7 +334,7 @@ export class MyProfile implements OnInit {
       fullName: user.fullName,
       fullNameEn: user.fullNameEn ?? '',
       email: user.email,
-      phoneNumber: user.phoneNumber ?? '',
+      phoneNumber: localPhone(user.phoneNumber),
       preferredLanguage: user.preferredLanguage ?? this.language.code(),
     });
   }

@@ -12,6 +12,7 @@ import {
   DataTableColumn,
   EmptyState,
   LocalNamePipe,
+  LocalPhonePipe,
   PageHeader,
   PageQuery,
   Tag,
@@ -37,6 +38,7 @@ const EMPTY: Page<ParentListItem> = { items: [], page: 1, pageSize: 20, totalCou
     EmptyState,
     Tag,
     LocalNamePipe,
+    LocalPhonePipe,
     MatFormField,
     MatPrefix,
     MatInput,
@@ -75,7 +77,7 @@ const EMPTY: Page<ParentListItem> = { items: [], page: 1, pageSize: 20, totalCou
             <a [routerLink]="row.userId">{{ name(row) }}</a>
           }
           @case ('phone') {
-            <span dir="ltr">{{ row.phone ?? '—' }}</span>
+            <span dir="ltr">{{ (row.phone | localPhone) || '—' }}</span>
           }
           @case ('email') {
             <span dir="ltr">{{ row.email }}</span>

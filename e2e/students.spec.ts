@@ -68,8 +68,8 @@ async function schoolWorld(api: ApiAs): Promise<World> {
   if (!yearId) {
     yearId = (
       await api.post<{ id: string }>(`${EDU}/academic-years`, {
-        nameAr: `العام ${tag}`,
-        nameEn: `Year ${tag}`,
+        nameAr: `عام الطلاب ${tag}`,
+        nameEn: `Students year ${tag}`,
         startDate: day(-60),
         endDate: day(240),
       })
@@ -91,19 +91,19 @@ async function schoolWorld(api: ApiAs): Promise<World> {
 
   const stage = await api.post<{ id: string }>(`${EDU}/stages`, {
     code: `SS-${tag}`,
-    nameAr: `مرحلة ${tag}`,
-    nameEn: `Stage ${tag}`,
+    nameAr: `مرحلة الطلاب ${tag}`,
+    nameEn: `Students stage ${tag}`,
   });
   const grade = await api.post<{ id: string }>(`${EDU}/grades`, {
     code: `SG-${tag}`,
-    nameAr: `صف ${tag}`,
-    nameEn: `Grade ${tag}`,
+    nameAr: `صف الطلاب ${tag}`,
+    nameEn: `Students grade ${tag}`,
     parentId: stage.id,
   });
   const subject = await api.post<{ id: string }>(`${EDU}/subjects`, {
     code: `SM-${tag}`,
-    nameAr: `رياضيات ${tag}`,
-    nameEn: `Math ${tag}`,
+    nameAr: `رياضيات الطلاب ${tag}`,
+    nameEn: `Students math ${tag}`,
   });
   await api.send('put', `${EDU}/grade-subjects/grades/${grade.id}?termId=${term.id}`, [
     { subjectId: subject.id, requirement: 'Mandatory' },
@@ -125,8 +125,8 @@ async function schoolWorld(api: ApiAs): Promise<World> {
   const group = await api.post<{ id: string }>(`${EDU}/branches/${branchId}/groups`, {
     academicYearId: yearId,
     code: `SA-${tag}`,
-    nameAr: `فصل ${tag}`,
-    nameEn: `Class ${tag}`,
+    nameAr: `فصل الطلاب ${tag}`,
+    nameEn: `Students class ${tag}`,
     gradeId: grade.id,
     capacity: 20,
   });
@@ -271,13 +271,13 @@ test.describe('the student file, scores and the parent area', () => {
       await expectNoViolations(page, `file: ${tab}`);
     }
     await page.getByRole('tab', { name: 'Enrolment', exact: true }).click();
-    await expect(page.getByText(`Class ${world.tag}`).first()).toBeVisible();
+    await expect(page.getByText(`Students class ${world.tag}`).first()).toBeVisible();
 
     await page.goto('/students/scores');
     await pick(page, 'mat-select[aria-label="Academic year"]', world.yearName);
     await pick(page, 'mat-select[aria-label="Term"]', world.termName);
-    await pick(page, 'mat-select[aria-label="Group"]', `Class ${world.tag}`);
-    await pick(page, 'mat-select[aria-label="Subject"]', new RegExp(`Math ${world.tag}`));
+    await pick(page, 'mat-select[aria-label="Group"]', `Students class ${world.tag}`);
+    await pick(page, 'mat-select[aria-label="Subject"]', new RegExp(`Students math ${world.tag}`));
     const cell = page.locator('table input').first();
     await cell.fill('87');
     await cell.press('Tab');
