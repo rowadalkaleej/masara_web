@@ -8,7 +8,6 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -204,10 +203,8 @@ export class EvaluationWorkspace {
   protected visibility: ParentVisibility = 'Summary';
   protected readonly candidates = signal<CareTeamCandidate[]>([]);
 
-  protected readonly options = toSignal(
-    this.api.metricOptions().pipe(catchError(() => of(null as MetricOptions | null))),
-    { initialValue: null },
-  );
+  /** The metric bank's domains, loaded the first time items are added (only managers add). */
+  private options: MetricOptions | null = null;
 
   protected readonly section = computed(
     () => this.evaluation()?.sections.find((s) => s.id === this.sectionId()) ?? null,
@@ -446,16 +443,22 @@ export class EvaluationWorkspace {
     const e = this.evaluation();
     const s = this.section();
     if (!e || !s) return;
-    this.dialog
-      .open(MetricBankDialog, {
-        ...WIDE_DIALOG,
-        data: { domains: this.options()?.domains ?? [], taken: e.items.map((i) => i.skillId) },
-      })
-      .afterClosed()
-      .subscribe((picked?: BankItem[]) => {
-        if (!picked?.length) return;
-        this.addNext(e.id, picked, s);
-      });
+    const options$ = this.options
+      ? of(this.options)
+      : this.api.metricOptions().pipe(catchError(() => of(null as MetricOptions | null)));
+    options$.subscribe((options) => {
+      this.options = options;
+      this.dialog
+        .open(MetricBankDialog, {
+          ...WIDE_DIALOG,
+          data: { domains: options?.domains ?? [], taken: e.items.map((i) => i.skillId) },
+        })
+        .afterClosed()
+        .subscribe((picked?: BankItem[]) => {
+          if (!picked?.length) return;
+          this.addNext(e.id, picked, s);
+        });
+    });
   }
 
   /** Adds the picked skills one by one to the open section's discipline, rated 0–10. */
@@ -542,7 +545,7 @@ export class EvaluationWorkspace {
     const e = this.evaluation();
     if (!e) return;
     this.busy.set(true);
-    this.api.setDecisions(e.id, this.decisionInputs(), this.summary || null).subscribe(this.done());
+    this.api.setDecisions(e, this.decisionInputs(), this.summary || null).subscribe(this.done());
   }
 
   protected async approve(): Promise<void> {
@@ -554,7 +557,7 @@ export class EvaluationWorkspace {
     });
     if (!ok) return;
     this.busy.set(true);
-    this.api.setDecisions(e.id, this.decisionInputs(), this.summary || null).subscribe({
+    this.api.setDecisions(e, this.decisionInputs(), this.summary || null).subscribe({
       next: (saved) =>
         this.api
           .approve(saved, this.visibility, this.summary || null)

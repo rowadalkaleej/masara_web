@@ -141,7 +141,7 @@
                   }}
                 </button>
                 @if (
-                  (e.canManage || e.canApprove) &&
+                  e.canManage &&
                   s.status === 'Submitted' &&
                   e.status !== 'Approved' &&
                   e.status !== 'Cancelled'

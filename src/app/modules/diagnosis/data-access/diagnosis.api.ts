@@ -478,11 +478,13 @@ export class DiagnosisApi {
     );
   }
 
-  setDecisions(id: string, decisions: DecisionInput[], summary: string | null) {
-    return this.http.put<EvaluationDetails>(`${this.base}/evaluations/${id}/decisions`, {
-      decisions,
-      summary,
-    });
+  /** Saves the decisions against the version the approver sees: a change by someone else answers 409. */
+  setDecisions(e: EvaluationDetails, decisions: DecisionInput[], summary: string | null) {
+    return this.http.put<EvaluationDetails>(
+      `${this.base}/evaluations/${e.id}/decisions`,
+      { decisions, summary },
+      { headers: ifMatch(e.version) },
+    );
   }
 
   approve(e: EvaluationDetails, parentVisibility: ParentVisibility, summary: string | null) {

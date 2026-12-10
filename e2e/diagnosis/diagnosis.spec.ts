@@ -208,6 +208,8 @@ test.describe('Diagnosis catalogue', () => {
     await expect(page.getByRole('tab').first()).toBeVisible();
     await expectNoViolations(page, 'diagnosis editor (ar)');
     await page.goto('/diagnosis/categories');
+    await expect(page.locator('table.dx tbody tr').first()).toBeVisible();
+    await expect(page.locator('app-page-header button').first()).not.toHaveText('');
     await expectNoViolations(page, 'categories (ar)');
     await page.goto('/diagnosis/core-metrics');
     await expect(page.locator('app-dx-metrics-editor tbody tr').first()).toBeVisible();
