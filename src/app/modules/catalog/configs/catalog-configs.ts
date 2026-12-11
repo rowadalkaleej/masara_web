@@ -5,7 +5,6 @@ import { ScaleLevelsField, ScaleLevelsView } from '../ui/scale-levels';
 
 /** Value lists of the Catalog's attributes, as the API defines them (Catalog.Contracts). */
 export const V = {
-  classificationSystems: ['None', 'ICD10', 'ICD11', 'DSM5TR', 'Other'],
   dimensions: ['Achievement', 'Independence'],
   measurementKinds: [
     'AchievementLevel',
@@ -67,54 +66,6 @@ const base = (
   permissions: { view: P.view, manage, review: P.review },
   fields: [],
   ...rest,
-});
-
-export const DIAGNOSIS_CATEGORIES = base(
-  'diagnosis_category',
-  'diagnosisCategories',
-  'account_tree',
-  P.diagnosesManage,
-  {
-    ordered: true,
-    parent: {
-      types: ['catalog.diagnosis_category'],
-      required: false,
-      labelKey: T('fields.parentCategory'),
-    },
-    children: [
-      {
-        type: 'catalog.diagnosis_category',
-        labelKey: T('diagnosisCategories.subcategories'),
-        ordered: true,
-      },
-      { type: 'catalog.diagnosis', labelKey: T('diagnoses.title') },
-    ],
-    childCountKey: T('fields.items'),
-    noteKey: T('diagnoses.note'),
-  },
-);
-
-export const DIAGNOSES = base('diagnosis', 'diagnoses', 'medical_information', P.diagnosesManage, {
-  parent: { types: ['catalog.diagnosis_category'], required: true, labelKey: T('fields.category') },
-  noteKey: T('diagnoses.note'),
-  fields: [
-    oneOf('classificationSystem', 'classificationSystems', {
-      required: true,
-      column: true,
-      filter: true,
-    }),
-    f('classificationSystemOther', 'text', {
-      maxLength: 100,
-      required: true,
-      visibleWhen: (a) => a['classificationSystem'] === 'Other',
-    }),
-    f('classificationCode', 'text', {
-      maxLength: 20,
-      required: true,
-      column: true,
-      visibleWhen: (a) => !!a['classificationSystem'] && a['classificationSystem'] !== 'None',
-    }),
-  ],
 });
 
 export const SUPPORT_LEVELS = base(

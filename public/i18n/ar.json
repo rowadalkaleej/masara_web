@@ -3,7 +3,14 @@
     "name": "مسارة",
     "tagline": "نظام إدارة التربية الخاصة",
     "poweredBy": "بواسطة مسارة",
-    "description": "ملف واحد لكل طالب: التسجيل وأولياء الأمور والبرامج والدرجات، لجميع الفروع."
+    "description": "كل شخص يرى ما يخصه: الإدارة فروعها، والمشرف طلابه، والمعلم مجموعاته، وولي الأمر أبناءه.",
+    "school": "مدارس رواد الخليج",
+    "audience": {
+      "management": "الإدارة",
+      "supervisors": "المشرفون",
+      "teachers": "المعلمون",
+      "parents": "أولياء الأمور"
+    }
   },
   "layout": {
     "switchLanguage": "English",
@@ -22,9 +29,11 @@
       "title": "الإشعارات",
       "empty": "لا توجد إشعارات غير مقروءة.",
       "all": "عرض الكل"
-    }
+    },
+    "waiting": "{{count}} بانتظار إجراء"
   },
   "nav": {
+    "home": "الرئيسية",
     "identity": "الهوية والصلاحيات",
     "organization": "المؤسسة",
     "configuration": "الإعدادات",
@@ -38,7 +47,10 @@
     "myChildren": "أبنائي",
     "myContact": "بيانات التواصل",
     "notificationTemplates": "قوالب الرسائل",
-    "deliveries": "سجل الإرسال"
+    "deliveries": "سجل الإرسال",
+    "diagnosis": "التشخيص والتقييم",
+    "diagnosisTab": "التشخيص والتقييم",
+    "evaluationTasks": "مهام التقييم"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -112,7 +124,8 @@
       "catalog": "دليل التربية الخاصة",
       "education": "الإدارة التعليمية",
       "students": "الطلاب",
-      "notifications": "الإشعارات"
+      "notifications": "الإشعارات",
+      "diagnosis": "التشخيص والتقييم"
     },
     "groups": {
       "identity": {
@@ -135,7 +148,6 @@
       },
       "catalog": {
         "catalog": "الدليل",
-        "diagnoses": "التشخيصات",
         "development": "النمو والمهارات",
         "measurement": "القياس",
         "services": "الخدمات",
@@ -164,6 +176,13 @@
       "notifications": {
         "templates": "قوالب الرسائل",
         "deliveries": "سجل الإرسال"
+      },
+      "diagnosis": {
+        "definitions": "دليل التشخيصات",
+        "records": "تشخيصات الطلاب",
+        "attachments": "تقارير التشخيص",
+        "care_team": "فريق العمل",
+        "evaluations": "التقييمات"
       }
     },
     "identity": {
@@ -214,9 +233,6 @@
     },
     "catalog": {
       "view": "عرض الدليل",
-      "diagnoses": {
-        "manage": "إدارة التشخيصات"
-      },
       "development": {
         "manage": "إدارة المجالات والمهارات"
       },
@@ -298,6 +314,30 @@
       },
       "deliveries": {
         "view": "عرض سجل الإرسال وإعادة المحاولة"
+      }
+    },
+    "diagnosis": {
+      "definitions": {
+        "manage": "إدارة التشخيصات وحقول التقرير ومعايير التقييم"
+      },
+      "records": {
+        "view": "عرض تشخيصات جميع طلاب الفرع",
+        "view_assigned": "عرض تشخيصات طلابي فقط",
+        "manage": "تسجيل التشخيصات وتعديلها",
+        "verify": "التحقق من التشخيصات واعتمادها",
+        "suggest": "تسجيل تشخيص مشتبه به فقط"
+      },
+      "attachments": {
+        "view": "فتح تقارير التشخيص وملفاته"
+      },
+      "care_team": {
+        "manage": "إدارة فريق العمل للطالب"
+      },
+      "evaluations": {
+        "view": "عرض التقييمات",
+        "manage": "بدء التقييمات وتوزيع الأقسام",
+        "fill": "تعبئة أقسام التقييم المسندة إلي",
+        "approve": "اتخاذ القرار في نقاط الضعف واعتماد التقييمات"
       }
     }
   },
@@ -569,8 +609,6 @@
       "not_found_generic": "غير موجود."
     },
     "types": {
-      "catalog_diagnosis_category": "فئات التشخيص",
-      "catalog_diagnosis": "التشخيصات",
       "catalog_support_level": "مستويات الدعم",
       "catalog_specialization": "التخصصات",
       "catalog_domain": "المجالات النمائية",

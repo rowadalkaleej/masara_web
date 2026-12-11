@@ -1,0 +1,260 @@
+<section class="card">
+  <div class="card-head">
+    <h3 class="card-title">{{ 'diagnosis.records.title' | transloco }}</h3>
+    <span class="spacer"></span>
+    @if (canAdd()) {
+      <button matButton="outlined" type="button" (click)="edit(null)">
+        <mat-icon svgIcon="add" />
+        {{
+          (rights().canManage ? 'diagnosis.records.add' : 'diagnosis.records.suggest') | transloco
+        }}
+      </button>
+    }
+  </div>
+  @if (rights().limited) {
+    <p class="muted">{{ 'diagnosis.records.limited' | transloco }}</p>
+  }
+
+  @if (!records().length) {
+    <p class="muted">{{ 'diagnosis.records.empty' | transloco }}</p>
+  }
+
+  @if (confirmed().length) {
+    <h4 class="group-title">{{ 'diagnosis.records.confirmed' | transloco }}</h4>
+    @for (r of confirmed(); track r.id) {
+      <ng-container *ngTemplateOutlet="record; context: { $implicit: r }" />
+    }
+  }
+  @if (pending().length) {
+    <h4 class="group-title">{{ 'diagnosis.records.pending' | transloco }}</h4>
+    @for (r of pending(); track r.id) {
+      <ng-container *ngTemplateOutlet="record; context: { $implicit: r }" />
+    }
+  }
+  @if (closed().length) {
+    <details>
+      <summary>{{ 'diagnosis.records.closed' | transloco: { count: closed().length } }}</summary>
+      @for (r of closed(); track r.id) {
+        <ng-container *ngTemplateOutlet="record; context: { $implicit: r }" />
+      }
+    </details>
+  }
+</section>
+
+<ng-template #record let-r>
+  <article class="record">
+    <div class="record-head">
+      <strong>{{ r | dxPair: 'diagnosis' }}</strong>
+      <span class="muted">{{ r | dxPair: 'category' }}</span>
+      <app-dx-status [status]="r.status" />
+      @if (r.isPrimary) {
+        <app-tag tone="primary">{{ 'diagnosis.records.primary' | transloco }}</app-tag>
+      }
+      @if (severity(r, isAr()); as s) {
+        <app-tag tone="neutral">{{ s }}</app-tag>
+      }
+      <span class="spacer"></span>
+      @if (!r.limited) {
+        <button matButton type="button" (click)="toggle(r)" [attr.aria-expanded]="open() === r.id">
+          {{
+            (open() === r.id ? 'diagnosis.common.hideDetails' : 'diagnosis.common.details')
+              | transloco
+          }}
+        </button>
+      }
+      @if (moves(r).length || rights().canManage) {
+        <button
+          matIconButton
+          type="button"
+          [matMenuTriggerFor]="menu"
+          [attr.aria-label]="'common.actions' | transloco"
+        >
+          <mat-icon svgIcon="more_vert" />
+        </button>
+        <mat-menu #menu="matMenu">
+          @if (
+            rights().canManage &&
+            (r.status === 'Suspected' || r.status === 'UnderAssessment' || r.status === 'Confirmed')
+          ) {
+            <button mat-menu-item type="button" (click)="edit(r)">
+              <mat-icon svgIcon="edit" /> {{ 'diagnosis.common.edit' | transloco }}
+            </button>
+          }
+          @for (to of moves(r); track to) {
+            <button mat-menu-item type="button" (click)="move(r, to)">
+              <mat-icon [svgIcon]="to === 'Confirmed' ? 'verified' : 'swap_horiz'" />
+              {{ 'diagnosis.records.moveTo.' + to | transloco }}
+            </button>
+          }
+          @if (rights().canManage && r.status === 'Confirmed') {
+            <button mat-menu-item type="button" (click)="setPrimary(r, !r.isPrimary)">
+              <mat-icon svgIcon="star" />
+              {{
+                (r.isPrimary ? 'diagnosis.records.unsetPrimary' : 'diagnosis.records.setPrimary')
+                  | transloco
+              }}
+            </button>
+            <button mat-menu-item type="button" (click)="reevaluate(r)">
+              <mat-icon svgIcon="refresh" /> {{ 'diagnosis.records.reevaluate' | transloco }}
+            </button>
+          }
+          @if (rights().canManage && (r.status === 'Suspected' || r.status === 'UnderAssessment')) {
+            <button mat-menu-item type="button" (click)="remove(r)">
+              <mat-icon svgIcon="delete" /> {{ 'common.remove' | transloco }}
+            </button>
+          }
+        </mat-menu>
+      }
+    </div>
+
+    @if (open() === r.id && r.details; as d) {
+      <dl class="facts">
+        <div>
+          <dt>{{ 'diagnosis.records.classification' | transloco }}</dt>
+          <dd dir="ltr">{{ d.classificationSystem ?? '' }} {{ d.classificationCode ?? '—' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'diagnosis.records.diagnosedOn' | transloco }}</dt>
+          <dd>{{ d.diagnosedOn ? (d.diagnosedOn | appDate) : '—' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'diagnosis.records.source' | transloco }}</dt>
+          <dd>
+            {{ d.sourceType ? ('diagnosis.sourceTypes.' + d.sourceType | transloco) : '—' }}
+            {{ d.sourceName ? '· ' + d.sourceName : '' }}
+            {{ d.sourceCity ? '· ' + d.sourceCity : '' }}
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'diagnosis.records.professional' | transloco }}</dt>
+          <dd>
+            {{ d.professionalName || '—' }}
+            {{ d.professionalSpecialization ? '· ' + d.professionalSpecialization : '' }}
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'diagnosis.records.report' | transloco }}</dt>
+          <dd>
+            {{ d.reportNumber || '—' }} {{ d.reportDate ? '· ' + (d.reportDate | appDate) : '' }}
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'diagnosis.records.reevaluateOn' | transloco }}</dt>
+          <dd>{{ d.reevaluateOn ? (d.reevaluateOn | appDate) : '—' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'diagnosis.records.validUntil' | transloco }}</dt>
+          <dd>{{ d.reportValidUntil ? (d.reportValidUntil | appDate) : '—' }}</dd>
+        </div>
+        @if (r.verifiedAt) {
+          <div>
+            <dt>{{ 'diagnosis.records.verifiedAt' | transloco }}</dt>
+            <dd>{{ r.verifiedAt | appDate }}</dd>
+          </div>
+        }
+      </dl>
+      @if (d.recommendations) {
+        <p>
+          <strong>{{ 'diagnosis.records.recommendations' | transloco }}:</strong>
+          {{ d.recommendations }}
+        </p>
+      }
+      @if (d.tests?.length) {
+        <h4 class="group-title">{{ 'diagnosis.records.tests' | transloco }}</h4>
+        <div class="dx-wrap">
+          <table class="dx">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'diagnosis.records.instrument' | transloco }}</th>
+                <th scope="col">{{ 'diagnosis.records.testDate' | transloco }}</th>
+                <th scope="col">{{ 'diagnosis.records.assessor' | transloco }}</th>
+                <th scope="col">{{ 'diagnosis.records.result' | transloco }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of d.tests; track $index) {
+                <tr>
+                  <td>{{ t.instrument }}</td>
+                  <td>{{ t.date ? (t.date | appDate) : '—' }}</td>
+                  <td>{{ t.assessor || '—' }}</td>
+                  <td>{{ t.result || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @if (rights().canViewAttachments) {
+        <h4 class="group-title">{{ 'diagnosis.records.attachments' | transloco }}</h4>
+        <ul class="files">
+          @for (a of r.attachments; track a.id) {
+            <li>
+              <mat-icon svgIcon="description" />
+              <button type="button" class="link-button" (click)="download(r, a.id, a.fileName)">
+                {{ a.fileName }}
+              </button>
+              <app-tag tone="neutral">{{
+                'diagnosis.attachmentKinds.' + a.kind | transloco
+              }}</app-tag>
+              <span class="muted">{{ size(a.sizeBytes) }} · {{ a.uploadedAt | appDate }}</span>
+              @if (rights().canManage) {
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="removeFile(r, a.id)"
+                  [attr.aria-label]="'common.remove' | transloco"
+                >
+                  <mat-icon svgIcon="delete" />
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="muted">{{ 'diagnosis.records.noAttachments' | transloco }}</li>
+          }
+        </ul>
+        @if (rights().canManage) {
+          <div class="row upload">
+            <mat-select
+              [(ngModel)]="uploadKind"
+              [aria-label]="'diagnosis.records.fileKind' | transloco"
+              style="inline-size: 12rem"
+            >
+              @for (k of kinds; track k) {
+                <mat-option [value]="k">{{
+                  'diagnosis.attachmentKinds.' + k | transloco
+                }}</mat-option>
+              }
+            </mat-select>
+            <button matButton="outlined" type="button" (click)="fileInput.click()">
+              <mat-icon svgIcon="upload" /> {{ 'diagnosis.records.upload' | transloco }}
+            </button>
+            <input
+              #fileInput
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png"
+              hidden
+              (change)="upload(r, $event)"
+            />
+          </div>
+        }
+      }
+
+      @if (r.history.length) {
+        <h4 class="group-title">{{ 'diagnosis.records.history' | transloco }}</h4>
+        <ul class="files">
+          @for (h of r.history; track $index) {
+            <li>
+              <span class="muted">{{ h.changedAt | appDate }}</span>
+              {{ h.from ? ('diagnosis.statuses.' + h.from | transloco) + ' → ' : ''
+              }}{{ 'diagnosis.statuses.' + h.to | transloco }}
+              @if (h.reason) {
+                <span class="muted">— {{ h.reason }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </article>
+</ng-template>

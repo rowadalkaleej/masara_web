@@ -233,6 +233,16 @@
           "description": "At most this many codes are sent to one mobile in an hour."
         }
       }
+    },
+    "diagnosis": {
+      "attachmentMaxMegabytes": {
+        "label": "Largest diagnosis file (MB)",
+        "description": "The largest report or document file that can be attached to a student diagnosis, in megabytes (1 to 50)."
+      },
+      "reevaluationReminderDays": {
+        "label": "Re-evaluation reminder (days)",
+        "description": "How many days before a re-evaluation date or report expiry the branch supervisors are reminded (1 to 180)."
+      }
     }
   },
   "history": {

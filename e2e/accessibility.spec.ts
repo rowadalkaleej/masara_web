@@ -17,6 +17,7 @@ async function expectNoViolations(page: Page, where: string): Promise<void> {
 const screens = [
   '/identity/users',
   '/identity/users/new',
+  '/home',
   '/identity/roles',
   '/identity/roles/new',
   '/identity/security-activity',
@@ -133,7 +134,6 @@ const foundationScreens = [
   '/catalog/skills/new',
   '/catalog/evaluation-scales/new',
   '/catalog/measurement-methods/new',
-  '/catalog/diagnosis-categories',
   '/catalog/branch-services',
 ];
 

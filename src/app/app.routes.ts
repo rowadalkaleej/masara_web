@@ -1,18 +1,5 @@
 import { Routes } from '@angular/router';
-import { inject } from '@angular/core';
-import { AuthService, authGuard, branchAvailableGuard, passwordChangeGuard } from '@core';
-
-/**
- * Home: a parent (the Parent area's permission and no staff screen) lands on their children; staff on the
- * organization. A parent works in their children's branches, so branches alone do not tell them apart.
- */
-const home = () => {
-  const auth = inject(AuthService);
-  return auth.hasPermission('students.my_children.view') &&
-    !auth.hasPermission('organization.branches.view')
-    ? 'my-children'
-    : 'organization';
-};
+import { authGuard, branchAvailableGuard, passwordChangeGuard } from '@core';
 
 /**
  * Composition root for routing. Each business module is lazy-loaded from its own
@@ -31,7 +18,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     canActivateChild: [passwordChangeGuard, branchAvailableGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: home },
+      // Every signed-in user lands on their own home (role dashboards).
+      { path: '', pathMatch: 'full', redirectTo: 'home' },
+      {
+        path: 'home',
+        loadChildren: () => import('@modules/home/home.routes').then((m) => m.homeRoutes),
+      },
       {
         path: 'identity',
         loadChildren: () =>
@@ -74,6 +66,11 @@ export const routes: Routes = [
         path: 'my-children',
         loadChildren: () =>
           import('@modules/students/students.routes').then((m) => m.myChildrenRoutes),
+      },
+      {
+        path: 'diagnosis',
+        loadChildren: () =>
+          import('@modules/diagnosis/diagnosis.routes').then((m) => m.diagnosisRoutes),
       },
       {
         path: 'notifications',

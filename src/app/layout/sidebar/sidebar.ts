@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, NAV_ITEMS } from '@core';
+import { AuthService, NAV_ITEMS, NavBadgesService } from '@core';
 
 /** Navy side navigation built from every module's `NAV_ITEMS`: school logo on a gold-edged band; the active
  * item is a white tab with a gold edge (redesign option A). */
@@ -31,6 +33,11 @@ import { AuthService, NAV_ITEMS } from '@core';
                 <mat-icon class="masara-icon-sm" [svgIcon]="item.icon" aria-hidden="true" />
               }
               <span>{{ item.labelKey | transloco }}</span>
+              @if (badges().get(item.route); as count) {
+                <span class="badge" [attr.aria-label]="'layout.waiting' | transloco: { count }">{{
+                  count
+                }}</span>
+              }
             </a>
           </li>
         }
@@ -105,6 +112,19 @@ import { AuthService, NAV_ITEMS } from '@core';
     :host-context([dir='rtl']) .nav.on {
       box-shadow: inset -4px 0 0 var(--color-gold);
     }
+    .badge {
+      margin-inline-start: auto;
+      min-inline-size: 22px;
+      padding-inline: 6px;
+      border-radius: 10px;
+      background: var(--color-gold);
+      color: var(--color-primary-ink);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 20px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
     .nav.on .mat-icon {
       color: var(--color-primary);
     }
@@ -127,6 +147,22 @@ import { AuthService, NAV_ITEMS } from '@core';
 export class Sidebar {
   private readonly auth = inject(AuthService);
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
+  private readonly badgeService = inject(NavBadgesService);
+  protected readonly badges = this.badgeService.counts;
+
+  constructor() {
+    // Counts change as work is done on other pages: reload them on navigation when they are a minute old.
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe(() => {
+        if (this.auth.isAuthenticated()) {
+          this.badgeService.refresh();
+        }
+      });
+  }
 
   /** Items whose permissions the user holds in the active branch. */
   protected readonly items = computed(() =>

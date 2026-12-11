@@ -1,0 +1,454 @@
+<h2 mat-dialog-title>
+  {{
+    (data.record
+      ? 'diagnosis.records.edit'
+      : data.suggestOnly
+        ? 'diagnosis.records.suggest'
+        : 'diagnosis.records.add'
+    ) | transloco
+  }}
+</h2>
+<mat-dialog-content>
+  @if (error(); as e) {
+    <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+  }
+  @if (data.suggestOnly) {
+    <p class="muted">{{ 'diagnosis.records.suggestHint' | transloco }}</p>
+  }
+  <mat-stepper [linear]="false" #stepper>
+    <!-- 1. Diagnosis -->
+    <mat-step [label]="'diagnosis.records.stepDiagnosis' | transloco">
+      @if (data.record) {
+        <p>
+          <strong>{{ diagnosis() | localName }}</strong>
+        </p>
+      } @else {
+        <mat-form-field class="full">
+          <mat-icon matPrefix svgIcon="search" />
+          <input
+            matInput
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            [attr.aria-label]="'common.search' | transloco"
+            [placeholder]="'diagnosis.records.searchDiagnosis' | transloco"
+          />
+        </mat-form-field>
+        <ul class="picks" [attr.aria-label]="'diagnosis.records.stepDiagnosis' | transloco">
+          @for (d of results(); track d.id) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-pressed]="model.diagnosisId === d.id"
+                [disabled]="isTaken(d.id)"
+                (click)="pick(d.id)"
+              >
+                {{ d | localName }}
+                <span class="muted">— {{ isAr() ? d.categoryNameAr : d.categoryNameEn }}</span>
+                @if (isTaken(d.id)) {
+                  <span class="muted">({{ 'diagnosis.records.alreadyRecorded' | transloco }})</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+        @if (!data.suggestOnly) {
+          <div class="stack" style="margin-block-start: 16px">
+            <span class="filter-label" id="rec-status">{{
+              'diagnosis.fields.status' | transloco
+            }}</span>
+            <mat-form-field>
+              <mat-select aria-labelledby="rec-status" [(ngModel)]="status">
+                <mat-option value="Suspected">{{
+                  'diagnosis.statuses.Suspected' | transloco
+                }}</mat-option>
+                <mat-option value="UnderAssessment">{{
+                  'diagnosis.statuses.UnderAssessment' | transloco
+                }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
+      }
+      @if (!data.suggestOnly) {
+        <div class="form-actions">
+          <button matButton type="button" matStepperNext [disabled]="!model.diagnosisId">
+            {{ 'diagnosis.common.next' | transloco }}
+          </button>
+        </div>
+      }
+    </mat-step>
+
+    @if (!data.suggestOnly) {
+      <!-- 2. Report -->
+      <mat-step [label]="'diagnosis.records.stepReport' | transloco">
+        <div class="form-grid">
+          <div class="stack">
+            <span class="filter-label" id="rec-code">{{
+              'diagnosis.records.classification' | transloco
+            }}</span>
+            <mat-form-field>
+              <mat-select
+                aria-labelledby="rec-code"
+                [ngModel]="model.classificationCode"
+                (ngModelChange)="setCode($event)"
+              >
+                <mat-option [value]="null">—</mat-option>
+                @for (c of diagnosis()?.codes ?? []; track c.code) {
+                  <mat-option [value]="c.code">{{ c.system }} {{ c.code }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-on">{{
+              'diagnosis.records.diagnosedOn' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput type="date" id="rec-on" [(ngModel)]="model.diagnosedOn"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <span class="filter-label" id="rec-src">{{
+              'diagnosis.records.sourceType' | transloco
+            }}</span>
+            <mat-form-field>
+              <mat-select aria-labelledby="rec-src" [(ngModel)]="model.sourceType">
+                <mat-option [value]="null">—</mat-option>
+                @for (s of sourceTypes; track s) {
+                  <mat-option [value]="s">{{
+                    'diagnosis.sourceTypes.' + s | transloco
+                  }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-srcname">{{
+              'diagnosis.records.sourceName' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput id="rec-srcname" maxlength="200" [(ngModel)]="model.sourceName"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-city">{{
+              'diagnosis.records.sourceCity' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput id="rec-city" maxlength="100" [(ngModel)]="model.sourceCity"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-prof">{{
+              'diagnosis.records.professionalName' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput id="rec-prof" maxlength="200" [(ngModel)]="model.professionalName"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-spec">{{
+              'diagnosis.records.specialization' | transloco
+            }}</label>
+            <mat-form-field
+              ><input
+                matInput
+                id="rec-spec"
+                maxlength="200"
+                [(ngModel)]="model.professionalSpecialization"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-lic">{{
+              'diagnosis.records.licence' | transloco
+            }}</label>
+            <mat-form-field
+              ><input
+                matInput
+                id="rec-lic"
+                dir="ltr"
+                maxlength="50"
+                [(ngModel)]="model.professionalLicence"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-num">{{
+              'diagnosis.records.reportNumber' | transloco
+            }}</label>
+            <mat-form-field
+              ><input
+                matInput
+                id="rec-num"
+                dir="ltr"
+                maxlength="50"
+                [(ngModel)]="model.reportNumber"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-rdate">{{
+              'diagnosis.records.reportDate' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput type="date" id="rec-rdate" [(ngModel)]="model.reportDate"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-lang">{{
+              'diagnosis.records.reportLanguage' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput id="rec-lang" maxlength="50" [(ngModel)]="model.reportLanguage"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-reeval">{{
+              'diagnosis.records.reevaluateOn' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput type="date" id="rec-reeval" [(ngModel)]="model.reevaluateOn"
+            /></mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-valid">{{
+              'diagnosis.records.validUntil' | transloco
+            }}</label>
+            <mat-form-field
+              ><input matInput type="date" id="rec-valid" [(ngModel)]="model.reportValidUntil"
+            /></mat-form-field>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="stack">
+            <label class="filter-label" for="rec-rec">{{
+              'diagnosis.records.recommendations' | transloco
+            }}</label>
+            <mat-form-field>
+              <textarea
+                matInput
+                id="rec-rec"
+                rows="3"
+                maxlength="4000"
+                [(ngModel)]="model.recommendations"
+              ></textarea>
+            </mat-form-field>
+          </div>
+          <div class="stack">
+            <label class="filter-label" for="rec-notes">{{
+              'diagnosis.records.notes' | transloco
+            }}</label>
+            <mat-form-field>
+              <textarea
+                matInput
+                id="rec-notes"
+                rows="3"
+                maxlength="4000"
+                [(ngModel)]="model.notes"
+              ></textarea>
+            </mat-form-field>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button matButton type="button" matStepperPrevious>
+            {{ 'diagnosis.common.previous' | transloco }}
+          </button>
+          <button matButton type="button" matStepperNext>
+            {{ 'diagnosis.common.next' | transloco }}
+          </button>
+        </div>
+      </mat-step>
+
+      <!-- 3. Diagnosis-specific values -->
+      <mat-step [label]="'diagnosis.records.stepValues' | transloco">
+        @for (g of subtypeGroups(); track g.group) {
+          <h4>{{ g.group || ('diagnosis.records.subtypes' | transloco) }}</h4>
+          <div class="row">
+            @for (s of g.items; track s.id) {
+              <mat-checkbox
+                [checked]="hasSubtype(s.id!)"
+                (change)="setSubtype(s.id!, g.group, s.multiple, $event.checked)"
+              >
+                {{ s | localName }}
+              </mat-checkbox>
+            }
+          </div>
+        }
+        @for (s of scales(); track s.id) {
+          <h4>{{ s | localName }}{{ s.required ? ' *' : '' }}</h4>
+          <div class="row">
+            @for (side of scaleSides(s); track side) {
+              <div class="stack">
+                @if (side) {
+                  <span class="filter-label" aria-hidden="true">{{
+                    'diagnosis.sides.' + side | transloco
+                  }}</span>
+                }
+                <mat-form-field>
+                  @if (scaleNumbers(s); as numbers) {
+                    <mat-select
+                      [aria-label]="
+                        (s | localName) +
+                        (side ? ' — ' + ('diagnosis.sides.' + side | transloco) : '')
+                      "
+                      [ngModel]="level(s, side)"
+                      (ngModelChange)="setLevel(s, side, $event)"
+                    >
+                      <mat-option [value]="null">—</mat-option>
+                      @for (n of numbers; track n) {
+                        <mat-option [value]="n"
+                          >{{ n }}
+                          @if (band(s, n); as b) {
+                            — {{ b | localName }}
+                          }
+                        </mat-option>
+                      }
+                    </mat-select>
+                  } @else {
+                    <input
+                      matInput
+                      type="number"
+                      [min]="s.minValue"
+                      [max]="s.maxValue"
+                      step="1"
+                      [attr.aria-label]="
+                        (s | localName) +
+                        (side ? ' — ' + ('diagnosis.sides.' + side | transloco) : '')
+                      "
+                      [ngModel]="level(s, side)"
+                      (ngModelChange)="setLevel(s, side, $event)"
+                    />
+                  }
+                  @if (!scaleNumbers(s)) {
+                    <mat-hint
+                      >{{ s.minValue }}–{{ s.maxValue }}
+                      @if (band(s, level(s, side)); as b) {
+                        · {{ b | localName }}
+                      }
+                    </mat-hint>
+                  }
+                </mat-form-field>
+              </div>
+            }
+          </div>
+        }
+        @if (diagnosis(); as d) {
+          <h4>{{ 'diagnosis.editor.fields' | transloco }}</h4>
+          <app-report-fields prefix="rec" [fields]="d.fields" [(values)]="values" />
+        }
+        <div class="form-actions">
+          <button matButton type="button" matStepperPrevious>
+            {{ 'diagnosis.common.previous' | transloco }}
+          </button>
+          <button matButton type="button" matStepperNext>
+            {{ 'diagnosis.common.next' | transloco }}
+          </button>
+        </div>
+      </mat-step>
+
+      <!-- 4. Tests -->
+      <mat-step [label]="'diagnosis.records.tests' | transloco">
+        @if (model.tests?.length) {
+          <div class="dx-wrap">
+            <table class="dx">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'diagnosis.records.instrument' | transloco }}</th>
+                  <th scope="col">{{ 'diagnosis.records.testDate' | transloco }}</th>
+                  <th scope="col">{{ 'diagnosis.records.assessor' | transloco }}</th>
+                  <th scope="col">{{ 'diagnosis.records.result' | transloco }}</th>
+                  <th scope="col" class="actions">
+                    <span class="cdk-visually-hidden">{{ 'common.actions' | transloco }}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of model.tests; track $index; let i = $index) {
+                  <tr>
+                    <td>
+                      <mat-form-field>
+                        <mat-select
+                          [aria-label]="'diagnosis.records.instrument' | transloco"
+                          [ngModel]="t.instrumentId ?? null"
+                          (ngModelChange)="pickInstrument(t, $event)"
+                        >
+                          <mat-option [value]="null">{{
+                            'diagnosis.records.otherInstrument' | transloco
+                          }}</mat-option>
+                          @for (x of instruments(); track x.id) {
+                            <mat-option [value]="x.id">{{ x | localName }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                      @if (!t.instrumentId) {
+                        <mat-form-field>
+                          <input
+                            matInput
+                            maxlength="200"
+                            [(ngModel)]="t.instrument"
+                            [attr.aria-label]="'diagnosis.records.instrument' | transloco"
+                            [placeholder]="'diagnosis.records.instrument' | transloco"
+                          />
+                        </mat-form-field>
+                      }
+                    </td>
+                    <td>
+                      <mat-form-field
+                        ><input
+                          matInput
+                          type="date"
+                          [(ngModel)]="t.date"
+                          [attr.aria-label]="'diagnosis.records.testDate' | transloco"
+                      /></mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field
+                        ><input
+                          matInput
+                          maxlength="200"
+                          [(ngModel)]="t.assessor"
+                          [attr.aria-label]="'diagnosis.records.assessor' | transloco"
+                      /></mat-form-field>
+                    </td>
+                    <td>
+                      <mat-form-field
+                        ><input
+                          matInput
+                          maxlength="500"
+                          [(ngModel)]="t.result"
+                          [attr.aria-label]="'diagnosis.records.result' | transloco"
+                      /></mat-form-field>
+                    </td>
+                    <td class="actions">
+                      <button
+                        matIconButton
+                        type="button"
+                        (click)="removeTest(i)"
+                        [attr.aria-label]="'common.remove' | transloco"
+                      >
+                        <mat-icon svgIcon="delete" />
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <button matButton type="button" (click)="addTest()">
+          <mat-icon svgIcon="add" /> {{ 'diagnosis.records.addTest' | transloco }}
+        </button>
+        <p class="muted">{{ 'diagnosis.records.attachLater' | transloco }}</p>
+      </mat-step>
+    }
+  </mat-stepper>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
+  <button
+    matButton="filled"
+    type="button"
+    [disabled]="busy() || !model.diagnosisId"
+    (click)="save()"
+  >
+    {{ 'common.save' | transloco }}
+  </button>
+</mat-dialog-actions>

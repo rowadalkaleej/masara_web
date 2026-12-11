@@ -1,0 +1,106 @@
+{
+  "greeting": "مرحباً، {{name}}",
+  "allBranches": "كل الفروع",
+  "noTasks": "لا شيء بانتظارك",
+  "tasksCount": "لديك {{count}} مهام",
+  "tasksLate": "لديك {{count}} مهام، {{late}} متأخرة",
+  "needsAction": "يحتاج إجرائي",
+  "whatNeedsMe": "المطلوب مني",
+  "searchStudent": "بحث عن طالب",
+  "searchHint": "الاسم أو رقم الطالب أو الهوية",
+  "quickLook": "نظرة سريعة",
+  "myChildren": "أبنائي",
+  "kpi": {
+    "students": "الطلاب",
+    "inBranches": "في {{n}} فروع",
+    "staff": "الكادر",
+    "teachers": "المعلمون",
+    "groups": "المجموعات",
+    "careTeam": "طلاب فريق الرعاية",
+    "evaluationsOpen": "تقييمات قيد التعبئة",
+    "due": "إعادة تقييم وتقارير مستحقة",
+    "waiting": "بانتظار إجرائي",
+    "waitingHint": "مهام ونتائج وطلبات"
+  },
+  "main": {
+    "branches": "الفروع",
+    "grades": "الطلاب حسب الصف",
+    "evaluations": "تقييمات بانتظار قراري"
+  },
+  "links": {
+    "allBranches": "كل الفروع",
+    "allStudents": "كل الطلاب",
+    "allEvaluations": "كل التقييمات",
+    "allTasks": "كل مهام التقييم"
+  },
+  "columns": {
+    "code": "الرمز",
+    "branch": "الفرع",
+    "manager": "المدير",
+    "students": "الطلاب",
+    "staff": "الكادر",
+    "groups": "المجموعات",
+    "evaluations": "تقييمات مفتوحة",
+    "toApprove": "للاعتماد",
+    "grade": "الصف",
+    "student": "الطالب",
+    "number": "الرقم",
+    "type": "نوع التقييم",
+    "weakPoints": "نقاط الضعف",
+    "submitted": "اكتمل في"
+  },
+  "groups": {
+    "late": "متأخر",
+    "today": "اليوم",
+    "week": "هذا الأسبوع",
+    "later": "لاحقاً",
+    "now": "الآن"
+  },
+  "tasks": {
+    "enterMarks": "إدخال الدرجات",
+    "approveSheets": "اعتماد كشوف الدرجات",
+    "approveYearResults": "اعتماد النتائج السنوية",
+    "decideEvaluation": "قرار نقاط الضعف",
+    "verifySuspected": "تشخيص مشتبه به",
+    "reevaluationDue": "إعادة تقييم مستحقة",
+    "reportExpires": "تقرير تشخيص تنتهي صلاحيته",
+    "fillSection": "قسم تقييم",
+    "returnedSection": "قسم أُعيد للمراجعة",
+    "branchWithoutManager": "فرع بلا مدير",
+    "parentQuestionnaire": "استبيان ولي الأمر"
+  },
+  "actions": {
+    "enterMarks": "إدخال",
+    "approveSheets": "اعتماد",
+    "approveYearResults": "اعتماد",
+    "decideEvaluation": "اتخاذ القرار",
+    "verifySuspected": "مراجعة",
+    "reevaluationDue": "عرض",
+    "reportExpires": "عرض",
+    "fillSection": "تعبئة",
+    "returnedSection": "فتح",
+    "branchWithoutManager": "تعيين مدير",
+    "parentQuestionnaire": "تعبئة"
+  },
+  "notes": {
+    "left": "بقي {{left}} من {{total}}",
+    "sheets": "{{n}} كشف",
+    "yearResults": "{{n}} نتيجة",
+    "weakPoints": "{{n}} نقاط ضعف",
+    "answered": "{{done}} / {{total}}"
+  },
+  "numbers": {
+    "myStudents": "طلابي",
+    "myGroups": "مجموعاتي",
+    "mySubjects": "موادي",
+    "entryEnds": "نهاية فترة الإدخال",
+    "careTeam": "طلاب فريق الرعاية"
+  },
+  "empty": {
+    "tasks": "لا شيء بانتظارك الآن",
+    "branches": "لا فروع",
+    "grades": "لا طلاب مسجلون هذا العام",
+    "evaluations": "لا تقييمات بانتظار قرارك",
+    "children": "لا أبناء مسجلون"
+  }
+}
