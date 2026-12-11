@@ -3,7 +3,14 @@
     "name": "Masara",
     "tagline": "Special Education Management System",
     "poweredBy": "Powered by Masara",
-    "description": "One file for every student: enrolment, guardians, programmes and scores, across all branches."
+    "description": "Everyone sees what is theirs: management its branches, supervisors their students, teachers their groups and parents their children.",
+    "school": "Rowad Alkaleej Schools",
+    "audience": {
+      "management": "Management",
+      "supervisors": "Supervisors",
+      "teachers": "Teachers",
+      "parents": "Parents"
+    }
   },
   "layout": {
     "switchLanguage": "العربية",
@@ -22,9 +29,11 @@
       "title": "Notifications",
       "empty": "No unread notifications.",
       "all": "See all"
-    }
+    },
+    "waiting": "{{count}} waiting"
   },
   "nav": {
+    "home": "Home",
     "identity": "Identity & Access",
     "organization": "Organization",
     "configuration": "Configuration",

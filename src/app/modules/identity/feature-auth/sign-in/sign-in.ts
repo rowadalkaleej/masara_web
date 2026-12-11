@@ -180,13 +180,13 @@ import { SignInMessage, signInError } from './sign-in-error';
   styles: `
     .title {
       margin: 0;
-      font-size: 24px;
+      font-size: 28px;
+      line-height: 36px;
       font-weight: 700;
       color: var(--color-primary-ink);
     }
     .subtitle {
       margin-block: 4px 24px;
-      padding-inline-end: 96px;
       color: var(--color-text-muted);
     }
     form {

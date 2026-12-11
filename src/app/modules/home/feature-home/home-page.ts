@@ -1,0 +1,152 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { AuthService, BranchContextService, LanguageService, NavBadgesService } from '@core';
+import { PageHeader, translationChanges } from '@shared';
+import { HomeApi } from '../data-access/home.api';
+import { HomeData } from '../data-access/models';
+import { HP } from '../data-access/permissions';
+import { HomeLayout, homeLayout } from '../data-access/layout';
+import { badgeCounts, shownBranches } from '../data-access/view';
+import { Bilingual, HomeTask, buildTasks, isoDay } from '../data-access/tasks';
+import { HomeDashboard } from './home-dashboard';
+import { HomeQueue } from './home-queue';
+
+export { homeLayout };
+export type { HomeLayout };
+
+/**
+ * The signed-in user's home (role dashboards W0–W5): a greeting in the title bar, then the layout for their roles,
+ * filled with only what those roles reach. Also feeds the menu's counts.
+ */
+@Component({
+  selector: 'app-home-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [PageHeader, TranslocoPipe, HomeDashboard, HomeQueue],
+  template: `
+    <app-page-header [title]="greeting()" [subtitle]="subtitle()" />
+    @if (data(); as d) {
+      @switch (layout) {
+        @case ('dashboard') {
+          <app-home-dashboard
+            [data]="d"
+            [tasks]="tasks()"
+            [branchNames]="branchNames()"
+            [managesResults]="managesResults"
+          />
+        }
+        @default {
+          <app-home-queue [data]="d" [tasks]="tasks()" [parent]="layout === 'parent'" />
+        }
+      }
+    } @else {
+      <p class="loading" role="status">{{ 'common.loading' | transloco }}</p>
+    }
+  `,
+  styles: `
+    .loading {
+      color: var(--color-text-secondary);
+    }
+  `,
+})
+export class HomePage implements OnInit {
+  private readonly api = inject(HomeApi);
+  private readonly auth = inject(AuthService);
+  private readonly context = inject(BranchContextService);
+  private readonly badges = inject(NavBadgesService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly lang = inject(LanguageService).code;
+  private readonly translations = translationChanges();
+
+  protected readonly layout = homeLayout(this.auth);
+  protected readonly managesResults = this.auth.hasPermission(HP.resultsApprove);
+  protected readonly data = signal<HomeData | null>(null);
+
+  protected readonly branchNames = computed(() => {
+    const names = new Map<string, Bilingual>();
+    for (const b of this.context.branches()) {
+      names.set(b.id, { ar: b.nameAr, en: b.nameEn });
+    }
+    for (const b of this.data()?.overview?.branches ?? []) {
+      names.set(b.id, { ar: b.nameAr, en: b.nameEn });
+    }
+    return names;
+  });
+
+  protected readonly tasks = computed<HomeTask[]>(() => {
+    const d = this.data();
+    return d ? buildTasks(d, this.branchNames()) : [];
+  });
+
+  protected readonly greeting = computed(() => {
+    this.translations();
+    this.lang();
+    const user = this.auth.user();
+    const full = (this.lang() === 'en' ? user?.fullNameEn : null) ?? user?.fullName ?? '';
+    return this.transloco.translate('home.greeting', { name: full.split(' ')[0] });
+  });
+
+  protected readonly subtitle = computed(() => {
+    this.translations();
+    const lang = this.lang();
+    const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(new Date());
+    const count = this.tasks().length;
+    // The local (Riyadh) date, not UTC: between midnight and 3 AM UTC is still yesterday (review finding 7).
+    const today = isoDay(new Date());
+    const late = this.tasks().filter((t) => t.due !== null && t.due < today).length;
+    const scope = this.layout === 'dashboard' ? this.scope(lang) : null;
+    const parts = [scope, date];
+    if (this.data()) {
+      parts.push(
+        count === 0
+          ? this.transloco.translate('home.noTasks')
+          : late
+            ? this.transloco.translate('home.tasksLate', { count, late })
+            : this.transloco.translate('home.tasksCount', { count }),
+      );
+    }
+    return parts.filter(Boolean).join(' · ');
+  });
+
+  /** The subtitle's place: the one branch the numbers come from, or how many (review finding 3). */
+  private scope(lang: string): string {
+    const shown = this.data() ? shownBranches(this.data()!) : new Set<string>();
+    if (shown.size > 1) {
+      return this.transloco.translate('home.kpi.inBranches', { n: shown.size });
+    }
+    const id = shown.size === 1 ? [...shown][0] : this.context.activeBranchId();
+    const name = id ? this.branchNames().get(id) : undefined;
+    return name
+      ? lang === 'ar'
+        ? name.ar
+        : name.en
+      : this.transloco.translate('home.allBranches');
+  }
+
+  constructor() {
+    effect(() => {
+      const d = this.data();
+      if (d) {
+        this.badges.set(badgeCounts(d));
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    (this.layout === 'parent' ? this.api.parent() : this.api.staff()).subscribe((d) =>
+      this.data.set(d),
+    );
+  }
+}

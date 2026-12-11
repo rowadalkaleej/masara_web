@@ -6,7 +6,7 @@ import { MatFormField, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService, BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -182,7 +182,10 @@ export class StudentsList {
 
   protected readonly branch = this.context.activeBranch;
   protected readonly statuses = STUDENT_STATUSES;
-  protected readonly search = signal('');
+  // The home page's student search opens this list with `?search=`.
+  protected readonly search = signal(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('search') ?? '',
+  );
   protected readonly status = signal<StudentStatus | null>(null);
   protected readonly yearId = signal<string | null>(null);
   protected readonly gradeId = signal<string | null>(null);

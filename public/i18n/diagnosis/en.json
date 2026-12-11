@@ -433,6 +433,8 @@
     "approvedOn": "approved on {{date}}"
   },
   "errors": {
+    "subjects_invalid": "Choose a subject of the subject list.",
+    "years_invalid": "Choose an academic year of the calendar.",
     "attachments_file_too_large": "The file is larger than allowed.",
     "attachments_file_type": "The file must be a PDF, JPEG or PNG.",
     "attachments_kind": "Choose the kind of file.",

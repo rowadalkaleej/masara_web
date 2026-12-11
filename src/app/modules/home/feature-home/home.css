@@ -1,0 +1,143 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.s3 {
+  grid-column: span 3;
+}
+.s4 {
+  grid-column: span 4;
+}
+.s8 {
+  grid-column: span 8;
+}
+.card.flush {
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 52px;
+  padding-inline: 16px;
+  border-block-end: 1px solid var(--color-border);
+}
+.hd h2 {
+  margin: 0;
+  flex: 1;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-primary-ink);
+}
+.hd a {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+/* The data table's own border and radius are inside the card here. */
+.card.flush app-data-table {
+  --data-table-border: 0;
+  --data-table-radius: 0;
+}
+.qhd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  padding-inline: 16px;
+  background: var(--color-surface-muted);
+  border-block: 1px solid var(--color-border);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+.qhd.late {
+  color: var(--color-danger);
+}
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 28px;
+  block-size: 24px;
+  padding-inline: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-soft);
+  color: var(--color-gold-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.mini {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 10px;
+  padding-inline: 16px;
+  border-block-start: 1px solid var(--color-border);
+}
+.mini:first-of-type {
+  border-block-start: 0;
+}
+.mini strong {
+  color: var(--color-primary-ink);
+  font-variant-numeric: tabular-nums;
+}
+.search {
+  padding: 16px;
+  display: flex;
+  gap: 8px;
+}
+.search input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.people a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+  padding-inline: 16px;
+  border-block-start: 1px solid var(--color-border);
+  color: inherit;
+  text-decoration: none;
+}
+.people a:hover {
+  background: var(--color-surface-muted);
+}
+.people .name {
+  font-weight: 500;
+}
+.people .sub {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+@media (max-width: 1024px) {
+  .s3 {
+    grid-column: span 6;
+  }
+  .s4,
+  .s8 {
+    grid-column: span 12;
+  }
+}
+@media (max-width: 760px) {
+  .s3 {
+    grid-column: span 12;
+  }
+}
