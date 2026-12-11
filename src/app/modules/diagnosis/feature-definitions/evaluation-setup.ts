@@ -390,7 +390,7 @@ export class EvaluationSetup {
 
   protected detail(i: LookupItem): string {
     if ('purpose' in i) return 'diagnosis.purposes.' + i.purpose;
-    return i.needsSubject ? 'common.yes' : 'common.no';
+    return i.needsSubject ? 'diagnosis.common.yes' : 'diagnosis.common.no';
   }
 
   protected edit(kind: Kind, item: LookupItem | null): void {

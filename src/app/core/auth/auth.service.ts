@@ -14,6 +14,7 @@ import {
   tap,
 } from 'rxjs';
 import { BranchContextService } from '../branch/branch-context.service';
+import { NavBadgesService } from '../navigation/nav-badges';
 import { APP_CONFIG } from '../config/app-config';
 import { silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
@@ -50,6 +51,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   private readonly branchContext = inject(BranchContextService);
+  private readonly badges = inject(NavBadgesService);
 
   private readonly session = signal<Session | null>(null);
   private readonly statusState = signal<AuthStatus>('unknown');
@@ -267,6 +269,7 @@ export class AuthService {
     this.session.set(null);
     this.grantedPermissions.set(new Set());
     this.branchContext.clear();
+    this.badges.clear();
     this.statusState.set('anonymous');
   }
 
