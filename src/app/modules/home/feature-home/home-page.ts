@@ -3,6 +3,7 @@ import {
   Component,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -12,22 +13,14 @@ import { PageHeader, translationChanges } from '@shared';
 import { HomeApi } from '../data-access/home.api';
 import { HomeData } from '../data-access/models';
 import { HP } from '../data-access/permissions';
-import { Bilingual, HomeTask, buildTasks } from '../data-access/tasks';
+import { HomeLayout, homeLayout } from '../data-access/layout';
+import { badgeCounts, shownBranches } from '../data-access/view';
+import { Bilingual, HomeTask, buildTasks, isoDay } from '../data-access/tasks';
 import { HomeDashboard } from './home-dashboard';
 import { HomeQueue } from './home-queue';
 
-/** Which home a user gets (role dashboards, lotfi's pick): D1 for those who approve (managers, coordinators,
- * supervisors), the D3 work queue for everyone else, and the queue's parent version for parents. */
-export type HomeLayout = 'dashboard' | 'queue' | 'parent';
-
-export function homeLayout(
-  auth: Pick<AuthService, 'hasPermission' | 'hasPermissionAny'>,
-): HomeLayout {
-  if (auth.hasPermission(HP.myChildren) && !auth.hasPermission(HP.branchesView)) {
-    return 'parent';
-  }
-  return auth.hasPermissionAny([HP.resultsApprove, HP.evaluationsApprove]) ? 'dashboard' : 'queue';
-}
+export { homeLayout };
+export type { HomeLayout };
 
 /**
  * The signed-in user's home (role dashboards W0–W5): a greeting in the title bar, then the layout for their roles,
@@ -103,22 +96,18 @@ export class HomePage implements OnInit {
   protected readonly subtitle = computed(() => {
     this.translations();
     const lang = this.lang();
-    const today = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', {
+    const date = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-nu-latn-ca-gregory' : 'en-GB', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
       year: 'numeric',
     }).format(new Date());
     const count = this.tasks().length;
-    const late = this.tasks().filter(
-      (t) => t.due !== null && t.due < new Date().toISOString().slice(0, 10),
-    ).length;
-    const scope =
-      this.layout === 'dashboard'
-        ? (this.context.activeBranch()?.[lang === 'ar' ? 'nameAr' : 'nameEn'] ??
-          this.transloco.translate('home.allBranches'))
-        : null;
-    const parts = [scope, today];
+    // The local (Riyadh) date, not UTC: between midnight and 3 AM UTC is still yesterday (review finding 7).
+    const today = isoDay(new Date());
+    const late = this.tasks().filter((t) => t.due !== null && t.due < today).length;
+    const scope = this.layout === 'dashboard' ? this.scope(lang) : null;
+    const parts = [scope, date];
     if (this.data()) {
       parts.push(
         count === 0
@@ -131,25 +120,33 @@ export class HomePage implements OnInit {
     return parts.filter(Boolean).join(' · ');
   });
 
-  ngOnInit(): void {
-    (this.layout === 'parent' ? this.api.parent() : this.api.staff()).subscribe((d) => {
-      this.data.set(d);
-      this.updateBadges(d);
+  /** The subtitle's place: the one branch the numbers come from, or how many (review finding 3). */
+  private scope(lang: string): string {
+    const shown = this.data() ? shownBranches(this.data()!) : new Set<string>();
+    if (shown.size > 1) {
+      return this.transloco.translate('home.kpi.inBranches', { n: shown.size });
+    }
+    const id = shown.size === 1 ? [...shown][0] : this.context.activeBranchId();
+    const name = id ? this.branchNames().get(id) : undefined;
+    return name
+      ? lang === 'ar'
+        ? name.ar
+        : name.en
+      : this.transloco.translate('home.allBranches');
+  }
+
+  constructor() {
+    effect(() => {
+      const d = this.data();
+      if (d) {
+        this.badges.set(badgeCounts(d));
+      }
     });
   }
 
-  /** Counts for the menu: score entry, results, evaluation tasks, the parent's children. */
-  private updateBadges(d: HomeData): void {
-    const sum = (values: (number | null | undefined)[]) =>
-      values.reduce<number>((n, v) => n + (v ?? 0), 0);
-    this.badges.set({
-      '/students/scores':
-        (d.students?.teaching ?? []).filter((t) => t.entered < t.students).length +
-        sum((d.students?.branches ?? []).map((b) => b.sheetsToApprove)),
-      '/students/results': sum((d.students?.branches ?? []).map((b) => b.yearResultsToApprove)),
-      '/diagnosis/tasks': d.sections.length,
-      '/diagnosis': (d.diagnosis?.toDecide.length ?? 0) + (d.diagnosis?.suspected.length ?? 0),
-      '/my-children': d.questionnaires.length,
-    });
+  ngOnInit(): void {
+    (this.layout === 'parent' ? this.api.parent() : this.api.staff()).subscribe((d) =>
+      this.data.set(d),
+    );
   }
 }

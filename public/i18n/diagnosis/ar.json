@@ -433,6 +433,8 @@
     "approvedOn": "اعتُمد في {{date}}"
   },
   "errors": {
+    "subjects_invalid": "اختر مادة من قائمة المواد.",
+    "years_invalid": "اختر عامًا دراسيًا من التقويم.",
     "attachments_file_too_large": "الملف أكبر من المسموح.",
     "attachments_file_type": "يجب أن يكون الملف PDF أو JPEG أو PNG.",
     "attachments_kind": "اختر نوع الملف.",

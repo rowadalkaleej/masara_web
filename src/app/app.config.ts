@@ -25,7 +25,7 @@ import { IDENTITY_NAV_ITEMS } from '@modules/identity/identity.navigation';
 import { NOTIFICATIONS_NAV_ITEMS } from '@modules/notifications/notifications.navigation';
 import { ORGANIZATION_NAV_ITEMS } from '@modules/organization/organization.navigation';
 import { STUDENTS_NAV_ITEMS } from '@modules/students/students.navigation';
-import { HOME_NAV_ITEMS } from '@modules/home';
+import { HOME_NAV_ITEMS, provideHomeBadges } from '@modules/home';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -37,6 +37,7 @@ export const appConfig: ApplicationConfig = {
     provideTheme(),
     provideAuth(),
     provideEffectiveSettings(),
+    provideHomeBadges(),
     { provide: NAV_ITEMS, multi: true, useValue: HOME_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: ORGANIZATION_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: IDENTITY_NAV_ITEMS },
