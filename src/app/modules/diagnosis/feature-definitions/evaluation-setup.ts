@@ -209,6 +209,9 @@ export function ratingComplete(levels: readonly RatingLevel[]): boolean {
             }
           </mat-select>
         </mat-form-field>
+        @if (!canSetLine()) {
+          <span class="muted">{{ 'diagnosis.setup.weakLineSchoolWide' | transloco }}</span>
+        }
       </div>
       <div class="dx-wrap">
         <table class="dx">
@@ -349,7 +352,8 @@ export class EvaluationSetup {
     this.disciplines().filter((d) => d.isActive),
   );
   protected readonly canManage = computed(() => this.auth.hasPermission(DP.definitionsManage));
-  protected readonly canSetLine = computed(() => this.auth.hasPermission(DP.evaluationsApprove));
+  /** Only a school-wide approver changes the default line (decided 2026-12-11); the API says who that is. */
+  protected readonly canSetLine = signal(false);
   protected readonly lineValues = Array.from({ length: RATING_MAX }, (_, i) => i + 1);
   protected readonly ratingComplete = ratingComplete;
   protected readonly lists: {
@@ -366,6 +370,7 @@ export class EvaluationSetup {
     this.api.rating().subscribe((r) => {
       this.levels.set(r.levels.map((l) => ({ ...l })));
       this.weakBelow.set(r.weakBelow);
+      this.canSetLine.set(r.canSetDefault);
     });
     this.api.domainDisciplines().subscribe((d) => this.domains.set(d.map((x) => ({ ...x }))));
   }

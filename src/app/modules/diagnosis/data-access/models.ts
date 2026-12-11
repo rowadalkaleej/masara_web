@@ -237,6 +237,8 @@ export interface RatingLevel {
 export interface Rating {
   levels: RatingLevel[];
   weakBelow: number;
+  /** The caller may change the school-wide default line (school-wide approve rights). */
+  canSetDefault: boolean;
 }
 
 export const RATING_MIN = 0;
