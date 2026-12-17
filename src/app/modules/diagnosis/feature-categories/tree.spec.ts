@@ -65,7 +65,8 @@ describe('category tree helpers', () => {
     expect(subtreeHeight(a1)).toBe(3);
     expect(moveBlock(b1, a1)).toBe('self');
     expect(moveBlock(a2, a1)).toBe('tooDeep');
-    expect(moveBlock(a2, b1)).toBeNull();
+    expect(moveBlock(a2, b2)).toBe('inactive');
+    expect(moveBlock(a1, b2)).toBeNull();
     expect(moveBlock(b2, b1)).toBe('tooDeep');
     expect(moveBlock(b2, b1.children[0])).toBeNull();
   });

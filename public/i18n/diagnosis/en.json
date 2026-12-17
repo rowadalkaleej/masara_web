@@ -67,7 +67,8 @@
     "moveHint": "Choose the new parent. The category moves with its sub-categories and diagnoses.",
     "moveBlock": {
       "self": "itself or under it",
-      "tooDeep": "would pass three levels"
+      "tooDeep": "would pass three levels",
+      "inactive": "inactive"
     },
     "deleteTitle": "Delete this category?",
     "empty": "No categories yet.",

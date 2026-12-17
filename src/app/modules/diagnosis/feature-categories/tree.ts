@@ -88,11 +88,15 @@ export function subtreeIds(node: CategoryNode): Set<string> {
 
 /**
  * Why a node cannot be the new parent of `moving` (frontend.md §3.1): itself or one of its descendants (a cycle),
- * or a parent so deep that the moved sub-tree would pass three levels. Null when it can.
+ * a parent so deep that the moved sub-tree would pass three levels, or an inactive parent. Null when it can.
  */
-export function moveBlock(target: CategoryNode, moving: CategoryNode): 'self' | 'tooDeep' | null {
+export function moveBlock(
+  target: CategoryNode,
+  moving: CategoryNode,
+): 'self' | 'tooDeep' | 'inactive' | null {
   if (subtreeIds(moving).has(target.id)) return 'self';
-  return target.level + subtreeHeight(moving) > MAX_LEVEL ? 'tooDeep' : null;
+  if (target.level + subtreeHeight(moving) > MAX_LEVEL) return 'tooDeep';
+  return target.isActive ? null : 'inactive';
 }
 
 /** Finds a node by id anywhere in the tree. */
