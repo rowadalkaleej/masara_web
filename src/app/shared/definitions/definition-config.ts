@@ -151,7 +151,6 @@ const ENGINE_CODES = new Set([
 
 /** Codes that end like an engine code but have their own message. */
 const MODULE_SPECIFIC = new Set([
-  'catalog.skill_categories.in_use',
   'education.groups.code_invalid',
   'education.groups.code_taken',
   'education.groups.name_taken',

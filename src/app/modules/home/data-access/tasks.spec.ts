@@ -1,22 +1,11 @@
-import { HomeData, HomeStudent } from './models';
+import { HomeData } from './models';
 import { buildTasks, groupTasks, HomeTask, isoDay, summarizeTasks } from './tasks';
-
-const student = (id: string, nameAr: string): HomeStudent => ({
-  id,
-  studentNumber: `RA-${id}`,
-  nameAr,
-  nameEn: null,
-  branchId: 'b1',
-});
 
 const empty = (): HomeData => ({
   students: null,
   education: null,
-  diagnosis: null,
   overview: null,
-  sections: [],
   children: [],
-  questionnaires: [],
   myStudents: [],
 });
 
@@ -82,7 +71,7 @@ describe('home tasks', () => {
     expect(tasks[0].due).toBe('2027-01-20');
   });
 
-  it('turns approvals, diagnosis items, sections and branches into tasks', () => {
+  it('turns approvals and branches without a manager into tasks', () => {
     const data = empty();
     data.students = {
       branches: [
@@ -98,59 +87,6 @@ describe('home tasks', () => {
       myStudents: null,
       teaching: [],
     };
-    data.diagnosis = {
-      myOpenSections: 1,
-      myReturnedSections: 1,
-      careTeamStudents: 2,
-      toDecide: [
-        {
-          evaluationId: 'e1',
-          student: student('s1', 'سالم'),
-          typeNameAr: 'تقييم أولي',
-          typeNameEn: 'Initial',
-          weakPoints: 3,
-          submittedAt: '2026-12-01T00:00:00Z',
-        },
-      ],
-      suspected: [
-        {
-          recordId: 'r1',
-          student: student('s2', 'خالد'),
-          diagnosisNameAr: 'توحد',
-          diagnosisNameEn: 'Autism',
-          recordedAt: '2026-12-01T00:00:00Z',
-        },
-      ],
-      due: [
-        {
-          recordId: 'r2',
-          student: student('s3', 'فهد'),
-          diagnosisNameAr: 'توحد',
-          diagnosisNameEn: 'Autism',
-          dueOn: '2026-12-15',
-          reportExpires: true,
-        },
-      ],
-      branches: [],
-    };
-    data.sections = [
-      {
-        evaluationId: 'e2',
-        sectionId: 'x',
-        studentId: 's1',
-        studentNumber: 'RA1',
-        studentNameAr: 'سالم',
-        studentNameEn: null,
-        typeNameAr: 'أولي',
-        typeNameEn: 'Initial',
-        disciplineNameAr: 'نطق',
-        disciplineNameEn: 'Speech',
-        status: 'Returned',
-        itemCount: 10,
-        answeredCount: 4,
-        startedAt: '2026-12-01T00:00:00Z',
-      },
-    ];
     data.overview = {
       branchCount: 1,
       activeBranchCount: 1,
@@ -172,43 +108,8 @@ describe('home tasks', () => {
     const kinds = buildTasks(data, names).map((t) => [t.kind, t.tone]);
     expect(kinds).toEqual([
       ['approveSheets', 'gold'],
-      ['decideEvaluation', 'gold'],
-      ['verifySuspected', 'gold'],
-      ['reportExpires', 'plain'],
-      ['returnedSection', 'red'],
       ['branchWithoutManager', 'red'],
     ]);
-  });
-
-  it('gives a parent one task per open questionnaire, named after the child', () => {
-    const data = empty();
-    data.children = [
-      {
-        studentId: 's1',
-        fullNameAr: 'سالم',
-        fullNameEn: 'Salem',
-        studentNumber: 'RA1',
-        branchName: null,
-        gradeNameAr: null,
-        gradeNameEn: null,
-        groupNameAr: null,
-        groupNameEn: null,
-      } as HomeData['children'][number],
-    ];
-    data.questionnaires = [
-      {
-        evaluationId: 'e1',
-        studentId: 's1',
-        typeNameAr: 'أولي',
-        typeNameEn: 'Initial',
-        open: true,
-        startedAt: '',
-      },
-    ];
-    const [t] = buildTasks(data, names);
-    expect(t.kind).toBe('parentQuestionnaire');
-    expect(t.about).toEqual({ ar: 'سالم', en: 'Salem' });
-    expect(t.link).toEqual(['/my-children', 's1']);
   });
 
   it('groups by late, today, this week and later, and marks late ones red', () => {
@@ -229,15 +130,15 @@ describe('home tasks', () => {
 
   it('summarizes several tasks of one kind into one row with the total', () => {
     const rows = summarizeTasks([
-      { ...task(null, 'decideEvaluation'), about: { ar: 'أ', en: 'A' } },
-      { ...task(null, 'decideEvaluation'), about: { ar: 'ب', en: 'B' } },
-      { ...task(null, 'decideEvaluation'), about: { ar: 'ج', en: 'C' } },
+      { ...task(null, 'branchWithoutManager'), about: { ar: 'أ', en: 'A' } },
+      { ...task(null, 'branchWithoutManager'), about: { ar: 'ب', en: 'B' } },
+      { ...task(null, 'branchWithoutManager'), about: { ar: 'ج', en: 'C' } },
       task(null, 'enterMarks'),
     ]);
     expect(rows).toHaveLength(2);
     expect(rows[0].count).toBe(3);
     expect(rows[0].about.en).toBe('A, B +1');
-    expect(rows[0].link).toEqual(['/diagnosis/tasks']);
+    expect(rows[0].link).toEqual(['/organization/branches']);
     expect(rows[1].kind).toBe('enterMarks');
   });
 });

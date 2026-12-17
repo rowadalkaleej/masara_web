@@ -40,7 +40,6 @@
     "users": "Users",
     "roles": "Roles & permissions",
     "securityActivity": "Security activity",
-    "catalog": "Special Education Catalog",
     "education": "Educational Management",
     "students": "Students",
     "scores": "Scores and results",
@@ -48,9 +47,7 @@
     "myContact": "My contact details",
     "notificationTemplates": "Message templates",
     "deliveries": "Message deliveries",
-    "diagnosis": "Diagnosis and evaluation",
-    "diagnosisTab": "Diagnosis and evaluation",
-    "evaluationTasks": "My evaluation tasks"
+    "diagnosis": "Diagnosis"
   },
   "notFound": {
     "title": "Page not found",
@@ -121,11 +118,10 @@
       "organization": "Organization",
       "configuration": "Configuration",
       "audit": "Audit",
-      "catalog": "Special Education Catalog",
       "education": "Educational Management",
       "students": "Students",
       "notifications": "Notifications",
-      "diagnosis": "Diagnosis and evaluation"
+      "diagnosis": "Diagnosis"
     },
     "groups": {
       "identity": {
@@ -145,14 +141,6 @@
       },
       "audit": {
         "audit": "Audit log"
-      },
-      "catalog": {
-        "catalog": "Catalog",
-        "development": "Development",
-        "measurement": "Measurement",
-        "services": "Services",
-        "definitions": "Definitions",
-        "branch_services": "Branch services"
       },
       "education": {
         "calendar": "Academic calendar",
@@ -178,11 +166,7 @@
         "deliveries": "Message deliveries"
       },
       "diagnosis": {
-        "definitions": "Diagnosis catalogue",
-        "records": "Student diagnoses",
-        "attachments": "Diagnosis reports",
-        "care_team": "Care team",
-        "evaluations": "Evaluations"
+        "definitions": "Diagnoses"
       }
     },
     "identity": {
@@ -230,25 +214,6 @@
     },
     "audit": {
       "view": "View the audit log"
-    },
-    "catalog": {
-      "view": "View the catalog",
-      "development": {
-        "manage": "Manage domains and skills"
-      },
-      "measurement": {
-        "manage": "Manage scales and methods"
-      },
-      "services": {
-        "manage": "Manage service definitions"
-      },
-      "definitions": {
-        "review": "Review starter data"
-      },
-      "branch_services": {
-        "view": "View branch services",
-        "manage": "Manage branch services"
-      }
     },
     "education": {
       "calendar": {
@@ -318,26 +283,8 @@
     },
     "diagnosis": {
       "definitions": {
-        "manage": "Manage diagnoses, report fields and evaluation metrics"
-      },
-      "records": {
-        "view": "View the diagnoses of all students in the branch",
-        "view_assigned": "View the diagnoses of my students only",
-        "manage": "Record and edit diagnoses",
-        "verify": "Verify and confirm diagnoses",
-        "suggest": "Record a suspected diagnosis only"
-      },
-      "attachments": {
-        "view": "Open diagnosis reports and files"
-      },
-      "care_team": {
-        "manage": "Manage the care team of a student"
-      },
-      "evaluations": {
-        "view": "View evaluations",
-        "manage": "Start evaluations and assign sections",
-        "fill": "Fill my evaluation sections",
-        "approve": "Decide weak points and approve evaluations"
+        "view": "View diagnosis categories and diagnoses",
+        "manage": "Manage diagnosis categories and diagnoses"
       }
     }
   },
@@ -430,7 +377,7 @@
       "DurationUnit": "Duration unit",
       "Links": "Links",
       "GradeSubjectId": "Grade subject",
-      "Domains": "Domains"
+      "DiagnosisCategories": "Diagnosis categories"
     },
     "entities": {
       "ApplicationUser": "User",
@@ -546,9 +493,14 @@
     "usage": {
       "none": "Nothing uses this item.",
       "cannotDelete": "Items in use cannot be deleted. Deactivate it instead.",
-      "catalog_branch_services": "Branch services",
       "education_grade_subjects": "Grade subjects",
-      "education_groups": "Groups"
+      "education_groups": "Groups",
+      "education_program_diagnosis_categories": "Programmes",
+      "education_group_diagnosis_categories": "Groups",
+      "education_program_specializations": "Programmes",
+      "education_teachers": "Teachers",
+      "diagnosis_subcategories": "Sub-categories",
+      "diagnosis_diagnoses": "Diagnoses"
     },
     "tabs": {
       "overview": "Overview",
@@ -609,24 +561,13 @@
       "not_found_generic": "Not found."
     },
     "types": {
-      "catalog_support_level": "Support levels",
-      "catalog_specialization": "Specializations",
-      "catalog_domain": "Developmental domains",
-      "catalog_skill_category": "Skill categories",
-      "catalog_developmental_level": "Developmental levels",
-      "catalog_evaluation_scale": "Evaluation scales",
-      "catalog_measurement_method": "Measurement methods",
-      "catalog_skill": "Skills",
-      "catalog_assessment_type": "Assessment types",
-      "catalog_plan_type": "Plan types",
-      "catalog_intervention_type": "Intervention types",
-      "catalog_teaching_strategy": "Teaching strategies",
-      "catalog_assistive_tool_category": "Assistive tool categories",
-      "catalog_assistive_tool": "Assistive tools",
       "education_stage": "Stages",
       "education_grade": "Grades",
       "education_subject": "Subjects",
-      "education_program": "Programs"
+      "education_program": "Programs",
+      "diagnosis_category": "Diagnosis categories",
+      "diagnosis_diagnosis": "Diagnoses",
+      "education_specialization": "Specializations"
     }
   },
   "profile": {

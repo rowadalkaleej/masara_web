@@ -16,22 +16,16 @@
     "staff": "Staff",
     "teachers": "Teachers",
     "groups": "Groups",
-    "careTeam": "Care-team students",
-    "evaluationsOpen": "Evaluations in progress",
-    "due": "Re-evaluations and reports due",
     "waiting": "Waiting for me",
     "waitingHint": "Tasks, results and requests"
   },
   "main": {
     "branches": "Branches",
-    "grades": "Students by grade",
-    "evaluations": "Evaluations waiting for my decision"
+    "grades": "Students by grade"
   },
   "links": {
     "allBranches": "All branches",
-    "allStudents": "All students",
-    "allEvaluations": "All evaluations",
-    "allTasks": "All evaluation tasks"
+    "allStudents": "All students"
   },
   "columns": {
     "code": "Code",
@@ -40,14 +34,10 @@
     "students": "Students",
     "staff": "Staff",
     "groups": "Groups",
-    "evaluations": "Open evaluations",
     "toApprove": "To approve",
     "grade": "Grade",
     "student": "Student",
-    "number": "Number",
-    "type": "Evaluation type",
-    "weakPoints": "Weak points",
-    "submitted": "Completed on"
+    "number": "Number"
   },
   "groups": {
     "late": "Late",
@@ -60,47 +50,29 @@
     "enterMarks": "Enter marks",
     "approveSheets": "Approve score sheets",
     "approveYearResults": "Approve year results",
-    "decideEvaluation": "Decide on weak points",
-    "verifySuspected": "Suspected diagnosis",
-    "reevaluationDue": "Re-evaluation due",
-    "reportExpires": "Diagnosis report expires",
-    "fillSection": "Evaluation section",
-    "returnedSection": "Section sent back",
-    "branchWithoutManager": "Branch without a manager",
-    "parentQuestionnaire": "Parent questionnaire"
+    "branchWithoutManager": "Branch without a manager"
   },
   "actions": {
     "enterMarks": "Enter",
     "approveSheets": "Approve",
     "approveYearResults": "Approve",
-    "decideEvaluation": "Decide",
-    "verifySuspected": "Review",
-    "reevaluationDue": "View",
-    "reportExpires": "View",
-    "fillSection": "Fill in",
-    "returnedSection": "Open",
-    "branchWithoutManager": "Assign manager",
-    "parentQuestionnaire": "Fill in"
+    "branchWithoutManager": "Assign manager"
   },
   "notes": {
     "left": "{{left}} of {{total}} left",
     "sheets": "{{n}} sheets",
-    "yearResults": "{{n}} results",
-    "weakPoints": "{{n}} weak points",
-    "answered": "{{done}} / {{total}}"
+    "yearResults": "{{n}} results"
   },
   "numbers": {
     "myStudents": "My students",
     "myGroups": "My groups",
     "mySubjects": "My subjects",
-    "entryEnds": "Mark entry ends",
-    "careTeam": "Care-team students"
+    "entryEnds": "Mark entry ends"
   },
   "empty": {
     "tasks": "Nothing is waiting for you now",
     "branches": "No branches",
     "grades": "No students enrolled this year",
-    "evaluations": "No evaluations waiting for your decision",
     "children": "No children registered"
   }
 }

@@ -13,7 +13,6 @@ describe('home layout by role', () => {
 
   it('gives approvers the dashboard', () => {
     expect(homeLayout(user(HP.branchesView, HP.resultsApprove))).toBe('dashboard');
-    expect(homeLayout(user(HP.evaluationsApprove))).toBe('dashboard');
   });
 
   it('gives everyone else the work queue', () => {

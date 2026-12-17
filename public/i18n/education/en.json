@@ -38,7 +38,7 @@
     "sections": {
       "goals": "Goals",
       "structure": "Structure",
-      "development": "Development"
+      "development": "Diagnoses"
     }
   },
   "fields": {
@@ -51,7 +51,6 @@
     "grade": "Grade",
     "gradeOrStage": "Grade / stage",
     "subjects": "Subjects",
-    "domains": "Developmental domains",
     "specializations": "Specializations",
     "duration": "Duration",
     "objectives": "Objectives",
@@ -66,7 +65,9 @@
     "sequence": "Order",
     "subject": "Subject",
     "resultLayout": "Result layout",
-    "resultLayoutHint": "How results of this level are shown. A grade subject may choose its own."
+    "resultLayoutHint": "How results of this level are shown. A grade subject may choose its own.",
+    "diagnosisCategories": "Diagnosis categories",
+    "diagnoses": "Diagnoses"
   },
   "status": {
     "Planned": "Planned",
@@ -264,7 +265,9 @@
       "assignment_required": "Choose at least one branch.",
       "role_inactive": "The Teacher role is inactive.",
       "already_assigned": "The user already has this role."
-    }
+    },
+    "diagnosesHint": "Active diagnoses the teacher works with. Used to build plan teams later.",
+    "diagnosisFilter": "Specialised in diagnosis"
   },
   "assignments": {
     "title": "Teaching assignments",
@@ -340,5 +343,12 @@
     "removeComponent": "Remove component",
     "noComponents": "No components: marks are entered as one total.",
     "saved": "Scale saved."
+  },
+  "specializations": {
+    "title": "Specializations",
+    "singular": "Specialization",
+    "new": "New specialization",
+    "subtitle": "Professional specializations of teachers and programmes (speech therapy, occupational therapy …).",
+    "note": "Teachers and programmes pick these. A specialization in use cannot be deleted."
   }
 }

@@ -20,7 +20,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
 /**
  * Option D3 (role dashboards): "what needs me" first, grouped late / today / this week / later, each row with the one
  * button that opens the right screen; on the side a student search, the user's students and a few plain numbers.
- * Parents get the same list (questionnaires) with their children on the side.
+ * Parents get the same frame with their children on the side.
  */
 @Component({
   selector: 'app-home-queue',
@@ -45,9 +45,6 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
               <span class="count-badge">{{ tasks().length }}</span>
             }
           </h2>
-          @if (!parent()) {
-            <a routerLink="/diagnosis/tasks">{{ 'home.links.allTasks' | transloco }}</a>
-          }
         </header>
         @for (g of groups(); track g.key) {
           <div class="qhd" [class.late]="g.key === 'late'">
@@ -167,9 +164,6 @@ export class HomeQueue {
         value: new Set(teaching.map((t) => t.gradeSubjectId)).size,
       });
       list.push({ key: 'home.numbers.entryEnds', value: teaching[0].termEndDate, date: true });
-    }
-    if (d.diagnosis?.careTeamStudents != null) {
-      list.push({ key: 'home.numbers.careTeam', value: d.diagnosis.careTeamStudents });
     }
     return list;
   });

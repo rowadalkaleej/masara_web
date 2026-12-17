@@ -7,17 +7,7 @@ export interface Bilingual {
 }
 
 export type TaskKind =
-  | 'enterMarks'
-  | 'approveSheets'
-  | 'approveYearResults'
-  | 'decideEvaluation'
-  | 'verifySuspected'
-  | 'reevaluationDue'
-  | 'reportExpires'
-  | 'fillSection'
-  | 'returnedSection'
-  | 'branchWithoutManager'
-  | 'parentQuestionnaire';
+  'enterMarks' | 'approveSheets' | 'approveYearResults' | 'branchWithoutManager';
 
 /** One thing the signed-in user has to do, built from the home parts (role dashboards W2). */
 export interface HomeTask {
@@ -57,10 +47,6 @@ export type BranchNames = ReadonlyMap<string, Bilingual>;
 export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
   const tasks: HomeTask[] = [];
   const branch = (id: string) => branches.get(id) ?? both('—', '—');
-  const studentFile = (id: string): Pick<HomeTask, 'link' | 'queryParams'> => ({
-    link: ['/students', id],
-    queryParams: { tab: 'diagnosis' },
-  });
 
   for (const s of data.students?.teaching ?? []) {
     const left = s.students - s.entered;
@@ -106,60 +92,6 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     }
   }
 
-  for (const e of data.diagnosis?.toDecide ?? []) {
-    tasks.push({
-      kind: 'decideEvaluation',
-      about: both(e.student.nameAr, e.student.nameEn),
-      detail: both(e.typeNameAr, e.typeNameEn),
-      note: { key: 'home.notes.weakPoints', params: { n: e.weakPoints } },
-      due: null,
-      count: 1,
-      tone: 'gold',
-      link: ['/diagnosis/evaluations', e.evaluationId],
-    });
-  }
-
-  for (const s of data.diagnosis?.suspected ?? []) {
-    tasks.push({
-      kind: 'verifySuspected',
-      about: both(s.student.nameAr, s.student.nameEn),
-      detail: both(s.diagnosisNameAr, s.diagnosisNameEn),
-      due: null,
-      count: 1,
-      tone: 'gold',
-      ...studentFile(s.student.id),
-    });
-  }
-
-  for (const d of data.diagnosis?.due ?? []) {
-    tasks.push({
-      kind: d.reportExpires ? 'reportExpires' : 'reevaluationDue',
-      about: both(d.student.nameAr, d.student.nameEn),
-      detail: both(d.diagnosisNameAr, d.diagnosisNameEn),
-      due: d.dueOn,
-      count: 1,
-      tone: 'plain',
-      ...studentFile(d.student.id),
-    });
-  }
-
-  for (const s of data.sections) {
-    const returned = s.status === 'Returned';
-    tasks.push({
-      kind: returned ? 'returnedSection' : 'fillSection',
-      about: both(s.disciplineNameAr, s.disciplineNameEn),
-      detail: both(
-        `${s.studentNameAr} · ${s.typeNameAr}`,
-        `${s.studentNameEn ?? s.studentNameAr} · ${s.typeNameEn}`,
-      ),
-      note: { key: 'home.notes.answered', params: { done: s.answeredCount, total: s.itemCount } },
-      due: null,
-      count: 1,
-      tone: returned ? 'red' : 'gold',
-      link: ['/diagnosis/evaluations', s.evaluationId],
-    });
-  }
-
   for (const b of data.overview?.branches ?? []) {
     if (b.isActive && !b.managerName) {
       tasks.push({
@@ -172,20 +104,6 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
         link: ['/organization/branches', b.id],
       });
     }
-  }
-
-  const children = new Map(data.children.map((c) => [c.studentId, c]));
-  for (const q of data.questionnaires) {
-    const child = children.get(q.studentId);
-    tasks.push({
-      kind: 'parentQuestionnaire',
-      about: both(child?.fullNameAr, child?.fullNameEn),
-      detail: both(q.typeNameAr, q.typeNameEn),
-      due: null,
-      count: 1,
-      tone: 'gold',
-      link: ['/my-children', q.studentId],
-    });
   }
 
   return tasks;
@@ -257,12 +175,5 @@ export function summarizeTasks(tasks: readonly HomeTask[]): HomeTask[] {
 
 /** Where a summarized row goes when it stands for several items. */
 const SUMMARY_LINKS: Partial<Record<TaskKind, unknown[]>> = {
-  decideEvaluation: ['/diagnosis/tasks'],
-  fillSection: ['/diagnosis/tasks'],
-  returnedSection: ['/diagnosis/tasks'],
-  verifySuspected: ['/diagnosis'],
-  reevaluationDue: ['/diagnosis/reports'],
-  reportExpires: ['/diagnosis/reports'],
   branchWithoutManager: ['/organization/branches'],
-  parentQuestionnaire: ['/my-children'],
 };

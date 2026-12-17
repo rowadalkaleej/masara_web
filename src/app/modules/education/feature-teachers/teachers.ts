@@ -57,13 +57,14 @@ export function teacherErrorKey(e: ApiError): string | null {
   return inlineApiErrorKey(e);
 }
 
-/** The subjects, grades and professional specializations of a teacher, edited together. */
+/** The subjects, grades, professional specializations and diagnoses of a teacher, edited together. */
 function specializationForm() {
   return new FormGroup({
     subjectIds: new FormControl<string[]>([], { nonNullable: true }),
     primarySubjectId: new FormControl<string | null>(null),
     gradeIds: new FormControl<string[]>([], { nonNullable: true }),
     specializationIds: new FormControl<string[]>([], { nonNullable: true }),
+    diagnosisIds: new FormControl<string[]>([], { nonNullable: true }),
   });
 }
 
@@ -77,6 +78,7 @@ function specializationValue(form: SpecializationForm): TeacherSpecializationInp
       v.primarySubjectId && v.subjectIds.includes(v.primarySubjectId) ? v.primarySubjectId : null,
     gradeIds: v.gradeIds,
     specializationIds: v.specializationIds,
+    diagnosisIds: v.diagnosisIds,
   };
 }
 
@@ -150,9 +152,23 @@ function specializationValue(form: SpecializationForm): TeacherSpecializationInp
         <app-definition-picker
           inputId="spec-specializations"
           formControlName="specializationIds"
-          type="catalog.specialization"
+          type="education.specialization"
           [multiple]="true"
           [label]="'education.fields.specializations' | transloco"
+        />
+      </app-form-field>
+      <app-form-field
+        [label]="'education.fields.diagnoses' | transloco"
+        for="spec-diagnoses"
+        [hint]="'education.teachers.diagnosesHint' | transloco"
+        [control]="group().controls.diagnosisIds"
+      >
+        <app-definition-picker
+          inputId="spec-diagnoses"
+          formControlName="diagnosisIds"
+          type="diagnosis.diagnosis"
+          [multiple]="true"
+          [label]="'education.fields.diagnoses' | transloco"
         />
       </app-form-field>
     </div>
@@ -239,6 +255,13 @@ export class TeacherSpecializationFields {
         [ngModel]="gradeId()"
         (ngModelChange)="gradeId.set($event)"
       />
+      <app-definition-picker
+        type="diagnosis.diagnosis"
+        inputId="filter-diagnosis"
+        [label]="'education.teachers.diagnosisFilter' | transloco"
+        [ngModel]="diagnosisId()"
+        (ngModelChange)="diagnosisId.set($event)"
+      />
     </div>
     <app-data-table
       [columns]="columns()"
@@ -299,6 +322,7 @@ export class TeachersList {
   protected readonly search = signal('');
   protected readonly subjectId = signal<string | null>(null);
   protected readonly gradeId = signal<string | null>(null);
+  protected readonly diagnosisId = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
   protected readonly loading = signal(false);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.teachersManage));
@@ -326,14 +350,15 @@ export class TeachersList {
       toObservable(this.search),
       toObservable(this.subjectId),
       toObservable(this.gradeId),
+      toObservable(this.diagnosisId),
       toObservable(this.paging),
     ]).pipe(
       debounceTime(250),
-      switchMap(([branchId, search, subjectId, gradeId, paging]) => {
+      switchMap(([branchId, search, subjectId, gradeId, diagnosisId, paging]) => {
         if (!branchId) return of(EMPTY);
         this.loading.set(true);
         return this.api
-          .teachers(branchId, { search: search.trim(), subjectId, gradeId, ...paging })
+          .teachers(branchId, { search: search.trim(), subjectId, gradeId, diagnosisId, ...paging })
           .pipe(
             catchError(() => of(EMPTY)),
             map((p) => {
@@ -628,6 +653,14 @@ export class TeacherForm {
               —
             }
           </dd>
+          <dt>{{ 'education.fields.diagnoses' | transloco }}</dt>
+          <dd>
+            @for (d of t.diagnoses; track d.id) {
+              <app-tag [tone]="refTone(d, false)">{{ d | localName }}</app-tag>
+            } @empty {
+              —
+            }
+          </dd>
         }
       </dl>
       @if (editing()) {
@@ -771,6 +804,7 @@ export class TeacherDetailsPage {
       primarySubjectId: t.primarySubjectId,
       gradeIds: t.grades.map((g) => g.id),
       specializationIds: t.specializations.map((s) => s.id),
+      diagnosisIds: t.diagnoses.map((d) => d.id),
     });
     this.error.set(null);
     this.editing.set(true);

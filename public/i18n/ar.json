@@ -40,7 +40,6 @@
     "users": "المستخدمون",
     "roles": "الأدوار والصلاحيات",
     "securityActivity": "النشاط الأمني",
-    "catalog": "دليل التربية الخاصة",
     "education": "الإدارة التعليمية",
     "students": "الطلاب",
     "scores": "الدرجات والنتائج",
@@ -48,9 +47,7 @@
     "myContact": "بيانات التواصل",
     "notificationTemplates": "قوالب الرسائل",
     "deliveries": "سجل الإرسال",
-    "diagnosis": "التشخيص والتقييم",
-    "diagnosisTab": "التشخيص والتقييم",
-    "evaluationTasks": "مهام التقييم"
+    "diagnosis": "التشخيص"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -121,11 +118,10 @@
       "organization": "المؤسسة",
       "configuration": "الإعدادات",
       "audit": "سجل التدقيق",
-      "catalog": "دليل التربية الخاصة",
       "education": "الإدارة التعليمية",
       "students": "الطلاب",
       "notifications": "الإشعارات",
-      "diagnosis": "التشخيص والتقييم"
+      "diagnosis": "التشخيص"
     },
     "groups": {
       "identity": {
@@ -145,14 +141,6 @@
       },
       "audit": {
         "audit": "سجل التدقيق"
-      },
-      "catalog": {
-        "catalog": "الدليل",
-        "development": "النمو والمهارات",
-        "measurement": "القياس",
-        "services": "الخدمات",
-        "definitions": "التعريفات",
-        "branch_services": "خدمات الفروع"
       },
       "education": {
         "calendar": "التقويم الأكاديمي",
@@ -178,11 +166,7 @@
         "deliveries": "سجل الإرسال"
       },
       "diagnosis": {
-        "definitions": "دليل التشخيصات",
-        "records": "تشخيصات الطلاب",
-        "attachments": "تقارير التشخيص",
-        "care_team": "فريق العمل",
-        "evaluations": "التقييمات"
+        "definitions": "التشخيصات"
       }
     },
     "identity": {
@@ -230,25 +214,6 @@
     },
     "audit": {
       "view": "عرض سجل التدقيق"
-    },
-    "catalog": {
-      "view": "عرض الدليل",
-      "development": {
-        "manage": "إدارة المجالات والمهارات"
-      },
-      "measurement": {
-        "manage": "إدارة المقاييس وطرق القياس"
-      },
-      "services": {
-        "manage": "إدارة تعريفات الخدمات"
-      },
-      "definitions": {
-        "review": "مراجعة البيانات الأولية"
-      },
-      "branch_services": {
-        "view": "عرض خدمات الفروع",
-        "manage": "إدارة خدمات الفروع"
-      }
     },
     "education": {
       "calendar": {
@@ -318,26 +283,8 @@
     },
     "diagnosis": {
       "definitions": {
-        "manage": "إدارة التشخيصات وحقول التقرير ومعايير التقييم"
-      },
-      "records": {
-        "view": "عرض تشخيصات جميع طلاب الفرع",
-        "view_assigned": "عرض تشخيصات طلابي فقط",
-        "manage": "تسجيل التشخيصات وتعديلها",
-        "verify": "التحقق من التشخيصات واعتمادها",
-        "suggest": "تسجيل تشخيص مشتبه به فقط"
-      },
-      "attachments": {
-        "view": "فتح تقارير التشخيص وملفاته"
-      },
-      "care_team": {
-        "manage": "إدارة فريق العمل للطالب"
-      },
-      "evaluations": {
-        "view": "عرض التقييمات",
-        "manage": "بدء التقييمات وتوزيع الأقسام",
-        "fill": "تعبئة أقسام التقييم المسندة إلي",
-        "approve": "اتخاذ القرار في نقاط الضعف واعتماد التقييمات"
+        "view": "عرض فئات التشخيص والتشخيصات",
+        "manage": "إدارة فئات التشخيص والتشخيصات"
       }
     }
   },
@@ -430,7 +377,7 @@
       "DurationUnit": "وحدة المدة",
       "Links": "الروابط",
       "GradeSubjectId": "مادة الصف",
-      "Domains": "المجالات"
+      "DiagnosisCategories": "فئات التشخيص"
     },
     "entities": {
       "ApplicationUser": "مستخدم",
@@ -546,9 +493,14 @@
     "usage": {
       "none": "لا يستخدم أي سجل هذا العنصر.",
       "cannotDelete": "لا يمكن حذف عنصر مستخدم. أوقفه بدلًا من ذلك.",
-      "catalog_branch_services": "خدمات الفروع",
       "education_grade_subjects": "مواد الصفوف",
-      "education_groups": "المجموعات"
+      "education_groups": "المجموعات",
+      "education_program_diagnosis_categories": "البرامج",
+      "education_group_diagnosis_categories": "المجموعات",
+      "education_program_specializations": "البرامج",
+      "education_teachers": "المعلمون",
+      "diagnosis_subcategories": "الفئات الفرعية",
+      "diagnosis_diagnoses": "التشخيصات"
     },
     "tabs": {
       "overview": "نظرة عامة",
@@ -609,24 +561,13 @@
       "not_found_generic": "غير موجود."
     },
     "types": {
-      "catalog_support_level": "مستويات الدعم",
-      "catalog_specialization": "التخصصات",
-      "catalog_domain": "المجالات النمائية",
-      "catalog_skill_category": "فئات المهارات",
-      "catalog_developmental_level": "المستويات النمائية",
-      "catalog_evaluation_scale": "مقاييس التقييم",
-      "catalog_measurement_method": "طرق القياس",
-      "catalog_skill": "المهارات",
-      "catalog_assessment_type": "أنواع التقييم",
-      "catalog_plan_type": "أنواع الخطط",
-      "catalog_intervention_type": "أنواع التدخل",
-      "catalog_teaching_strategy": "استراتيجيات التدريس",
-      "catalog_assistive_tool_category": "فئات الأدوات المساعدة",
-      "catalog_assistive_tool": "الأدوات المساعدة",
       "education_stage": "المراحل",
       "education_grade": "الصفوف",
       "education_subject": "المواد",
-      "education_program": "البرامج"
+      "education_program": "البرامج",
+      "diagnosis_category": "فئات التشخيص",
+      "diagnosis_diagnosis": "التشخيصات",
+      "education_specialization": "التخصصات"
     }
   },
   "profile": {

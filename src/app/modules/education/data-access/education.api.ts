@@ -200,6 +200,7 @@ export class EducationApi {
       search?: string;
       subjectId?: string | null;
       gradeId?: string | null;
+      diagnosisId?: string | null;
       page: number;
       pageSize: number;
     },

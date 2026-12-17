@@ -116,8 +116,8 @@ for (const language of ['en', 'ar'] as const) {
   });
 }
 
-// Educational Foundation: the definition list, form and details screens shared by every Education and Catalog
-// type, and each module's own screens, in both directions.
+// Educational Foundation: the definition list, form and details screens shared by every Education type, and the
+// module's own screens, in both directions.
 const foundationScreens = [
   '/education',
   '/education/stages',
@@ -128,20 +128,15 @@ const foundationScreens = [
   '/education/groups',
   '/education/groups/new',
   '/education/history',
-  '/catalog',
-  '/catalog/domains',
-  '/catalog/skills',
-  '/catalog/skills/new',
-  '/catalog/evaluation-scales/new',
-  '/catalog/measurement-methods/new',
-  '/catalog/branch-services',
+  '/education/specializations',
+  '/education/specializations/new',
 ];
 
 for (const language of ['en', 'ar'] as const) {
   test.describe(`educational foundation accessibility (${language})`, () => {
     test.use({ language });
 
-    test('Education and Catalog screens have no WCAG A/AA violations', async ({ page }) => {
+    test('Education screens have no WCAG A/AA violations', async ({ page }) => {
       test.setTimeout(180_000);
       await signIn(page, AHMED);
       for (const path of foundationScreens) {
@@ -151,11 +146,11 @@ for (const language of ['en', 'ar'] as const) {
         await expectNoViolations(page, path);
       }
 
-      await page.goto('/catalog/domains');
+      await page.goto('/education/specializations');
       await page.getByRole('row').nth(1).getByRole('link').first().click();
       await expect(page.locator('main h1')).toBeVisible();
       await page.waitForTimeout(300);
-      await expectNoViolations(page, 'domain details');
+      await expectNoViolations(page, 'specialization details');
     });
   });
 }

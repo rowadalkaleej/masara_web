@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { BranchContextService, LanguageService } from '@core';
-import { AppDatePipe, DataTable, DataTableColumn, EmptyState, translationChanges } from '@shared';
+import { DataTable, DataTableColumn, EmptyState, translationChanges } from '@shared';
 import { HomeData } from '../data-access/models';
 import { BranchNames, HomeTask, summarizeTasks } from '../data-access/tasks';
 import { KpiTile } from '../ui/kpi-tile';
@@ -23,19 +23,17 @@ interface BranchRow {
   students: number;
   staff: number | null;
   groups: number | null;
-  evaluations: number | null;
   toApprove: number | null;
 }
 
 /**
  * Option D1 (role dashboards): number tiles, a main table and "needs my action", the same frame for every role that
- * oversees others. Those who approve results get their branches (or, in one branch, its grades); the others (the
- * supervisor) get the evaluations waiting for their decision.
+ * oversees others: those who approve results get their branches (or, in one branch, its grades).
  */
 @Component({
   selector: 'app-home-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, RouterLink, DataTable, EmptyState, KpiTile, TaskRow, AppDatePipe],
+  imports: [TranslocoPipe, RouterLink, DataTable, EmptyState, KpiTile, TaskRow],
   template: `
     <div class="grid">
       @for (k of kpis(); track k.label) {
@@ -61,8 +59,6 @@ interface BranchRow {
           <h2>{{ mainTitle() | transloco }}</h2>
           @if (mode() === 'branches') {
             <a routerLink="/organization/branches">{{ 'home.links.allBranches' | transloco }}</a>
-          } @else if (mode() === 'evaluations') {
-            <a routerLink="/diagnosis/tasks">{{ 'home.links.allEvaluations' | transloco }}</a>
           } @else {
             <a routerLink="/students">{{ 'home.links.allStudents' | transloco }}</a>
           }
@@ -97,7 +93,7 @@ interface BranchRow {
               <app-empty-state empty [title]="'home.empty.branches' | transloco" />
             </app-data-table>
           }
-          @case ('grades') {
+          @default {
             <app-data-table
               [columns]="gradeColumns()"
               [items]="gradeRows()"
@@ -114,44 +110,6 @@ interface BranchRow {
                 }
               </ng-template>
               <app-empty-state empty [title]="'home.empty.grades' | transloco" />
-            </app-data-table>
-          }
-          @default {
-            <app-data-table
-              [columns]="evaluationColumns()"
-              [items]="evaluations()"
-              [totalCount]="evaluations().length"
-              [paginated]="false"
-              [pageSize]="evaluations().length || 10"
-              dataKey="evaluationId"
-            >
-              <ng-template #cell let-row let-column="column">
-                @switch (column.field) {
-                  @case ('student') {
-                    <a [routerLink]="['/diagnosis/evaluations', row.evaluationId]">{{
-                      lang() === 'ar'
-                        ? row.student.nameAr
-                        : (row.student.nameEn ?? row.student.nameAr)
-                    }}</a>
-                  }
-                  @case ('number') {
-                    <bdi dir="ltr">{{ row.student.studentNumber }}</bdi>
-                  }
-                  @case ('branch') {
-                    {{ branchName(row.student.branchId) }}
-                  }
-                  @case ('type') {
-                    {{ lang() === 'ar' ? row.typeNameAr : row.typeNameEn }}
-                  }
-                  @case ('weakPoints') {
-                    {{ row.weakPoints }}
-                  }
-                  @default {
-                    {{ row.submittedAt | appDate }}
-                  }
-                }
-              </ng-template>
-              <app-empty-state empty [title]="'home.empty.evaluations' | transloco" />
             </app-data-table>
           }
         }
@@ -180,27 +138,20 @@ export class HomeDashboard {
   readonly data = input.required<HomeData>();
   readonly tasks = input.required<HomeTask[]>();
   readonly branchNames = input.required<BranchNames>();
-  /** Holds `students.results.approve`: oversees branches (manager, coordinator) rather than evaluations. */
+  /** Holds `students.results.approve`: oversees branches (manager, coordinator). */
   readonly managesResults = input(false);
 
   protected readonly lang = this.language.code;
   protected readonly summary = computed(() => summarizeTasks(this.tasks()));
-  protected readonly evaluations = computed(() => this.data().diagnosis?.toDecide ?? []);
-
-  protected readonly mode = computed<'branches' | 'grades' | 'evaluations'>(() => {
-    const branches = this.data().students?.branches ?? [];
-    if (!this.managesResults() || branches.length === 0) {
-      return 'evaluations';
-    }
-    return branches.length > 1 ? 'branches' : 'grades';
-  });
+  protected readonly mode = computed<'branches' | 'grades'>(() =>
+    (this.data().students?.branches ?? []).length > 1 ? 'branches' : 'grades',
+  );
 
   protected readonly mainTitle = computed(
     () =>
       ({
         branches: 'home.main.branches',
         grades: 'home.main.grades',
-        evaluations: 'home.main.evaluations',
       })[this.mode()],
   );
 
@@ -220,7 +171,6 @@ export class HomeDashboard {
     const sum = (values: (number | null | undefined)[]) =>
       values.reduce<number>((n, v) => n + (v ?? 0), 0);
     const branches = d.students?.branches ?? [];
-    const evaluationBranches = d.diagnosis?.branches ?? [];
     const list: Kpi[] = [];
     if (this.managesResults() && branches.length) {
       list.push({
@@ -252,33 +202,6 @@ export class HomeDashboard {
           value: sum(d.education.branches.map((b) => b.groups)),
         });
       }
-    } else {
-      if (d.diagnosis?.careTeamStudents != null) {
-        list.push({
-          icon: 'groups',
-          label: this.t('home.kpi.careTeam'),
-          value: d.diagnosis.careTeamStudents,
-        });
-      }
-      if (evaluationBranches.length) {
-        list.push({
-          icon: 'assignment',
-          label: this.t('home.kpi.evaluationsOpen'),
-          value: sum(evaluationBranches.map((b) => b.inProgress)),
-        });
-      }
-      list.push({
-        icon: 'event',
-        label: this.t('home.kpi.due'),
-        value: d.diagnosis?.due.length ?? 0,
-      });
-    }
-    if (list.length < 3 && evaluationBranches.length && this.managesResults()) {
-      list.push({
-        icon: 'assignment',
-        label: this.t('home.kpi.evaluationsOpen'),
-        value: sum(evaluationBranches.map((b) => b.inProgress + b.submitted)),
-      });
     }
     return list.slice(0, 3);
   });
@@ -288,11 +211,9 @@ export class HomeDashboard {
     const overview = new Map((d.overview?.branches ?? []).map((b) => [b.id, b]));
     const mine = new Map(this.context.branches().map((b) => [b.id, b]));
     const education = new Map((d.education?.branches ?? []).map((b) => [b.branchId, b]));
-    const evaluations = new Map((d.diagnosis?.branches ?? []).map((b) => [b.branchId, b]));
     return (d.students?.branches ?? [])
       .map((b) => {
         const o = overview.get(b.branchId);
-        const e = evaluations.get(b.branchId);
         const approve =
           b.sheetsToApprove === null && b.yearResultsToApprove === null
             ? null
@@ -305,7 +226,6 @@ export class HomeDashboard {
           students: b.active,
           staff: o?.userCount ?? null,
           groups: education.get(b.branchId)?.groups ?? null,
-          evaluations: e ? e.inProgress + e.submitted : null,
           toApprove: approve,
         };
       })
@@ -321,21 +241,11 @@ export class HomeDashboard {
     { field: 'students', header: this.t('home.columns.students'), numeric: true },
     { field: 'staff', header: this.t('home.columns.staff'), numeric: true },
     { field: 'groups', header: this.t('home.columns.groups'), numeric: true },
-    { field: 'evaluations', header: this.t('home.columns.evaluations'), numeric: true },
     { field: 'toApprove', header: this.t('home.columns.toApprove'), numeric: true },
   ]);
 
   protected readonly gradeColumns = computed<DataTableColumn[]>(() => [
     { field: 'grade', header: this.t('home.columns.grade') },
     { field: 'students', header: this.t('home.columns.students'), numeric: true },
-  ]);
-
-  protected readonly evaluationColumns = computed<DataTableColumn[]>(() => [
-    { field: 'student', header: this.t('home.columns.student') },
-    { field: 'number', header: this.t('home.columns.number') },
-    { field: 'branch', header: this.t('home.columns.branch') },
-    { field: 'type', header: this.t('home.columns.type') },
-    { field: 'weakPoints', header: this.t('home.columns.weakPoints'), numeric: true },
-    { field: 'submitted', header: this.t('home.columns.submitted') },
   ]);
 }

@@ -11,14 +11,7 @@ const ICONS: Record<TaskKind, string> = {
   enterMarks: 'edit_note',
   approveSheets: 'grading',
   approveYearResults: 'grading',
-  decideEvaluation: 'fact_check',
-  verifySuspected: 'psychology',
-  reevaluationDue: 'history_edu',
-  reportExpires: 'description',
-  fillSection: 'assignment',
-  returnedSection: 'assignment_return',
   branchWithoutManager: 'apartment',
-  parentQuestionnaire: 'quiz',
 };
 
 /**

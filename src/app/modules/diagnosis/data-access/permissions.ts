@@ -1,51 +1,12 @@
-/** Diagnosis permission codes (diagnosis plan, implementation.md §6). */
+/** Diagnosis permission codes (Diagnosis v2 step 1, backend.md §1). */
 export const DP = {
+  /** Read the categories and diagnoses: every staff role (P2). */
+  definitionsView: 'diagnosis.definitions.view',
+  /** Create, edit, move, order, activate and delete them: the Special Education Supervisor (P1, O1). */
   definitionsManage: 'diagnosis.definitions.manage',
-  recordsView: 'diagnosis.records.view',
-  recordsViewAssigned: 'diagnosis.records.view_assigned',
-  recordsManage: 'diagnosis.records.manage',
-  recordsVerify: 'diagnosis.records.verify',
-  recordsSuggest: 'diagnosis.records.suggest',
-  attachmentsView: 'diagnosis.attachments.view',
-  careTeamManage: 'diagnosis.care_team.manage',
-  evaluationsView: 'diagnosis.evaluations.view',
-  evaluationsManage: 'diagnosis.evaluations.manage',
-  evaluationsFill: 'diagnosis.evaluations.fill',
-  evaluationsApprove: 'diagnosis.evaluations.approve',
-  catalogView: 'catalog.view',
-  catalogReview: 'catalog.definitions.review',
-  catalogDevelopmentManage: 'catalog.development.manage',
 } as const;
 
-/** Anyone who may read the diagnosis catalogue (the API's readers rule). */
-export const CATALOGUE_READERS: readonly string[] = [
-  DP.definitionsManage,
-  DP.catalogView,
-  DP.recordsView,
-  DP.recordsViewAssigned,
-  DP.recordsManage,
-  DP.recordsSuggest,
-  DP.evaluationsView,
-  DP.evaluationsManage,
-  DP.evaluationsFill,
-];
+/** Anyone who may open the module's screens (the API's readers rule: view or manage). */
+export const READERS: readonly string[] = [DP.definitionsView, DP.definitionsManage];
 
-/** Anyone who may see a student's Diagnosis tab. */
-export const TAB_READERS: readonly string[] = [
-  DP.recordsView,
-  DP.recordsViewAssigned,
-  DP.recordsManage,
-  DP.recordsSuggest,
-  DP.recordsVerify,
-  DP.careTeamManage,
-  DP.evaluationsView,
-  DP.evaluationsManage,
-  DP.evaluationsFill,
-  DP.evaluationsApprove,
-];
-
-export const TASK_HOLDERS: readonly string[] = [
-  DP.evaluationsFill,
-  DP.evaluationsManage,
-  DP.evaluationsApprove,
-];
+export const AUDIT_VIEW = 'audit.view';

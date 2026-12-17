@@ -1,0 +1,250 @@
+<app-page-header
+  [title]="
+    isNew()
+      ? ('diagnosis.diagnoses.add' | transloco)
+      : details()
+        ? (details()! | localName)
+        : ('diagnosis.diagnoses.title' | transloco)
+  "
+  [subtitle]="details() ? details()!.code : ('diagnosis.form.newSubtitle' | transloco)"
+>
+  <div actions class="head-actions">
+    @if (details(); as d) {
+      <app-dx-status [status]="d.status" />
+      @if (canManage()) {
+        @if (d.status === 'Active') {
+          <button matButton="outlined" type="button" [disabled]="busy()" (click)="setActive(false)">
+            {{ 'diagnosis.common.deactivate' | transloco }}
+          </button>
+        } @else {
+          <button matButton="outlined" type="button" [disabled]="busy()" (click)="setActive(true)">
+            {{ 'diagnosis.common.activate' | transloco }}
+          </button>
+        }
+        <button matButton type="button" [disabled]="busy()" (click)="remove()">
+          {{ 'common.remove' | transloco }}
+        </button>
+      }
+    }
+    <a matButton routerLink="/diagnosis/diagnoses">
+      <mat-icon svgIcon="arrow_back" class="flip" /> {{ 'diagnosis.form.back' | transloco }}
+    </a>
+  </div>
+</app-page-header>
+
+@if (error(); as e) {
+  <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+}
+
+@if (details(); as d) {
+  <p class="path">
+    @for (p of d.categoryPath; track p.id; let last = $last) {
+      <span>{{ p | localName }}</span>
+      @if (!last) {
+        <span aria-hidden="true"> › </span>
+      }
+    }
+    @if (d.activatedAt) {
+      <span class="muted">
+        · {{ 'diagnosis.form.activatedAt' | transloco }} {{ d.activatedAt | appDate }}</span
+      >
+    }
+  </p>
+}
+
+@if (!loading()) {
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <mat-tab-group [mat-stretch-tabs]="false" [preserveContent]="true" class="card flush">
+      <mat-tab [label]="'diagnosis.form.general' | transloco">
+        <div class="tab">
+          <div class="form-grid">
+            <app-form-field
+              [label]="'diagnosis.fields.code' | transloco"
+              for="dx-code"
+              [required]="true"
+              [control]="form.controls.code"
+              [hint]="
+                (isNew() ? 'diagnosis.fields.codeHint' : 'diagnosis.fields.codeFixed') | transloco
+              "
+            >
+              <mat-form-field>
+                <input matInput id="dx-code" formControlName="code" dir="ltr" maxlength="30" />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'diagnosis.fields.category' | transloco"
+              for="dx-category"
+              [required]="true"
+              [control]="form.controls.categoryId"
+            >
+              <mat-form-field>
+                <mat-select
+                  id="dx-category"
+                  aria-labelledby="dx-category-label"
+                  formControlName="categoryId"
+                >
+                  @for (c of categories(); track c.id) {
+                    <mat-option [value]="c.id">
+                      <span [style.padding-inline-start.px]="(c.level - 1) * 16"
+                        >{{ c.code }} · {{ c | localName }}</span
+                      >
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'diagnosis.fields.nameAr' | transloco"
+              for="dx-nameAr"
+              [required]="true"
+              [control]="form.controls.nameAr"
+            >
+              <mat-form-field>
+                <input matInput id="dx-nameAr" formControlName="nameAr" dir="rtl" maxlength="200" />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'diagnosis.fields.nameEn' | transloco"
+              for="dx-nameEn"
+              [required]="true"
+              [control]="form.controls.nameEn"
+            >
+              <mat-form-field>
+                <input matInput id="dx-nameEn" formControlName="nameEn" dir="ltr" maxlength="200" />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'diagnosis.fields.shortNameAr' | transloco"
+              for="dx-shortAr"
+              [control]="form.controls.shortNameAr"
+            >
+              <mat-form-field>
+                <input
+                  matInput
+                  id="dx-shortAr"
+                  formControlName="shortNameAr"
+                  dir="rtl"
+                  maxlength="100"
+                />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'diagnosis.fields.shortNameEn' | transloco"
+              for="dx-shortEn"
+              [control]="form.controls.shortNameEn"
+            >
+              <mat-form-field>
+                <input
+                  matInput
+                  id="dx-shortEn"
+                  formControlName="shortNameEn"
+                  dir="ltr"
+                  maxlength="100"
+                />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'diagnosis.fields.abbreviation' | transloco"
+              for="dx-abbr"
+              [control]="form.controls.abbreviation"
+            >
+              <mat-form-field>
+                <input
+                  matInput
+                  id="dx-abbr"
+                  formControlName="abbreviation"
+                  dir="ltr"
+                  maxlength="20"
+                />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field [label]="'diagnosis.fields.nature' | transloco" for="dx-nature">
+              <mat-form-field>
+                <mat-select
+                  id="dx-nature"
+                  aria-labelledby="dx-nature-label"
+                  formControlName="nature"
+                >
+                  @for (n of natures; track n) {
+                    <mat-option [value]="n">{{ 'diagnosis.natures.' + n | transloco }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field [label]="'diagnosis.fields.descriptionAr' | transloco" for="dx-dAr">
+              <mat-form-field>
+                <textarea
+                  matInput
+                  id="dx-dAr"
+                  formControlName="descriptionAr"
+                  dir="rtl"
+                  rows="3"
+                  maxlength="4000"
+                ></textarea>
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field [label]="'diagnosis.fields.descriptionEn' | transloco" for="dx-dEn">
+              <mat-form-field>
+                <textarea
+                  matInput
+                  id="dx-dEn"
+                  formControlName="descriptionEn"
+                  dir="ltr"
+                  rows="3"
+                  maxlength="4000"
+                ></textarea>
+              </mat-form-field>
+            </app-form-field>
+          </div>
+        </div>
+      </mat-tab>
+
+      <mat-tab
+        [label]="
+          ('diagnosis.form.classifications' | transloco) + ' (' + classifications().length + ')'
+        "
+      >
+        <div class="tab">
+          <app-dx-classifications
+            [rows]="classifications()"
+            (rowsChange)="classifications.set($event)"
+            [readonly]="!canManage()"
+          />
+        </div>
+      </mat-tab>
+
+      @if (!isNew()) {
+        <mat-tab [label]="'diagnosis.form.usage' | transloco">
+          <div class="tab">
+            <p class="muted">{{ 'diagnosis.form.usageHint' | transloco }}</p>
+            <ul class="usage">
+              @for (u of usage() ?? []; track u.kind) {
+                <li>
+                  <span>{{ kindKey(u.kind) | transloco }}</span><strong>{{ u.count }}</strong>
+                </li>
+              } @empty {
+                <li class="muted">{{ 'diagnosis.form.unused' | transloco }}</li>
+              }
+            </ul>
+          </div>
+        </mat-tab>
+        @if (canAudit()) {
+          <mat-tab [label]="'audit.history' | transloco">
+            <div class="tab">
+              <app-audit-table [load]="history" />
+            </div>
+          </mat-tab>
+        }
+      }
+    </mat-tab-group>
+
+    @if (canManage()) {
+      <div class="form-actions">
+        <a matButton routerLink="/diagnosis/diagnoses">{{ 'common.cancel' | transloco }}</a>
+        <button matButton="filled" type="submit" [disabled]="busy()">
+          {{ (isNew() ? 'diagnosis.form.saveDraft' : 'common.save') | transloco }}
+        </button>
+      </div>
+    }
+  </form>
+}

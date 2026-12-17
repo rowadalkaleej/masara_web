@@ -113,7 +113,8 @@ export interface GroupInput {
   programId: string | null;
   stageId: string | null;
   gradeId: string | null;
-  domainIds: string[];
+  /** Diagnosis categories the group serves (O3). */
+  diagnosisCategoryIds: string[];
   ageMinMonths: number | null;
   ageMaxMonths: number | null;
   capacity: number | null;
@@ -173,6 +174,8 @@ export interface TeacherDetails {
   subjects: TeacherRef[];
   grades: TeacherRef[];
   specializations: TeacherRef[];
+  /** Diagnoses the teacher is specialised in (O2); feeds the IEP team list later. */
+  diagnoses: TeacherRef[];
   branchIds: string[];
   temporaryPassword: string | null;
 }
@@ -190,6 +193,7 @@ export interface TeacherSpecializationInput {
   primarySubjectId: string | null;
   gradeIds: string[];
   specializationIds: string[];
+  diagnosisIds: string[];
 }
 
 export interface TeacherPersonInput {

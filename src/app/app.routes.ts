@@ -78,10 +78,6 @@ export const routes: Routes = [
           import('@modules/notifications/notifications.routes').then((m) => m.notificationsRoutes),
       },
       {
-        path: 'catalog',
-        loadChildren: () => import('@modules/catalog/catalog.routes').then((m) => m.catalogRoutes),
-      },
-      {
         path: '**',
         loadComponent: () => import('./pages/not-found/not-found').then((c) => c.NotFound),
       },

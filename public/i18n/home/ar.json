@@ -16,22 +16,16 @@
     "staff": "الكادر",
     "teachers": "المعلمون",
     "groups": "المجموعات",
-    "careTeam": "طلاب فريق الرعاية",
-    "evaluationsOpen": "تقييمات قيد التعبئة",
-    "due": "إعادة تقييم وتقارير مستحقة",
     "waiting": "بانتظار إجرائي",
     "waitingHint": "مهام ونتائج وطلبات"
   },
   "main": {
     "branches": "الفروع",
-    "grades": "الطلاب حسب الصف",
-    "evaluations": "تقييمات بانتظار قراري"
+    "grades": "الطلاب حسب الصف"
   },
   "links": {
     "allBranches": "كل الفروع",
-    "allStudents": "كل الطلاب",
-    "allEvaluations": "كل التقييمات",
-    "allTasks": "كل مهام التقييم"
+    "allStudents": "كل الطلاب"
   },
   "columns": {
     "code": "الرمز",
@@ -40,14 +34,10 @@
     "students": "الطلاب",
     "staff": "الكادر",
     "groups": "المجموعات",
-    "evaluations": "تقييمات مفتوحة",
     "toApprove": "للاعتماد",
     "grade": "الصف",
     "student": "الطالب",
-    "number": "الرقم",
-    "type": "نوع التقييم",
-    "weakPoints": "نقاط الضعف",
-    "submitted": "اكتمل في"
+    "number": "الرقم"
   },
   "groups": {
     "late": "متأخر",
@@ -60,47 +50,29 @@
     "enterMarks": "إدخال الدرجات",
     "approveSheets": "اعتماد كشوف الدرجات",
     "approveYearResults": "اعتماد النتائج السنوية",
-    "decideEvaluation": "قرار نقاط الضعف",
-    "verifySuspected": "تشخيص مشتبه به",
-    "reevaluationDue": "إعادة تقييم مستحقة",
-    "reportExpires": "تقرير تشخيص تنتهي صلاحيته",
-    "fillSection": "قسم تقييم",
-    "returnedSection": "قسم أُعيد للمراجعة",
-    "branchWithoutManager": "فرع بلا مدير",
-    "parentQuestionnaire": "استبيان ولي الأمر"
+    "branchWithoutManager": "فرع بلا مدير"
   },
   "actions": {
     "enterMarks": "إدخال",
     "approveSheets": "اعتماد",
     "approveYearResults": "اعتماد",
-    "decideEvaluation": "اتخاذ القرار",
-    "verifySuspected": "مراجعة",
-    "reevaluationDue": "عرض",
-    "reportExpires": "عرض",
-    "fillSection": "تعبئة",
-    "returnedSection": "فتح",
-    "branchWithoutManager": "تعيين مدير",
-    "parentQuestionnaire": "تعبئة"
+    "branchWithoutManager": "تعيين مدير"
   },
   "notes": {
     "left": "بقي {{left}} من {{total}}",
     "sheets": "{{n}} كشف",
-    "yearResults": "{{n}} نتيجة",
-    "weakPoints": "{{n}} نقاط ضعف",
-    "answered": "{{done}} / {{total}}"
+    "yearResults": "{{n}} نتيجة"
   },
   "numbers": {
     "myStudents": "طلابي",
     "myGroups": "مجموعاتي",
     "mySubjects": "موادي",
-    "entryEnds": "نهاية فترة الإدخال",
-    "careTeam": "طلاب فريق الرعاية"
+    "entryEnds": "نهاية فترة الإدخال"
   },
   "empty": {
     "tasks": "لا شيء بانتظارك الآن",
     "branches": "لا فروع",
     "grades": "لا طلاب مسجلون هذا العام",
-    "evaluations": "لا تقييمات بانتظار قرارك",
     "children": "لا أبناء مسجلون"
   }
 }

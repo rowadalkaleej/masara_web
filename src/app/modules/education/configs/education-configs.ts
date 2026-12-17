@@ -79,12 +79,18 @@ export const PROGRAMS = base('program', 'programs', 'auto_stories', {
     }),
     f('grades', 'links', { targetType: 'education.grade' }),
     f('subjects', 'links', { targetType: 'education.subject' }),
-    f('domains', 'links', {
-      targetType: 'catalog.domain',
+    f('diagnosisCategories', 'links', {
+      targetType: 'diagnosis.category',
       sectionKey: T('programs.sections.development'),
     }),
-    f('specializations', 'links', { targetType: 'catalog.specialization' }),
+    f('specializations', 'links', { targetType: 'education.specialization' }),
   ],
 });
 
-export const EDUCATION_CONFIGS = [STAGES, GRADES, SUBJECTS, PROGRAMS];
+/** Professional specializations of teachers and programmes (moved from the Catalog, Diagnosis v2 O2). */
+export const SPECIALIZATIONS = base('specialization', 'specializations', 'workspace_premium', {
+  ordered: true,
+  noteKey: T('specializations.note'),
+});
+
+export const EDUCATION_CONFIGS = [STAGES, GRADES, SUBJECTS, PROGRAMS, SPECIALIZATIONS];

@@ -7,6 +7,7 @@ export const EDUCATION_DEFINITION_TYPES: DefinitionTypeInfo[] = (
     ['grade', 'grades'],
     ['subject', 'subjects'],
     ['program', 'programs'],
+    ['specialization', 'specializations'],
   ] as const
 ).map(([key, segment]) => ({
   type: `education.${key}`,

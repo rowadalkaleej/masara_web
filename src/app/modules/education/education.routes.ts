@@ -33,6 +33,7 @@ const NAV: ModuleNavGroup[] = [
       { labelKey: 'education.subjects.title', route: '/education/subjects' },
       { labelKey: 'education.gradeSubjects.title', route: '/education/grade-subjects' },
       { labelKey: 'education.programs.title', route: '/education/programs' },
+      { labelKey: 'education.specializations.title', route: '/education/specializations' },
     ],
   },
   {
@@ -74,6 +75,7 @@ const segment = (type: string) =>
     'education.grade': 'grades',
     'education.subject': 'subjects',
     'education.program': 'programs',
+    'education.specialization': 'specializations',
   })[type]!;
 
 /** List, new, :id/edit and :id routes for a branch-scoped entity, all behind one view permission. */

@@ -619,16 +619,16 @@ export class GroupsList {
         </app-form-field>
       </div>
       <app-form-field
-        [label]="'education.fields.domains' | transloco"
-        for="domainIds"
-        [control]="form.controls.domainIds"
+        [label]="'education.fields.diagnosisCategories' | transloco"
+        for="diagnosisCategoryIds"
+        [control]="form.controls.diagnosisCategoryIds"
       >
         <app-definition-picker
-          inputId="domainIds"
-          formControlName="domainIds"
-          type="catalog.domain"
+          inputId="diagnosisCategoryIds"
+          formControlName="diagnosisCategoryIds"
+          type="diagnosis.category"
           [multiple]="true"
-          [label]="'education.fields.domains' | transloco"
+          [label]="'education.fields.diagnosisCategories' | transloco"
         />
       </app-form-field>
       <div class="form-grid">
@@ -714,7 +714,7 @@ export class GroupForm implements OnInit {
     programId: new FormControl<string | null>(null),
     stageId: new FormControl<string | null>(null),
     gradeId: new FormControl<string | null>(null),
-    domainIds: new FormControl<string[]>([], { nonNullable: true }),
+    diagnosisCategoryIds: new FormControl<string[]>([], { nonNullable: true }),
     ageMinMonths: new FormControl<number | null>(null, Validators.min(0)),
     ageMaxMonths: new FormControl<number | null>(null, Validators.min(0)),
     capacity: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
@@ -755,7 +755,7 @@ export class GroupForm implements OnInit {
       programId: v.programId,
       stageId: v.stageId,
       gradeId: v.gradeId,
-      domainIds: v.domainIds,
+      diagnosisCategoryIds: v.diagnosisCategoryIds,
       ageMinMonths: num(v.ageMinMonths),
       ageMaxMonths: num(v.ageMaxMonths),
       capacity: num(v.capacity),
@@ -798,7 +798,7 @@ export class GroupForm implements OnInit {
       programId: g.programId,
       stageId: g.stageId,
       gradeId: g.gradeId,
-      domainIds: g.domainIds ?? [],
+      diagnosisCategoryIds: g.diagnosisCategoryIds ?? [],
       ageMinMonths: g.ageMinMonths,
       ageMaxMonths: g.ageMaxMonths,
       capacity: g.capacity,
@@ -865,10 +865,10 @@ export class GroupForm implements OnInit {
         <dd>{{ name(stages(), g.stageId) }}</dd>
         <dt>{{ 'education.fields.grade' | transloco }}</dt>
         <dd>{{ name(grades(), g.gradeId) }}</dd>
-        <dt>{{ 'education.fields.domains' | transloco }}</dt>
+        <dt>{{ 'education.fields.diagnosisCategories' | transloco }}</dt>
         <dd>
-          @for (d of g.domainIds; track d) {
-            <app-tag tone="primary">{{ name(domains(), d) }}</app-tag>
+          @for (d of g.diagnosisCategoryIds; track d) {
+            <app-tag tone="primary">{{ name(diagnosisCategories(), d) }}</app-tag>
           } @empty {
             —
           }
@@ -956,9 +956,12 @@ export class GroupDetailsPage {
   protected readonly grades = toSignal(definitionNames(this.apis, 'education.grade'), {
     initialValue: new Map(),
   });
-  protected readonly domains = toSignal(definitionNames(this.apis, 'catalog.domain'), {
-    initialValue: new Map(),
-  });
+  protected readonly diagnosisCategories = toSignal(
+    definitionNames(this.apis, 'diagnosis.category'),
+    {
+      initialValue: new Map(),
+    },
+  );
 
   protected readonly group = toSignal(
     combineLatest([

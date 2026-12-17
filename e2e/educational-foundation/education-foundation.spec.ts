@@ -9,25 +9,24 @@ const code = (prefix: string) =>
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 20);
 
-// v2:AC-001/002: a catalog definition is created, shown, deactivated and stays listed.
-test('a developmental domain is created, then deactivated without being deleted', async ({
-  page,
-}) => {
-  const domain = code('DOM');
+// v2:AC-001/002: a definition is created, shown, deactivated and stays listed (a specialization, moved from the
+// Catalog to Education by Diagnosis v2).
+test('a specialization is created, then deactivated without being deleted', async ({ page }) => {
+  const domain = code('SPC');
   await signIn(page, AHMED);
-  await page.goto('/catalog/domains/new');
+  await page.goto('/education/specializations/new');
   await page.locator('#code').fill(domain);
-  await page.locator('#nameAr').fill(`مجال ${run}`);
-  await page.locator('#nameEn').fill(`Domain ${run}`);
+  await page.locator('#nameAr').fill(`تخصص ${run}`);
+  await page.locator('#nameEn').fill(`Specialization ${run}`);
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: `Domain ${run}` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `Specialization ${run}` })).toBeVisible();
 
   await page.getByRole('button', { name: 'Deactivate' }).click();
   await confirm(page);
   await expect(page.getByText('Deactivated.')).toBeVisible();
 
-  await page.goto('/catalog/domains');
+  await page.goto('/education/specializations');
   await page.getByPlaceholder('Search by code or name').fill(domain);
   await expect(page.getByRole('link', { name: domain })).toBeVisible();
 });
@@ -54,7 +53,9 @@ test('an academic year is activated for the whole organization', async ({ page, 
       await page.goto(`/education/academic-years/${year.id}`);
       await page.getByRole('button', { name: 'Activate', exact: true }).click();
       await confirm(page);
-      await expect(page.getByText('Another academic year is active. Complete it first.')).toBeVisible();
+      await expect(
+        page.getByText('Another academic year is active. Complete it first.'),
+      ).toBeVisible();
       await api.post(`/api/v1/education/academic-years/${active.id}/complete`, null);
     }
 
@@ -72,10 +73,7 @@ test('an academic year is activated for the whole organization', async ({ page, 
 });
 
 // v2:AC-021: a group is created for the active branch (facilities were removed on 2026-12-10).
-test('a group is created for the active branch', async ({
-  page,
-  request,
-}) => {
+test('a group is created for the active branch', async ({ page, request }) => {
   const group = code('GR');
   // Its own planned year: the first year listed may already be closed in Riyadh by an earlier run.
   const start = 2100 + (Date.now() % 50);

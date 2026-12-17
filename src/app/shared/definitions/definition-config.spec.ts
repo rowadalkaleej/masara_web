@@ -27,9 +27,7 @@ describe('apiErrorKey', () => {
 
   it('keeps module-specific messages for codes that look generic', () => {
     expect(apiErrorKey('education.groups.code_taken')).toBe('education.errors.groups.code_taken');
-    expect(apiErrorKey('catalog.skill_categories.in_use')).toBe(
-      'catalog.errors.skill_categories.in_use',
-    );
+    expect(apiErrorKey('education.grades.in_use')).toBe('education.errors.grades.in_use');
   });
 });
 
