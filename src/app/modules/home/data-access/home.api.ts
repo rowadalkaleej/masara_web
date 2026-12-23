@@ -1,13 +1,10 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { APP_CONFIG, AuthService, BranchContextService, silentErrors } from '@core';
 import {
   AssignedStudent,
-  ChildQuestionnaire,
-  DiagnosisHome,
   EducationHome,
-  EvaluationTask,
   HomeData,
   MyChild,
   OrganizationOverview,
@@ -32,23 +29,15 @@ export class HomeApi {
       .pipe(catchError(() => of(fallback)));
   }
 
-  /** Staff home: the module parts, the organization overview, the caller's sections and students. */
+  /** Staff home: the module parts, the organization overview and the caller's students. */
   staff(): Observable<HomeData> {
     const has = (p: string) => this.auth.hasPermission(p);
     return forkJoin({
       students: this.get<StudentsHome | null>('/students/home', null),
       education: this.get<EducationHome | null>('/education/home', null),
-      diagnosis: this.get<DiagnosisHome | null>('/diagnosis/home', null),
       overview: has(HP.branchesView)
         ? this.get<OrganizationOverview | null>('/organization/overview', null)
         : of(null),
-      sections: this.auth.hasPermissionAny([
-        HP.evaluationsFill,
-        HP.evaluationsManage,
-        HP.evaluationsApprove,
-      ])
-        ? this.get<EvaluationTask[]>('/diagnosis/evaluations/my-tasks', [])
-        : of([]),
       myStudents:
         has(HP.studentsViewAssigned) && !has(HP.studentsView) && this.branch.activeBranchId()
           ? this.get<{ items: AssignedStudent[] }>(
@@ -60,36 +49,19 @@ export class HomeApi {
                 .set('pageSize', 5),
             ).pipe(map((p) => p.items))
           : of([]),
-    }).pipe(map((parts) => ({ ...parts, children: [], questionnaires: [] })));
+    }).pipe(map((parts) => ({ ...parts, children: [] })));
   }
 
-  /** Parent home: the children and the questionnaires waiting for the parent. */
+  /** Parent home: the children. */
   parent(): Observable<HomeData> {
     return this.get<MyChild[]>('/students/my-children', []).pipe(
-      switchMap((children) =>
-        (children.length
-          ? forkJoin(
-              children.map((c) =>
-                this.get<ChildQuestionnaire[]>(
-                  `/diagnosis/my-children/${c.studentId}/questionnaires`,
-                  [],
-                ),
-              ),
-            )
-          : of([] as ChildQuestionnaire[][])
-        ).pipe(
-          map((lists) => ({
-            students: null,
-            education: null,
-            diagnosis: null,
-            overview: null,
-            sections: [],
-            myStudents: [],
-            children,
-            questionnaires: lists.flat().filter((q) => q.open),
-          })),
-        ),
-      ),
+      map((children) => ({
+        students: null,
+        education: null,
+        overview: null,
+        myStudents: [],
+        children,
+      })),
     );
   }
 }

@@ -1,7 +1,7 @@
 import { InjectionToken, Type } from '@angular/core';
 
 /**
- * A tab another module adds to the student file (diagnosis plan W0), so Students never imports that module.
+ * A tab another module adds to the student file, so Students never imports that module.
  * The component is loaded lazily and receives the `studentId` input; it provides its own Transloco scope.
  */
 export interface StudentFileTab {
@@ -21,7 +21,7 @@ export const STUDENT_FILE_TABS = new InjectionToken<readonly (readonly StudentFi
 );
 
 /**
- * A card another module adds to a child's page in the parent area (diagnosis plan W0). The component is loaded
+ * A card another module adds to a child's page in the parent area. The component is loaded
  * lazily and receives the `studentId` input; it decides itself whether it has anything to show.
  */
 export interface MyChildCard {

@@ -1,13 +1,5 @@
-import { HomeData, HomeStudent } from './models';
+import { HomeData } from './models';
 import { badgeCounts, shownBranches } from './view';
-
-const student = (branchId: string): HomeStudent => ({
-  id: `s-${branchId}`,
-  studentNumber: 'RA-1',
-  nameAr: 'طالب',
-  nameEn: null,
-  branchId,
-});
 
 const data = (): HomeData => ({
   students: {
@@ -29,39 +21,8 @@ const data = (): HomeData => ({
       { branchId: 'b2', groups: 4, teachers: 5 },
     ],
   },
-  diagnosis: {
-    myOpenSections: 0,
-    myReturnedSections: 0,
-    careTeamStudents: null,
-    toDecide: [
-      {
-        evaluationId: 'e1',
-        student: student('b1'),
-        typeNameAr: 'أولي',
-        typeNameEn: 'Initial',
-        weakPoints: 1,
-        submittedAt: '2026-12-01',
-      },
-      {
-        evaluationId: 'e2',
-        student: student('b2'),
-        typeNameAr: 'أولي',
-        typeNameEn: 'Initial',
-        weakPoints: 1,
-        submittedAt: '2026-12-01',
-      },
-    ],
-    suspected: [],
-    due: [],
-    branches: [
-      { branchId: 'b1', inProgress: 1, submitted: 1 },
-      { branchId: 'b2', inProgress: 2, submitted: 1 },
-    ],
-  },
   overview: null,
-  sections: [],
   children: [],
-  questionnaires: [],
   myStudents: [],
 });
 
@@ -72,13 +33,12 @@ describe('home branch view', () => {
 
   it('lists nothing for an empty home', () => {
     const d = data();
-    expect(shownBranches({ ...d, students: null, education: null, diagnosis: null }).size).toBe(0);
+    expect(shownBranches({ ...d, students: null, education: null }).size).toBe(0);
   });
 
   it('counts the menu badges', () => {
     const counts = badgeCounts(data());
     expect(counts['/students/scores']).toBe(5);
     expect(counts['/students/results']).toBe(1);
-    expect(counts['/diagnosis']).toBe(2);
   });
 });

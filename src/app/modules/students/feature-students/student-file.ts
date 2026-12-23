@@ -349,13 +349,13 @@ export class StudentFile {
   protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
   protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
-  /** Tabs other modules contribute (diagnosis plan W0), shown by permission. */
+  /** Tabs other modules contribute, shown by permission. */
   private readonly contributedTabs = (inject(STUDENT_FILE_TABS, { optional: true }) ?? []).flat();
   protected readonly extraTabs = computed(() =>
     this.contributedTabs.filter((t) => this.auth.hasPermissionAny(t.anyOf)),
   );
   private readonly loaded = computed(() => !!this.student());
-  /** `?tab=<key>` opens a contributed tab (a notification's link, e.g. `?tab=diagnosis`). */
+  /** `?tab=<key>` opens a contributed tab (a notification's link). */
   private readonly openTab = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('tab'))),
     { initialValue: null },

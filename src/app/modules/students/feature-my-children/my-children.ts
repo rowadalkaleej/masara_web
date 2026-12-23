@@ -273,7 +273,7 @@ export class MyChildren {
 })
 export class MyChild {
   private readonly api = inject(StudentsApi);
-  /** Cards other modules contribute (diagnosis plan W0). */
+  /** Cards other modules contribute. */
   protected readonly cards = (inject(MY_CHILD_CARDS, { optional: true }) ?? []).flat();
   readonly id = input.required<string>();
   protected readonly missing = signal(false);

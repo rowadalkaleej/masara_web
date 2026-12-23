@@ -68,11 +68,6 @@ export const routes: Routes = [
           import('@modules/students/students.routes').then((m) => m.myChildrenRoutes),
       },
       {
-        path: 'diagnosis',
-        loadChildren: () =>
-          import('@modules/diagnosis/diagnosis.routes').then((m) => m.diagnosisRoutes),
-      },
-      {
         path: 'notifications',
         loadChildren: () =>
           import('@modules/notifications/notifications.routes').then((m) => m.notificationsRoutes),
