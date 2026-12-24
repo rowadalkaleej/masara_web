@@ -60,9 +60,17 @@
     "deleted": "Message deleted",
     "hidden": "Hidden message",
     "deleteTitle": "Delete your message?",
-    "deleteMessage": "Its text and files will no longer be shown to anyone in the conversation. A line saying it was deleted stays in its place. You cannot bring it back.",
+    "deleteMessage": "Others in the conversation will see \"Message deleted\" in its place. The school keeps the text in its record, where the Supervisors can read it. You cannot bring the message back.",
+    "deleteDone": "Your message was deleted.",
     "hideTitle": "Hide this message?",
-    "hideMessage": "Its text and files will no longer be shown to anyone in the conversation. A line saying it was hidden stays in its place. You cannot show it again."
+    "hideMessage": "Everyone in the conversation will see \"Hidden message\" in place of its text and files. The text stays in the audit, where the Supervisors can read it.",
+    "hideDone": "The message was hidden.",
+    "editDone": "Your message was updated.",
+    "changedMeanwhile": "This message was changed elsewhere while you were editing it. If you save, your text replaces the newer one:",
+    "editLost": {
+      "Deleted": "This message was deleted while you were editing it. Your changes were not saved.",
+      "Hidden": "This message was hidden while you were editing it. Your changes were not saved."
+    }
   },
   "files": {
     "attach": "Attach files",
@@ -78,8 +86,8 @@
       "mb": "{{n}} MB"
     },
     "refused": {
-      "type": "{{name}} was not attached: only images (PNG, JPEG, WebP), PDF, audio and video can be sent.",
-      "too_large": "{{name}} was not attached: it is larger than {{max}} MB."
+      "type": "{{name}} was not attached: only images (PNG, JPEG, WebP), PDF, audio (MP3, M4A, WAV, Ogg, WebM) and video (MP4, MOV, WebM) can be sent.",
+      "too_large": "{{name}} was not attached: it is larger than {{maxMb}} MB."
     }
   },
   "audit": {
@@ -94,7 +102,8 @@
       "by": "Who",
       "action": "What",
       "oldText": "Old text",
-      "newText": "New text"
+      "newText": "New text",
+      "files": "Files"
     },
     "actions": {
       "Edited": "Edited",
@@ -111,10 +120,14 @@
     "questions": {
       "student_not_found": "This student is no longer linked to your account."
     },
+    "conversations": {
+      "read_only": "You can read this conversation but not change it."
+    },
     "attachments": {
-      "type": "A file could not be sent: only images (PNG, JPEG, WebP), PDF, audio and video are allowed.",
-      "too_large": "A file is larger than the {{max}} MB allowed for its kind.",
-      "too_many": "A message has at most {{max}} files.",
+      "type": "A file could not be sent: only images (PNG, JPEG, WebP), PDF, audio (MP3, M4A, WAV, Ogg, WebM) and video (MP4, MOV, WebM) are allowed.",
+      "too_large": "A file is larger than the {{maxMb}} MB allowed for its kind.",
+      "too_large_for_kind": "A file is larger than allowed for its kind.",
+      "too_many": "A message has at most {{maxFiles}} files.",
       "not_found": "The file is no longer available."
     },
     "messages": {

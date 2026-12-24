@@ -60,6 +60,13 @@ import { showNotFoundOn404 } from '../ui/not-found';
             @case ('action') {
               {{ 'conversations.audit.actions.' + row.action | transloco }}
             }
+            @case ('files') {
+              @for (file of row.fileNames; track $index) {
+                <bdi class="file">{{ file }}</bdi>
+              } @empty {
+                —
+              }
+            }
             @default {
               <p class="text">
                 <bdi>{{ row[column.field] || '—' }}</bdi>
@@ -76,6 +83,10 @@ import { showNotFoundOn404 } from '../ui/not-found';
       min-inline-size: 12rem;
       margin: 0;
       padding-block: 8px;
+      overflow-wrap: anywhere;
+    }
+    .file {
+      display: block;
       overflow-wrap: anywhere;
     }
     .text bdi {
@@ -106,6 +117,7 @@ export class ConversationAudit {
       { field: 'action', header: t('action'), width: '8rem' },
       { field: 'oldText', header: t('oldText') },
       { field: 'newText', header: t('newText') },
+      { field: 'files', header: t('files'), width: '12rem' },
     ];
   });
 

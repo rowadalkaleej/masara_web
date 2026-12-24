@@ -23,14 +23,37 @@ describe('ConversationAudit', () => {
         'conversations.audit.actions.Edited',
         'How can I help?',
         'How can I help at home?',
+        'homework.png',
       ],
-      // No English name: the Arabic one is shown.
-      ['21/12/2026 12:00', 'سارة خالد', 'conversations.audit.actions.Hidden', 'Rude words', '—'],
+      [
+        '21/12/2026 12:00',
+        // No English name: the Arabic one is shown.
+        'سارة خالد',
+        'conversations.audit.actions.Hidden',
+        'Rude words',
+        '—',
+        '—',
+      ],
     ]);
     expect(el.querySelector('button, input, textarea')).toBeNull();
     expect(buttonIn(el, 'conversations.audit.back')!.getAttribute('href')).toBe(
       '/conversations/c1',
     );
+  });
+
+  it('shows a deleted message with its text, and by its files when it had only those', async () => {
+    const deleted = { ...auditEntries[1], action: 'Deleted' as const };
+    const { el } = await open(() =>
+      of([
+        { ...deleted, id: 'e3', oldText: 'Never mind' },
+        { ...deleted, id: 'e4', oldText: '', fileNames: ['homework.png', 'report.pdf'] },
+      ]),
+    );
+    const [withText, filesOnly] = [...el.querySelectorAll('tbody tr')];
+    expect(withText.textContent).toContain('conversations.audit.actions.Deleted');
+    expect(withText.textContent).toContain('Never mind');
+    const files = [...filesOnly.querySelectorAll('td:last-child bdi')].map((f) => f.textContent);
+    expect(files).toEqual(['homework.png', 'report.pdf']);
   });
 
   it('says when nothing was changed', async () => {

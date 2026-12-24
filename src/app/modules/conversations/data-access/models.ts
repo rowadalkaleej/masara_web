@@ -72,6 +72,8 @@ export interface ConversationAuditEntry {
   at: string;
   oldText: string;
   newText: string | null;
+  /** The names of the files the message had. */
+  fileNames: string[];
   reason: string | null;
 }
 

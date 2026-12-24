@@ -2,35 +2,38 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { ApiError, LanguageService } from '@core';
+import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { AppDatePipe, ConfirmService, ErrorKey, FormField, applyApiErrors } from '@shared';
-import { Observable, map } from 'rxjs';
+import { AppDatePipe, ConfirmService, ErrorKey, FormField } from '@shared';
+import { Observable, map, pairwise } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { ConversationMessage, TEXT_MAX_LENGTH } from '../data-access/models';
-import { silentErrorKey } from '../ui/error-key';
-import { textControl } from '../ui/text-control';
+import { ConversationMessage } from '../data-access/models';
+import { applyFormErrors, silentErrorKey } from '../ui/error-key';
+import { focusMover } from '../ui/focus';
+import { messageTextControl } from '../ui/text-control';
 import { Attachment } from './attachment';
+
+type EditForm = FormGroup<{ text: FormControl<string> }>;
 
 /** One message: who wrote it and when, its text and files, and what the reader may do to it. A deleted or hidden one
  * is a line in its place. */
 @Component({
   selector: 'app-conversation-message',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Takes the focus when the button that had it is gone with the text.
+  host: { tabindex: '-1' },
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
@@ -43,7 +46,7 @@ import { Attachment } from './attachment';
   ],
   template: `
     @let m = message();
-    <div class="by">
+    <div class="by" [id]="'by-' + m.id">
       <strong>{{ author() }}</strong>
       <span class="muted">{{ 'conversations.roles.' + m.authorRole | transloco }}</span>
       <time class="muted" dir="ltr" [attr.datetime]="m.sentAt">{{
@@ -56,6 +59,11 @@ import { Attachment } from './attachment';
         </span>
       }
     </div>
+    @if (editLost(); as state) {
+      <div class="alert alert-warning" role="alert">
+        {{ 'conversations.message.editLost.' + state | transloco }}
+      </div>
+    }
     @if (m.state === 'Deleted') {
       <p class="gone muted">{{ 'conversations.message.deleted' | transloco }}</p>
     } @else if (m.state === 'Hidden') {
@@ -63,6 +71,14 @@ import { Attachment } from './attachment';
     } @else {
       @if (editing(); as form) {
         <form [formGroup]="form" (ngSubmit)="save(form)" novalidate>
+          @if (changedMeanwhile()) {
+            <div class="alert alert-warning" role="alert">
+              <div>
+                {{ 'conversations.message.changedMeanwhile' | transloco }}
+                <p class="text" dir="auto">{{ m.text || '—' }}</p>
+              </div>
+            </div>
+          }
           <app-form-field
             [label]="'conversations.message.text' | transloco"
             [for]="'edit-' + m.id"
@@ -80,7 +96,7 @@ import { Attachment } from './attachment';
             </mat-form-field>
           </app-form-field>
           <div class="form-actions">
-            <button matButton="outlined" type="button" (click)="editing.set(null)">
+            <button matButton="outlined" type="button" (click)="closeEdit()">
               {{ 'common.cancel' | transloco }}
             </button>
             <button matButton="filled" type="submit" [disabled]="busy()">
@@ -101,15 +117,34 @@ import { Attachment } from './attachment';
       @if (!editing() && (own() || canHide())) {
         <div class="actions">
           @if (own()) {
-            <button matButton type="button" [disabled]="busy()" (click)="edit()">
+            <button
+              matButton
+              class="edit"
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-describedby]="'by-' + m.id"
+              (click)="edit()"
+            >
               {{ 'conversations.message.edit' | transloco }}
             </button>
-            <button matButton type="button" [disabled]="busy()" (click)="delete()">
+            <button
+              matButton
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-describedby]="'by-' + m.id"
+              (click)="delete()"
+            >
               {{ 'conversations.message.delete' | transloco }}
             </button>
           }
           @if (canHide()) {
-            <button matButton type="button" [disabled]="busy()" (click)="hide()">
+            <button
+              matButton
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-describedby]="'by-' + m.id"
+              (click)="hide()"
+            >
               {{ 'conversations.message.hide' | transloco }}
             </button>
           }
@@ -169,8 +204,8 @@ export class Message {
   private readonly confirm = inject(ConfirmService);
   private readonly language = inject(LanguageService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly notifications = inject(NotificationService);
+  private readonly moveFocus = focusMover();
 
   readonly conversationId = input.required<string>();
   readonly message = input.required<ConversationMessage>();
@@ -187,35 +222,59 @@ export class Message {
     const { fullName, fullNameEn } = this.message().author;
     return personName(this.language.code(), fullName, fullNameEn);
   });
-  protected readonly editing = signal<FormGroup<{ text: FormControl<string> }> | null>(null);
+  protected readonly editing = signal<EditForm | null>(null);
+  /** The text was edited elsewhere since this edit began; the newer one is shown beside it. */
+  protected readonly changedMeanwhile = signal(false);
+  /** What happened to the message while it was being edited here, when that ended the edit. */
+  protected readonly editLost = signal<'Deleted' | 'Hidden' | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<ErrorKey | null>(null);
 
-  protected edit(): void {
-    const { text, attachments } = this.message();
-    const control = attachments.length
-      ? new FormControl('', {
-          nonNullable: true,
-          validators: [Validators.maxLength(TEXT_MAX_LENGTH)],
-        })
-      : textControl(TEXT_MAX_LENGTH);
-    control.setValue(text ?? '');
-    this.error.set(null);
-    this.editing.set(new FormGroup({ text: control }));
-    afterNextRender(() => this.host.nativeElement.querySelector('textarea')?.focus(), {
-      injector: this.injector,
-    });
+  constructor() {
+    toObservable(this.message)
+      .pipe(pairwise(), takeUntilDestroyed())
+      .subscribe(([before, now]) => this.reloaded(before, now));
   }
 
-  protected save(form: FormGroup<{ text: FormControl<string> }>): void {
+  private reloaded(before: ConversationMessage, now: ConversationMessage): void {
+    this.error.set(null);
+    this.editLost.set(null);
+    const form = this.editing();
+    if (!form) return;
+    if (now.state === 'Deleted' || now.state === 'Hidden') {
+      this.editing.set(null);
+      this.editLost.set(now.state);
+      this.moveFocus((host) => host);
+    } else if (now.text !== before.text) {
+      // Nothing to warn about when it is the same text as typed here.
+      this.changedMeanwhile.set(now.text !== form.getRawValue().text.trim());
+    }
+  }
+
+  protected edit(): void {
+    const control = messageTextControl(() => this.message().attachments.length > 0);
+    control.setValue(this.message().text ?? '');
+    this.error.set(null);
+    this.changedMeanwhile.set(false);
+    this.editing.set(new FormGroup({ text: control }));
+    this.moveFocus((host) => host.querySelector('textarea'));
+  }
+
+  protected closeEdit(): void {
+    this.editing.set(null);
+    this.moveFocus((host) => host.querySelector<HTMLElement>('.edit'));
+  }
+
+  protected save(form: EditForm): void {
     form.markAllAsTouched();
     if (form.invalid) return;
     const text = form.getRawValue().text.trim();
     if (text === this.message().text) {
-      this.editing.set(null);
+      this.closeEdit();
       return;
     }
-    this.change(this.api.edit(this.conversationId(), this.message().id, text), form);
+    const request = this.api.edit(this.conversationId(), this.message().id, text);
+    this.change(request, 'conversations.message.editDone', form);
   }
 
   protected async delete(): Promise<void> {
@@ -225,8 +284,9 @@ export class Message {
       acceptKey: 'conversations.message.delete',
       danger: true,
     });
-    if (confirmed)
-      this.remove(this.api.delete(this.conversationId(), this.message().id), 'Deleted');
+    if (!confirmed) return;
+    const request = this.api.delete(this.conversationId(), this.message().id);
+    this.remove(request, 'Deleted', 'conversations.message.deleteDone');
   }
 
   protected async hide(): Promise<void> {
@@ -236,34 +296,40 @@ export class Message {
       acceptKey: 'conversations.message.hide',
       danger: true,
     });
-    if (confirmed) this.remove(this.api.hide(this.conversationId(), this.message().id), 'Hidden');
+    if (!confirmed) return;
+    const request = this.api.hide(this.conversationId(), this.message().id);
+    this.remove(request, 'Hidden', 'conversations.message.hideDone');
   }
 
-  private remove(request: Observable<void>, state: 'Deleted' | 'Hidden'): void {
+  private remove(request: Observable<void>, state: 'Deleted' | 'Hidden', doneKey: string): void {
     const message = this.message();
-    this.change(request.pipe(map(() => ({ ...message, state, text: null, attachments: [] }))));
+    this.change(
+      request.pipe(map(() => ({ ...message, state, text: null, attachments: [] }))),
+      doneKey,
+    );
   }
 
-  private change(
-    request: Observable<ConversationMessage>,
-    form?: FormGroup<{ text: FormControl<string> }>,
-  ): void {
+  private change(request: Observable<ConversationMessage>, doneKey: string, form?: EditForm): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
     // Not cut off when the page is left: that would abort the request.
     request.subscribe({
       next: (message) => {
+        this.notifications.success(doneKey);
         if (this.destroyRef.destroyed) return;
         this.busy.set(false);
-        this.editing.set(null);
+        if (form) {
+          this.closeEdit();
+        } else {
+          this.moveFocus((host) => host);
+        }
         this.changed.emit(message);
       },
       error: (e: ApiError) => {
         if (this.destroyRef.destroyed) return;
         this.busy.set(false);
-        const shownInForm = form && e.errors?.length && !applyApiErrors(form, e).length;
-        if (!shownInForm) this.error.set(silentErrorKey(e));
+        this.error.set(form ? applyFormErrors(form, e, silentErrorKey) : silentErrorKey(e));
         if (e.status === 404 || e.status === 409) this.outdated.emit();
       },
     });

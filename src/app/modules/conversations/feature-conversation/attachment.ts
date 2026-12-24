@@ -9,13 +9,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationAttachment } from '../data-access/models';
 import { FileSize } from '../ui/file-size';
+import { focusMover } from '../ui/focus';
 import { ImageDialog, ImageDialogData } from './image-dialog';
 
 /**
@@ -41,6 +42,7 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
       } @else if (playing() && file.kind === 'Audio') {
         <audio
           controls
+          tabindex="0"
           autoplay
           [src]="u"
           [attr.aria-label]="file.fileName"
@@ -49,6 +51,7 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
       } @else if (playing() && file.kind === 'Video') {
         <video
           controls
+          tabindex="0"
           autoplay
           playsinline
           [src]="u"
@@ -58,15 +61,28 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
       }
     }
     <div class="file">
-      <bdi class="name">{{ file.fileName }}</bdi>
+      <bdi class="name" [id]="'file-' + file.id">{{ file.fileName }}</bdi>
       <app-file-size [bytes]="file.size" />
       @if (file.kind !== 'Image') {
         @if (file.kind !== 'Pdf' && !playing()) {
-          <button matButton type="button" [disabled]="loading()" (click)="play()">
+          <button
+            matButton
+            type="button"
+            [disabled]="loading()"
+            [attr.aria-describedby]="'file-' + file.id"
+            (click)="play()"
+          >
             <mat-icon svgIcon="play_arrow" />{{ 'conversations.files.play' | transloco }}
           </button>
         }
-        <button matButton type="button" [disabled]="loading()" (click)="download()">
+        <button
+          matButton
+          class="download"
+          type="button"
+          [disabled]="loading()"
+          [attr.aria-describedby]="'file-' + file.id"
+          (click)="download()"
+        >
           <mat-icon svgIcon="download" />{{ 'conversations.files.download' | transloco }}
         </button>
       }
@@ -137,6 +153,9 @@ export class Attachment implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly moveFocus = focusMover();
+  private openImage: MatDialogRef<ImageDialog> | null = null;
+
   readonly conversationId = input.required<string>();
   readonly attachment = input.required<ConversationAttachment>();
 
@@ -148,6 +167,8 @@ export class Attachment implements OnInit {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
+      // It shows the object URL released below.
+      this.openImage?.close();
       const url = this.url();
       if (url) URL.revokeObjectURL(url);
     });
@@ -190,21 +211,27 @@ export class Attachment implements OnInit {
   }
 
   protected open(url: string): void {
-    this.dialog.open<ImageDialog, ImageDialogData>(ImageDialog, {
+    const dialog = this.dialog.open<ImageDialog, ImageDialogData>(ImageDialog, {
       maxWidth: 'calc(100vw - 32px)',
       autoFocus: 'dialog',
       data: { url, name: this.attachment().fileName },
     });
+    this.openImage = dialog;
+    dialog.afterClosed().subscribe(() => (this.openImage = null));
   }
 
   protected play(): void {
-    this.load(() => this.playing.set(true));
+    this.load(() => {
+      this.playing.set(true);
+      this.moveFocus((host) => host.querySelector<HTMLElement>('audio, video'));
+    });
   }
 
   /** The browser does not know the format: the file can still be downloaded. */
   protected unplayable(): void {
     this.playing.set(false);
     this.problem.set('conversations.files.unplayable');
+    this.moveFocus((host) => host.querySelector<HTMLElement>('.download'));
   }
 
   protected download(): void {

@@ -14,16 +14,21 @@ export function textControl(maxLength: number): FormControl<string> {
   });
 }
 
-/** A message's text and the files beside it: the text is required only when there are no files. */
-export function messageControls(): { text: FormControl<string>; files: FormControl<File[]> } {
-  const files = new FormControl<File[]>([], { nonNullable: true });
-  const text = new FormControl('', {
+/** The text of a message, which is required only when there are no files beside it. */
+export function messageTextControl(hasFiles: () => boolean): FormControl<string> {
+  return new FormControl('', {
     nonNullable: true,
     validators: [
-      (control) => (files.value.length ? null : notBlank(control)),
+      (control) => (hasFiles() ? null : notBlank(control)),
       Validators.maxLength(TEXT_MAX_LENGTH),
     ],
   });
+}
+
+/** A new message's text and the files beside it. */
+export function messageControls(): { text: FormControl<string>; files: FormControl<File[]> } {
+  const files = new FormControl<File[]>([], { nonNullable: true });
+  const text = messageTextControl(() => files.value.length > 0);
   files.valueChanges.subscribe(() => text.updateValueAndValidity());
   return { text, files };
 }

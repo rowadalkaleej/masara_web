@@ -16,7 +16,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { ErrorKey, FormField, PageHeader, applyApiErrors } from '@shared';
+import { ErrorKey, FormField, PageHeader } from '@shared';
 import { EMPTY, catchError, combineLatest, of, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import {
@@ -28,7 +28,7 @@ import {
 import { CP } from '../data-access/permissions';
 import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
-import { formErrorKey } from '../ui/error-key';
+import { applyFormErrors } from '../ui/error-key';
 import { showNotFoundOn404 } from '../ui/not-found';
 import { messageControls } from '../ui/text-control';
 import { Message } from './message';
@@ -256,7 +256,12 @@ export class ConversationPage {
         }
         this.busy.set(false);
         this.clearForm();
-        this.conversation.update((c) => c && { ...c, messages: [...c.messages, message] });
+        // A refresh may have brought it already.
+        this.conversation.update((c) =>
+          !c || c.messages.some((m) => m.id === message.id)
+            ? c
+            : { ...c, messages: [...c.messages, message] },
+        );
         // The API works out the status from who wrote last, and others may have written meanwhile.
         this.refresh();
       },
@@ -264,8 +269,7 @@ export class ConversationPage {
         if (visit !== this.visit) return;
         this.busy.set(false);
         showNotFoundOn404(this.router, e);
-        const unmatched = applyApiErrors(this.form, e);
-        this.error.set(e.errors?.length && !unmatched.length ? null : formErrorKey(e));
+        this.error.set(applyFormErrors(this.form, e));
       },
     });
   }

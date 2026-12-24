@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, MB } from '../data-access/models';
-import { conversation, fileOf, render } from '../testing';
+import { buttonIn, conversation, descriptionOf, fileOf, render } from '../testing';
 import { AskQuestion } from './ask-question';
 
 const layan = { studentId: 's1', fullNameAr: 'ليان أحمد', fullNameEn: 'Layan Ahmed' };
@@ -138,6 +138,65 @@ describe('AskQuestion', () => {
     await pick(fileOf(name, type, mb * MB));
     expect(el.querySelectorAll('app-attachment-picker li')).toHaveLength(1);
     expect(el.querySelector('app-attachment-picker [role="alert"]')).toBeNull();
+  });
+
+  it.each([
+    ['photo.jpg', 'image/jpeg'],
+    ['photo.webp', 'image/webp'],
+    ['voice.mp3', 'audio/mpeg'],
+    ['voice.wav', 'audio/x-wav'],
+    ['voice.ogg', 'application/ogg'],
+    ['voice.weba', 'audio/webm'],
+    ['film.mov', 'video/quicktime'],
+    ['film.webm', 'video/webm'],
+    // The type is not one we know, the extension is.
+    ['REPORT.PDF', 'application/octet-stream'],
+  ])('takes %s (%s)', async (name, type) => {
+    const { el, pick } = await setUp();
+    await pick(fileOf(name, type));
+    expect(el.querySelectorAll('app-attachment-picker li')).toHaveLength(1);
+  });
+
+  it.each([
+    ['film.avi', 'video/x-msvideo'],
+    ['song.flac', 'audio/flac'],
+    ['song.aac', 'audio/aac'],
+    ['photo.heic', 'image/heic'],
+    ['photo.gif', 'image/gif'],
+    ['photo.heic', ''],
+    ['noextension', ''],
+  ])('refuses %s (%s), which the API does not take', async (name, type) => {
+    const { el, pick } = await setUp();
+    await pick(fileOf(name, type));
+    expect(el.querySelectorAll('app-attachment-picker li')).toHaveLength(0);
+    expect(el.textContent).toContain('conversations.files.refused.type');
+  });
+
+  it('offers only the accepted formats in the file dialog', async () => {
+    const { el } = await setUp();
+    const accept = el.querySelector<HTMLInputElement>('input[type="file"]')!.accept.split(',');
+    expect(accept).toEqual(expect.arrayContaining(['image/png', '.m4a', '.weba', '.mov']));
+    expect(accept.filter((a) => a.includes('*'))).toEqual([]);
+  });
+
+  it('moves focus to the next Remove button, or to Attach after the last', async () => {
+    const { el, pick, press } = await setUp();
+    const removes = () => [...el.querySelectorAll('app-attachment-picker li button')];
+    await pick(...['a', 'b', 'c'].map((n) => fileOf(`${n}.png`, 'image/png')));
+
+    await press('conversations.files.remove', el.querySelectorAll('app-attachment-picker li')[1]);
+    expect(removes()).toHaveLength(2);
+    expect(document.activeElement).toBe(removes()[1]);
+
+    await press('conversations.files.remove', el.querySelectorAll('app-attachment-picker li')[1]);
+    expect(document.activeElement).toBe(buttonIn(el, 'conversations.files.attach'));
+  });
+
+  it('describes the Attach button with the limits', async () => {
+    const { el } = await setUp();
+    expect(descriptionOf(buttonIn(el, 'conversations.files.attach')!)).toContain(
+      'conversations.files.hint',
+    );
   });
 
   it('refuses a sixth file, and a file of another type', async () => {

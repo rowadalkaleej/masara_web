@@ -15,25 +15,42 @@ import {
 } from '../data-access/models';
 import { messageErrorKey } from './error-key';
 import { FileSize } from './file-size';
+import { focusMover } from './focus';
 
-const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const EXTENSIONS: Record<AttachmentKind, string[]> = {
-  Image: ['png', 'jpg', 'jpeg', 'webp'],
-  Pdf: ['pdf'],
-  Audio: ['mp3', 'm4a', 'wav', 'ogg', 'weba'],
-  Video: ['mp4', 'mov', 'webm'],
+/** The formats the API takes, by the names browsers give their types (and their aliases) and by extension. */
+const FORMATS: Record<AttachmentKind, { types: string[]; extensions: string[] }> = {
+  Image: {
+    types: ['image/png', 'image/jpeg', 'image/webp'],
+    extensions: ['.png', '.jpg', '.jpeg', '.webp'],
+  },
+  Pdf: { types: ['application/pdf', 'application/x-pdf'], extensions: ['.pdf'] },
+  Audio: {
+    types: [
+      ...['audio/mpeg', 'audio/mp3', 'audio/x-mp3', 'audio/x-mpeg'],
+      ...['audio/mp4', 'audio/m4a', 'audio/x-m4a'],
+      ...['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
+      ...['audio/ogg', 'application/ogg', 'audio/opus'],
+      'audio/webm',
+    ],
+    extensions: ['.mp3', '.m4a', '.wav', '.ogg', '.oga', '.opus', '.weba'],
+  },
+  Video: {
+    types: ['video/mp4', 'video/quicktime', 'video/webm'],
+    extensions: ['.mp4', '.mov', '.webm'],
+  },
 };
+const KINDS = Object.keys(FORMATS) as AttachmentKind[];
 
-/** What kind of file it looks like, for its size limit. The API decides from the content. */
+/** What kind of file it looks like: by its type when that is a known one, otherwise by its extension. The API decides
+ * from the content. */
 function kindOf(file: File): AttachmentKind | null {
-  if (IMAGE_TYPES.includes(file.type)) return 'Image';
-  if (file.type === 'application/pdf') return 'Pdf';
-  if (file.type.startsWith('audio/')) return 'Audio';
-  if (file.type.startsWith('video/')) return 'Video';
-  if (file.type) return null;
-  const extension = file.name.split('.').pop()!.toLowerCase();
-  const kinds = Object.keys(EXTENSIONS) as AttachmentKind[];
-  return kinds.find((kind) => EXTENSIONS[kind].includes(extension)) ?? null;
+  const type = file.type.toLowerCase();
+  const extension = /\.[^.]+$/.exec(file.name.toLowerCase())?.[0] ?? '';
+  return (
+    KINDS.find((kind) => FORMATS[kind].types.includes(type)) ??
+    KINDS.find((kind) => FORMATS[kind].extensions.includes(extension)) ??
+    null
+  );
 }
 
 /** Keeps a file name of either direction in one piece inside a sentence. */
@@ -73,10 +90,17 @@ const isolated = (name: string) => `\u2068${name}\u2069`;
       </div>
     }
     <input #picker type="file" multiple hidden [accept]="accept" (change)="pick(picker)" />
-    <button matButton="outlined" type="button" [disabled]="disabled()" (click)="picker.click()">
+    <button
+      matButton="outlined"
+      class="attach"
+      type="button"
+      aria-describedby="attachment-limits"
+      [disabled]="disabled()"
+      (click)="picker.click()"
+    >
       <mat-icon svgIcon="attach_file" /> {{ 'conversations.files.attach' | transloco }}
     </button>
-    <p class="hint">{{ 'conversations.files.hint' | transloco: limits }}</p>
+    <p class="hint" id="attachment-limits">{{ 'conversations.files.hint' | transloco: limits }}</p>
   `,
   styles: `
     ul {
@@ -118,7 +142,12 @@ export class AttachmentPicker {
   /** While the message is being sent. */
   readonly disabled = input(false);
 
-  protected readonly accept = [...IMAGE_TYPES, 'application/pdf', 'audio/*', 'video/*'].join(',');
+  private readonly moveFocus = focusMover();
+
+  protected readonly accept = KINDS.flatMap((kind) => [
+    ...FORMATS[kind].types,
+    ...FORMATS[kind].extensions,
+  ]).join(',');
   protected readonly limits = {
     count: MAX_FILES_PER_MESSAGE,
     image: ATTACHMENT_MAX_BYTES.Image / MB,
@@ -172,7 +201,7 @@ export class AttachmentPicker {
       } else if (file.size > ATTACHMENT_MAX_BYTES[kind]) {
         refused.push({
           key: 'conversations.files.refused.too_large',
-          params: { ...params, max: ATTACHMENT_MAX_BYTES[kind] / MB },
+          params: { ...params, maxMb: ATTACHMENT_MAX_BYTES[kind] / MB },
         });
       } else if (files.length === MAX_FILES_PER_MESSAGE) {
         tooMany = true;
@@ -183,7 +212,7 @@ export class AttachmentPicker {
     if (tooMany) {
       refused.push({
         key: 'conversations.errors.attachments.too_many',
-        params: { max: MAX_FILES_PER_MESSAGE },
+        params: { maxFiles: MAX_FILES_PER_MESSAGE },
       });
     }
     this.refused.set(refused);
@@ -191,7 +220,14 @@ export class AttachmentPicker {
   }
 
   protected remove(file: File): void {
+    const files = this.control().value;
+    const index = files.indexOf(file);
     this.refused.set([]);
-    this.control().setValue(this.control().value.filter((f) => f !== file));
+    this.control().setValue(files.filter((f) => f !== file));
+    this.moveFocus(
+      (host) =>
+        host.querySelectorAll<HTMLElement>('li button')[index] ??
+        host.querySelector<HTMLElement>('.attach'),
+    );
   }
 }

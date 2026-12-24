@@ -8,11 +8,11 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { EmptyState, ErrorKey, FormField, PageHeader, applyApiErrors } from '@shared';
+import { EmptyState, ErrorKey, FormField, PageHeader } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { MyChild, TITLE_MAX_LENGTH } from '../data-access/models';
 import { AttachmentPicker } from '../ui/attachment-picker';
-import { formErrorKey, silentErrorKey } from '../ui/error-key';
+import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { messageControls, textControl } from '../ui/text-control';
 
 /** A guardian opens a Question about one of their children. It goes to the Supervisors of the child's branch, so
@@ -169,8 +169,7 @@ export class AskQuestion {
       },
       error: (e: ApiError) => {
         this.busy.set(false);
-        const unmatched = applyApiErrors(this.form, e);
-        this.error.set(e.errors?.length && !unmatched.length ? null : formErrorKey(e));
+        this.error.set(applyFormErrors(this.form, e));
       },
     });
   }

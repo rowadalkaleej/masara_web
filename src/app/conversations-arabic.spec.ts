@@ -114,6 +114,8 @@ describe('conversations screens in Arabic, with the real translations', () => {
       expect(found?.textContent).toContain('حذف رسالتك؟');
       return found!;
     });
+    expect(dialog.textContent).toContain('رسالة محذوفة');
+    expect(dialog.textContent).toContain('تحتفظ المدرسة بالنص في سجلها');
     expect(dialog.textContent).toContain('لا يمكنك استعادتها.');
     await press('حذف', dialog);
     await vi.waitFor(() =>
@@ -140,6 +142,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     const refused = el.querySelector('app-attachment-picker [role="alert"]')!.textContent;
     expect(refused).toMatch(/لم يُرفق .photo\.png.: حجمه أكبر من 5 ميجابايت/);
     expect(refused).toMatch(/لم يُرفق .letter\.docx.: يمكن إرسال الصور/);
+    for (const format of ['WebP', 'PDF', 'M4A', 'Ogg', 'MOV']) expect(refused).toContain(format);
     expect(refused).toContain('الحد الأقصى 5 ملفات');
     expect(buttonIn(el, 'إزالة 0.png')).toBeDefined();
   });
@@ -159,6 +162,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
       'التغيير',
       'النص السابق',
       'النص الجديد',
+      'الملفات',
     ]);
     const rows = [...el.querySelectorAll('tbody tr')].map((row) => row.textContent);
     expect(rows[0]).toContain('أحمد علي');

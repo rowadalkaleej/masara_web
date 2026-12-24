@@ -219,6 +219,25 @@ describe('ConversationPage', () => {
     );
   });
 
+  it('shows a reply once when a refresh brought it before its answer came', async () => {
+    const sent = new Subject<ConversationMessage>();
+    let answered = of(conversation);
+    const { el, type, submit, press, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => answered, myChildren, reply: () => sent },
+    });
+    type('#reply', 'Thank you.');
+    await submit();
+    answered = of({ ...conversation, messages: [...conversation.messages, { ...answer }] });
+    await press('conversations.conversation.refresh');
+    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+
+    answered = throwError(() => unavailable);
+    sent.next(answer);
+    await settle();
+    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+  });
+
   it('lets a guardian who did not open it read every message and reply', async () => {
     const fromMother: ConversationMessage = {
       ...answer,

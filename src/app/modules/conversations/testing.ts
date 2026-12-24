@@ -92,6 +92,7 @@ export const auditEntries: ConversationAuditEntry[] = [
     at: '2026-12-21T08:00:00Z',
     oldText: 'How can I help?',
     newText: 'How can I help at home?',
+    fileNames: ['homework.png'],
     reason: null,
   },
   {
@@ -102,6 +103,7 @@ export const auditEntries: ConversationAuditEntry[] = [
     at: '2026-12-21T09:00:00Z',
     oldText: 'Rude words',
     newText: null,
+    fileNames: [],
     reason: null,
   },
 ];
@@ -231,6 +233,11 @@ export async function render<T>(
       await settle();
     },
   };
+}
+
+/** The text an element is described by (`aria-describedby`). */
+export function descriptionOf(element: HTMLElement): string | undefined {
+  return document.getElementById(element.getAttribute('aria-describedby') ?? '')?.textContent;
 }
 
 /** The button or link with this text or accessible name. */
