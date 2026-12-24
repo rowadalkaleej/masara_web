@@ -1,10 +1,7 @@
 import { Signal, computed, inject } from '@angular/core';
-import { BranchContextService, NavItem } from '@core';
+import { BranchContextService, NavItem, PARENT_ROLE_KEY } from '@core';
 import { CP } from './data-access/permissions';
 import { SupervisorScope } from './data-access/supervisor-scope';
-
-/** The system role every guardian with an account holds. */
-const PARENT_ROLE_KEY = 'parent';
 
 /** Administrators hold the guardians' permission too, so the role decides. */
 function isGuardian(): Signal<boolean> {
