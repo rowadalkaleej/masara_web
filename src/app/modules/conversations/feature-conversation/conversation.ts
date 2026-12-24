@@ -323,9 +323,12 @@ export class ConversationPage {
     equal: (a, b) => a.size === b.size && [...a].every((id) => b.has(id)),
   });
   private readonly pageVisible = pageVisible();
+  /** The furthest message a guardian was shown, which may be off the screen again. */
+  private shownUpTo: string | undefined;
   /** The last message the API knows they read. */
-  private readonly readUpTo = signal<string | undefined>(undefined);
-  private readRequest: Subscription | null = null;
+  private readUpTo: string | undefined;
+  /** The message the API is being told about. */
+  private tellingUpTo: string | undefined;
 
   private readonly currentProblem = liveProblem(this.reloads);
   /** The same, once it is on the screen. */
@@ -347,10 +350,12 @@ export class ConversationPage {
     });
     this.watchMessages();
     this.tellWhatWasRead();
+    this.destroyRef.onDestroy(() => this.tellRestOfRead());
   }
 
   private open(): void {
     // A notification can open another conversation while this page is open.
+    this.tellRestOfRead();
     this.conversation.set(null);
     this.error.set(null);
     this.busy.set(false);
@@ -359,9 +364,7 @@ export class ConversationPage {
     this.typists.clear();
     this.stopTyping();
     this.unseen.set(null);
-    // Not cut off: they did read it.
-    this.readRequest = null;
-    this.readUpTo.set(undefined);
+    this.shownUpTo = this.readUpTo = this.tellingUpTo = undefined;
     this.reloads.now();
   }
 
@@ -497,31 +500,52 @@ export class ConversationPage {
     });
   }
 
-  /** How far a guardian has really been shown the conversation, each time it is further. One request at a time: what is
-   * shown meanwhile is told after it. */
+  /** How far a guardian has really been shown the conversation, each time it is further. */
   private tellWhatWasRead(): void {
     effect(() => {
       const conversation = this.conversation();
       const shownIds = this.shownIds();
-      const readUpTo = this.readUpTo();
       if (this.reader() !== 'guardian' || !conversation || conversation.id !== this.id()) return;
-      if (!this.pageVisible() || (this.readRequest && !this.readRequest.closed)) return;
+      if (!this.pageVisible()) return;
       const ids = conversation.messages.map((m) => m.id);
       const last = Math.max(...ids.map((id, i) => (shownIds.has(id) ? i : -1)));
-      if (last < 0 || last <= ids.indexOf(readUpTo ?? '')) return;
-      const visit = this.visit;
-      // Not cut off when the page is left: they did read it.
-      this.readRequest = this.api
-        .read(conversation.id, ids[last])
-        .pipe(timeout(READ_TIMEOUT_MS))
-        .subscribe({
-          complete: () => {
-            if (visit === this.visit) this.readUpTo.set(ids[last]);
-          },
-          // Told again after the next reload, when more is shown, or when they come back to the page.
-          error: () => undefined,
-        });
+      if (last > ids.indexOf(this.shownUpTo ?? '')) this.shownUpTo = ids[last];
+      untracked(() => this.tellRead(conversation.id));
     });
+  }
+
+  /** One request at a time: what is shown meanwhile is told after it, whether it succeeds or not. */
+  private tellRead(id: string): void {
+    const messageId = this.shownUpTo;
+    if (!messageId || messageId === this.readUpTo || this.tellingUpTo) return;
+    const visit = this.visit;
+    const answered = (readUpTo: string | undefined) => {
+      if (this.destroyRef.destroyed || visit !== this.visit) return;
+      this.readUpTo = readUpTo;
+      this.tellingUpTo = undefined;
+      // The same one is told again after the next reload, when more is shown, or when they come back to the page.
+      if (this.shownUpTo !== messageId) this.tellRead(id);
+    };
+    this.tellingUpTo = messageId;
+    // Not cut off when the page is left: they did read it.
+    this.api
+      .read(id, messageId)
+      .pipe(timeout(READ_TIMEOUT_MS))
+      .subscribe({
+        complete: () => answered(messageId),
+        error: () => answered(this.readUpTo),
+      });
+  }
+
+  /** They leave the conversation: what was to be told after the request that still runs is told now. */
+  private tellRestOfRead(): void {
+    const conversation = this.conversation();
+    if (!conversation || !this.shownUpTo || !this.tellingUpTo) return;
+    if (this.shownUpTo === this.tellingUpTo) return;
+    this.api
+      .read(conversation.id, this.shownUpTo)
+      .pipe(timeout(READ_TIMEOUT_MS))
+      .subscribe({ error: () => undefined });
   }
 
   // ------------------------------------------------------------------ writing
