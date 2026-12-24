@@ -104,6 +104,19 @@ describe('conversations navigation', () => {
     expect(shown()).toEqual(['/conversations/inbox']);
   });
 
+  it.each(['branch_manager', 'academic_coordinator'])(
+    'shows a %s the inbox of the branches where they hold the role, and hides it in others',
+    (role) => {
+      const { shown, activeBranchId } = setUp({
+        branches: [branch('ruh', role), branch('jed', 'teacher')],
+        permissions: [CP.studentsView],
+      });
+      expect(shown()).toEqual(['/conversations/inbox']);
+      activeBranchId.set('jed');
+      expect(shown()).toEqual([]);
+    },
+  );
+
   it('shows neither to the Platform Administrator, who holds every permission but reads no conversation', () => {
     const { shown } = setUp({
       branches: [branch('ruh', 'platform_admin')],
