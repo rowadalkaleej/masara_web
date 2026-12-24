@@ -10,7 +10,7 @@ import {
   provideRouter,
 } from '@angular/router';
 import { AuthService } from './auth.service';
-import { passwordChangeGuard, permissionGuard } from './permission.guard';
+import { anyPermissionGuard, passwordChangeGuard, permissionGuard } from './permission.guard';
 
 describe('permission guards', () => {
   let granted = new Set<string>();
@@ -26,6 +26,7 @@ describe('permission guards', () => {
           provide: AuthService,
           useValue: {
             hasPermission: (p: string[]) => p.every((code) => granted.has(code)),
+            hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
             user: () => ({ mustChangePassword: mustChange }),
           },
         },
@@ -43,6 +44,21 @@ describe('permission guards', () => {
       );
 
     expect(serialize(run() as UrlTree)).toBe('/forbidden');
+    granted = new Set(['identity.users.view']);
+    expect(run()).toBe(true);
+  });
+
+  it('lets in a user holding any one of the permissions, and sends others to forbidden', () => {
+    const guard = anyPermissionGuard('identity.users.view', 'identity.supervisors.appoint');
+    const run = () =>
+      TestBed.runInInjectionContext(() =>
+        guard({} as Route, [] as UrlSegment[], {} as Parameters<CanMatchFn>[2]),
+      );
+
+    granted = new Set(['identity.roles.view']);
+    expect(serialize(run() as UrlTree)).toBe('/forbidden');
+    granted = new Set(['identity.supervisors.appoint']);
+    expect(run()).toBe(true);
     granted = new Set(['identity.users.view']);
     expect(run()).toBe(true);
   });

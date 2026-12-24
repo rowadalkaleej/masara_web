@@ -151,9 +151,9 @@ type StatusFilter = 'active' | 'inactive' | null;
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('name') {
-            <a [routerLink]="row.id">{{
-              lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName
-            }}</a>
+            @let name = lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;
+            <!-- The name goes along for the access-only page, which cannot ask the API for it. -->
+            <a [routerLink]="row.id" [state]="{ name }">{{ name }}</a>
             <div class="muted small" dir="ltr">
               {{ row.email }}
               @if (row.employeeCode) {

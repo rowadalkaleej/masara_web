@@ -1,24 +1,35 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  OnInit,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
+import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ApiError, LanguageService, NotificationService } from '@core';
-import { ConfirmService, HasPermissionDirective, LevelBadge } from '@shared';
+import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
+import { ConfirmService, LevelBadge } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, UserAccess } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { AssignmentOptions } from '../ui/assignment-options';
+import { AssignmentOptions, canRemoveAssignment } from '../ui/assignment-options';
 import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe, localName } from '../ui/local-name';
+import { showNotFoundOn404 } from '../ui/not-found';
 
 /**
  * A user's access grouped Platform (the whole organization) and each branch (BR-IAM-005), as in the Sara example: two
  * branches, a different role in each. Add a role in a scope, or remove one, with the server checking that
- * the administrator may grant it (BR-014).
+ * the administrator may grant it (BR-014). Supervisors are appointed and removed only by holders of
+ * `identity.supervisors.appoint`.
  */
 @Component({
   selector: 'app-user-access',
@@ -29,7 +40,6 @@ import { LocalNamePipe, localName } from '../ui/local-name';
     NgTemplateOutlet,
     TranslocoPipe,
     LevelBadge,
-    HasPermissionDirective,
     LocalNamePipe,
     MatButton,
     MatIconButton,
@@ -43,40 +53,42 @@ import { LocalNamePipe, localName } from '../ui/local-name';
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
 
-    <div class="card" *appHasPermission="P.accessAssign">
-      <h2 class="card-title">{{ 'identity.access.add' | transloco }}</h2>
-      <div class="add">
-        <mat-form-field>
-          <mat-select
-            [(ngModel)]="roleId"
-            [placeholder]="'identity.users.role' | transloco"
-            [attr.aria-label]="'identity.users.role' | transloco"
-          >
-            @for (role of options.roles(); track role.id) {
-              <mat-option [value]="role.id"
-                >{{ role | localName }} · {{ 'level.' + role.level | transloco }}</mat-option
-              >
-            }
-          </mat-select>
-        </mat-form-field>
-        @if (needsBranch()) {
+    @if (canAssign()) {
+      <div class="card">
+        <h2 class="card-title">{{ 'identity.access.add' | transloco }}</h2>
+        <div class="add">
           <mat-form-field>
             <mat-select
-              [(ngModel)]="branchId"
-              [placeholder]="'identity.users.branch' | transloco"
-              [attr.aria-label]="'identity.users.branch' | transloco"
+              [(ngModel)]="roleId"
+              [placeholder]="'identity.users.role' | transloco"
+              [attr.aria-label]="'identity.users.role' | transloco"
             >
-              @for (branch of options.branches(); track branch.id) {
-                <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
+              @for (role of options.roles(); track role.id) {
+                <mat-option [value]="role.id"
+                  >{{ role | localName }} · {{ 'level.' + role.level | transloco }}</mat-option
+                >
               }
             </mat-select>
           </mat-form-field>
-        }
-        <button matButton="filled" type="button" [disabled]="!canAdd() || busy()" (click)="add()">
-          {{ 'identity.access.assign' | transloco }}
-        </button>
+          @if (needsBranch()) {
+            <mat-form-field>
+              <mat-select
+                [(ngModel)]="branchId"
+                [placeholder]="'identity.users.branch' | transloco"
+                [attr.aria-label]="'identity.users.branch' | transloco"
+              >
+                @for (branch of options.branches(); track branch.id) {
+                  <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          <button matButton="filled" type="button" [disabled]="!canAdd() || busy()" (click)="add()">
+            {{ 'identity.access.assign' | transloco }}
+          </button>
+        </div>
       </div>
-    </div>
+    }
 
     @if (access(); as a) {
       <div class="card">
@@ -108,15 +120,16 @@ import { LocalNamePipe, localName } from '../ui/local-name';
               @if (!item.roleIsActive) {
                 <span class="muted">({{ 'identity.access.roleInactive' | transloco }})</span>
               }
-              <button
-                *appHasPermission="P.accessAssign"
-                matIconButton
-                type="button"
-                (click)="remove(item)"
-                [attr.aria-label]="'identity.access.remove' | transloco"
-              >
-                <mat-icon svgIcon="close" />
-              </button>
+              @if (canRemove(item)) {
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="remove(item)"
+                  [attr.aria-label]="'identity.access.remove' | transloco"
+                >
+                  <mat-icon svgIcon="close" />
+                </button>
+              }
             </li>
           }
         </ul>
@@ -164,11 +177,15 @@ export class UserAccessTab implements OnInit {
   private readonly api = inject(IdentityApi);
   private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   protected readonly options = inject(AssignmentOptions);
 
   readonly userId = input.required<string>();
 
-  protected readonly P = P;
+  protected readonly canAssign = computed(() =>
+    this.auth.hasPermissionAny([P.accessAssign, P.supervisorsAppoint]),
+  );
   protected readonly access = signal<UserAccess | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -183,6 +200,10 @@ export class UserAccessTab implements OnInit {
     this.options.load();
     this.branchId = this.options.defaultBranchId();
     this.reload();
+  }
+
+  protected canRemove(item: AssignmentItem): boolean {
+    return canRemoveAssignment(item, (p) => this.auth.hasPermission(p));
   }
 
   protected roleName(item: AssignmentItem): string {
@@ -228,6 +249,14 @@ export class UserAccessTab implements OnInit {
   }
 
   private reload(): void {
-    this.api.userAccess(this.userId()).subscribe((access) => this.access.set(access));
+    this.api.userAccess(this.userId()).subscribe({
+      next: (access) => this.access.set(access),
+      error: (error: ApiError) => {
+        // Only when the page opens: after a change it stays, whatever the caller can still reach.
+        if (!this.access()) {
+          showNotFoundOn404(this.router, error);
+        }
+      },
+    });
   }
 }

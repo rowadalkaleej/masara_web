@@ -128,6 +128,7 @@
         "users": "Users",
         "roles": "Roles",
         "access": "Role assignments",
+        "supervisors": "Supervisors",
         "sessions": "Sessions",
         "security_events": "Security activity",
         "my_contact": "My contact details"
@@ -188,6 +189,9 @@
       },
       "access": {
         "assign": "Assign and remove roles"
+      },
+      "supervisors": {
+        "appoint": "Appoint and remove branch Supervisors"
       },
       "sessions": {
         "manage": "View and end users' sessions"

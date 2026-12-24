@@ -129,6 +129,7 @@
     "lockedOut": "Locked out"
   },
   "access": {
+    "title": "User roles",
     "add": "Add a role",
     "assign": "Assign",
     "assigned": "Role assigned.",
