@@ -7,7 +7,7 @@
     "support": "مستويات الدعم",
     "development": "النمو والمهارات",
     "measurement": "القياس",
-    "services": "الخدمات",
+    "services": "التقييمات والخطط",
     "branch": "الفرع"
   },
   "medicalCategories": {
@@ -115,6 +115,29 @@
     "goalHint": "أهداف مجال «{{domain}}». إن لم تجد الهدف العام المناسب فأضفه أولًا من صفحة الأهداف العامة.",
     "editNote": "تُضاف الصياغة المعدلة إلى الدليل فقط، وتبقى صياغة الخطة كما هي."
   },
+  "services": {
+    "title": "الخدمات",
+    "singular": "الخدمة",
+    "new": "خدمة جديدة",
+    "subtitle": "الخدمات التي يمكن أن تتضمنها الخطة التربوية الفردية، ولكل منها قيم افتراضية تُعبأ بها.",
+    "sessionMinutesHint": "من 5 إلى 240 دقيقة. يمكن تغييرها في كل خطة.",
+    "sessionsPerWeekHint": "من 1 إلى 50. يمكن تغييره في كل خطة.",
+    "linkHint": "الربط يتيح اختيار الخدمة فقط، ولا يُضاف شيء إلى سجل أي طالب."
+  },
+  "accommodations": {
+    "title": "التسهيلات",
+    "singular": "التسهيل",
+    "new": "تسهيل جديد",
+    "subtitle": "تغييرات في التدريس أو الواجبات أو الاختبارات أو الصف تساعد الطالب على المشاركة.",
+    "linkHint": "الربط يتيح اختيار التسهيل فقط، ولا يُضاف شيء إلى سجل أي طالب."
+  },
+  "assessmentTools": {
+    "title": "أدوات التقييم",
+    "singular": "أداة التقييم",
+    "new": "أداة تقييم جديدة",
+    "subtitle": "اختبارات مقننة تُسجَّل درجاتها كدليل في قسم من أقسام التشخيص.",
+    "disciplineHint": "التخصص الذي تُستخدم الأداة في قسمه."
+  },
   "supportLevels": {
     "title": "مستويات الدعم",
     "singular": "مستوى دعم",
@@ -189,12 +212,6 @@
     "new": "نوع خطة جديد",
     "subtitle": "أنواع الخطط، مثل الخطة التربوية الفردية."
   },
-  "interventionTypes": {
-    "title": "أنواع التدخل",
-    "singular": "نوع تدخل",
-    "new": "نوع تدخل جديد",
-    "subtitle": "خدمات العلاج والدعم."
-  },
   "strategies": {
     "title": "استراتيجيات التدريس",
     "singular": "استراتيجية تدريس",
@@ -216,7 +233,7 @@
   },
   "branchServices": {
     "title": "خدمات الفروع",
-    "subtitle": "التقييمات والخطط والتدخلات والأدوات التي يقدمها كل فرع.",
+    "subtitle": "التقييمات والخطط والخدمات والأدوات التي يقدمها كل فرع.",
     "note": "انقر على الخلية للتبديل: متاح، غير متاح مؤقتًا، متوقف، غير مقدَّم.",
     "view": "الفروع المعروضة",
     "noBranch": "الفرع النشط",
@@ -224,13 +241,14 @@
     "kinds": {
       "AssessmentType": "التقييمات",
       "PlanType": "الخطط",
-      "InterventionType": "التدخلات",
+      "Service": "الخدمات",
       "Specialization": "التخصصات",
       "AssistiveToolCategory": "فئات الأدوات",
       "AssistiveTool": "الأدوات"
     }
   },
   "sections": {
+    "offered": "المتاح للطلاب",
     "defaults": "القيم الافتراضية",
     "suggestions": "الاقتراحات",
     "links": "الروابط"
@@ -274,21 +292,25 @@
     "role": "الدور",
     "duration": "المدة",
     "reviewFrequency": "المراجعة كل",
-    "interventions": "التدخلات",
+    "interventions": "الخدمات",
     "strategies": "الاستراتيجيات",
     "assistiveTools": "الأدوات المساعدة",
     "objectives": "الأهداف",
-    "deliveryMethod": "طريقة التقديم",
-    "sessionMinutes": "مدة الجلسة بالدقائق",
+    "mode": "طريقة التقديم",
+    "sessionMinutes": "مدة الجلسة الافتراضية (بالدقائق)",
+    "sessionsPerWeek": "عدد الجلسات الافتراضي في الأسبوع",
     "planTypes": "أنواع الخطط",
     "guidance": "الإرشادات",
-    "interventionTypes": "أنواع التدخل",
+    "interventionTypes": "الخدمات",
     "icd10": "رمز ICD-10",
     "icd11": "رمز ICD-11",
     "dsm5Tr": "رمز DSM-5-TR",
     "usesSeverity": "يستخدم الشدة",
     "subtypes": "الأنواع الفرعية",
     "requiredSpecializations": "التخصصات المطلوبة",
+    "services": "الخدمات",
+    "accommodations": "التسهيلات",
+    "tools": "أدوات التقييم",
     "type": "النوع",
     "performance": "الأداء",
     "performanceAr": "الأداء (عربي)",
@@ -366,7 +388,15 @@
       "Overarching": "شاملة",
       "Component": "جزئية"
     },
-    "deliveryMethods": {
+    "accommodationTypes": {
+      "Curriculum": "المنهج",
+      "TeachingMethod": "طريقة التدريس",
+      "ClassroomEnvironment": "البيئة الصفية",
+      "Homework": "الواجبات",
+      "Tests": "الاختبارات",
+      "AssistiveTechnology": "التقنية المساعدة"
+    },
+    "serviceModes": {
       "Individual": "فردي",
       "Group": "جماعي",
       "Both": "كلاهما"

@@ -42,7 +42,15 @@ export const V = {
   ],
   assessmentNatures: ['FormalDiagnostic', 'Educational'],
   planRoles: ['Overarching', 'Component'],
-  deliveryMethods: ['Individual', 'Group', 'Both'],
+  serviceModes: ['Individual', 'Group', 'Both'],
+  accommodationTypes: [
+    'Curriculum',
+    'TeachingMethod',
+    'ClassroomEnvironment',
+    'Homework',
+    'Tests',
+    'AssistiveTechnology',
+  ],
   periodUnits: ['Weeks', 'Months', 'Years'],
   skillItemTypes: ['Rating', 'Quantity', 'YesNo'],
   directions: ['HigherIsBetter', 'LowerIsBetter'],
@@ -101,12 +109,23 @@ const specialEducation = (
     ...rest,
   });
 
+/** What a medical category or diagnosis needs of its care team, and what it offers to its students. */
+const MEDICAL_LINKS: DefinitionField[] = [
+  links('requiredSpecializations', 'catalog.specialization'),
+  links('services', 'catalog.service', {
+    sectionKey: T('sections.offered'),
+    hintKey: T('services.linkHint'),
+  }),
+  links('accommodations', 'catalog.accommodation', { hintKey: T('accommodations.linkHint') }),
+  links('tools', 'catalog.tool'),
+];
+
 export const MEDICAL_CATEGORIES = specialEducation(
   'medical_category',
   'medicalCategories',
   'category',
   {
-    fields: [links('requiredSpecializations', 'catalog.specialization')],
+    fields: MEDICAL_LINKS,
     children: [{ type: 'catalog.medical_diagnosis', labelKey: T('medicalDiagnoses.title') }],
     childCountKey: T('medicalDiagnoses.title'),
   },
@@ -132,7 +151,7 @@ export const MEDICAL_DIAGNOSES = specialEducation(
         view: SubtypesView,
         hintKey: T('medicalDiagnoses.subtypesHint'),
       }),
-      links('requiredSpecializations', 'catalog.specialization'),
+      ...MEDICAL_LINKS,
     ],
   },
 );
@@ -246,6 +265,48 @@ export const OBJECTIVES = specialEducation('objective', 'objectives', 'track_cha
       required: true,
       sectionKey: T('sections.links'),
       hintKey: T('objectives.skillItemsHint'),
+    }),
+  ],
+});
+
+/** The defaults pre-fill the service in an IEP. "Group" only says that it can be given to a group. */
+export const SERVICES = specialEducation('service', 'services', 'healing', {
+  fields: [
+    oneOf('mode', 'serviceModes', { required: true, column: true, filter: true }),
+    f('sessionMinutes', 'number', {
+      required: true,
+      min: 5,
+      max: 240,
+      integer: true,
+      column: true,
+      hintKey: T('services.sessionMinutesHint'),
+    }),
+    f('sessionsPerWeek', 'number', {
+      required: true,
+      min: 1,
+      max: 50,
+      integer: true,
+      column: true,
+      hintKey: T('services.sessionsPerWeekHint'),
+    }),
+    links('planTypes', 'catalog.plan_type', { sectionKey: T('sections.links') }),
+    links('assistiveTools', 'catalog.assistive_tool'),
+  ],
+});
+
+export const ACCOMMODATIONS = specialEducation('accommodation', 'accommodations', 'tune', {
+  fields: [oneOf('type', 'accommodationTypes', { required: true, column: true, filter: true })],
+});
+
+/** Standardised tests. Their scores are evidence only, so a tool has no skill items. */
+export const TOOLS = specialEducation('tool', 'assessmentTools', 'quiz', {
+  fields: [
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+      hintKey: T('assessmentTools.disciplineHint'),
     }),
   ],
 });
@@ -444,29 +505,11 @@ export const PLAN_TYPES = base('plan_type', 'planTypes', 'description', P.servic
     links('skillCategories', 'catalog.skill_category'),
     links('specializations', 'catalog.specialization'),
     links('methods', 'catalog.measurement_method'),
-    links('interventions', 'catalog.intervention_type'),
+    links('interventions', 'catalog.service'),
     links('strategies', 'catalog.teaching_strategy'),
     links('assistiveTools', 'catalog.assistive_tool'),
   ],
 });
-
-export const INTERVENTION_TYPES = base(
-  'intervention_type',
-  'interventionTypes',
-  'healing',
-  P.servicesManage,
-  {
-    fields: [
-      f('objectives', 'localizedText', { rows: 3, maxLength: 4000 }),
-      oneOf('deliveryMethod', 'deliveryMethods', { required: true, column: true, filter: true }),
-      f('sessionMinutes', 'number', { min: 5, max: 240, integer: true }),
-      links('domains', 'catalog.domain', { sectionKey: T('sections.links') }),
-      links('specializations', 'catalog.specialization'),
-      links('planTypes', 'catalog.plan_type'),
-      links('assistiveTools', 'catalog.assistive_tool'),
-    ],
-  },
-);
 
 export const TEACHING_STRATEGIES = base(
   'teaching_strategy',
@@ -508,7 +551,7 @@ export const ASSISTIVE_TOOLS = base('assistive_tool', 'tools', 'accessible', P.s
     f('purpose', 'localizedText', { rows: 2 }),
     f('guidance', 'localizedText', { rows: 3, maxLength: 4000 }),
     links('domains', 'catalog.domain', { sectionKey: T('sections.links') }),
-    links('interventionTypes', 'catalog.intervention_type'),
+    links('interventionTypes', 'catalog.service'),
     links('planTypes', 'catalog.plan_type'),
   ],
 });

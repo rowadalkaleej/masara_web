@@ -7,7 +7,7 @@
     "support": "Support levels",
     "development": "Development",
     "measurement": "Measurement",
-    "services": "Services",
+    "services": "Assessments and plans",
     "branch": "Branch"
   },
   "medicalCategories": {
@@ -115,6 +115,29 @@
     "goalHint": "Goals of the domain \"{{domain}}\". If none fits, add one on the Goals page first.",
     "editNote": "The edited wording is added to the catalog only. The IEP keeps its own."
   },
+  "services": {
+    "title": "Services",
+    "singular": "Service",
+    "new": "New service",
+    "subtitle": "The services an IEP can include, each with the defaults that pre-fill it.",
+    "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP.",
+    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP.",
+    "linkHint": "The link only offers the service. Nothing is added to a student's record."
+  },
+  "accommodations": {
+    "title": "Accommodations",
+    "singular": "Accommodation",
+    "new": "New accommodation",
+    "subtitle": "Changes to teaching, homework, tests or the classroom that help a student take part.",
+    "linkHint": "The link only offers the accommodation. Nothing is added to a student's record."
+  },
+  "assessmentTools": {
+    "title": "Tools",
+    "singular": "Tool",
+    "new": "New tool",
+    "subtitle": "Standardised tests whose scores are recorded as evidence in a diagnosis section.",
+    "disciplineHint": "The discipline whose section this tool is used in."
+  },
   "supportLevels": {
     "title": "Support levels",
     "singular": "Support level",
@@ -189,12 +212,6 @@
     "new": "New plan type",
     "subtitle": "Kinds of plans, such as the individual education plan."
   },
-  "interventionTypes": {
-    "title": "Intervention types",
-    "singular": "Intervention type",
-    "new": "New intervention type",
-    "subtitle": "Therapy and support services."
-  },
   "strategies": {
     "title": "Teaching strategies",
     "singular": "Teaching strategy",
@@ -216,7 +233,7 @@
   },
   "branchServices": {
     "title": "Branch services",
-    "subtitle": "Which assessments, plans, interventions and tools each branch offers.",
+    "subtitle": "Which assessments, plans, services and tools each branch offers.",
     "note": "Click a cell to cycle: available, temporarily unavailable, discontinued, not offered.",
     "view": "Branches shown",
     "noBranch": "Active branch",
@@ -224,13 +241,14 @@
     "kinds": {
       "AssessmentType": "Assessments",
       "PlanType": "Plans",
-      "InterventionType": "Interventions",
+      "Service": "Services",
       "Specialization": "Specializations",
       "AssistiveToolCategory": "Tool categories",
       "AssistiveTool": "Tools"
     }
   },
   "sections": {
+    "offered": "Offered to students",
     "defaults": "Defaults",
     "suggestions": "Suggestions",
     "links": "Links"
@@ -274,21 +292,25 @@
     "role": "Role",
     "duration": "Duration",
     "reviewFrequency": "Review every",
-    "interventions": "Interventions",
+    "interventions": "Services",
     "strategies": "Strategies",
     "assistiveTools": "Assistive tools",
     "objectives": "Objectives",
-    "deliveryMethod": "Delivery",
-    "sessionMinutes": "Session minutes",
+    "mode": "Mode",
+    "sessionMinutes": "Default session length (minutes)",
+    "sessionsPerWeek": "Default sessions per week",
     "planTypes": "Plan types",
     "guidance": "Guidance",
-    "interventionTypes": "Intervention types",
+    "interventionTypes": "Services",
     "icd10": "ICD-10 code",
     "icd11": "ICD-11 code",
     "dsm5Tr": "DSM-5-TR code",
     "usesSeverity": "Uses severity",
     "subtypes": "Sub-types",
     "requiredSpecializations": "Required specializations",
+    "services": "Services",
+    "accommodations": "Accommodations",
+    "tools": "Tools",
     "type": "Type",
     "performance": "Performance",
     "performanceAr": "Performance (Arabic)",
@@ -366,7 +388,15 @@
       "Overarching": "Overarching",
       "Component": "Component"
     },
-    "deliveryMethods": {
+    "accommodationTypes": {
+      "Curriculum": "Curriculum",
+      "TeachingMethod": "Teaching method",
+      "ClassroomEnvironment": "Classroom environment",
+      "Homework": "Homework",
+      "Tests": "Tests",
+      "AssistiveTechnology": "Assistive technology"
+    },
+    "serviceModes": {
       "Individual": "Individual",
       "Group": "Group",
       "Both": "Both"

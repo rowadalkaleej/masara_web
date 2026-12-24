@@ -69,6 +69,39 @@ describe('StandardSetPage', () => {
     expect(el.querySelector('a[href="/catalog/skill-items/i1"]')).not.toBeNull();
   });
 
+  it('lists services, accommodations and tools under their own kinds', async () => {
+    const { el, http, harness, flushSet } = await open(MAINTAINER);
+    el.querySelector<HTMLButtonElement>('button[aria-label="common.remove SLT"]')!.click();
+    http
+      .expectOne((r) => r.method === 'DELETE')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await flushSet({
+      kinds: ['service', 'accommodation', 'tool'].map((key) => ({
+        type: `catalog.${key}`,
+        segment: `${key}s`,
+        entries: [entry(`${key}1`)],
+      })),
+    });
+    const tabs = [...el.querySelectorAll<HTMLElement>('[role="tab"]')];
+    expect(tabs.map((t) => t.textContent!.trim())).toEqual([
+      'definitions.types.catalog_service (1)',
+      'definitions.types.catalog_accommodation (1)',
+      'definitions.types.catalog_tool (1)',
+    ]);
+    for (const [i, key] of ['service', 'accommodation', 'tool'].entries()) {
+      tabs[i].click();
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(el.querySelector(`a[href="/catalog/${key}s/${key}1"]`)).not.toBeNull();
+      expect(
+        harness.fixture.debugElement
+          .query(By.css('app-definition-picker'))
+          .componentInstance.type(),
+      ).toBe(`catalog.${key}`);
+    }
+  });
+
   it('gives a reader no way to add or remove', async () => {
     const { el } = await open(READER);
     expect(el.querySelector('app-definition-picker')).toBeNull();

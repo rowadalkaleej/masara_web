@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 export type ServiceKind =
   | 'AssessmentType'
   | 'PlanType'
-  | 'InterventionType'
+  | 'Service'
   | 'Specialization'
   | 'AssistiveToolCategory'
   | 'AssistiveTool';

@@ -214,6 +214,9 @@ describe('the special education kinds', () => {
         'domain',
         'skill_area',
         'skill_item',
+        'service',
+        'accommodation',
+        'tool',
       ]),
     );
   });

@@ -157,7 +157,12 @@ describe('medical categories and diagnoses screens', () => {
     expect(put.request.body.parentId).toBe('c1');
     expect(put.request.body.code).toBeUndefined();
     expect(put.request.body.attributes).toEqual({ icd10: 'F84.0', usesSeverity: false });
-    expect(put.request.body.links).toEqual({ requiredSpecializations: [] });
+    expect(put.request.body.links).toEqual({
+      requiredSpecializations: [],
+      services: [],
+      accommodations: [],
+      tools: [],
+    });
   });
 
   it('does not save a reference code of more than 200 characters, and says so', async () => {
