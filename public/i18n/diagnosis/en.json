@@ -58,7 +58,8 @@
       "action": "Accept",
       "title": "Accept the referral",
       "message": "Accepting starts an educational diagnosis for this student. The decision cannot be changed later.",
-      "done": "Referral accepted. The educational diagnosis has started."
+      "done": "Referral accepted. The educational diagnosis has started.",
+      "studentLeft": "This student is no longer an applicant or enrolled, so the referral cannot be accepted. You can still decline it."
     },
     "decline": {
       "action": "Decline",

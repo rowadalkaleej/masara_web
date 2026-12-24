@@ -21,14 +21,24 @@ export interface Subtype {
   nameEn: string;
 }
 
-/** The first problem in a list of sub-types with its row, or null when every row is complete and unique. */
+/** The API's limits. The messages (`catalog.errors.medical_diagnoses.*`) name the same numbers. */
+export const SUBTYPES_MAX = 50;
+export const SUBTYPE_NAME_MAX = 200;
+
+/** The first problem in a list of sub-types with its row, or null when there is none. */
 export function subtypesError(subtypes: readonly Subtype[]): { row: number; code: string } | null {
+  if (subtypes.length > SUBTYPES_MAX) {
+    return { row: SUBTYPES_MAX, code: 'catalog.errors.medical_diagnoses.subtypes_too_many' };
+  }
   const codes = new Set<string>();
   for (let row = 0; row < subtypes.length; row++) {
     const s = subtypes[row];
     const code = s.code.trim().toUpperCase();
     if (!/^[A-Z0-9_-]{1,30}$/.test(code) || !s.nameAr.trim() || !s.nameEn.trim()) {
       return { row, code: 'catalog.errors.medical_diagnoses.subtypes_invalid' };
+    }
+    if (Math.max(s.nameAr.trim().length, s.nameEn.trim().length) > SUBTYPE_NAME_MAX) {
+      return { row, code: 'catalog.errors.medical_diagnoses.subtypes_name_too_long' };
     }
     if (codes.has(code)) {
       return { row, code: 'catalog.errors.medical_diagnoses.subtypes_duplicate' };

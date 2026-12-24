@@ -71,6 +71,8 @@ export interface EducationalDiagnosis {
   tellGuardian: boolean | null;
   tellGuardianBy: PersonRef | null;
   tellGuardianAt: string | null;
+  /** Sent back as `If-Match` with every change. */
+  version: number;
 }
 
 export const REPORT_MAX = 4000;

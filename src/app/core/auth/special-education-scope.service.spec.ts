@@ -69,17 +69,25 @@ describe('SpecialEducationScopeService', () => {
     expect(service.isSupervisor()).toBe(false);
   });
 
-  it('keeps the last answer when a refresh fails, and asks again after a first failure', async () => {
+  it('does not take a failure for a "no": it rejects and the next call asks again', async () => {
     const first = service.ensure();
     http.expectOne(URL).flush(null, { status: 503, statusText: 'Unavailable' });
-    expect((await first).isHeadSupervisor).toBe(false);
+    await expect(first).rejects.toMatchObject({ status: 503 });
 
     const second = service.ensure();
     http.expectOne(URL).flush(scope(true));
     await second;
-    const third = service.refresh();
+    expect(service.isSupervisor()).toBe(true);
+  });
+
+  it('keeps the last answer when a refresh fails', async () => {
+    const loaded = service.ensure();
+    http.expectOne(URL).flush(scope(true));
+    await loaded;
+    const refreshed = service.refresh();
     http.expectOne(URL).flush(null, { status: 503, statusText: 'Unavailable' });
-    expect((await third).isHeadSupervisor).toBe(true);
+    await expect(refreshed).rejects.toMatchObject({ status: 503 });
+    expect((await service.ensure()).isHeadSupervisor).toBe(true);
     expect(service.isSupervisor()).toBe(true);
   });
 

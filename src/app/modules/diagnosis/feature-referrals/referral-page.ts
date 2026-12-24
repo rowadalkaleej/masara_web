@@ -9,7 +9,14 @@ import { AppDatePipe, ConfirmService, PageHeader } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { Referral } from '../data-access/models';
-import { DX_STYLES, DxNamePipe, ReferralStateTag, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import {
+  DX_STYLES,
+  DxNamePipe,
+  DxStudentStatusTag,
+  ReferralStateTag,
+  diagnosisErrorKey,
+  isOutdated,
+} from '../ui/diagnosis-ui';
 import { DeclineDialog, DeclineResult } from './decline-dialog';
 
 /**
@@ -26,6 +33,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
     AppDatePipe,
     DxNamePipe,
     ReferralStateTag,
+    DxStudentStatusTag,
     MatButton,
   ],
   template: `
@@ -57,7 +65,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
             {{ r.student | dxName }} · <bdi dir="ltr">{{ r.student.studentNumber }}</bdi>
           </dd>
           <dt>{{ 'diagnosis.student.status' | transloco }}</dt>
-          <dd>{{ 'diagnosis.student.statuses.' + r.student.status | transloco }}</dd>
+          <dd><app-dx-student-status [status]="r.student.status" /></dd>
           <dt>{{ 'diagnosis.referrals.fields.sentBy' | transloco }}</dt>
           <dd>{{ r.sentBy | dxName }}</dd>
           <dt>{{ 'diagnosis.referrals.fields.sentAt' | transloco }}</dt>
@@ -88,6 +96,8 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
           }}</a>
         </section>
       }
+    } @else if (loading()) {
+      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
     }
   `,
   styles: [DX_STYLES],
@@ -102,6 +112,7 @@ export class ReferralPage {
   protected readonly referral = signal<Referral | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly loading = signal(true);
 
   constructor() {
     toObservable(this.id)
@@ -109,11 +120,15 @@ export class ReferralPage {
         switchMap((id) => {
           this.referral.set(null);
           this.error.set(null);
+          this.loading.set(true);
           return this.load(id);
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((r) => this.referral.set(r));
+      .subscribe((r) => {
+        this.loading.set(false);
+        this.referral.set(r);
+      });
   }
 
   protected async accept(): Promise<void> {
@@ -131,7 +146,15 @@ export class ReferralPage {
       next: (r) => {
         this.decided(r, 'diagnosis.referrals.accept.done');
       },
-      error: (e: ApiError) => this.failed(referral.id, e),
+      error: (e: ApiError) =>
+        this.failed(
+          referral.id,
+          e,
+          // The referral stays Submitted: it can still be declined, and the message says so.
+          e.code === 'diagnosis.referrals.student_left'
+            ? 'diagnosis.referrals.accept.studentLeft'
+            : diagnosisErrorKey(e),
+        ),
     });
   }
 
@@ -149,14 +172,18 @@ export class ReferralPage {
       .afterClosed()
       .subscribe((result) => {
         if (!result) return;
-        if ('error' in result) this.failed(referral.id, result.error);
-        else this.decided(result.referral, 'diagnosis.referrals.decline.done');
+        if ('error' in result) {
+          this.failed(referral.id, result.error, diagnosisErrorKey(result.error));
+        } else {
+          this.decided(result.referral, 'diagnosis.referrals.decline.done');
+        }
       });
   }
 
   private load(id: string) {
     return this.api.referral(id).pipe(
       catchError((e: ApiError) => {
+        this.loading.set(false);
         this.error.set(diagnosisErrorKey(e));
         return EMPTY;
       }),
@@ -170,17 +197,22 @@ export class ReferralPage {
     this.notifications.success(messageKey);
   }
 
-  /** Says why, and shows the referral as it is now: someone else may have decided it. */
-  private failed(id: string, e: ApiError): void {
+  /** Says why, and shows the referral as it is now when it may have changed meanwhile. */
+  private failed(id: string, e: ApiError, messageKey: string | null): void {
     this.busy.set(false);
     if (id !== this.id()) return;
-    this.error.set(diagnosisErrorKey(e));
-    if (e.code !== 'diagnosis.referrals.already_decided') return;
-    this.api
-      .referral(id)
-      .pipe(catchError(() => EMPTY))
-      .subscribe((r) => {
+    this.error.set(messageKey);
+    if (!isOutdated(e)) return;
+    this.api.referral(id).subscribe({
+      next: (r) => {
         if (r.id === this.id()) this.referral.set(r);
-      });
+      },
+      error: (gone: ApiError) => {
+        // The student moved to another branch meanwhile, for one.
+        if (gone.status !== 404 || id !== this.id()) return;
+        this.referral.set(null);
+        this.error.set(diagnosisErrorKey(gone));
+      },
+    });
   }
 }

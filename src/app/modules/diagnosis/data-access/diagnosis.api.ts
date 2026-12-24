@@ -1,8 +1,11 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG } from '@core';
+import { toParams } from '@shared';
 import { Observable } from 'rxjs';
 import { EducationalDiagnosis, Page, Referral, ReferralQuery } from './models';
+
+const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
 /** HTTP calls of the Diagnosis module. */
 @Injectable({ providedIn: 'root' })
@@ -42,31 +45,32 @@ export class DiagnosisApi {
     return this.http.get<EducationalDiagnosis>(`${this.diagnosesUrl}/${id}`);
   }
 
-  setTellGuardian(id: string, tellGuardian: boolean): Observable<EducationalDiagnosis> {
-    return this.http.put<EducationalDiagnosis>(`${this.diagnosesUrl}/${id}/tell-guardian`, {
-      tellGuardian,
-    });
+  setTellGuardian(
+    d: EducationalDiagnosis,
+    tellGuardian: boolean,
+  ): Observable<EducationalDiagnosis> {
+    return this.http.put<EducationalDiagnosis>(
+      `${this.diagnosesUrl}/${d.id}/tell-guardian`,
+      { tellGuardian },
+      { headers: ifMatch(d.version) },
+    );
   }
 
   /** Saves the consent record; an earlier one is replaced. `consentDate` is `yyyy-MM-dd`. */
-  saveConsent(id: string, file: File, consentDate: string): Observable<EducationalDiagnosis> {
+  saveConsent(
+    d: EducationalDiagnosis,
+    file: File,
+    consentDate: string,
+  ): Observable<EducationalDiagnosis> {
     const form = new FormData();
     form.append('file', file, file.name);
     form.append('consentDate', consentDate);
-    return this.http.put<EducationalDiagnosis>(`${this.diagnosesUrl}/${id}/consent`, form);
+    return this.http.put<EducationalDiagnosis>(`${this.diagnosesUrl}/${d.id}/consent`, form, {
+      headers: ifMatch(d.version),
+    });
   }
 
   consentFile(id: string): Observable<Blob> {
     return this.http.get(`${this.diagnosesUrl}/${id}/consent/file`, { responseType: 'blob' });
   }
-}
-
-function toParams(query: object): HttpParams {
-  let params = new HttpParams();
-  for (const [key, value] of Object.entries(query)) {
-    if (value !== null && value !== undefined && value !== '') {
-      params = params.set(key, String(value));
-    }
-  }
-  return params;
 }

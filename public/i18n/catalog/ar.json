@@ -251,7 +251,9 @@
   "errors": {
     "medical_diagnoses": {
       "subtypes_invalid": "يحتاج كل نوع فرعي إلى رمز (أحرف إنجليزية كبيرة أو أرقام أو - أو _) واسمين.",
-      "subtypes_duplicate": "يوجد نوعان فرعيان بالرمز نفسه."
+      "subtypes_duplicate": "يوجد نوعان فرعيان بالرمز نفسه.",
+      "subtypes_too_many": "أضف 50 نوعًا فرعيًا كحد أقصى.",
+      "subtypes_name_too_long": "اسم النوع الفرعي بحد أقصى 200 حرف."
     },
     "evaluation_scales": {
       "levels_invalid": "يحتاج كل مستوى إلى قيمة فريدة واسمين.",

@@ -26,7 +26,7 @@
     "bodyEn": "Text (English)",
     "active": "Active",
     "off": "Off",
-    "placeholders": "Placeholders: {student}, {number}, {code}, {minutes}, {grade}, {group}, {year}, {term}",
+    "placeholders": "Placeholders: {student}, {number}, {code}, {minutes}, {grade}, {group}, {year}, {term}, {link}",
     "saved": "Template saved.",
     "manage": "Edit"
   },
@@ -58,7 +58,11 @@
     "students_withdrawn": "Student withdrawn",
     "students_id_changed": "Student ID changed",
     "students_term_result_published": "Term results published",
-    "students_year_result_published": "Year result published"
+    "students_year_result_published": "Year result published",
+    "diagnosis_referral_submitted": "Referral submitted",
+    "diagnosis_referral_accepted": "Referral accepted",
+    "diagnosis_referral_declined": "Referral declined",
+    "diagnosis_educational_diagnosis_started": "Educational diagnosis started"
   },
   "errors": {
     "not_found": "This notification was not found.",

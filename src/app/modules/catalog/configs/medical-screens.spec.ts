@@ -175,6 +175,21 @@ describe('medical categories and diagnoses screens', () => {
     expect(put.request.body.links).toEqual({ requiredSpecializations: [] });
   });
 
+  it('does not save a reference code of more than 200 characters, and says so', async () => {
+    const { harness, http, el } = await open('/catalog/medical-diagnoses/d1/edit', MAINTAINER);
+    http.expectOne(`${API}/d1`).flush({
+      ...details,
+      attributes: { icd10: 'x'.repeat(200), icd11: 'x'.repeat(201), dsm5Tr: 'x'.repeat(201) },
+    });
+    harness.detectChanges();
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    harness.detectChanges();
+
+    http.expectNone((r) => r.method === 'PUT');
+    const errors = [...el.querySelectorAll('.error')].map((e) => e.textContent);
+    expect(errors).toEqual(['validation.max_length', 'validation.max_length']);
+  });
+
   it('does not save a diagnosis without a category', async () => {
     const { http, el } = await open('/catalog/medical-diagnoses/new', MAINTAINER);
     const type = (id: string, value: string) => {

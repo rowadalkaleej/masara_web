@@ -14,6 +14,9 @@ import { ReferDialog } from './feature-referrals/refer-dialog';
 @Component({ template: 'forbidden' })
 class Forbidden {}
 
+@Component({ template: 'unavailable' })
+class Unavailable {}
+
 const API = '/api/v1/diagnosis';
 const SCOPE = '/api/v1/identity/me/special-education-scope';
 const SEND = 'diagnosis.referrals.send';
@@ -64,6 +67,7 @@ const diagnosis: EducationalDiagnosis = {
   tellGuardian: null,
   tellGuardianBy: null,
   tellGuardianAt: null,
+  version: 7,
 };
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -93,6 +97,7 @@ describe('diagnosis screens', () => {
           [
             { path: 'diagnosis', children: diagnosisRoutes },
             { path: 'forbidden', component: Forbidden },
+            { path: 'unavailable', component: Unavailable },
           ],
           withComponentInputBinding(),
         ),
@@ -159,6 +164,27 @@ describe('diagnosis screens', () => {
     expect(url()).toBe('/forbidden');
   });
 
+  it.each(['/diagnosis', '/diagnosis/referrals/to-decide?state=all'])(
+    'sends nobody to the forbidden page when the supervision request fails: %s can be tried again',
+    async (address) => {
+      configure([SEND]);
+      harness = await RouterTestingHarness.create();
+      const router = TestBed.inject(Router);
+      const first = router.navigateByUrl(address);
+      await settle();
+      http.expectOne(SCOPE).flush(null, { status: 503, statusText: 'Unavailable' });
+      await first;
+      expect(router.parseUrl(url()).queryParams).toEqual({ returnUrl: address });
+      expect(url()).toMatch(/^\/unavailable\?/);
+
+      const again = router.navigateByUrl(address);
+      await settle();
+      http.expectOne(SCOPE).flush(SUPERVISOR);
+      await again;
+      expect(url()).toMatch(/^\/diagnosis\/referrals\/to-decide/);
+    },
+  );
+
   it('shows a Supervisor of several branches the Submitted referrals, with a branch filter', async () => {
     await open('/diagnosis/referrals/to-decide', [], TWO_BRANCHES);
     const request = http.expectOne((r) => r.url === `${API}/referrals`);
@@ -214,7 +240,15 @@ describe('diagnosis screens', () => {
     expect(button('accept.action')).toBeUndefined();
   });
 
-  it('shows the referral as it is now when someone else decided it first', async () => {
+  it.each([
+    ['diagnosis.referrals.already_decided', 'diagnosis.errors.referrals.already_decided'],
+    [
+      'diagnosis.educational_diagnoses.already_open',
+      'diagnosis.errors.educational_diagnoses.already_open',
+    ],
+    ['common.concurrency_conflict', 'definitions.errors.concurrency_conflict'],
+    ['common.duplicate', 'definitions.errors.duplicate'],
+  ])('says why and loads the referral again when accepting answers %s', async (code, message) => {
     await open('/diagnosis/referrals/r1', []);
     http.expectOne(`${API}/referrals/r1`).flush(submitted);
     await render();
@@ -222,16 +256,90 @@ describe('diagnosis screens', () => {
     await render();
     http
       .expectOne(`${API}/referrals/r1/accept`)
-      .flush(
-        { code: 'diagnosis.referrals.already_decided' },
-        { status: 409, statusText: 'Conflict' },
-      );
+      .flush({ code }, { status: 409, statusText: 'Conflict' });
     http.expectOne(`${API}/referrals/r1`).flush(accepted);
     await render();
-    expect(el().querySelector('[role=alert]')!.textContent).toContain(
-      'diagnosis.errors.referrals.already_decided',
-    );
+    expect(el().querySelector('[role=alert]')!.textContent).toContain(message);
     expect(button('accept.action')).toBeUndefined();
+    expect(button('decline.action')).toBeUndefined();
+  });
+
+  it('keeps Decline when the student left before the referral was accepted', async () => {
+    await open('/diagnosis/referrals/r1', []);
+    http.expectOne(`${API}/referrals/r1`).flush(submitted);
+    await render();
+    button('accept.action')!.click();
+    await render();
+    http
+      .expectOne(`${API}/referrals/r1/accept`)
+      .flush({ code: 'diagnosis.referrals.student_left' }, { status: 409, statusText: 'Conflict' });
+    http
+      .expectOne(`${API}/referrals/r1`)
+      .flush({ ...submitted, student: { ...student, status: 'Withdrawn' } });
+    await render();
+    expect(el().querySelector('[role=alert]')!.textContent).toContain(
+      'diagnosis.referrals.accept.studentLeft',
+    );
+    expect(el().querySelector('app-dx-student-status')!.textContent).toContain('Withdrawn');
+    expect(button('decline.action')).toBeTruthy();
+  });
+
+  it('hides a referral that is out of reach once it is loaded again', async () => {
+    await open('/diagnosis/referrals/r1', []);
+    http.expectOne(`${API}/referrals/r1`).flush(submitted);
+    await render();
+    button('accept.action')!.click();
+    await render();
+    http
+      .expectOne(`${API}/referrals/r1/accept`)
+      .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+    http
+      .expectOne(`${API}/referrals/r1`)
+      .flush({ code: 'diagnosis.referrals.not_found' }, { status: 404, statusText: 'Not Found' });
+    await render();
+    expect(el().querySelector('[role=alert]')!.textContent).toContain('referrals.not_found');
+    expect(button('accept.action')).toBeUndefined();
+  });
+
+  it.each(['diagnosis.referrals.already_decided', 'common.concurrency_conflict'])(
+    'closes the decline dialog and loads the referral again when declining answers %s',
+    async (code) => {
+      await open('/diagnosis/referrals/r1', []);
+      http.expectOne(`${API}/referrals/r1`).flush(submitted);
+      await render();
+      button('decline.action')!.click();
+      await render();
+      const dialog = document.querySelector<HTMLElement>('app-decline-dialog')!;
+      const reason = dialog.querySelector('textarea')!;
+      reason.value = 'Already assessed';
+      reason.dispatchEvent(new Event('input'));
+      dialog.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      http
+        .expectOne(`${API}/referrals/r1/decline`)
+        .flush({ code }, { status: 409, statusText: 'Conflict' });
+      const again = await vi.waitFor(() => http.expectOne(`${API}/referrals/r1`));
+      again.flush(accepted);
+      await render();
+      expect(el().querySelector('[role=alert]')).toBeTruthy();
+      expect(button('decline.action')).toBeUndefined();
+    },
+  );
+
+  it('says that a page is loading until its record arrives', async () => {
+    await open('/diagnosis/referrals/r1', []);
+    expect(el().querySelector('[role=status]')!.textContent).toContain('common.loading');
+    http.expectOne(`${API}/referrals/r1`).flush(submitted);
+    await render();
+    expect(el().querySelector('[role=status]')).toBeNull();
+
+    TestBed.resetTestingModule();
+    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    expect(el().querySelector('[role=status]')!.textContent).toContain('common.loading');
+    http
+      .expectOne(`${API}/educational-diagnoses/d1`)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await render();
+    expect(el().querySelector('[role=status]')).toBeNull();
   });
 
   it('declines only with a reason', async () => {
@@ -308,6 +416,26 @@ describe('diagnosis screens', () => {
     expect(button('guardian.no')).toBeUndefined();
   });
 
+  it('sends the version with the guardian choice, and loads the diagnosis again on a conflict', async () => {
+    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
+    await render();
+    expect(el().querySelector('app-tag')!.textContent).toContain('states.InProgress');
+    button('guardian.no')!.click();
+    await render();
+    const first = http.expectOne(`${API}/educational-diagnoses/d1/tell-guardian`);
+    expect(first.request.headers.get('If-Match')).toBe('"7"');
+    first.flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(`${API}/educational-diagnoses/d1`).flush({ ...diagnosis, version: 8 });
+    await render();
+    expect(el().querySelector('[role=alert]')!.textContent).toContain('concurrency_conflict');
+
+    button('guardian.no')!.click();
+    await render();
+    const second = http.expectOne(`${API}/educational-diagnoses/d1/tell-guardian`);
+    expect(second.request.headers.get('If-Match')).toBe('"8"');
+  });
+
   it('keeps "yes" open after "no", which needs no confirmation', async () => {
     await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
@@ -347,7 +475,17 @@ describe('diagnosis screens', () => {
 
     choose(new File(['x'], 'consent.pdf', { type: 'application/pdf' }));
     button('consent.save')!.click();
+    const refused = http.expectOne(`${API}/educational-diagnoses/d1/consent`);
+    expect(refused.request.headers.get('If-Match')).toBe('"7"');
+    refused.flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(`${API}/educational-diagnoses/d1`).flush({ ...diagnosis, version: 8 });
+    await render();
+    expect(el().querySelector('[role=alert]')!.textContent).toContain('concurrency_conflict');
+
+    // The date and file stay filled in, so saving again is enough.
+    button('consent.save')!.click();
     const request = http.expectOne(`${API}/educational-diagnoses/d1/consent`);
+    expect(request.request.headers.get('If-Match')).toBe('"8"');
     const body = request.request.body as FormData;
     expect(body.get('consentDate')).toBe('2026-01-02');
     expect((body.get('file') as File).name).toBe('consent.pdf');

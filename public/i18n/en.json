@@ -116,6 +116,10 @@
     "title": "Access denied",
     "message": "Your roles in the current branch do not allow this page. Switch branch or ask your administrator."
   },
+  "unavailable": {
+    "title": "This page could not be opened",
+    "tryAgain": "Try again"
+  },
   "permissions": {
     "modules": {
       "identity": "Identity & Access",
@@ -592,6 +596,7 @@
       "revision_not_found": "This revision does not exist.",
       "sequence_invalid": "The new order does not match the list.",
       "concurrency_conflict": "Someone else changed this. The latest version is shown.",
+      "duplicate": "The same record already exists. Someone else may have just saved it.",
       "forbidden": "You do not have permission to do this.",
       "not_found_generic": "Not found."
     },

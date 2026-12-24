@@ -108,9 +108,9 @@ export const MEDICAL_DIAGNOSES = specialEducation(
       labelKey: T('medicalCategories.singular'),
     },
     fields: [
-      f('icd10', 'text', { ltr: true }),
-      f('icd11', 'text', { ltr: true }),
-      f('dsm5Tr', 'text', { ltr: true }),
+      f('icd10', 'text', { ltr: true, maxLength: 200 }),
+      f('icd11', 'text', { ltr: true, maxLength: 200 }),
+      f('dsm5Tr', 'text', { ltr: true, maxLength: 200 }),
       f('usesSeverity', 'boolean', { hintKey: T('medicalDiagnoses.severityHint') }),
       f('subtypes', 'custom', {
         component: SubtypesField,

@@ -26,7 +26,7 @@
     "bodyEn": "النص (إنجليزي)",
     "active": "مفعل",
     "off": "متوقف",
-    "placeholders": "المتغيرات: {student}، {number}، {code}، {minutes}، {grade}، {group}، {year}، {term}",
+    "placeholders": "المتغيرات: {student}، {number}، {code}، {minutes}، {grade}، {group}، {year}، {term}، {link}",
     "saved": "تم حفظ القالب.",
     "manage": "تعديل"
   },
@@ -58,7 +58,11 @@
     "students_withdrawn": "سحب الطالب",
     "students_id_changed": "تغيير هوية الطالب",
     "students_term_result_published": "نشر نتائج الفصل الدراسي",
-    "students_year_result_published": "نشر النتيجة السنوية"
+    "students_year_result_published": "نشر النتيجة السنوية",
+    "diagnosis_referral_submitted": "إرسال إحالة",
+    "diagnosis_referral_accepted": "قبول إحالة",
+    "diagnosis_referral_declined": "رفض إحالة",
+    "diagnosis_educational_diagnosis_started": "بدء التشخيص التربوي"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",

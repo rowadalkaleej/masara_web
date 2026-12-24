@@ -17,6 +17,7 @@ import {
   NAV_ITEMS,
   NavBadgesService,
   SpecialEducationScopeService,
+  injectNavViewer,
   isNavVisible,
 } from '@core';
 
@@ -161,6 +162,7 @@ import {
 export class Sidebar {
   private readonly auth = inject(AuthService);
   private readonly scope = inject(SpecialEducationScopeService);
+  private readonly viewer = injectNavViewer();
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
   private readonly badgeService = inject(NavBadgesService);
   protected readonly badges = this.badgeService.counts;
@@ -169,7 +171,8 @@ export class Sidebar {
     // Permissions are read again after sign-in, a branch switch and each token refresh: so is the supervision scope.
     effect(() => {
       this.auth.permissions();
-      untracked(() => void this.scope.refresh());
+      // A failure keeps the last answer; when there is none, the next navigation asks again.
+      untracked(() => void this.scope.refresh().catch(() => undefined));
     });
     // Counts change as work is done on other pages: reload them on navigation when they are a minute old.
     inject(Router)
@@ -180,17 +183,13 @@ export class Sidebar {
       .subscribe(() => {
         if (this.auth.isAuthenticated()) {
           this.badgeService.refresh();
+          void this.scope.ensure().catch(() => undefined);
         }
       });
   }
 
   /** Items the user may open in the active branch, by permission or as a special education Supervisor. */
-  protected readonly items = computed(() => {
-    const viewer = {
-      hasPermission: (p: readonly string[]) => this.auth.hasPermission(p),
-      hasPermissionAny: (p: readonly string[]) => this.auth.hasPermissionAny(p),
-      isSupervisor: this.scope.isSupervisor,
-    };
-    return this.allItems.filter((item) => isNavVisible(item, viewer));
-  });
+  protected readonly items = computed(() =>
+    this.allItems.filter((item) => isNavVisible(item, this.viewer)),
+  );
 }

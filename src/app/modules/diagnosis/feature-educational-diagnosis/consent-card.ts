@@ -24,7 +24,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { CONSENT_FILE_ACCEPT, EducationalDiagnosis } from '../data-access/models';
-import { DX_STYLES, DxNamePipe, consentFileError, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import {
+  DX_STYLES,
+  DxNamePipe,
+  consentFileError,
+  diagnosisErrorKey,
+  isOutdated,
+} from '../ui/diagnosis-ui';
 
 /**
  * "Consent on file": the date of the guardian's consent and its scan. Optional, and nothing checks it. The saved
@@ -145,6 +151,8 @@ export class ConsentCard {
 
   readonly diagnosis = input.required<EducationalDiagnosis>();
   readonly saved = output<EducationalDiagnosis>();
+  /** Someone else changed the diagnosis: the page has to load it again. What was filled in here stays. */
+  readonly outdated = output<void>();
 
   protected readonly accept = CONSENT_FILE_ACCEPT;
   protected readonly saving = signal(false);
@@ -176,7 +184,7 @@ export class ConsentCard {
     if (this.form.invalid || !file || this.saving()) return;
     this.saving.set(true);
     this.error.set(null);
-    this.api.saveConsent(this.diagnosis().id, file, consentDate).subscribe({
+    this.api.saveConsent(this.diagnosis(), file, consentDate).subscribe({
       next: (d) => {
         this.saving.set(false);
         this.formDirective().resetForm();
@@ -190,6 +198,7 @@ export class ConsentCard {
             ? (applyDefinitionErrors(this.form, e)[0] ?? null)
             : diagnosisErrorKey(e),
         );
+        if (isOutdated(e)) this.outdated.emit();
       },
     });
   }

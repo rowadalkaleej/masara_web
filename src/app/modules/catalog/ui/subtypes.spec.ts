@@ -25,6 +25,23 @@ describe('subtypesError', () => {
       code: 'catalog.errors.medical_diagnoses.subtypes_duplicate',
     });
   });
+
+  it('takes 50 sub-types, and marks the first one too many', () => {
+    const list = Array.from({ length: 51 }, (_, i) => subtype(`S${i}`));
+    expect(subtypesError(list.slice(0, 50))).toBeNull();
+    expect(subtypesError(list)).toEqual({
+      row: 50,
+      code: 'catalog.errors.medical_diagnoses.subtypes_too_many',
+    });
+  });
+
+  it('takes names of 200 characters in either language, and names the row of a longer one', () => {
+    const code = 'catalog.errors.medical_diagnoses.subtypes_name_too_long';
+    const longest = 'x'.repeat(200);
+    expect(subtypesError([subtype('A', longest, ` ${longest} `)])).toBeNull();
+    expect(subtypesError([subtype('A'), subtype('B', longest + 'x')])).toEqual({ row: 1, code });
+    expect(subtypesError([subtype('A', 'م', longest + 'x')])).toEqual({ row: 0, code });
+  });
 });
 
 describe('errorRow', () => {

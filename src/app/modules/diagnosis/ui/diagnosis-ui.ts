@@ -59,11 +59,50 @@ export class ReferralStateTag {
   protected readonly tone = computed(() => TONES[this.state()] ?? 'neutral');
 }
 
+const STUDENT_TONES: Record<string, TagTone> = {
+  Applicant: 'warning',
+  Active: 'success',
+  Graduated: 'primary',
+};
+
+/** A student's status as a coloured tag, in the colours of the student screens. */
+@Component({
+  selector: 'app-dx-student-status',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Tag, TranslocoPipe],
+  template: `<app-tag [tone]="tone()">{{
+    'diagnosis.student.statuses.' + status() | transloco
+  }}</app-tag>`,
+})
+export class DxStudentStatusTag {
+  readonly status = input.required<string>();
+  protected readonly tone = computed(() => STUDENT_TONES[this.status()] ?? 'neutral');
+}
+
+/** Refusals that mean the page is out of date: someone else acted first, or the student changed. */
+const OUTDATED = new Set([
+  'diagnosis.referrals.already_decided',
+  'diagnosis.referrals.student_left',
+  'diagnosis.educational_diagnoses.already_open',
+  'diagnosis.educational_diagnoses.guardian_already_told',
+  'common.concurrency_conflict',
+  'common.duplicate',
+]);
+
+/** Whether the page has to load its record again after this error. */
+export function isOutdated(error: { code: string }): boolean {
+  return OUTDATED.has(error.code);
+}
+
 /**
  * The message key of an API error on a Diagnosis screen, or null when the error interceptor has already said all
  * there is to say. The module's own codes always have their own message.
  */
 export function diagnosisErrorKey(error: { status: number; code: string }): string | null {
+  if (error.code === 'common.concurrency_conflict') {
+    // These pages load the latest version by themselves; the interceptor's toast cannot say so.
+    return 'definitions.errors.concurrency_conflict';
+  }
   return error.code.startsWith('diagnosis.')
     ? error.code.replace('diagnosis.', 'diagnosis.errors.')
     : inlineApiErrorKey(error);

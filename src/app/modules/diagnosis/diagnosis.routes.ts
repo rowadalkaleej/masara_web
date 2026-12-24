@@ -4,10 +4,9 @@ import { provideTranslocoScope } from '@jsverse/transloco';
 import {
   AuthService,
   FORBIDDEN_PATH,
-  SpecialEducationScopeService,
-  isSupervisorScope,
   permissionGuard,
   supervisorGuard,
+  whenSupervisorKnown,
 } from '@core';
 import { loadModuleLayout } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
@@ -32,12 +31,12 @@ const NAV: ModuleNavGroup[] = [
 ];
 
 /** Supervisors start at the referrals to decide, senders at their own. */
-const start: RedirectFunction = async () => {
+const start: RedirectFunction = () => {
   const auth = inject(AuthService);
-  if (isSupervisorScope(await inject(SpecialEducationScopeService).ensure())) {
-    return '/diagnosis/referrals/to-decide';
-  }
-  return auth.hasPermission(DP.referralsSend) ? '/diagnosis/referrals/mine' : FORBIDDEN_PATH;
+  return whenSupervisorKnown((yes) => {
+    if (yes) return '/diagnosis/referrals/to-decide';
+    return auth.hasPermission(DP.referralsSend) ? '/diagnosis/referrals/mine' : FORBIDDEN_PATH;
+  });
 };
 
 /** Lazy entry point of the Diagnosis module. Loaded by app.routes.ts only. */

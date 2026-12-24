@@ -4,11 +4,11 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, PageHeader } from '@shared';
+import { AppDatePipe, ConfirmService, PageHeader, Tag } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
 import { ConsentCard } from './consent-card';
 
 /**
@@ -18,7 +18,16 @@ import { ConsentCard } from './consent-card';
 @Component({
   selector: 'app-educational-diagnosis-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, PageHeader, AppDatePipe, DxNamePipe, ConsentCard, MatButton],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    PageHeader,
+    AppDatePipe,
+    DxNamePipe,
+    ConsentCard,
+    Tag,
+    MatButton,
+  ],
   template: `
     <app-page-header
       [title]="'diagnosis.educational.title' | transloco"
@@ -37,7 +46,11 @@ import { ConsentCard } from './consent-card';
           <dt>{{ 'diagnosis.educational.purpose' | transloco }}</dt>
           <dd>{{ 'diagnosis.educational.purposes.' + d.purpose | transloco }}</dd>
           <dt>{{ 'diagnosis.educational.state' | transloco }}</dt>
-          <dd>{{ 'diagnosis.educational.states.' + d.state | transloco }}</dd>
+          <dd>
+            <app-tag tone="primary">{{
+              'diagnosis.educational.states.' + d.state | transloco
+            }}</app-tag>
+          </dd>
           <dt>{{ 'diagnosis.educational.startedBy' | transloco }}</dt>
           <dd>{{ d.startedBy | dxName }}</dd>
           <dt>{{ 'diagnosis.educational.startedAt' | transloco }}</dt>
@@ -53,7 +66,12 @@ import { ConsentCard } from './consent-card';
         </dl>
       </section>
 
-      <app-consent-card class="block" [diagnosis]="d" (saved)="diagnosis.set($event)" />
+      <app-consent-card
+        class="block"
+        [diagnosis]="d"
+        (saved)="diagnosis.set($event)"
+        (outdated)="reload(d.id)"
+      />
 
       <section class="card block">
         <h2 class="card-title">{{ 'diagnosis.guardian.title' | transloco }}</h2>
@@ -82,6 +100,8 @@ import { ConsentCard } from './consent-card';
           </div>
         }
       </section>
+    } @else if (loading()) {
+      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
     }
   `,
   styles: [
@@ -107,6 +127,7 @@ export class EducationalDiagnosisPage {
   protected readonly error = signal<string | null>(null);
   protected readonly guardianError = signal<string | null>(null);
   protected readonly busy = signal(false);
+  protected readonly loading = signal(true);
 
   constructor() {
     toObservable(this.id)
@@ -115,8 +136,10 @@ export class EducationalDiagnosisPage {
           this.diagnosis.set(null);
           this.error.set(null);
           this.guardianError.set(null);
+          this.loading.set(true);
           return this.api.diagnosis(id).pipe(
             catchError((e: ApiError) => {
+              this.loading.set(false);
               this.error.set(diagnosisErrorKey(e));
               return EMPTY;
             }),
@@ -124,11 +147,15 @@ export class EducationalDiagnosisPage {
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((d) => this.diagnosis.set(d));
+      .subscribe((d) => {
+        this.loading.set(false);
+        this.diagnosis.set(d);
+      });
   }
 
   protected async tell(tellGuardian: boolean): Promise<void> {
-    const id = this.id();
+    const diagnosis = this.diagnosis();
+    if (!diagnosis) return;
     if (
       tellGuardian &&
       !(await this.confirm.ask({
@@ -141,7 +168,7 @@ export class EducationalDiagnosisPage {
     }
     this.busy.set(true);
     this.guardianError.set(null);
-    this.api.setTellGuardian(id, tellGuardian).subscribe({
+    this.api.setTellGuardian(diagnosis, tellGuardian).subscribe({
       next: (d) => {
         this.busy.set(false);
         if (d.id === this.id()) this.diagnosis.set(d);
@@ -150,13 +177,13 @@ export class EducationalDiagnosisPage {
       error: (e: ApiError) => {
         this.busy.set(false);
         this.guardianError.set(diagnosisErrorKey(e));
-        if (e.code === 'diagnosis.educational_diagnoses.guardian_already_told') this.reload(id);
+        if (isOutdated(e)) this.reload(diagnosis.id);
       },
     });
   }
 
-  /** Another Supervisor chose meanwhile: show their choice. */
-  private reload(id: string): void {
+  /** Another Supervisor changed it meanwhile: show it as it is now. */
+  protected reload(id: string): void {
     this.api
       .diagnosis(id)
       .pipe(catchError(() => EMPTY))

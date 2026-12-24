@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AuthService, SpecialEducationScopeService, isNavVisible } from '@core';
+import { injectNavViewer, isNavVisible } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 export interface ModuleNavLink {
@@ -153,8 +153,7 @@ export interface ModuleNavGroup {
   `,
 })
 export class ModuleLayout {
-  private readonly auth = inject(AuthService);
-  private readonly scope = inject(SpecialEducationScopeService);
+  private readonly viewer = injectNavViewer();
 
   /** From the route data. */
   readonly nav = input.required<readonly ModuleNavGroup[]>();
@@ -162,14 +161,9 @@ export class ModuleLayout {
 
   protected readonly open = signal(false);
 
-  protected readonly groups = computed(() => {
-    const viewer = {
-      hasPermission: (p: readonly string[]) => this.auth.hasPermission(p),
-      hasPermissionAny: (p: readonly string[]) => this.auth.hasPermissionAny(p),
-      isSupervisor: this.scope.isSupervisor,
-    };
-    return this.nav()
-      .map((g) => ({ ...g, links: g.links.filter((l) => isNavVisible(l, viewer)) }))
-      .filter((g) => g.links.length > 0);
-  });
+  protected readonly groups = computed(() =>
+    this.nav()
+      .map((g) => ({ ...g, links: g.links.filter((l) => isNavVisible(l, this.viewer)) }))
+      .filter((g) => g.links.length > 0),
+  );
 }
