@@ -38,7 +38,7 @@ describe('BranchInbox', () => {
 
   it.each([
     ['one that is not overdue', { isOverdue: false }],
-    ['a reader the API does not tell, as the Organization Administrator', {}],
+    ['one the API does not say it of', {}],
   ])('has no mark, nor a place for it, for %s', async (_, overdue) => {
     const { el } = await render(BranchInbox, {
       api: { branchInbox: () => of(pageOf({ ...item, ...overdue })) },
@@ -119,9 +119,11 @@ describe('BranchInbox', () => {
       });
     });
 
-    it('is not offered to the Organization Administrator, who supervises nobody', async () => {
-      const { el } = await inboxOf(supervises());
-      expect(el.querySelector('tbody')!.textContent).toContain('Homework help');
+    it('is not offered to the Organization Administrator, who sees the overdue mark all the same', async () => {
+      const { el } = await inboxOf(supervises(), {
+        branchInbox: () => of(pageOf({ ...item, isOverdue: true })),
+      });
+      expect(el.querySelector('tbody')!.textContent).toContain('conversations.inbox.overdue');
       expect(buttonIn(el, OPEN)).toBeUndefined();
     });
 

@@ -377,9 +377,9 @@ describe('conversations screens in Arabic, with the real translations', () => {
     });
 
     expectArabic(el);
-    expect(el.querySelector('h2')!.textContent).toBe('مدة الرد');
+    expect(el.querySelector('h2')!.textContent).toBe('مهلة الرد');
     expect(el.textContent).toContain('تنطبق على المدرسة كلها، لا على هذا الفرع وحده.');
-    expect(el.querySelector('label')!.textContent!.trim()).toBe('مدة الرد (أيام عمل)');
+    expect(el.querySelector('label')!.textContent!.trim()).toBe('مهلة الرد (أيام عمل)');
     expect(el.querySelector('.hint')!.textContent).toBe(
       'إذا تُرك الحقل فارغًا، فلن تصبح أي محادثة متأخرة',
     );
@@ -394,7 +394,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     type('#working-days', '3');
     await submit();
     expect(el.querySelector('.alert')!.textContent).toContain(
-      'غيّر شخص آخر مدة الرد. تظهر الآن أحدث قيمة، ويمكنك تغييرها مرة أخرى ثم حفظها.',
+      'غيّر شخص آخر مهلة الرد. تظهر الآن أحدث قيمة، ويمكنك تغييرها مرة أخرى ثم حفظها.',
     );
     expectArabic(el);
   });

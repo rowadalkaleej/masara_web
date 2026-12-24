@@ -38,7 +38,8 @@ export interface ConversationItem {
 
 /** A conversation in the branch inbox. */
 export interface InboxItem extends ConversationItem {
-  /** It has waited for a Supervisor longer than the response time: a mark beside the status. Only for the Supervisors. */
+  /** It has waited for a Supervisor longer than the response time: a mark beside the status. For the Supervisors and the
+   * Organization Administrator. */
   isOverdue?: boolean;
 }
 
