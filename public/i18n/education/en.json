@@ -166,7 +166,103 @@
       "Closed": "Closed"
     }
   },
+  "scheduling": {
+    "title": "Branch scheduling settings",
+    "subtitle": "The branch's school days, rooms, days off and absences.",
+    "retry": "Try again",
+    "addTimeOff": "Absence or day off",
+    "schoolDays": {
+      "title": "School days",
+      "hint": "The days of the week on which the branch has school.",
+      "atLeastOne": "Choose at least one school day.",
+      "save": "Save school days",
+      "saved": "School days saved.",
+      "days": {
+        "sunday": "Sunday",
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday"
+      }
+    },
+    "length": {
+      "title": "School day length",
+      "notSet": "Not set yet",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "whole": "Enter a whole number.",
+      "range": "The length must be from 1 minute to 24 hours.",
+      "save": "Save length",
+      "saved": "School day length saved."
+    },
+    "calendarFailed": "The school days could not be loaded.",
+    "rooms": {
+      "title": "Rooms",
+      "failed": "The rooms could not be loaded.",
+      "empty": "No rooms yet.",
+      "name": "Room name",
+      "add": "Add room",
+      "added": "Room added.",
+      "rename": "Rename room",
+      "renameNamed": "Rename {{name}}",
+      "renamed": "Room renamed.",
+      "deactivate": "Deactivate room",
+      "deactivateNamed": "Deactivate {{name}}",
+      "deactivateMessage": "Deactivate {{name}}? It can no longer be chosen, and it still shows where it was already used. It cannot be activated again.",
+      "deactivated": "Room deactivated."
+    },
+    "daysOff": {
+      "title": "Days off",
+      "failed": "The days off could not be loaded.",
+      "empty": "No days off yet.",
+      "name": "Name",
+      "added": "Day off added.",
+      "remove": "Remove day off",
+      "removeNamed": "Remove the day off {{name}}, {{from}}",
+      "removeMessage": "Remove the day off {{name}} on {{from}}? The branch then has school on its school days as usual.",
+      "removeRangeMessage": "Remove the day off {{name}} from {{from}} to {{to}}? The branch then has school on its school days as usual.",
+      "removed": "Day off removed."
+    },
+    "absences": {
+      "title": "Absences",
+      "failed": "The absences could not be loaded.",
+      "empty": "No absences yet.",
+      "name": "Teacher or specialist",
+      "added": "Absence added.",
+      "remove": "Remove absence",
+      "removeNamed": "Remove the absence of {{name}}, {{from}}",
+      "removeMessage": "Remove the absence of {{name}} on {{from}}?",
+      "removeRangeMessage": "Remove the absence of {{name}} from {{from}} to {{to}}?",
+      "removed": "Absence removed."
+    },
+    "timeOff": {
+      "from": "First day",
+      "to": "Last day",
+      "toHint": "Leave empty for one day.",
+      "who": "Who",
+      "wholeBranch": "The whole branch (day off)",
+      "onePerson": "A teacher or specialist (absence)",
+      "person": "Teacher or specialist",
+      "search": "Search by name",
+      "choosePerson": "Choose a person from the list.",
+      "noMatch": "No matches",
+      "more": "More people match. Type more of the name.",
+      "searchFailed": "The search failed.",
+      "name": "Name of the day off"
+    },
+    "errors": {
+      "branch_inactive": "This branch is inactive, so its settings cannot be changed.",
+      "room_name_taken": "Another active room of this branch has this name.",
+      "not_teacher": "This person is not a teacher or specialist of this branch.",
+      "end_before_start": "The last day must not be before the first day."
+    }
+  },
   "errors": {
+    "days_off": {
+      "overlap": "The branch already has a day off on one of these dates."
+    },
     "academic_years": {
       "archived": "This year is archived.",
       "dates_invalid": "The end date must come after the start date.",

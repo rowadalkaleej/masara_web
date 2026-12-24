@@ -32,7 +32,8 @@ import {
   TermItem,
 } from './models';
 
-const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
+/** The version a change is based on, as the API reads it. */
+export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
 /** Typed access to `/api/v1/education` beyond the definition types. */
 @Injectable({ providedIn: 'root' })

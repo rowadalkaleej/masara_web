@@ -132,7 +132,8 @@
       "education": "Educational Management",
       "students": "Students",
       "notifications": "Notifications",
-      "diagnosis": "Diagnosis"
+      "diagnosis": "Diagnosis",
+      "iep": "Individualized education programs"
     },
     "groups": {
       "identity": {
@@ -165,6 +166,7 @@
       },
       "education": {
         "calendar": "Academic calendar",
+        "branch_calendar": "Branch calendar",
         "structure": "Educational structure",
         "groups": "Groups",
         "teaching": "Teaching",
@@ -188,6 +190,11 @@
       },
       "diagnosis": {
         "referrals": "Referrals"
+      },
+      "iep": {
+        "rooms": "Rooms",
+        "absences": "Absences",
+        "specialists": "Specialists"
       }
     },
     "identity": {
@@ -266,6 +273,9 @@
         "view": "View the academic calendar",
         "manage": "Manage academic years and terms"
       },
+      "branch_calendar": {
+        "manage": "Manage the branch's school days and days off"
+      },
       "structure": {
         "view": "View the educational structure",
         "manage": "Manage stages, grades, subjects and programs"
@@ -330,6 +340,17 @@
     "diagnosis": {
       "referrals": {
         "send": "Send referrals for students of the branch"
+      }
+    },
+    "iep": {
+      "rooms": {
+        "manage": "Manage the branch's rooms"
+      },
+      "absences": {
+        "manage": "Manage absences of teachers and specialists"
+      },
+      "specialists": {
+        "assignable": "Is a specialist in the branch (can be marked absent)"
       }
     }
   },
