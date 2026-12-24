@@ -169,6 +169,64 @@ describe('AuthService branch context', () => {
     controller.expectNone('/api/v1/identity/me/branches');
     expect(auth.permissions().size).toBe(0);
   });
+
+  describe('isGuardian', () => {
+    const reload = async (answer: () => Promise<void>) => {
+      const loaded = auth.loadAccess();
+      await answer();
+      await loaded;
+    };
+    const becomeGuardian = () =>
+      reload(() => flushAccess(controller, [], ['students.my_children.view'], true));
+
+    it('follows the API, and is false when it does not say', async () => {
+      await signIn(null, ['students.my_children.view']);
+      expect(auth.isGuardian()).toBe(false);
+      await becomeGuardian();
+      expect(auth.isGuardian()).toBe(true);
+      expect(context.activeBranchId()).toBeNull();
+      await reload(() => flushAccess(controller, [], ['students.my_children.view'], false));
+      expect(auth.isGuardian()).toBe(false);
+    });
+
+    it('is cleared on sign-out', async () => {
+      await signIn(null, []);
+      await becomeGuardian();
+      const signedOut = auth.signOut();
+      controller.expectOne('/api/v1/identity/auth/logout').flush(null);
+      await signedOut;
+      expect(auth.isGuardian()).toBe(false);
+      expect(auth.permissions().size).toBe(0);
+    });
+
+    it('is cleared when the session ends', async () => {
+      await signIn(null, []);
+      await becomeGuardian();
+      auth.endSession();
+      expect(auth.isGuardian()).toBe(false);
+    });
+
+    it('is cleared with the permissions when access cannot be loaded', async () => {
+      await signIn(null, []);
+      await becomeGuardian();
+      await reload(async () => {
+        controller
+          .expectOne('/api/v1/identity/me/branches')
+          .flush(null, { status: 500, statusText: 'x' });
+      });
+      expect(auth.isGuardian()).toBe(false);
+      expect(auth.permissions().size).toBe(0);
+    });
+
+    it('is cleared with the permissions when the password must be changed', async () => {
+      await signIn(null, []);
+      await becomeGuardian();
+      auth.updateUser({ ...auth.user()!, mustChangePassword: true });
+      await auth.loadAccess();
+      expect(auth.isGuardian()).toBe(false);
+      expect(auth.permissions().size).toBe(0);
+    });
+  });
 });
 
 function branch(id: string, code: string) {

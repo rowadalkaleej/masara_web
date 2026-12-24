@@ -56,6 +56,7 @@ export class AuthService {
   private readonly session = signal<Session | null>(null);
   private readonly statusState = signal<AuthStatus>('unknown');
   private readonly grantedPermissions = signal<ReadonlySet<string>>(new Set());
+  private readonly guardian = signal(false);
   private refreshInFlight: Observable<string> | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private recoveringBranch = false;
@@ -65,6 +66,8 @@ export class AuthService {
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
   readonly user = computed(() => this.session()?.user ?? null);
   readonly permissions = this.grantedPermissions.asReadonly();
+  /** Holds the Parent role, whatever else they hold. No permission says so: administrators hold every one. */
+  readonly isGuardian = this.guardian.asReadonly();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
@@ -127,14 +130,14 @@ export class AuthService {
     const user = this.user();
     if (!user || user.mustChangePassword) {
       this.branchContext.clear();
-      this.grantedPermissions.set(new Set());
+      this.clearPermissions();
       return;
     }
     try {
       await this.branchContext.load(user.id);
       await this.loadPermissions();
     } catch {
-      this.grantedPermissions.set(new Set());
+      this.clearPermissions();
     }
   }
 
@@ -191,12 +194,18 @@ export class AuthService {
 
   private async loadPermissions(): Promise<void> {
     const response = await firstValueFrom(
-      this.http.get<{ branchId: string | null; permissions: string[] }>(
+      this.http.get<{ branchId: string | null; permissions: string[]; isGuardian?: boolean }>(
         `${this.config.apiBaseUrl}/v1/identity/me/permissions`,
         { context: silentErrors() },
       ),
     );
     this.grantedPermissions.set(new Set(response.permissions));
+    this.guardian.set(response.isGuardian ?? false);
+  }
+
+  private clearPermissions(): void {
+    this.grantedPermissions.set(new Set());
+    this.guardian.set(false);
   }
 
   /** A new access token from the refresh cookie. Concurrent callers share one request. */
@@ -267,7 +276,7 @@ export class AuthService {
   private clear(): void {
     clearTimeout(this.refreshTimer);
     this.session.set(null);
-    this.grantedPermissions.set(new Set());
+    this.clearPermissions();
     this.branchContext.clear();
     this.badges.clear();
     this.statusState.set('anonymous');

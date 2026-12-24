@@ -9,14 +9,14 @@ import {
   BranchContextService,
   LanguageService,
   MyBranch,
-  PARENT_ROLE_KEY,
+  isOnlyGuardian,
 } from '@core';
 
 /**
  * The active branch, and a menu to switch to another one with the roles held there (AC-007). Shown only when
- * the user may work in more than one branch, and never to someone who is only a guardian: that role reaches
- * every branch, so the list says nothing about where their children are. Switching reloads the permissions and
- * re-opens the current page, so its guard and data follow the new branch.
+ * the user may work in more than one branch, and never to someone who is only a guardian: their children's
+ * branches decide, not a choice. Switching reloads the permissions and re-opens the current page, so its guard
+ * and data follow the new branch.
  */
 @Component({
   selector: 'app-branch-switcher',
@@ -106,12 +106,7 @@ export class BranchSwitcher {
 
   protected readonly shown = computed(() => {
     const branches = this.context.branches();
-    return (
-      branches.length > 1 &&
-      !branches.every(
-        (b) => b.roles.length && b.roles.every((r) => r.systemKey === PARENT_ROLE_KEY),
-      )
-    );
+    return branches.length > 1 && !isOnlyGuardian(branches);
   });
 
   protected readonly activeName = computed(() => {

@@ -15,6 +15,10 @@ const branch = (id: string, ...systemKeys: string[]): MyBranch => ({
 
 describe('BranchSwitcher', () => {
   function isShown(...branches: MyBranch[]): boolean {
+    return isShownWith(branches[0], ...branches);
+  }
+
+  function isShownWith(active: MyBranch | null, ...branches: MyBranch[]): boolean {
     TestBed.configureTestingModule({
       imports: [
         BranchSwitcher,
@@ -30,8 +34,8 @@ describe('BranchSwitcher', () => {
           provide: BranchContextService,
           useValue: {
             branches: signal(branches),
-            activeBranch: signal(branches[0]),
-            activeBranchId: signal(branches[0].id),
+            activeBranch: signal(active),
+            activeBranchId: signal(active?.id ?? null),
           },
         },
       ],
@@ -41,8 +45,12 @@ describe('BranchSwitcher', () => {
     return !!(fixture.nativeElement as HTMLElement).querySelector('button');
   }
 
-  it('is not shown to a guardian, whose role reaches every branch', () => {
+  it('is not shown to a guardian, whose children may be in several branches', () => {
     expect(isShown(branch('dmm', 'parent'), branch('ruh', 'parent'))).toBe(false);
+  });
+
+  it('is not shown to a guardian with no active branch', () => {
+    expect(isShownWith(null, branch('dmm', 'parent'), branch('ruh', 'parent'))).toBe(false);
   });
 
   it('is shown to staff of more than one branch', () => {

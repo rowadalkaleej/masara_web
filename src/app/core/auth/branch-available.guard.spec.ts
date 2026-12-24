@@ -51,4 +51,12 @@ describe('branchAvailableGuard', () => {
     branches.set([{ id: 'b', code: 'RUH', nameAr: 'ر', nameEn: 'R', isActive: true, roles: [] }]);
     expect(run('/organization')).toBe(true);
   });
+
+  it('lets a guardian in whose children are in no active branch', () => {
+    permissions.set(new Set(['students.my_children.view']));
+    for (const url of ['/home', '/my-children', '/conversations', '/notifications']) {
+      expect(run(url)).toBe(true);
+    }
+    expect(path(run('/no-branch'))).toBe('/');
+  });
 });

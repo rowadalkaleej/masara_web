@@ -1,5 +1,5 @@
 import { Signal, computed, inject } from '@angular/core';
-import { BranchContextService, NavItem, PARENT_ROLE_KEY } from '@core';
+import { AuthService, BranchContextService, NavItem } from '@core';
 import { CP } from './data-access/permissions';
 import { SupervisorScope } from './data-access/supervisor-scope';
 
@@ -26,7 +26,8 @@ export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
     route: '/conversations',
     icon: 'forum',
     permissions: [CP.myChildrenView],
-    visible: () => holdsInActiveBranch(PARENT_ROLE_KEY),
+    // Not by the active branch: a guardian may have none.
+    visible: () => inject(AuthService).isGuardian,
   },
   {
     labelKey: 'nav.branchInbox',
