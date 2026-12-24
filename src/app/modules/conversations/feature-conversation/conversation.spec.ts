@@ -161,6 +161,39 @@ describe('ConversationPage', () => {
     expect(el.textContent).not.toContain('conversations.status.');
   });
 
+  it.each(['refresh', 'reply'])('asks for the side again on %s, until it is known', async (by) => {
+    const childrenAsked = vi
+      .fn(myChildren)
+      .mockReturnValueOnce(throwError(() => unavailable))
+      .mockReturnValueOnce(throwError(() => unavailable));
+    const { el, type, submit, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren: childrenAsked,
+        reply: () => of(answer),
+      },
+    });
+    const again = async () => {
+      if (by === 'reply') {
+        type('#reply', 'Thank you.');
+        await submit();
+      } else {
+        el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+        await settle();
+      }
+    };
+    await again();
+    expect(childrenAsked).toHaveBeenCalledTimes(2);
+    expect(el.textContent).not.toContain('conversations.status.');
+
+    await again();
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+
+    await again();
+    expect(childrenAsked).toHaveBeenCalledTimes(3);
+  });
+
   it('lets another conversation be answered while a reply to the first is still being sent', async () => {
     const first = new Subject<ConversationMessage>();
     const second = new Subject<ConversationMessage>();

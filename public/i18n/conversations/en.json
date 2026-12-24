@@ -59,6 +59,9 @@
   "errors": {
     "questions": {
       "student_not_found": "This student is no longer linked to your account."
+    },
+    "conversations": {
+      "read_only": "You can read this conversation but not change it."
     }
   }
 }

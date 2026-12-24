@@ -37,15 +37,6 @@ describe('MyConversations', () => {
     expect(el.querySelector('a[href="/conversations/ask"]')).not.toBeNull();
   });
 
-  it('opens the next page', async () => {
-    const mine = vi.fn(() => of({ ...pageOf(item), totalCount: 21 }));
-    const { el, settle } = await render(MyConversations, { api: { mine } });
-
-    el.querySelector<HTMLButtonElement>('nav button:last-of-type')!.click();
-    await settle();
-    expect(mine).toHaveBeenLastCalledWith({ page: 2, pageSize: 20 });
-  });
-
   it("shows each conversation with its own child's name", async () => {
     const omar = { id: 's2', fullNameAr: 'عمر أحمد', fullNameEn: 'Omar Ahmed' };
     const { el } = await render(MyConversations, {

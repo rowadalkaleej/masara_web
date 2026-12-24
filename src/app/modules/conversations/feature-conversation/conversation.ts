@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Signal,
   computed,
   inject,
   input,
@@ -17,7 +18,7 @@ import { ApiError, AuthService, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
 import { AppDatePipe, FormField, PageHeader, applyApiErrors, inlineApiErrorKey } from '@shared';
-import { EMPTY, catchError, combineLatest, of, switchMap } from 'rxjs';
+import { EMPTY, catchError, combineLatest, filter, of, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import {
   ConversationDetails,
@@ -173,9 +174,13 @@ export class ConversationPage {
   /** Counts the conversations opened on this page, so a reply that arrives late leaves the next one alone. */
   private visit = 0;
 
-  private readonly myChildren = toSignal(
+  /** Null until known: every reload asks again until then. */
+  private readonly myChildren: Signal<MyChild[] | null> = toSignal(
     inject(AuthService).hasPermission(CP.myChildrenView)
-      ? this.api.myChildren().pipe(catchError(() => of(null)))
+      ? toObservable(this.reload).pipe(
+          filter(() => !this.myChildren()),
+          switchMap(() => this.api.myChildren().pipe(catchError(() => of(null)))),
+        )
       : of([] as MyChild[]),
     { initialValue: null },
   );

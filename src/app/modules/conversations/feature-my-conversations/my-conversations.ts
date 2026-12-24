@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
 import { AppDatePipe, EmptyState, PageHeader } from '@shared';
@@ -65,7 +65,7 @@ import { ConversationStatusTag } from '../ui/conversation-status';
       }
       @if (r.totalCount > r.pageSize) {
         <nav class="pager" [attr.aria-label]="'conversations.mine.pages' | transloco">
-          <button matButton type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
+          <button matButton type="button" [disabled]="page() <= 1" (click)="openPage(page() - 1)">
             {{ 'conversations.mine.previous' | transloco }}
           </button>
           <span>{{
@@ -75,7 +75,7 @@ import { ConversationStatusTag } from '../ui/conversation-status';
             matButton
             type="button"
             [disabled]="page() >= pages()"
-            (click)="page.set(page() + 1)"
+            (click)="openPage(page() + 1)"
           >
             {{ 'conversations.mine.next' | transloco }}
           </button>
@@ -118,7 +118,11 @@ import { ConversationStatusTag } from '../ui/conversation-status';
 })
 export class MyConversations {
   private readonly api = inject(ConversationsApi);
-  protected readonly page = signal(1);
+  private readonly router = inject(Router);
+  /** Query parameter (component input binding). */
+  readonly page = input(1, {
+    transform: (page: string | undefined) => Math.max(1, Number(page) || 1),
+  });
   protected readonly failed = signal(false);
   private readonly reload = signal(0);
   protected readonly result = toSignal(
@@ -139,6 +143,13 @@ export class MyConversations {
     const r = this.result() ?? EMPTY_PAGE;
     return Math.max(1, Math.ceil(r.totalCount / r.pageSize));
   });
+
+  protected openPage(page: number): void {
+    void this.router.navigate([], {
+      queryParams: { page: page > 1 ? page : null },
+      replaceUrl: true,
+    });
+  }
 
   protected retry(): void {
     this.reload.update((n) => n + 1);
