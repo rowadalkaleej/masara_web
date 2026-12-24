@@ -532,16 +532,19 @@ describe('ConversationPage, live', () => {
       },
     );
 
-    it('stays at the end for someone who is there, with no button', async () => {
-      const { el, live, shown, wait } = await open('u1', { stored: long });
-      const { page } = layOut(el);
-      page.scrollY = 700;
-      shown.stored = { ...long, messages: [...long.messages, written('m6')] };
-      live.send(posted('m6'));
-      await wait(300);
-      expect(page.scrollY).toBe(900);
-      expect(buttonIn(el, TO_NEW)).toBeUndefined();
-    });
+    it.each([true, false])(
+      'stays at the end for someone who is there, with no button (canWrite: %s)',
+      async (canWrite) => {
+        const { el, live, shown, wait } = await open('u1', { stored: { ...long, canWrite } });
+        const { page } = layOut(el);
+        page.scrollY = 700;
+        shown.stored = { ...long, canWrite, messages: [...long.messages, written('m6')] };
+        live.send(posted('m6'));
+        await wait(300);
+        expect(page.scrollY).toBe(900);
+        expect(buttonIn(el, TO_NEW)).toBeUndefined();
+      },
+    );
 
     it('stays the same when a message further up grows or the notice comes and goes', async () => {
       const { el, live, shown, wait } = await open('u1', { stored: long });

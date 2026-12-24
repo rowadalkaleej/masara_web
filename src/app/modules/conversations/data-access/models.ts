@@ -107,7 +107,9 @@ export interface ConversationDetails {
   openedBy: ConversationPerson;
   openedAt: string;
   messages: ConversationMessage[];
-  /** What the caller may do here, as the API works it out; no role or permission says so. */
+  /** What the caller may do here, as the API works it out; no role or permission says so. Without canWrite they only
+   * read. */
+  canWrite: boolean;
   canHideMessages: boolean;
   canReadAudit: boolean;
   /** Every guardian with access. Only for the Supervisors. */

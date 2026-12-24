@@ -167,7 +167,7 @@ export class BranchInbox {
     toObservable(this.paging)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.reloads.now());
-    // The API tells of every branch the person is a Supervisor of; asking again is cheaper than knowing which.
+    // The API tells of every branch whose conversations the person reads; asking again is cheaper than knowing which.
     this.live
       .events(inject(DestroyRef))
       .pipe(filter(changesLists))
