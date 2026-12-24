@@ -1,10 +1,24 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, NAV_ITEMS, NavBadgesService } from '@core';
+import {
+  AuthService,
+  NAV_ITEMS,
+  NavBadgesService,
+  SpecialEducationScopeService,
+  isNavVisible,
+} from '@core';
 
 /** Navy side navigation built from every module's `NAV_ITEMS`: school logo on a gold-edged band; the active
  * item is a white tab with a gold edge (redesign option A). */
@@ -146,11 +160,17 @@ import { AuthService, NAV_ITEMS, NavBadgesService } from '@core';
 })
 export class Sidebar {
   private readonly auth = inject(AuthService);
+  private readonly scope = inject(SpecialEducationScopeService);
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
   private readonly badgeService = inject(NavBadgesService);
   protected readonly badges = this.badgeService.counts;
 
   constructor() {
+    // Permissions are read again after sign-in, a branch switch and each token refresh: so is the supervision scope.
+    effect(() => {
+      this.auth.permissions();
+      untracked(() => void this.scope.refresh());
+    });
     // Counts change as work is done on other pages: reload them on navigation when they are a minute old.
     inject(Router)
       .events.pipe(
@@ -164,12 +184,13 @@ export class Sidebar {
       });
   }
 
-  /** Items whose permissions the user holds in the active branch. */
-  protected readonly items = computed(() =>
-    this.allItems.filter(
-      (item) =>
-        (!item.permissions?.length || this.auth.hasPermission(item.permissions)) &&
-        (!item.anyOf?.length || this.auth.hasPermissionAny(item.anyOf)),
-    ),
-  );
+  /** Items the user may open in the active branch, by permission or as a special education Supervisor. */
+  protected readonly items = computed(() => {
+    const viewer = {
+      hasPermission: (p: readonly string[]) => this.auth.hasPermission(p),
+      hasPermissionAny: (p: readonly string[]) => this.auth.hasPermissionAny(p),
+      isSupervisor: this.scope.isSupervisor,
+    };
+    return this.allItems.filter((item) => isNavVisible(item, viewer));
+  });
 }

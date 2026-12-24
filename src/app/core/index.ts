@@ -10,6 +10,7 @@ export * from './auth/auth.service';
 export * from './auth/auth.guards';
 export * from './auth/provide-auth';
 export * from './auth/permission.guard';
+export * from './auth/special-education-scope.service';
 export * from './branch/branch-context.service';
 export * from './navigation/nav-item';
 export * from './navigation/definition-types';

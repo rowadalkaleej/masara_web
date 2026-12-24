@@ -1,0 +1,167 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { ApiError, NotificationService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { AppDatePipe, ConfirmService, PageHeader } from '@shared';
+import { EMPTY, catchError, switchMap } from 'rxjs';
+import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { EducationalDiagnosis } from '../data-access/models';
+import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { ConsentCard } from './consent-card';
+
+/**
+ * An educational diagnosis, for Supervisors: what it is and where it came from, the optional consent on file, and
+ * whether the guardian is told that it has started. "Yes" is final, so it is confirmed first.
+ */
+@Component({
+  selector: 'app-educational-diagnosis-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, TranslocoPipe, PageHeader, AppDatePipe, DxNamePipe, ConsentCard, MatButton],
+  template: `
+    <app-page-header
+      [title]="'diagnosis.educational.title' | transloco"
+      [subtitle]="diagnosis() ? (diagnosis()!.student | dxName) : ''"
+    />
+    @if (error(); as e) {
+      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    }
+    @if (diagnosis(); as d) {
+      <section class="card">
+        <dl class="fields">
+          <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
+          <dd>
+            {{ d.student | dxName }} · <bdi dir="ltr">{{ d.student.studentNumber }}</bdi>
+          </dd>
+          <dt>{{ 'diagnosis.educational.purpose' | transloco }}</dt>
+          <dd>{{ 'diagnosis.educational.purposes.' + d.purpose | transloco }}</dd>
+          <dt>{{ 'diagnosis.educational.state' | transloco }}</dt>
+          <dd>{{ 'diagnosis.educational.states.' + d.state | transloco }}</dd>
+          <dt>{{ 'diagnosis.educational.startedBy' | transloco }}</dt>
+          <dd>{{ d.startedBy | dxName }}</dd>
+          <dt>{{ 'diagnosis.educational.startedAt' | transloco }}</dt>
+          <dd>{{ d.startedAt | appDate: 'datetime' }}</dd>
+          @if (d.referralId; as referralId) {
+            <dt>{{ 'diagnosis.referrals.title' | transloco }}</dt>
+            <dd>
+              <a [routerLink]="['/diagnosis/referrals', referralId]">{{
+                'diagnosis.educational.openReferral' | transloco
+              }}</a>
+            </dd>
+          }
+        </dl>
+      </section>
+
+      <app-consent-card class="block" [diagnosis]="d" (saved)="diagnosis.set($event)" />
+
+      <section class="card block">
+        <h2 class="card-title">{{ 'diagnosis.guardian.title' | transloco }}</h2>
+        @if (guardianError(); as e) {
+          <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+        }
+        <p class="text">
+          {{ 'diagnosis.guardian.' + (d.tellGuardian ?? 'undecided') | transloco }}
+        </p>
+        @if (d.tellGuardian !== null) {
+          <p class="muted chosen">
+            {{ 'diagnosis.guardian.chosenBy' | transloco }} {{ d.tellGuardianBy | dxName }} ·
+            <bdi>{{ d.tellGuardianAt | appDate: 'datetime' }}</bdi>
+          </p>
+        }
+        @if (d.tellGuardian !== true) {
+          <div class="form-actions">
+            @if (d.tellGuardian === null) {
+              <button matButton="outlined" type="button" [disabled]="busy()" (click)="tell(false)">
+                {{ 'diagnosis.guardian.no' | transloco }}
+              </button>
+            }
+            <button matButton="filled" type="button" [disabled]="busy()" (click)="tell(true)">
+              {{ 'diagnosis.guardian.yes' | transloco }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+  `,
+  styles: [
+    DX_STYLES,
+    `
+      .block {
+        display: block;
+        margin-block-start: 16px;
+      }
+      .chosen {
+        margin: 8px 0 0;
+      }
+    `,
+  ],
+})
+export class EducationalDiagnosisPage {
+  private readonly api = inject(DiagnosisApi);
+  private readonly confirm = inject(ConfirmService);
+  private readonly notifications = inject(NotificationService);
+
+  readonly id = input.required<string>();
+  protected readonly diagnosis = signal<EducationalDiagnosis | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly guardianError = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  constructor() {
+    toObservable(this.id)
+      .pipe(
+        switchMap((id) => {
+          this.diagnosis.set(null);
+          this.error.set(null);
+          this.guardianError.set(null);
+          return this.api.diagnosis(id).pipe(
+            catchError((e: ApiError) => {
+              this.error.set(diagnosisErrorKey(e));
+              return EMPTY;
+            }),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((d) => this.diagnosis.set(d));
+  }
+
+  protected async tell(tellGuardian: boolean): Promise<void> {
+    const id = this.id();
+    if (
+      tellGuardian &&
+      !(await this.confirm.ask({
+        titleKey: 'diagnosis.guardian.confirmTitle',
+        messageKey: 'diagnosis.guardian.confirmMessage',
+        acceptKey: 'diagnosis.guardian.yes',
+      }))
+    ) {
+      return;
+    }
+    this.busy.set(true);
+    this.guardianError.set(null);
+    this.api.setTellGuardian(id, tellGuardian).subscribe({
+      next: (d) => {
+        this.busy.set(false);
+        if (d.id === this.id()) this.diagnosis.set(d);
+        this.notifications.success('diagnosis.saved');
+      },
+      error: (e: ApiError) => {
+        this.busy.set(false);
+        this.guardianError.set(diagnosisErrorKey(e));
+        if (e.code === 'diagnosis.educational_diagnoses.guardian_already_told') this.reload(id);
+      },
+    });
+  }
+
+  /** Another Supervisor chose meanwhile: show their choice. */
+  private reload(id: string): void {
+    this.api
+      .diagnosis(id)
+      .pipe(catchError(() => EMPTY))
+      .subscribe((d) => {
+        if (d.id === this.id()) this.diagnosis.set(d);
+      });
+  }
+}

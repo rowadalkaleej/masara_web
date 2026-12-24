@@ -47,7 +47,11 @@
     "myChildren": "My children",
     "myContact": "My contact details",
     "notificationTemplates": "Message templates",
-    "deliveries": "Message deliveries"
+    "deliveries": "Message deliveries",
+    "diagnosis": "Diagnosis"
+  },
+  "studentActions": {
+    "refer": "Refer"
   },
   "notFound": {
     "title": "Page not found",
@@ -121,7 +125,8 @@
       "catalog": "Special Education Catalog",
       "education": "Educational Management",
       "students": "Students",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "diagnosis": "Diagnosis"
     },
     "groups": {
       "identity": {
@@ -174,6 +179,9 @@
       "notifications": {
         "templates": "Message templates",
         "deliveries": "Message deliveries"
+      },
+      "diagnosis": {
+        "referrals": "Referrals"
       }
     },
     "identity": {
@@ -311,6 +319,11 @@
       },
       "deliveries": {
         "view": "View and retry message deliveries"
+      }
+    },
+    "diagnosis": {
+      "referrals": {
+        "send": "Send referrals for students of the branch"
       }
     }
   },

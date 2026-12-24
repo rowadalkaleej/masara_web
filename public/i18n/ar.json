@@ -47,7 +47,11 @@
     "myChildren": "أبنائي",
     "myContact": "بيانات التواصل",
     "notificationTemplates": "قوالب الرسائل",
-    "deliveries": "سجل الإرسال"
+    "deliveries": "سجل الإرسال",
+    "diagnosis": "التشخيص"
+  },
+  "studentActions": {
+    "refer": "إحالة"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -121,7 +125,8 @@
       "catalog": "دليل التربية الخاصة",
       "education": "الإدارة التعليمية",
       "students": "الطلاب",
-      "notifications": "الإشعارات"
+      "notifications": "الإشعارات",
+      "diagnosis": "التشخيص"
     },
     "groups": {
       "identity": {
@@ -174,6 +179,9 @@
       "notifications": {
         "templates": "قوالب الرسائل",
         "deliveries": "سجل الإرسال"
+      },
+      "diagnosis": {
+        "referrals": "الإحالات"
       }
     },
     "identity": {
@@ -311,6 +319,11 @@
       },
       "deliveries": {
         "view": "عرض سجل الإرسال وإعادة المحاولة"
+      }
+    },
+    "diagnosis": {
+      "referrals": {
+        "send": "إرسال إحالات لطلاب الفرع"
       }
     }
   },

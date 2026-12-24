@@ -1,0 +1,130 @@
+{
+  "title": "Diagnosis",
+  "saved": "Saved.",
+  "nav": {
+    "referrals": "Referrals"
+  },
+  "student": {
+    "title": "Student",
+    "number": "Student number",
+    "status": "Student status",
+    "statuses": {
+      "Applicant": "Applicant",
+      "Active": "Active",
+      "Withdrawn": "Withdrawn",
+      "Transferred": "Transferred",
+      "Graduated": "Graduated"
+    }
+  },
+  "refer": {
+    "title": "Refer the student",
+    "intro": "Ask for this student to be assessed. A Supervisor of the branch reads your report and accepts or declines the referral.",
+    "reportHint": "Describe briefly what you observed. Up to {{max}} characters.",
+    "send": "Send referral",
+    "sent": "Referral sent."
+  },
+  "referrals": {
+    "title": "Referral",
+    "allStates": "All states",
+    "allBranches": "All branches",
+    "loadFailed": "The referrals could not be loaded. Try again.",
+    "openDiagnosis": "Open the educational diagnosis",
+    "mine": {
+      "title": "My referrals",
+      "subtitle": "The referrals you sent and what was decided.",
+      "empty": "No referrals."
+    },
+    "toDecide": {
+      "title": "Referrals to decide",
+      "subtitle": "Referrals for the students of the branches you supervise.",
+      "empty": "No referrals match."
+    },
+    "fields": {
+      "state": "State",
+      "branch": "Branch",
+      "report": "Report of what was observed",
+      "sentBy": "Sent by",
+      "sentAt": "Sent on",
+      "decidedBy": "Decided by",
+      "decidedAt": "Decided on",
+      "declineReason": "Reason for declining"
+    },
+    "states": {
+      "Submitted": "Submitted",
+      "Accepted": "Accepted",
+      "Declined": "Declined"
+    },
+    "accept": {
+      "action": "Accept",
+      "title": "Accept the referral",
+      "message": "Accepting starts an educational diagnosis for this student. The decision cannot be changed later.",
+      "done": "Referral accepted. The educational diagnosis has started."
+    },
+    "decline": {
+      "action": "Decline",
+      "title": "Decline the referral",
+      "intro": "The sender reads this reason. The decision cannot be changed later.",
+      "reasonHint": "Up to {{max}} characters.",
+      "done": "Referral declined."
+    }
+  },
+  "educational": {
+    "title": "Educational diagnosis",
+    "purpose": "Purpose",
+    "purposes": {
+      "FirstDiagnosis": "First diagnosis"
+    },
+    "state": "State",
+    "states": {
+      "InProgress": "In progress"
+    },
+    "startedBy": "Started by",
+    "startedAt": "Started on",
+    "openReferral": "Open the referral"
+  },
+  "consent": {
+    "title": "Consent on file",
+    "none": "No consent recorded. It is optional and does not hold up the diagnosis.",
+    "date": "Consent date",
+    "file": "Consent file",
+    "fileHint": "PDF, JPEG or PNG, up to 10 MB.",
+    "choose": "Choose a file",
+    "download": "Download",
+    "recordedBy": "Recorded by",
+    "replaceHint": "Saving again replaces this record.",
+    "save": "Save consent",
+    "replace": "Replace consent"
+  },
+  "guardian": {
+    "title": "Tell the guardian",
+    "undecided": "Choose whether the guardian is told that the educational diagnosis has started.",
+    "true": "Yes. The guardian is told that the educational diagnosis has started. This choice is final.",
+    "false": "No. The guardian is not told. You can still change this to yes.",
+    "chosenBy": "Chosen by",
+    "yes": "Tell the guardian",
+    "no": "Do not tell",
+    "confirmTitle": "Tell the guardian?",
+    "confirmMessage": "Every guardian with access is notified once that an educational diagnosis has started. This choice is final and cannot be undone."
+  },
+  "errors": {
+    "students": {
+      "not_found": "This student was not found, or is not in your branch."
+    },
+    "referrals": {
+      "not_found": "This referral was not found, or you cannot see it.",
+      "supervisor_only": "Only a Supervisor can accept or decline a referral.",
+      "student_left": "This student is no longer an applicant or enrolled, so a referral cannot be sent.",
+      "already_decided": "This referral has already been decided."
+    },
+    "educational_diagnoses": {
+      "not_found": "This educational diagnosis was not found, or you cannot see it.",
+      "already_open": "This student already has an educational diagnosis in progress, so the referral cannot be accepted now.",
+      "guardian_already_told": "The guardian has already been told. This choice is final."
+    },
+    "consent": {
+      "not_found": "The consent file was not found.",
+      "file_type": "Choose a PDF, JPEG or PNG file.",
+      "file_too_large": "The file is larger than 10 MB."
+    }
+  }
+}

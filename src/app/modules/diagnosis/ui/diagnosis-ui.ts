@@ -1,0 +1,137 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Pipe,
+  PipeTransform,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { LanguageService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Tag, TagTone, inlineApiErrorKey } from '@shared';
+import {
+  CONSENT_FILE_MAX_BYTES,
+  PersonRef,
+  REFERRAL_STATES,
+  ReferralQuery,
+  ReferralState,
+  StudentRef,
+} from '../data-access/models';
+
+type Named =
+  Pick<StudentRef, 'fullNameAr' | 'fullNameEn'> | Pick<PersonRef, 'fullName' | 'fullNameEn'>;
+
+/** A student's or staff member's name: the English one in English when there is one. */
+export function displayName(lang: string, who: Named | null | undefined): string {
+  if (!who) return '—';
+  const main = 'fullNameAr' in who ? who.fullNameAr : who.fullName;
+  return lang === 'en' && who.fullNameEn ? who.fullNameEn : main;
+}
+
+/** `{{ referral.sentBy | dxName }}`. Follows the language. */
+@Pipe({ name: 'dxName', pure: false })
+export class DxNamePipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform(value: Named | null | undefined): string {
+    return displayName(this.language.code(), value);
+  }
+}
+
+const TONES: Record<ReferralState, TagTone> = {
+  Submitted: 'warning',
+  Accepted: 'success',
+  Declined: 'danger',
+};
+
+/** The state of a referral as a coloured tag. */
+@Component({
+  selector: 'app-referral-state',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Tag, TranslocoPipe],
+  template: `<app-tag [tone]="tone()">{{
+    'diagnosis.referrals.states.' + state() | transloco
+  }}</app-tag>`,
+})
+export class ReferralStateTag {
+  readonly state = input.required<ReferralState>();
+  protected readonly tone = computed(() => TONES[this.state()] ?? 'neutral');
+}
+
+/**
+ * The message key of an API error on a Diagnosis screen, or null when the error interceptor has already said all
+ * there is to say. The module's own codes always have their own message.
+ */
+export function diagnosisErrorKey(error: { status: number; code: string }): string | null {
+  return error.code.startsWith('diagnosis.')
+    ? error.code.replace('diagnosis.', 'diagnosis.errors.')
+    : inlineApiErrorKey(error);
+}
+
+/** Required text: blanks alone do not count. */
+export function requiredText(control: AbstractControl<string>): ValidationErrors | null {
+  return control.value.trim() ? null : { required: true };
+}
+
+const CONSENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+/** Why a file cannot be the consent file, as a message key, or null when it can. The API checks again. */
+export function consentFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
+  // Some systems give a file no type; its extension decides then.
+  const allowed = file.type
+    ? CONSENT_TYPES.includes(file.type)
+    : /\.(pdf|jpe?g|png)$/i.test(file.name);
+  if (!allowed) return 'diagnosis.errors.consent.file_type';
+  return file.size > CONSENT_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
+}
+
+/** The list's filters as its URL carries them. */
+export interface ReferralListParams {
+  state?: string;
+  branchId?: string;
+  page?: string;
+  pageSize?: string;
+}
+
+/**
+ * The API query for a referrals list URL. Without a `state` a sender sees all their referrals and a Supervisor
+ * the Submitted ones; `state=all` lifts that filter.
+ */
+export function referralQuery(mine: boolean, params: ReferralListParams): ReferralQuery {
+  const known = REFERRAL_STATES.find((s) => s === params.state) ?? null;
+  return {
+    state: known ?? (mine || params.state === 'all' ? null : 'Submitted'),
+    branchId: (!mine && params.branchId) || null,
+    page: positive(params.page, 1),
+    pageSize: Math.min(positive(params.pageSize, 20), 100),
+  };
+}
+
+function positive(value: string | undefined, fallback: number): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+/** Labelled values and long texts on the Diagnosis pages. */
+export const DX_STYLES = `
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(8rem, 11rem) 1fr;
+    gap: 8px 12px;
+    margin: 0;
+  }
+  dt {
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .text {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+`;
