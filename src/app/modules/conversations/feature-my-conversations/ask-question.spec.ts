@@ -253,4 +253,21 @@ describe('AskQuestion', () => {
     expect(el.textContent).toContain(`conversations.errors.attachments.${key}`);
     expect(el.querySelectorAll('app-attachment-picker li')).toHaveLength(1);
   });
+
+  it("says the student's branch is inactive, keeps what was written and stays on the page", async () => {
+    const refusal = { status: 409, code: 'conversations.questions.branch_inactive', title: '' };
+    const { el, type, submit, navigate } = await setUp(vi.fn(() => throwError(() => refusal)));
+    type('#question-title', 'Homework help');
+    type('#question-message', 'How can I help?');
+    await submit();
+
+    expect(el.querySelector('[role="alert"]')!.textContent).toBe(
+      'conversations.errors.questions.branch_inactive',
+    );
+    expect(el.querySelector<HTMLInputElement>('#question-title')!.value).toBe('Homework help');
+    expect(el.querySelector<HTMLTextAreaElement>('#question-message')!.value).toBe(
+      'How can I help?',
+    );
+    expect(navigate).not.toHaveBeenCalled();
+  });
 });

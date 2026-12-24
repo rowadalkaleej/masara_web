@@ -136,7 +136,8 @@
   },
   "errors": {
     "questions": {
-      "student_not_found": "This student is no longer linked to your account."
+      "student_not_found": "This student is no longer linked to your account.",
+      "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then ask your question."
     },
     "conversations": {
       "read_only": "You can read this conversation but not change it."
