@@ -32,7 +32,8 @@ export type LiveEvent =
       name: 'statusChanged';
       data: { conversationId: string; status: ConversationStatus; lastMessageAt: string };
     }
-  /** It has waited for a Supervisor longer than the response time. Only the Supervisors are told. */
+  /** It has waited for a Supervisor longer than the response time. The Supervisors and the Organization Administrator are
+   * told, a guardian is not. */
   | { name: 'conversationOverdue'; data: { conversationId: string } }
   | { name: 'typing'; data: LiveTyping }
   | { name: 'presence'; data: GuardianPresence }
