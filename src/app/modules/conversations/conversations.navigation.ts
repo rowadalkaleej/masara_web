@@ -1,10 +1,8 @@
 import { Signal, computed, inject } from '@angular/core';
-import { BranchContextService, NavItem } from '@core';
+import { BranchContextService, NavItem, PARENT_ROLE_KEY } from '@core';
 import { CP } from './data-access/permissions';
 import { SupervisorScope } from './data-access/supervisor-scope';
 
-/** The system role every guardian with an account holds. */
-const PARENT_ROLE_KEY = 'parent';
 /** The Organization Administrator, who reads every branch's inbox. The Platform Administrator does not. */
 const ORGANIZATION_ADMINISTRATOR_ROLE_KEY = 'company_admin';
 
