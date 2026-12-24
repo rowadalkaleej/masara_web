@@ -580,13 +580,15 @@ function withPresence(c: ConversationDetails, person: GuardianPresence): Convers
   return { ...c, presence: c.presence.map((p) => (p.userId === person.userId ? person : p)) };
 }
 
-/** Adds a reader to the messages up to the one they read. Those they had read before keep their time. */
+/** Adds a reader to the messages up to the one they read. Those they had read before keep their time,
+ * and one that is gone was not read. */
 function withReader(c: ConversationDetails, read: LiveMessagesRead): ConversationDetails {
   const last = c.messages.findIndex((m) => m.id === read.messageId);
   const { userId, name, nameEn, readAt } = read;
   let isChanged = false;
   const messages = c.messages.map((m, i) => {
-    if (i > last || !m.readBy || m.readBy.some((r) => r.userId === userId)) return m;
+    if (i > last || !m.readBy || m.state === 'Deleted' || m.state === 'Hidden') return m;
+    if (m.readBy.some((r) => r.userId === userId)) return m;
     isChanged = true;
     return { ...m, readBy: [...m.readBy, { userId, name, nameEn, readAt }] };
   });

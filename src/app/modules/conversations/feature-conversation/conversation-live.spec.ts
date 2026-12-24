@@ -835,6 +835,18 @@ describe('ConversationPage, live', () => {
       expect(fixture.componentInstance['toldMeanwhile']).toHaveLength(0);
     });
 
+    it('does not say that a message was read that was gone by then', async () => {
+      const gone = { ...written('m3'), state: 'Deleted' as const, text: null, readBy: [] };
+      const last = { ...written('m4'), readBy: [] };
+      const { live, wait, messages } = await open('u2', {
+        stored: { ...conversation, messages: [fromGuardian, gone, last] },
+      });
+      const told = { conversationId: 'c1', messageId: 'm4', ...reader('u1', at) };
+      live.send({ name: 'messagesRead', data: told });
+      await wait();
+      expect(messages().map((m) => m.querySelectorAll('.read').length)).toEqual([0, 0, 1]);
+    });
+
     it('keeps what was told while an older answer was on its way', async () => {
       const { live, wait, load, el } = await open('u2', { stored: withStaffData });
       const answer = new Subject<ConversationDetails>();
