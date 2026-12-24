@@ -626,6 +626,10 @@
     "types": {
       "catalog_medical_category": "Medical categories",
       "catalog_medical_diagnosis": "Medical diagnoses",
+      "catalog_discipline": "Disciplines",
+      "catalog_skill_area": "Skill areas",
+      "catalog_skill_item": "Skill items",
+      "catalog_rating_meaning": "Rating meanings",
       "catalog_support_level": "Support levels",
       "catalog_specialization": "Specializations",
       "catalog_domain": "Developmental domains",

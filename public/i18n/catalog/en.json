@@ -25,6 +25,43 @@
     "subtypesHint": "Labels only, without cut-off values.",
     "severityHint": "Severity is asked for only when this is on."
   },
+  "disciplines": {
+    "title": "Disciplines",
+    "singular": "Discipline",
+    "new": "New discipline",
+    "subtitle": "The disciplines that name the sections of the educational diagnosis."
+  },
+  "skillAreas": {
+    "title": "Skill areas",
+    "singular": "Skill area",
+    "new": "New skill area",
+    "subtitle": "Groups of skill items, each under one domain."
+  },
+  "skillItems": {
+    "title": "Skill items",
+    "singular": "Skill item",
+    "new": "New skill item",
+    "subtitle": "What the diagnosis sections measure, each item under one skill area.",
+    "disciplineHint": "The discipline whose section this item is filled in.",
+    "unitHint": "For example words or seconds. One language is enough.",
+    "agesHint": "Optional. Give both ages, or leave both empty."
+  },
+  "ratingMeanings": {
+    "title": "Rating meanings",
+    "subtitle": "What each rating from 0 to 10 means, as an independence level.",
+    "note": "The parts of the scale are fixed. Only their texts can be edited.",
+    "textAr": "Meaning (Arabic)",
+    "textEn": "Meaning (English)"
+  },
+  "standardSet": {
+    "title": "Standard set",
+    "subtitle": "The entries offered to every student, whatever their diagnoses.",
+    "pick": "Choose entries to add",
+    "add": "Add to the set",
+    "added": "Added to the standard set.",
+    "removed": "Removed from the standard set.",
+    "empty": "No entries here in the standard set."
+  },
   "supportLevels": {
     "title": "Support levels",
     "singular": "Support level",
@@ -196,9 +233,24 @@
     "dsm5Tr": "DSM-5-TR code",
     "usesSeverity": "Uses severity",
     "subtypes": "Sub-types",
-    "requiredSpecializations": "Required specializations"
+    "requiredSpecializations": "Required specializations",
+    "type": "Type",
+    "discipline": "Discipline",
+    "target": "Target",
+    "direction": "Direction",
+    "ageFromMonths": "From age (months)",
+    "ageToMonths": "To age (months)"
   },
   "values": {
+    "skillItemTypes": {
+      "Rating": "Rating 0 to 10",
+      "Quantity": "Quantity",
+      "YesNo": "Yes or no"
+    },
+    "directions": {
+      "HigherIsBetter": "Higher is better",
+      "LowerIsBetter": "Lower is better"
+    },
     "dimensions": {
       "Achievement": "Achievement",
       "Independence": "Independence"
@@ -249,6 +301,10 @@
     }
   },
   "errors": {
+    "standard_set": {
+      "entry_not_found": "This entry no longer exists.",
+      "kind_not_allowed": "Entries of this kind cannot be in the standard set."
+    },
     "medical_diagnoses": {
       "subtypes_invalid": "Each sub-type needs a code (capital letters, digits, - or _) and both names.",
       "subtypes_duplicate": "Two sub-types have the same code.",

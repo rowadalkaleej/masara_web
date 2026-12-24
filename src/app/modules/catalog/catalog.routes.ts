@@ -20,6 +20,12 @@ const NAV: ModuleNavGroup[] = [
     links: [
       { labelKey: 'catalog.medicalCategories.title', route: '/catalog/medical-categories' },
       { labelKey: 'catalog.medicalDiagnoses.title', route: '/catalog/medical-diagnoses' },
+      { labelKey: 'catalog.disciplines.title', route: '/catalog/disciplines' },
+      { labelKey: 'catalog.domains.title', route: '/catalog/domains' },
+      { labelKey: 'catalog.skillAreas.title', route: '/catalog/skill-areas' },
+      { labelKey: 'catalog.skillItems.title', route: '/catalog/skill-items' },
+      { labelKey: 'catalog.ratingMeanings.title', route: '/catalog/rating-meanings' },
+      { labelKey: 'catalog.standardSet.title', route: '/catalog/standard-set' },
     ],
   },
   {
@@ -29,7 +35,6 @@ const NAV: ModuleNavGroup[] = [
   {
     labelKey: 'catalog.nav.development',
     links: [
-      { labelKey: 'catalog.domains.title', route: '/catalog/domains' },
       { labelKey: 'catalog.skillCategories.title', route: '/catalog/skill-categories' },
       { labelKey: 'catalog.developmentalLevels.title', route: '/catalog/developmental-levels' },
       { labelKey: 'catalog.skills.title', route: '/catalog/skills' },
@@ -74,8 +79,11 @@ const NAV: ModuleNavGroup[] = [
 const CONFIGS = [
   C.MEDICAL_CATEGORIES,
   C.MEDICAL_DIAGNOSES,
-  C.SUPPORT_LEVELS,
+  C.DISCIPLINES,
   C.DOMAINS,
+  C.SKILL_AREAS,
+  C.SKILL_ITEMS,
+  C.SUPPORT_LEVELS,
   C.SKILL_CATEGORIES,
   C.DEVELOPMENTAL_LEVELS,
   C.SKILLS,
@@ -95,6 +103,9 @@ const segment = (type: string) =>
   ({
     'catalog.medical_category': 'medical-categories',
     'catalog.medical_diagnosis': 'medical-diagnoses',
+    'catalog.discipline': 'disciplines',
+    'catalog.skill_area': 'skill-areas',
+    'catalog.skill_item': 'skill-items',
     'catalog.support_level': 'support-levels',
     'catalog.specialization': 'specializations',
     'catalog.domain': 'domains',
@@ -130,6 +141,18 @@ export const catalogRoutes: Routes = [
           subtitleKey: 'catalog.subtitle',
           extraLinks: [
             {
+              labelKey: 'catalog.standardSet.title',
+              textKey: 'catalog.standardSet.subtitle',
+              route: '/catalog/standard-set',
+              icon: 'playlist_add_check',
+            },
+            {
+              labelKey: 'catalog.ratingMeanings.title',
+              textKey: 'catalog.ratingMeanings.subtitle',
+              route: '/catalog/rating-meanings',
+              icon: 'format_list_numbered',
+            },
+            {
               labelKey: 'catalog.branchServices.title',
               textKey: 'catalog.branchServices.subtitle',
               route: '/catalog/branch-services',
@@ -143,6 +166,18 @@ export const catalogRoutes: Routes = [
         path: segment(config.type),
         children: definitionRoutes(config),
       })),
+      {
+        path: 'rating-meanings',
+        loadComponent: () =>
+          import('./feature-rating-meanings/rating-meanings-page').then(
+            (c) => c.RatingMeaningsPage,
+          ),
+      },
+      {
+        path: 'standard-set',
+        loadComponent: () =>
+          import('./feature-standard-set/standard-set-page').then((c) => c.StandardSetPage),
+      },
       {
         path: 'branch-services',
         canMatch: [permissionGuard(P.branchServicesView)],

@@ -174,6 +174,8 @@ export class DefinitionPicker implements ControlValueAccessor {
   readonly exclude = input<readonly string[]>([]);
   /** Ids the options are limited to (what a branch offers); null means no limit. */
   readonly allowed = input<readonly string[] | null>(null);
+  /** How many matches are asked for. Raise it when many of them may be excluded. */
+  readonly limit = input(30);
 
   protected readonly selected = signal<DefinitionSummary[]>([]);
   protected readonly term = signal('');
@@ -199,7 +201,7 @@ export class DefinitionPicker implements ControlValueAccessor {
       switchMap(([search, type, parentId, ancestorId]) =>
         this.apis
           .for(type)
-          .lookup({ search: search.trim(), parentId, ancestorId, limit: 30 })
+          .lookup({ search: search.trim(), parentId, ancestorId, limit: this.limit() })
           .pipe(catchError(() => of<DefinitionSummary[]>([]))),
       ),
     ),

@@ -1,0 +1,121 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, Routes, provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { APP_CONFIG, AuthService, DEFINITION_TYPES, provideHttp, provideTheme } from '@core';
+import { DefinitionDetails, DefinitionListItem, DefinitionSummary } from '@shared';
+import { CATALOG_DEFINITION_TYPES } from '../catalog.types';
+
+@Component({ template: 'forbidden' })
+class Forbidden {}
+
+export const READER = ['catalog.view'];
+export const MAINTAINER = ['catalog.view', 'catalog.special_education.manage'];
+
+/** Opens a Catalog screen for a user with these permissions, over a mocked API and with keys as texts. */
+export async function openCatalog(url: string, routes: Routes, permissions: string[]) {
+  const granted = new Set(permissions);
+  TestBed.configureTestingModule({
+    imports: [
+      TranslocoTestingModule.forRoot({
+        langs: { en: {} },
+        translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+      }),
+    ],
+    providers: [
+      provideRouter(
+        [...routes, { path: 'forbidden', component: Forbidden }],
+        withComponentInputBinding(),
+      ),
+      provideHttp(),
+      provideHttpClientTesting(),
+      provideTheme(),
+      { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+      { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
+      {
+        provide: AuthService,
+        useValue: {
+          accessToken: () => null,
+          permissions: () => granted,
+          hasPermission: (p: string | string[]) => [p].flat().every((code) => granted.has(code)),
+          hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
+        },
+      },
+    ],
+  });
+  const harness = await RouterTestingHarness.create();
+  await TestBed.inject(Router).navigateByUrl(url);
+  harness.detectChanges();
+  const el = harness.fixture.nativeElement as HTMLElement;
+  return {
+    harness,
+    el,
+    http: TestBed.inject(HttpTestingController),
+    type: (id: string, value: string) => {
+      const input = el.querySelector<HTMLInputElement>(`[id="${id}"]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+    },
+    submit: () => {
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      harness.detectChanges();
+    },
+    /** Lets debounced requests go out. */
+    settle: async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      harness.detectChanges();
+    },
+  };
+}
+
+export const summary = (id: string, type: string): DefinitionSummary => ({
+  id,
+  type: `catalog.${type}`,
+  code: id.toUpperCase(),
+  nameAr: `${id} ar`,
+  nameEn: `${id} en`,
+  parentId: null,
+  sequence: 1,
+  isActive: true,
+  isEffectivelyActive: true,
+});
+
+/** A seeded entry, not reviewed yet, as its list returns it. */
+export const listItem = (
+  id: string,
+  type: string,
+  extra: Partial<DefinitionListItem> = {},
+): DefinitionListItem => ({
+  ...summary(id, type),
+  isReviewed: false,
+  revision: 1,
+  childCount: 0,
+  attributes: {},
+  createdAt: '2026-01-01T00:00:00Z',
+  ...extra,
+});
+
+export const detailsOf = (
+  id: string,
+  type: string,
+  extra: Partial<DefinitionDetails> = {},
+): DefinitionDetails => ({
+  ...summary(id, type),
+  descriptionAr: null,
+  descriptionEn: null,
+  ancestors: [],
+  attributes: {},
+  references: {},
+  links: {},
+  reviewedAt: null,
+  reviewedBy: null,
+  reviewedByName: null,
+  revision: 1,
+  createdAt: '2026-01-01T00:00:00Z',
+  createdBy: null,
+  version: 7,
+  ...extra,
+});

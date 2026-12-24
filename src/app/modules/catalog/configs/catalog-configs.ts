@@ -36,6 +36,8 @@ export const V = {
   planRoles: ['Overarching', 'Component'],
   deliveryMethods: ['Individual', 'Group', 'Both'],
   periodUnits: ['Weeks', 'Months', 'Years'],
+  skillItemTypes: ['Rating', 'Quantity', 'YesNo'],
+  directions: ['HigherIsBetter', 'LowerIsBetter'],
 } as const;
 
 const T = (key: string) => `catalog.${key}`;
@@ -122,6 +124,45 @@ export const MEDICAL_DIAGNOSES = specialEducation(
   },
 );
 
+export const DISCIPLINES = specialEducation('discipline', 'disciplines', 'workspaces', {});
+
+export const SKILL_AREAS = specialEducation('skill_area', 'skillAreas', 'account_tree', {
+  parent: { types: ['catalog.domain'], required: true, labelKey: T('fields.domain') },
+  children: [{ type: 'catalog.skill_item', labelKey: T('skillItems.title') }],
+  childCountKey: T('skillItems.title'),
+});
+
+const isQuantity = (attributes: Record<string, unknown>) => attributes['type'] === 'Quantity';
+
+export const SKILL_ITEMS = specialEducation('skill_item', 'skillItems', 'checklist', {
+  parent: {
+    types: ['catalog.skill_area'],
+    required: true,
+    labelKey: T('skillAreas.singular'),
+  },
+  fields: [
+    oneOf('type', 'skillItemTypes', { required: true, column: true, filter: true }),
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+      hintKey: T('skillItems.disciplineHint'),
+    }),
+    f('unit', 'localizedText', {
+      required: true,
+      maxLength: 50,
+      rows: 1,
+      hintKey: T('skillItems.unitHint'),
+      visibleWhen: isQuantity,
+    }),
+    f('target', 'number', { required: true, min: 0, visibleWhen: isQuantity }),
+    oneOf('direction', 'directions', { required: true, visibleWhen: isQuantity }),
+    f('ageFromMonths', 'number', { min: 0, max: 1200, hintKey: T('skillItems.agesHint') }),
+    f('ageToMonths', 'number', { min: 0, max: 1200, hintKey: T('skillItems.agesHint') }),
+  ],
+});
+
 export const SUPPORT_LEVELS = base(
   'support_level',
   'supportLevels',
@@ -143,10 +184,12 @@ export const SPECIALIZATIONS = base(
   },
 );
 
-export const DOMAINS = base('domain', 'domains', 'psychology', P.developmentManage, {
+/** Skill areas sit under the domains, so the special education catalog's maintainer keeps them. */
+export const DOMAINS = base('domain', 'domains', 'psychology', P.specialEducationManage, {
   ordered: true,
   fields: [f('scope', 'localizedText', { rows: 3 })],
   children: [
+    { type: 'catalog.skill_area', labelKey: T('skillAreas.title') },
     { type: 'catalog.skill_category', labelKey: T('skillCategories.title'), ordered: true },
     {
       type: 'catalog.developmental_level',

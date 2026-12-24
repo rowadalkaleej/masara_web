@@ -1,16 +1,39 @@
-import { AbstractControl, FormArray, FormControl, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ApiError } from '@core';
 import { DefinitionField, apiErrorKey } from './definition-config';
+
+/**
+ * Clears the API's errors before the next save. A change to another field may have fixed them (the two ends of
+ * a range), and only the API can tell.
+ */
+export function clearApiErrors(control: AbstractControl): void {
+  if (control instanceof FormGroup) {
+    Object.values(control.controls).forEach(clearApiErrors);
+  }
+  if (control.errors?.['api']) {
+    control.updateValueAndValidity();
+  }
+}
 
 /** The form control of one attribute or link set, empty. */
 export function fieldControl(field: DefinitionField): AbstractControl {
   const required = field.required ? [Validators.required] : [];
   switch (field.kind) {
     case 'localizedText':
-      return new FormGroup({
-        ar: new FormControl('', { nonNullable: true, validators: maxLength(field) }),
-        en: new FormControl('', { nonNullable: true, validators: maxLength(field) }),
-      });
+      return new FormGroup(
+        {
+          ar: new FormControl('', { nonNullable: true, validators: maxLength(field) }),
+          en: new FormControl('', { nonNullable: true, validators: maxLength(field) }),
+        },
+        localizedErrors(field),
+      );
     case 'duration':
       return new FormGroup({
         value: new FormControl<number | null>(null, [
@@ -43,6 +66,17 @@ export function fieldControl(field: DefinitionField): AbstractControl {
 
 function maxLength(field: DefinitionField) {
   return field.maxLength ? [Validators.maxLength(field.maxLength)] : [];
+}
+
+/** The error of a text in two languages, on the pair, where its form field reads it. One language is enough. */
+function localizedErrors(field: DefinitionField): ValidatorFn {
+  return (pair) => {
+    const ar = pair.get('ar')!;
+    const en = pair.get('en')!;
+    return field.required && !ar.value?.trim() && !en.value?.trim()
+      ? { required: true }
+      : (ar.errors ?? en.errors);
+  };
 }
 
 /** The form value of one attribute as the API returns it. */

@@ -1,0 +1,135 @@
+import { By } from '@angular/platform-browser';
+import { MAINTAINER, READER, openCatalog, summary } from '../testing/open-catalog';
+import { StandardSetPage } from './standard-set-page';
+
+const API = '/api/v1/catalog';
+const entry = (id: string, attributes = {}) => ({
+  ...summary(id, ''),
+  isReviewed: false,
+  attributes,
+});
+const DISCIPLINES = [summary('slt', 'discipline'), summary('ot', 'discipline')];
+const kinds = (
+  skillItems = [entry('i1', { discipline: 'slt' }), entry('i2', { discipline: 'ot' })],
+) => ({
+  kinds: [
+    { type: 'catalog.discipline', segment: 'disciplines', entries: [entry('slt')] },
+    { type: 'catalog.skill_item', segment: 'skill-items', entries: skillItems },
+  ],
+});
+
+describe('StandardSetPage', () => {
+  async function open(permissions: string[]) {
+    const page = await openCatalog(
+      '/catalog/standard-set',
+      [{ path: 'catalog/standard-set', component: StandardSetPage }],
+      permissions,
+    );
+    const { harness, http, el } = page;
+    const flushSet = async (body: object = kinds()) => {
+      harness.detectChanges();
+      http.expectOne(`${API}/standard-set`).flush(body);
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    http
+      .expectOne((r) => r.url === `${API}/disciplines/lookup` && r.params.get('limit') === '500')
+      .flush(DISCIPLINES);
+    await flushSet();
+    const openSkillItems = async () => {
+      el.querySelectorAll<HTMLElement>('[role="tab"]')[1].click();
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    const codes = () => [...el.querySelectorAll('tbody a.mono')].map((a) => a.textContent!.trim());
+    const pick = (ids: string[]) => {
+      harness.fixture.debugElement
+        .query(By.css('app-definition-picker'))
+        .triggerEventHandler('ngModelChange', ids);
+      harness.detectChanges();
+    };
+    const add = () => {
+      el.querySelector<HTMLButtonElement>('button.add')!.click();
+      harness.detectChanges();
+    };
+    return { ...page, flushSet, openSkillItems, codes, pick, add };
+  }
+
+  it('lists the marked entries by entry kind, each with its badge', async () => {
+    const { el, openSkillItems, codes } = await open(READER);
+    expect(el.querySelectorAll('[role="tab"]')).toHaveLength(2);
+    expect(codes()).toEqual(['SLT']);
+    expect(el.textContent).toContain('definitions.review.notReviewed');
+
+    await openSkillItems();
+    expect(codes()).toEqual(['I1', 'I2']);
+    expect(el.querySelector('tbody tr')!.textContent).toContain('slt ar');
+    expect(el.querySelector('a[href="/catalog/skill-items/i1"]')).not.toBeNull();
+  });
+
+  it('gives a reader no way to add or remove', async () => {
+    const { el } = await open(READER);
+    expect(el.querySelector('app-definition-picker')).toBeNull();
+    expect(el.querySelector('tbody button')).toBeNull();
+    expect(el.querySelector('.readonly')).not.toBeNull();
+  });
+
+  it('shows the standard skill items of one discipline', async () => {
+    const { harness, openSkillItems, codes } = await open(READER);
+    await openSkillItems();
+    harness.fixture.debugElement
+      .query(By.css('mat-select'))
+      .triggerEventHandler('ngModelChange', 'ot');
+    harness.detectChanges();
+    expect(codes()).toEqual(['I2']);
+  });
+
+  it('adds the picked entries and reads the set again', async () => {
+    const { http, openSkillItems, codes, pick, add, flushSet } = await open(MAINTAINER);
+    await openSkillItems();
+    pick(['i3', 'i4']);
+    add();
+    for (const id of ['i3', 'i4']) {
+      http
+        .expectOne((r) => r.method === 'PUT' && r.url === `${API}/standard-set/${id}`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+    }
+    await flushSet(kinds([entry('i3'), entry('i4')]));
+    expect(codes()).toEqual(['I3', 'I4']);
+  });
+
+  it('keeps the entries that could not be added in the picker', async () => {
+    const { http, harness, pick, add, flushSet } = await open(MAINTAINER);
+    pick(['ot', 'gone']);
+    add();
+    http
+      .expectOne((r) => r.method === 'PUT' && r.url === `${API}/standard-set/ot`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    http
+      .expectOne((r) => r.method === 'PUT' && r.url === `${API}/standard-set/gone`)
+      .flush(
+        { code: 'catalog.standard_set.entry_not_found' },
+        { status: 404, statusText: 'Not Found' },
+      );
+    await flushSet();
+    const lookup = http.expectOne((r) => r.params.get('ids') === 'gone');
+    lookup.flush([summary('gone', 'discipline')]);
+    harness.detectChanges();
+    expect(harness.fixture.nativeElement.querySelector('[data-code="GONE"]')).not.toBeNull();
+  });
+
+  it('removes an entry and reads the set again', async () => {
+    const { http, el, codes, flushSet } = await open(MAINTAINER);
+    el.querySelector<HTMLButtonElement>('button[aria-label="common.remove SLT"]')!.click();
+    http
+      .expectOne((r) => r.method === 'DELETE' && r.url === `${API}/standard-set/slt`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await flushSet({
+      kinds: [{ type: 'catalog.discipline', segment: 'disciplines', entries: [] }],
+    });
+    expect(codes()).toEqual([]);
+    expect(el.textContent).toContain('catalog.standardSet.empty');
+  });
+});

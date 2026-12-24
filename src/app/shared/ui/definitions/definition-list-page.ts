@@ -173,6 +173,17 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
           </mat-form-field>
         </div>
       }
+      @for (f of referenceFilters(); track f.key) {
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{ f.labelKey | transloco }}</span>
+          <app-definition-picker
+            [type]="f.targetType!"
+            [ngModel]="attributeFilters()[f.key] ?? null"
+            (ngModelChange)="setAttributeFilter(f.key, $event)"
+            [label]="f.labelKey | transloco"
+          />
+        </div>
+      }
     </div>
 
     <app-data-table
@@ -332,6 +343,9 @@ export class DefinitionListPage {
   protected readonly filterFields = computed(() =>
     this.config().fields.filter((f) => f.filter && f.kind === 'enum'),
   );
+  protected readonly referenceFilters = computed(() =>
+    this.config().fields.filter((f) => f.filter && f.kind === 'reference'),
+  );
   private readonly columnFields = computed(() => this.config().fields.filter((f) => f.column));
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
@@ -436,6 +450,9 @@ export class DefinitionListPage {
     if (!field || value === undefined || value === null) {
       return '—';
     }
+    if (field.kind === 'reference') {
+      return this.parentName(value as string);
+    }
     return formatAttribute(field, value, (k) => this.transloco.translate(k), this.lang());
   }
 
@@ -470,16 +487,27 @@ export class DefinitionListPage {
     }
   }
 
+  /** The names of the rows' parents and of the definitions their reference columns point at. */
   private loadParents(items: DefinitionListItem[]): void {
-    const parent = this.config().parent;
+    this.loadNames(
+      this.config().parent?.types ?? [],
+      items.map((i) => i.parentId),
+    );
+    for (const f of this.columnFields().filter((c) => c.kind === 'reference')) {
+      this.loadNames(
+        [f.targetType!],
+        items.map((i) => i.attributes?.[f.key] as string | undefined),
+      );
+    }
+  }
+
+  private loadNames(types: readonly string[], all: (string | null | undefined)[]): void {
     const known = this.parents();
-    const ids = [
-      ...new Set(items.map((i) => i.parentId).filter((id): id is string => !!id)),
-    ].filter((id) => !known.has(id));
-    if (!parent || !ids.length) {
+    const ids = [...new Set(all.filter((id): id is string => !!id))].filter((id) => !known.has(id));
+    if (!ids.length) {
       return;
     }
-    for (const type of parent.types) {
+    for (const type of types) {
       if (!this.types.find(type)) continue;
       this.apis
         .for(type)

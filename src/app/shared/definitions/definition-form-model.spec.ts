@@ -1,8 +1,9 @@
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { ApiError } from '@core';
 import { DefinitionField } from './definition-config';
 import {
   applyDefinitionErrors,
+  clearApiErrors,
   fieldControl,
   toApiValue,
   toFormValue,
@@ -44,6 +45,28 @@ describe('definition form model', () => {
     expect(control.hasError('max')).toBe(true);
     control.setValue(7);
     expect(control.valid).toBe(true);
+  });
+
+  it('needs a required text in one language, and reports a text that is too long', () => {
+    const control = fieldControl(field('localizedText', { required: true, maxLength: 5 }));
+    control.setValue({ ar: ' ', en: '' });
+    expect(control.errors).toEqual({ required: true });
+    control.setValue({ ar: '', en: 'words' });
+    expect(control.valid).toBe(true);
+    control.setValue({ ar: '', en: 'many words' });
+    expect(control.hasError('maxlength')).toBe(true);
+    expect(fieldControl(field('localizedText')).valid).toBe(true);
+  });
+
+  it("clears the API's errors and keeps the form's own", () => {
+    const form = new FormGroup({
+      to: new FormControl(3),
+      attributes: new FormGroup({ name: new FormControl('', Validators.required) }),
+    });
+    form.controls.to.setErrors({ api: { field: 'to', code: 'validation.out_of_range' } });
+    clearApiErrors(form);
+    expect(form.controls.to.valid).toBe(true);
+    expect(form.get('attributes.name')!.hasError('required')).toBe(true);
   });
 
   it('puts API errors on the closest control and returns the rest', () => {

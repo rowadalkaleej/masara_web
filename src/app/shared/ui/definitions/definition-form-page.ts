@@ -2,13 +2,14 @@ import { NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
   input,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormControl,
@@ -30,6 +31,7 @@ import { DefinitionApis } from '../../definitions/definition.api';
 import { DefinitionField, DefinitionScreenConfig } from '../../definitions/definition-config';
 import {
   applyDefinitionErrors,
+  clearApiErrors,
   fieldControl,
   toApiValue,
   toFormValue,
@@ -418,6 +420,7 @@ export class DefinitionFormPage implements OnInit {
   private readonly types = inject(DefinitionTypes);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly config = input.required<DefinitionScreenConfig>();
   /** From the route; absent when creating. */
@@ -484,6 +487,10 @@ export class DefinitionFormPage implements OnInit {
         field.kind === 'links' ? this.form.controls.links : this.form.controls.attributes;
       group.addControl(field.key, fieldControl(field));
     }
+    this.disableHidden();
+    this.form.controls.attributes.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.disableHidden());
     if (config.parent) {
       this.parentType.set(config.parent.types[0]);
       if (config.parent.required) {
@@ -514,6 +521,20 @@ export class DefinitionFormPage implements OnInit {
     return !field.visibleWhen || field.visibleWhen(this.attributeValues());
   }
 
+  /** A hidden field is not sent, so it must not hold back the save either: a disabled control is not validated. */
+  private disableHidden(): void {
+    const values = this.form.controls.attributes.getRawValue() as Record<string, unknown>;
+    for (const field of this.attributeFields()) {
+      const control = this.attribute(field.key);
+      const visible = !field.visibleWhen || field.visibleWhen(values);
+      if (visible && control.disabled) {
+        control.enable({ emitEvent: false });
+      } else if (!visible && control.enabled) {
+        control.disable({ emitEvent: false });
+      }
+    }
+  }
+
   protected wide(field: DefinitionField): boolean {
     return (
       field.kind === 'localizedText' ||
@@ -541,6 +562,7 @@ export class DefinitionFormPage implements OnInit {
   }
 
   protected save(): void {
+    clearApiErrors(this.form);
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       return;
