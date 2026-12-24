@@ -173,6 +173,8 @@ export const catalogRoutes: Routes = [
             (c) => c.RatingMeaningsPage,
           ),
       },
+      // One page has them all: where the history links to a single meaning.
+      { path: 'rating-meanings/:id', redirectTo: 'rating-meanings' },
       {
         path: 'standard-set',
         loadComponent: () =>
@@ -190,7 +192,7 @@ export const catalogRoutes: Routes = [
         path: 'history',
         canMatch: [permissionGuard(AUDIT_VIEW)],
         loadComponent: loadModuleHistory,
-        data: { module: 'catalog' },
+        data: { module: 'catalog', configs: [...CONFIGS, C.RATING_MEANINGS] },
       },
     ],
   },

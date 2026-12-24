@@ -16,6 +16,7 @@ import {
   DefinitionSummary,
   DefinitionTypes,
   EmptyState,
+  LoadFailed,
   LocalNamePipe,
   PageHeader,
   StatusBadge,
@@ -24,7 +25,7 @@ import {
   translationChanges,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, StandardEntry } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
 
@@ -46,6 +47,7 @@ const SKILL_ITEM = 'catalog.skill_item';
     PageHeader,
     DataTable,
     EmptyState,
+    LoadFailed,
     StatusBadge,
     Tag,
     DefinitionPicker,
@@ -67,112 +69,116 @@ const SKILL_ITEM = 'catalog.skill_item';
     @if (!canManage()) {
       <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>
     }
-    <mat-tab-group animationDuration="0ms" (selectedIndexChange)="chosen.set([])">
-      @for (k of kinds(); track k.type) {
-        <mat-tab [label]="(k.labelKey | transloco) + ' (' + k.total + ')'">
-          <ng-template matTabContent>
-            <div class="toolbar">
-              @if (canManage()) {
-                <div class="filter grow">
-                  <span class="filter-label" aria-hidden="true">{{
-                    'catalog.standardSet.pick' | transloco
-                  }}</span>
-                  <app-definition-picker
-                    [type]="k.type"
-                    [multiple]="true"
-                    [exclude]="k.ids"
-                    [limit]="500"
-                    [ngModel]="chosen()"
-                    (ngModelChange)="chosen.set($event)"
-                    [label]="'catalog.standardSet.pick' | transloco"
-                  />
-                </div>
-                <button
-                  matButton="filled"
-                  type="button"
-                  class="add"
-                  [disabled]="saving() || !chosen().length"
-                  (click)="add()"
-                >
-                  <mat-icon svgIcon="add" /> {{ 'catalog.standardSet.add' | transloco }}
-                </button>
-              }
-              @if (k.type === skillItem) {
-                <div class="filter">
-                  <span class="filter-label" aria-hidden="true">{{
-                    'catalog.fields.discipline' | transloco
-                  }}</span>
-                  <mat-form-field>
-                    <mat-select
-                      [ngModel]="discipline()"
-                      (ngModelChange)="discipline.set($event)"
-                      [attr.aria-label]="'catalog.fields.discipline' | transloco"
-                      [placeholder]="'catalog.fields.discipline' | transloco"
-                    >
-                      <mat-option [value]="null">{{
-                        'definitions.list.any' | transloco
-                      }}</mat-option>
-                      @for (d of disciplines(); track d.id) {
-                        <mat-option [value]="d.id">{{ d | localName }}</mat-option>
-                      }
-                    </mat-select>
-                  </mat-form-field>
-                </div>
-              }
-            </div>
-            <app-data-table [columns]="k.columns" [items]="k.rows" [paginated]="false">
-              <ng-template #cell let-row let-column="column">
-                @switch (column.field) {
-                  @case ('code') {
-                    <a [routerLink]="[k.route, row.id]" dir="ltr" class="mono">{{ row.code }}</a>
-                  }
-                  @case ('name') {
-                    <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
-                  }
-                  @case ('discipline') {
-                    @if (disciplineOf(row); as d) {
-                      {{ d | localName }}
-                    } @else {
-                      —
-                    }
-                  }
-                  @case ('review') {
-                    @if (row.isReviewed) {
-                      <app-tag tone="success">{{
-                        'definitions.review.reviewed' | transloco
-                      }}</app-tag>
-                    } @else {
-                      <app-tag tone="warning">{{
-                        'definitions.review.notReviewed' | transloco
-                      }}</app-tag>
-                    }
-                  }
-                  @case ('status') {
-                    @if (row.isActive && !row.isEffectivelyActive) {
-                      <app-tag>{{ 'definitions.list.parentInactive' | transloco }}</app-tag>
-                    } @else {
-                      <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />
-                    }
-                  }
-                  @case ('actions') {
-                    <button
-                      matIconButton
-                      type="button"
-                      [disabled]="saving()"
-                      (click)="remove(row)"
-                      [attr.aria-label]="('common.remove' | transloco) + ' ' + row.code"
-                    >
-                      <mat-icon svgIcon="delete" />
-                    </button>
-                  }
+    @if (failed()) {
+      <app-load-failed (retry)="reload.set(reload() + 1)" />
+    } @else {
+      <mat-tab-group animationDuration="0ms" (selectedIndexChange)="chosen.set([])">
+        @for (k of kinds(); track k.type) {
+          <mat-tab [label]="(k.labelKey | transloco) + ' (' + k.total + ')'">
+            <ng-template matTabContent>
+              <div class="toolbar">
+                @if (canManage()) {
+                  <div class="filter grow">
+                    <span class="filter-label" aria-hidden="true">{{
+                      'catalog.standardSet.pick' | transloco
+                    }}</span>
+                    <app-definition-picker
+                      [type]="k.type"
+                      [multiple]="true"
+                      [exclude]="k.ids"
+                      [limit]="500"
+                      [ngModel]="chosen()"
+                      (ngModelChange)="chosen.set($event)"
+                      [label]="'catalog.standardSet.pick' | transloco"
+                    />
+                  </div>
+                  <button
+                    matButton="filled"
+                    type="button"
+                    class="add"
+                    [disabled]="saving() || !chosen().length"
+                    (click)="add()"
+                  >
+                    <mat-icon svgIcon="add" /> {{ 'catalog.standardSet.add' | transloco }}
+                  </button>
                 }
-              </ng-template>
-              <app-empty-state empty [title]="'catalog.standardSet.empty' | transloco" />
-            </app-data-table>
-          </ng-template>
-        </mat-tab>
-      }
-    </mat-tab-group>
+                @if (k.type === skillItem) {
+                  <div class="filter">
+                    <span class="filter-label" aria-hidden="true">{{
+                      'catalog.fields.discipline' | transloco
+                    }}</span>
+                    <mat-form-field>
+                      <mat-select
+                        [ngModel]="discipline()"
+                        (ngModelChange)="discipline.set($event)"
+                        [attr.aria-label]="'catalog.fields.discipline' | transloco"
+                        [placeholder]="'catalog.fields.discipline' | transloco"
+                      >
+                        <mat-option [value]="null">{{
+                          'definitions.list.any' | transloco
+                        }}</mat-option>
+                        @for (d of disciplines(); track d.id) {
+                          <mat-option [value]="d.id">{{ d | localName }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                }
+              </div>
+              <app-data-table [columns]="k.columns" [items]="k.rows" [paginated]="false">
+                <ng-template #cell let-row let-column="column">
+                  @switch (column.field) {
+                    @case ('code') {
+                      <a [routerLink]="[k.route, row.id]" dir="ltr" class="mono">{{ row.code }}</a>
+                    }
+                    @case ('name') {
+                      <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
+                    }
+                    @case ('discipline') {
+                      @if (disciplineOf(row); as d) {
+                        {{ d | localName }}
+                      } @else {
+                        —
+                      }
+                    }
+                    @case ('review') {
+                      @if (row.isReviewed) {
+                        <app-tag tone="success">{{
+                          'definitions.review.reviewed' | transloco
+                        }}</app-tag>
+                      } @else {
+                        <app-tag tone="warning">{{
+                          'definitions.review.notReviewed' | transloco
+                        }}</app-tag>
+                      }
+                    }
+                    @case ('status') {
+                      @if (row.isActive && !row.isEffectivelyActive) {
+                        <app-tag>{{ 'definitions.list.parentInactive' | transloco }}</app-tag>
+                      } @else {
+                        <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />
+                      }
+                    }
+                    @case ('actions') {
+                      <button
+                        matIconButton
+                        type="button"
+                        [disabled]="saving()"
+                        (click)="remove(row)"
+                        [attr.aria-label]="('common.remove' | transloco) + ' ' + row.code"
+                      >
+                        <mat-icon svgIcon="delete" />
+                      </button>
+                    }
+                  }
+                </ng-template>
+                <app-empty-state empty [title]="'catalog.standardSet.empty' | transloco" />
+              </app-data-table>
+            </ng-template>
+          </mat-tab>
+        }
+      </mat-tab-group>
+    }
   `,
   styles: `
     .toolbar {
@@ -198,7 +204,8 @@ export class StandardSetPage {
   /** The entries picked to be added, of the open tab's kind. */
   protected readonly chosen = signal<string[]>([]);
   protected readonly discipline = signal<string | null>(null);
-  private readonly reload = signal(0);
+  protected readonly reload = signal(0);
+  protected readonly failed = signal(false);
 
   protected readonly disciplines = toSignal(
     this.apis
@@ -213,7 +220,11 @@ export class StandardSetPage {
       switchMap(() =>
         this.api.standardSet().pipe(
           map((set) => set.kinds),
-          catchError(() => of([])),
+          tap(() => this.failed.set(false)),
+          catchError(() => {
+            this.failed.set(true);
+            return of([]);
+          }),
         ),
       ),
     ),

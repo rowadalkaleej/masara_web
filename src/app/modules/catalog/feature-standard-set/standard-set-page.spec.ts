@@ -120,6 +120,28 @@ describe('StandardSetPage', () => {
     expect(harness.fixture.nativeElement.querySelector('[data-code="GONE"]')).not.toBeNull();
   });
 
+  it('says that the set could not be loaded instead of showing an empty one, and tries again', async () => {
+    const { http, harness, el, codes, flushSet } = await open(MAINTAINER);
+    el.querySelector<HTMLButtonElement>('button[aria-label="common.remove SLT"]')!.click();
+    http
+      .expectOne((r) => r.method === 'DELETE')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    harness.detectChanges();
+    http
+      .expectOne(`${API}/standard-set`)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    harness.detectChanges();
+    expect(el.querySelector('.alert-danger[role="alert"]')!.textContent).toContain(
+      'common.loadFailed',
+    );
+    expect(el.querySelector('mat-tab-group')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await flushSet();
+    expect(el.querySelector('app-load-failed')).toBeNull();
+    expect(codes()).toEqual(['SLT']);
+  });
+
   it('removes an entry and reads the set again', async () => {
     const { http, el, codes, flushSet } = await open(MAINTAINER);
     el.querySelector<HTMLButtonElement>('button[aria-label="common.remove SLT"]')!.click();

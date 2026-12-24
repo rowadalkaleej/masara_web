@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   FormControl,
@@ -8,40 +9,51 @@ import {
 } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { ApiError, AuthService, NotificationService } from '@core';
+import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   DefinitionApis,
   FormField,
+  LoadFailed,
   LocalNamePipe,
   PageHeader,
   Tag,
   applyDefinitionErrors,
   clearApiErrors,
   inlineApiErrorKey,
+  localName,
 } from '@shared';
+import { DefinitionActions, DefinitionHistory } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of } from 'rxjs';
+import { RATING_MEANINGS } from '../configs/catalog-configs';
 import { CatalogApi, RatingMeaning } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
 
 type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<string> }>;
 
+const AUDIT_VIEW = 'audit.view';
+
 /**
  * What the 0 to 10 ratings mean, as independence levels. The parts of the scale are fixed; a maintainer edits
- * their texts, everyone else reads them.
+ * their texts and marks them reviewed, everyone else reads them. No part is ever inactive.
  */
 @Component({
   selector: 'app-rating-meanings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     ReactiveFormsModule,
     TranslocoPipe,
     LocalNamePipe,
     PageHeader,
     FormField,
+    LoadFailed,
     Tag,
+    DefinitionHistory,
     MatButton,
+    MatIcon,
     MatFormField,
     MatInput,
   ],
@@ -50,7 +62,12 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
       [title]="'catalog.ratingMeanings.title' | transloco"
       [subtitle]="'catalog.ratingMeanings.subtitle' | transloco"
     />
-    @if (canManage()) {
+    @if (!canManage()) {
+      <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>
+    }
+    @if (retry(); as again) {
+      <app-load-failed (retry)="again()" />
+    } @else if (canManage()) {
       <div class="alert alert-info">{{ 'catalog.ratingMeanings.note' | transloco }}</div>
       <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
         @for (e of errors(); track e) {
@@ -98,6 +115,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
                 </mat-form-field>
               </app-form-field>
             </div>
+            <ng-container *ngTemplateOutlet="life; context: { $implicit: m }" />
           </fieldset>
         }
         <div class="form-actions">
@@ -107,7 +125,6 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
         </div>
       </form>
     } @else {
-      <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>
       <dl class="card">
         @for (m of meanings(); track m.id) {
           <dt>
@@ -118,10 +135,44 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
             @if (!m.isReviewed) {
               <app-tag tone="warning">{{ 'definitions.review.notReviewed' | transloco }}</app-tag>
             }
+            <ng-container *ngTemplateOutlet="life; context: { $implicit: m }" />
           </dd>
         }
       </dl>
     }
+
+    <ng-template #life let-m>
+      @if (canManage() && !m.isReviewed) {
+        <button
+          matButton="outlined"
+          type="button"
+          [disabled]="saving()"
+          (click)="markReviewed(m)"
+          [attr.aria-label]="('definitions.actions.review' | transloco) + ' ' + range(m)"
+        >
+          <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
+        </button>
+      }
+      @if (canViewHistory()) {
+        <button
+          matButton
+          type="button"
+          [attr.aria-expanded]="historyOf() === m.id"
+          (click)="historyOf.set(historyOf() === m.id ? null : m.id)"
+          [attr.aria-label]="('audit.history' | transloco) + ' ' + range(m)"
+        >
+          {{ 'audit.history' | transloco }}
+        </button>
+        @if (historyOf() === m.id) {
+          <app-definition-history
+            class="history"
+            [config]="config"
+            [id]="m.id"
+            [version]="m.version"
+          />
+        }
+      }
+    </ng-template>
   `,
   styles: `
     fieldset {
@@ -153,21 +204,35 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
       align-items: center;
       gap: 12px;
       margin: 0;
+      min-inline-size: 0;
+    }
+    .history {
+      display: block;
+      inline-size: 100%;
+      margin-block-start: 8px;
     }
   `,
 })
 export class RatingMeaningsPage {
   private readonly api = inject(CatalogApi);
   private readonly definitions = inject(DefinitionApis);
+  private readonly actions = inject(DefinitionActions);
   private readonly auth = inject(AuthService);
+  private readonly language = inject(LanguageService);
   private readonly notifications = inject(NotificationService);
 
+  protected readonly config = RATING_MEANINGS;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.specialEducationManage));
+  protected readonly canViewHistory = computed(() => this.auth.hasPermission(AUDIT_VIEW));
   protected readonly meanings = signal<RatingMeaning[]>([]);
   /** The texts of each meaning, by its id. */
   protected readonly form = new FormGroup<Record<string, MeaningForm>>({});
   protected readonly errors = signal<string[]>([]);
   protected readonly saving = signal(false);
+  /** The scale could not be read: how to read it again. */
+  protected readonly retry = signal<(() => void) | null>(null);
+  /** The meaning whose history is open. */
+  protected readonly historyOf = signal<string | null>(null);
 
   constructor() {
     this.load();
@@ -175,6 +240,13 @@ export class RatingMeaningsPage {
 
   protected range(m: RatingMeaning): string {
     return m.from === m.to ? `${m.from}` : `${m.from}–${m.to}`;
+  }
+
+  protected async markReviewed(m: RatingMeaning): Promise<void> {
+    const code = localName(this.language.code(), m.nameAr, m.nameEn);
+    if (await this.actions.review(this.config.type, { ...m, code, isActive: true })) {
+      this.load({ keepTyped: true });
+    }
   }
 
   protected save(): void {
@@ -196,7 +268,7 @@ export class RatingMeaningsPage {
       this.notifications.success('definitions.form.saved');
       return;
     }
-    const api = this.definitions.for('catalog.rating_meaning');
+    const api = this.definitions.for(this.config.type);
     this.saving.set(true);
     forkJoin(
       changed.map((m) =>
@@ -213,40 +285,45 @@ export class RatingMeaningsPage {
       }
       // The saved texts have new versions. A refused text stays in its field with its message; after a conflict
       // the latest text is shown instead.
-      this.load(() => {
-        for (const { id, text: typed, error } of failures) {
-          const group = form.controls[id];
-          if (!group || error.code === 'common.concurrency_conflict') continue;
-          group.setValue(typed);
-          const inline = inlineApiErrorKey(error);
-          const unmatched =
-            error.code === 'validation.failed'
-              ? applyDefinitionErrors(group, error)
-              : inline
-                ? [inline]
-                : [];
-          this.errors.update((e) => [...new Set([...e, ...unmatched])]);
-        }
+      this.load({
+        then: () => {
+          for (const { id, text: typed, error } of failures) {
+            const group = form.controls[id];
+            if (!group || error.code === 'common.concurrency_conflict') continue;
+            group.setValue(typed);
+            const inline = inlineApiErrorKey(error);
+            const unmatched =
+              error.code === 'validation.failed'
+                ? applyDefinitionErrors(group, error)
+                : inline
+                  ? [inline]
+                  : [];
+            this.errors.update((e) => [...new Set([...e, ...unmatched])]);
+          }
+        },
       });
     });
   }
 
-  private load(then?: () => void): void {
+  /** `keepTyped` leaves a text the user is editing in its field, unless someone else changed it meanwhile. */
+  private load(options: { keepTyped?: boolean; then?: () => void } = {}): void {
     this.api.ratingScale().subscribe({
       next: ({ meanings }) => {
+        this.retry.set(null);
         for (const m of meanings) {
           const group = this.form.controls[m.id];
-          if (group) {
-            group.reset({ nameAr: m.nameAr, nameEn: m.nameEn });
-          } else {
+          const shown = this.meanings().find((s) => s.id === m.id);
+          const same = shown?.nameAr === m.nameAr && shown.nameEn === m.nameEn;
+          if (!group) {
             this.form.addControl(m.id, meaningForm(m));
+          } else if (!(options.keepTyped && group.dirty && same)) {
+            group.reset({ nameAr: m.nameAr, nameEn: m.nameEn });
           }
         }
         this.meanings.set(meanings);
-        then?.();
+        options.then?.();
       },
-      // The error interceptor has told the user.
-      error: () => undefined,
+      error: () => this.retry.set(() => this.load(options)),
     });
   }
 }

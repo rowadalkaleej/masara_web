@@ -63,6 +63,19 @@ export async function openCatalog(url: string, routes: Routes, permissions: stri
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       harness.detectChanges();
     },
+    /** Accepts the open confirmation, and lets the request it stands before go out. */
+    accept: async () => {
+      harness.detectChanges();
+      document.querySelector<HTMLElement>('mat-dialog-actions button[matButton="filled"]')!.click();
+      for (let i = 0; i < 100 && document.querySelector('mat-dialog-container'); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    },
+    /** Lets the page react to the answer of an action. */
+    tick: async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      harness.detectChanges();
+    },
     /** Lets debounced requests go out. */
     settle: async () => {
       await new Promise((resolve) => setTimeout(resolve, 300));

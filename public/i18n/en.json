@@ -68,7 +68,9 @@
     "close": "Close",
     "loading": "Loading",
     "remove": "Remove",
-    "clear": "Clear"
+    "clear": "Clear",
+    "loadFailed": "This could not be loaded.",
+    "retry": "Try again"
   },
   "status": {
     "active": "Active",
@@ -364,12 +366,19 @@
     "when": "When",
     "who": "By",
     "what": "Change",
+    "subject": "Entry",
     "changes": "Details",
     "empty": "No changes recorded.",
     "actions": {
       "Create": "Created",
       "Update": "Updated",
       "Delete": "Deleted"
+    },
+    "entityActions": {
+      "StandardSetEntry": {
+        "Create": "Added to the standard set",
+        "Delete": "Removed from the standard set"
+      }
     },
     "fields": {
       "Code": "Code",
@@ -520,7 +529,6 @@
     "review": {
       "label": "Review",
       "all": "All",
-      "needed": "Needs review",
       "done": "Reviewed",
       "needsReview": "Needs review",
       "notReviewed": "Not reviewed",
@@ -580,7 +588,8 @@
     "overview": {
       "lists": "Lists",
       "count": "{{n}} items",
-      "needsReview": "{{n}} need review"
+      "needsReview": "{{n}} need review",
+      "notReviewed": "{{n}} not reviewed"
     },
     "history": {
       "title": "History",

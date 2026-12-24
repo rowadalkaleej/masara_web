@@ -72,8 +72,8 @@ const base = (
 });
 
 /**
- * An entry of the special education catalog: its own manage permission, and only a "not reviewed" badge, since
- * the API cannot activate, deactivate, delete or review these entries yet.
+ * An entry kind of the special education catalog. Every kind made here has the same life: a maintainer
+ * deactivates and reactivates an entry, never deletes it, and marks a seeded or loaded one reviewed.
  */
 const specialEducation = (
   type: string,
@@ -82,9 +82,13 @@ const specialEducation = (
   rest: Partial<DefinitionScreenConfig>,
 ): DefinitionScreenConfig =>
   base(type, i18n, icon, P.specialEducationManage, {
-    permissions: { view: P.view, manage: P.specialEducationManage },
-    lifecycleActions: false,
-    reviewBadge: true,
+    permissions: {
+      view: P.view,
+      manage: P.specialEducationManage,
+      review: P.specialEducationManage,
+    },
+    deletable: false,
+    reviewsImportsOnly: true,
     ...rest,
   });
 
@@ -163,6 +167,14 @@ export const SKILL_ITEMS = specialEducation('skill_item', 'skillItems', 'checkli
   ],
 });
 
+/** Only for the history: the meanings have their own page, and the scale has no missing part, so no states. */
+export const RATING_MEANINGS = specialEducation(
+  'rating_meaning',
+  'ratingMeanings',
+  'format_list_numbered',
+  { fields: [f('from', 'number'), f('to', 'number')] },
+);
+
 export const SUPPORT_LEVELS = base(
   'support_level',
   'supportLevels',
@@ -185,7 +197,7 @@ export const SPECIALIZATIONS = base(
 );
 
 /** Skill areas sit under the domains, so the special education catalog's maintainer keeps them. */
-export const DOMAINS = base('domain', 'domains', 'psychology', P.specialEducationManage, {
+export const DOMAINS = specialEducation('domain', 'domains', 'psychology', {
   ordered: true,
   fields: [f('scope', 'localizedText', { rows: 3 })],
   children: [

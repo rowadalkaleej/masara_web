@@ -239,7 +239,9 @@
     "target": "Target",
     "direction": "Direction",
     "ageFromMonths": "From age (months)",
-    "ageToMonths": "To age (months)"
+    "ageToMonths": "To age (months)",
+    "from": "From rating",
+    "to": "To rating"
   },
   "values": {
     "skillItemTypes": {

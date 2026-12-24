@@ -178,6 +178,19 @@ export class ApiAs {
     return { id: created.user.id, temporaryPassword: created.temporaryPassword };
   }
 
+  /** Creates a Head Supervisor, the only maintainer of the special education catalog, ready to sign in. */
+  async createHeadSupervisor(email: string, password: string): Promise<ApiAs> {
+    const { temporaryPassword } = await this.createUser(`Head Supervisor ${run}`, email, [
+      { roleId: await this.roleId('special_education_supervisor'), branchId: null },
+    ]);
+    const first = await ApiAs.signIn(this.request, email, temporaryPassword);
+    await first.send('post', '/api/v1/identity/auth/change-password', {
+      currentPassword: temporaryPassword,
+      newPassword: password,
+    });
+    return ApiAs.signIn(this.request, email, password);
+  }
+
   private headers(): Record<string, string> {
     return { Authorization: `Bearer ${this.token}` };
   }

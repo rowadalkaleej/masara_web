@@ -149,7 +149,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
               [placeholder]="'definitions.review.label' | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
-              <mat-option value="needed">{{ 'definitions.review.needed' | transloco }}</mat-option>
+              <mat-option value="needed">{{ unreviewedKey(config()) | transloco }}</mat-option>
               <mat-option value="done">{{ 'definitions.review.done' | transloco }}</mat-option>
             </mat-select>
           </mat-form-field>
@@ -250,7 +250,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <span>{{ 'definitions.actions.edit' | transloco }}</span>
                 </a>
               }
-              @if (canChangeState()) {
+              @if (canManage()) {
                 <button mat-menu-item type="button" (click)="toggle(row)">
                   <mat-icon [svgIcon]="row.isActive ? 'block' : 'check_circle'" />
                   <span>{{
@@ -267,7 +267,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <span>{{ 'definitions.actions.review' | transloco }}</span>
                 </button>
               }
-              @if (canChangeState()) {
+              @if (canDelete()) {
                 <button mat-menu-item type="button" (click)="remove(row)">
                   <mat-icon svgIcon="delete" />
                   <span>{{ 'definitions.actions.delete' | transloco }}</span>
@@ -328,8 +328,8 @@ export class DefinitionListPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canChangeState = computed(
-    () => this.canManage() && this.config().lifecycleActions !== false,
+  protected readonly canDelete = computed(
+    () => this.canManage() && this.config().deletable !== false,
   );
   protected readonly unreviewedKey = unreviewedKey;
   protected readonly canReview = computed(() => {

@@ -100,8 +100,13 @@ export class DefinitionApi {
   }
 
   history(id: string, page: number, pageSize: number): Observable<AuditPage> {
+    const entity = auditEntityOf(this.type);
+    // A generic definition is read by its id alone, so that what its module keeps about it in another table
+    // (its place in the standard set) is part of its history.
+    const source =
+      entity === 'ReferenceDefinition' ? { module: this.type.split('.')[0] } : { entity };
     return this.http.get<AuditPage>(`${this.root}/audit`, {
-      params: toParams({ entity: auditEntityOf(this.type), entityId: id, page, pageSize }),
+      params: toParams({ ...source, entityId: id, page, pageSize }),
     });
   }
 }

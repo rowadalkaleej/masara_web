@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideTheme } from '@core';
 import { AuditEntry, AuditTable } from './audit-table';
 
@@ -46,5 +46,39 @@ describe('AuditTable', () => {
     expect(text).toContain('SomethingNew'); // no translation: the raw name
     expect(text).not.toContain('CompanyId');
     expect(text).not.toContain('Email');
+  });
+
+  it('says that the history could not be loaded instead of that nothing changed, and tries again', async () => {
+    TestBed.configureTestingModule({
+      imports: [
+        AuditTable,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideTheme()],
+    });
+    const fixture = TestBed.createComponent(AuditTable);
+    let fails = true;
+    fixture.componentRef.setInput('load', () =>
+      fails
+        ? throwError(() => new Error('503'))
+        : of({ items: [created], page: 1, pageSize: 10, totalCount: 1 }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('common.loadFailed');
+    expect(el.textContent).not.toContain('audit.empty');
+
+    fails = false;
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('app-load-failed')).toBeNull();
+    expect(el.textContent).toContain('ahmed@example.test');
   });
 });

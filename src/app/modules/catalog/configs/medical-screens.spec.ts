@@ -122,15 +122,9 @@ describe('medical categories and diagnoses screens', () => {
     expect(el.querySelector('.summary')!.textContent).toContain('definitions.review.notReviewed');
   });
 
-  it('gives a reader no action, and a maintainer only Edit', async () => {
-    const reader = await openDetails(READER);
-    expect(reader.el.querySelectorAll('.actions a, .actions button')).toHaveLength(0);
-
-    TestBed.resetTestingModule();
-    const maintainer = await openDetails(MAINTAINER);
-    const actions = [...maintainer.el.querySelectorAll('.actions a, .actions button')];
-    expect(actions).toHaveLength(1);
-    expect(actions[0].textContent).toContain('definitions.actions.edit');
+  it('gives a reader no action', async () => {
+    const { el } = await openDetails(READER);
+    expect(el.querySelectorAll('.actions a, .actions button')).toHaveLength(0);
   });
 
   it('keeps the form from a reader', async () => {
@@ -138,23 +132,14 @@ describe('medical categories and diagnoses screens', () => {
     expect(el.textContent).toContain('forbidden');
   });
 
-  it('lists the diagnoses of one category, without a review filter or lifecycle actions', async () => {
+  it('lists the diagnoses of one category', async () => {
     const { harness, http, el } = await open('/catalog/medical-diagnoses?parentId=c1', MAINTAINER);
     await new Promise((resolve) => setTimeout(resolve, 300));
     const request = http.expectOne((r) => r.url === API);
     expect(request.request.params.get('parentId')).toBe('c1');
-    expect(request.request.params.has('review')).toBe(false);
     request.flush({ items: [row], page: 1, pageSize: 20, totalCount: 1 });
     harness.detectChanges();
-
-    expect(el.textContent).toContain('definitions.review.notReviewed');
-    expect(el.querySelector('[aria-label="definitions.review.label"]')).toBeNull();
-    el.querySelector<HTMLButtonElement>('button[aria-label="common.actions D1"]')!.click();
-    harness.detectChanges();
-    const items = [...document.querySelectorAll('[mat-menu-item]')].map((i) => i.textContent);
-    expect(items).toHaveLength(2);
-    expect(items[0]).toContain('definitions.actions.open');
-    expect(items[1]).toContain('definitions.actions.edit');
+    expect(el.querySelector('a[href="/catalog/medical-diagnoses/d1"]')).not.toBeNull();
   });
 
   it('saves the whole diagnosis, leaving empty codes out and clearing links with an empty list', async () => {

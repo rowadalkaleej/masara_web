@@ -96,4 +96,104 @@ describe('RatingMeaningsPage', () => {
     expect(value('full-nameEn')).toBe('refused');
     expect(el.querySelector('.error')!.textContent).toBe('validation.too_long');
   });
+
+  const failure = { status: 503, statusText: 'Service Unavailable' };
+  const button = (el: HTMLElement, text: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) =>
+      b.textContent!.includes(text),
+    );
+
+  it.each([
+    ['reader', READER],
+    ['maintainer', MAINTAINER],
+  ])('tells a %s that the scale could not be loaded, and tries again', async (_, permissions) => {
+    const { http, harness, el } = await openCatalog(
+      '/catalog/rating-meanings',
+      [{ path: 'catalog/rating-meanings', component: RatingMeaningsPage }],
+      permissions,
+    );
+    http.expectOne(`${API}/rating-scale`).flush(null, failure);
+    harness.detectChanges();
+    expect(el.querySelector('.alert-danger[role="alert"]')!.textContent).toContain(
+      'common.loadFailed',
+    );
+    expect(el.querySelector('form, dl')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    http.expectOne(`${API}/rating-scale`).flush(scale());
+    harness.detectChanges();
+    expect(el.querySelector('app-load-failed')).toBeNull();
+    expect(el.querySelectorAll('.range')).toHaveLength(5);
+  });
+
+  it('keeps a refused text when the scale cannot be read again at first', async () => {
+    const { http, harness, el, type, submit, put, value } = await open(MAINTAINER);
+    type('full-nameEn', 'refused');
+    submit();
+    put('full').flush(
+      { code: 'validation.failed', errors: [{ field: 'nameEn', code: 'validation.too_long' }] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    http.expectOne(`${API}/rating-scale`).flush(null, failure);
+    harness.detectChanges();
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    http.expectOne(`${API}/rating-scale`).flush(scale());
+    harness.detectChanges();
+    expect(value('full-nameEn')).toBe('refused');
+  });
+
+  it('marks a meaning reviewed, keeps what was typed, and offers no state action', async () => {
+    const { http, harness, el, accept, tick, type, value } = await open(MAINTAINER);
+    expect(el.textContent).not.toContain('definitions.actions.deactivate');
+    expect(button(el, 'definitions.actions.review')).toHaveLength(4);
+    type('none-nameEn', 'typed');
+    type('full-nameEn', 'typed too');
+
+    button(el, 'definitions.actions.review')[0].click();
+    await accept();
+    http.expectOne({ method: 'POST', url: `${API}/rating-meanings/none/review` }).flush({});
+    await tick();
+    const next = scale({ isReviewed: true, version: 4 });
+    next.meanings[1] = meaning('full', 1, 3, { nameEn: 'theirs' });
+    http.expectOne(`${API}/rating-scale`).flush(next);
+    harness.detectChanges();
+    expect(button(el, 'definitions.actions.review')).toHaveLength(3);
+    expect(value('none-nameEn')).toBe('typed');
+    // Someone else changed this one meanwhile: their text is shown, not overwritten later.
+    expect(value('full-nameEn')).toBe('theirs');
+  });
+
+  it('gives a reader no review action, and the history only with the audit permission', async () => {
+    const reader = await open(READER);
+    expect(button(reader.el, 'definitions.actions.review')).toHaveLength(0);
+    expect(button(reader.el, 'audit.history')).toHaveLength(0);
+  });
+
+  it('shows the history of one meaning, with its old and new text', async () => {
+    const { http, harness, el } = await open([...READER, 'audit.view']);
+    button(el, 'audit.history')[1].click();
+    harness.detectChanges();
+    const request = http.expectOne((r) => r.url === '/api/v1/audit');
+    expect(request.request.params.get('entityId')).toBe('full');
+    request.flush({
+      items: [
+        {
+          id: 'r1',
+          timestamp: '2026-12-25T10:00:00Z',
+          action: 'Update',
+          entityName: 'ReferenceDefinition',
+          entityId: 'full',
+          userEmail: 'layla@example.test',
+          oldValues: { NameEn: 'Old' },
+          newValues: { NameEn: 'New' },
+          changedColumns: ['NameEn'],
+        },
+      ],
+      page: 1,
+      pageSize: 10,
+      totalCount: 1,
+    });
+    harness.detectChanges();
+    expect(el.querySelector('.changes')!.textContent!.replace(/\s+/g, ' ')).toContain('Old ← New');
+  });
 });

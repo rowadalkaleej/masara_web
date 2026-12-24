@@ -239,7 +239,9 @@
     "target": "القيمة المستهدفة",
     "direction": "الاتجاه",
     "ageFromMonths": "من عمر (بالأشهر)",
-    "ageToMonths": "إلى عمر (بالأشهر)"
+    "ageToMonths": "إلى عمر (بالأشهر)",
+    "from": "من تقدير",
+    "to": "إلى تقدير"
   },
   "values": {
     "skillItemTypes": {

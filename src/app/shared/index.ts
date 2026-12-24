@@ -8,6 +8,7 @@ export * from './ui/level-badge/level-badge';
 export * from './ui/form-field/form-field';
 export * from './ui/data-table/data-table';
 export * from './ui/empty-state/empty-state';
+export * from './ui/load-failed/load-failed';
 export * from './forms/apply-api-errors';
 export * from './forms/control-error-key';
 export * from './pipes/local-name';

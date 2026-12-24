@@ -59,13 +59,13 @@ export interface DefinitionScreenConfig {
   i18n: string;
   icon: string;
   permissions: { view: string; manage: string; review?: string };
-  /** False when the API has no activate, deactivate and delete for this type: none of them is offered. */
-  lifecycleActions?: boolean;
+  /** False when the API never deletes an entry of this type: it is only deactivated. */
+  deletable?: boolean;
   /**
-   * Show the reviewed or "not reviewed" badge without the review filter and action, for a type whose API has
-   * neither. A type with `permissions.review` always shows its badge.
+   * Only seeded and loaded entries wait for a review, and nothing waits for it: an unreviewed entry is called
+   * "not reviewed" instead of "needs review".
    */
-  reviewBadge?: boolean;
+  reviewsImportsOnly?: boolean;
   /** Siblings are ordered by hand (sequence). */
   ordered?: boolean;
   /** Content changes create numbered revisions with a change note. */
@@ -83,14 +83,14 @@ export interface DefinitionScreenConfig {
 
 /** Whether the type's screens show the review badge. */
 export function showsReview(config: DefinitionScreenConfig): boolean {
-  return !!config.permissions.review || !!config.reviewBadge;
+  return !!config.permissions.review;
 }
 
-/** The badge of an unreviewed entry: a call to act where it can be reviewed, else a plain state. */
+/** The badge of an unreviewed entry: a call to act, or a plain mark that blocks nothing. */
 export function unreviewedKey(config: DefinitionScreenConfig): string {
-  return config.permissions.review
-    ? 'definitions.review.needsReview'
-    : 'definitions.review.notReviewed';
+  return config.reviewsImportsOnly
+    ? 'definitions.review.notReviewed'
+    : 'definitions.review.needsReview';
 }
 
 const listPage = () =>

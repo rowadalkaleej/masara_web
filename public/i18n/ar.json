@@ -68,7 +68,9 @@
     "close": "إغلاق",
     "loading": "جارٍ التحميل",
     "remove": "إزالة",
-    "clear": "مسح"
+    "clear": "مسح",
+    "loadFailed": "تعذّر التحميل.",
+    "retry": "إعادة المحاولة"
   },
   "status": {
     "active": "نشط",
@@ -364,12 +366,19 @@
     "when": "الوقت",
     "who": "بواسطة",
     "what": "التغيير",
+    "subject": "العنصر",
     "changes": "التفاصيل",
     "empty": "لا توجد تغييرات مسجلة.",
     "actions": {
       "Create": "إنشاء",
       "Update": "تعديل",
       "Delete": "حذف"
+    },
+    "entityActions": {
+      "StandardSetEntry": {
+        "Create": "إضافة إلى المجموعة الأساسية",
+        "Delete": "إزالة من المجموعة الأساسية"
+      }
     },
     "fields": {
       "Code": "الرمز",
@@ -520,7 +529,6 @@
     "review": {
       "label": "المراجعة",
       "all": "الكل",
-      "needed": "بحاجة إلى مراجعة",
       "done": "تمت مراجعته",
       "needsReview": "بحاجة إلى مراجعة",
       "notReviewed": "غير مراجَع",
@@ -580,7 +588,8 @@
     "overview": {
       "lists": "القوائم",
       "count": "{{n}} عنصر",
-      "needsReview": "{{n}} بحاجة إلى مراجعة"
+      "needsReview": "{{n}} بحاجة إلى مراجعة",
+      "notReviewed": "{{n}} غير مراجَع"
     },
     "history": {
       "title": "السجل",

@@ -6,6 +6,7 @@ export * from '../fields/definition-picker';
 export * from './definition-actions.service';
 export * from './order-dialog';
 export * from './definition-list-page';
+export * from './definition-history';
 export * from '../module-layout/module-layout';
 export * from './selection-matrix';
 export * from './definition-overview';

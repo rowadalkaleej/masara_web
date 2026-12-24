@@ -25,11 +25,11 @@ import {
 import { DefinitionTypes, usageKindKey } from '../../definitions/definition-types';
 import { AppDatePipe } from '../../pipes/app-date';
 import { LocalNamePipe } from '../../pipes/local-name';
-import { AuditTable } from '../audit-table/audit-table';
 import { PageHeader } from '../page-header/page-header';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
+import { DefinitionHistory } from './definition-history';
 import { formatAttribute } from './definition-list-page';
 
 const AUDIT_VIEW = 'audit.view';
@@ -49,7 +49,7 @@ const AUDIT_VIEW = 'audit.view';
     PageHeader,
     StatusBadge,
     Tag,
-    AuditTable,
+    DefinitionHistory,
     AppDatePipe,
     LocalNamePipe,
     MatButton,
@@ -68,7 +68,7 @@ const AUDIT_VIEW = 'audit.view';
               <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
             </a>
           }
-          @if (canChangeState()) {
+          @if (canManage()) {
             <button matButton="outlined" type="button" (click)="toggle(d)">
               {{
                 (d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
@@ -236,7 +236,7 @@ const AUDIT_VIEW = 'audit.view';
             <div class="card">
               @if (usageTotal() === 0) {
                 <p>{{ 'definitions.usage.none' | transloco }}</p>
-                @if (canChangeState()) {
+                @if (canDelete()) {
                   <button matButton="outlined" type="button" class="danger" (click)="remove(d)">
                     <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
                   </button>
@@ -249,7 +249,7 @@ const AUDIT_VIEW = 'audit.view';
                     </li>
                   }
                 </ul>
-                @if (config().lifecycleActions !== false) {
+                @if (config().deletable !== false) {
                   <p class="muted">{{ 'definitions.usage.cannotDelete' | transloco }}</p>
                 }
               }
@@ -309,7 +309,7 @@ const AUDIT_VIEW = 'audit.view';
         @if (canViewHistory()) {
           <mat-tab [label]="'audit.history' | transloco">
             <ng-template matTabContent>
-              <app-audit-table [load]="history" />
+              <app-definition-history [config]="config()" [id]="d.id" [version]="reload()" />
             </ng-template>
           </mat-tab>
         }
@@ -404,7 +404,7 @@ export class DefinitionDetailsPage {
   readonly config = input.required<DefinitionScreenConfig>();
   readonly id = input.required<string>();
 
-  private readonly reload = signal(0);
+  protected readonly reload = signal(0);
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
@@ -479,8 +479,8 @@ export class DefinitionDetailsPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canChangeState = computed(
-    () => this.canManage() && this.config().lifecycleActions !== false,
+  protected readonly canDelete = computed(
+    () => this.canManage() && this.config().deletable !== false,
   );
   protected readonly showsReview = showsReview;
   protected readonly unreviewedKey = unreviewedKey;
@@ -489,9 +489,6 @@ export class DefinitionDetailsPage {
     return !!review && this.auth.hasPermission(review);
   });
   protected readonly canViewHistory = computed(() => this.auth.permissions().has(AUDIT_VIEW));
-
-  protected readonly history = (page: number, pageSize: number) =>
-    this.apis.for(this.config().type).history(this.id(), page, pageSize);
 
   protected other(d: DefinitionDetails): string {
     return this.lang() === 'ar' ? d.nameEn : d.nameAr;
