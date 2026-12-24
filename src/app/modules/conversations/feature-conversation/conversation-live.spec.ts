@@ -745,13 +745,17 @@ describe('ConversationPage, live', () => {
       expect(el.querySelector('.read')).toBeNull();
     });
 
-    it('leaves out a guardian who never was online', async () => {
+    it('says of a guardian who never was online that they were not seen yet', async () => {
       const { el } = await open('u2', {
         stored: { ...withStaffData, presence: [{ ...ahmed, lastSeenAt: null }, hind] },
       });
-      const people = el.querySelector('app-presence-list')!;
-      expect(people.querySelectorAll('p')).toHaveLength(1);
-      expect(people.textContent).toContain('هند سالم');
+      const people = [...el.querySelectorAll('app-presence-list p')];
+      expect(people).toHaveLength(2);
+      expect(people[0].textContent).toContain('Ahmed Ali');
+      expect(people[0].textContent).toContain('conversations.presence.never');
+      expect(people[0].textContent).not.toContain('conversations.presence.lastSeen');
+      expect(people[0].querySelector('time')).toBeNull();
+      expect(people[1].textContent).not.toContain('conversations.presence.never');
     });
 
     const reader = (userId: string, readAt: string) => ({
@@ -872,7 +876,7 @@ describe('ConversationPage, live', () => {
       const { el, live, wait } = await open('u1', {
         stored: {
           ...conversation,
-          presence: [ahmed, hind],
+          presence: [ahmed, hind, { ...hind, userId: 'u4', isOnline: false }],
           messages: conversation.messages.map((m) => ({
             ...m,
             readBy: [{ userId: 'u3', name: 'هند سالم', nameEn: null, readAt: at }],

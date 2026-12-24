@@ -64,6 +64,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
             presence: [
               { ...ahmed, isOnline: true, lastSeenAt: null },
               { ...hind, isOnline: false, lastSeenAt: at },
+              { userId: 'u4', name: 'نورة فهد', nameEn: null, isOnline: false, lastSeenAt: null },
             ],
             messages: [question, { ...answer, readBy: [{ ...ahmed, readAt: at }] }],
           }),
@@ -86,6 +87,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     const people = [...el.querySelectorAll('app-presence-list p')].map((p) => p.textContent);
     expect(people[0]).toMatch(/أحمد علي\s*متصل الآن/);
     expect(people[1]).toMatch(/هند سالم\s*آخر ظهور\s*22\/12\/2026 12:00/);
+    expect(people[2]).toMatch(/نورة فهد\s*لم يظهر بعد/);
     expect(el.querySelector('.read')!.textContent).toMatch(
       /تمت القراءة: .أحمد علي.\s*22\/12\/2026 12:00/,
     );

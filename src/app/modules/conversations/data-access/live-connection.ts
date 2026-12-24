@@ -20,8 +20,9 @@ const TELL_DOWN_AFTER_MS = 3_000;
 export type LiveProblem = 'down' | 'elsewhere';
 
 /**
- * The one live connection of this tab (`GET conversations/live`), open while a screen needs it and somebody is signed
- * in. It is read with `fetch`, because `EventSource` cannot send the token in a header, and it comes back by itself.
+ * The one live connection of this tab (`GET conversations/live`), open while a screen needs it, or for as long as it is
+ * kept open, and somebody is signed in. It is read with `fetch`, because `EventSource` cannot send the token in a
+ * header, and it comes back by itself.
  */
 @Injectable({ providedIn: 'root' })
 export class LiveConnection {
@@ -34,6 +35,8 @@ export class LiveConnection {
   readonly problem = this.problemState.asReadonly();
 
   private screens = 0;
+  /** Those who keep it open whatever the screen. */
+  private keepers = 0;
   private userId: string | undefined;
   /** The request that is open or being opened. */
   private request: AbortController | null = null;
@@ -42,6 +45,8 @@ export class LiveConnection {
   private heardAt = 0;
   /** The token that was refused although it was new: only another one is worth a try. */
   private refusedToken: string | null = null;
+  /** The token that was refused while no screen was open: the app refreshes it in its own time, or ends the session. */
+  private expiredToken: string | null = null;
 
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -65,10 +70,33 @@ export class LiveConnection {
     if (this.screens === 1) this.open();
     destroyRef.onDestroy(() => {
       this.screens--;
-      // Not at once: the next screen may need it, and opens right after this one is gone.
-      if (!this.screens) this.closeTimer = setTimeout(() => this.close());
+      this.letGo();
     });
     return this.told.pipe(takeUntilDestroyed(destroyRef));
+  }
+
+  /** Keeps it open without a screen, until the returned function is called. The person asked for nothing then, so an
+   * expired token is left to the app: this neither keeps the session alive nor ends it. */
+  keepOpen(): () => void {
+    this.keepers++;
+    clearTimeout(this.closeTimer);
+    this.open();
+    let isKept = true;
+    return () => {
+      if (!isKept) return;
+      isKept = false;
+      this.keepers--;
+      this.letGo();
+    };
+  }
+
+  private get isNeeded(): boolean {
+    return this.screens > 0 || this.keepers > 0;
+  }
+
+  private letGo(): void {
+    // Not at once: the next screen may need it, and opens right after this one is gone.
+    if (!this.isNeeded) this.closeTimer = setTimeout(() => this.close());
   }
 
   /** Opens it here after a newer window took its place; the oldest other one closes for it. */
@@ -82,11 +110,14 @@ export class LiveConnection {
     if (userId !== this.userId) {
       this.close();
       this.problemState.set(null);
-      this.refusedToken = null;
-      if (this.screens) this.open();
-    } else if (this.refusedToken && token !== this.refusedToken) {
-      this.refusedToken = null;
-      if (this.screens) this.connect();
+      this.refusedToken = this.expiredToken = null;
+      if (this.isNeeded) this.open();
+      return;
+    }
+    const waitsFor = this.refusedToken ?? this.expiredToken;
+    if (waitsFor && token !== waitsFor) {
+      this.refusedToken = this.expiredToken = null;
+      if (this.isNeeded) this.connect();
     }
   }
 
@@ -101,6 +132,7 @@ export class LiveConnection {
       return;
     }
     this.attempts = 0;
+    this.expiredToken = null;
     this.connect();
   }
 
@@ -143,6 +175,13 @@ export class LiveConnection {
     let response = await this.send(token, request);
     if (response.status === 401) {
       void response.body?.cancel();
+      if (this.request !== request) return false;
+      if (!this.screens) {
+        // Refreshed meanwhile: that one is worth a try.
+        if (untracked(this.auth.accessToken) !== token) return true;
+        this.expiredToken = token;
+        return false;
+      }
       token = await this.freshToken();
       if (!token || this.request !== request) return false;
       response = await this.send(token, request);
@@ -242,7 +281,7 @@ export class LiveConnection {
   /** The browser is online again or the tab is shown: no more waiting, and a connection that died while the computer
    * slept is noticed now. */
   private readonly wake = (event: Event): void => {
-    if (this.refusedToken) return;
+    if (this.refusedToken || this.expiredToken) return;
     if (event.type === 'visibilitychange' && document.visibilityState === 'hidden') return;
     if (!this.request || Date.now() - this.heardAt >= this.deadAfterMs) this.connect();
   };

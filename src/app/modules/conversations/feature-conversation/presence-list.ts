@@ -5,7 +5,7 @@ import { personName } from '@modules/students';
 import { AppDatePipe, Tag } from '@shared';
 import { GuardianPresence } from '../data-access/models';
 
-/** For the Supervisors: which guardians are online now, and when the others last were. One who never was is left out. */
+/** For the Supervisors: which guardians are online now, when the others last were, and who never was. */
 @Component({
   selector: 'app-presence-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,6 +16,8 @@ import { GuardianPresence } from '../data-access/models';
         <bdi>{{ p.shownName }}</bdi>
         @if (p.isOnline) {
           <app-tag tone="success">{{ 'conversations.presence.online' | transloco }}</app-tag>
+        } @else if (!p.lastSeenAt) {
+          <span class="muted">{{ 'conversations.presence.never' | transloco }}</span>
         } @else {
           <span class="muted">
             {{ 'conversations.presence.lastSeen' | transloco }}
@@ -50,8 +52,9 @@ export class PresenceList {
 
   readonly people = input.required<readonly GuardianPresence[]>();
   protected readonly shown = computed(() =>
-    this.people()
-      .filter((p) => p.isOnline || p.lastSeenAt)
-      .map((p) => ({ ...p, shownName: personName(this.language.code(), p.name, p.nameEn) })),
+    this.people().map((p) => ({
+      ...p,
+      shownName: personName(this.language.code(), p.name, p.nameEn),
+    })),
   );
 }

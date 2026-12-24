@@ -47,6 +47,13 @@ describe('conversations screens in English, with the real translations', () => {
             presence: [
               { ...ahmed, isOnline: true, lastSeenAt: null },
               { ...hind, isOnline: false, lastSeenAt: at },
+              {
+                userId: 'u4',
+                name: 'Noura Fahad',
+                nameEn: null,
+                isOnline: false,
+                lastSeenAt: null,
+              },
             ],
             messages: [question, { ...answer, readBy: [{ ...ahmed, readAt: at }] }],
           }),
@@ -69,6 +76,7 @@ describe('conversations screens in English, with the real translations', () => {
     const people = [...el.querySelectorAll('app-presence-list p')].map((p) => p.textContent);
     expect(people[0]).toMatch(/Ahmed Ali\s*Online now/);
     expect(people[1]).toMatch(/Hind Salem\s*Last seen\s*22\/12\/2026 12:00/);
+    expect(people[2]).toMatch(/Noura Fahad\s*Not seen yet/);
     expect(el.querySelector('.read')!.textContent).toMatch(
       /Read by .Ahmed Ali.\s*22\/12\/2026 12:00/,
     );

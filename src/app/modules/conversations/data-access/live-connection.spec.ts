@@ -232,6 +232,110 @@ describe('LiveConnection', () => {
     });
   });
 
+  describe('kept open without a screen', () => {
+    it('is one connection, which screens share and do not close or open again', async () => {
+      const release = live.keepOpen();
+      expect(requests).toHaveLength(1);
+      await latest().connect();
+      for (let i = 0; i < 3; i++) {
+        const { events, leave } = openScreen();
+        await latest().send('typing', { conversationId: 'c1' });
+        expect(events).toHaveLength(1);
+        leave();
+        await wait(1000);
+      }
+      expect(requests).toHaveLength(1);
+      expect(latest().aborted).toBe(false);
+
+      release();
+      await wait(1000);
+      expect(latest().aborted).toBe(true);
+      await wait(120_000);
+      expect(requests).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('stays for a screen that still needs it when it is let go, however often that is said', async () => {
+      const release = live.keepOpen();
+      await latest().connect();
+      const { leave } = openScreen();
+      release();
+      release();
+      await wait(1000);
+      expect(latest().aborted).toBe(false);
+      leave();
+      await wait(1000);
+      expect(latest().aborted).toBe(true);
+    });
+
+    it('follows sign-out and a change of user, and comes back when it is lost', async () => {
+      live.keepOpen();
+      await latest().connect();
+      user.set({ id: 'u2' });
+      accessToken.set('theirs');
+      TestBed.tick();
+      expect(requests[0].aborted).toBe(true);
+      expect(latest().authorization).toBe('Bearer theirs');
+      await latest().connect();
+      await latest().fail();
+      await wait(1000);
+      expect(requests).toHaveLength(3);
+
+      user.set(null);
+      accessToken.set(null);
+      TestBed.tick();
+      await wait(120_000);
+      expect(requests[2].aborted).toBe(true);
+      expect(requests).toHaveLength(3);
+    });
+
+    it('leaves an expired token to the app: it neither refreshes it nor ends the session', async () => {
+      refresh = vi.fn(() => throwError(() => ({ status: 401, code: 'auth.session_expired' })));
+      live.keepOpen();
+      await latest().answer(401);
+      window.dispatchEvent(new Event('online'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      await wait(3_600_000);
+      expect(requests).toHaveLength(1);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(endSession).not.toHaveBeenCalled();
+
+      accessToken.set('fresh');
+      TestBed.tick();
+      expect(requests).toHaveLength(2);
+      expect(latest().authorization).toBe('Bearer fresh');
+      await latest().connect();
+      await latest().end();
+      await wait(1000);
+      expect(requests).toHaveLength(3);
+    });
+
+    it('goes on when the app refreshed the token while the old one was being refused', async () => {
+      live.keepOpen();
+      accessToken.set('fresh');
+      TestBed.tick();
+      await latest().answer(401);
+      await wait(1000);
+      expect(requests).toHaveLength(2);
+      expect(latest().authorization).toBe('Bearer fresh');
+      expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('refreshes the token as soon as a screen needs the connection', async () => {
+      live.keepOpen();
+      await latest().answer(401);
+      openScreen();
+      expect(requests).toHaveLength(2);
+      await latest().answer(401);
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(latest().authorization).toBe('Bearer fresh');
+      TestBed.tick();
+      await latest().connect();
+      expect(requests).toHaveLength(3);
+      expect(live.problem()).toBeNull();
+    });
+  });
+
   describe('what it tells', () => {
     it('tells each event once, whatever pieces it came in', async () => {
       const { events } = openScreen();

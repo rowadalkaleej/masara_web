@@ -65,7 +65,8 @@
   },
   "presence": {
     "online": "متصل الآن",
-    "lastSeen": "آخر ظهور"
+    "lastSeen": "آخر ظهور",
+    "never": "لم يظهر بعد"
   },
   "message": {
     "readBy": "تمت القراءة: {{name}}",

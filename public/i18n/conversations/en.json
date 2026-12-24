@@ -65,7 +65,8 @@
   },
   "presence": {
     "online": "Online now",
-    "lastSeen": "Last seen"
+    "lastSeen": "Last seen",
+    "never": "Not seen yet"
   },
   "message": {
     "readBy": "Read by {{name}}",
