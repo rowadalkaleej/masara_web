@@ -292,6 +292,28 @@ describe('ConversationPage', () => {
     expect(el.querySelectorAll('li')[2].textContent).toContain('Hind Salem');
   });
 
+  it("says at the reply box that the student's branch is inactive, keeps the draft and stays on the page", async () => {
+    const refusal = { status: 409, code: 'conversations.questions.branch_inactive', title: '' };
+    const { el, type, submit } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren,
+        reply: () => throwError(() => refusal),
+      },
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    type('#reply', 'Thank you.');
+    await submit();
+
+    expect(el.querySelector('form [role="alert"]')!.textContent).toBe(
+      'conversations.errors.questions.branch_inactive',
+    );
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('Thank you.');
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('shows the not-found page for a conversation the user takes no part in', async () => {
     await render(ConversationPage, {
       inputs: { id: 'c1' },
