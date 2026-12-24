@@ -94,9 +94,19 @@ describe('conversations navigation', () => {
     expect(shown()).toEqual(['/conversations/inbox']);
   });
 
-  it('shows neither to an administrator, who holds every permission but takes no part', () => {
+  it('shows the Organization Administrator the inbox of any branch', () => {
+    const { shown, activeBranchId } = setUp({
+      branches: [branch('ruh', 'company_admin'), branch('jed', 'company_admin')],
+      permissions: [CP.myChildrenView, CP.studentsView],
+    });
+    expect(shown()).toEqual(['/conversations/inbox']);
+    activeBranchId.set('jed');
+    expect(shown()).toEqual(['/conversations/inbox']);
+  });
+
+  it('shows neither to the Platform Administrator, who holds every permission but reads no conversation', () => {
     const { shown } = setUp({
-      branches: [branch('ruh', 'platform_administrator')],
+      branches: [branch('ruh', 'platform_admin')],
       permissions: [CP.myChildrenView, CP.studentsView],
     });
     expect(shown()).toEqual([]);
