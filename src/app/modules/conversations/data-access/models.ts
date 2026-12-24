@@ -45,14 +45,8 @@ export interface InboxItem extends ConversationItem {
 /** How many working days a Supervisor has to answer, for the whole school; null when nothing becomes overdue. */
 export interface ResponseTime {
   workingDays: number | null;
-}
-
-/** An overdue conversation of a branch (`GET conversations/branches/{id}/overdue`). */
-export interface OverdueConversation {
-  id: string;
-  student: ConversationStudent;
-  title: string;
-  waitingSince: string;
+  /** Sent back as `If-Match` with the next save; 0 while nobody has saved one. */
+  version: number;
 }
 
 export type AttachmentKind = 'Image' | 'Pdf' | 'Audio' | 'Video';

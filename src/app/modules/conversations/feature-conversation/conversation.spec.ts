@@ -83,6 +83,19 @@ describe('ConversationPage', () => {
     expect(el.textContent).toContain('conversations.status.guardian.WaitingForSupervisor');
   });
 
+  it('shows a guardian nothing about overdue or the response time, and no way to close it', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of({ ...conversation, status: 'WaitingForSupervisor' }),
+        myChildren,
+      },
+    });
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForSupervisor');
+    expect(el.textContent).not.toMatch(/overdue|response.?time/i);
+    expect(buttonIn(el, 'conversations.close.action')).toBeUndefined();
+  });
+
   it('words the status for staff to a Supervisor, even one with children of their own', async () => {
     const { el } = await render(ConversationPage, {
       ...asGuardian,
@@ -454,7 +467,6 @@ describe('ConversationPage', () => {
         'conversations.conversations.closing_not_allowed',
         'conversations.errors.conversations.closing_not_allowed',
       ],
-      [404, 'conversations.conversations.not_found', 'definitions.errors.not_found'],
       [503, 'unexpected', 'errors.unavailable'],
     ])('says why it was not closed (%i), until it is refreshed', async (status, code, key) => {
       const { el, press } = await open({
@@ -466,6 +478,77 @@ describe('ConversationPage', () => {
 
       await press('conversations.conversation.refresh');
       expect(el.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('shows the not-found page when the conversation is no longer there for them', async () => {
+      const code = 'conversations.conversations.not_found';
+      const { el, press } = await open({
+        close: () => throwError(() => ({ status: 404, code, title: '' })),
+      });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      await press(CLOSE);
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/not-found', { skipLocationChange: true });
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    describe('the focus', () => {
+      /** Closes from the Close button; a browser takes the focus away from it once it is disabled. */
+      async function closeFromButton() {
+        const answered = new Subject<void>();
+        const screen = await open({ close: () => answered });
+        const { el, press, settle } = screen;
+        const button = buttonIn(el, CLOSE)!;
+        button.focus();
+        await press(CLOSE);
+        button.blur();
+        return {
+          ...screen,
+          box: el.querySelector<HTMLTextAreaElement>('#reply')!,
+          succeed: async () => {
+            answered.next();
+            await settle();
+          },
+          fail: async () => {
+            answered.error(unavailable);
+            await settle();
+          },
+        };
+      }
+
+      it('goes to Refresh when it was lost with the button', async () => {
+        const { el, succeed } = await closeFromButton();
+        await succeed();
+        expect(document.activeElement).toBe(buttonIn(el, 'conversations.conversation.refresh'));
+      });
+
+      it('goes to Refresh when it is still on the button', async () => {
+        const answered = new Subject<void>();
+        const { el, press, settle } = await open({ close: () => answered });
+        buttonIn(el, CLOSE)!.focus();
+        await press(CLOSE);
+        expect(document.activeElement).toBe(buttonIn(el, CLOSE));
+        answered.next();
+        await settle();
+        expect(document.activeElement).toBe(buttonIn(el, 'conversations.conversation.refresh'));
+      });
+
+      it('returns to the button once it can be pressed again after a failure', async () => {
+        const { el, fail } = await closeFromButton();
+        await fail();
+        const button = buttonIn(el, CLOSE) as HTMLButtonElement;
+        expect(button.disabled).toBe(false);
+        expect(document.activeElement).toBe(button);
+      });
+
+      it.each(['succeed', 'fail'] as const)(
+        'stays in the reply box the person went to meanwhile (%s)',
+        async (outcome) => {
+          const { box, ...screen } = await closeFromButton();
+          box.focus();
+          await screen[outcome]();
+          expect(document.activeElement).toBe(box);
+        },
+      );
     });
 
     it('leaves another conversation alone that was opened meanwhile', async () => {

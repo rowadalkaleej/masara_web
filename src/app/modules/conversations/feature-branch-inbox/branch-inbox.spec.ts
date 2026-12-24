@@ -47,6 +47,23 @@ describe('BranchInbox', () => {
     expect(el.textContent).not.toContain('conversations.inbox.overdue');
   });
 
+  it('makes room for the mark in the rows that have it, and in no other', async () => {
+    const { el } = await render(BranchInbox, {
+      api: {
+        branchInbox: () =>
+          of(
+            pageOf(
+              { ...item, isOverdue: true },
+              { ...item, id: 'c2', isOverdue: false },
+              { ...item, id: 'c3' },
+            ),
+          ),
+      },
+    });
+    const rows = [...el.querySelectorAll('tbody tr.mat-mdc-row')];
+    expect(rows.map((row) => row.querySelectorAll('.overdue').length)).toEqual([1, 0, 0]);
+  });
+
   it('keeps a closed conversation in the list', async () => {
     const { el } = await render(BranchInbox, {
       api: { branchInbox: () => of(pageOf({ ...item, status: 'Closed', isOverdue: false })) },
@@ -79,12 +96,27 @@ describe('BranchInbox', () => {
 
     it.each([
       ['a Supervisor of the branch', supervises('ruh')],
-      ['a Supervisor of another branch', supervises('jed')],
       ['the Head Supervisor', { isHeadSupervisor: true, supervisorBranches: [] }],
     ])('is offered to %s', async (_, scope) => {
       const { el } = await inboxOf(scope);
       const entry = buttonIn(el.querySelector('app-page-header')!, OPEN)!;
       expect(entry.classList).toContain('mat-mdc-outlined-button');
+    });
+
+    it('is offered to a Supervisor of another branch, who gets the not-found page for the list', async () => {
+      const navigateByUrl = vi.fn();
+      const { el } = await render(BranchInbox, {
+        permissions: [CP.studentsView],
+        api: {
+          branchInbox: () => throwError(() => ({ status: 404, code: 'x', title: '' })),
+          mySpecialEducationScope: () => of(supervises('jed')),
+        },
+        providers: [{ provide: Router, useValue: { navigateByUrl } }],
+      });
+      expect(buttonIn(el.querySelector('app-page-header')!, OPEN)).toBeDefined();
+      expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/not-found', {
+        skipLocationChange: true,
+      });
     });
 
     it('is not offered to the Organization Administrator, who supervises nobody', async () => {
@@ -100,8 +132,8 @@ describe('BranchInbox', () => {
         .mockReturnValue(of(pageOf({ ...item, isOverdue: false })));
       const { el, press, settle } = await inboxOf(supervises('ruh'), {
         branchInbox,
-        responseTime: () => of({ workingDays: 2 }),
-        setResponseTime: () => of({ workingDays: 5 }),
+        responseTime: () => of({ workingDays: 2, version: 0 }),
+        setResponseTime: () => of({ workingDays: 5, version: 1 }),
       });
       const dialog = () => document.querySelector<HTMLElement>('app-response-time-dialog');
       const closed = () =>

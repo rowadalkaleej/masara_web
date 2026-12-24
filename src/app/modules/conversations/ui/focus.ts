@@ -1,8 +1,8 @@
-import { ElementRef, Injector, afterNextRender, inject } from '@angular/core';
+import { DestroyRef, ElementRef, Injector, afterNextRender, inject } from '@angular/core';
 
 /**
  * Moves focus inside the calling component once the next render is done, for when the control that had it goes away.
- * Someone who has moved on to another part of the page keeps their place.
+ * Someone who has moved on to another part of the page keeps their place. Does nothing once the component is gone.
  */
 export function focusMover(): (
   find: (host: HTMLElement) => HTMLElement | null | undefined,
@@ -10,7 +10,9 @@ export function focusMover(): (
 ) => void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const injector = inject(Injector);
-  return (find, options) =>
+  const destroyRef = inject(DestroyRef);
+  return (find, options) => {
+    if (destroyRef.destroyed) return;
     afterNextRender(
       () => {
         const active = document.activeElement;
@@ -20,4 +22,11 @@ export function focusMover(): (
       },
       { injector },
     );
+  };
+}
+
+/** Whether the focus is still on this control, or on nothing, as when the control was disabled or went away. */
+export function isFocusLeftBy(control: HTMLElement | null): boolean {
+  const active = document.activeElement;
+  return !active || active === document.body || active === control;
 }

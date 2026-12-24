@@ -11,7 +11,6 @@ import {
   InboxItem,
   MyChild,
   MySpecialEducationScope,
-  OverdueConversation,
   Page,
   QuestionInput,
   ResponseTime,
@@ -115,21 +114,16 @@ export class ConversationsApi {
     });
   }
 
-  /** Not paged; the one that waits longest first. */
-  overdue(branchId: string): Observable<OverdueConversation[]> {
-    return this.http.get<OverdueConversation[]>(`${this.base}/branches/${branchId}/overdue`);
-  }
-
   // The dialog of the response time shows why one of these two failed.
   responseTime(): Observable<ResponseTime> {
     return this.http.get<ResponseTime>(`${this.base}/response-time`, { context: silentErrors() });
   }
 
-  setResponseTime(workingDays: number | null): Observable<ResponseTime> {
+  setResponseTime(workingDays: number | null, version: number): Observable<ResponseTime> {
     return this.http.put<ResponseTime>(
       `${this.base}/response-time`,
       { workingDays },
-      { context: silentErrors() },
+      { headers: { 'If-Match': `"${version}"` }, context: silentErrors() },
     );
   }
 

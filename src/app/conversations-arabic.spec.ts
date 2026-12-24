@@ -369,7 +369,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     const { el, type, submit } = await render(ResponseTimeDialog, {
       ...arabic,
       api: {
-        responseTime: () => of({ workingDays: 2 }),
+        responseTime: () => of({ workingDays: 2, version: 1 }),
         setResponseTime: () =>
           throwError(() => ({ status: 409, code: 'common.concurrency_conflict', title: '' })),
       },
@@ -394,7 +394,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     type('#working-days', '3');
     await submit();
     expect(el.querySelector('.alert')!.textContent).toContain(
-      'غيّر شخص آخر مدة الرد في اللحظة نفسها.',
+      'غيّر شخص آخر مدة الرد. تظهر الآن أحدث قيمة، ويمكنك تغييرها مرة أخرى ثم حفظها.',
     );
     expectArabic(el);
   });

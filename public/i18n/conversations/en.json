@@ -151,7 +151,7 @@
     "hint": "If it is left empty, no conversation becomes overdue",
     "invalid": "Enter a whole number, 1 or more, or leave it empty.",
     "saved": "The response time was saved.",
-    "changedMeanwhile": "Someone else changed the response time at the same moment. Save again to replace it with yours."
+    "changedMeanwhile": "Someone else changed the response time. The latest value is shown. You can change it again and save."
   },
   "errors": {
     "questions": {

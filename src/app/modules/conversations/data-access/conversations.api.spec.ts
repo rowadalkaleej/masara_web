@@ -136,22 +136,20 @@ describe('ConversationsApi', () => {
     const read = http.expectOne('/api/v1/conversations/response-time').request;
     expect(read.method).toBe('GET');
 
-    for (const workingDays of [3, null]) {
-      api.setResponseTime(workingDays).subscribe();
+    for (const [workingDays, version] of [
+      [3, 0],
+      [null, 4_294_967_295],
+    ] as const) {
+      api.setResponseTime(workingDays, version).subscribe();
       const set = http.expectOne(
         (r) => r.method === 'PUT' && r.url === '/api/v1/conversations/response-time',
       );
       expect(set.request.body).toEqual({ workingDays });
+      expect(set.request.headers.get('If-Match')).toBe(`"${version}"`);
       expect(set.request.context.get(SKIP_ERROR_TOAST)).toBe(true);
-      set.flush({ workingDays });
+      set.flush({ workingDays, version: 1 });
     }
     expect(read.context.get(SKIP_ERROR_TOAST)).toBe(true);
-  });
-
-  it('reads the overdue conversations of a branch', () => {
-    const { api, http } = setUp();
-    api.overdue('ruh').subscribe();
-    expect(http.expectOne('/api/v1/conversations/branches/ruh/overdue').request.method).toBe('GET');
   });
 
   it('reads a file as a blob, and the audit', () => {

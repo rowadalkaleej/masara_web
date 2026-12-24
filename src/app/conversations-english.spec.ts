@@ -340,7 +340,7 @@ describe('conversations screens in English, with the real translations', () => {
     const { el, type, submit } = await render(ResponseTimeDialog, {
       ...english,
       api: {
-        responseTime: () => of({ workingDays: 2 }),
+        responseTime: () => of({ workingDays: 2, version: 1 }),
         setResponseTime: () =>
           throwError(() => ({ status: 409, code: 'common.concurrency_conflict', title: '' })),
       },
@@ -365,7 +365,7 @@ describe('conversations screens in English, with the real translations', () => {
     type('#working-days', '3');
     await submit();
     expect(el.querySelector('.alert')!.textContent).toContain(
-      'Someone else changed the response time at the same moment.',
+      'Someone else changed the response time. The latest value is shown. You can change it again and save.',
     );
     expectEnglish(el);
   });

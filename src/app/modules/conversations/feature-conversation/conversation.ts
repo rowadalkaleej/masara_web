@@ -40,7 +40,7 @@ import { Reloads } from '../data-access/reloads';
 import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover } from '../ui/focus';
+import { focusMover, isFocusLeftBy } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
@@ -92,7 +92,13 @@ const SHOWN_PART = 0.5;
             }}</a>
           }
           @if (c.canClose) {
-            <button matButton="outlined" type="button" [disabled]="closing()" (click)="close(c.id)">
+            <button
+              matButton="outlined"
+              class="close"
+              type="button"
+              [disabled]="closing()"
+              (click)="close(c.id)"
+            >
               {{ 'conversations.close.action' | transloco }}
             </button>
           }
@@ -594,16 +600,29 @@ export class ConversationPage {
         if (visit === this.visit) {
           this.closing.set(false);
           // The button that had the focus goes away.
-          this.moveFocus((host) => host.querySelector<HTMLElement>('.refresh'));
+          this.moveFocusFromClose('.refresh');
         }
         if (this.id() === id) this.refresh();
       },
       error: (e: ApiError) => {
         if (this.destroyRef.destroyed || visit !== this.visit) return;
         this.closing.set(false);
+        showNotFoundOn404(this.router, e);
+        if (e.status === 404) return;
         this.closeError.set(silentErrorKey(e));
+        // It lost the focus while it was disabled.
+        this.moveFocusFromClose('.close');
       },
     });
+  }
+
+  /** Leaves someone alone who went on to something else on the page meanwhile, such as the reply box. */
+  private moveFocusFromClose(to: '.refresh' | '.close'): void {
+    this.moveFocus((host) =>
+      isFocusLeftBy(host.querySelector<HTMLElement>('.close'))
+        ? host.querySelector<HTMLElement>(to)
+        : null,
+    );
   }
 
   // ------------------------------------------------------------------ writing
