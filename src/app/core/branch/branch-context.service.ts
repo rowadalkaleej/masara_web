@@ -22,6 +22,9 @@ export interface MyBranch {
   roles: RoleName[];
 }
 
+/** The system role every guardian with an account holds, in every branch. */
+export const PARENT_ROLE_KEY = 'parent';
+
 const STORAGE_PREFIX = 'masara.branch.';
 
 /**

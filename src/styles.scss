@@ -7,7 +7,12 @@
    Arabic (angular.json "styles") as the fallback. Icons are Material Symbols SVGs served from /icons (see
    core/theme/provide-theme.ts). */
 
+@use '@angular/cdk' as cdk;
 @use '@angular/material' as mat;
+
+/* Hides what the CDK's LiveAnnouncer says from sight. Some components bring this rule along, but the announcer
+   itself does not, so without it the text shows at the end of the page. */
+@include cdk.a11y-visually-hidden();
 
 @font-face {
   font-family: 'DIN Next LT Arabic';
