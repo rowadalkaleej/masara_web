@@ -370,6 +370,19 @@ describe('ConversationPage', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('has no reply box for someone who only reads, and offers them the audit', async () => {
+    const { el } = await render(ConversationPage, {
+      permissions: [],
+      inputs: { id: 'c1' },
+      api: { conversation: () => of({ ...conversation, canWrite: false, canReadAudit: true }) },
+    });
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('conversations.errors.conversations.read_only');
+    expect(el.querySelector('[href="/conversations/c1/audit"]')).not.toBeNull();
+    expect(el.querySelector('app-presence-list')).toBeNull();
+  });
+
   it('shows the not-found page for a conversation the user takes no part in', async () => {
     await render(ConversationPage, {
       inputs: { id: 'c1' },

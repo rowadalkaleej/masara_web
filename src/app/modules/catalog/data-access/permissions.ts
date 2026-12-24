@@ -4,6 +4,7 @@ export const P = {
   developmentManage: 'catalog.development.manage',
   measurementManage: 'catalog.measurement.manage',
   servicesManage: 'catalog.services.manage',
+  specialEducationManage: 'catalog.special_education.manage',
   review: 'catalog.definitions.review',
   branchServicesView: 'catalog.branch_services.view',
   branchServicesManage: 'catalog.branch_services.manage',

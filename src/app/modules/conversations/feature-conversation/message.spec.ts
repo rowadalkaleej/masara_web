@@ -186,6 +186,12 @@ describe('A message in a conversation', () => {
   });
 
   describe('its state', () => {
+    it('gives nothing to do on their own message to someone who only reads now', async () => {
+      const { messages } = await open('u1', { stored: { ...conversation, canWrite: false } });
+      expect(buttonIn(messages()[0], EDIT)).toBeUndefined();
+      expect(buttonIn(messages()[0], DELETE)).toBeUndefined();
+    });
+
     it('marks an edited message with the time of the edit', async () => {
       const { messages } = await open('u1', {
         stored: withFirst({ state: 'Edited', editedAt: '2026-12-22T09:00:00Z' }),

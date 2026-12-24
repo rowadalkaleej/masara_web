@@ -10,7 +10,12 @@ import { AuthService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { catchError, combineLatest, of, switchMap } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
-import { DefinitionField, DefinitionScreenConfig } from '../../definitions/definition-config';
+import {
+  DefinitionField,
+  DefinitionScreenConfig,
+  showsReview,
+  unreviewedKey,
+} from '../../definitions/definition-config';
 import {
   DefinitionDetails,
   DefinitionRevision,
@@ -62,6 +67,8 @@ const AUDIT_VIEW = 'audit.view';
             <a matButton="filled" [routerLink]="['edit']">
               <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
             </a>
+          }
+          @if (canChangeState()) {
             <button matButton="outlined" type="button" (click)="toggle(d)">
               {{
                 (d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
@@ -84,7 +91,7 @@ const AUDIT_VIEW = 'audit.view';
         } @else {
           <app-status-badge [status]="d.isActive ? 'active' : 'inactive'" />
         }
-        @if (config().permissions.review) {
+        @if (showsReview(config())) {
           @if (d.reviewedAt) {
             <app-tag tone="success"
               >{{
@@ -93,7 +100,7 @@ const AUDIT_VIEW = 'audit.view';
               · {{ d.reviewedAt | appDate }}</app-tag
             >
           } @else {
-            <app-tag tone="warning">{{ 'definitions.review.needsReview' | transloco }}</app-tag>
+            <app-tag tone="warning">{{ unreviewedKey(config()) | transloco }}</app-tag>
           }
         }
         @if (config().revisioned) {
@@ -170,7 +177,9 @@ const AUDIT_VIEW = 'audit.view';
                         }
                       }
                       @default {
-                        {{ text(f, d.attributes[f.key]) }}
+                        <bdi [attr.dir]="f.ltr ? 'ltr' : null">{{
+                          text(f, d.attributes[f.key])
+                        }}</bdi>
                       }
                     }
                   </dd>
@@ -227,7 +236,7 @@ const AUDIT_VIEW = 'audit.view';
             <div class="card">
               @if (usageTotal() === 0) {
                 <p>{{ 'definitions.usage.none' | transloco }}</p>
-                @if (canManage()) {
+                @if (canChangeState()) {
                   <button matButton="outlined" type="button" class="danger" (click)="remove(d)">
                     <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
                   </button>
@@ -240,7 +249,9 @@ const AUDIT_VIEW = 'audit.view';
                     </li>
                   }
                 </ul>
-                <p class="muted">{{ 'definitions.usage.cannotDelete' | transloco }}</p>
+                @if (config().lifecycleActions !== false) {
+                  <p class="muted">{{ 'definitions.usage.cannotDelete' | transloco }}</p>
+                }
               }
             </div>
           </ng-template>
@@ -468,6 +479,11 @@ export class DefinitionDetailsPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
+  protected readonly canChangeState = computed(
+    () => this.canManage() && this.config().lifecycleActions !== false,
+  );
+  protected readonly showsReview = showsReview;
+  protected readonly unreviewedKey = unreviewedKey;
   protected readonly canReview = computed(() => {
     const review = this.config().permissions.review;
     return !!review && this.auth.hasPermission(review);

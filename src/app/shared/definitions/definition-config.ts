@@ -36,6 +36,8 @@ export interface DefinitionField {
   integer?: boolean;
   maxLength?: number;
   rows?: number;
+  /** `text`: a code or other Latin value, written left to right in both languages. */
+  ltr?: boolean;
   /** The editor of a `custom` field: a component with inputs `control`, `field` and `form`. */
   component?: Type<unknown>;
   /** The read view of a `custom` field on the details page: a component with input `value`. */
@@ -57,6 +59,13 @@ export interface DefinitionScreenConfig {
   i18n: string;
   icon: string;
   permissions: { view: string; manage: string; review?: string };
+  /** False when the API has no activate, deactivate and delete for this type: none of them is offered. */
+  lifecycleActions?: boolean;
+  /**
+   * Show the reviewed or "not reviewed" badge without the review filter and action, for a type whose API has
+   * neither. A type with `permissions.review` always shows its badge.
+   */
+  reviewBadge?: boolean;
   /** Siblings are ordered by hand (sequence). */
   ordered?: boolean;
   /** Content changes create numbered revisions with a change note. */
@@ -70,6 +79,18 @@ export interface DefinitionScreenConfig {
   noteKey?: string;
   /** Show the children count column with this header key. */
   childCountKey?: string;
+}
+
+/** Whether the type's screens show the review badge. */
+export function showsReview(config: DefinitionScreenConfig): boolean {
+  return !!config.permissions.review || !!config.reviewBadge;
+}
+
+/** The badge of an unreviewed entry: a call to act where it can be reviewed, else a plain state. */
+export function unreviewedKey(config: DefinitionScreenConfig): string {
+  return config.permissions.review
+    ? 'definitions.review.needsReview'
+    : 'definitions.review.notReviewed';
 }
 
 const listPage = () =>

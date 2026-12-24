@@ -59,8 +59,8 @@ const READ_TIMEOUT_MS = 30_000;
 /** Enough of a message to have been shown: half of it, or half of the screen for a long one. */
 const SHOWN_PART = 0.5;
 
-/** A conversation, for the guardians and the Supervisors alike: its messages, oldest first, and a box to reply. What the
- * others do shows by itself, and leaves the person where they are. */
+/** A conversation, for the guardians and the Supervisors alike: its messages, oldest first, and a box to reply for those
+ * who may. What the others do shows by itself, and leaves the person where they are. */
 @Component({
   selector: 'app-conversation',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -119,7 +119,7 @@ const SHOWN_PART = 0.5;
               <app-conversation-message
                 [conversationId]="c.id"
                 [message]="m"
-                [own]="m.author.userId === userId()"
+                [own]="c.canWrite && m.author.userId === userId()"
                 [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
                 [showReaders]="reader() === 'staff'"
                 [asked]="asked()"
@@ -138,34 +138,44 @@ const SHOWN_PART = 0.5;
         }
         <app-typing-line [typists]="typists.all()" [reader]="reader()" />
       </section>
-      <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
-        @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
-        }
-        <app-form-field
-          [label]="'conversations.conversation.reply' | transloco"
-          for="reply"
-          [required]="!form.controls.files.value.length"
-          [control]="form.controls.text"
-        >
-          <mat-form-field>
-            <textarea
-              matInput
-              id="reply"
-              rows="4"
-              formControlName="text"
-              dir="auto"
-              (input)="typed(c.id)"
-            ></textarea>
-          </mat-form-field>
-        </app-form-field>
-        <app-attachment-picker class="files" [control]="form.controls.files" [disabled]="busy()" />
-        <div class="form-actions">
-          <button matButton="filled" type="submit" [disabled]="busy()">
-            {{ 'conversations.conversation.send' | transloco }}
-          </button>
-        </div>
-      </form>
+      @if (c.canWrite) {
+        <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
+          @if (error(); as e) {
+            <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+          }
+          <app-form-field
+            [label]="'conversations.conversation.reply' | transloco"
+            for="reply"
+            [required]="!form.controls.files.value.length"
+            [control]="form.controls.text"
+          >
+            <mat-form-field>
+              <textarea
+                matInput
+                id="reply"
+                rows="4"
+                formControlName="text"
+                dir="auto"
+                (input)="typed(c.id)"
+              ></textarea>
+            </mat-form-field>
+          </app-form-field>
+          <app-attachment-picker
+            class="files"
+            [control]="form.controls.files"
+            [disabled]="busy()"
+          />
+          <div class="form-actions">
+            <button matButton="filled" type="submit" [disabled]="busy()">
+              {{ 'conversations.conversation.send' | transloco }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <p #reply class="card muted">
+          {{ 'conversations.errors.conversations.read_only' | transloco }}
+        </p>
+      }
     } @else if (failed()) {
       <div class="card">
         <p>{{ 'conversations.conversation.failed' | transloco }}</p>
@@ -289,12 +299,12 @@ export class ConversationPage {
   });
 
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item');
-  private readonly replyForm = viewChild<string, ElementRef<HTMLElement>>('reply', {
+  private readonly afterMessages = viewChild<string, ElementRef<HTMLElement>>('reply', {
     read: ElementRef,
   });
   private readonly keepPlace = placeKeeper(
     () => this.items().map((item) => item.nativeElement),
-    () => this.replyForm()?.nativeElement,
+    () => this.afterMessages()?.nativeElement,
   );
 
   protected readonly typists = new Typists(this.destroyRef);

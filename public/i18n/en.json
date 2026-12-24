@@ -49,7 +49,11 @@
     "myConversations": "My conversations",
     "branchInbox": "Branch inbox",
     "notificationTemplates": "Message templates",
-    "deliveries": "Message deliveries"
+    "deliveries": "Message deliveries",
+    "diagnosis": "Diagnosis"
+  },
+  "studentActions": {
+    "refer": "Refer"
   },
   "notFound": {
     "title": "Page not found",
@@ -114,6 +118,10 @@
     "title": "Access denied",
     "message": "Your roles in the current branch do not allow this page. Switch branch or ask your administrator."
   },
+  "unavailable": {
+    "title": "This page could not be opened",
+    "tryAgain": "Try again"
+  },
   "permissions": {
     "modules": {
       "identity": "Identity & Access",
@@ -123,7 +131,8 @@
       "catalog": "Special Education Catalog",
       "education": "Educational Management",
       "students": "Students",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "diagnosis": "Diagnosis"
     },
     "groups": {
       "identity": {
@@ -150,6 +159,7 @@
         "development": "Development",
         "measurement": "Measurement",
         "services": "Services",
+        "special_education": "Special education catalog",
         "definitions": "Definitions",
         "branch_services": "Branch services"
       },
@@ -175,6 +185,9 @@
       "notifications": {
         "templates": "Message templates",
         "deliveries": "Message deliveries"
+      },
+      "diagnosis": {
+        "referrals": "Referrals"
       }
     },
     "identity": {
@@ -236,6 +249,9 @@
       },
       "services": {
         "manage": "Manage service definitions"
+      },
+      "special_education": {
+        "manage": "Manage special education catalog"
       },
       "definitions": {
         "review": "Review starter data"
@@ -309,6 +325,11 @@
       },
       "deliveries": {
         "view": "View and retry message deliveries"
+      }
+    },
+    "diagnosis": {
+      "referrals": {
+        "send": "Send referrals for students of the branch"
       }
     }
   },
@@ -481,6 +502,7 @@
       "needed": "Needs review",
       "done": "Reviewed",
       "needsReview": "Needs review",
+      "notReviewed": "Not reviewed",
       "reviewed": "Reviewed",
       "reviewedBy": "Reviewed by {{name}}"
     },
@@ -576,10 +598,13 @@
       "revision_not_found": "This revision does not exist.",
       "sequence_invalid": "The new order does not match the list.",
       "concurrency_conflict": "Someone else changed this. The latest version is shown.",
+      "duplicate": "The same record already exists. Someone else may have just saved it.",
       "forbidden": "You do not have permission to do this.",
       "not_found_generic": "Not found."
     },
     "types": {
+      "catalog_medical_category": "Medical categories",
+      "catalog_medical_diagnosis": "Medical diagnoses",
       "catalog_support_level": "Support levels",
       "catalog_specialization": "Specializations",
       "catalog_domain": "Developmental domains",

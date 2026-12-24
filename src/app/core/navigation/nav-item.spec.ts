@@ -1,0 +1,33 @@
+import { NavViewer, isNavVisible } from './nav-item';
+
+function viewer(permissions: string[], supervisor = false): NavViewer {
+  const granted = new Set(permissions);
+  return {
+    hasPermission: (p) => p.every((code) => granted.has(code)),
+    hasPermissionAny: (p) => p.some((code) => granted.has(code)),
+    isSupervisor: () => supervisor,
+  };
+}
+
+describe('isNavVisible', () => {
+  it('shows an entry without conditions to everyone', () => {
+    expect(isNavVisible({}, viewer([]))).toBe(true);
+  });
+
+  it('asks for all of `permissions` and one of `anyOf`', () => {
+    const item = { permissions: ['a', 'b'], anyOf: ['c', 'd'] };
+    expect(isNavVisible(item, viewer(['a', 'b', 'd']))).toBe(true);
+    expect(isNavVisible(item, viewer(['a', 'b']))).toBe(false);
+    expect(isNavVisible(item, viewer(['a', 'c'], true))).toBe(false);
+  });
+
+  it('shows a `supervisors` entry to Supervisors, and to others only by permission', () => {
+    const shared = { anyOf: ['send'], supervisors: true };
+    expect(isNavVisible(shared, viewer([], true))).toBe(true);
+    expect(isNavVisible(shared, viewer(['send']))).toBe(true);
+    expect(isNavVisible(shared, viewer([]))).toBe(false);
+
+    expect(isNavVisible({ supervisors: true }, viewer(['send']))).toBe(false);
+    expect(isNavVisible({ supervisors: true }, viewer([], true))).toBe(true);
+  });
+});

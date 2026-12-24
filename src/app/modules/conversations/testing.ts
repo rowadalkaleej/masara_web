@@ -67,6 +67,7 @@ export const conversation: ConversationDetails = {
       ...untouched,
     },
   ],
+  canWrite: true,
   canHideMessages: false,
   canReadAudit: false,
 };
