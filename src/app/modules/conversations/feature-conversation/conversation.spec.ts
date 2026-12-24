@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { AuthService } from '@core';
 import { Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, ConversationMessage } from '../data-access/models';
 import { CP } from '../data-access/permissions';
@@ -13,6 +14,8 @@ const answer: ConversationMessage = {
   text: 'Thank you.',
   sentAt: '2026-12-22T09:00:00Z',
 };
+
+const unavailable = { status: 503, code: 'unexpected', title: '' };
 
 describe('ConversationPage', () => {
   const asGuardian = {
@@ -128,6 +131,117 @@ describe('ConversationPage', () => {
 
     expect(el.querySelectorAll('li')).toHaveLength(3);
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('Half');
+  });
+
+  it('names no side while it cannot tell which one the reader is on', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren: () => throwError(() => unavailable),
+      },
+    });
+
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.textContent).not.toContain('conversations.status.');
+  });
+
+  it('lets another conversation be answered while a reply to the first is still being sent', async () => {
+    const first = new Subject<ConversationMessage>();
+    const second = new Subject<ConversationMessage>();
+    const reply = vi.fn((id: string) => (id === 'c1' ? first : second));
+    const { el, fixture, type, submit, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: (id: string) => of({ ...conversation, id }), myChildren, reply },
+    });
+    const send = () => el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    type('#reply', 'To the first');
+    await submit();
+    expect(send().disabled).toBe(true);
+
+    fixture.componentRef.setInput('id', 'c2');
+    await settle();
+    expect(send().disabled).toBe(false);
+    expect(el.querySelector('form')!.classList).not.toContain('ng-submitted');
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('');
+
+    type('#reply', 'To the second');
+    await submit();
+    expect(reply).toHaveBeenLastCalledWith('c2', 'To the second');
+
+    // The first reply arriving changes nothing here: the second is still on its way.
+    first.next(answer);
+    first.complete();
+    await settle();
+    expect(send().disabled).toBe(true);
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('To the second');
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+  });
+
+  it('keeps the conversation and says so when a refresh fails, until one succeeds', async () => {
+    let answered = of(conversation);
+    const { el, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => answered, myChildren },
+    });
+    const refresh = async () => {
+      el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+      await settle();
+    };
+    answered = throwError(() => unavailable);
+    await refresh();
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+      'conversations.conversation.failed',
+    );
+
+    answered = of(conversation);
+    await refresh();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('shows the new reply and an error when the refresh after it fails', async () => {
+    let answered = of(conversation);
+    const { el, type, submit } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => answered, myChildren, reply: () => of(answer) },
+    });
+    answered = throwError(() => unavailable);
+    type('#reply', 'Thank you.');
+    await submit();
+
+    expect(el.querySelectorAll('li')).toHaveLength(3);
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+      'conversations.conversation.failed',
+    );
+  });
+
+  it('lets a guardian who did not open it read every message and reply', async () => {
+    const fromMother: ConversationMessage = {
+      ...answer,
+      author: { userId: 'u3', fullName: 'هند سالم', fullNameEn: 'Hind Salem' },
+    };
+    const reply = vi.fn(() => of(fromMother));
+    let stored = conversation;
+    const { el, type, submit } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(stored), myChildren, reply },
+      providers: [
+        {
+          provide: AuthService,
+          useValue: { hasPermission: () => true, user: () => ({ id: 'u3' }) },
+        },
+      ],
+    });
+    expect(conversation.openedBy.userId).not.toBe('u3');
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+
+    stored = { ...conversation, messages: [...conversation.messages, fromMother] };
+    type('#reply', 'Thank you.');
+    await submit();
+    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.');
+    expect(el.querySelectorAll('li')[2].textContent).toContain('Hind Salem');
   });
 
   it('shows the not-found page for a conversation the user takes no part in', async () => {

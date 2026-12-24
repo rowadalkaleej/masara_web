@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, silentErrors } from '@core';
-import { toParams } from '@shared';
+import { PageQuery, toParams } from '@shared';
 import { Observable } from 'rxjs';
 import {
   ConversationDetails,
@@ -24,7 +24,7 @@ export class ConversationsApi {
     return this.http.post<ConversationDetails>(`${this.base}/questions`, question);
   }
 
-  mine(query: { page: number; pageSize: number }): Observable<Page<ConversationItem>> {
+  mine(query: PageQuery): Observable<Page<ConversationItem>> {
     return this.http.get<Page<ConversationItem>>(`${this.base}/mine`, { params: toParams(query) });
   }
 
@@ -36,10 +36,7 @@ export class ConversationsApi {
     return this.http.post<ConversationMessage>(`${this.base}/${id}/messages`, { text });
   }
 
-  branchInbox(
-    branchId: string,
-    query: { page: number; pageSize: number },
-  ): Observable<Page<ConversationItem>> {
+  branchInbox(branchId: string, query: PageQuery): Observable<Page<ConversationItem>> {
     return this.http.get<Page<ConversationItem>>(`${this.base}/branches/${branchId}/inbox`, {
       params: toParams(query),
     });

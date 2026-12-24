@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -123,6 +123,7 @@ export class AskQuestion {
   private readonly api = inject(ConversationsApi);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly children = signal<MyChild[] | null>(null);
   protected readonly busy = signal(false);
@@ -155,7 +156,10 @@ export class AskQuestion {
     this.api.ask({ studentId, title: title.trim(), message: message.trim() }).subscribe({
       next: (conversation) => {
         this.notifications.success('conversations.ask.sent');
-        void this.router.navigate(['/conversations', conversation.id]);
+        // The guardian may have gone to another page while it was being sent.
+        if (!this.destroyRef.destroyed) {
+          void this.router.navigate(['/conversations', conversation.id]);
+        }
       },
       error: (e: ApiError) => {
         this.busy.set(false);

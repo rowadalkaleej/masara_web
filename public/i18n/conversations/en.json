@@ -23,6 +23,8 @@
     "Guardian": "Guardian",
     "Supervisor": "Supervisor"
   },
+  "failed": "The conversations could not be loaded.",
+  "retry": "Try again",
   "mine": {
     "title": "My conversations",
     "subtitle": "Your conversations with the Supervisors about your children",

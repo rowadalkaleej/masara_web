@@ -1,4 +1,4 @@
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { item, pageOf, render } from '../testing';
 import { MyConversations } from './my-conversations';
 
@@ -37,6 +37,34 @@ describe('MyConversations', () => {
     el.querySelector<HTMLButtonElement>('nav button:last-of-type')!.click();
     await settle();
     expect(mine).toHaveBeenLastCalledWith({ page: 2, pageSize: 20 });
+  });
+
+  it("shows each conversation with its own child's name", async () => {
+    const omar = { id: 's2', fullNameAr: 'عمر أحمد', fullNameEn: 'Omar Ahmed' };
+    const { el } = await render(MyConversations, {
+      api: { mine: () => of(pageOf(item, { ...item, id: 'c2', student: omar })) },
+    });
+
+    const [first, second] = [...el.querySelectorAll('li')].map((e) => e.textContent!);
+    expect(first).toContain('Layan Ahmed');
+    expect(first).not.toContain('Omar Ahmed');
+    expect(second).toContain('Omar Ahmed');
+    expect(second).not.toContain('Layan Ahmed');
+  });
+
+  it('says that loading failed, not that there are none, and tries again', async () => {
+    const mine = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => ({ status: 503, code: 'unexpected', title: '' })))
+      .mockReturnValue(of(pageOf(item)));
+    const { el, settle } = await render(MyConversations, { api: { mine } });
+    expect(el.textContent).toContain('conversations.failed');
+    expect(el.textContent).not.toContain('conversations.mine.empty');
+
+    el.querySelector<HTMLButtonElement>('button')!.click();
+    await settle();
+    expect(el.querySelectorAll('li')).toHaveLength(1);
+    expect(el.textContent).not.toContain('conversations.failed');
   });
 
   it('reads right to left in Arabic, with the Arabic name of the child', async () => {

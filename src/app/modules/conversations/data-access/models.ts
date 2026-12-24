@@ -5,10 +5,14 @@ export interface Page<T> {
   totalCount: number;
 }
 
+export const EMPTY_PAGE: Page<never> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
+
 export type ConversationKind = 'Question';
 export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian';
 /** What a message's author wrote it as; the Head Supervisor writes as a Supervisor. */
 export type AuthorRole = 'Guardian' | 'Supervisor';
+/** The side a conversation is read from, which words its status. */
+export type ConversationReader = 'guardian' | 'staff';
 
 export interface ConversationStudent {
   id: string;

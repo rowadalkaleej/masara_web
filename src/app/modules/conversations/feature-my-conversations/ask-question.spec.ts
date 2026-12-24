@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
+import { ConversationDetails } from '../data-access/models';
 import { conversation, render } from '../testing';
 import { AskQuestion } from './ask-question';
 
@@ -56,6 +57,21 @@ describe('AskQuestion', () => {
       message: 'How can I help at home?',
     });
     expect(navigate).toHaveBeenCalledWith(['/conversations', 'c1']);
+  });
+
+  it('sends the question but opens nothing when the guardian has left the page meanwhile', async () => {
+    const sent = new Subject<ConversationDetails>();
+    const { fixture, type, submit, navigate } = await setUp(vi.fn(() => sent));
+    type('#question-title', 'Homework help');
+    type('#question-message', 'How can I help?');
+    await submit();
+    fixture.destroy();
+    // Still listened to: unsubscribing would abort the request.
+    expect(sent.observed).toBe(true);
+
+    sent.next(conversation);
+    sent.complete();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("shows the API's refusal and keeps what was written", async () => {

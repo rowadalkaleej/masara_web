@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -14,13 +15,11 @@ import {
   PageQuery,
   translationChanges,
 } from '@shared';
-import { catchError, of, switchMap, tap } from 'rxjs';
+import { EMPTY, catchError, combineLatest, switchMap, tap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { ConversationItem, Page } from '../data-access/models';
+import { ConversationItem, EMPTY_PAGE, Page } from '../data-access/models';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { showNotFoundOn404 } from '../ui/not-found';
-
-const EMPTY: Page<ConversationItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 /** The branch inbox of the active branch, the conversation written in last first. The branch switcher opens another
  * branch's. */
@@ -37,44 +36,56 @@ const EMPTY: Page<ConversationItem> = { items: [], page: 1, pageSize: 20, totalC
     LocalNamePipe,
     StudentNamePipe,
     ConversationStatusTag,
+    MatButton,
   ],
   template: `
     <app-page-header
       [title]="'conversations.inbox.title' | transloco"
-      [subtitle]="branch ? (branch | localName) : ('conversations.inbox.noBranch' | transloco)"
+      [subtitle]="branch | localName"
     />
-    <app-data-table
-      [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
-      [page]="paging().page"
-      [pageSize]="paging().pageSize"
-      [loading]="loading()"
-      (pageChange)="paging.set($event)"
-    >
-      <ng-template #cell let-row let-column="column">
-        @switch (column.field) {
-          @case ('title') {
-            <a [routerLink]="['/conversations', row.id]"
-              ><bdi>{{ row.title }}</bdi></a
-            >
+    @if (!branch) {
+      <app-empty-state [title]="'conversations.inbox.noBranch' | transloco" />
+    } @else if (failed()) {
+      <div class="card">
+        <p>{{ 'conversations.failed' | transloco }}</p>
+        <button matButton="outlined" type="button" (click)="retry()">
+          {{ 'conversations.retry' | transloco }}
+        </button>
+      </div>
+    } @else {
+      <app-data-table
+        [columns]="columns()"
+        [items]="result().items"
+        [totalCount]="result().totalCount"
+        [page]="paging().page"
+        [pageSize]="paging().pageSize"
+        [loading]="loading()"
+        (pageChange)="paging.set($event)"
+      >
+        <ng-template #cell let-row let-column="column">
+          @switch (column.field) {
+            @case ('title') {
+              <a [routerLink]="['/conversations', row.id]"
+                ><bdi>{{ row.title }}</bdi></a
+              >
+            }
+            @case ('kind') {
+              {{ 'conversations.kinds.' + row.kind | transloco }}
+            }
+            @case ('student') {
+              {{ row.student | studentName }}
+            }
+            @case ('status') {
+              <app-conversation-status [status]="row.status" reader="staff" />
+            }
+            @case ('lastMessageAt') {
+              <span dir="ltr">{{ row.lastMessageAt | appDate: 'datetime' }}</span>
+            }
           }
-          @case ('kind') {
-            {{ 'conversations.kinds.' + row.kind | transloco }}
-          }
-          @case ('student') {
-            {{ row.student | studentName }}
-          }
-          @case ('status') {
-            <app-conversation-status [status]="row.status" reader="staff" />
-          }
-          @case ('lastMessageAt') {
-            <span dir="ltr">{{ row.lastMessageAt | appDate: 'datetime' }}</span>
-          }
-        }
-      </ng-template>
-      <app-empty-state empty [title]="'conversations.inbox.empty' | transloco" />
-    </app-data-table>
+        </ng-template>
+        <app-empty-state empty [title]="'conversations.inbox.empty' | transloco" />
+      </app-data-table>
+    }
   `,
 })
 export class BranchInbox {
@@ -86,8 +97,10 @@ export class BranchInbox {
   // Read once: switching branch opens the page again. Following the switch here would ask for the new branch's inbox
   // before that, and a 404 would replace the page the switcher is about to reopen.
   protected readonly branch = inject(BranchContextService).activeBranch();
-  protected readonly paging = signal<PageQuery>({ page: 1, pageSize: EMPTY.pageSize });
+  protected readonly paging = signal<PageQuery>({ page: 1, pageSize: EMPTY_PAGE.pageSize });
   protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
+  private readonly reload = signal(0);
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
@@ -96,25 +109,31 @@ export class BranchInbox {
       { field: 'title', header: t('title') },
       { field: 'student', header: t('student') },
       { field: 'kind', header: t('kind'), width: '8rem' },
-      { field: 'status', header: t('status'), width: '12rem' },
+      { field: 'status', header: t('status'), width: '8rem' },
       { field: 'lastMessageAt', header: t('lastMessageAt'), width: '10rem' },
     ];
   });
 
   protected readonly result = toSignal(
-    toObservable(this.paging).pipe(
-      switchMap(({ page, pageSize }) => {
-        if (!this.branch) return of(EMPTY);
+    combineLatest([toObservable(this.paging), toObservable(this.reload)]).pipe(
+      switchMap(([{ page, pageSize }]) => {
+        if (!this.branch) return EMPTY;
+        this.failed.set(false);
         this.loading.set(true);
         return this.api.branchInbox(this.branch.id, { page, pageSize }).pipe(
           catchError((e: ApiError) => {
             showNotFoundOn404(this.router, e);
-            return of(EMPTY);
+            this.failed.set(e.status !== 404);
+            return EMPTY;
           }),
           tap(() => this.loading.set(false)),
         );
       }),
     ),
-    { initialValue: EMPTY },
+    { initialValue: EMPTY_PAGE as Page<ConversationItem> },
   );
+
+  protected retry(): void {
+    this.reload.update((n) => n + 1);
+  }
 }

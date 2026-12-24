@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -14,6 +22,7 @@ import { ConversationsApi } from '../data-access/conversations.api';
 import {
   ConversationDetails,
   ConversationPerson,
+  ConversationReader,
   MyChild,
   TEXT_MAX_LENGTH,
 } from '../data-access/models';
@@ -47,6 +56,11 @@ import { textControl } from '../ui/text-control';
           </button>
         </div>
       </app-page-header>
+      @if (failed()) {
+        <div class="alert alert-danger" role="alert">
+          {{ 'conversations.conversation.failed' | transloco }}
+        </div>
+      }
       <section class="card" aria-labelledby="messages-title">
         <div class="head">
           <h2 id="messages-title" class="card-title">
@@ -71,13 +85,7 @@ import { textControl } from '../ui/text-control';
           }
         </ol>
       </section>
-      <form
-        class="card"
-        [formGroup]="form"
-        #ngForm="ngForm"
-        (ngSubmit)="send(c.id, ngForm)"
-        novalidate
-      >
+      <form class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
@@ -158,18 +166,21 @@ export class ConversationPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = new FormGroup({ text: textControl(TEXT_MAX_LENGTH) });
+  private readonly formDirective = viewChild(FormGroupDirective);
   private readonly reload = signal(0);
+  /** Counts the conversations opened on this page, so a reply that arrives late leaves the next one alone. */
+  private visit = 0;
 
   private readonly myChildren = toSignal(
     inject(AuthService).hasPermission(CP.myChildrenView)
-      ? this.api.myChildren().pipe(catchError(() => of([] as MyChild[])))
+      ? this.api.myChildren().pipe(catchError(() => of(null)))
       : of([] as MyChild[]),
     { initialValue: null },
   );
 
-  /** The side the reader takes part on, once known. A Supervisor reads about their own child as a guardian, as the
-   * API has it. */
-  protected readonly reader = computed<'guardian' | 'staff' | null>(() => {
+  /** The side the reader takes part on, or null while not known (or when it could not be read). A Supervisor reads
+   * about their own child as a guardian, as the API has it. */
+  protected readonly reader = computed<ConversationReader | null>(() => {
     const children = this.myChildren();
     const studentId = this.conversation()?.student.id;
     if (!children) return null;
@@ -184,7 +195,9 @@ export class ConversationPage {
             // A notification can open another conversation while this page is open.
             this.conversation.set(null);
             this.error.set(null);
-            this.form.reset();
+            this.busy.set(false);
+            this.visit++;
+            this.clearForm();
           }
           this.failed.set(false);
           return this.api.conversation(id).pipe(
@@ -208,23 +221,38 @@ export class ConversationPage {
     this.reload.update((n) => n + 1);
   }
 
-  protected send(id: string, ngForm: FormGroupDirective): void {
+  /** Empties the box; through the directive when shown, so it no longer counts as submitted. */
+  private clearForm(): void {
+    const directive = this.formDirective();
+    if (directive) {
+      directive.resetForm();
+    } else {
+      this.form.reset();
+    }
+  }
+
+  protected send(id: string): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
+    const visit = this.visit;
     this.busy.set(true);
     this.error.set(null);
     this.api.reply(id, this.form.getRawValue().text.trim()).subscribe({
       next: (message) => {
+        if (visit !== this.visit) {
+          // Left and come back to meanwhile: read it again, with the reply in it.
+          if (this.id() === id) this.refresh();
+          return;
+        }
         this.busy.set(false);
-        if (this.conversation()?.id !== id) return;
-        ngForm.resetForm();
+        this.clearForm();
         this.conversation.update((c) => c && { ...c, messages: [...c.messages, message] });
         // The API works out the status from who wrote last, and others may have written meanwhile.
         this.refresh();
       },
       error: (e: ApiError) => {
+        if (visit !== this.visit) return;
         this.busy.set(false);
-        if (this.conversation()?.id !== id) return;
         showNotFoundOn404(this.router, e);
         const unmatched = applyApiErrors(this.form, e);
         this.error.set(e.errors?.length && !unmatched.length ? null : inlineApiErrorKey(e));

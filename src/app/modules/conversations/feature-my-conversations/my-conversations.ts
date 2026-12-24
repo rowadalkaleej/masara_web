@@ -5,12 +5,10 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
 import { AppDatePipe, EmptyState, PageHeader } from '@shared';
-import { catchError, of, switchMap } from 'rxjs';
+import { EMPTY, catchError, combineLatest, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { ConversationItem, Page } from '../data-access/models';
+import { EMPTY_PAGE } from '../data-access/models';
 import { ConversationStatusTag } from '../ui/conversation-status';
-
-const EMPTY: Page<ConversationItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 /** A guardian's conversations about their own children, the one written in last first. */
 @Component({
@@ -37,7 +35,14 @@ const EMPTY: Page<ConversationItem> = { items: [], page: 1, pageSize: 20, totalC
         }}</a>
       </div>
     </app-page-header>
-    @if (result(); as r) {
+    @if (failed()) {
+      <div class="card">
+        <p>{{ 'conversations.failed' | transloco }}</p>
+        <button matButton="outlined" type="button" (click)="retry()">
+          {{ 'conversations.retry' | transloco }}
+        </button>
+      </div>
+    } @else if (result(); as r) {
       <ul class="list">
         @for (c of r.items; track c.id) {
           <li>
@@ -103,7 +108,7 @@ const EMPTY: Page<ConversationItem> = { items: [], page: 1, pageSize: 20, totalC
     .pager {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end;
       gap: 12px;
       margin-block-start: 16px;
     }
@@ -112,16 +117,28 @@ const EMPTY: Page<ConversationItem> = { items: [], page: 1, pageSize: 20, totalC
 export class MyConversations {
   private readonly api = inject(ConversationsApi);
   protected readonly page = signal(1);
+  protected readonly failed = signal(false);
+  private readonly reload = signal(0);
   protected readonly result = toSignal(
-    toObservable(this.page).pipe(
-      switchMap((page) =>
-        this.api.mine({ page, pageSize: EMPTY.pageSize }).pipe(catchError(() => of(EMPTY))),
-      ),
+    combineLatest([toObservable(this.page), toObservable(this.reload)]).pipe(
+      switchMap(([page]) => {
+        this.failed.set(false);
+        return this.api.mine({ page, pageSize: EMPTY_PAGE.pageSize }).pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return EMPTY;
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
   protected readonly pages = computed(() => {
-    const r = this.result() ?? EMPTY;
+    const r = this.result() ?? EMPTY_PAGE;
     return Math.max(1, Math.ceil(r.totalCount / r.pageSize));
   });
+
+  protected retry(): void {
+    this.reload.update((n) => n + 1);
+  }
 }

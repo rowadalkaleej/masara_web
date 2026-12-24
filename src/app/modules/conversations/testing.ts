@@ -7,6 +7,7 @@ import {
   BranchContextService,
   EffectiveSettingsService,
   LanguageService,
+  MyBranch,
   provideTheme,
 } from '@core';
 import { ConversationsApi } from './data-access/conversations.api';
@@ -51,6 +52,15 @@ export const conversation: ConversationDetails = {
   ],
 };
 
+export const riyadh: MyBranch = {
+  id: 'ruh',
+  code: 'RUH',
+  nameAr: 'الرياض',
+  nameEn: 'Riyadh',
+  isActive: true,
+  roles: [],
+};
+
 export const pageOf = <T>(...items: T[]): Page<T> => ({
   items,
   page: 1,
@@ -67,18 +77,13 @@ export async function render<T>(
     inputs?: Record<string, unknown>;
     language?: 'ar' | 'en';
     translations?: Translation;
+    /** The active branch; Riyadh unless given. */
+    branch?: MyBranch | null;
     providers?: Provider[];
   },
 ) {
   const language = options.language ?? 'en';
-  const branch = {
-    id: 'ruh',
-    code: 'RUH',
-    nameAr: 'الرياض',
-    nameEn: 'Riyadh',
-    isActive: true,
-    roles: [],
-  };
+  const branch = options.branch === undefined ? riyadh : options.branch;
   TestBed.configureTestingModule({
     imports: [
       screen,
@@ -97,7 +102,7 @@ export async function render<T>(
       },
       {
         provide: BranchContextService,
-        useValue: { activeBranch: signal(branch), activeBranchId: signal(branch.id) },
+        useValue: { activeBranch: signal(branch), activeBranchId: signal(branch?.id ?? null) },
       },
       {
         provide: EffectiveSettingsService,
