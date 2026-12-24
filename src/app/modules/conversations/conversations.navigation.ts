@@ -3,23 +3,27 @@ import { AuthService, BranchContextService, NavItem } from '@core';
 import { CP } from './data-access/permissions';
 import { SupervisorScope } from './data-access/supervisor-scope';
 
-/** The Organization Administrator, who reads every branch's inbox. The Platform Administrator does not. */
-const ORGANIZATION_ADMINISTRATOR_ROLE_KEY = 'company_admin';
+/** Those who read the inbox without being Supervisors: the Organization Administrator every branch's, the Branch Manager
+ * and the Academic Coordinator their own branch's. The Platform Administrator does not. */
+const INBOX_READER_ROLE_KEYS = ['company_admin', 'branch_manager', 'academic_coordinator'];
 
 /** Administrators hold every permission, so the role decides. */
-function holdsInActiveBranch(roleKey: string): Signal<boolean> {
+function holdsInActiveBranch(...roleKeys: string[]): Signal<boolean> {
   const context = inject(BranchContextService);
-  return computed(() => !!context.activeBranch()?.roles.some((r) => r.systemKey === roleKey));
+  return computed(
+    () =>
+      !!context.activeBranch()?.roles.some((r) => !!r.systemKey && roleKeys.includes(r.systemKey)),
+  );
 }
 
 function readsBranchInbox(): Signal<boolean> {
   const supervises = inject(SupervisorScope).supervisesActiveBranch;
-  const administers = holdsInActiveBranch(ORGANIZATION_ADMINISTRATOR_ROLE_KEY);
-  return computed(() => administers() || supervises());
+  const reads = holdsInActiveBranch(...INBOX_READER_ROLE_KEYS);
+  return computed(() => reads() || supervises());
 }
 
-/** Menu entries this module contributes to the shell: one for guardians, one for Supervisors and the Organization
- * Administrator. */
+/** Menu entries this module contributes to the shell: one for guardians, one for Supervisors and the others who
+ * read the branch inbox. */
 export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.myConversations',
