@@ -26,6 +26,7 @@ const NAV: ModuleNavGroup[] = [
       { labelKey: 'catalog.skillItems.title', route: '/catalog/skill-items' },
       { labelKey: 'catalog.ratingMeanings.title', route: '/catalog/rating-meanings' },
       { labelKey: 'catalog.standardSet.title', route: '/catalog/standard-set' },
+      { labelKey: 'catalog.gaps.title', route: '/catalog/gaps' },
       { labelKey: 'catalog.goals.title', route: '/catalog/goals' },
       { labelKey: 'catalog.objectives.title', route: '/catalog/objectives' },
       { labelKey: 'catalog.services.title', route: '/catalog/services' },
@@ -167,6 +168,12 @@ export const catalogRoutes: Routes = [
               icon: 'playlist_add_check',
             },
             {
+              labelKey: 'catalog.gaps.title',
+              textKey: 'catalog.gaps.subtitle',
+              route: '/catalog/gaps',
+              icon: 'link_off',
+            },
+            {
               labelKey: 'catalog.ratingMeanings.title',
               textKey: 'catalog.ratingMeanings.subtitle',
               route: '/catalog/rating-meanings',
@@ -206,6 +213,11 @@ export const catalogRoutes: Routes = [
         path: 'standard-set',
         loadComponent: () =>
           import('./feature-standard-set/standard-set-page').then((c) => c.StandardSetPage),
+      },
+      {
+        path: 'gaps',
+        loadComponent: () =>
+          import('./feature-catalog-gaps/catalog-gaps-page').then((c) => c.CatalogGapsPage),
       },
       {
         path: 'own-text',

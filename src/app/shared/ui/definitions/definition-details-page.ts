@@ -1,5 +1,15 @@
 import { JsonPipe, NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -116,6 +126,21 @@ const AUDIT_VIEW = 'audit.view';
             }
             <span>{{ d | localName }}</span>
           </nav>
+        }
+      </div>
+
+      <div role="status">
+        @for (code of config().warnings ? (d.warnings ?? []) : []; track code) {
+          <div class="alert alert-warning">
+            <span>{{ config().warnings!.i18n + '.' + code | transloco }}</span>
+            @if (canManage() && config().warnings?.fixes?.[code]; as fix) {
+              <a
+                [routerLink]="[childRoute(fix.type), 'new']"
+                [queryParams]="named(fix.field, d.id)"
+                >{{ fix.labelKey | transloco }}</a
+              >
+            }
+          </div>
         }
       </div>
 
@@ -242,6 +267,26 @@ const AUDIT_VIEW = 'audit.view';
           </mat-tab>
         }
 
+        @if (entryTabs(); as own) {
+          @for (tab of own.source.tabs(); track tab.key) {
+            <mat-tab
+              [label]="
+                (tab.labelKey | transloco) + (tab.count === undefined ? '' : ' (' + tab.count + ')')
+              "
+            >
+              <ng-template matTabContent>
+                <ng-container
+                  *ngComponentOutlet="
+                    own.source.component;
+                    inputs: { tab: tab.key };
+                    injector: own.injector
+                  "
+                />
+              </ng-template>
+            </mat-tab>
+          }
+        }
+
         @for (tab of config().tabs ?? []; track tab.labelKey) {
           <mat-tab [label]="tab.labelKey | transloco">
             <ng-template matTabContent>
@@ -328,7 +373,7 @@ const AUDIT_VIEW = 'audit.view';
         @if (canViewHistory()) {
           <mat-tab [label]="'audit.history' | transloco">
             <ng-template matTabContent>
-              <app-definition-history [config]="config()" [id]="d.id" [version]="reload()" />
+              <app-definition-history [config]="config()" [id]="d.id" [version]="version()" />
             </ng-template>
           </mat-tab>
         }
@@ -352,6 +397,9 @@ const AUDIT_VIEW = 'audit.view';
     .code {
       font-size: 14px;
       font-weight: 600;
+    }
+    .summary + [role='status'] {
+      margin-block-start: 16px;
     }
     .path {
       font-size: 13px;
@@ -428,8 +476,23 @@ export class DefinitionDetailsPage {
     initialValue: this.transloco.getActiveLang(),
   });
 
+  private readonly injector = inject(Injector);
+  protected readonly entryTabs = computed(() => {
+    const type = this.config().entryTabs;
+    return type
+      ? untracked(() => {
+          const injector = Injector.create({ providers: [type], parent: this.injector });
+          return { injector, source: injector.get(type) };
+        })
+      : null;
+  });
+  /** Changes with everything done on the page, its tabs included. */
+  protected readonly version = computed(
+    () => this.reload() + (this.entryTabs()?.source.changes() ?? 0),
+  );
+
   protected readonly details = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+    combineLatest([toObservable(this.id), toObservable(this.version)]).pipe(
       switchMap(([id]) =>
         this.apis
           .for(this.config().type)
@@ -441,7 +504,7 @@ export class DefinitionDetailsPage {
   );
 
   protected readonly usage = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+    combineLatest([toObservable(this.id), toObservable(this.version)]).pipe(
       switchMap(([id]) =>
         this.apis
           .for(this.config().type)
@@ -510,6 +573,14 @@ export class DefinitionDetailsPage {
   });
   protected readonly canViewHistory = computed(() => this.auth.permissions().has(AUDIT_VIEW));
 
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      const tabs = this.entryTabs();
+      untracked(() => tabs?.source.read(this.config().type, id));
+    });
+  }
+
   protected other(d: DefinitionDetails): string {
     return this.lang() === 'ar' ? d.nameEn : d.nameAr;
   }
@@ -517,6 +588,11 @@ export class DefinitionDetailsPage {
   protected link(d: DefinitionSummary): unknown[] {
     const info = this.types.find(d.type);
     return info ? [info.route, d.id] : [];
+  }
+
+  /** The query parameters that start a new entry with this one in its `field`. */
+  protected named(field: string, id: string): Record<string, string> {
+    return { [field]: id };
   }
 
   protected childRoute(type: string): string {
@@ -539,7 +615,7 @@ export class DefinitionDetailsPage {
   }
 
   protected hasValue(d: DefinitionDetails, f: DefinitionField): boolean {
-    if (f.kind === 'links') return (d.links?.[f.key] ?? []).length > 0;
+    if (f.kind === 'links') return !f.onTabs && (d.links?.[f.key] ?? []).length > 0;
     if (f.kind === 'reference') return (d.references?.[f.key] ?? []).length > 0;
     const v = d.attributes?.[f.key];
     return v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0);

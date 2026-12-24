@@ -134,6 +134,7 @@ const foundationScreens = [
   '/catalog/skill-items/new',
   '/catalog/rating-meanings',
   '/catalog/standard-set',
+  '/catalog/gaps',
   '/catalog/goals',
   '/catalog/objectives',
   '/catalog/services',

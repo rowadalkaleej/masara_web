@@ -1,15 +1,8 @@
 import { By } from '@angular/platform-browser';
-import { DefinitionScreenConfig, definitionRoutes } from '@shared';
+import { DefinitionScreenConfig } from '@shared';
 import { catalogRoutes } from '../catalog.routes';
 import { CATALOG_DEFINITION_TYPES } from '../catalog.types';
-import {
-  MAINTAINER,
-  READER,
-  detailsOf,
-  listItem,
-  openCatalog,
-  summary,
-} from '../testing/open-catalog';
+import { MAINTAINER, READER, listItem, openCatalog, summary } from '../testing/open-catalog';
 import * as configs from './catalog-configs';
 
 const API = '/api/v1/catalog';
@@ -214,67 +207,6 @@ describe('tool screens', () => {
     expect(configs.TOOLS.children).toBeUndefined();
     expect(configs.SKILL_ITEMS.parent!.types).not.toContain(configs.TOOLS.type);
   });
-});
-
-describe('the services, accommodations and tools of a category or diagnosis', () => {
-  const KINDS: [string, string, DefinitionScreenConfig][] = [
-    ['medical-categories', 'medical_category', configs.MEDICAL_CATEGORIES],
-    ['medical-diagnoses', 'medical_diagnosis', configs.MEDICAL_DIAGNOSES],
-  ];
-  const linked = {
-    requiredSpecializations: [summary('sp1', 'specialization')],
-    services: [summary('sv1', 'service')],
-    accommodations: [summary('ac1', 'accommodation')],
-    tools: [summary('tl1', 'tool')],
-  };
-
-  it.each(KINDS)('are shown on its page as links to the entries: %s', async (segment, type) => {
-    const page = await open(`/catalog/${segment}/e1`, READER);
-    page.http.expectOne(`${API}/${segment}/e1`).flush(detailsOf('e1', type, { links: linked }));
-    page.http.expectOne(`${API}/${segment}/e1/usage`).flush([]);
-    await render(page);
-    const links = [...page.el.querySelectorAll('dl.fields a.chip')].map((a) =>
-      a.getAttribute('href'),
-    );
-    expect(links).toEqual([
-      '/catalog/specializations/sp1',
-      '/catalog/services/sv1',
-      '/catalog/accommodations/ac1',
-      '/catalog/tools/tl1',
-    ]);
-  });
-
-  it.each(KINDS)(
-    'are added and removed in its form, each set sent whole: %s',
-    async (segment, type, config) => {
-      const page = await openCatalog(
-        `/catalog/${segment}/e1/edit`,
-        [{ path: `catalog/${segment}`, children: definitionRoutes(config) }],
-        MAINTAINER,
-      );
-      page.http
-        .expectOne(`${API}/${segment}/e1`)
-        .flush(detailsOf('e1', type, { parentId: 'c1', links: linked }));
-      await render(page);
-      const pick = (target: string, ids: string[]) =>
-        page.harness.fixture.debugElement
-          .queryAll(By.css('app-definition-picker'))
-          .find((p) => p.componentInstance.type() === target)!
-          .componentInstance.onChange(ids);
-      pick('catalog.service', ['sv1', 'sv2']);
-      pick('catalog.accommodation', []);
-      page.submit();
-      const put = page.http.expectOne(
-        (r) => r.method === 'PUT' && r.url === `${API}/${segment}/e1`,
-      );
-      expect(put.request.body.links).toEqual({
-        requiredSpecializations: ['sp1'],
-        services: ['sv1', 'sv2'],
-        accommodations: [],
-        tools: ['tl1'],
-      });
-    },
-  );
 });
 
 describe('the former intervention types', () => {

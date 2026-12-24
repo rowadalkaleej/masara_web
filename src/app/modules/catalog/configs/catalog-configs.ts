@@ -1,5 +1,11 @@
-import { DefinitionDetails, DefinitionField, DefinitionScreenConfig } from '@shared';
+import {
+  DefinitionDetails,
+  DefinitionField,
+  DefinitionScreenConfig,
+  DefinitionWarnings,
+} from '@shared';
 import { P } from '../data-access/permissions';
+import { MedicalLinks } from '../feature-medical-links/medical-links';
 import { MasteryField, MasteryView } from '../ui/mastery';
 import {
   HIGHEST_RATING,
@@ -96,6 +102,23 @@ const base = (
   ...rest,
 });
 
+/** The gaps of an entry, as in the catalog gaps list. One that another entry closes opens the form of a new one. */
+const WARNINGS: DefinitionWarnings = {
+  i18n: T('warnings'),
+  fixes: {
+    NoObjective: {
+      type: 'catalog.objective',
+      field: 'skillItems',
+      labelKey: T('objectives.new'),
+    },
+    NoSessionForm: {
+      type: 'catalog.session_form',
+      field: 'discipline',
+      labelKey: T('sessionForms.new'),
+    },
+  },
+};
+
 /**
  * An entry kind of the special education catalog. Every kind made here has the same life: a maintainer
  * deactivates and reactivates an entry, never deletes it, and marks a seeded or loaded one reviewed.
@@ -114,18 +137,22 @@ const specialEducation = (
     },
     deletable: false,
     reviewsImportsOnly: true,
+    warnings: WARNINGS,
     ...rest,
   });
 
-/** What a medical category or diagnosis needs of its care team, and what it offers to its students. */
+/**
+ * What a medical category or diagnosis needs of its care team, and what it offers to its students. The tabs of its
+ * page are the one place that shows and changes them; here they are for its history. Its session forms are not among
+ * them: the form names its category or diagnosis.
+ */
 const MEDICAL_LINKS: DefinitionField[] = [
-  links('requiredSpecializations', 'catalog.specialization'),
-  links('services', 'catalog.service', {
-    sectionKey: T('sections.offered'),
-    hintKey: T('services.linkHint'),
-  }),
-  links('accommodations', 'catalog.accommodation', { hintKey: T('accommodations.linkHint') }),
-  links('tools', 'catalog.tool'),
+  links('requiredSpecializations', 'catalog.specialization', { onTabs: true }),
+  links('disciplines', 'catalog.discipline', { onTabs: true }),
+  links('skillItems', 'catalog.skill_item', { onTabs: true }),
+  links('tools', 'catalog.tool', { onTabs: true }),
+  links('services', 'catalog.service', { onTabs: true }),
+  links('accommodations', 'catalog.accommodation', { onTabs: true }),
 ];
 
 export const MEDICAL_CATEGORIES = specialEducation(
@@ -133,7 +160,9 @@ export const MEDICAL_CATEGORIES = specialEducation(
   'medicalCategories',
   'category',
   {
+    noteKey: T('medicalCategories.note'),
     fields: MEDICAL_LINKS,
+    entryTabs: MedicalLinks,
     children: [{ type: 'catalog.medical_diagnosis', labelKey: T('medicalDiagnoses.title') }],
     childCountKey: T('medicalDiagnoses.title'),
   },
@@ -149,6 +178,8 @@ export const MEDICAL_DIAGNOSES = specialEducation(
       required: true,
       labelKey: T('medicalCategories.singular'),
     },
+    noteKey: T('medicalDiagnoses.note'),
+    entryTabs: MedicalLinks,
     fields: [
       f('icd10', 'text', { ltr: true, maxLength: 200 }),
       f('icd11', 'text', { ltr: true, maxLength: 200 }),

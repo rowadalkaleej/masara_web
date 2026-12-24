@@ -25,7 +25,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
 import { map, startWith } from 'rxjs';
@@ -54,7 +54,8 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
 /**
  * Create or edit a definition of any config-driven type: code, names in both languages, parent, descriptions,
  * then the type's attributes and link sets in the config's order. Editing sends the loaded version
- * (`If-Match`); server field errors land on their fields.
+ * (`If-Match`); server field errors land on their fields. A new entry starts with the definitions given by query
+ * parameters named after its reference and link fields.
  */
 @Component({
   selector: 'app-definition-form-page',
@@ -433,6 +434,7 @@ export class DefinitionFormPage implements OnInit {
   private readonly apis = inject(DefinitionApis);
   private readonly types = inject(DefinitionTypes);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -480,7 +482,7 @@ export class DefinitionFormPage implements OnInit {
     this.config().fields.filter((f) => f.kind !== 'links'),
   );
   protected readonly linkFields = computed(() =>
-    this.config().fields.filter((f) => f.kind === 'links'),
+    this.config().fields.filter((f) => f.kind === 'links' && !f.onTabs),
   );
 
   private readonly attributeValues = toSignal(
@@ -510,7 +512,7 @@ export class DefinitionFormPage implements OnInit {
 
   ngOnInit(): void {
     const config = this.config();
-    for (const field of config.fields) {
+    for (const field of [...this.attributeFields(), ...this.linkFields()]) {
       const group =
         field.kind === 'links' ? this.form.controls.links : this.form.controls.attributes;
       group.addControl(field.key, fieldControl(field));
@@ -532,8 +534,23 @@ export class DefinitionFormPage implements OnInit {
         .for(config.type)
         .get(id)
         .subscribe((d) => this.show(d));
-    } else if (this.parentId()) {
-      this.form.controls.parentId.setValue(this.parentId()!);
+    } else {
+      if (this.parentId()) {
+        this.form.controls.parentId.setValue(this.parentId()!);
+      }
+      this.startWithGiven();
+    }
+  }
+
+  private startWithGiven(): void {
+    const params = this.route.snapshot.queryParamMap;
+    for (const field of [...this.attributeFields(), ...this.linkFields()]) {
+      const given = params.get(field.key);
+      if (given && field.kind === 'reference') {
+        this.attribute(field.key).setValue(given);
+      } else if (given && field.kind === 'links') {
+        this.link(field.key).setValue([given]);
+      }
     }
   }
 
@@ -635,7 +652,8 @@ export class DefinitionFormPage implements OnInit {
       descriptionEn: v.descriptionEn.trim() || null,
       parentId: config.parent ? v.parentId : null,
       attributes,
-      links,
+      // The API keeps a link set that is not sent.
+      ...(this.linkFields().length ? { links } : {}),
       changeNote: v.changeNote.trim() || null,
     };
     const id = this.id();

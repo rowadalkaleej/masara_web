@@ -112,13 +112,14 @@ describe('medical categories and diagnoses screens', () => {
     return page;
   }
 
-  it('shows a diagnosis with its codes, sub-types, severity flag and specializations', async () => {
+  it('shows a diagnosis with its codes, sub-types and severity flag, and its links on the tabs only', async () => {
     const { el } = await openDetails(READER);
     const text = el.querySelector('dl')!.textContent!;
     expect(text).toContain('F84.0');
     expect(text).toContain('definitions.yes');
     expect(text).toContain('WITH_ID');
-    expect(text).toContain('S1');
+    // Its own links only: without the inherited ones they would look like all there is.
+    expect(text).not.toContain('S1');
     expect(el.querySelector('.summary')!.textContent).toContain('definitions.review.notReviewed');
   });
 
@@ -142,13 +143,9 @@ describe('medical categories and diagnoses screens', () => {
     expect(el.querySelector('a[href="/catalog/medical-diagnoses/d1"]')).not.toBeNull();
   });
 
-  it('saves the whole diagnosis, leaving empty codes out and clearing links with an empty list', async () => {
+  it('saves the diagnosis, leaving empty codes out', async () => {
     const { harness, http, el } = await open('/catalog/medical-diagnoses/d1/edit', MAINTAINER);
-    http.expectOne(`${API}/d1`).flush({
-      ...details,
-      attributes: { icd10: ' F84.0 ' },
-      links: { requiredSpecializations: [] },
-    });
+    http.expectOne(`${API}/d1`).flush({ ...details, attributes: { icd10: ' F84.0 ' } });
     harness.detectChanges();
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
 
@@ -157,12 +154,22 @@ describe('medical categories and diagnoses screens', () => {
     expect(put.request.body.parentId).toBe('c1');
     expect(put.request.body.code).toBeUndefined();
     expect(put.request.body.attributes).toEqual({ icd10: 'F84.0', usesSeverity: false });
-    expect(put.request.body.links).toEqual({
-      requiredSpecializations: [],
-      services: [],
-      accommodations: [],
-      tools: [],
-    });
+  });
+
+  it.each([
+    ['medical-categories', 'medical_category'],
+    ['medical-diagnoses', 'medical_diagnosis'],
+  ])('neither asks for links in the form nor sends any: %s', async (segment, type) => {
+    const url = `/api/v1/catalog/${segment}/d1`;
+    const { harness, http, el } = await open(`/catalog/${segment}/d1/edit`, MAINTAINER);
+    http.expectOne(url).flush({ ...details, type: `catalog.${type}` });
+    harness.detectChanges();
+    expect(el.querySelector('[id^="link-"]')).toBeNull();
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    // The API keeps a set that is not sent, and clears one that is sent empty.
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === url);
+    expect(JSON.parse(JSON.stringify(put.request.body))).not.toHaveProperty('links');
   });
 
   it('does not save a reference code of more than 200 characters, and says so', async () => {

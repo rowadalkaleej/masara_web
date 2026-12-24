@@ -64,6 +64,25 @@ export interface StandardSetKind {
   entries: StandardEntry[];
 }
 
+/** An entry a medical category or diagnosis is linked to. An inherited link is the category's, and removed there. */
+export interface LinkedEntry extends StandardEntry {
+  isInherited: boolean;
+}
+
+/** The links of a medical category or diagnosis. Every kind that can be linked is returned, the empty ones included. */
+export interface MedicalLinksPage {
+  kinds: { type: string; segment: string; entries: LinkedEntry[] }[];
+  warnings: string[];
+}
+
+/** A link that is missing in the catalog, with the entry to open to add it. */
+export interface CatalogGap {
+  gap: string;
+  type: string;
+  segment: string;
+  entry: EntryName;
+}
+
 /** A text in either language or both; one that was not written is null or left out. */
 export interface LocalizedText {
   ar?: string | null;
@@ -121,7 +140,10 @@ export type OwnTextDecision =
   | { decision: 'EditAndAdd'; goalId: string; wording: ObjectiveWording }
   | { decision: 'KeepOnIepOnly' };
 
-/** Catalog HTTP beyond the definition types: branch services (FR-SEC-150…153), rating scale, standard set, own text. */
+/**
+ * Catalog HTTP beyond the definition types: branch services (FR-SEC-150…153), rating scale, standard set, links of
+ * a category or diagnosis, gaps, own text.
+ */
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly http = inject(HttpClient);
@@ -152,6 +174,25 @@ export class CatalogApi {
 
   removeFromStandardSet(entryId: string): Observable<unknown> {
     return this.http.delete(`${this.base}/standard-set/${entryId}`);
+  }
+
+  /** `medical` is the route of a category or diagnosis under the catalog, such as `medical-diagnoses/{id}`. */
+  medicalLinks(medical: string): Observable<MedicalLinksPage> {
+    return this.http.get<MedicalLinksPage>(`${this.base}/${medical}/links`);
+  }
+
+  /** Answers with the links after the change, as the removal does. */
+  addMedicalLink(medical: string, entryId: string): Observable<MedicalLinksPage> {
+    return this.http.put<MedicalLinksPage>(`${this.base}/${medical}/links/${entryId}`, null);
+  }
+
+  removeMedicalLink(medical: string, entryId: string): Observable<MedicalLinksPage> {
+    return this.http.delete<MedicalLinksPage>(`${this.base}/${medical}/links/${entryId}`);
+  }
+
+  /** The gaps of the whole catalog, by kind of gap and then by code. */
+  gaps(): Observable<CatalogGap[]> {
+    return this.http.get<CatalogGap[]>(`${this.base}/gaps`);
   }
 
   /** The active objectives linked to a skill item, by code. */

@@ -14,13 +14,15 @@
     "title": "Medical categories",
     "singular": "Medical category",
     "new": "New medical category",
-    "subtitle": "The categories that medical diagnoses belong to."
+    "subtitle": "The categories that medical diagnoses belong to.",
+    "note": "Links are added and removed on the tabs of a category's page. Every diagnosis of the category inherits them."
   },
   "medicalDiagnoses": {
     "title": "Medical diagnoses",
     "singular": "Medical diagnosis",
     "new": "New medical diagnosis",
     "subtitle": "The diagnoses staff can record, each under one category.",
+    "note": "A diagnosis inherits the links of its category. Its own links are added and removed on the tabs of its page.",
     "addSubtype": "Add sub-type",
     "subtypesHint": "Labels only, without cut-off values.",
     "severityHint": "Severity is asked for only when this is on."
@@ -61,6 +63,42 @@
     "added": "Added to the standard set.",
     "removed": "Removed from the standard set.",
     "empty": "No entries here in the standard set."
+  },
+  "links": {
+    "hint": "A link only offers the entry to students. Nothing is added to a student's record.",
+    "specializationsHint": "What the care team should cover. It is a warning only, never a rule.",
+    "inheritedHint": "Inherited links are removed on the page of the category.",
+    "pick": "Choose entries to link",
+    "add": "Add links",
+    "added": "Linked.",
+    "removed": "Link removed.",
+    "empty": "No links here yet.",
+    "source": "Comes from",
+    "inherited": "Inherited from the category",
+    "own": "This diagnosis",
+    "sharedDefault": "This is the shared default form. It is for everyone and cannot be linked."
+  },
+  "gaps": {
+    "title": "Catalog gaps",
+    "subtitle": "The links missing in the whole catalog.",
+    "note": "Gaps are warnings and block nothing. Open an entry to add its link, and its row leaves the list.",
+    "type": "List",
+    "missingLabel": "What is missing",
+    "missing": {
+      "NoRequiredSpecialization": "No required specialization",
+      "NoDiscipline": "No linked discipline",
+      "NoSkillItem": "No linked skill item",
+      "NoObjective": "No linked objective",
+      "NoSessionForm": "No session form"
+    },
+    "empty": "No link is missing."
+  },
+  "warnings": {
+    "NoRequiredSpecialization": "No active specialization is required. Add one on the \"Required specializations\" tab.",
+    "NoDiscipline": "No active discipline is linked. Add one on the \"Disciplines\" tab.",
+    "NoSkillItem": "No active skill item is linked. Add one on the \"Skill items\" tab.",
+    "NoObjective": "No active objective is linked to this skill item, so its weak points will show \"needs an objective\". Link one in an objective's form.",
+    "NoSessionForm": "This discipline has no active session form, and the shared default form is not active either."
   },
   "goals": {
     "title": "Goals",
@@ -121,15 +159,13 @@
     "new": "New service",
     "subtitle": "The services an IEP can include, each with the defaults that pre-fill it.",
     "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP.",
-    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP.",
-    "linkHint": "The link only offers the service. Nothing is added to a student's record."
+    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP."
   },
   "accommodations": {
     "title": "Accommodations",
     "singular": "Accommodation",
     "new": "New accommodation",
-    "subtitle": "Changes to teaching, homework, tests or the classroom that help a student take part.",
-    "linkHint": "The link only offers the accommodation. Nothing is added to a student's record."
+    "subtitle": "Changes to teaching, homework, tests or the classroom that help a student take part."
   },
   "assessmentTools": {
     "title": "Tools",
@@ -267,7 +303,6 @@
     }
   },
   "sections": {
-    "offered": "Offered to students",
     "defaults": "Defaults",
     "suggestions": "Suggestions",
     "links": "Links"
@@ -342,6 +377,7 @@
     "suggestedFamilyActivity": "Suggested family activity",
     "skillItems": "Skill items",
     "discipline": "Discipline",
+    "disciplines": "Disciplines",
     "diagnosis": "Medical diagnosis",
     "questions": "Questions",
     "requiredAttachments": "Required attachments",
@@ -441,6 +477,13 @@
     "standard_set": {
       "entry_not_found": "This entry no longer exists.",
       "kind_not_allowed": "Entries of this kind cannot be in the standard set."
+    },
+    "medical_links": {
+      "entry_not_found": "This entry no longer exists.",
+      "kind_not_allowed": "Entries of this kind cannot be linked here.",
+      "entry_inactive": "An inactive entry cannot be linked.",
+      "inherited": "This link is inherited. Remove it on the page of the category.",
+      "session_form_linked": "This form is already linked. Remove that link first. It is linked to:"
     },
     "session_forms": {
       "shared_default_exists": "Choose a discipline. Only the shared default form has none, and it already exists.",

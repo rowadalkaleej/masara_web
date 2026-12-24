@@ -53,6 +53,8 @@ export interface DefinitionDetails {
   createdAt: string;
   createdBy: string | null;
   version: number;
+  /** Codes of what the entry misses. Never a reason why it could not be saved or used. */
+  warnings?: string[];
 }
 
 export interface DefinitionInput {

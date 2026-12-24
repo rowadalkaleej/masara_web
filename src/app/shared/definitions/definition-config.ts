@@ -1,4 +1,4 @@
-import { Type } from '@angular/core';
+import { Signal, Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core';
 import { DefinitionDetails, DefinitionSummary } from './definition.models';
@@ -63,6 +63,32 @@ export interface DefinitionField {
   filter?: boolean;
   /** Form section heading (translation key) that starts before this field. */
   sectionKey?: string;
+  /**
+   * `links`: kept on the tabs of the entry's page (`entryTabs`). The form neither asks for it nor sends it, and
+   * the overview leaves it out. The history still names it.
+   */
+  onTabs?: boolean;
+}
+
+/**
+ * Tabs of a details page that are only known once the entry is read. The page makes one instance for itself and
+ * gives it to the tabs' component.
+ */
+export interface DefinitionEntryTabs {
+  readonly tabs: Signal<readonly { key: string; labelKey: string; count?: number }[]>;
+  /** The content of every tab: a component with input `tab`, the tab's key. */
+  readonly component: Type<unknown>;
+  /** Grows with every change made on the tabs, for the page to read the entry again. */
+  readonly changes: Signal<number>;
+  read(type: string, id: string): void;
+}
+
+/** What the API may find missing on an entry, shown on its page as a warning. */
+export interface DefinitionWarnings {
+  /** Translation prefix of the texts: `${i18n}.${code}`. */
+  i18n: string;
+  /** By code, the new entry that adds what is missing: its type, and its field that names this entry. */
+  fixes?: Readonly<Record<string, { type: string; field: string; labelKey: string }>>;
 }
 
 export interface DefinitionScreenConfig {
@@ -94,6 +120,9 @@ export interface DefinitionScreenConfig {
   children?: readonly { type: string; labelKey: string; ordered?: boolean }[];
   /** Further tabs of the details page: each a component with input `id`. */
   tabs?: readonly { labelKey: string; component: Type<unknown> }[];
+  /** Tabs that depend on the entry. */
+  entryTabs?: Type<DefinitionEntryTabs>;
+  warnings?: DefinitionWarnings;
   /** A note shown on the list and form (translation key). */
   noteKey?: string;
   /** Show the children count column with this header key. */
