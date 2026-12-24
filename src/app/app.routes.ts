@@ -39,6 +39,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/no-branch/no-branch').then((c) => c.NoBranch),
       },
       {
+        path: 'unavailable',
+        loadComponent: () => import('./pages/unavailable/unavailable').then((c) => c.Unavailable),
+      },
+      {
         path: 'forbidden',
         loadComponent: () => import('./pages/forbidden/forbidden').then((c) => c.Forbidden),
       },
@@ -66,6 +70,11 @@ export const routes: Routes = [
         path: 'my-children',
         loadChildren: () =>
           import('@modules/students/students.routes').then((m) => m.myChildrenRoutes),
+      },
+      {
+        path: 'diagnosis',
+        loadChildren: () =>
+          import('@modules/diagnosis/diagnosis.routes').then((m) => m.diagnosisRoutes),
       },
       {
         path: 'conversations',

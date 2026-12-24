@@ -239,7 +239,12 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
                   }
                   @case ('text') {
                     <mat-form-field>
-                      <input matInput [id]="'attr-' + field.key" [formControlName]="field.key" />
+                      <input
+                        matInput
+                        [id]="'attr-' + field.key"
+                        [formControlName]="field.key"
+                        [attr.dir]="field.ltr ? 'ltr' : null"
+                      />
                     </mat-form-field>
                   }
                   @case ('number') {

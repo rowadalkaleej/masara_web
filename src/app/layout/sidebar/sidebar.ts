@@ -1,10 +1,25 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, NAV_ITEMS, NavBadgesService } from '@core';
+import {
+  AuthService,
+  NAV_ITEMS,
+  NavBadgesService,
+  SpecialEducationScopeService,
+  injectNavViewer,
+  isNavVisible,
+} from '@core';
 
 /** Navy side navigation built from every module's `NAV_ITEMS`: school logo on a gold-edged band; the active
  * item is a white tab with a gold edge (redesign option A). */
@@ -146,6 +161,8 @@ import { AuthService, NAV_ITEMS, NavBadgesService } from '@core';
 })
 export class Sidebar {
   private readonly auth = inject(AuthService);
+  private readonly scope = inject(SpecialEducationScopeService);
+  private readonly viewer = injectNavViewer();
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? [])
     .flat()
     .map((item) => ({ item, visible: item.visible?.() }));
@@ -153,6 +170,12 @@ export class Sidebar {
   protected readonly badges = this.badgeService.counts;
 
   constructor() {
+    // Permissions are read again after sign-in, a branch switch and each token refresh: so is the supervision scope.
+    effect(() => {
+      this.auth.permissions();
+      // A failure keeps the last answer; when there is none, the next navigation asks again.
+      untracked(() => void this.scope.refresh().catch(() => undefined));
+    });
     // Counts change as work is done on other pages: reload them on navigation when they are a minute old.
     inject(Router)
       .events.pipe(
@@ -162,19 +185,15 @@ export class Sidebar {
       .subscribe(() => {
         if (this.auth.isAuthenticated()) {
           this.badgeService.refresh();
+          void this.scope.ensure().catch(() => undefined);
         }
       });
   }
 
-  /** Items whose permissions the user holds in the active branch, and whose own rule holds. */
+  /** Items the user may open in the active branch, by permission or as a Supervisor, and whose own rule holds. */
   protected readonly items = computed(() =>
     this.allItems
-      .filter(
-        ({ item, visible }) =>
-          (!item.permissions?.length || this.auth.hasPermission(item.permissions)) &&
-          (!item.anyOf?.length || this.auth.hasPermissionAny(item.anyOf)) &&
-          (!visible || visible()),
-      )
+      .filter(({ item, visible }) => isNavVisible(item, this.viewer) && (!visible || visible()))
       .map(({ item }) => item),
   );
 }

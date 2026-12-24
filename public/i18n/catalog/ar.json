@@ -3,11 +3,27 @@
   "subtitle": "القوائم المشتركة للنمو والقياس والخدمات.",
   "nav": {
     "overview": "نظرة عامة",
+    "specialEducation": "دليل التربية الخاصة",
     "support": "مستويات الدعم",
     "development": "النمو والمهارات",
     "measurement": "القياس",
     "services": "الخدمات",
     "branch": "الفرع"
+  },
+  "medicalCategories": {
+    "title": "الفئات الطبية",
+    "singular": "الفئة الطبية",
+    "new": "فئة طبية جديدة",
+    "subtitle": "الفئات التي تنتمي إليها التشخيصات الطبية."
+  },
+  "medicalDiagnoses": {
+    "title": "التشخيصات الطبية",
+    "singular": "التشخيص الطبي",
+    "new": "تشخيص طبي جديد",
+    "subtitle": "التشخيصات التي يمكن تسجيلها، وكل منها ضمن فئة واحدة.",
+    "addSubtype": "إضافة نوع فرعي",
+    "subtypesHint": "أسماء فقط، دون قيم فاصلة.",
+    "severityHint": "لا تُطلب الشدة إلا عند تفعيل هذا الخيار."
   },
   "supportLevels": {
     "title": "مستويات الدعم",
@@ -174,7 +190,13 @@
     "sessionMinutes": "مدة الجلسة بالدقائق",
     "planTypes": "أنواع الخطط",
     "guidance": "الإرشادات",
-    "interventionTypes": "أنواع التدخل"
+    "interventionTypes": "أنواع التدخل",
+    "icd10": "رمز ICD-10",
+    "icd11": "رمز ICD-11",
+    "dsm5Tr": "رمز DSM-5-TR",
+    "usesSeverity": "يستخدم الشدة",
+    "subtypes": "الأنواع الفرعية",
+    "requiredSpecializations": "التخصصات المطلوبة"
   },
   "values": {
     "dimensions": {
@@ -227,6 +249,12 @@
     }
   },
   "errors": {
+    "medical_diagnoses": {
+      "subtypes_invalid": "يحتاج كل نوع فرعي إلى رمز (أحرف إنجليزية كبيرة أو أرقام أو - أو _) واسمين.",
+      "subtypes_duplicate": "يوجد نوعان فرعيان بالرمز نفسه.",
+      "subtypes_too_many": "أضف 50 نوعًا فرعيًا كحد أقصى.",
+      "subtypes_name_too_long": "اسم النوع الفرعي بحد أقصى 200 حرف."
+    },
     "evaluation_scales": {
       "levels_invalid": "يحتاج كل مستوى إلى قيمة فريدة واسمين.",
       "levels_order": "رتّب المستويات حسب القيمة.",

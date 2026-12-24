@@ -49,7 +49,11 @@
     "myConversations": "محادثاتي",
     "branchInbox": "صندوق محادثات الفرع",
     "notificationTemplates": "قوالب الرسائل",
-    "deliveries": "سجل الإرسال"
+    "deliveries": "سجل الإرسال",
+    "diagnosis": "التشخيص"
+  },
+  "studentActions": {
+    "refer": "إحالة"
   },
   "notFound": {
     "title": "الصفحة غير موجودة",
@@ -114,6 +118,10 @@
     "title": "لا تملك صلاحية الوصول",
     "message": "أدوارك في الفرع الحالي لا تسمح بهذه الصفحة. بدّل الفرع أو تواصل مع مسؤول النظام."
   },
+  "unavailable": {
+    "title": "تعذر فتح هذه الصفحة",
+    "tryAgain": "حاول مرة أخرى"
+  },
   "permissions": {
     "modules": {
       "identity": "الهوية والصلاحيات",
@@ -123,7 +131,8 @@
       "catalog": "دليل التربية الخاصة",
       "education": "الإدارة التعليمية",
       "students": "الطلاب",
-      "notifications": "الإشعارات"
+      "notifications": "الإشعارات",
+      "diagnosis": "التشخيص"
     },
     "groups": {
       "identity": {
@@ -150,6 +159,7 @@
         "development": "النمو والمهارات",
         "measurement": "القياس",
         "services": "الخدمات",
+        "special_education": "دليل التربية الخاصة",
         "definitions": "التعريفات",
         "branch_services": "خدمات الفروع"
       },
@@ -175,6 +185,9 @@
       "notifications": {
         "templates": "قوالب الرسائل",
         "deliveries": "سجل الإرسال"
+      },
+      "diagnosis": {
+        "referrals": "الإحالات"
       }
     },
     "identity": {
@@ -236,6 +249,9 @@
       },
       "services": {
         "manage": "إدارة تعريفات الخدمات"
+      },
+      "special_education": {
+        "manage": "إدارة دليل التربية الخاصة"
       },
       "definitions": {
         "review": "مراجعة البيانات الأولية"
@@ -309,6 +325,11 @@
       },
       "deliveries": {
         "view": "عرض سجل الإرسال وإعادة المحاولة"
+      }
+    },
+    "diagnosis": {
+      "referrals": {
+        "send": "إرسال إحالات لطلاب الفرع"
       }
     }
   },
@@ -481,6 +502,7 @@
       "needed": "بحاجة إلى مراجعة",
       "done": "تمت مراجعته",
       "needsReview": "بحاجة إلى مراجعة",
+      "notReviewed": "غير مراجَع",
       "reviewed": "تمت مراجعته",
       "reviewedBy": "راجعه {{name}}"
     },
@@ -576,10 +598,13 @@
       "revision_not_found": "هذا الإصدار غير موجود.",
       "sequence_invalid": "الترتيب الجديد لا يطابق القائمة.",
       "concurrency_conflict": "عدّل شخص آخر هذا العنصر. تظهر الآن أحدث نسخة.",
+      "duplicate": "السجل نفسه موجود بالفعل. ربما حفظه شخص آخر للتو.",
       "forbidden": "ليس لديك صلاحية لهذا الإجراء.",
       "not_found_generic": "غير موجود."
     },
     "types": {
+      "catalog_medical_category": "الفئات الطبية",
+      "catalog_medical_diagnosis": "التشخيصات الطبية",
       "catalog_support_level": "مستويات الدعم",
       "catalog_specialization": "التخصصات",
       "catalog_domain": "المجالات النمائية",

@@ -3,6 +3,8 @@ import { DefinitionTypeInfo } from '@core';
 /** The Catalog's definition types for pickers in any module. Loaded eagerly by app.config.ts. */
 export const CATALOG_DEFINITION_TYPES: DefinitionTypeInfo[] = (
   [
+    ['medical_category', 'medical-categories', false],
+    ['medical_diagnosis', 'medical-diagnoses', false],
     ['support_level', 'support-levels', false],
     ['specialization', 'specializations', false],
     ['domain', 'domains', false],

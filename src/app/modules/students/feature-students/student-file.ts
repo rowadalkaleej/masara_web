@@ -15,7 +15,15 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ApiError, AuthService, NotificationService, STUDENT_FILE_TABS } from '@core';
+import {
+  ApiError,
+  AuthService,
+  NotificationService,
+  STUDENT_ACTIONS,
+  STUDENT_FILE_TABS,
+  StudentAction,
+  StudentActionTarget,
+} from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, AuditTable, LocalNamePipe, PageHeader, applyDefinitionErrors } from '@shared';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
@@ -102,6 +110,11 @@ import {
     @if (student(); as s) {
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber">
         <div actions class="actions">
+          @for (a of extraActions(); track a.key) {
+            <button matButton="outlined" type="button" (click)="openAction(a, s)">
+              <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+            </button>
+          }
           @if (canManage()) {
             <button matButton="outlined" type="button" [matMenuTriggerFor]="statusMenu">
               <mat-icon svgIcon="flag" /> {{ 'students.file.status' | transloco }}
@@ -354,6 +367,14 @@ export class StudentFile {
   protected readonly extraTabs = computed(() =>
     this.contributedTabs.filter((t) => this.auth.hasPermissionAny(t.anyOf)),
   );
+  /** Header buttons other modules contribute, shown by permission and by the student's status. */
+  private readonly contributedActions = (inject(STUDENT_ACTIONS, { optional: true }) ?? []).flat();
+  protected readonly extraActions = computed(() => {
+    const status = this.student()?.status;
+    return this.contributedActions.filter(
+      (a) => !!status && a.statuses.includes(status) && this.auth.hasPermissionAny(a.anyOf),
+    );
+  });
   private readonly loaded = computed(() => !!this.student());
   /** `?tab=<key>` opens a contributed tab (a notification's link). */
   private readonly openTab = toSignal(
@@ -425,6 +446,23 @@ export class StudentFile {
 
   protected line(s: StudentDetails): string {
     return addressLine(s.address);
+  }
+
+  protected async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
+    const component = await action.load();
+    const data: StudentActionTarget = {
+      id: s.id,
+      studentNumber: s.studentNumber,
+      fullNameAr: s.fullNameAr,
+      fullNameEn: s.fullNameEn,
+    };
+    this.dialog.open(component, {
+      width: '40rem',
+      maxWidth: 'calc(100vw - 32px)',
+      // A click outside must not lose what was typed.
+      disableClose: true,
+      data,
+    });
   }
 
   protected refresh(): void {

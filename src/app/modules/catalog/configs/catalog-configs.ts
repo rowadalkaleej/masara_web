@@ -2,6 +2,7 @@ import { DefinitionField, DefinitionScreenConfig } from '@shared';
 import { P } from '../data-access/permissions';
 import { MasteryField, MasteryView } from '../ui/mastery';
 import { ScaleLevelsField, ScaleLevelsView } from '../ui/scale-levels';
+import { SubtypesField, SubtypesView } from '../ui/subtypes';
 
 /** Value lists of the Catalog's attributes, as the API defines them (Catalog.Contracts). */
 export const V = {
@@ -67,6 +68,59 @@ const base = (
   fields: [],
   ...rest,
 });
+
+/**
+ * An entry of the special education catalog: its own manage permission, and only a "not reviewed" badge, since
+ * the API cannot activate, deactivate, delete or review these entries yet.
+ */
+const specialEducation = (
+  type: string,
+  i18n: string,
+  icon: string,
+  rest: Partial<DefinitionScreenConfig>,
+): DefinitionScreenConfig =>
+  base(type, i18n, icon, P.specialEducationManage, {
+    permissions: { view: P.view, manage: P.specialEducationManage },
+    lifecycleActions: false,
+    reviewBadge: true,
+    ...rest,
+  });
+
+export const MEDICAL_CATEGORIES = specialEducation(
+  'medical_category',
+  'medicalCategories',
+  'category',
+  {
+    fields: [links('requiredSpecializations', 'catalog.specialization')],
+    children: [{ type: 'catalog.medical_diagnosis', labelKey: T('medicalDiagnoses.title') }],
+    childCountKey: T('medicalDiagnoses.title'),
+  },
+);
+
+export const MEDICAL_DIAGNOSES = specialEducation(
+  'medical_diagnosis',
+  'medicalDiagnoses',
+  'diagnosis',
+  {
+    parent: {
+      types: ['catalog.medical_category'],
+      required: true,
+      labelKey: T('medicalCategories.singular'),
+    },
+    fields: [
+      f('icd10', 'text', { ltr: true, maxLength: 200 }),
+      f('icd11', 'text', { ltr: true, maxLength: 200 }),
+      f('dsm5Tr', 'text', { ltr: true, maxLength: 200 }),
+      f('usesSeverity', 'boolean', { hintKey: T('medicalDiagnoses.severityHint') }),
+      f('subtypes', 'custom', {
+        component: SubtypesField,
+        view: SubtypesView,
+        hintKey: T('medicalDiagnoses.subtypesHint'),
+      }),
+      links('requiredSpecializations', 'catalog.specialization'),
+    ],
+  },
+);
 
 export const SUPPORT_LEVELS = base(
   'support_level',

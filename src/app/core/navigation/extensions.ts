@@ -20,6 +20,35 @@ export const STUDENT_FILE_TABS = new InjectionToken<readonly (readonly StudentFi
   'STUDENT_FILE_TABS',
 );
 
+/** The student an action was opened for. The dialog receives it as its `MAT_DIALOG_DATA`. */
+export interface StudentActionTarget {
+  id: string;
+  studentNumber: string;
+  fullNameAr: string;
+  fullNameEn: string | null;
+}
+
+/**
+ * A button another module adds to the header of the student file, so Students never imports that module. It opens
+ * a lazily loaded dialog, which does the work itself and provides its own Transloco scope.
+ */
+export interface StudentAction {
+  key: string;
+  /** Translation key of the button, in the root scope. */
+  labelKey: string;
+  icon: string;
+  /** Show the button when the user holds at least one of these permissions. */
+  anyOf: readonly string[];
+  /** The student statuses the action applies to. */
+  statuses: readonly string[];
+  load: () => Promise<Type<unknown>>;
+}
+
+/** Actions contributed to the student file (registered in app.config.ts, multi). */
+export const STUDENT_ACTIONS = new InjectionToken<readonly (readonly StudentAction[])[]>(
+  'STUDENT_ACTIONS',
+);
+
 /**
  * A card another module adds to a child's page in the parent area. The component is loaded
  * lazily and receives the `studentId` input; it decides itself whether it has anything to show.

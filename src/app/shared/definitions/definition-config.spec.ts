@@ -1,3 +1,5 @@
+import ar from '../../../../public/i18n/ar.json';
+import en from '../../../../public/i18n/en.json';
 import {
   DefinitionScreenConfig,
   apiErrorKey,
@@ -9,6 +11,12 @@ describe('apiErrorKey', () => {
   it('keeps validation codes and moves common codes under definitions.errors', () => {
     expect(apiErrorKey('validation.required')).toBe('validation.required');
     expect(apiErrorKey('common.forbidden')).toBe('definitions.errors.forbidden');
+  });
+
+  it('has a message in both languages for a duplicate', () => {
+    expect(apiErrorKey('common.duplicate')).toBe('definitions.errors.duplicate');
+    expect(ar.definitions.errors.duplicate).toBeTruthy();
+    expect(en.definitions.errors.duplicate).toBeTruthy();
   });
 
   it('maps a generic engine code of any type to one shared message', () => {

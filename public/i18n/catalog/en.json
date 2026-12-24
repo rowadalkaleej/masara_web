@@ -3,11 +3,27 @@
   "subtitle": "Shared lists for development, measurement and services.",
   "nav": {
     "overview": "Overview",
+    "specialEducation": "Special education catalog",
     "support": "Support levels",
     "development": "Development",
     "measurement": "Measurement",
     "services": "Services",
     "branch": "Branch"
+  },
+  "medicalCategories": {
+    "title": "Medical categories",
+    "singular": "Medical category",
+    "new": "New medical category",
+    "subtitle": "The categories that medical diagnoses belong to."
+  },
+  "medicalDiagnoses": {
+    "title": "Medical diagnoses",
+    "singular": "Medical diagnosis",
+    "new": "New medical diagnosis",
+    "subtitle": "The diagnoses staff can record, each under one category.",
+    "addSubtype": "Add sub-type",
+    "subtypesHint": "Labels only, without cut-off values.",
+    "severityHint": "Severity is asked for only when this is on."
   },
   "supportLevels": {
     "title": "Support levels",
@@ -174,7 +190,13 @@
     "sessionMinutes": "Session minutes",
     "planTypes": "Plan types",
     "guidance": "Guidance",
-    "interventionTypes": "Intervention types"
+    "interventionTypes": "Intervention types",
+    "icd10": "ICD-10 code",
+    "icd11": "ICD-11 code",
+    "dsm5Tr": "DSM-5-TR code",
+    "usesSeverity": "Uses severity",
+    "subtypes": "Sub-types",
+    "requiredSpecializations": "Required specializations"
   },
   "values": {
     "dimensions": {
@@ -227,6 +249,12 @@
     }
   },
   "errors": {
+    "medical_diagnoses": {
+      "subtypes_invalid": "Each sub-type needs a code (capital letters, digits, - or _) and both names.",
+      "subtypes_duplicate": "Two sub-types have the same code.",
+      "subtypes_too_many": "Add at most 50 sub-types.",
+      "subtypes_name_too_long": "A sub-type name can have at most 200 characters."
+    },
     "evaluation_scales": {
       "levels_invalid": "Each level needs a unique value and both names.",
       "levels_order": "Order the levels by value.",
