@@ -23,7 +23,7 @@ export interface MyBranch {
 }
 
 /** The system role every guardian with an account holds. */
-export const PARENT_ROLE_KEY = 'parent';
+const PARENT_ROLE_KEY = 'parent';
 
 /**
  * Whether these are the branches of someone who is only a guardian: Parent is their one role in each. Their list has
