@@ -49,9 +49,27 @@
     "refresh": "Refresh",
     "reply": "Your reply",
     "send": "Send",
-    "failed": "The conversation could not be loaded. Choose Refresh to try again."
+    "failed": "The conversation could not be loaded. Choose Refresh to try again.",
+    "newMessage": "New message",
+    "newMessages": "New messages",
+    "newMessageFrom": "New message from {{name}}"
+  },
+  "live": {
+    "down": "New messages may not appear right away.",
+    "elsewhere": "Live updates continue in another window.",
+    "resume": "Continue here"
+  },
+  "typing": {
+    "guardian": "{{names}} is typing",
+    "guardians": "{{names}} are typing",
+    "supervisor": "The Supervisor is typing"
+  },
+  "presence": {
+    "online": "Online now",
+    "lastSeen": "Last seen"
   },
   "message": {
+    "readBy": "Read by {{name}}",
     "text": "Message text",
     "edit": "Edit",
     "delete": "Delete",

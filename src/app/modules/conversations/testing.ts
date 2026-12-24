@@ -1,4 +1,5 @@
-import { Provider, Type, signal } from '@angular/core';
+import { DestroyRef, Provider, Type, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
@@ -12,8 +13,11 @@ import {
   MyBranch,
   provideTheme,
 } from '@core';
+import { Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { ConversationsApi } from './data-access/conversations.api';
+import { LiveConnection, LiveProblem } from './data-access/live-connection';
+import { LiveEvent } from './data-access/live-events';
 import {
   ConversationAttachment,
   ConversationAuditEntry,
@@ -140,6 +144,51 @@ export const pageOf = <T>(...items: T[]): Page<T> => ({
   totalCount: items.length,
 });
 
+/** The live connection as the screens see it: a test sends its events and says what is wrong with it. */
+export function fakeLive() {
+  const told = new Subject<LiveEvent>();
+  return {
+    send: (event: LiveEvent) => told.next(event),
+    isUsed: () => told.observed,
+    problem: signal<LiveProblem | null>(null),
+    resume: vi.fn(),
+    events: (destroyRef: DestroyRef) => told.pipe(takeUntilDestroyed(destroyRef)),
+  };
+}
+
+/** jsdom lays nothing out: a test says which element is on the screen. */
+class FakeIntersectionObserver {
+  static readonly open = new Set<FakeIntersectionObserver>();
+  readonly elements = new Set<Element>();
+  constructor(readonly callback: (entries: Partial<IntersectionObserverEntry>[]) => void) {}
+  observe(element: Element): void {
+    this.elements.add(element);
+    FakeIntersectionObserver.open.add(this);
+  }
+  disconnect(): void {
+    FakeIntersectionObserver.open.delete(this);
+  }
+}
+
+/** How many elements are being watched for coming on the screen. */
+export const watchedElements = (): number => FakeIntersectionObserver.open.size;
+
+/** The element comes on the screen with this part of it, or leaves it (0). Its `height` is on a screen of 600 px. */
+export function intersect(element: Element, ratio: number, height = 100): void {
+  for (const observer of [...FakeIntersectionObserver.open]) {
+    if (!observer.elements.has(element)) continue;
+    observer.callback([
+      {
+        target: element,
+        isIntersecting: ratio > 0,
+        intersectionRatio: ratio,
+        intersectionRect: { height: ratio * height } as DOMRectReadOnly,
+        rootBounds: { height: 600 } as DOMRectReadOnly,
+      },
+    ]);
+  }
+}
+
 /** A screen with the API service mocked. English and untranslated keys unless `translations` are given. Test helper only. */
 export async function render<T>(
   screen: Type<T>,
@@ -158,6 +207,9 @@ export async function render<T>(
 ) {
   const language = options.language ?? 'en';
   const branch = options.branch === undefined ? riyadh : options.branch;
+  const live = fakeLive();
+  FakeIntersectionObserver.open.clear();
+  Object.assign(globalThis, { IntersectionObserver: FakeIntersectionObserver });
   TestBed.configureTestingModule({
     imports: [
       screen,
@@ -170,7 +222,11 @@ export async function render<T>(
       provideRouter([]),
       provideTheme(),
       { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
-      { provide: ConversationsApi, useValue: options.api },
+      {
+        provide: ConversationsApi,
+        useValue: { typing: () => of(undefined), read: () => of(undefined), ...options.api },
+      },
+      { provide: LiveConnection, useValue: live },
       {
         provide: AuthService,
         useValue: {
@@ -208,6 +264,7 @@ export async function render<T>(
   return {
     fixture,
     el,
+    live,
     settle,
     type: (selector: string, value: string) => {
       const input = el.querySelector<HTMLInputElement | HTMLTextAreaElement>(selector)!;

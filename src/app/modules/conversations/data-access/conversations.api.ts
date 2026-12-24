@@ -28,12 +28,33 @@ export class ConversationsApi {
     );
   }
 
-  mine(query: PageQuery): Observable<Page<ConversationItem>> {
-    return this.http.get<Page<ConversationItem>>(`${this.base}/mine`, { params: toParams(query) });
+  // A quiet read is one the person did not ask for, so its failure raises no toast.
+  mine(query: PageQuery, quiet = false): Observable<Page<ConversationItem>> {
+    return this.http.get<Page<ConversationItem>>(`${this.base}/mine`, {
+      params: toParams(query),
+      ...(quiet && { context: silentErrors() }),
+    });
   }
 
-  conversation(id: string): Observable<ConversationDetails> {
-    return this.http.get<ConversationDetails>(`${this.base}/${id}`);
+  conversation(id: string, quiet = false): Observable<ConversationDetails> {
+    return this.http.get<ConversationDetails>(
+      `${this.base}/${id}`,
+      quiet ? { context: silentErrors() } : {},
+    );
+  }
+
+  /** The person is writing a reply. Said again every few seconds while they are. */
+  typing(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/typing`, null, { context: silentErrors() });
+  }
+
+  /** The person was shown the conversation up to and including this message. */
+  read(id: string, messageId: string): Observable<void> {
+    return this.http.post<void>(
+      `${this.base}/${id}/read`,
+      { messageId },
+      { context: silentErrors() },
+    );
   }
 
   reply(id: string, text: string, files: readonly File[] = []): Observable<ConversationMessage> {
@@ -79,9 +100,14 @@ export class ConversationsApi {
     });
   }
 
-  branchInbox(branchId: string, query: PageQuery): Observable<Page<ConversationItem>> {
+  branchInbox(
+    branchId: string,
+    query: PageQuery,
+    quiet = false,
+  ): Observable<Page<ConversationItem>> {
     return this.http.get<Page<ConversationItem>>(`${this.base}/branches/${branchId}/inbox`, {
       params: toParams(query),
+      ...(quiet && { context: silentErrors() }),
     });
   }
 

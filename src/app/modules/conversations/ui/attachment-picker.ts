@@ -16,6 +16,7 @@ import {
 import { messageErrorKey } from './error-key';
 import { FileSize } from './file-size';
 import { focusMover } from './focus';
+import { isolated } from './isolated';
 
 /** The formats the API takes, by the names browsers give their types (and their aliases) and by extension. */
 const FORMATS: Record<AttachmentKind, { types: string[]; extensions: string[] }> = {
@@ -52,9 +53,6 @@ function kindOf(file: File): AttachmentKind | null {
     null
   );
 }
-
-/** Keeps a file name of either direction in one piece inside a sentence. */
-const isolated = (name: string) => `\u2068${name}\u2069`;
 
 /** The files that go with a message: picked one or more at a time, listed with their size, removable before sending.
  * Files over the limits are refused here and never reach the control. */

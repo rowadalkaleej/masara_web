@@ -6,6 +6,7 @@ import { AuthService, BranchContextService } from '@core';
 import { NEVER } from 'rxjs';
 import { conversationsRoutes } from './conversations.routes';
 import { ConversationsApi } from './data-access/conversations.api';
+import { LiveConnection } from './data-access/live-connection';
 import { ConversationAudit } from './feature-audit/conversation-audit';
 import { ConversationPage } from './feature-conversation/conversation';
 
@@ -29,7 +30,8 @@ describe('conversations routes', () => {
           withComponentInputBinding(),
         ),
         { provide: ConversationsApi, useValue: { conversation, audit } },
-        { provide: AuthService, useValue: { hasPermission: () => false } },
+        { provide: LiveConnection, useValue: { events: () => NEVER, problem: () => null } },
+        { provide: AuthService, useValue: { hasPermission: () => false, user: () => null } },
         { provide: BranchContextService, useValue: { activeBranch: () => null } },
       ],
     });

@@ -31,6 +31,107 @@ describe('conversations screens in English, with the real translations', () => {
     expect(el.textContent).not.toMatch(/\{\{|undefined| MB MB|than {2}/);
   }
 
+  it('shows a Supervisor who is online, who read and who is typing', async () => {
+    const at = '2026-12-22T09:00:00Z';
+    const ahmed = { userId: 'u1', name: 'أحمد علي', nameEn: 'Ahmed Ali' };
+    const hind = { userId: 'u3', name: 'هند سالم', nameEn: 'Hind Salem' };
+    const [question, answer] = conversation.messages;
+    const { el, live, settle } = await render(ConversationPage, {
+      ...english,
+      userId: 'u2',
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () =>
+          of({
+            ...conversation,
+            presence: [
+              { ...ahmed, isOnline: true, lastSeenAt: null },
+              { ...hind, isOnline: false, lastSeenAt: at },
+            ],
+            messages: [question, { ...answer, readBy: [{ ...ahmed, readAt: at }] }],
+          }),
+      },
+    });
+    const typing = { conversationId: 'c1', role: 'Guardian' as const, forSeconds: 60 };
+    const line = () =>
+      el
+        .querySelector('app-typing-line')!
+        .textContent!.replace(/[\u2068\u2069]/g, '')
+        .trim();
+    live.send({ name: 'typing', data: { ...typing, ...ahmed } });
+    await settle();
+    expect(line()).toBe('Ahmed Ali is typing');
+    live.send({ name: 'typing', data: { ...typing, ...hind } });
+    await settle();
+    expect(line()).toBe('Ahmed Ali and Hind Salem are typing');
+
+    expectEnglish(el);
+    const people = [...el.querySelectorAll('app-presence-list p')].map((p) => p.textContent);
+    expect(people[0]).toMatch(/Ahmed Ali\s*Online now/);
+    expect(people[1]).toMatch(/Hind Salem\s*Last seen\s*22\/12\/2026 12:00/);
+    expect(el.querySelector('.read')!.textContent).toMatch(
+      /Read by .Ahmed Ali.\s*22\/12\/2026 12:00/,
+    );
+  });
+
+  it('tells a guardian of a new message, of the Supervisor who is typing, and of the connection', async () => {
+    let stored = conversation;
+    const { el, live, settle } = await render(ConversationPage, {
+      ...english,
+      userId: 'u1',
+      permissions: ['students.my_children.view'],
+      inputs: { id: 'c1' },
+      api: { conversation: () => of(stored), myChildren: () => of([layan]) },
+    });
+    live.send({
+      name: 'typing',
+      data: { conversationId: 'c1', role: 'Supervisor', forSeconds: 60 },
+    });
+    live.problem.set('down');
+    await settle();
+    expect(el.querySelector('app-typing-line')!.textContent!.trim()).toBe(
+      'The Supervisor is typing',
+    );
+    expect(el.querySelector('app-live-notice')!.textContent!.trim()).toBe(
+      'New messages may not appear right away.',
+    );
+    live.problem.set('elsewhere');
+    await settle();
+    expect(el.querySelector('app-live-notice')!.textContent).toContain(
+      'Live updates continue in another window.',
+    );
+    expect(buttonIn(el, 'Continue here')).toBeDefined();
+
+    // Everything is below a screen without height.
+    const height = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(0);
+    const add = async (id: string) => {
+      const count = stored.messages.length + 1;
+      stored = {
+        ...stored,
+        messages: [...stored.messages, { ...conversation.messages[1], id, text: 'Text' }],
+      };
+      live.send({
+        name: 'messagePosted',
+        data: { conversationId: 'c1', messageId: id, lastMessageAt: '2026-12-22T09:00:00Z' },
+      });
+      await vi.waitFor(async () => {
+        await settle();
+        expect(el.querySelectorAll('ol > li')).toHaveLength(count);
+      });
+    };
+    await add('m3');
+    expect(buttonIn(el, 'New message')).toBeDefined();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.cdk-live-announcer-element')?.textContent).toMatch(
+        /New message from .سارة خالد./,
+      ),
+    );
+    await add('m4');
+    expect(buttonIn(el, 'New messages')).toBeDefined();
+    expectEnglish(el);
+    height.mockRestore();
+  });
+
   it('shows a conversation with files, edited, deleted and hidden messages', async () => {
     stubObjectUrls();
     const [mine, theirs] = conversation.messages;

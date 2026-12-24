@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, SKIP_ERROR_TOAST } from '@core';
 import { ConversationsApi } from './conversations.api';
 
 describe('ConversationsApi', () => {
@@ -87,6 +87,35 @@ describe('ConversationsApi', () => {
     for (const action of ['delete', 'hide']) {
       const request = http.expectOne(`/api/v1/conversations/c1/messages/m1/${action}`).request;
       expect(request.method).toBe('POST');
+    }
+  });
+
+  it('says that the person writes, and up to which message they were shown', () => {
+    const { api, http } = setUp();
+    api.typing('c1').subscribe();
+    api.read('c1', 'm2').subscribe();
+
+    const typing = http.expectOne('/api/v1/conversations/c1/typing').request;
+    expect(typing.method).toBe('POST');
+    expect(typing.body).toBeNull();
+    const read = http.expectOne('/api/v1/conversations/c1/read').request;
+    expect(read.method).toBe('POST');
+    expect(read.body).toEqual({ messageId: 'm2' });
+    for (const request of [typing, read]) expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+  });
+
+  it('raises no toast for a quiet reload, and does for one the person asked for', () => {
+    const { api, http } = setUp();
+    const page = { page: 1, pageSize: 20 };
+    for (const quiet of [true, false]) {
+      api.conversation('c1', quiet).subscribe();
+      api.mine(page, quiet).subscribe();
+      api.branchInbox('ruh', page, quiet).subscribe();
+      const requests = http.match(() => true);
+      expect(requests).toHaveLength(3);
+      for (const { request } of requests) {
+        expect(request.context.get(SKIP_ERROR_TOAST)).toBe(quiet);
+      }
     }
   });
 

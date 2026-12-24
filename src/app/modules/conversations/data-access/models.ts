@@ -61,6 +61,25 @@ export interface ConversationMessage {
   editedAt: string | null;
   /** Empty when deleted or hidden. */
   attachments: ConversationAttachment[];
+  /** The guardians who read it, the first one first. Only for the Supervisors, on the messages their side wrote. */
+  readBy?: MessageReader[];
+}
+
+/** A guardian who read a message, and when they first did. */
+export interface MessageReader {
+  userId: string;
+  name: string;
+  nameEn: string | null;
+  readAt: string;
+}
+
+/** Whether a guardian with access is online, and when they last were: null while online, and for someone who never was. */
+export interface GuardianPresence {
+  userId: string;
+  name: string;
+  nameEn: string | null;
+  isOnline: boolean;
+  lastSeenAt: string | null;
 }
 
 /** One edit, delete or hide of a message. */
@@ -91,6 +110,8 @@ export interface ConversationDetails {
   /** What the caller may do here, as the API works it out; no role or permission says so. */
   canHideMessages: boolean;
   canReadAudit: boolean;
+  /** Every guardian with access. Only for the Supervisors. */
+  presence?: GuardianPresence[];
 }
 
 export interface QuestionInput {

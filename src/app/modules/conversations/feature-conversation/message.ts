@@ -19,13 +19,19 @@ import { personName } from '@modules/students';
 import { AppDatePipe, ConfirmService, ErrorKey, FormField } from '@shared';
 import { Observable, map, pairwise } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { ConversationMessage } from '../data-access/models';
+import { ConversationMessage, MessageReader } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover } from '../ui/focus';
+import { isolated } from '../ui/isolated';
 import { messageTextControl } from '../ui/text-control';
 import { Attachment } from './attachment';
 
 type EditForm = FormGroup<{ text: FormControl<string> }>;
+
+/** Whether nothing happened to the message between two readings of it. Its files stay as they were sent. */
+function isSame(before: ConversationMessage, now: ConversationMessage): boolean {
+  return before.state === now.state && before.text === now.text && before.editedAt === now.editedAt;
+}
 
 /** One message: who wrote it and when, its text and files, and what the reader may do to it. A deleted or hidden one
  * is a line in its place. */
@@ -154,6 +160,14 @@ type EditForm = FormGroup<{ text: FormControl<string> }>;
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
     }
+    @if (showReaders()) {
+      @for (r of m.readBy; track r.userId) {
+        <p class="read muted">
+          {{ 'conversations.message.readBy' | transloco: { name: nameOf(r) } }}
+          <time dir="ltr" [attr.datetime]="r.readAt">{{ r.readAt | appDate: 'datetime' }}</time>
+        </p>
+      }
+    }
   `,
   styles: `
     :host {
@@ -180,6 +194,10 @@ type EditForm = FormGroup<{ text: FormControl<string> }>;
       display: grid;
       gap: 12px;
       margin-block-start: 8px;
+    }
+    .read {
+      margin: 4px 0 0;
+      font-size: 12px;
     }
     .actions {
       display: flex;
@@ -212,6 +230,10 @@ export class Message {
   /** Written by the signed-in user. */
   readonly own = input(false);
   readonly canHide = input(false);
+  /** Whether the person may know who read it: never on a guardian's page. */
+  readonly showReaders = input(false);
+  /** Goes up when the person asks for the conversation again, which puts away what is said here. */
+  readonly asked = input(0);
 
   /** The message as it is after an edit, delete or hide. */
   readonly changed = output<ConversationMessage>();
@@ -231,14 +253,28 @@ export class Message {
   protected readonly error = signal<ErrorKey | null>(null);
 
   constructor() {
-    toObservable(this.message)
+    // Together, so that what the person asked for is put away before what the answer brings is said.
+    toObservable(computed(() => ({ message: this.message(), asked: this.asked() })))
       .pipe(pairwise(), takeUntilDestroyed())
-      .subscribe(([before, now]) => this.reloaded(before, now));
+      .subscribe(([before, now]) => {
+        if (now.asked !== before.asked) this.clearNotices();
+        if (!isSame(before.message, now.message)) this.reloaded(before.message, now.message);
+      });
   }
 
-  private reloaded(before: ConversationMessage, now: ConversationMessage): void {
+  protected nameOf(reader: MessageReader): string {
+    return isolated(personName(this.language.code(), reader.name, reader.nameEn));
+  }
+
+  private clearNotices(): void {
     this.error.set(null);
     this.editLost.set(null);
+  }
+
+  /** The message itself changed. The conversation is read again for every change in it, and the others are no reason to
+   * take away what is said here. */
+  private reloaded(before: ConversationMessage, now: ConversationMessage): void {
+    this.clearNotices();
     const form = this.editing();
     if (!form) return;
     if (now.state === 'Deleted' || now.state === 'Hidden') {
