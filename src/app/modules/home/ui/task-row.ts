@@ -11,14 +11,7 @@ const ICONS: Record<TaskKind, string> = {
   enterMarks: 'edit_note',
   approveSheets: 'grading',
   approveYearResults: 'grading',
-  decideEvaluation: 'fact_check',
-  verifySuspected: 'psychology',
-  reevaluationDue: 'history_edu',
-  reportExpires: 'description',
-  fillSection: 'assignment',
-  returnedSection: 'assignment_return',
   branchWithoutManager: 'apartment',
-  parentQuestionnaire: 'quiz',
 };
 
 /**
@@ -57,7 +50,6 @@ const ICONS: Record<TaskKind, string> = {
       <a
         class="go"
         [routerLink]="t.link"
-        [queryParams]="t.queryParams"
         [attr.aria-label]="('home.tasks.' + t.kind | transloco) + ' ' + about()"
       >
         <mat-icon svgIcon="chevron_left" class="flip" />
@@ -68,7 +60,6 @@ const ICONS: Record<TaskKind, string> = {
         [matButton]="primary() ? 'filled' : 'outlined'"
         [class.gold]="primary()"
         [routerLink]="t.link"
-        [queryParams]="t.queryParams"
         >{{ 'home.actions.' + t.kind | transloco }}</a
       >
     }

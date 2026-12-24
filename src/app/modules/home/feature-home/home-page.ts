@@ -12,7 +12,6 @@ import { AuthService, BranchContextService, LanguageService, NavBadgesService } 
 import { PageHeader, translationChanges } from '@shared';
 import { HomeApi } from '../data-access/home.api';
 import { HomeData } from '../data-access/models';
-import { HP } from '../data-access/permissions';
 import { HomeLayout, homeLayout } from '../data-access/layout';
 import { badgeCounts, shownBranches } from '../data-access/view';
 import { Bilingual, HomeTask, buildTasks, isoDay } from '../data-access/tasks';
@@ -35,12 +34,7 @@ export type { HomeLayout };
     @if (data(); as d) {
       @switch (layout) {
         @case ('dashboard') {
-          <app-home-dashboard
-            [data]="d"
-            [tasks]="tasks()"
-            [branchNames]="branchNames()"
-            [managesResults]="managesResults"
-          />
+          <app-home-dashboard [data]="d" [tasks]="tasks()" [branchNames]="branchNames()" />
         }
         @default {
           <app-home-queue [data]="d" [tasks]="tasks()" [parent]="layout === 'parent'" />
@@ -66,7 +60,6 @@ export class HomePage implements OnInit {
   private readonly translations = translationChanges();
 
   protected readonly layout = homeLayout(this.auth);
-  protected readonly managesResults = this.auth.hasPermission(HP.resultsApprove);
   protected readonly data = signal<HomeData | null>(null);
 
   protected readonly branchNames = computed(() => {

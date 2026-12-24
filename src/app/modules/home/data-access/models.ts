@@ -43,51 +43,6 @@ export interface EducationHome {
   branches: { branchId: string; groups: number | null; teachers: number | null }[];
 }
 
-/** `GET diagnosis/home` (A4). */
-export interface DiagnosisHome {
-  myOpenSections: number;
-  myReturnedSections: number;
-  careTeamStudents: number | null;
-  toDecide: HomeEvaluationToDecide[];
-  suspected: HomeSuspectedDiagnosis[];
-  due: HomeDueRecord[];
-  branches: { branchId: string; inProgress: number; submitted: number }[];
-}
-
-export interface HomeStudent {
-  id: string;
-  studentNumber: string;
-  nameAr: string;
-  nameEn: string | null;
-  branchId: string;
-}
-
-export interface HomeEvaluationToDecide {
-  evaluationId: string;
-  student: HomeStudent;
-  typeNameAr: string;
-  typeNameEn: string;
-  weakPoints: number;
-  submittedAt: string;
-}
-
-export interface HomeSuspectedDiagnosis {
-  recordId: string;
-  student: HomeStudent;
-  diagnosisNameAr: string;
-  diagnosisNameEn: string;
-  recordedAt: string;
-}
-
-export interface HomeDueRecord {
-  recordId: string;
-  student: HomeStudent;
-  diagnosisNameAr: string;
-  diagnosisNameEn: string;
-  dueOn: string;
-  reportExpires: boolean;
-}
-
 /** `GET organization/overview` (organization-wide users only). */
 export interface OrganizationOverview {
   branchCount: number;
@@ -105,24 +60,6 @@ export interface OrganizationOverview {
   }[];
 }
 
-/** `GET diagnosis/evaluations/my-tasks`: one open section assigned to the caller. */
-export interface EvaluationTask {
-  evaluationId: string;
-  sectionId: string;
-  studentId: string;
-  studentNumber: string;
-  studentNameAr: string;
-  studentNameEn: string | null;
-  typeNameAr: string;
-  typeNameEn: string;
-  disciplineNameAr: string;
-  disciplineNameEn: string;
-  status: 'Open' | 'Submitted' | 'Returned';
-  itemCount: number;
-  answeredCount: number;
-  startedAt: string;
-}
-
 /** `GET students/my-children`. */
 export interface MyChild {
   studentId: string;
@@ -134,16 +71,6 @@ export interface MyChild {
   gradeNameEn: string | null;
   groupNameAr: string | null;
   groupNameEn: string | null;
-}
-
-/** `GET diagnosis/my-children/{id}/questionnaires` (only what the home needs). */
-export interface ChildQuestionnaire {
-  evaluationId: string;
-  studentId: string;
-  typeNameAr: string;
-  typeNameEn: string;
-  open: boolean;
-  startedAt: string;
 }
 
 /** `GET students/assigned`: a page of the teacher's students (only what the home needs). */
@@ -162,10 +89,7 @@ export interface AssignedStudent {
 export interface HomeData {
   students: StudentsHome | null;
   education: EducationHome | null;
-  diagnosis: DiagnosisHome | null;
   overview: OrganizationOverview | null;
-  sections: EvaluationTask[];
   children: MyChild[];
-  questionnaires: ChildQuestionnaire[];
   myStudents: AssignedStudent[];
 }

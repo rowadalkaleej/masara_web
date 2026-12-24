@@ -3,7 +3,6 @@ import { homeLayout } from './home-page';
 
 const user = (...held: string[]) => ({
   hasPermission: (p: string) => held.includes(p),
-  hasPermissionAny: (ps: readonly string[]) => ps.some((p) => held.includes(p)),
 });
 
 describe('home layout by role', () => {
@@ -13,7 +12,6 @@ describe('home layout by role', () => {
 
   it('gives approvers the dashboard', () => {
     expect(homeLayout(user(HP.branchesView, HP.resultsApprove))).toBe('dashboard');
-    expect(homeLayout(user(HP.evaluationsApprove))).toBe('dashboard');
   });
 
   it('gives everyone else the work queue', () => {
