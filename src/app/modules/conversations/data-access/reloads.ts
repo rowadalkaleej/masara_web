@@ -35,6 +35,7 @@ export class Reloads<T> {
   /** The request of the person replaced a reload that was still to come or to be answered. */
   private owed = false;
   private failures = 0;
+  /** By `performance.now()`, which does not follow a clock that is set back. */
   private failedAt = -Infinity;
   private burstTimer: ReturnType<typeof setTimeout> | undefined;
   private retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -61,7 +62,7 @@ export class Reloads<T> {
     this.burstTimer ??= setTimeout(() => {
       this.burstTimer = undefined;
       if (this.running) this.again = true;
-      else this.startAfter(this.failedAt + FIRST_RETRY_MS - Date.now());
+      else this.startAfter(this.failedAt + FIRST_RETRY_MS - performance.now());
     }, BURST_MS);
   }
 
@@ -93,12 +94,15 @@ export class Reloads<T> {
         error: (error: ApiError) => {
           if (this.running !== running) return;
           this.running = null;
-          const refused = isRefusal(error);
-          if (!quiet || refused) this.options.error(error);
-          if (refused) this.owed = false;
-          else if (quiet) this.retry();
-          else if (this.again) this.start(true);
-          else if (this.owed) this.retry();
+          if (isRefusal(error)) {
+            this.owed = false;
+            this.behindState.set(false);
+            this.options.error(error);
+            return;
+          }
+          this.failedAt = performance.now();
+          if (!quiet) this.options.error(error);
+          if (quiet || this.again || this.owed) this.retry();
         },
         complete: () => {
           if (this.running !== running) return;
@@ -113,7 +117,6 @@ export class Reloads<T> {
   private retry(): void {
     if (this.destroyRef.destroyed) return;
     this.behindState.set(true);
-    this.failedAt = Date.now();
     const wait = Math.min(FIRST_RETRY_MS * 2 ** this.failures++, LONGEST_RETRY_MS);
     this.startAfter(this.again ? FIRST_RETRY_MS : wait);
   }

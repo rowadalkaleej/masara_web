@@ -298,6 +298,70 @@ describe('ConversationPage, live', () => {
       },
     );
 
+    describe('when they cancel Delete or Hide', () => {
+      async function cancel(
+        userId: 'u1' | 'u2',
+        button: string,
+        options: { state?: 'Deleted' | 'Hidden'; meanwhile?: (box: HTMLElement) => void } = {},
+      ) {
+        const screen = await open(userId, { stored: { ...conversation, canHideMessages: true } });
+        const { shown, live, messages, wait, box, click } = screen;
+        const opener = buttonIn(messages()[0], button)!;
+        opener.focus();
+        opener.click();
+        await wait(1000);
+        const dialog = document.querySelector<HTMLElement>('mat-dialog-container')!;
+        expect(dialog.contains(document.activeElement)).toBe(true);
+        const { state } = options;
+        if (state) {
+          shown.stored = {
+            ...shown.stored,
+            messages: [{ ...fromGuardian, state, text: null }, fromSupervisor],
+          };
+          live.send({
+            name: 'messageChanged',
+            data: { conversationId: 'c1', messageId: 'm1', change: state },
+          });
+          await wait(300);
+          expect(opener.isConnected).toBe(false);
+          expect(dialog.contains(document.activeElement)).toBe(true);
+        }
+        options.meanwhile?.(box());
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        await click('common.cancel', dialog);
+        await wait(1000);
+        expect(document.querySelector('mat-dialog-container')).toBeNull();
+        return { ...screen, opener, focus };
+      }
+
+      it.each([
+        ['u1', 'Deleted', DELETE],
+        ['u2', 'Hidden', 'conversations.message.hide'],
+      ] as const)(
+        'has the focus at the message when it is gone meanwhile (%s, %s)',
+        async (userId, state, button) => {
+          const { messages, focus } = await cancel(userId, button, { state });
+          expect(document.activeElement).toBe(
+            messages()[0].querySelector('app-conversation-message'),
+          );
+          expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+        },
+      );
+
+      it('has it at the button when that is still there', async () => {
+        const { opener } = await cancel('u1', DELETE);
+        expect(document.activeElement).toBe(opener);
+      });
+
+      it('leaves it where it went meanwhile', async () => {
+        const { box } = await cancel('u1', DELETE, {
+          state: 'Deleted',
+          meanwhile: (reply) => reply.focus(),
+        });
+        expect(document.activeElement).toBe(box());
+      });
+    });
+
     it('leaves an error on a message until that message changes or the person acts', async () => {
       const { post, click, messages, wait } = await open('u1', {
         api: {

@@ -140,9 +140,43 @@ describe('Reloads', () => {
     vi.advanceTimersByTime(300);
     answers[0].error(failure(503));
     expect(error).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1999);
+    expect(quiets).toEqual([false]);
+    vi.advanceTimersByTime(1);
     expect(quiets).toEqual([false, true]);
     answer('a');
     expect(next).toHaveBeenCalledExactlyOnceWith('a');
+    vi.advanceTimersByTime(60_000);
+    expect(answers).toHaveLength(2);
+  });
+
+  it('waits as long for a change told after a failed request of the person, who never waits', () => {
+    reloads.now();
+    answers[0].error(failure(503));
+    reloads.soon();
+    vi.advanceTimersByTime(1999);
+    expect(quiets).toEqual([false]);
+    vi.advanceTimersByTime(1);
+    expect(quiets).toEqual([false, true]);
+    answers[1].error(failure(503));
+    reloads.now();
+    expect(quiets).toEqual([false, true, false]);
+  });
+
+  it.each([
+    ['a quiet request', () => vi.advanceTimersByTime(2000)],
+    ['a request of the person', () => reloads.now()],
+  ])('is not behind any more once %s is refused: nothing is tried again', (_, ask) => {
+    reloads.soon();
+    vi.advanceTimersByTime(300);
+    answers[0].error(failure(503));
+    expect(reloads.behind()).toBe(true);
+    ask();
+    answers[1].error(failure(403));
+    expect(error).toHaveBeenCalledExactlyOnceWith(failure(403));
+    expect(reloads.behind()).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect(answers).toHaveLength(2);
   });
 
   /** Quiet requests fail until the wait for the next one is the longest. */
@@ -168,6 +202,16 @@ describe('Reloads', () => {
     answer('a');
     expect(reloads.behind()).toBe(false);
     vi.advanceTimersByTime(60_000);
+    expect(answers).toHaveLength(6);
+  });
+
+  it('does not wait longer when the clock is set back, however many changes are told', () => {
+    failForLong();
+    vi.setSystemTime(Date.now() - 3 * 60 * 60 * 1000);
+    for (let ms = 0; ms < 2000; ms += 100) {
+      reloads.soon();
+      vi.advanceTimersByTime(100);
+    }
     expect(answers).toHaveLength(6);
   });
 
@@ -247,6 +291,7 @@ describe('Reloads', () => {
     expect(error).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(error).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2000);
     expect(quiets).toEqual([false, true]);
   });
 

@@ -329,7 +329,10 @@ export class Message {
       acceptKey: 'conversations.message.delete',
       danger: true,
     });
-    if (!confirmed) return;
+    if (!confirmed) {
+      this.cancelled();
+      return;
+    }
     const request = this.api.delete(this.conversationId(), this.message().id);
     this.remove(request, 'Deleted', 'conversations.message.deleteDone');
   }
@@ -341,9 +344,21 @@ export class Message {
       acceptKey: 'conversations.message.hide',
       danger: true,
     });
-    if (!confirmed) return;
+    if (!confirmed) {
+      this.cancelled();
+      return;
+    }
     const request = this.api.hide(this.conversationId(), this.message().id);
     this.remove(request, 'Hidden', 'conversations.message.hideDone');
+  }
+
+  /** The dialog gave the focus back to the button, which is gone when the message was deleted or hidden meanwhile. */
+  private cancelled(): void {
+    if (this.destroyRef.destroyed) return;
+    const { state } = this.message();
+    if (state === 'Deleted' || state === 'Hidden') {
+      this.moveFocus((host) => host, { preventScroll: true });
+    }
   }
 
   private remove(request: Observable<void>, state: 'Deleted' | 'Hidden', doneKey: string): void {
