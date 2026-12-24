@@ -13,7 +13,7 @@ import {
   MAX_FILES_PER_MESSAGE,
   MB,
 } from '../data-access/models';
-import { messageErrorKey } from './error-key';
+import { ownErrorKey } from './error-key';
 import { FileSize } from './file-size';
 import { focusMover } from './focus';
 import { isolated } from './isolated';
@@ -168,7 +168,7 @@ export class AttachmentPicker {
     const fromApi: ApiFieldError | undefined = this.control().errors?.['api'];
     if (!fromApi) return this.refused();
     return [
-      messageErrorKey(fromApi.code, fromApi.args) ?? { key: fromApi.code, params: {} },
+      ownErrorKey(fromApi.code, fromApi.args) ?? { key: fromApi.code, params: {} },
       ...this.refused(),
     ];
   });

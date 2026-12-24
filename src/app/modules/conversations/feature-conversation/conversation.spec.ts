@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { AuthService } from '@core';
-import { Subject, of, throwError } from 'rxjs';
+import { AuthService, NotificationService } from '@core';
+import { ConfirmService } from '@shared';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, ConversationMessage } from '../data-access/models';
 import { CP } from '../data-access/permissions';
-import { conversation, fileOf, render } from '../testing';
+import { buttonIn, conversation, fileOf, render } from '../testing';
 import { ConversationPage } from './conversation';
 
 const answer: ConversationMessage = {
@@ -80,6 +81,19 @@ describe('ConversationPage', () => {
     fixture.componentRef.setInput('id', 'c2');
     await settle();
     expect(el.textContent).toContain('conversations.status.guardian.WaitingForSupervisor');
+  });
+
+  it('shows a guardian nothing about overdue or the response time, and no way to close it', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of({ ...conversation, status: 'WaitingForSupervisor' }),
+        myChildren,
+      },
+    });
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForSupervisor');
+    expect(el.textContent).not.toMatch(/overdue|response.?time/i);
+    expect(buttonIn(el, 'conversations.close.action')).toBeUndefined();
   });
 
   it('words the status for staff to a Supervisor, even one with children of their own', async () => {
@@ -368,6 +382,222 @@ describe('ConversationPage', () => {
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('Thank you.');
     expect(el.querySelectorAll('li')).toHaveLength(2);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  describe('closing', () => {
+    const CLOSE = 'conversations.close.action';
+
+    async function open(
+      options: {
+        stored?: Partial<ConversationDetails>;
+        close?: () => Observable<void>;
+        confirmed?: boolean;
+      } = {},
+    ) {
+      const shown: { stored: ConversationDetails } = {
+        stored: { ...conversation, canClose: true, ...options.stored },
+      };
+      const load = vi.fn((id: string) => of({ ...shown.stored, id }));
+      const close = vi.fn(options.close ?? (() => of(undefined)));
+      const ask = vi.fn(async () => options.confirmed ?? true);
+      const screen = await render(ConversationPage, {
+        permissions: [CP.studentsView],
+        inputs: { id: 'c1' },
+        api: { conversation: load, close },
+        providers: [{ provide: ConfirmService, useValue: { ask } }],
+      });
+      load.mockClear();
+      return { ...screen, shown, load, close, ask };
+    }
+
+    it('is offered when the API says so, and not as the main action', async () => {
+      const { el } = await open();
+      expect(buttonIn(el.querySelector('app-page-header')!, CLOSE)!.classList).toContain(
+        'mat-mdc-outlined-button',
+      );
+    });
+
+    it.each([
+      ['is closed already', false],
+      ['may not be closed by the reader', undefined],
+    ])('is not offered when it %s', async (_, canClose) => {
+      const { el } = await open({ stored: { canClose } });
+      expect(buttonIn(el, CLOSE)).toBeUndefined();
+    });
+
+    it('closes after a confirmation and reads the conversation again', async () => {
+      const { el, shown, load, close, ask, press } = await open();
+      shown.stored = { ...shown.stored, status: 'Closed', canClose: false };
+      buttonIn(el, CLOSE)!.focus();
+      await press(CLOSE);
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        titleKey: 'conversations.close.title',
+        messageKey: 'conversations.close.message',
+        acceptKey: CLOSE,
+      });
+      expect(close).toHaveBeenCalledExactlyOnceWith('c1');
+      expect(load).toHaveBeenCalledTimes(1);
+      expect(el.querySelector('app-conversation-status')!.textContent).toContain('staff.Closed');
+      expect(buttonIn(el, CLOSE)).toBeUndefined();
+      expect(TestBed.inject(NotificationService).notifications().at(-1)!.messageKey).toBe(
+        'conversations.close.done',
+      );
+      // The button that had the focus is gone.
+      expect(document.activeElement).toBe(buttonIn(el, 'conversations.conversation.refresh'));
+    });
+
+    it('closes nothing when the confirmation is refused', async () => {
+      const { close, load, press } = await open({ confirmed: false });
+      await press(CLOSE);
+      expect(close).not.toHaveBeenCalled();
+      expect(load).not.toHaveBeenCalled();
+    });
+
+    it('cannot be asked for twice while it is on its way', async () => {
+      const { el, close, press } = await open({ close: () => new Subject<void>() });
+      await press(CLOSE);
+      expect((buttonIn(el, CLOSE) as HTMLButtonElement).disabled).toBe(true);
+      expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      [
+        403,
+        'conversations.conversations.closing_not_allowed',
+        'conversations.errors.conversations.closing_not_allowed',
+      ],
+      [503, 'unexpected', 'errors.unavailable'],
+    ])('says why it was not closed (%i), until it is refreshed', async (status, code, key) => {
+      const { el, press } = await open({
+        close: () => throwError(() => ({ status, code, title: '' })),
+      });
+      await press(CLOSE);
+      expect(el.querySelector('[role="alert"]')!.textContent!.trim()).toBe(key);
+      expect((buttonIn(el, CLOSE) as HTMLButtonElement).disabled).toBe(false);
+
+      await press('conversations.conversation.refresh');
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('shows the not-found page when the conversation is no longer there for them', async () => {
+      const code = 'conversations.conversations.not_found';
+      const { el, press } = await open({
+        close: () => throwError(() => ({ status: 404, code, title: '' })),
+      });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      await press(CLOSE);
+      expect(navigate).toHaveBeenCalledExactlyOnceWith('/not-found', { skipLocationChange: true });
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    describe('the focus', () => {
+      /** Closes from the Close button; a browser takes the focus away from it once it is disabled. */
+      async function closeFromButton() {
+        const answered = new Subject<void>();
+        const screen = await open({ close: () => answered });
+        const { el, press, settle } = screen;
+        const button = buttonIn(el, CLOSE)!;
+        button.focus();
+        await press(CLOSE);
+        button.blur();
+        return {
+          ...screen,
+          box: el.querySelector<HTMLTextAreaElement>('#reply')!,
+          succeed: async () => {
+            answered.next();
+            await settle();
+          },
+          fail: async () => {
+            answered.error(unavailable);
+            await settle();
+          },
+        };
+      }
+
+      it('goes to Refresh when it was lost with the button', async () => {
+        const { el, succeed } = await closeFromButton();
+        await succeed();
+        expect(document.activeElement).toBe(buttonIn(el, 'conversations.conversation.refresh'));
+      });
+
+      it('goes to Refresh when it is still on the button', async () => {
+        const answered = new Subject<void>();
+        const { el, press, settle } = await open({ close: () => answered });
+        buttonIn(el, CLOSE)!.focus();
+        await press(CLOSE);
+        expect(document.activeElement).toBe(buttonIn(el, CLOSE));
+        answered.next();
+        await settle();
+        expect(document.activeElement).toBe(buttonIn(el, 'conversations.conversation.refresh'));
+      });
+
+      it('returns to the button once it can be pressed again after a failure', async () => {
+        const { el, fail } = await closeFromButton();
+        await fail();
+        const button = buttonIn(el, CLOSE) as HTMLButtonElement;
+        expect(button.disabled).toBe(false);
+        expect(document.activeElement).toBe(button);
+      });
+
+      it.each(['succeed', 'fail'] as const)(
+        'stays in the reply box the person went to meanwhile (%s)',
+        async (outcome) => {
+          const { box, ...screen } = await closeFromButton();
+          box.focus();
+          await screen[outcome]();
+          expect(document.activeElement).toBe(box);
+        },
+      );
+    });
+
+    it('leaves another conversation alone that was opened meanwhile', async () => {
+      const answered = new Subject<void>();
+      const { el, fixture, load, press, settle } = await open({ close: () => answered });
+      await press(CLOSE);
+      fixture.componentRef.setInput('id', 'c2');
+      await settle();
+      expect((buttonIn(el, CLOSE) as HTMLButtonElement).disabled).toBe(false);
+
+      load.mockClear();
+      answered.error({ status: 403, code: 'x', title: '' });
+      await settle();
+      expect(el.querySelector('[role="alert"]')).toBeNull();
+      expect(load).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a closed conversation', () => {
+    const REOPENS = 'conversations.conversation.closedReopens';
+    const closed: ConversationDetails = { ...conversation, status: 'Closed' };
+
+    it('is still read by a guardian, who is told that writing opens it again', async () => {
+      let stored = closed;
+      const { el, type, submit } = await render(ConversationPage, {
+        ...asGuardian,
+        api: { conversation: () => of(stored), myChildren, reply: () => of(answer) },
+      });
+      expect(el.querySelectorAll('ol > li')).toHaveLength(2);
+      expect(el.textContent).toContain('conversations.status.guardian.Closed');
+      expect(el.querySelector('form')!.textContent).toContain(REOPENS);
+
+      stored = { ...conversation, status: 'WaitingForSupervisor' };
+      type('#reply', 'Thank you.');
+      await submit();
+      expect(el.textContent).toContain('conversations.status.guardian.WaitingForSupervisor');
+      expect(el.textContent).not.toContain(REOPENS);
+    });
+
+    it('is still written in by a Supervisor, who is not told that it opens again', async () => {
+      const { el } = await render(ConversationPage, {
+        permissions: [CP.studentsView],
+        inputs: { id: 'c1' },
+        api: { conversation: () => of({ ...closed, canClose: false }) },
+      });
+      expect(el.textContent).toContain('conversations.status.staff.Closed');
+      expect(el.querySelector('#reply')).not.toBeNull();
+      expect(el.textContent).not.toContain(REOPENS);
+    });
   });
 
   it('has no reply box for someone who only reads, and offers them the audit', async () => {

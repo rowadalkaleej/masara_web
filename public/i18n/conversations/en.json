@@ -12,11 +12,13 @@
   "status": {
     "guardian": {
       "WaitingForSupervisor": "Waiting for the Supervisor",
-      "WaitingForGuardian": "Waiting for your reply"
+      "WaitingForGuardian": "Waiting for your reply",
+      "Closed": "Closed"
     },
     "staff": {
       "WaitingForSupervisor": "Waiting for a Supervisor",
-      "WaitingForGuardian": "Waiting for the guardian"
+      "WaitingForGuardian": "Waiting for the guardian",
+      "Closed": "Closed"
     }
   },
   "roles": {
@@ -52,7 +54,14 @@
     "failed": "The conversation could not be loaded. Choose Refresh to try again.",
     "toNewMessages": "Go to new messages",
     "newMessages": "New messages in the conversation",
-    "newMessageFrom": "New message from {{name}}"
+    "newMessageFrom": "New message from {{name}}",
+    "closedReopens": "This conversation is closed. Sending a message opens it again."
+  },
+  "close": {
+    "action": "Close conversation",
+    "title": "Close this conversation?",
+    "message": "It will wait for nobody. It stays in the branch inbox, and opens again if the guardian writes in it.",
+    "done": "The conversation was closed."
   },
   "live": {
     "down": "New messages may not appear right away.",
@@ -132,7 +141,17 @@
   "inbox": {
     "title": "Branch inbox",
     "noBranch": "Choose a branch to see its conversations",
-    "empty": "No conversations in this branch yet"
+    "empty": "No conversations in this branch yet",
+    "overdue": "Overdue"
+  },
+  "responseTime": {
+    "title": "Response time",
+    "wholeSchool": "Applies to the whole school, not only to this branch. A conversation that has waited for a Supervisor this long is overdue.",
+    "workingDays": "Response time (working days)",
+    "hint": "If it is left empty, no conversation becomes overdue",
+    "invalid": "Enter a whole number, 1 or more, or leave it empty.",
+    "saved": "The response time was saved.",
+    "changedMeanwhile": "Someone else changed the response time. The latest value is shown. You can change it again and save."
   },
   "errors": {
     "questions": {
@@ -140,7 +159,11 @@
       "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then try again."
     },
     "conversations": {
-      "read_only": "You can read this conversation but not change it."
+      "read_only": "You can read this conversation but not change it.",
+      "closing_not_allowed": "You cannot close this conversation."
+    },
+    "response_time": {
+      "not_allowed": "Only the Supervisors can see and set the response time."
     },
     "attachments": {
       "type": "A file could not be sent: only images (PNG, JPEG, WebP), PDF, audio (MP3, M4A, WAV, Ogg, WebM) and video (MP4, MOV, WebM) are allowed.",

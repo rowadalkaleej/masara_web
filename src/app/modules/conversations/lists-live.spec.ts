@@ -1,6 +1,6 @@
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { LiveEvent } from './data-access/live-events';
-import { ConversationItem, Page } from './data-access/models';
+import { ConversationItem, InboxItem, Page } from './data-access/models';
 import { BranchInbox } from './feature-branch-inbox/branch-inbox';
 import { MyConversations } from './feature-my-conversations/my-conversations';
 import { buttonIn, item, pageOf, render, riyadh } from './testing';
@@ -156,6 +156,37 @@ describe.each([
     await vi.advanceTimersByTimeAsync(60_000);
     expect(load).not.toHaveBeenCalled();
   });
+});
+
+it('shows the overdue mark in the branch inbox as soon as it is told, until the status changes', async () => {
+  let stored = pageOf<InboxItem>({ ...item, isOverdue: false });
+  const { el, fixture, live } = await render(BranchInbox, {
+    api: { branchInbox: () => of(stored) },
+  });
+  const isMarked = () => el.querySelector('tbody')!.textContent!.includes('inbox.overdue');
+  vi.useFakeTimers();
+  try {
+    const tell = async (event: LiveEvent) => {
+      live.send(event);
+      await vi.advanceTimersByTimeAsync(300);
+      fixture.detectChanges();
+    };
+    expect(isMarked()).toBe(false);
+    stored = pageOf<InboxItem>({ ...item, isOverdue: true });
+    await tell({ name: 'conversationOverdue', data: { conversationId: 'c1' } });
+    expect(isMarked()).toBe(true);
+
+    // Closing leaves the time of the last message as it was.
+    stored = pageOf<InboxItem>({ ...item, status: 'Closed', isOverdue: false });
+    await tell({
+      name: 'statusChanged',
+      data: { conversationId: 'c1', status: 'Closed', lastMessageAt: item.lastMessageAt },
+    });
+    expect(isMarked()).toBe(false);
+    expect(el.querySelector('tbody')!.textContent).toContain('status.staff.Closed');
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('does not open the live connection for a branch inbox without a branch', async () => {

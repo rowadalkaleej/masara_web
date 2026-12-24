@@ -1,8 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { ConversationItem } from '../data-access/models';
-import { item, pageOf, render, riyadh } from '../testing';
+import { ConversationsApi } from '../data-access/conversations.api';
+import { ConversationItem, MySpecialEducationScope } from '../data-access/models';
+import { CP } from '../data-access/permissions';
+import { buttonIn, item, pageOf, render, riyadh } from '../testing';
 import { BranchInbox } from './branch-inbox';
 
 describe('BranchInbox', () => {
@@ -18,6 +21,137 @@ describe('BranchInbox', () => {
     expect(row.textContent).toContain('Layan Ahmed');
     expect(row.textContent).toContain('conversations.kinds.Question');
     expect(row.textContent).toContain('conversations.status.staff.WaitingForSupervisor');
+  });
+
+  it('marks an overdue conversation beside its status, which stays as it is', async () => {
+    const { el } = await render(BranchInbox, {
+      api: { branchInbox: () => of(pageOf({ ...item, isOverdue: true })) },
+    });
+    const labels = [...el.querySelectorAll('tbody .tag')];
+    expect(labels.map((l) => l.textContent!.trim())).toEqual([
+      'conversations.status.staff.WaitingForSupervisor',
+      'conversations.inbox.overdue',
+    ]);
+    // Told apart from the gold status next to it.
+    expect(labels[1].classList).toContain('tag-danger');
+  });
+
+  it.each([
+    ['one that is not overdue', { isOverdue: false }],
+    ['a reader the API does not tell, as the Organization Administrator', {}],
+  ])('has no mark, nor a place for it, for %s', async (_, overdue) => {
+    const { el } = await render(BranchInbox, {
+      api: { branchInbox: () => of(pageOf({ ...item, ...overdue })) },
+    });
+    expect(el.querySelectorAll('tbody app-tag')).toHaveLength(1);
+    expect(el.textContent).not.toContain('conversations.inbox.overdue');
+  });
+
+  it('makes room for the mark in the rows that have it, and in no other', async () => {
+    const { el } = await render(BranchInbox, {
+      api: {
+        branchInbox: () =>
+          of(
+            pageOf(
+              { ...item, isOverdue: true },
+              { ...item, id: 'c2', isOverdue: false },
+              { ...item, id: 'c3' },
+            ),
+          ),
+      },
+    });
+    const rows = [...el.querySelectorAll('tbody tr.mat-mdc-row')];
+    expect(rows.map((row) => row.querySelectorAll('.overdue').length)).toEqual([1, 0, 0]);
+  });
+
+  it('keeps a closed conversation in the list', async () => {
+    const { el } = await render(BranchInbox, {
+      api: { branchInbox: () => of(pageOf({ ...item, status: 'Closed', isOverdue: false })) },
+    });
+    const row = el.querySelector('tbody tr')!;
+    expect(row.textContent).toContain('Homework help');
+    expect(row.textContent).toContain('conversations.status.staff.Closed');
+  });
+
+  describe('the response time', () => {
+    const OPEN = 'conversations.responseTime.title';
+    const supervises = (...ids: string[]): MySpecialEducationScope => ({
+      isHeadSupervisor: false,
+      supervisorBranches: ids.map((id) => ({ ...riyadh, id })),
+    });
+    const inboxOf = (
+      scope: MySpecialEducationScope,
+      api: Partial<Record<keyof ConversationsApi, unknown>> = {},
+    ) =>
+      render(BranchInbox, {
+        permissions: [CP.studentsView],
+        api: {
+          branchInbox: () => of(pageOf(item)),
+          mySpecialEducationScope: () => of(scope),
+          ...api,
+        },
+      });
+
+    afterEach(() => TestBed.inject(MatDialog).closeAll());
+
+    it.each([
+      ['a Supervisor of the branch', supervises('ruh')],
+      ['the Head Supervisor', { isHeadSupervisor: true, supervisorBranches: [] }],
+    ])('is offered to %s', async (_, scope) => {
+      const { el } = await inboxOf(scope);
+      const entry = buttonIn(el.querySelector('app-page-header')!, OPEN)!;
+      expect(entry.classList).toContain('mat-mdc-outlined-button');
+    });
+
+    it('is offered to a Supervisor of another branch, who gets the not-found page for the list', async () => {
+      const navigateByUrl = vi.fn();
+      const { el } = await render(BranchInbox, {
+        permissions: [CP.studentsView],
+        api: {
+          branchInbox: () => throwError(() => ({ status: 404, code: 'x', title: '' })),
+          mySpecialEducationScope: () => of(supervises('jed')),
+        },
+        providers: [{ provide: Router, useValue: { navigateByUrl } }],
+      });
+      expect(buttonIn(el.querySelector('app-page-header')!, OPEN)).toBeDefined();
+      expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/not-found', {
+        skipLocationChange: true,
+      });
+    });
+
+    it('is not offered to the Organization Administrator, who supervises nobody', async () => {
+      const { el } = await inboxOf(supervises());
+      expect(el.querySelector('tbody')!.textContent).toContain('Homework help');
+      expect(buttonIn(el, OPEN)).toBeUndefined();
+    });
+
+    it('reads the inbox again once it is saved, and not when it is cancelled', async () => {
+      const branchInbox = vi
+        .fn()
+        .mockReturnValueOnce(of(pageOf({ ...item, isOverdue: true })))
+        .mockReturnValue(of(pageOf({ ...item, isOverdue: false })));
+      const { el, press, settle } = await inboxOf(supervises('ruh'), {
+        branchInbox,
+        responseTime: () => of({ workingDays: 2, version: 0 }),
+        setResponseTime: () => of({ workingDays: 5, version: 1 }),
+      });
+      const dialog = () => document.querySelector<HTMLElement>('app-response-time-dialog');
+      const closed = () =>
+        vi.waitFor(async () => {
+          await settle();
+          expect(dialog()).toBeNull();
+        });
+      await press(OPEN);
+      await press('common.cancel', dialog()!);
+      await closed();
+      expect(branchInbox).toHaveBeenCalledTimes(1);
+
+      await press(OPEN);
+      dialog()!.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await closed();
+      expect(branchInbox).toHaveBeenCalledTimes(2);
+      expect(el.textContent).not.toContain('conversations.inbox.overdue');
+    });
   });
 
   it('isolates the direction of the title and the student name', async () => {

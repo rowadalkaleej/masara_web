@@ -1,5 +1,7 @@
+import { MatDialogRef } from '@angular/material/dialog';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
+import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/response-time-dialog';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import {
@@ -263,5 +265,108 @@ describe('conversations screens in English, with the real translations', () => {
     expectEnglish(el);
     expect(el.querySelector('h1')!.textContent).toBe('Branch inbox');
     expect(el.querySelector('tbody tr')!.textContent).toContain('Waiting for a Supervisor');
+  });
+
+  it('shows a guardian a closed conversation, and that writing opens it again', async () => {
+    const { el } = await render(ConversationPage, {
+      ...english,
+      permissions: ['students.my_children.view'],
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, status: 'Closed' }),
+        myChildren: () => of([layan]),
+      },
+    });
+
+    expectEnglish(el);
+    expect(el.querySelector('app-conversation-status')!.textContent).toBe('Closed');
+    expect(el.querySelector('form')!.textContent).toContain(
+      'This conversation is closed. Sending a message opens it again.',
+    );
+    expect(buttonIn(el, 'Close conversation')).toBeUndefined();
+  });
+
+  it('lets a Supervisor close a conversation, and says why it was not closed', async () => {
+    const code = 'conversations.conversations.closing_not_allowed';
+    const { el, press, settle } = await render(ConversationPage, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canClose: true }),
+        close: () => throwError(() => ({ status: 403, code, title: '' })),
+      },
+    });
+    buttonIn(el, 'Close conversation')!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toContain('Close this conversation?');
+      return found!;
+    });
+    expectEnglish(dialog);
+    expect(dialog.textContent).toContain('opens again if the guardian writes in it.');
+    await press('Close conversation', dialog);
+    await vi.waitFor(async () => {
+      await settle();
+      expect(el.querySelector('[role="alert"]')?.textContent).toBe(
+        'You cannot close this conversation.',
+      );
+    });
+    expectEnglish(el);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('shows the branch inbox with overdue and closed conversations', async () => {
+    const { el } = await render(BranchInbox, {
+      ...english,
+      api: {
+        branchInbox: () =>
+          of(
+            pageOf(
+              { ...item, isOverdue: true },
+              { ...item, id: 'c2', status: 'Closed', isOverdue: false },
+            ),
+          ),
+      },
+    });
+
+    expectEnglish(el);
+    const labels = [...el.querySelectorAll('tbody tr.mat-mdc-row')].map((row) =>
+      [...row.querySelectorAll('.tag')].map((tag) => tag.textContent!.trim()),
+    );
+    expect(labels).toEqual([['Waiting for a Supervisor', 'Overdue'], ['Closed']]);
+  });
+
+  it('shows the response time, what empty means, and what is refused', async () => {
+    const { el, type, submit } = await render(ResponseTimeDialog, {
+      ...english,
+      api: {
+        responseTime: () => of({ workingDays: 2, version: 1 }),
+        setResponseTime: () =>
+          throwError(() => ({ status: 409, code: 'common.concurrency_conflict', title: '' })),
+      },
+      providers: [{ provide: MatDialogRef, useValue: { close: vi.fn() } }],
+    });
+
+    expectEnglish(el);
+    expect(el.querySelector('h2')!.textContent).toBe('Response time');
+    expect(el.textContent).toContain('Applies to the whole school, not only to this branch.');
+    expect(el.querySelector('label')!.textContent!.trim()).toBe('Response time (working days)');
+    expect(el.querySelector('.hint')!.textContent).toBe(
+      'If it is left empty, no conversation becomes overdue',
+    );
+    expect(buttonIn(el, 'Save')).toBeDefined();
+    expect(buttonIn(el, 'Cancel')).toBeDefined();
+
+    type('#working-days', '0');
+    await submit();
+    expect(el.querySelector('[role="alert"]')!.textContent).toBe(
+      'Enter a whole number, 1 or more, or leave it empty.',
+    );
+    type('#working-days', '3');
+    await submit();
+    expect(el.querySelector('.alert')!.textContent).toContain(
+      'Someone else changed the response time. The latest value is shown. You can change it again and save.',
+    );
+    expectEnglish(el);
   });
 });

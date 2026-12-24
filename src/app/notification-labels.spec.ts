@@ -10,9 +10,9 @@ import { of } from 'rxjs';
 import ar from '../../public/i18n/notifications/ar.json';
 import en from '../../public/i18n/notifications/en.json';
 
-const messagePosted: TemplateItem = {
+const template: TemplateItem = {
   id: 't1',
-  key: 'conversations.message_posted',
+  key: '',
   channel: 'Sms',
   titleAr: '',
   titleEn: '',
@@ -25,9 +25,12 @@ const messagePosted: TemplateItem = {
 // Here and not beside the screen, because files in a module may not reach the real translations outside it.
 describe('notification template labels, with the real translations', () => {
   it.each([
-    { language: 'en', notifications: en, label: 'New message in a conversation' },
-    { language: 'ar', notifications: ar, label: 'رسالة جديدة في محادثة' },
-  ])('names a new conversation message ($language)', ({ language, notifications, label }) => {
+    { key: 'message_posted', language: 'en', label: 'New message in a conversation' },
+    { key: 'message_posted', language: 'ar', label: 'رسالة جديدة في محادثة' },
+    { key: 'overdue', language: 'en', label: 'Overdue conversation' },
+    { key: 'overdue', language: 'ar', label: 'محادثة متأخرة' },
+  ])('names conversations.$key ($language)', ({ key, language, label }) => {
+    const notifications = language === 'ar' ? ar : en;
     TestBed.configureTestingModule({
       imports: [
         TemplatesPage,
@@ -38,7 +41,10 @@ describe('notification template labels, with the real translations', () => {
       ],
       providers: [
         provideTheme(),
-        { provide: NotificationsApi, useValue: { templates: () => of([messagePosted]) } },
+        {
+          provide: NotificationsApi,
+          useValue: { templates: () => of([{ ...template, key: `conversations.${key}` }]) },
+        },
         { provide: NotificationService, useValue: {} },
       ],
     });

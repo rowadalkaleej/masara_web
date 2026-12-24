@@ -4,10 +4,11 @@ import { ErrorKey, applyApiErrors, inlineApiErrorKey } from '@shared';
 import { MAX_FILES_PER_MESSAGE, MB } from '../data-access/models';
 
 /** The refusals this module has its own message for. */
-const OWN_CODE = /^conversations\.((?:attachments|messages)\..+|conversations\.read_only)$/;
+const OWN_CODE =
+  /^conversations\.((?:attachments|messages)\..+|conversations\.(?:read_only|closing_not_allowed)|response_time\.not_allowed)$/;
 
-/** This module's own message for a refusal about a message or its files, or null for any other code. */
-export function messageErrorKey(code: string, args?: Record<string, unknown>): ErrorKey | null {
+/** This module's own message for a refusal, or null for a code that it leaves to others. */
+export function ownErrorKey(code: string, args?: Record<string, unknown>): ErrorKey | null {
   const own = OWN_CODE.exec(code)?.[1];
   if (!own) return null;
   const key = `conversations.errors.${own}`;
@@ -23,7 +24,7 @@ export function messageErrorKey(code: string, args?: Record<string, unknown>): E
 
 /** The error shown beside a form, or null when the error interceptor has already told the user. */
 function formErrorKey(error: ApiError): ErrorKey | null {
-  const own = messageErrorKey(error.code, error.args);
+  const own = ownErrorKey(error.code, error.args);
   if (own) return own;
   const key = inlineApiErrorKey(error);
   return key ? { key, params: {} } : null;

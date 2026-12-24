@@ -120,6 +120,38 @@ describe('ConversationsApi', () => {
     }
   });
 
+  it('closes a conversation, leaving it to the page to say why it could not', () => {
+    const { api, http } = setUp();
+    api.close('c1').subscribe();
+
+    const { request } = http.expectOne('/api/v1/conversations/c1/close');
+    expect(request.method).toBe('POST');
+    expect(request.body).toBeNull();
+    expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+  });
+
+  it('reads and sets the response time, where empty is sent as null', () => {
+    const { api, http } = setUp();
+    api.responseTime().subscribe();
+    const read = http.expectOne('/api/v1/conversations/response-time').request;
+    expect(read.method).toBe('GET');
+
+    for (const [workingDays, version] of [
+      [3, 0],
+      [null, 4_294_967_295],
+    ] as const) {
+      api.setResponseTime(workingDays, version).subscribe();
+      const set = http.expectOne(
+        (r) => r.method === 'PUT' && r.url === '/api/v1/conversations/response-time',
+      );
+      expect(set.request.body).toEqual({ workingDays });
+      expect(set.request.headers.get('If-Match')).toBe(`"${version}"`);
+      expect(set.request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+      set.flush({ workingDays, version: 1 });
+    }
+    expect(read.context.get(SKIP_ERROR_TOAST)).toBe(true);
+  });
+
   it('reads a file as a blob, and the audit', () => {
     const { api, http } = setUp();
     api.attachment('c1', 'a1').subscribe();
