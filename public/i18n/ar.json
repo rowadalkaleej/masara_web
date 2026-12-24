@@ -148,6 +148,7 @@
         "development": "النمو والمهارات",
         "measurement": "القياس",
         "services": "الخدمات",
+        "special_education": "دليل التربية الخاصة",
         "definitions": "التعريفات",
         "branch_services": "خدمات الفروع"
       },
@@ -234,6 +235,9 @@
       },
       "services": {
         "manage": "إدارة تعريفات الخدمات"
+      },
+      "special_education": {
+        "manage": "إدارة دليل التربية الخاصة"
       },
       "definitions": {
         "review": "مراجعة البيانات الأولية"
@@ -479,6 +483,7 @@
       "needed": "بحاجة إلى مراجعة",
       "done": "تمت مراجعته",
       "needsReview": "بحاجة إلى مراجعة",
+      "notReviewed": "غير مراجَع",
       "reviewed": "تمت مراجعته",
       "reviewedBy": "راجعه {{name}}"
     },
@@ -578,6 +583,8 @@
       "not_found_generic": "غير موجود."
     },
     "types": {
+      "catalog_medical_category": "الفئات الطبية",
+      "catalog_medical_diagnosis": "التشخيصات الطبية",
       "catalog_support_level": "مستويات الدعم",
       "catalog_specialization": "التخصصات",
       "catalog_domain": "المجالات النمائية",

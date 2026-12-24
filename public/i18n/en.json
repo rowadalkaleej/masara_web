@@ -148,6 +148,7 @@
         "development": "Development",
         "measurement": "Measurement",
         "services": "Services",
+        "special_education": "Special education catalog",
         "definitions": "Definitions",
         "branch_services": "Branch services"
       },
@@ -234,6 +235,9 @@
       },
       "services": {
         "manage": "Manage service definitions"
+      },
+      "special_education": {
+        "manage": "Manage special education catalog"
       },
       "definitions": {
         "review": "Review starter data"
@@ -479,6 +483,7 @@
       "needed": "Needs review",
       "done": "Reviewed",
       "needsReview": "Needs review",
+      "notReviewed": "Not reviewed",
       "reviewed": "Reviewed",
       "reviewedBy": "Reviewed by {{name}}"
     },
@@ -578,6 +583,8 @@
       "not_found_generic": "Not found."
     },
     "types": {
+      "catalog_medical_category": "Medical categories",
+      "catalog_medical_diagnosis": "Medical diagnoses",
       "catalog_support_level": "Support levels",
       "catalog_specialization": "Specializations",
       "catalog_domain": "Developmental domains",

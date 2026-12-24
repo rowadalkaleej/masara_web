@@ -12,7 +12,12 @@ import { AuthService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { catchError, debounceTime, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
-import { DefinitionField, DefinitionScreenConfig } from '../../definitions/definition-config';
+import {
+  DefinitionField,
+  DefinitionScreenConfig,
+  showsReview,
+  unreviewedKey,
+} from '../../definitions/definition-config';
 import {
   DefinitionListItem,
   DefinitionListQuery,
@@ -204,7 +209,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
             @if (row.isReviewed) {
               <app-tag tone="success">{{ 'definitions.review.reviewed' | transloco }}</app-tag>
             } @else {
-              <app-tag tone="warning">{{ 'definitions.review.needsReview' | transloco }}</app-tag>
+              <app-tag tone="warning">{{ unreviewedKey(config()) | transloco }}</app-tag>
             }
           }
           @case ('status') {
@@ -233,6 +238,8 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <mat-icon svgIcon="edit" />
                   <span>{{ 'definitions.actions.edit' | transloco }}</span>
                 </a>
+              }
+              @if (canChangeState()) {
                 <button mat-menu-item type="button" (click)="toggle(row)">
                   <mat-icon [svgIcon]="row.isActive ? 'block' : 'check_circle'" />
                   <span>{{
@@ -249,7 +256,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <span>{{ 'definitions.actions.review' | transloco }}</span>
                 </button>
               }
-              @if (canManage()) {
+              @if (canChangeState()) {
                 <button mat-menu-item type="button" (click)="remove(row)">
                   <mat-icon svgIcon="delete" />
                   <span>{{ 'definitions.actions.delete' | transloco }}</span>
@@ -310,6 +317,10 @@ export class DefinitionListPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
+  protected readonly canChangeState = computed(
+    () => this.canManage() && this.config().lifecycleActions !== false,
+  );
+  protected readonly unreviewedKey = unreviewedKey;
   protected readonly canReview = computed(() => {
     const review = this.config().permissions.review;
     return !!review && this.auth.hasPermission(review);
@@ -346,7 +357,7 @@ export class DefinitionListPage {
         numeric: true,
       });
     }
-    if (config.permissions.review) {
+    if (showsReview(config)) {
       columns.push({ field: 'review', header: t('definitions.review.label'), width: '9rem' });
     }
     columns.push({ field: 'status', header: t('definitions.fields.status'), width: '8rem' });

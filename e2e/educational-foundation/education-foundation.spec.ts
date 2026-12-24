@@ -32,6 +32,39 @@ test('a developmental domain is created, then deactivated without being deleted'
   await expect(page.getByRole('link', { name: domain })).toBeVisible();
 });
 
+// Special education catalog: a diagnosis is added under a category and opens on its own page.
+test('a medical diagnosis is created under a category with a code and a sub-type', async ({
+  page,
+  request,
+}) => {
+  const category = code('CAT');
+  const diagnosis = code('DX');
+  const api = await ApiAs.signIn(request, AHMED);
+  const { id } = await api.post<{ id: string }>('/api/v1/catalog/medical-categories', {
+    code: category,
+    nameAr: `فئة ${run}`,
+    nameEn: `Category ${run}`,
+  });
+
+  await signIn(page, AHMED);
+  await page.goto(`/catalog/medical-diagnoses/new?parentId=${id}`);
+  await page.locator('#code').fill(diagnosis);
+  await page.locator('#nameAr').fill(`تشخيص ${run}`);
+  await page.locator('#nameEn').fill(`Diagnosis ${run}`);
+  await page.locator('#attr-icd10').fill('F84.0');
+  await page.getByRole('button', { name: 'Add sub-type' }).click();
+  await page.getByRole('textbox', { name: 'Code 1' }).fill('WITH_ID');
+  await page.getByRole('textbox', { name: 'Name (Arabic) 1' }).fill('نوع');
+  await page.getByRole('textbox', { name: 'Name (English) 1' }).fill('Sub-type');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.getByRole('heading', { name: `Diagnosis ${run}` })).toBeVisible();
+  await expect(page.getByText('F84.0')).toBeVisible();
+  await expect(page.getByText('WITH_ID')).toBeVisible();
+  await expect(page.getByRole('link', { name: `Category ${run}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Deactivate' })).toHaveCount(0);
+});
+
 // v2:AC-010…012 (one calendar): a year is activated once for every branch; only one year is active.
 test('an academic year is activated for the whole organization', async ({ page, request }) => {
   const api = await ApiAs.signIn(request, AHMED);
