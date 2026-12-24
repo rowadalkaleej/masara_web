@@ -280,6 +280,25 @@ describe('A message in a conversation', () => {
       expect(messages()[0].querySelector('[role="alert"]')).toBeNull();
     });
 
+    it("says that the student's branch is inactive, and keeps the message and what was typed", async () => {
+      const refusal = { status: 409, code: 'conversations.questions.branch_inactive', title: '' };
+      const refused = () => throwError(() => refusal);
+      const { el, messages, press, type } = await open('u1', {
+        api: { edit: refused, delete: refused },
+      });
+      const alert = () => messages()[0].querySelector('[role="alert"]')?.textContent;
+      await press(DELETE);
+      expect(alert()).toBe('conversations.errors.questions.branch_inactive');
+      expect(messages()[0].textContent).toContain(fromGuardian.text);
+
+      await press(EDIT);
+      expect(alert()).toBeUndefined();
+      type('ol textarea', 'Mine');
+      await press('common.save');
+      expect(alert()).toBe('conversations.errors.questions.branch_inactive');
+      expect(el.querySelector<HTMLTextAreaElement>('ol textarea')!.value).toBe('Mine');
+    });
+
     it('clears an old error when the message is reloaded', async () => {
       const { shown, messages, press } = await open('u1', {
         api: { delete: () => throwError(() => ({ status: 503, code: 'unexpected', title: '' })) },
