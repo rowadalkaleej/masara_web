@@ -1,0 +1,85 @@
+import { AuthorRole, ConversationStatus, GuardianPresence } from './models';
+
+/**
+ * What the live connection tells (`GET conversations/live`). An event says what changed, never a message's text: that is
+ * read through the normal requests. The connection keeps `keepAlive` and `closed` to itself.
+ */
+export type LiveEvent =
+  /** Of every connection: what changes from now on is told, what changed before it is to be read. */
+  | { name: 'connected'; data: { keepAliveSeconds: number } }
+  | {
+      name: 'messagePosted';
+      data: { conversationId: string; messageId: string; lastMessageAt: string };
+    }
+  | {
+      name: 'messageChanged';
+      data: {
+        conversationId: string;
+        messageId: string;
+        change: 'Edited' | 'Deleted' | 'Hidden';
+      };
+    }
+  | {
+      name: 'conversationOpened';
+      data: {
+        conversationId: string;
+        messageId: string;
+        status: ConversationStatus;
+        lastMessageAt: string;
+      };
+    }
+  | {
+      name: 'statusChanged';
+      data: { conversationId: string; status: ConversationStatus; lastMessageAt: string };
+    }
+  | { name: 'typing'; data: LiveTyping }
+  | { name: 'presence'; data: GuardianPresence }
+  | { name: 'messagesRead'; data: LiveMessagesRead };
+
+/** Somebody on the other side is writing. A guardian is told only that a Supervisor is. */
+export interface LiveTyping {
+  conversationId: string;
+  role: AuthorRole;
+  userId?: string;
+  name?: string;
+  nameEn?: string | null;
+  /** Unless it is said again; 0 when they stopped. */
+  forSeconds: number;
+}
+
+/** A guardian read the conversation up to and including `messageId`. */
+export interface LiveMessagesRead {
+  conversationId: string;
+  messageId: string;
+  userId: string;
+  name: string;
+  nameEn: string | null;
+  readAt: string;
+}
+
+/** An object, so that a name that is missing here does not compile. */
+const NAMES: Record<LiveEvent['name'], true> = {
+  connected: true,
+  messagePosted: true,
+  messageChanged: true,
+  conversationOpened: true,
+  statusChanged: true,
+  typing: true,
+  presence: true,
+  messagesRead: true,
+};
+
+/** False for an event this app does not know, from a newer API. */
+export function isLiveEvent(event: { name: string; data: unknown }): event is LiveEvent {
+  return Object.hasOwn(NAMES, event.name);
+}
+
+/** Whether a list of conversations may look different after it. */
+export function changesLists(event: LiveEvent): boolean {
+  return (
+    event.name === 'connected' ||
+    event.name === 'messagePosted' ||
+    event.name === 'conversationOpened' ||
+    event.name === 'statusChanged'
+  );
+}

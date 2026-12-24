@@ -49,7 +49,85 @@
     "refresh": "Refresh",
     "reply": "Your reply",
     "send": "Send",
-    "failed": "The conversation could not be loaded. Choose Refresh to try again."
+    "failed": "The conversation could not be loaded. Choose Refresh to try again.",
+    "toNewMessages": "Go to new messages",
+    "newMessages": "New messages in the conversation",
+    "newMessageFrom": "New message from {{name}}"
+  },
+  "live": {
+    "down": "New messages may not appear right away.",
+    "elsewhere": "Live updates continue in another window.",
+    "resume": "Continue here"
+  },
+  "typing": {
+    "names": "Typing: {{names}}",
+    "supervisor": "The Supervisor is typing"
+  },
+  "presence": {
+    "online": "Online now",
+    "lastSeen": "Last seen",
+    "never": "Not seen yet"
+  },
+  "message": {
+    "readBy": "Read by {{name}}",
+    "text": "Message text",
+    "edit": "Edit",
+    "delete": "Delete",
+    "hide": "Hide",
+    "edited": "Edited",
+    "deleted": "Message deleted",
+    "hidden": "Hidden message",
+    "deleteTitle": "Delete your message?",
+    "deleteMessage": "Others in the conversation will see \"Message deleted\" in its place. The school keeps the text in its record, where the Supervisors can read it. You cannot bring the message back.",
+    "deleteDone": "Your message was deleted.",
+    "hideTitle": "Hide this message?",
+    "hideMessage": "Everyone in the conversation will see \"Hidden message\" in place of its text and files. The text stays in the audit, where the Supervisors can read it.",
+    "hideDone": "The message was hidden.",
+    "editDone": "Your message was updated.",
+    "changedMeanwhile": "This message was changed elsewhere while you were editing it. If you save, your text replaces the newer one:",
+    "editLost": {
+      "Deleted": "This message was deleted while you were editing it. Your changes were not saved.",
+      "Hidden": "This message was hidden while you were editing it. Your changes were not saved."
+    }
+  },
+  "files": {
+    "attach": "Attach files",
+    "hint": "Up to {{count}} files: images up to {{image}} MB, PDF {{pdf}} MB, audio {{audio}} MB and video {{video}} MB",
+    "remove": "Remove {{name}}",
+    "open": "Open {{name}}",
+    "play": "Play",
+    "download": "Download",
+    "failed": "The file could not be loaded.",
+    "unplayable": "This file cannot be played here. Download it to open it.",
+    "size": {
+      "kb": "{{n}} KB",
+      "mb": "{{n}} MB"
+    },
+    "refused": {
+      "type": "{{name}} was not attached: only images (PNG, JPEG, WebP), PDF, audio (MP3, M4A, WAV, Ogg, WebM) and video (MP4, MOV, WebM) can be sent.",
+      "too_large": "{{name}} was not attached: it is larger than {{maxMb}} MB."
+    }
+  },
+  "audit": {
+    "open": "Audit",
+    "title": "Conversation audit",
+    "subtitle": "Messages that were edited, deleted or hidden, oldest first",
+    "back": "Back to the conversation",
+    "empty": "No message was edited, deleted or hidden",
+    "failed": "The audit could not be loaded.",
+    "fields": {
+      "at": "When",
+      "by": "Who",
+      "action": "What",
+      "oldText": "Old text",
+      "newText": "New text",
+      "files": "Files"
+    },
+    "actions": {
+      "Edited": "Edited",
+      "Deleted": "Deleted",
+      "Hidden": "Hidden"
+    }
   },
   "inbox": {
     "title": "Branch inbox",
@@ -59,10 +137,24 @@
   "errors": {
     "questions": {
       "student_not_found": "This student is no longer linked to your account.",
-      "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then ask your question."
+      "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then try again."
     },
     "conversations": {
       "read_only": "You can read this conversation but not change it."
+    },
+    "attachments": {
+      "type": "A file could not be sent: only images (PNG, JPEG, WebP), PDF, audio (MP3, M4A, WAV, Ogg, WebM) and video (MP4, MOV, WebM) are allowed.",
+      "too_large": "A file is larger than the {{maxMb}} MB allowed for its kind.",
+      "too_large_for_kind": "A file is larger than allowed for its kind.",
+      "too_many": "A message has at most {{maxFiles}} files.",
+      "not_found": "The file is no longer available."
+    },
+    "messages": {
+      "not_author": "Only the person who wrote a message can edit or delete it.",
+      "hiding_not_allowed": "You cannot hide messages in this conversation.",
+      "cannot_be_hidden": "This message cannot be hidden.",
+      "gone": "The message was already deleted or hidden.",
+      "not_found": "The message was not found."
     }
   }
 }

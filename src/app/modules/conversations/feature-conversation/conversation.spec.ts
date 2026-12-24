@@ -4,7 +4,7 @@ import { AuthService } from '@core';
 import { Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, ConversationMessage } from '../data-access/models';
 import { CP } from '../data-access/permissions';
-import { conversation, render } from '../testing';
+import { conversation, fileOf, render } from '../testing';
 import { ConversationPage } from './conversation';
 
 const answer: ConversationMessage = {
@@ -13,6 +13,9 @@ const answer: ConversationMessage = {
   authorRole: 'Guardian',
   text: 'Thank you.',
   sentAt: '2026-12-22T09:00:00Z',
+  state: 'Normal',
+  editedAt: null,
+  attachments: [],
 };
 
 const unavailable = { status: 503, code: 'unexpected', title: '' };
@@ -101,7 +104,7 @@ describe('ConversationPage', () => {
     type('#reply', ' Thank you. ');
     await submit();
     await submit();
-    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.');
+    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.', []);
 
     stored = {
       ...conversation,
@@ -215,7 +218,7 @@ describe('ConversationPage', () => {
 
     type('#reply', 'To the second');
     await submit();
-    expect(reply).toHaveBeenLastCalledWith('c2', 'To the second');
+    expect(reply).toHaveBeenLastCalledWith('c2', 'To the second', []);
 
     // The first reply arriving changes nothing here: the second is still on its way.
     first.next(answer);
@@ -264,6 +267,25 @@ describe('ConversationPage', () => {
     );
   });
 
+  it('shows a reply once when a refresh brought it before its answer came', async () => {
+    const sent = new Subject<ConversationMessage>();
+    let answered = of(conversation);
+    const { el, type, submit, press, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => answered, myChildren, reply: () => sent },
+    });
+    type('#reply', 'Thank you.');
+    await submit();
+    answered = of({ ...conversation, messages: [...conversation.messages, { ...answer }] });
+    await press('conversations.conversation.refresh');
+    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+
+    answered = throwError(() => unavailable);
+    sent.next(answer);
+    await settle();
+    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+  });
+
   it('lets a guardian who did not open it read every message and reply', async () => {
     const fromMother: ConversationMessage = {
       ...answer,
@@ -288,8 +310,42 @@ describe('ConversationPage', () => {
     stored = { ...conversation, messages: [...conversation.messages, fromMother] };
     type('#reply', 'Thank you.');
     await submit();
-    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.');
+    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.', []);
     expect(el.querySelectorAll('li')[2].textContent).toContain('Hind Salem');
+  });
+
+  it('replies with files only, then empties the picker and its messages', async () => {
+    const reply = vi.fn(() => of(answer));
+    const { el, submit, pick } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(conversation), myChildren, reply },
+    });
+    const photo = fileOf('homework.png', 'image/png');
+    await pick(photo, fileOf('letter.docx', 'application/msword'));
+    expect(el.querySelectorAll('app-attachment-picker li')).toHaveLength(1);
+    expect(el.textContent).toContain('conversations.files.refused.type');
+    await submit();
+
+    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', '', [photo]);
+    expect(el.querySelector('app-attachment-picker li')).toBeNull();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("shows the API's refusal of a file in a reply", async () => {
+    const refusal = { status: 400, code: 'conversations.attachments.type', title: '' };
+    const { el, submit, pick } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren,
+        reply: () => throwError(() => refusal),
+      },
+    });
+    await pick(fileOf('homework.png', 'image/png'));
+    await submit();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+      'conversations.errors.attachments.type',
+    );
   });
 
   it("says at the reply box that the student's branch is inactive, keeps the draft and stays on the page", async () => {

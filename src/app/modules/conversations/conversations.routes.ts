@@ -32,6 +32,12 @@ export const conversationsRoutes: Routes = [
           import('./feature-branch-inbox/branch-inbox').then((c) => c.BranchInbox),
       },
       {
+        // No permission says who may read it: the API refuses the others.
+        path: ':id/audit',
+        loadComponent: () =>
+          import('./feature-audit/conversation-audit').then((c) => c.ConversationAudit),
+      },
+      {
         path: ':id',
         loadComponent: () =>
           import('./feature-conversation/conversation').then((c) => c.ConversationPage),

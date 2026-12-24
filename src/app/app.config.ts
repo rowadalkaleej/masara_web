@@ -12,6 +12,7 @@ import {
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { CATALOG_NAV_ITEMS } from '@modules/catalog/catalog.navigation';
 import { CONFIGURATION_NAV_ITEMS } from '@modules/configuration/configuration.navigation';
+import { provideGuardianPresence } from '@modules/conversations';
 import { CONVERSATIONS_NAV_ITEMS } from '@modules/conversations/conversations.navigation';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { EDUCATION_NAV_ITEMS } from '@modules/education/education.navigation';
@@ -32,6 +33,7 @@ export const appConfig: ApplicationConfig = {
     provideAuth(),
     provideEffectiveSettings(),
     provideHomeBadges(),
+    provideGuardianPresence(),
     { provide: NAV_ITEMS, multi: true, useValue: HOME_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: ORGANIZATION_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: IDENTITY_NAV_ITEMS },

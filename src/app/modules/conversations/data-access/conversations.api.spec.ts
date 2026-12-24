@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, SKIP_ERROR_TOAST } from '@core';
 import { ConversationsApi } from './conversations.api';
 
 describe('ConversationsApi', () => {
@@ -43,5 +43,90 @@ describe('ConversationsApi', () => {
     http.expectOne('/api/v1/students/my-children');
     http.expectOne('/api/v1/identity/me/special-education-scope');
     http.verify();
+  });
+
+  it('posts a form only when there are files, leaving out a text that is empty', () => {
+    const { api, http } = setUp();
+    const photo = new File(['a'], 'photo.png', { type: 'image/png' });
+    const report = new File(['b'], 'report.pdf', { type: 'application/pdf' });
+
+    api.ask({ studentId: 's1', title: 'T', message: 'M' }, [photo, report]).subscribe();
+    const question = http.expectOne('/api/v1/conversations/questions').request.body as FormData;
+    expect(question).toBeInstanceOf(FormData);
+    expect([question.get('studentId'), question.get('title'), question.get('message')]).toEqual([
+      's1',
+      'T',
+      'M',
+    ]);
+    expect(question.getAll('files').map((f) => (f as File).name)).toEqual([
+      'photo.png',
+      'report.pdf',
+    ]);
+
+    api.reply('c1', '', [photo]).subscribe();
+    const reply = http.expectOne('/api/v1/conversations/c1/messages').request.body as FormData;
+    expect(reply).toBeInstanceOf(FormData);
+    expect(reply.has('text')).toBe(false);
+    expect(reply.getAll('files')).toHaveLength(1);
+
+    api.reply('c1', 'Hello', []).subscribe();
+    expect(http.expectOne('/api/v1/conversations/c1/messages').request.body).toEqual({
+      text: 'Hello',
+    });
+  });
+
+  it('edits, deletes and hides a message', () => {
+    const { api, http } = setUp();
+    api.edit('c1', 'm1', 'Better').subscribe();
+    api.delete('c1', 'm1').subscribe();
+    api.hide('c1', 'm1').subscribe();
+
+    const edit = http.expectOne('/api/v1/conversations/c1/messages/m1').request;
+    expect(edit.method).toBe('PUT');
+    expect(edit.body).toEqual({ text: 'Better' });
+    for (const action of ['delete', 'hide']) {
+      const request = http.expectOne(`/api/v1/conversations/c1/messages/m1/${action}`).request;
+      expect(request.method).toBe('POST');
+    }
+  });
+
+  it('says that the person writes, and up to which message they were shown', () => {
+    const { api, http } = setUp();
+    api.typing('c1').subscribe();
+    api.read('c1', 'm2').subscribe();
+
+    const typing = http.expectOne('/api/v1/conversations/c1/typing').request;
+    expect(typing.method).toBe('POST');
+    expect(typing.body).toBeNull();
+    const read = http.expectOne('/api/v1/conversations/c1/read').request;
+    expect(read.method).toBe('POST');
+    expect(read.body).toEqual({ messageId: 'm2' });
+    for (const request of [typing, read]) expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+  });
+
+  it('raises no toast for a quiet reload, and does for one the person asked for', () => {
+    const { api, http } = setUp();
+    const page = { page: 1, pageSize: 20 };
+    for (const quiet of [true, false]) {
+      api.conversation('c1', quiet).subscribe();
+      api.mine(page, quiet).subscribe();
+      api.branchInbox('ruh', page, quiet).subscribe();
+      api.myChildren(quiet).subscribe();
+      const requests = http.match(() => true);
+      expect(requests).toHaveLength(4);
+      for (const { request } of requests) {
+        expect(request.context.get(SKIP_ERROR_TOAST)).toBe(quiet);
+      }
+    }
+  });
+
+  it('reads a file as a blob, and the audit', () => {
+    const { api, http } = setUp();
+    api.attachment('c1', 'a1').subscribe();
+    api.audit('c1').subscribe();
+
+    const file = http.expectOne('/api/v1/conversations/c1/attachments/a1').request;
+    expect(file.responseType).toBe('blob');
+    expect(http.expectOne('/api/v1/conversations/c1/audit').request.method).toBe('GET');
   });
 });

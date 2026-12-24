@@ -8,10 +8,12 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { EmptyState, FormField, PageHeader, applyApiErrors, inlineApiErrorKey } from '@shared';
+import { EmptyState, ErrorKey, FormField, PageHeader } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { MyChild, TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from '../data-access/models';
-import { textControl } from '../ui/text-control';
+import { MyChild, TITLE_MAX_LENGTH } from '../data-access/models';
+import { AttachmentPicker } from '../ui/attachment-picker';
+import { applyFormErrors, silentErrorKey } from '../ui/error-key';
+import { messageControls, textControl } from '../ui/text-control';
 
 /** A guardian opens a Question about one of their children. It goes to the Supervisors of the child's branch, so
  * there is nobody to choose. */
@@ -32,6 +34,7 @@ import { textControl } from '../ui/text-control';
     MatSelectTrigger,
     MatOption,
     MatButton,
+    AttachmentPicker,
   ],
   template: `
     <app-page-header
@@ -39,7 +42,7 @@ import { textControl } from '../ui/text-control';
       [subtitle]="'conversations.ask.subtitle' | transloco"
     />
     @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
     }
     @if (children(); as list) {
       @if (list.length) {
@@ -86,7 +89,7 @@ import { textControl } from '../ui/text-control';
           <app-form-field
             [label]="'conversations.ask.message' | transloco"
             for="question-message"
-            [required]="true"
+            [required]="!form.controls.files.value.length"
             [control]="form.controls.message"
           >
             <mat-form-field>
@@ -99,6 +102,7 @@ import { textControl } from '../ui/text-control';
               ></textarea>
             </mat-form-field>
           </app-form-field>
+          <app-attachment-picker [control]="form.controls.files" [disabled]="busy()" />
           <div class="form-actions">
             <a matButton="outlined" routerLink="/conversations">{{
               'common.cancel' | transloco
@@ -133,12 +137,14 @@ export class AskQuestion {
 
   protected readonly children = signal<MyChild[] | null>(null);
   protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<ErrorKey | null>(null);
 
+  private readonly message = messageControls();
   protected readonly form = new FormGroup({
     studentId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     title: textControl(TITLE_MAX_LENGTH),
-    message: textControl(TEXT_MAX_LENGTH),
+    message: this.message.text,
+    files: this.message.files,
   });
 
   constructor() {
@@ -149,7 +155,7 @@ export class AskQuestion {
           this.form.controls.studentId.setValue(children[0].studentId);
         }
       },
-      error: (e: ApiError) => this.error.set(inlineApiErrorKey(e) ?? 'errors.unavailable'),
+      error: (e: ApiError) => this.error.set(silentErrorKey(e)),
     });
   }
 
@@ -160,10 +166,10 @@ export class AskQuestion {
   protected send(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
-    const { studentId, title, message } = this.form.getRawValue();
+    const { studentId, title, message, files } = this.form.getRawValue();
     this.busy.set(true);
     this.error.set(null);
-    this.api.ask({ studentId, title: title.trim(), message: message.trim() }).subscribe({
+    this.api.ask({ studentId, title: title.trim(), message: message.trim() }, files).subscribe({
       next: (conversation) => {
         this.notifications.success('conversations.ask.sent');
         // The guardian may have gone to another page while it was being sent.
@@ -173,8 +179,7 @@ export class AskQuestion {
       },
       error: (e: ApiError) => {
         this.busy.set(false);
-        const unmatched = applyApiErrors(this.form, e);
-        this.error.set(e.errors?.length && !unmatched.length ? null : inlineApiErrorKey(e));
+        this.error.set(applyFormErrors(this.form, e));
       },
     });
   }

@@ -1,8 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, BranchContextService } from '@core';
+import { BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
 import {
@@ -15,10 +23,15 @@ import {
   PageQuery,
   translationChanges,
 } from '@shared';
-import { EMPTY, catchError, combineLatest, switchMap, tap } from 'rxjs';
+import { filter } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
+import { LiveConnection } from '../data-access/live-connection';
+import { changesLists } from '../data-access/live-events';
+import { liveProblem } from '../data-access/live-problem';
 import { ConversationItem, EMPTY_PAGE, Page } from '../data-access/models';
+import { Reloads } from '../data-access/reloads';
 import { ConversationStatusTag } from '../ui/conversation-status';
+import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
 
 /** The branch inbox of the active branch, the conversation written in last first. The branch switcher opens another
@@ -36,6 +49,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
     LocalNamePipe,
     StudentNamePipe,
     ConversationStatusTag,
+    LiveNotice,
     MatButton,
   ],
   template: `
@@ -43,6 +57,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
       [title]="'conversations.inbox.title' | transloco"
       [subtitle]="branch | localName"
     />
+    <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
     @if (!branch) {
       <app-empty-state [title]="'conversations.inbox.noBranch' | transloco" />
     } @else if (failed()) {
@@ -90,6 +105,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
 })
 export class BranchInbox {
   private readonly api = inject(ConversationsApi);
+  protected readonly live = inject(LiveConnection);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
@@ -108,7 +124,31 @@ export class BranchInbox {
   }));
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
-  private readonly reload = signal(0);
+  protected readonly result = signal<Page<ConversationItem>>(EMPTY_PAGE);
+  private readonly reloads = new Reloads<Page<ConversationItem>>(
+    {
+      request: (quiet) => {
+        const branchId = this.branch!.id;
+        const { page, pageSize } = this.paging();
+        if (quiet) return this.api.branchInbox(branchId, { page, pageSize }, true);
+        this.failed.set(false);
+        this.loading.set(true);
+        return this.api.branchInbox(branchId, { page, pageSize });
+      },
+      next: (result) => {
+        this.failed.set(false);
+        this.loading.set(false);
+        this.result.set(result);
+      },
+      error: (e) => {
+        showNotFoundOn404(this.router, e);
+        this.loading.set(false);
+        this.failed.set(e.status !== 404);
+      },
+    },
+    inject(DestroyRef),
+  );
+  protected readonly liveProblem = liveProblem(this.reloads);
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
@@ -122,24 +162,17 @@ export class BranchInbox {
     ];
   });
 
-  protected readonly result = toSignal(
-    combineLatest([toObservable(this.paging), toObservable(this.reload)]).pipe(
-      switchMap(([{ page, pageSize }]) => {
-        if (!this.branch) return EMPTY;
-        this.failed.set(false);
-        this.loading.set(true);
-        return this.api.branchInbox(this.branch.id, { page, pageSize }).pipe(
-          catchError((e: ApiError) => {
-            showNotFoundOn404(this.router, e);
-            this.failed.set(e.status !== 404);
-            return EMPTY;
-          }),
-          tap(() => this.loading.set(false)),
-        );
-      }),
-    ),
-    { initialValue: EMPTY_PAGE as Page<ConversationItem> },
-  );
+  constructor() {
+    if (!this.branch) return;
+    toObservable(this.paging)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.reloads.now());
+    // The API tells of every branch the person is a Supervisor of; asking again is cheaper than knowing which.
+    this.live
+      .events(inject(DestroyRef))
+      .pipe(filter(changesLists))
+      .subscribe(() => this.reloads.soon());
+  }
 
   protected onPage({ page, pageSize }: PageQuery): void {
     void this.router.navigate([], {
@@ -153,6 +186,6 @@ export class BranchInbox {
   }
 
   protected retry(): void {
-    this.reload.update((n) => n + 1);
+    this.reloads.now();
   }
 }

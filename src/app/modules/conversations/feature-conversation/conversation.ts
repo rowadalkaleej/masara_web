@@ -1,62 +1,99 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
-  Signal,
+  DestroyRef,
+  ElementRef,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormGroup, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
-import { AppDatePipe, FormField, PageHeader, applyApiErrors, inlineApiErrorKey } from '@shared';
-import { EMPTY, catchError, combineLatest, filter, of, switchMap } from 'rxjs';
+import { ErrorKey, FormField, PageHeader } from '@shared';
+import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
+import { LiveConnection, LiveProblem } from '../data-access/live-connection';
+import { LiveEvent, LiveMessagesRead } from '../data-access/live-events';
+import { liveProblem } from '../data-access/live-problem';
 import {
   ConversationDetails,
-  ConversationPerson,
+  ConversationMessage,
   ConversationReader,
+  GuardianPresence,
   MyChild,
-  TEXT_MAX_LENGTH,
 } from '../data-access/models';
 import { CP } from '../data-access/permissions';
+import { Reloads } from '../data-access/reloads';
+import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
+import { applyFormErrors } from '../ui/error-key';
+import { isolated } from '../ui/isolated';
+import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
-import { textControl } from '../ui/text-control';
+import { pageVisible } from '../ui/page-visible';
+import { messageControls } from '../ui/text-control';
+import { isBelowScreen, placeKeeper } from './keep-place';
+import { Message } from './message';
+import { PresenceList } from './presence-list';
+import { Typists, TypingLine } from './typing-line';
 
-/** A conversation, for the guardians and the Supervisors alike: its messages, oldest first, and a box to reply. */
+/** How often the other side is told that the person still writes. */
+const TYPING_EVERY_MS = 3_000;
+/** After this, the next load asks again. */
+const MY_CHILDREN_TIMEOUT_MS = 30_000;
+/** Enough of a message to have been shown: half of it, or half of the screen for a long one. */
+const SHOWN_PART = 0.5;
+
+/** A conversation, for the guardians and the Supervisors alike: its messages, oldest first, and a box to reply. What the
+ * others do shows by itself, and leaves the person where they are. */
 @Component({
   selector: 'app-conversation',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     TranslocoPipe,
     PageHeader,
     FormField,
-    AppDatePipe,
     StudentNamePipe,
     ConversationStatusTag,
     MatFormField,
     MatInput,
     MatButton,
+    AttachmentPicker,
+    LiveNotice,
+    Message,
+    PresenceList,
+    TypingLine,
   ],
   template: `
     @if (conversation(); as c) {
       <app-page-header [title]="c.title" [subtitle]="c.student | studentName">
         <div actions>
-          <button matButton="outlined" type="button" (click)="refresh()">
+          @if (c.canReadAudit) {
+            <a matButton="outlined" [routerLink]="['/conversations', c.id, 'audit']">{{
+              'conversations.audit.open' | transloco
+            }}</a>
+          }
+          <button matButton="outlined" type="button" (click)="ask()">
             {{ 'conversations.conversation.refresh' | transloco }}
           </button>
         </div>
       </app-page-header>
+      <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
       @if (failed()) {
         <div class="alert alert-danger" role="alert">
           {{ 'conversations.conversation.failed' | transloco }}
@@ -71,37 +108,56 @@ import { textControl } from '../ui/text-control';
             <app-conversation-status [status]="c.status" [reader]="r" />
           }
         </div>
+        @if (reader() === 'staff' && c.presence?.length) {
+          <app-presence-list [people]="c.presence!" />
+        }
         <ol>
           @for (m of c.messages; track m.id) {
-            <li>
-              <div class="by">
-                <strong
-                  ><bdi>{{ name(m.author) }}</bdi></strong
-                >
-                <span class="muted">{{ 'conversations.roles.' + m.authorRole | transloco }}</span>
-                <time class="muted" dir="ltr" [attr.datetime]="m.sentAt">{{
-                  m.sentAt | appDate: 'datetime'
-                }}</time>
-              </div>
-              <p class="text" dir="auto">{{ m.text }}</p>
+            <li #item [attr.data-id]="m.id">
+              <app-conversation-message
+                [conversationId]="c.id"
+                [message]="m"
+                [own]="m.author.userId === userId()"
+                [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
+                [showReaders]="reader() === 'staff'"
+                [asked]="asked()"
+                (changed)="messageChanged($event)"
+                (outdated)="refresh()"
+              />
             </li>
           }
         </ol>
+        @if (unseen(); as firstId) {
+          <div #unseenButton class="unseen">
+            <button matButton="filled" type="button" (click)="showUnseen(firstId)">
+              {{ 'conversations.conversation.toNewMessages' | transloco }}
+            </button>
+          </div>
+        }
+        <app-typing-line [typists]="typists.all()" [reader]="reader()" />
       </section>
-      <form class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
+      <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
         }
         <app-form-field
           [label]="'conversations.conversation.reply' | transloco"
           for="reply"
-          [required]="true"
+          [required]="!form.controls.files.value.length"
           [control]="form.controls.text"
         >
           <mat-form-field>
-            <textarea matInput id="reply" rows="4" formControlName="text" dir="auto"></textarea>
+            <textarea
+              matInput
+              id="reply"
+              rows="4"
+              formControlName="text"
+              dir="auto"
+              (input)="typed(c.id)"
+            ></textarea>
           </mat-form-field>
         </app-form-field>
+        <app-attachment-picker class="files" [control]="form.controls.files" [disabled]="busy()" />
         <div class="form-actions">
           <button matButton="filled" type="submit" [disabled]="busy()">
             {{ 'conversations.conversation.send' | transloco }}
@@ -120,6 +176,9 @@ import { textControl } from '../ui/text-control';
     }
   `,
   styles: `
+    :host {
+      display: block;
+    }
     .head {
       display: flex;
       flex-wrap: wrap;
@@ -130,6 +189,9 @@ import { textControl } from '../ui/text-control';
     .card-title {
       margin: 0;
     }
+    app-presence-list {
+      margin-block-start: 8px;
+    }
     ol {
       list-style: none;
       padding: 0;
@@ -137,20 +199,25 @@ import { textControl } from '../ui/text-control';
     }
     li {
       padding-block: 12px;
+      /* Below the notice, which stays at the top. */
+      scroll-margin-block-start: 56px;
     }
     li + li {
       border-block-start: 1px solid var(--color-border);
     }
-    .by {
+    /* Over the messages at the bottom of the screen, taking no room of its own. */
+    .unseen {
+      position: sticky;
+      inset-block-end: 16px;
+      z-index: 1;
       display: flex;
-      flex-wrap: wrap;
-      gap: 4px 8px;
-      font-size: 13px;
+      justify-content: flex-end;
+      align-items: flex-end;
+      block-size: 0;
     }
-    .text {
-      margin: 4px 0 0;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+    .files {
+      display: block;
+      margin-block-start: 12px;
     }
     mat-form-field {
       inline-size: 100%;
@@ -160,33 +227,58 @@ import { textControl } from '../ui/text-control';
 export class ConversationPage {
   private readonly api = inject(ConversationsApi);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly live = inject(LiveConnection);
 
   readonly id = input.required<string>();
 
   protected readonly conversation = signal<ConversationDetails | null>(null);
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly form = new FormGroup({ text: textControl(TEXT_MAX_LENGTH) });
+  protected readonly error = signal<ErrorKey | null>(null);
+  protected readonly form = new FormGroup(messageControls());
   private readonly formDirective = viewChild(FormGroupDirective);
-  private readonly reload = signal(0);
   /** Counts the conversations opened on this page, so a reply that arrives late leaves the next one alone. */
   private visit = 0;
+  /** Counts how often the person asked for the conversation again. */
+  protected readonly asked = signal(0);
 
-  /** Null until known: every reload asks again until then. */
-  private readonly myChildren: Signal<MyChild[] | null> = toSignal(
-    inject(AuthService).hasPermission(CP.myChildrenView)
-      ? toObservable(this.reload).pipe(
-          filter(() => !this.myChildren()),
-          switchMap(() => this.api.myChildren().pipe(catchError(() => of(null)))),
-        )
-      : of([] as MyChild[]),
-    { initialValue: null },
+  private readonly reloads = new Reloads<ConversationDetails>(
+    {
+      request: (quiet) => {
+        this.toldMeanwhile = [];
+        if (!quiet) this.failed.set(false);
+        this.askForMyChildren(quiet);
+        return quiet ? this.api.conversation(this.id(), true) : this.api.conversation(this.id());
+      },
+      next: (c) => {
+        this.failed.set(false);
+        this.show(this.toldMeanwhile.reduce((now, change) => change(now), c));
+      },
+      error: (e) => {
+        showNotFoundOn404(this.router, e);
+        this.failed.set(e.status !== 404);
+      },
+    },
+    this.destroyRef,
   );
+  /** Changes told during a request, whose answer may be from before them. */
+  private toldMeanwhile: ((c: ConversationDetails) => ConversationDetails)[] = [];
 
-  /** The side the reader takes part on, or null while not known (or when it could not be read). A Supervisor reads
-   * about their own child as a guardian, as the API has it. */
+  /** Null until known. */
+  private readonly myChildren = signal<readonly MyChild[] | null>(
+    this.auth.hasPermission(CP.myChildrenView) ? null : [],
+  );
+  private myChildrenRequest: Subscription | null = null;
+
+  protected readonly userId = computed(() => this.auth.user()?.id);
+
+  /** The side the reader takes part on, or null while not known, which every load asks for until it is. A Supervisor
+   * reads about their own child as a guardian, as the API has it. */
   protected readonly reader = computed<ConversationReader | null>(() => {
     const children = this.myChildren();
     const studentId = this.conversation()?.student.id;
@@ -194,38 +286,241 @@ export class ConversationPage {
     return children.some((c) => c.studentId === studentId) ? 'guardian' : 'staff';
   });
 
+  private readonly items = viewChildren<ElementRef<HTMLElement>>('item');
+  private readonly replyForm = viewChild<string, ElementRef<HTMLElement>>('reply', {
+    read: ElementRef,
+  });
+  private readonly keepPlace = placeKeeper(
+    () => this.items().map((item) => item.nativeElement),
+    () => this.replyForm()?.nativeElement,
+  );
+
+  protected readonly typists = new Typists(this.destroyRef);
+  private typingToldAt = -Infinity;
+  private typingRequest: Subscription | null = null;
+
+  /** The first of the messages that came in below what the person was reading. */
+  protected readonly unseen = signal<string | null>(null);
+  private readonly unseenButton = viewChild<ElementRef<HTMLElement>>('unseenButton');
+  private readonly newestId = computed(() => this.conversation()?.messages.at(-1)?.id);
+  private readonly newestItem = computed(() => this.items().at(-1)?.nativeElement);
+  /** The newest message, once it was on the screen. */
+  private readonly shownId = signal<string | undefined>(undefined);
+  private readonly pageVisible = pageVisible();
+  /** The message the API was last told about. */
+  private readUpTo: string | undefined;
+
+  private readonly currentProblem = liveProblem(this.reloads);
+  /** The same, once it is on the screen. */
+  protected readonly liveProblem = signal<LiveProblem | null>(null);
+
   constructor() {
-    combineLatest([toObservable(this.id), toObservable(this.reload)])
-      .pipe(
-        switchMap(([id]) => {
-          if (this.conversation()?.id !== id) {
-            // A notification can open another conversation while this page is open.
-            this.conversation.set(null);
-            this.error.set(null);
-            this.busy.set(false);
-            this.visit++;
-            this.clearForm();
-          }
-          this.failed.set(false);
-          return this.api.conversation(id).pipe(
-            catchError((e: ApiError) => {
-              showNotFoundOn404(this.router, e);
-              this.failed.set(e.status !== 404);
-              return EMPTY;
-            }),
-          );
-        }),
-        takeUntilDestroyed(),
-      )
-      .subscribe((c) => this.conversation.set(c));
+    toObservable(this.id)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.open());
+
+    this.live.events(this.destroyRef).subscribe((event) => this.told(event));
+
+    effect(() => {
+      const problem = this.currentProblem();
+      untracked(() => {
+        // The notice moves what is below it.
+        if (problem !== this.liveProblem()) this.keepPlace(() => this.liveProblem.set(problem));
+      });
+    });
+    this.watchNewestItem();
+    this.tellWhatWasRead();
   }
 
-  protected name(person: ConversationPerson): string {
-    return personName(this.language.code(), person.fullName, person.fullNameEn);
+  private open(): void {
+    // A notification can open another conversation while this page is open.
+    this.conversation.set(null);
+    this.error.set(null);
+    this.busy.set(false);
+    this.visit++;
+    this.clearForm();
+    this.typists.clear();
+    this.stopTyping();
+    this.unseen.set(null);
+    this.readUpTo = undefined;
+    this.reloads.now();
+  }
+
+  /** The person asks for it. */
+  protected ask(): void {
+    this.asked.update((n) => n + 1);
+    this.refresh();
   }
 
   protected refresh(): void {
-    this.reload.update((n) => n + 1);
+    this.reloads.now();
+  }
+
+  private askForMyChildren(quiet: boolean): void {
+    if (this.myChildren() || (this.myChildrenRequest && !this.myChildrenRequest.closed)) return;
+    this.myChildrenRequest = this.api
+      .myChildren(quiet)
+      .pipe(
+        timeout(MY_CHILDREN_TIMEOUT_MS),
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((children) => this.myChildren.set(children));
+  }
+
+  // ------------------------------------------------------------------ live
+
+  /** The status and the messages are always read, never taken from the event: two events may come in the wrong order. */
+  private told(event: LiveEvent): void {
+    if (event.name === 'connected') {
+      this.reloads.soon();
+    } else if (event.name === 'presence') {
+      this.apply((c) => withPresence(c, event.data));
+    } else if (event.data.conversationId !== this.id()) {
+      return;
+    } else if (event.name === 'typing') {
+      this.typists.told(event.data);
+    } else if (event.name === 'messagesRead') {
+      this.apply((c) => withReader(c, event.data));
+    } else {
+      this.reloads.soon();
+    }
+  }
+
+  /** Makes a change that was told in full, without asking for the conversation. */
+  private apply(change: (c: ConversationDetails) => ConversationDetails): void {
+    if (this.reloads.isRunning) this.toldMeanwhile.push(change);
+    const now = this.conversation();
+    if (!now) return;
+    const changed = change(now);
+    if (changed !== now) this.keepPlace(() => this.conversation.set(changed));
+  }
+
+  /** Shows the conversation as it is now, and tells what others wrote since it was last shown. */
+  private show(next: ConversationDetails): void {
+    const before = this.conversation();
+    if (before?.id !== next.id) {
+      this.conversation.set(next);
+      return;
+    }
+    const known = new Set(before.messages.map((m) => m.id));
+    const arrived = next.messages.filter((m) => !known.has(m.id));
+    const fromOthers = arrived.filter((m) => m.author.userId !== this.userId());
+    this.keepPlace(
+      () => this.conversation.set(next),
+      () => this.noticeUnseen(fromOthers),
+    );
+    this.announce(fromOthers);
+  }
+
+  private announce(messages: readonly ConversationMessage[]): void {
+    if (!messages.length) return;
+    const { fullName, fullNameEn } = messages[0].author;
+    const text =
+      messages.length > 1
+        ? this.transloco.translate('conversations.conversation.newMessages')
+        : this.transloco.translate('conversations.conversation.newMessageFrom', {
+            name: isolated(personName(this.language.code(), fullName, fullNameEn)),
+          });
+    void this.announcer.announce(text, 'polite');
+  }
+
+  private noticeUnseen(messages: readonly ConversationMessage[]): void {
+    const first = messages[0] && this.itemOf(messages[0].id);
+    if (!first || !isBelowScreen(first)) return;
+    this.unseen.update((firstId) => firstId ?? messages[0].id);
+  }
+
+  protected showUnseen(firstId: string): void {
+    this.unseen.set(null);
+    const item = this.itemOf(firstId);
+    item?.scrollIntoView({ block: 'start' });
+    // The button that had the focus is gone.
+    if (item) focusMessage(item);
+  }
+
+  private itemOf(messageId: string): HTMLElement | undefined {
+    return this.items()
+      .map((item) => item.nativeElement)
+      .find((item) => item.dataset['id'] === messageId);
+  }
+
+  // ------------------------------------------------------------------ reading
+
+  private watchNewestItem(): void {
+    effect((onCleanup) => {
+      const item = this.newestItem();
+      this.shownId.set(undefined);
+      if (!item) return;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const { intersectionRatio, intersectionRect, rootBounds } = entries[entries.length - 1];
+          const isShown =
+            intersectionRatio >= SHOWN_PART ||
+            (!!rootBounds && intersectionRect.height >= rootBounds.height * SHOWN_PART);
+          this.shownId.set(isShown ? item.dataset['id'] : undefined);
+          if (!isShown) return;
+          if (this.unseenButton()?.nativeElement.contains(document.activeElement)) {
+            focusMessage(item);
+          }
+          this.unseen.set(null);
+        },
+        { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+      );
+      observer.observe(item);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  /** Once for each newest message, when a guardian has really been shown it. */
+  private tellWhatWasRead(): void {
+    effect(() => {
+      const conversation = this.conversation();
+      const messageId = this.newestId();
+      if (this.reader() !== 'guardian' || !conversation || conversation.id !== this.id()) return;
+      if (!messageId || this.shownId() !== messageId || !this.pageVisible()) return;
+      if (this.readUpTo === messageId) return;
+      this.readUpTo = messageId;
+      // Not cut off when the page is left: they did read it.
+      this.api.read(conversation.id, messageId).subscribe({
+        error: () => {
+          // Told again after the next reload, or when they come back to the page.
+          if (this.readUpTo === messageId) this.readUpTo = undefined;
+        },
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------ writing
+
+  /** The person writes in the reply box. */
+  protected typed(id: string): void {
+    const now = Date.now();
+    if (this.busy() || !this.form.controls.text.value.trim()) return;
+    if (now - this.typingToldAt < TYPING_EVERY_MS) return;
+    this.typingToldAt = now;
+    this.typingRequest = this.api
+      .typing(id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        catchError(() => of(undefined)),
+      )
+      .subscribe();
+  }
+
+  /** What they write next is told at once, and what was not told yet does not come after their message. */
+  private stopTyping(): void {
+    this.typingRequest?.unsubscribe();
+    this.typingRequest = null;
+    this.typingToldAt = -Infinity;
+  }
+
+  /** Shows the change at once, so a deleted or hidden text is gone even when the reload fails. */
+  protected messageChanged(message: ConversationMessage): void {
+    this.conversation.update(
+      (c) => c && { ...c, messages: c.messages.map((m) => (m.id === message.id ? message : m)) },
+    );
+    this.refresh();
   }
 
   /** Empties the box; through the directive when shown, so it no longer counts as submitted. */
@@ -244,8 +539,12 @@ export class ConversationPage {
     const visit = this.visit;
     this.busy.set(true);
     this.error.set(null);
-    this.api.reply(id, this.form.getRawValue().text.trim()).subscribe({
+    this.stopTyping();
+    const { text, files } = this.form.getRawValue();
+    // Not cut off when the page is left: that would abort the request.
+    this.api.reply(id, text.trim(), files).subscribe({
       next: (message) => {
+        if (this.destroyRef.destroyed) return;
         if (visit !== this.visit) {
           // Left and come back to meanwhile: read it again, with the reply in it.
           if (this.id() === id) this.refresh();
@@ -253,17 +552,45 @@ export class ConversationPage {
         }
         this.busy.set(false);
         this.clearForm();
-        this.conversation.update((c) => c && { ...c, messages: [...c.messages, message] });
+        const c = this.conversation();
+        // A reload may have brought it already.
+        if (c && !c.messages.some((m) => m.id === message.id)) {
+          this.show({ ...c, messages: [...c.messages, message] });
+        }
         // The API works out the status from who wrote last, and others may have written meanwhile.
         this.refresh();
       },
       error: (e: ApiError) => {
-        if (visit !== this.visit) return;
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
         this.busy.set(false);
         showNotFoundOn404(this.router, e);
-        const unmatched = applyApiErrors(this.form, e);
-        this.error.set(e.errors?.length && !unmatched.length ? null : inlineApiErrorKey(e));
+        this.error.set(applyFormErrors(this.form, e));
       },
     });
   }
+}
+
+function focusMessage(item: HTMLElement): void {
+  item.querySelector<HTMLElement>('app-conversation-message')?.focus({ preventScroll: true });
+}
+
+/** The same conversation when it is about nobody in it, or when this side is not told. */
+function withPresence(c: ConversationDetails, person: GuardianPresence): ConversationDetails {
+  if (!c.presence?.some((p) => p.userId === person.userId)) return c;
+  return { ...c, presence: c.presence.map((p) => (p.userId === person.userId ? person : p)) };
+}
+
+/** Adds a reader to the messages up to the one they read. Those they had read before keep their time,
+ * and one that is gone was not read. */
+function withReader(c: ConversationDetails, read: LiveMessagesRead): ConversationDetails {
+  const last = c.messages.findIndex((m) => m.id === read.messageId);
+  const { userId, name, nameEn, readAt } = read;
+  let isChanged = false;
+  const messages = c.messages.map((m, i) => {
+    if (i > last || !m.readBy || m.state === 'Deleted' || m.state === 'Hidden') return m;
+    if (m.readBy.some((r) => r.userId === userId)) return m;
+    isChanged = true;
+    return { ...m, readBy: [...m.readBy, { userId, name, nameEn, readAt }] };
+  });
+  return isChanged ? { ...c, messages } : c;
 }

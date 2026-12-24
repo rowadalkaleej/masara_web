@@ -36,12 +36,64 @@ export interface ConversationItem {
   lastMessageAt: string;
 }
 
+export type AttachmentKind = 'Image' | 'Pdf' | 'Audio' | 'Video';
+
+export interface ConversationAttachment {
+  id: string;
+  fileName: string;
+  contentType: string;
+  kind: AttachmentKind;
+  /** In bytes. */
+  size: number;
+}
+
+/** `Deleted` by its author, or `Hidden` by a Supervisor: a line is shown in its place. */
+export type MessageState = 'Normal' | 'Edited' | 'Deleted' | 'Hidden';
+
 export interface ConversationMessage {
   id: string;
   author: ConversationPerson;
   authorRole: AuthorRole;
-  text: string;
+  /** Null when deleted or hidden, empty when the message is only files. */
+  text: string | null;
   sentAt: string;
+  state: MessageState;
+  editedAt: string | null;
+  /** Empty when deleted or hidden. */
+  attachments: ConversationAttachment[];
+  /** The guardians who read it, the first one first. Only for the Supervisors, on the messages their side wrote. */
+  readBy?: MessageReader[];
+}
+
+/** A guardian who read a message, and when they first did. */
+export interface MessageReader {
+  userId: string;
+  name: string;
+  nameEn: string | null;
+  readAt: string;
+}
+
+/** Whether a guardian with access is online, and when they last were: null while online, and for someone who never was. */
+export interface GuardianPresence {
+  userId: string;
+  name: string;
+  nameEn: string | null;
+  isOnline: boolean;
+  lastSeenAt: string | null;
+}
+
+/** One edit, delete or hide of a message. */
+export interface ConversationAuditEntry {
+  id: string;
+  messageId: string;
+  action: 'Edited' | 'Deleted' | 'Hidden';
+  by: ConversationPerson;
+  at: string;
+  oldText: string;
+  newText: string | null;
+  /** The names of the files the message had. */
+  fileNames: string[];
+  reason: string | null;
 }
 
 /** A conversation with all its messages, oldest first. */
@@ -55,6 +107,11 @@ export interface ConversationDetails {
   openedBy: ConversationPerson;
   openedAt: string;
   messages: ConversationMessage[];
+  /** What the caller may do here, as the API works it out; no role or permission says so. */
+  canHideMessages: boolean;
+  canReadAudit: boolean;
+  /** Every guardian with access. Only for the Supervisors. */
+  presence?: GuardianPresence[];
 }
 
 export interface QuestionInput {
@@ -65,6 +122,16 @@ export interface QuestionInput {
 
 export const TITLE_MAX_LENGTH = 150;
 export const TEXT_MAX_LENGTH = 4000;
+
+export const MB = 1024 * 1024;
+export const MAX_FILES_PER_MESSAGE = 5;
+/** The API's limits (`AttachmentLimits`), checked here first so a file too large never leaves the browser. */
+export const ATTACHMENT_MAX_BYTES: Record<AttachmentKind, number> = {
+  Image: 5 * MB,
+  Pdf: 10 * MB,
+  Audio: 20 * MB,
+  Video: 50 * MB,
+};
 
 /** One of the signed-in guardian's children (`GET students/my-children`). */
 export interface MyChild {
