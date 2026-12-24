@@ -1,6 +1,7 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { permissionGuard } from '@core';
+import { AuthService, anyPermissionGuard, permissionGuard } from '@core';
 import { P } from './data-access/permissions';
 import { unsavedChangesGuard } from './ui/unsaved-changes.guard';
 
@@ -13,7 +14,7 @@ export const identityRoutes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'users' },
       {
         path: 'users',
-        canMatch: [permissionGuard(P.usersView)],
+        canMatch: [anyPermissionGuard(P.usersView, P.supervisorsAppoint)],
         children: [
           {
             path: '',
@@ -23,6 +24,13 @@ export const identityRoutes: Routes = [
             path: 'new',
             canMatch: [permissionGuard(P.usersCreate)],
             loadComponent: () => import('./feature-users/user-create').then((c) => c.UserCreate),
+          },
+          {
+            // Without `identity.users.view` the API refuses the user's details: only their access is shown.
+            path: ':userId',
+            canMatch: [() => !inject(AuthService).hasPermission(P.usersView)],
+            loadComponent: () =>
+              import('./feature-users/user-access-page').then((c) => c.UserAccessPage),
           },
           {
             path: ':userId',

@@ -4,6 +4,7 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -74,7 +75,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
         [page]="paging().page"
         [pageSize]="paging().pageSize"
         [loading]="loading()"
-        (pageChange)="paging.set($event)"
+        (pageChange)="onPage($event)"
       >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
@@ -87,7 +88,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
               {{ 'conversations.kinds.' + row.kind | transloco }}
             }
             @case ('student') {
-              {{ row.student | studentName }}
+              <bdi>{{ row.student | studentName }}</bdi>
             }
             @case ('status') {
               <app-conversation-status [status]="row.status" reader="staff" />
@@ -112,7 +113,15 @@ export class BranchInbox {
   // Read once: switching branch opens the page again. Following the switch here would ask for the new branch's inbox
   // before that, and a 404 would replace the page the switcher is about to reopen.
   protected readonly branch = inject(BranchContextService).activeBranch();
-  protected readonly paging = signal<PageQuery>({ page: 1, pageSize: EMPTY_PAGE.pageSize });
+  // Query parameters (component input binding).
+  readonly page = input<string>();
+  readonly pageSize = input<string>();
+  readonly branchId = input<string>();
+  /** The page counts only for the branch it was opened in: the address outlives a switch to another one. */
+  protected readonly paging = computed<PageQuery>(() => ({
+    page: this.branchId() === this.branch?.id ? Math.max(1, Number(this.page()) || 1) : 1,
+    pageSize: Number(this.pageSize()) || EMPTY_PAGE.pageSize,
+  }));
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
   protected readonly result = signal<Page<ConversationItem>>(EMPTY_PAGE);
@@ -163,6 +172,17 @@ export class BranchInbox {
       .events(inject(DestroyRef))
       .pipe(filter(changesLists))
       .subscribe(() => this.reloads.soon());
+  }
+
+  protected onPage({ page, pageSize }: PageQuery): void {
+    void this.router.navigate([], {
+      queryParams: {
+        page: page > 1 ? page : null,
+        pageSize: pageSize !== EMPTY_PAGE.pageSize ? pageSize : null,
+        branchId: page > 1 ? this.branch?.id : null,
+      },
+      replaceUrl: true,
+    });
   }
 
   protected retry(): void {

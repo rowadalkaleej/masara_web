@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatOption, MatSelect } from '@angular/material/select';
+import { MatOption, MatSelect, MatSelectTrigger } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -31,6 +31,7 @@ import { messageControls, textControl } from '../ui/text-control';
     MatFormField,
     MatInput,
     MatSelect,
+    MatSelectTrigger,
     MatOption,
     MatButton,
     AttachmentPicker,
@@ -58,8 +59,13 @@ import { messageControls, textControl } from '../ui/text-control';
                 aria-labelledby="question-child-label"
                 formControlName="studentId"
               >
+                <mat-select-trigger>
+                  <bdi>{{ chosen(list) | studentName }}</bdi>
+                </mat-select-trigger>
                 @for (c of list; track c.studentId) {
-                  <mat-option [value]="c.studentId">{{ c | studentName }}</mat-option>
+                  <mat-option [value]="c.studentId"
+                    ><bdi>{{ c | studentName }}</bdi></mat-option
+                  >
                 }
               </mat-select>
             </mat-form-field>
@@ -151,6 +157,10 @@ export class AskQuestion {
       },
       error: (e: ApiError) => this.error.set(silentErrorKey(e)),
     });
+  }
+
+  protected chosen(children: MyChild[]): MyChild | undefined {
+    return children.find((c) => c.studentId === this.form.controls.studentId.value);
   }
 
   protected send(): void {

@@ -3,7 +3,7 @@ import { LiveEvent } from './data-access/live-events';
 import { ConversationItem, Page } from './data-access/models';
 import { BranchInbox } from './feature-branch-inbox/branch-inbox';
 import { MyConversations } from './feature-my-conversations/my-conversations';
-import { buttonIn, item, pageOf, render } from './testing';
+import { buttonIn, item, pageOf, render, riyadh } from './testing';
 
 const at = '2026-12-22T09:00:00Z';
 const second: ConversationItem = { ...item, id: 'c2', title: 'About the bus' };
@@ -100,14 +100,13 @@ describe.each([
   });
 
   it('keeps the page, the rows and their focus, with nothing said to be loading', async () => {
-    const { el, live, shown, load, links, wait } = await open({
+    const { el, fixture, live, shown, load, links, wait } = await open({
       ...pageOf(item, second),
       totalCount: 45,
     });
-    const next =
-      el.querySelector<HTMLElement>('.mat-mdc-paginator-navigation-next') ??
-      buttonIn(el, 'conversations.mine.next')!;
-    next.click();
+    // As the router does when the address says so (conversations.paging.spec).
+    const query = name === 'BranchInbox' ? { page: '2', branchId: riyadh.id } : { page: '2' };
+    for (const [key, value] of Object.entries(query)) fixture.componentRef.setInput(key, value);
     await wait(0);
     expect(lastQuery(load).at(-1)).toEqual({ page: 2, pageSize: 20 });
 

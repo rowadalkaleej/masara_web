@@ -58,7 +58,8 @@
     "students_withdrawn": "سحب الطالب",
     "students_id_changed": "تغيير هوية الطالب",
     "students_term_result_published": "نشر نتائج الفصل الدراسي",
-    "students_year_result_published": "نشر النتيجة السنوية"
+    "students_year_result_published": "نشر النتيجة السنوية",
+    "conversations_message_posted": "رسالة جديدة في محادثة"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",

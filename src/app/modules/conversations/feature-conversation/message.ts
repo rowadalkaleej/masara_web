@@ -54,7 +54,9 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
   template: `
     @let m = message();
     <div class="by" [id]="'by-' + m.id">
-      <strong>{{ author() }}</strong>
+      <strong
+        ><bdi>{{ author() }}</bdi></strong
+      >
       <span class="muted">{{ 'conversations.roles.' + m.authorRole | transloco }}</span>
       <time class="muted" dir="ltr" [attr.datetime]="m.sentAt">{{
         m.sentAt | appDate: 'datetime'

@@ -47,6 +47,21 @@ describe('ConversationPage', () => {
     expect(messages[1]).toContain('21/12/2026 11:30');
   });
 
+  it('isolates the direction of the title, the names and the messages', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of({ ...conversation, title: 'Can he come?' }), myChildren },
+    });
+
+    expect(el.querySelector('h1 > bdi')?.textContent).toBe('Can he come?');
+    expect(el.querySelector('app-page-header p > bdi')?.textContent).toBe('Layan Ahmed');
+    expect([...el.querySelectorAll('li .by bdi')].map((b) => b.textContent)).toEqual([
+      'Ahmed Ali',
+      'سارة خالد',
+    ]);
+    expect(el.querySelectorAll('li .text[dir="auto"]')).toHaveLength(2);
+  });
+
   it('tells a guardian whether it waits for them or for the Supervisor', async () => {
     const waitingForSupervisor: ConversationDetails = {
       ...conversation,
@@ -147,6 +162,39 @@ describe('ConversationPage', () => {
 
     expect(el.querySelectorAll('li')).toHaveLength(2);
     expect(el.textContent).not.toContain('conversations.status.');
+  });
+
+  it.each(['refresh', 'reply'])('asks for the side again on %s, until it is known', async (by) => {
+    const childrenAsked = vi
+      .fn(myChildren)
+      .mockReturnValueOnce(throwError(() => unavailable))
+      .mockReturnValueOnce(throwError(() => unavailable));
+    const { el, type, submit, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren: childrenAsked,
+        reply: () => of(answer),
+      },
+    });
+    const again = async () => {
+      if (by === 'reply') {
+        type('#reply', 'Thank you.');
+        await submit();
+      } else {
+        el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+        await settle();
+      }
+    };
+    await again();
+    expect(childrenAsked).toHaveBeenCalledTimes(2);
+    expect(el.textContent).not.toContain('conversations.status.');
+
+    await again();
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+
+    await again();
+    expect(childrenAsked).toHaveBeenCalledTimes(3);
   });
 
   it('lets another conversation be answered while a reply to the first is still being sent', async () => {

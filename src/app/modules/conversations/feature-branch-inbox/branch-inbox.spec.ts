@@ -20,6 +20,15 @@ describe('BranchInbox', () => {
     expect(row.textContent).toContain('conversations.status.staff.WaitingForSupervisor');
   });
 
+  it('isolates the direction of the title and the student name', async () => {
+    const { el } = await render(BranchInbox, { api: { branchInbox: () => of(pageOf(item)) } });
+
+    expect([...el.querySelectorAll('tbody bdi')].map((b) => b.textContent)).toEqual([
+      'Homework help',
+      'Layan Ahmed',
+    ]);
+  });
+
   it('opens the inbox of another branch when that one is active', async () => {
     const inboxes: Record<string, ConversationItem> = {
       ruh: item,

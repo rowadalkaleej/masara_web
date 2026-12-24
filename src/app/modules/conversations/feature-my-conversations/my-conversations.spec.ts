@@ -23,20 +23,18 @@ describe('MyConversations', () => {
     expect(entries[1].textContent).toContain('conversations.status.guardian.WaitingForGuardian');
   });
 
+  it('isolates the direction of the title and the name of the child', async () => {
+    const { el } = await render(MyConversations, { api: { mine: () => of(pageOf(item)) } });
+
+    expect(el.querySelector('li .title[dir="auto"]')?.textContent).toBe('Homework help');
+    expect([...el.querySelectorAll('li bdi')].map((b) => b.textContent)).toContain('Layan Ahmed');
+  });
+
   it('offers to ask a question, also when there are no conversations yet', async () => {
     const { el } = await render(MyConversations, { api: { mine: () => of(pageOf()) } });
 
     expect(el.textContent).toContain('conversations.mine.empty');
     expect(el.querySelector('a[href="/conversations/ask"]')).not.toBeNull();
-  });
-
-  it('opens the next page', async () => {
-    const mine = vi.fn(() => of({ ...pageOf(item), totalCount: 21 }));
-    const { el, settle } = await render(MyConversations, { api: { mine } });
-
-    el.querySelector<HTMLButtonElement>('nav button:last-of-type')!.click();
-    await settle();
-    expect(mine).toHaveBeenLastCalledWith({ page: 2, pageSize: 20 });
   });
 
   it("shows each conversation with its own child's name", async () => {

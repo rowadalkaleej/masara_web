@@ -14,6 +14,12 @@ export function permissionGuard(...permissions: string[]): CanMatchFn {
     inject(AuthService).hasPermission(permissions) || inject(Router).parseUrl(FORBIDDEN_PATH);
 }
 
+/** Like `permissionGuard`, for a page that any one of `permissions` opens. */
+export function anyPermissionGuard(...permissions: string[]): CanMatchFn {
+  return () =>
+    inject(AuthService).hasPermissionAny(permissions) || inject(Router).parseUrl(FORBIDDEN_PATH);
+}
+
 /** While the user holds a temporary password, every page but "change password" sends them there. */
 export const passwordChangeGuard: CanActivateChildFn = (_route, state) => {
   const user = inject(AuthService).user();

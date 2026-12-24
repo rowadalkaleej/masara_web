@@ -4,11 +4,12 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
 import { AppDatePipe, EmptyState, PageHeader } from '@shared';
@@ -62,7 +63,9 @@ import { LiveNotice } from '../ui/live-notice';
           <li>
             <a class="card item" [routerLink]="['/conversations', c.id]">
               <strong class="title" dir="auto">{{ c.title }}</strong>
-              <span>{{ c.student | studentName }}</span>
+              <span
+                ><bdi>{{ c.student | studentName }}</bdi></span
+              >
               <span class="muted">
                 {{ 'conversations.kinds.' + c.kind | transloco }} ·
                 <bdi>{{ c.lastMessageAt | appDate: 'datetime' }}</bdi>
@@ -77,7 +80,7 @@ import { LiveNotice } from '../ui/live-notice';
       }
       @if (r.totalCount > r.pageSize) {
         <nav class="pager" [attr.aria-label]="'conversations.mine.pages' | transloco">
-          <button matButton type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
+          <button matButton type="button" [disabled]="page() <= 1" (click)="openPage(page() - 1)">
             {{ 'conversations.mine.previous' | transloco }}
           </button>
           <span>{{
@@ -87,7 +90,7 @@ import { LiveNotice } from '../ui/live-notice';
             matButton
             type="button"
             [disabled]="page() >= pages()"
-            (click)="page.set(page() + 1)"
+            (click)="openPage(page() + 1)"
           >
             {{ 'conversations.mine.next' | transloco }}
           </button>
@@ -131,7 +134,11 @@ import { LiveNotice } from '../ui/live-notice';
 export class MyConversations {
   private readonly api = inject(ConversationsApi);
   protected readonly live = inject(LiveConnection);
-  protected readonly page = signal(1);
+  private readonly router = inject(Router);
+  /** Query parameter (component input binding). */
+  readonly page = input(1, {
+    transform: (page: string | undefined) => Math.max(1, Number(page) || 1),
+  });
   protected readonly failed = signal(false);
   protected readonly result = signal<Page<ConversationItem> | null>(null);
   private readonly reloads = new Reloads<Page<ConversationItem>>(
@@ -164,6 +171,13 @@ export class MyConversations {
       .events(inject(DestroyRef))
       .pipe(filter(changesLists))
       .subscribe(() => this.reloads.soon());
+  }
+
+  protected openPage(page: number): void {
+    void this.router.navigate([], {
+      queryParams: { page: page > 1 ? page : null },
+      replaceUrl: true,
+    });
   }
 
   protected retry(): void {
