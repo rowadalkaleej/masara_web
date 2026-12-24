@@ -45,6 +45,21 @@ describe('AskQuestion', () => {
     expect(ask).not.toHaveBeenCalled();
   });
 
+  it('isolates the direction of the names of the children, in the list and once chosen', async () => {
+    const { el, settle } = await setUp(vi.fn(), [layan, omar]);
+    el.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    await settle();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    expect(options.map((o) => o.querySelector('bdi')?.textContent)).toEqual([
+      'Layan Ahmed',
+      'Omar Ahmed',
+    ]);
+
+    options[1].click();
+    await settle();
+    expect(el.querySelector('mat-select bdi')?.textContent).toBe('Omar Ahmed');
+  });
+
   it('posts the question about the only child, trimmed, and opens the conversation', async () => {
     const { type, submit, ask, navigate } = await setUp(vi.fn(() => of(conversation)));
     type('#question-title', ' Homework help ');

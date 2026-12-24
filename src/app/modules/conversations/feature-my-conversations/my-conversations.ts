@@ -48,7 +48,9 @@ import { ConversationStatusTag } from '../ui/conversation-status';
           <li>
             <a class="card item" [routerLink]="['/conversations', c.id]">
               <strong class="title" dir="auto">{{ c.title }}</strong>
-              <span>{{ c.student | studentName }}</span>
+              <span
+                ><bdi>{{ c.student | studentName }}</bdi></span
+              >
               <span class="muted">
                 {{ 'conversations.kinds.' + c.kind | transloco }} ·
                 <bdi>{{ c.lastMessageAt | appDate: 'datetime' }}</bdi>

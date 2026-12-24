@@ -9,9 +9,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <header class="ph">
       <div>
-        <h1>{{ title() }}</h1>
+        <h1>
+          <bdi>{{ title() }}</bdi>
+        </h1>
         @if (subtitle()) {
-          <p>{{ subtitle() }}</p>
+          <p>
+            <bdi>{{ subtitle() }}</bdi>
+          </p>
         }
       </div>
       <div class="ph-actions"><ng-content select="[actions]" /></div>

@@ -74,7 +74,9 @@ import { textControl } from '../ui/text-control';
           @for (m of c.messages; track m.id) {
             <li>
               <div class="by">
-                <strong>{{ name(m.author) }}</strong>
+                <strong
+                  ><bdi>{{ name(m.author) }}</bdi></strong
+                >
                 <span class="muted">{{ 'conversations.roles.' + m.authorRole | transloco }}</span>
                 <time class="muted" dir="ltr" [attr.datetime]="m.sentAt">{{
                   m.sentAt | appDate: 'datetime'

@@ -73,7 +73,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
               {{ 'conversations.kinds.' + row.kind | transloco }}
             }
             @case ('student') {
-              {{ row.student | studentName }}
+              <bdi>{{ row.student | studentName }}</bdi>
             }
             @case ('status') {
               <app-conversation-status [status]="row.status" reader="staff" />

@@ -23,6 +23,13 @@ describe('MyConversations', () => {
     expect(entries[1].textContent).toContain('conversations.status.guardian.WaitingForGuardian');
   });
 
+  it('isolates the direction of the title and the name of the child', async () => {
+    const { el } = await render(MyConversations, { api: { mine: () => of(pageOf(item)) } });
+
+    expect(el.querySelector('li .title[dir="auto"]')?.textContent).toBe('Homework help');
+    expect([...el.querySelectorAll('li bdi')].map((b) => b.textContent)).toContain('Layan Ahmed');
+  });
+
   it('offers to ask a question, also when there are no conversations yet', async () => {
     const { el } = await render(MyConversations, { api: { mine: () => of(pageOf()) } });
 
