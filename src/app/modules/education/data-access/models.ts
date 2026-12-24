@@ -339,3 +339,61 @@ export interface GradeSubjectScaleInput {
     maxMark: number;
   }[];
 }
+
+// ---------------------------------------------------------------- Branch scheduling settings (masara_docs#92)
+
+/** The days of the week as the API names them; the week starts on Sunday. */
+export const WEEK_DAYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+] as const;
+export type WeekDay = (typeof WEEK_DAYS)[number];
+
+export interface CalendarSettings {
+  schoolDays: WeekDay[];
+  /** Null until a Supervisor sets it. */
+  schoolDayMinutes: number | null;
+  /** Shared by the school days and the length: each save gives a new one. */
+  version: number;
+}
+
+export interface RoomItem {
+  id: string;
+  name: string;
+  isActive: boolean;
+  version: number;
+}
+
+/** Dates are `yyyy-MM-dd`. The end date is included, and equals the start date for a single day. */
+export interface DayOffItem {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+}
+
+/** `teacher` is the API's word: a specialist can be absent too. */
+export interface AbsenceItem {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  teacherNameEn: string | null;
+  startDate: string;
+  endDate: string;
+}
+
+export interface AbsencePerson {
+  id: string;
+  fullName: string;
+  fullNameEn: string | null;
+}
+
+/** A Day off of the whole branch or one person's absence. Without an end date it is the start date alone. */
+export type TimeOffInput = { startDate: string; endDate?: string } & (
+  { wholeBranch: true; name: string } | { teacherId: string }
+);

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { permissionGuard } from '@core';
+import { anyPermissionGuard, permissionGuard } from '@core';
 import {
   definitionRoutes,
   loadDefinitionOverview,
@@ -9,7 +9,7 @@ import {
 } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import { EDUCATION_CONFIGS } from './configs/education-configs';
-import { P } from './data-access/permissions';
+import { P, SCHEDULING_PERMISSIONS } from './data-access/permissions';
 
 const AUDIT_VIEW = 'audit.view';
 
@@ -39,6 +39,11 @@ const NAV: ModuleNavGroup[] = [
     labelKey: 'education.nav.branch',
     links: [
       { labelKey: 'education.groups.title', route: '/education/groups', anyOf: [P.groupsView] },
+      {
+        labelKey: 'education.scheduling.title',
+        route: '/education/scheduling-settings',
+        anyOf: SCHEDULING_PERMISSIONS,
+      },
     ],
   },
   {
@@ -132,6 +137,13 @@ export const educationRoutes: Routes = [
               anyOf: [P.groupsView],
             },
             {
+              labelKey: 'education.scheduling.title',
+              textKey: 'education.scheduling.subtitle',
+              route: '/education/scheduling-settings',
+              icon: 'event_busy',
+              anyOf: SCHEDULING_PERMISSIONS,
+            },
+            {
               labelKey: 'education.myTeaching.title',
               textKey: 'education.myTeaching.subtitle',
               route: '/education/my-teaching',
@@ -200,6 +212,12 @@ export const educationRoutes: Routes = [
           () => import('./feature-groups/groups'),
           ['GroupsList', 'GroupForm', 'GroupDetailsPage'],
         ),
+      },
+      {
+        path: 'scheduling-settings',
+        canMatch: [anyPermissionGuard(...SCHEDULING_PERMISSIONS)],
+        loadComponent: () =>
+          import('./feature-scheduling/scheduling-settings').then((c) => c.SchedulingSettings),
       },
       {
         path: 'teachers',
