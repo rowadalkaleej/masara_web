@@ -54,6 +54,8 @@ import { Typists, TypingLine } from './typing-line';
 const TYPING_EVERY_MS = 3_000;
 /** After this, the next load asks again. */
 const MY_CHILDREN_TIMEOUT_MS = 30_000;
+/** After this, what was read is told again. */
+const READ_TIMEOUT_MS = 30_000;
 /** Enough of a message to have been shown: half of it, or half of the screen for a long one. */
 const SHOWN_PART = 0.5;
 
@@ -302,13 +304,18 @@ export class ConversationPage {
   /** The first of the messages that came in below what the person was reading. */
   protected readonly unseen = signal<string | null>(null);
   private readonly unseenButton = viewChild<ElementRef<HTMLElement>>('unseenButton');
-  private readonly newestId = computed(() => this.conversation()?.messages.at(-1)?.id);
-  private readonly newestItem = computed(() => this.items().at(-1)?.nativeElement);
-  /** The newest message, once it was on the screen. */
-  private readonly shownId = signal<string | undefined>(undefined);
+  /** The same array until a message is added. */
+  private readonly elements = computed(() => this.items().map((item) => item.nativeElement), {
+    equal: (a, b) => a.length === b.length && a.every((element, i) => element === b[i]),
+  });
+  /** The messages that are on the screen now. */
+  private readonly shownIds = signal<ReadonlySet<string>>(new Set(), {
+    equal: (a, b) => a.size === b.size && [...a].every((id) => b.has(id)),
+  });
   private readonly pageVisible = pageVisible();
-  /** The message the API was last told about. */
-  private readUpTo: string | undefined;
+  /** The last message the API knows they read. */
+  private readonly readUpTo = signal<string | undefined>(undefined);
+  private readRequest: Subscription | null = null;
 
   private readonly currentProblem = liveProblem(this.reloads);
   /** The same, once it is on the screen. */
@@ -328,7 +335,7 @@ export class ConversationPage {
         if (problem !== this.liveProblem()) this.keepPlace(() => this.liveProblem.set(problem));
       });
     });
-    this.watchNewestItem();
+    this.watchMessages();
     this.tellWhatWasRead();
   }
 
@@ -342,7 +349,9 @@ export class ConversationPage {
     this.typists.clear();
     this.stopTyping();
     this.unseen.set(null);
-    this.readUpTo = undefined;
+    // Not cut off: they did read it.
+    this.readRequest = null;
+    this.readUpTo.set(undefined);
     this.reloads.now();
   }
 
@@ -447,47 +456,61 @@ export class ConversationPage {
 
   // ------------------------------------------------------------------ reading
 
-  private watchNewestItem(): void {
+  private watchMessages(): void {
     effect((onCleanup) => {
-      const item = this.newestItem();
-      this.shownId.set(undefined);
-      if (!item) return;
+      const elements = this.elements();
+      this.shownIds.set(new Set());
+      if (!elements.length) return;
       const observer = new IntersectionObserver(
         (entries) => {
-          const { intersectionRatio, intersectionRect, rootBounds } = entries[entries.length - 1];
-          const isShown =
-            intersectionRatio >= SHOWN_PART ||
-            (!!rootBounds && intersectionRect.height >= rootBounds.height * SHOWN_PART);
-          this.shownId.set(isShown ? item.dataset['id'] : undefined);
-          if (!isShown) return;
+          const shownIds = new Set(untracked(this.shownIds));
+          for (const { target, intersectionRatio, intersectionRect, rootBounds } of entries) {
+            const item = target as HTMLElement;
+            const isShown =
+              intersectionRatio >= SHOWN_PART ||
+              (!!rootBounds && intersectionRect.height >= rootBounds.height * SHOWN_PART);
+            if (isShown) shownIds.add(item.dataset['id']!);
+            else shownIds.delete(item.dataset['id']!);
+          }
+          this.shownIds.set(shownIds);
+          const newest = elements[elements.length - 1];
+          if (!shownIds.has(newest.dataset['id']!)) return;
           if (this.unseenButton()?.nativeElement.contains(document.activeElement)) {
-            focusMessage(item);
+            focusMessage(newest);
           }
           this.unseen.set(null);
         },
         { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
       );
-      observer.observe(item);
+      for (const element of elements) observer.observe(element);
       onCleanup(() => observer.disconnect());
     });
   }
 
-  /** Once for each newest message, when a guardian has really been shown it. */
+  /** How far a guardian has really been shown the conversation, each time it is further. One request at a time: what is
+   * shown meanwhile is told after it. */
   private tellWhatWasRead(): void {
     effect(() => {
       const conversation = this.conversation();
-      const messageId = this.newestId();
+      const shownIds = this.shownIds();
+      const readUpTo = this.readUpTo();
       if (this.reader() !== 'guardian' || !conversation || conversation.id !== this.id()) return;
-      if (!messageId || this.shownId() !== messageId || !this.pageVisible()) return;
-      if (this.readUpTo === messageId) return;
-      this.readUpTo = messageId;
+      if (!this.pageVisible() || (this.readRequest && !this.readRequest.closed)) return;
+      const ids = conversation.messages.map((m) => m.id);
+      const last = Math.max(...ids.map((id, i) => (shownIds.has(id) ? i : -1)));
+      if (last < 0 || last <= ids.indexOf(readUpTo ?? '')) return;
+      const visit = this.visit;
       // Not cut off when the page is left: they did read it.
-      this.api.read(conversation.id, messageId).subscribe({
-        error: () => {
-          // Told again after the next reload, or when they come back to the page.
-          if (this.readUpTo === messageId) this.readUpTo = undefined;
-        },
-      });
+      this.readRequest = this.api
+        .read(conversation.id, ids[last])
+        .pipe(timeout(READ_TIMEOUT_MS))
+        .subscribe({
+          complete: () => {
+            if (visit === this.visit) this.readUpTo.set(ids[last]);
+          },
+          // Told again after the next reload, when more is shown, or when they come back to the page.
+          error: () => undefined,
+        });
     });
   }
 

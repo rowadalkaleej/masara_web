@@ -3,7 +3,7 @@ import { NotificationService } from '@core';
 import { ConfirmService } from '@shared';
 import { Subject, of, throwError } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { ConversationDetails, ConversationMessage } from '../data-access/models';
+import { ConversationDetails, ConversationMessage, MB } from '../data-access/models';
 import { CP } from '../data-access/permissions';
 import {
   buttonIn,
@@ -36,9 +36,10 @@ describe('A message in a conversation', () => {
       stored?: ConversationDetails;
       api?: Partial<Record<keyof ConversationsApi, unknown>>;
       confirmed?: boolean;
+      guardian?: boolean;
     } = {},
   ) {
-    const guardian = userId === 'u1';
+    const guardian = options.guardian ?? userId === 'u1';
     const shown = { stored: options.stored ?? conversation };
     const load = vi.fn(() => of(shown.stored));
     const ask = vi.fn(async () => options.confirmed ?? true);
@@ -69,8 +70,12 @@ describe('A message in a conversation', () => {
       });
     });
 
-    it('gives another guardian of the same child neither', async () => {
-      const { el } = await open('u3');
+    it.each([
+      ['guardian of the same child', true],
+      ['Supervisor', false],
+    ])('gives another %s neither', async (_, guardian) => {
+      const { el, messages } = await open('u3', { guardian });
+      expect(messages()).toHaveLength(2);
       expect(buttonIn(el, EDIT)).toBeUndefined();
       expect(buttonIn(el, DELETE)).toBeUndefined();
     });
@@ -446,6 +451,64 @@ describe('A message in a conversation', () => {
       expect(described).toContain('Ahmed Ali');
       expect(described).toContain('20/12/2026 10:00');
     }
+  });
+
+  describe.each([
+    ['a guardian', 'u1', fromGuardian],
+    ['a Supervisor', 'u2', fromSupervisor],
+  ])('the files %s attaches', (_, userId, own) => {
+    it('are sent and shown, one of each kind', async () => {
+      stubObjectUrls();
+      const files = [
+        fileOf('homework.png', 'image/png', 5 * MB),
+        fileOf('report.pdf', 'application/pdf', 10 * MB),
+        fileOf('voice.mp3', 'audio/mpeg', 20 * MB),
+        fileOf('film.mp4', 'video/mp4', 50 * MB),
+      ];
+      const kinds = ['Image', 'Pdf', 'Audio', 'Video'] as const;
+      const written: ConversationMessage = {
+        ...own,
+        id: 'm3',
+        attachments: files.map((file, i) => ({
+          id: `f${i}`,
+          fileName: file.name,
+          contentType: file.type,
+          kind: kinds[i],
+          size: file.size,
+        })),
+      };
+      const reply = vi.fn(() => of(written));
+      const { el, shown, messages, pick, submit } = await open(userId, {
+        api: { reply, attachment: () => of(new Blob()) },
+      });
+      await pick(...files);
+      expect(el.querySelector('app-attachment-picker [role="alert"]')).toBeNull();
+      shown.stored = { ...conversation, messages: [...conversation.messages, written] };
+      await submit();
+
+      expect(reply).toHaveBeenCalledExactlyOnceWith('c1', '', files);
+      const names = [...messages()[2].querySelectorAll('app-conversation-attachment .name')];
+      expect(names.map((n) => n.textContent)).toEqual(files.map((f) => f.name));
+    });
+
+    it('are refused when they are of another kind or too large, and are not sent', async () => {
+      const reply = vi.fn();
+      const { el, pick, submit } = await open(userId, { api: { reply } });
+      for (const [file, reason] of [
+        [fileOf('letter.docx', 'application/msword'), 'type'],
+        [fileOf('homework.png', 'image/png', 5 * MB + 1), 'too_large'],
+        [fileOf('report.pdf', 'application/pdf', 10 * MB + 1), 'too_large'],
+        [fileOf('voice.mp3', 'audio/mpeg', 20 * MB + 1), 'too_large'],
+        [fileOf('film.mp4', 'video/mp4', 50 * MB + 1), 'too_large'],
+      ] as const) {
+        await pick(file);
+        const refusal = el.querySelector('app-attachment-picker [role="alert"]')!.textContent;
+        expect(refusal!.trim(), file.name).toBe(`conversations.files.refused.${reason}`);
+        expect(el.querySelector('app-attachment-picker li')).toBeNull();
+      }
+      await submit();
+      expect(reply).not.toHaveBeenCalled();
+    });
   });
 
   it('lets a Supervisor reply with files, then edit and delete their own message', async () => {

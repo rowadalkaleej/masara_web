@@ -190,6 +190,51 @@ describe('ConversationPage, live', () => {
       }
     });
 
+    it('show each one time when they came while it was down and are told again after it', async () => {
+      const { live, shown, wait, messages } = await open('u1');
+      live.problem.set('down');
+      shown.stored = withMessages(written('m3'), written('m4'));
+      await wait(10_000);
+      expect(messages()).toHaveLength(2);
+
+      live.problem.set(null);
+      live.send(connected);
+      await wait(300);
+      live.send(posted('m4'));
+      await wait(300);
+      expect(messages().map((m) => m.dataset['id'])).toEqual(['m1', 'm2', 'm3', 'm4']);
+    });
+
+    it.each(['u1', 'u2'] as const)(
+      'show an edited text with its mark, and only a line for a deleted message (%s)',
+      async (userId) => {
+        stubObjectUrls();
+        const { live, shown, wait, messages } = await open(userId, {
+          stored: withMessages({ ...written('m3'), attachments: [photo] }),
+          api: { attachment: () => of(new Blob()) },
+        });
+        const change = async (kind: 'Edited' | 'Deleted', message: ConversationMessage) => {
+          shown.stored = withMessages(message);
+          live.send({
+            name: 'messageChanged',
+            data: { conversationId: 'c1', messageId: 'm3', change: kind },
+          });
+          await wait(300);
+        };
+        expect(messages()[2].textContent).toContain('Text of m3');
+        const edited = { ...written('m3'), text: 'Better', attachments: [photo] };
+        await change('Edited', { ...edited, state: 'Edited', editedAt: at });
+        expect(messages()[2].textContent).toContain('Better');
+        expect(messages()[2].textContent).not.toContain('Text of m3');
+        expect(messages()[2].textContent).toContain('conversations.message.edited');
+        expect(messages()[2].textContent).toContain('homework.png');
+
+        await change('Deleted', { ...edited, state: 'Deleted', text: null, attachments: [] });
+        expect(messages()[2].textContent).toContain('conversations.message.deleted');
+        expect(messages()[2].textContent).not.toMatch(/Better|homework\.png/);
+      },
+    );
+
     it('show one time when the own reply comes over the live connection first', async () => {
       const sent = new Subject<ConversationMessage>();
       const { type, el, wait, post, messages, box, announce } = await open('u1', {
@@ -952,6 +997,63 @@ describe('ConversationPage, live', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(read).toHaveBeenLastCalledWith('c1', 'm3');
       expect(watchedElements()).toBe(1);
+    });
+
+    it('says it of a message that is shown while newer ones are still below it', async () => {
+      const { read, messages, wait } = await open('u1', {
+        stored: withMessages(written('m3'), written('m4')),
+      });
+      intersect(messages()[0], 1);
+      intersect(messages()[1], 1);
+      await wait();
+      expect(read).toHaveBeenLastCalledWith('c1', 'm2');
+      intersect(messages()[2], 0.3);
+      await wait();
+      expect(read).not.toHaveBeenCalledWith('c1', 'm3');
+
+      intersect(messages()[2], 1);
+      await wait();
+      expect(read).toHaveBeenLastCalledWith('c1', 'm3');
+      expect(read).not.toHaveBeenCalledWith('c1', 'm4');
+
+      // Back up: they have read further than this.
+      const count = read.mock.calls.length;
+      intersect(messages()[2], 0);
+      await wait();
+      expect(read).toHaveBeenCalledTimes(count);
+    });
+
+    it('says it once for all that is shown while it is being said', async () => {
+      const said = new Subject<void>();
+      const { read, messages, wait } = await open('u1', {
+        stored: withMessages(written('m3'), written('m4')),
+      });
+      read.mockReturnValueOnce(said);
+      for (const message of messages()) {
+        intersect(message, 1);
+        await wait();
+      }
+      expect(read.mock.calls).toEqual([['c1', 'm1']]);
+      said.next();
+      said.complete();
+      await wait();
+      expect(read.mock.calls).toEqual([
+        ['c1', 'm1'],
+        ['c1', 'm4'],
+      ]);
+    });
+
+    it('does not wait for ever for an answer before it says the next', async () => {
+      const { read, messages, wait } = await open('u1');
+      read.mockReturnValueOnce(new Subject<void>());
+      intersect(messages()[0], 1);
+      await wait(30_000);
+      intersect(messages()[1], 1);
+      await wait();
+      expect(read.mock.calls).toEqual([
+        ['c1', 'm1'],
+        ['c1', 'm2'],
+      ]);
     });
 
     it('does not count what is in a tab nobody sees, until they come to it', async () => {
