@@ -1,0 +1,72 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { conversation, render } from '../testing';
+import { AskQuestion } from './ask-question';
+
+const layan = { studentId: 's1', fullNameAr: 'ليان أحمد', fullNameEn: 'Layan Ahmed' };
+const omar = { studentId: 's2', fullNameAr: 'عمر أحمد', fullNameEn: 'Omar Ahmed' };
+
+describe('AskQuestion', () => {
+  async function setUp(ask = vi.fn(), children = [layan]) {
+    const screen = await render(AskQuestion, { api: { ask, myChildren: () => of(children) } });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    return { ...screen, ask, navigate };
+  }
+
+  it('asks for a title and a message before sending, blanks not counting', async () => {
+    const { el, type, submit, ask } = await setUp();
+    type('#question-title', '   ');
+    await submit();
+
+    expect(el.querySelectorAll('[role="alert"]')).toHaveLength(2);
+    expect(el.textContent).toContain('validation.required');
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('refuses a title over 150 characters and a message over 4000', async () => {
+    const { el, type, submit, ask } = await setUp();
+    type('#question-title', 'x'.repeat(151));
+    type('#question-message', 'x'.repeat(4001));
+    await submit();
+
+    expect(el.textContent!.match(/validation\.max_length/g)).toHaveLength(2);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('asks which child when there are several', async () => {
+    const { el, type, submit, ask } = await setUp(vi.fn(), [layan, omar]);
+    type('#question-title', 'Homework help');
+    type('#question-message', 'How can I help?');
+    await submit();
+
+    expect(el.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it('posts the question about the only child, trimmed, and opens the conversation', async () => {
+    const { type, submit, ask, navigate } = await setUp(vi.fn(() => of(conversation)));
+    type('#question-title', ' Homework help ');
+    type('#question-message', 'How can I help at home?\n');
+    await submit();
+
+    expect(ask).toHaveBeenCalledExactlyOnceWith({
+      studentId: 's1',
+      title: 'Homework help',
+      message: 'How can I help at home?',
+    });
+    expect(navigate).toHaveBeenCalledWith(['/conversations', 'c1']);
+  });
+
+  it("shows the API's refusal and keeps what was written", async () => {
+    const refusal = { status: 404, code: 'conversations.questions.student_not_found', title: '' };
+    const { el, type, submit, navigate } = await setUp(vi.fn(() => throwError(() => refusal)));
+    type('#question-title', 'Homework help');
+    type('#question-message', 'How can I help?');
+    await submit();
+
+    expect(el.textContent).toContain('conversations.errors.questions.student_not_found');
+    expect(el.querySelector<HTMLInputElement>('#question-title')!.value).toBe('Homework help');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});

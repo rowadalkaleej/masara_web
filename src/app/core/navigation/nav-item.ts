@@ -1,4 +1,4 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, Signal } from '@angular/core';
 
 export interface NavItem {
   /** Translation key for the label. */
@@ -10,6 +10,11 @@ export interface NavItem {
   permissions?: readonly string[];
   /** Hide the item unless the user holds at least one of these (a page several roles reach differently). */
   anyOf?: readonly string[];
+  /**
+   * Hide the item unless this holds too, for what no permission says (who takes part in conversations). Called once,
+   * in an injection context.
+   */
+  visible?: () => Signal<boolean>;
 }
 
 /** Each business module contributes its menu entries through this token (registered in app.config.ts). */
