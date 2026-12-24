@@ -31,6 +31,7 @@ const NAV: ModuleNavGroup[] = [
       { labelKey: 'catalog.services.title', route: '/catalog/services' },
       { labelKey: 'catalog.accommodations.title', route: '/catalog/accommodations' },
       { labelKey: 'catalog.assessmentTools.title', route: '/catalog/tools' },
+      { labelKey: 'catalog.sessionForms.title', route: '/catalog/session-forms' },
       {
         labelKey: 'catalog.ownText.title',
         route: '/catalog/own-text',
@@ -97,6 +98,7 @@ const CONFIGS = [
   C.SERVICES,
   C.ACCOMMODATIONS,
   C.TOOLS,
+  C.SESSION_FORMS,
   C.SUPPORT_LEVELS,
   C.SKILL_CATEGORIES,
   C.DEVELOPMENTAL_LEVELS,
@@ -124,6 +126,7 @@ const segment = (type: string) =>
     'catalog.service': 'services',
     'catalog.accommodation': 'accommodations',
     'catalog.tool': 'tools',
+    'catalog.session_form': 'session-forms',
     'catalog.support_level': 'support-levels',
     'catalog.specialization': 'specializations',
     'catalog.domain': 'domains',

@@ -449,7 +449,7 @@ export class DefinitionListPage {
     const field = this.columnFields().find((f) => f.key === key);
     const value = row.attributes?.[key];
     if (!field || value === undefined || value === null) {
-      return '—';
+      return field?.emptyKey ? this.transloco.translate(field.emptyKey) : '—';
     }
     if (field.kind === 'reference') {
       return this.parentName(value as string);

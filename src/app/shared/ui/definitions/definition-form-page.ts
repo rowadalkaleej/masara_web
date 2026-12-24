@@ -353,6 +353,10 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
                 }
               </app-form-field>
             </div>
+          } @else if (field.emptyKey && neverHas(field)) {
+            <p class="wide">
+              <strong>{{ field.labelKey | transloco }}</strong> · {{ field.emptyKey | transloco }}
+            </p>
           }
         }
       </div>
@@ -442,6 +446,8 @@ export class DefinitionFormPage implements OnInit {
   protected readonly formErrors = signal<string[]>([]);
   protected readonly parentType = signal('');
   private version = 0;
+  /** The entry being edited, once it is loaded. */
+  private readonly entry = signal<DefinitionDetails | null>(null);
 
   protected readonly form = new FormGroup({
     code: new FormControl('', {
@@ -543,9 +549,18 @@ export class DefinitionFormPage implements OnInit {
     return this.shown(field, this.attributeValues());
   }
 
+  protected neverHas(field: DefinitionField): boolean {
+    const entry = this.entry();
+    return !!entry && !!field.hiddenFor?.(entry);
+  }
+
   private shown(field: DefinitionField, attributes: Record<string, unknown>): boolean {
     const parent = this.parent();
+    // Until the entry is loaded, it may be one that never has the field.
+    const undecided = !!field.hiddenFor && !!this.id() && !this.entry();
     return (
+      !undecided &&
+      !this.neverHas(field) &&
       (!field.visibleWhen || field.visibleWhen(attributes)) &&
       (!field.visibleUnder || (!!parent && field.visibleUnder(parent)))
     );
@@ -652,6 +667,7 @@ export class DefinitionFormPage implements OnInit {
 
   private show(d: DefinitionDetails): void {
     this.version = d.version;
+    this.entry.set(d);
     const config = this.config();
     if (config.parent && d.ancestors.length) {
       const parent = d.ancestors[d.ancestors.length - 1];

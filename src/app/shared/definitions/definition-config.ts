@@ -1,7 +1,7 @@
 import { Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core';
-import { DefinitionSummary } from './definition.models';
+import { DefinitionDetails, DefinitionSummary } from './definition.models';
 
 export type DefinitionFieldKind =
   | 'text'
@@ -49,12 +49,14 @@ export interface DefinitionField {
   view?: Type<unknown>;
   /** A `custom` field's value as text: in the history, and on the details page when it has no `view`. */
   format?: (value: unknown, translate: (key: string) => string) => string;
-  /** Shown on the details page when there is no value: what applies then (translation key). */
+  /** Shown in the list and on the details page when there is no value: what applies then (translation key). */
   emptyKey?: string;
   /** Shown only when the condition holds for the current attribute values. */
   visibleWhen?: (attributes: Record<string, unknown>) => boolean;
   /** Shown only under a parent the condition holds for. */
   visibleUnder?: (parent: DefinitionSummary) => boolean;
+  /** An entry that can never have this field. Its form does not ask for it, and shows the `emptyKey` instead. */
+  hiddenFor?: (entry: DefinitionDetails) => boolean;
   /** Shown in the list as a column. */
   column?: boolean;
   /** Offered as a list filter (the API filters this attribute). */

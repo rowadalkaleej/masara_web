@@ -138,6 +138,25 @@
     "subtitle": "Standardised tests whose scores are recorded as evidence in a diagnosis section.",
     "disciplineHint": "The discipline whose section this tool is used in."
   },
+  "sessionForms": {
+    "title": "Session forms",
+    "singular": "Session form",
+    "new": "New session form",
+    "subtitle": "The questions and required attachments the care team answers for each session of an IEP.",
+    "sharedDefault": "All disciplines (shared default form)",
+    "linkHint": "Optional. A form names a category or a diagnosis, not both.",
+    "question": "Question {{n}}",
+    "timing": "When it is shown",
+    "required": "Required",
+    "addQuestion": "Add question",
+    "questionsHint": "Shown in this order. A form without questions can be saved.",
+    "questionsFull": "A form can have at most 100 questions.",
+    "noQuestions": "No questions yet",
+    "addAttachment": "Add a required attachment",
+    "attachmentsHint": "Choose a kind of file to add. A form without required attachments can be saved.",
+    "attachmentsFull": "A form can have at most 20 required attachments.",
+    "noAttachments": "No required attachments"
+  },
   "supportLevels": {
     "title": "Support levels",
     "singular": "Support level",
@@ -323,6 +342,9 @@
     "suggestedFamilyActivity": "Suggested family activity",
     "skillItems": "Skill items",
     "discipline": "Discipline",
+    "diagnosis": "Medical diagnosis",
+    "questions": "Questions",
+    "requiredAttachments": "Required attachments",
     "target": "Target",
     "direction": "Direction",
     "ageFromMonths": "From age (months)",
@@ -396,6 +418,16 @@
       "Tests": "Tests",
       "AssistiveTechnology": "Assistive technology"
     },
+    "questionTimings": {
+      "BeforeSession": "Before the session",
+      "DuringOrAfterSession": "During or after the session"
+    },
+    "fileKinds": {
+      "Audio": "Audio",
+      "Video": "Video",
+      "Photo": "Photo",
+      "ReportFile": "Report file"
+    },
     "serviceModes": {
       "Individual": "Individual",
       "Group": "Group",
@@ -409,6 +441,11 @@
     "standard_set": {
       "entry_not_found": "This entry no longer exists.",
       "kind_not_allowed": "Entries of this kind cannot be in the standard set."
+    },
+    "session_forms": {
+      "shared_default_exists": "Choose a discipline. Only the shared default form has none, and it already exists.",
+      "question_incomplete": "Question {{n}} needs its text in Arabic and in English, and when it is shown.",
+      "question_too_long": "Question {{n}} can have at most 2000 characters in each language."
     },
     "medical_diagnoses": {
       "subtypes_invalid": "Each sub-type needs a code (capital letters, digits, - or _) and both names.",

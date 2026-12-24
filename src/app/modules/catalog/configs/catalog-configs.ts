@@ -1,4 +1,4 @@
-import { DefinitionField, DefinitionScreenConfig } from '@shared';
+import { DefinitionDetails, DefinitionField, DefinitionScreenConfig } from '@shared';
 import { P } from '../data-access/permissions';
 import { MasteryField, MasteryView } from '../ui/mastery';
 import {
@@ -9,6 +9,14 @@ import {
   masteryRuleText,
 } from '../ui/objective-defaults';
 import { ScaleLevelsField, ScaleLevelsView } from '../ui/scale-levels';
+import {
+  SessionAttachmentsField,
+  SessionAttachmentsView,
+  SessionQuestionsField,
+  SessionQuestionsView,
+  attachmentsText,
+  questionsText,
+} from '../ui/session-form-items';
 import { SkillItemObjectives } from '../ui/skill-item-objectives';
 import { SubtypesField, SubtypesView } from '../ui/subtypes';
 
@@ -307,6 +315,55 @@ export const TOOLS = specialEducation('tool', 'assessmentTools', 'quiz', {
       column: true,
       filter: true,
       hintKey: T('assessmentTools.disciplineHint'),
+    }),
+  ],
+});
+
+/** The one form without a discipline. It is for everyone, so the API never lets it have any of the three links. */
+const isSharedDefault = (form: DefinitionDetails) => !form.attributes['discipline'];
+
+export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'dynamic_form', {
+  fields: [
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+      hiddenFor: isSharedDefault,
+      emptyKey: T('sessionForms.sharedDefault'),
+    }),
+    f('category', 'reference', {
+      labelKey: T('medicalCategories.singular'),
+      targetType: 'catalog.medical_category',
+      column: true,
+      filter: true,
+      hintKey: T('sessionForms.linkHint'),
+      visibleWhen: (a) => !a['diagnosis'],
+      hiddenFor: isSharedDefault,
+    }),
+    f('diagnosis', 'reference', {
+      targetType: 'catalog.medical_diagnosis',
+      column: true,
+      filter: true,
+      hintKey: T('sessionForms.linkHint'),
+      visibleWhen: (a) => !a['category'],
+      hiddenFor: isSharedDefault,
+    }),
+    f('questions', 'custom', {
+      component: SessionQuestionsField,
+      view: SessionQuestionsView,
+      format: questionsText,
+      initial: [],
+      emptyKey: T('sessionForms.noQuestions'),
+      hintKey: T('sessionForms.questionsHint'),
+    }),
+    f('requiredAttachments', 'custom', {
+      component: SessionAttachmentsField,
+      view: SessionAttachmentsView,
+      format: attachmentsText,
+      initial: [],
+      emptyKey: T('sessionForms.noAttachments'),
+      hintKey: T('sessionForms.attachmentsHint'),
     }),
   ],
 });

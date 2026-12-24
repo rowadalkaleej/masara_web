@@ -14,6 +14,7 @@ export const CATALOG_DEFINITION_TYPES: DefinitionTypeInfo[] = (
     ['service', 'services', false],
     ['accommodation', 'accommodations', false],
     ['tool', 'tools', false],
+    ['session_form', 'session-forms', false],
     ['support_level', 'support-levels', false],
     ['specialization', 'specializations', false],
     ['domain', 'domains', false],

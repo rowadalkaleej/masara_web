@@ -102,6 +102,21 @@ describe('StandardSetPage', () => {
     }
   });
 
+  it('lists session forms under their own kind', async () => {
+    const { el, http, flushSet } = await open(MAINTAINER);
+    el.querySelector<HTMLButtonElement>('button[aria-label="common.remove SLT"]')!.click();
+    http
+      .expectOne((r) => r.method === 'DELETE')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await flushSet({
+      kinds: [{ type: 'catalog.session_form', segment: 'session-forms', entries: [entry('f1')] }],
+    });
+    expect(el.querySelector('[role="tab"]')!.textContent!.trim()).toBe(
+      'definitions.types.catalog_session_form (1)',
+    );
+    expect(el.querySelector('a[href="/catalog/session-forms/f1"]')).not.toBeNull();
+  });
+
   it('gives a reader no way to add or remove', async () => {
     const { el } = await open(READER);
     expect(el.querySelector('app-definition-picker')).toBeNull();
