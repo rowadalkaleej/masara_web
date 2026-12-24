@@ -999,7 +999,7 @@ describe('ConversationPage, live', () => {
       await wait();
       expect(read).toHaveBeenCalledTimes(2);
       expect(read).toHaveBeenLastCalledWith('c1', 'm3');
-      expect(watchedElements()).toBe(1);
+      expect(watchedElements()).toBe(3);
     });
 
     it('says it of a message that is shown while newer ones are still below it', async () => {
@@ -1057,6 +1057,131 @@ describe('ConversationPage, live', () => {
         ['c1', 'm1'],
         ['c1', 'm2'],
       ]);
+    });
+
+    describe('when more is shown while it is being said', () => {
+      /** The first message is being said, and has no answer yet. */
+      async function saying() {
+        const said = new Subject<void>();
+        const screen = await open('u1', { stored: withMessages(written('m3'), written('m4')) });
+        const { read, messages, wait } = screen;
+        read.mockReturnValueOnce(said);
+        const show = async (index: number, ratio = 1) => {
+          intersect(messages()[index], ratio);
+          await wait();
+        };
+        await show(0);
+        expect(read.mock.calls).toEqual([['c1', 'm1']]);
+        return { ...screen, said, show };
+      }
+      const failure = { status: 503, code: 'x', title: '' };
+
+      it.each(['fails', 'is not answered'])('says that next when the first %s', async (how) => {
+        const { read, said, show, wait } = await saying();
+        await show(2);
+        if (how === 'fails') said.error(failure);
+        await wait(how === 'fails' ? 0 : 30_000);
+        expect(read.mock.calls).toEqual([
+          ['c1', 'm1'],
+          ['c1', 'm3'],
+        ]);
+      });
+
+      it.each(['back up', 'in another tab'])(
+        'says how far they came, also when they are %s by then',
+        async (where) => {
+          const { read, said, show, wait } = await saying();
+          await show(3);
+          if (where === 'back up') {
+            await show(3, 0);
+            await show(1);
+          } else {
+            setVisibility('hidden');
+            await wait();
+          }
+          said.complete();
+          await wait();
+          expect(read.mock.calls).toEqual([
+            ['c1', 'm1'],
+            ['c1', 'm4'],
+          ]);
+        },
+      );
+
+      it('says it at once when the page is left, one time', async () => {
+        const { read, said, show, fixture } = await saying();
+        await show(2);
+        fixture.destroy();
+        const calls = [
+          ['c1', 'm1'],
+          ['c1', 'm3'],
+        ];
+        expect(read.mock.calls).toEqual(calls);
+        // The first is not cut off, and its answer changes nothing.
+        expect(said.observed).toBe(true);
+        said.complete();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(read.mock.calls).toEqual(calls);
+      });
+
+      it.each(['succeeds', 'fails'])(
+        'says it at once when another conversation is opened, which a late answer leaves alone (%s)',
+        async (how) => {
+          const { read, said, show, shown, fixture, wait } = await saying();
+          await show(2);
+          shown.stored = { ...conversation, id: 'c2', messages: [written('n1'), written('n2')] };
+          const saidOfNext = new Subject<void>();
+          read.mockReturnValueOnce(of(undefined)).mockReturnValueOnce(saidOfNext);
+          fixture.componentRef.setInput('id', 'c2');
+          await wait();
+          const calls = [
+            ['c1', 'm1'],
+            ['c1', 'm3'],
+          ];
+          expect(read.mock.calls).toEqual(calls);
+
+          await show(0);
+          await show(1);
+          calls.push(['c2', 'n1']);
+          expect(read.mock.calls).toEqual(calls);
+          if (how === 'fails') said.error(failure);
+          else said.complete();
+          await wait();
+          expect(read.mock.calls).toEqual(calls);
+          saidOfNext.complete();
+          await wait();
+          expect(read.mock.calls).toEqual([...calls, ['c2', 'n2']]);
+        },
+      );
+
+      it.each(['nothing more was shown', 'it was shown in a tab nobody sees'])(
+        'says nothing more when the page is left and %s',
+        async (what) => {
+          const { read, show, fixture, wait } = await saying();
+          if (what !== 'nothing more was shown') {
+            setVisibility('hidden');
+            await wait();
+            await show(2);
+          }
+          fixture.destroy();
+          expect(read).toHaveBeenCalledTimes(1);
+        },
+      );
+
+      it('does not say the same again by itself when it fails', async () => {
+        const { read, said, show, wait, live } = await saying();
+        read.mockReturnValue(throwError(() => failure));
+        said.error(failure);
+        await wait(60_000);
+        expect(read).toHaveBeenCalledTimes(1);
+
+        // Told again after the next reload, also when it is no longer on the screen.
+        await show(0, 0);
+        read.mockClear();
+        live.send(connected);
+        await wait(60_000);
+        expect(read.mock.calls).toEqual([['c1', 'm1']]);
+      });
     });
 
     it('does not count what is in a tab nobody sees, until they come to it', async () => {

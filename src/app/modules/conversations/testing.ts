@@ -172,7 +172,8 @@ class FakeIntersectionObserver {
 }
 
 /** How many elements are being watched for coming on the screen. */
-export const watchedElements = (): number => FakeIntersectionObserver.open.size;
+export const watchedElements = (): number =>
+  [...FakeIntersectionObserver.open].reduce((sum, { elements }) => sum + elements.size, 0);
 
 /** The element comes on the screen with this part of it, or leaves it (0). Its `height` is on a screen of 600 px. */
 export function intersect(element: Element, ratio: number, height = 100): void {
