@@ -4,7 +4,7 @@ import { Route, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService, isNavVisible } from '@core';
 import { ModuleNavGroup } from '@shared/definitions-ui';
-import { P } from './data-access/permissions';
+import { P, SCHEDULING_PERMISSIONS } from './data-access/permissions';
 import { educationRoutes } from './education.routes';
 
 @Component({ selector: 'app-stub', template: '' })
@@ -32,6 +32,12 @@ describe('branch scheduling settings route', () => {
       false,
     ],
     ['a teacher', [...reads, P.assignmentsViewAssigned], false],
+    [
+      'an administrator, who holds everything but the three',
+      Object.values(P).filter((p) => !(SCHEDULING_PERMISSIONS as readonly string[]).includes(p)),
+      false,
+    ],
+    ['a guardian', ['students.my_children.view', 'identity.my_contact.update'], false],
   ])('%s', async (_, held, allowed) => {
     const viewer = {
       hasPermission: (p: string | readonly string[]) => [p].flat().every((c) => held.includes(c)),

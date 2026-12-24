@@ -39,9 +39,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      min-block-size: 40px;
-      margin-block-end: 16px;
-      padding-block-end: 8px;
+      /* Design rules §2.4: 52 px and a line of 1 px under it, from edge to edge of the card. */
+      min-block-size: 53px;
+      margin-block: -16px 16px;
+      margin-inline: -16px;
+      padding-block: 4px;
+      padding-inline: 16px;
       border-block-end: 1px solid var(--color-border);
     }
     h2 {

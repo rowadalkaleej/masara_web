@@ -222,14 +222,16 @@ describe('SchedulingSettings', () => {
     );
 
     it.each([
-      [P.branchCalendarManage, 'daysOff', 'removeDayOff', 'd1', nationalDay.name],
-      [P.absencesManage, 'absences', 'removeAbsence', 'a1', 'Noura Saad'],
+      [P.branchCalendarManage, 'daysOff', 'removeDayOff', 'd1', 'removeRangeMessage'],
+      [P.absencesManage, 'absences', 'removeAbsence', 'a1', 'removeMessage'],
     ] as const)(
       '%s: removes one once it is confirmed',
-      async (permission, kind, call, id, name) => {
+      async (permission, kind, call, id, message) => {
         const { api, ask, press, toasts } = await open({ permissions: [permission] });
         await press(`education.scheduling.${kind}.removeNamed`);
-        expect(ask).toHaveBeenCalledWith(expect.objectContaining({ params: { name } }));
+        expect(ask).toHaveBeenCalledWith(
+          expect.objectContaining({ messageKey: `education.scheduling.${kind}.${message}` }),
+        );
         expect(api[call]).toHaveBeenCalledExactlyOnceWith('ruh', id);
         expect(toasts()).toEqual([`education.scheduling.${kind}.removed`]);
         expect(api[kind]).toHaveBeenCalledTimes(2);

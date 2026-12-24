@@ -133,7 +133,7 @@
       "students": "Students",
       "notifications": "Notifications",
       "diagnosis": "Diagnosis",
-      "iep": "Individual education plans"
+      "iep": "Individualized education programs"
     },
     "groups": {
       "identity": {
@@ -350,7 +350,7 @@
         "manage": "Manage absences of teachers and specialists"
       },
       "specialists": {
-        "assignable": "Is a specialist in the branch (can be assigned sessions)"
+        "assignable": "Is a specialist in the branch (can be marked absent)"
       }
     }
   },

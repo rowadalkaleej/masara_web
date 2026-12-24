@@ -221,7 +221,8 @@
       "added": "Day off added.",
       "remove": "Remove day off",
       "removeNamed": "Remove the day off {{name}}, {{from}}",
-      "removeMessage": "Remove the day off {{name}}? The branch then has school on its school days as usual.",
+      "removeMessage": "Remove the day off {{name}} on {{from}}? The branch then has school on its school days as usual.",
+      "removeRangeMessage": "Remove the day off {{name}} from {{from}} to {{to}}? The branch then has school on its school days as usual.",
       "removed": "Day off removed."
     },
     "absences": {
@@ -232,7 +233,8 @@
       "added": "Absence added.",
       "remove": "Remove absence",
       "removeNamed": "Remove the absence of {{name}}, {{from}}",
-      "removeMessage": "Remove the absence of {{name}}?",
+      "removeMessage": "Remove the absence of {{name}} on {{from}}?",
+      "removeRangeMessage": "Remove the absence of {{name}} from {{from}} to {{to}}?",
       "removed": "Absence removed."
     },
     "timeOff": {
@@ -253,12 +255,14 @@
     "errors": {
       "branch_inactive": "This branch is inactive, so its settings cannot be changed.",
       "room_name_taken": "Another active room of this branch has this name.",
-      "overlap": "The branch already has a day off on one of these dates.",
       "not_teacher": "This person is not a teacher or specialist of this branch.",
       "end_before_start": "The last day must not be before the first day."
     }
   },
   "errors": {
+    "days_off": {
+      "overlap": "The branch already has a day off on one of these dates."
+    },
     "academic_years": {
       "archived": "This year is archived.",
       "dates_invalid": "The end date must come after the start date.",

@@ -1,6 +1,12 @@
 import { RoomDialog } from '@modules/education/feature-scheduling/room-dialog';
 import { SchedulingSettings } from '@modules/education/feature-scheduling/scheduling-settings';
-import { buttonIn, refusal, render } from '@modules/education/feature-scheduling/testing';
+import {
+  absence,
+  buttonIn,
+  nationalDay,
+  refusal,
+  render,
+} from '@modules/education/feature-scheduling/testing';
 import { TimeOffDialog } from '@modules/education/feature-scheduling/time-off-dialog';
 import { PermissionMatrix } from '@modules/identity/ui/permission-matrix';
 import { of, throwError } from 'rxjs';
@@ -52,6 +58,57 @@ describe('branch scheduling settings, with the real translations', () => {
       expect(name).not.toBe('');
       expect(name).not.toMatch(KEY);
     }
+  });
+
+  it.each([
+    {
+      ...arabic,
+      what: 'one day off',
+      button: 'إزالة يوم الإجازة اليوم الوطني، 23/09/2026',
+      message:
+        'هل تريد إزالة يوم الإجازة اليوم الوطني بتاريخ 23/09/2026؟ سيداوم الفرع في أيام الدراسة كالمعتاد.',
+      oneDay: true,
+    },
+    {
+      ...arabic,
+      what: 'a range of absence',
+      button: 'إزالة غياب نورة سعد، 10/01/2027',
+      message: 'هل تريد إزالة غياب نورة سعد من 10/01/2027 إلى 12/01/2027؟',
+      oneDay: false,
+    },
+    {
+      ...english,
+      what: 'one day of absence',
+      button: 'Remove the absence of Noura Saad, 10/01/2027',
+      message: 'Remove the absence of Noura Saad on 10/01/2027?',
+      oneDay: true,
+    },
+    {
+      ...english,
+      what: 'a range of days off',
+      button: 'Remove the day off اليوم الوطني, 23/09/2026',
+      message:
+        'Remove the day off اليوم الوطني from 23/09/2026 to 24/09/2026? The branch then has school on its school days as usual.',
+      oneDay: false,
+    },
+  ])('asks before removing $what, with its days ($language)', async (texts) => {
+    const { language, translations, button, message, oneDay } = texts;
+    const { press } = await render(SchedulingSettings, {
+      language,
+      translations,
+      // West of UTC, where a date read as a time would be the day before.
+      timeZone: 'America/New_York',
+      api: {
+        daysOff: () =>
+          of([{ ...nationalDay, endDate: oneDay ? nationalDay.startDate : nationalDay.endDate }]),
+        absences: () => of([{ ...absence, endDate: oneDay ? absence.startDate : '2027-01-12' }]),
+      },
+    });
+    await press(button);
+    const asked = document.querySelector('mat-dialog-content')!.textContent!;
+    expect(asked.replace(/[\u2066-\u2069]/g, '')).toBe(message);
+    // Each date is kept left to right as a whole, whatever the direction of the sentence.
+    expect(asked.match(/\u2066[\d/]+\u2069/g)).toHaveLength(oneDay ? 1 : 2);
   });
 
   it('shows a branch without anything yet in Arabic', async () => {

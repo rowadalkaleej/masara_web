@@ -177,8 +177,8 @@ describe('TimeOffDialog', () => {
   });
 
   it.each([
-    ['education.days_off.overlap', 'overlap'],
-    ['organization.branch.inactive', 'branch_inactive'],
+    ['education.days_off.overlap', 'education.errors.days_off.overlap'],
+    ['organization.branch.inactive', 'education.scheduling.errors.branch_inactive'],
   ])('shows %s, and keeps what was typed', async (code, key) => {
     const { el, who, type, submit, ref } = await open({
       addTimeOff: () => throwError(() => refusal(code)),
@@ -187,7 +187,7 @@ describe('TimeOffDialog', () => {
     type(NAME, 'Day');
     type(START, '2027-01-10');
     await submit();
-    expect(alertsIn(el)).toEqual([`education.scheduling.errors.${key}`]);
+    expect(alertsIn(el)).toEqual([key]);
     expect(el.querySelector<HTMLInputElement>(NAME)!.value).toBe('Day');
     expect(el.querySelector<HTMLInputElement>(START)!.value).toBe('2027-01-10');
     expect(ref.close).not.toHaveBeenCalled();

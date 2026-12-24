@@ -65,7 +65,7 @@ function wholeNumber(control: AbstractControl<string>): ValidationErrors | null 
       @if (settings.value(); as s) {
         <form class="days-form" (submit)="$event.preventDefault(); saveDays()" novalidate>
           <fieldset aria-describedby="school-days-hint">
-            <legend class="sr-only">
+            <legend class="cdk-visually-hidden">
               {{ 'education.scheduling.schoolDays.title' | transloco }}
             </legend>
             <p id="school-days-hint" class="muted">
@@ -181,13 +181,6 @@ function wholeNumber(control: AbstractControl<string>): ValidationErrors | null 
     }
     app-form-field {
       inline-size: 14rem;
-    }
-    .sr-only {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
     }
   `,
 })

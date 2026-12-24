@@ -31,6 +31,10 @@ interface TimeOffRow {
   endDate: string;
 }
 
+/** Keeps a text of either direction, or a date (left to right), whole inside a sentence of the other direction. */
+const isolate = (text: string) => `\u2068${text}\u2069`;
+const isolateDate = (text: string) => `\u2066${text}\u2069`;
+
 /** The days off or the absences of a branch, by date, each of which can be removed. */
 @Component({
   selector: 'app-time-off-card',
@@ -45,6 +49,7 @@ interface TimeOffRow {
     MatIconButton,
     MatIcon,
   ],
+  providers: [DayPipe],
   template: `
     <app-settings-card
       [title]="text('title') | transloco"
@@ -94,6 +99,7 @@ export class TimeOffCard implements OnInit {
   private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
   private readonly language = inject(LanguageService);
+  private readonly day = inject(DayPipe);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
@@ -129,8 +135,13 @@ export class TimeOffCard implements OnInit {
     const branchId = this.branchId();
     const ok = await this.confirm.ask({
       titleKey: this.text('remove'),
-      messageKey: this.text('removeMessage'),
-      params: { name: localName(this.language.code(), row.nameAr, row.nameEn) },
+      // With its days: one person can have several absences.
+      messageKey: this.text(row.startDate === row.endDate ? 'removeMessage' : 'removeRangeMessage'),
+      params: {
+        name: isolate(localName(this.language.code(), row.nameAr, row.nameEn)),
+        from: isolateDate(this.day.transform(row.startDate)),
+        to: isolateDate(this.day.transform(row.endDate)),
+      },
       acceptKey: 'common.remove',
       danger: true,
     });
