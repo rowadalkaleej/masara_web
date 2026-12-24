@@ -23,6 +23,16 @@ describe('messageErrorKey', () => {
     });
   });
 
+  it.each(['conversations.closing_not_allowed', 'response_time.not_allowed'])(
+    'has its own message for %s',
+    (code) => {
+      expect(messageErrorKey(`conversations.${code}`)).toEqual({
+        key: `conversations.errors.${code}`,
+        params: {},
+      });
+    },
+  );
+
   it('leaves the codes of others alone', () => {
     expect(messageErrorKey('conversations.conversations.not_found')).toBeNull();
     expect(messageErrorKey('validation.required')).toBeNull();

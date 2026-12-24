@@ -238,7 +238,11 @@ export async function render<T>(
       },
       {
         provide: BranchContextService,
-        useValue: { activeBranch: signal(branch), activeBranchId: signal(branch?.id ?? null) },
+        useValue: {
+          branches: signal(branch ? [branch] : []),
+          activeBranch: signal(branch),
+          activeBranchId: signal(branch?.id ?? null),
+        },
       },
       {
         provide: EffectiveSettingsService,

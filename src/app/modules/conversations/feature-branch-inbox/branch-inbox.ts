@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { Router, RouterLink } from '@angular/router';
 import { BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -21,6 +22,7 @@ import {
   LocalNamePipe,
   PageHeader,
   PageQuery,
+  Tag,
   translationChanges,
 } from '@shared';
 import { filter } from 'rxjs';
@@ -28,11 +30,13 @@ import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection } from '../data-access/live-connection';
 import { changesLists } from '../data-access/live-events';
 import { liveProblem } from '../data-access/live-problem';
-import { ConversationItem, EMPTY_PAGE, Page } from '../data-access/models';
+import { EMPTY_PAGE, InboxItem, Page } from '../data-access/models';
 import { Reloads } from '../data-access/reloads';
+import { SupervisorScope } from '../data-access/supervisor-scope';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
+import { ResponseTimeDialog } from './response-time-dialog';
 
 /** The branch inbox of the active branch, the conversation written in last first. The branch switcher opens another
  * branch's. */
@@ -51,12 +55,21 @@ import { showNotFoundOn404 } from '../ui/not-found';
     ConversationStatusTag,
     LiveNotice,
     MatButton,
+    Tag,
   ],
   template: `
     <app-page-header
       [title]="'conversations.inbox.title' | transloco"
       [subtitle]="branch | localName"
-    />
+    >
+      <div actions>
+        @if (branch && isSupervisor()) {
+          <button matButton="outlined" type="button" (click)="openResponseTime()">
+            {{ 'conversations.responseTime.title' | transloco }}
+          </button>
+        }
+      </div>
+    </app-page-header>
     <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
     @if (!branch) {
       <app-empty-state [title]="'conversations.inbox.noBranch' | transloco" />
@@ -91,7 +104,12 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <bdi>{{ row.student | studentName }}</bdi>
             }
             @case ('status') {
-              <app-conversation-status [status]="row.status" reader="staff" />
+              <div class="status">
+                <app-conversation-status [status]="row.status" reader="staff" />
+                @if (row.isOverdue) {
+                  <app-tag tone="danger">{{ 'conversations.inbox.overdue' | transloco }}</app-tag>
+                }
+              </div>
             }
             @case ('lastMessageAt') {
               <span dir="ltr">{{ row.lastMessageAt | appDate: 'datetime' }}</span>
@@ -102,11 +120,22 @@ import { showNotFoundOn404 } from '../ui/not-found';
       </app-data-table>
     }
   `,
+  styles: `
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding-block: 4px;
+    }
+  `,
 })
 export class BranchInbox {
   private readonly api = inject(ConversationsApi);
   protected readonly live = inject(LiveConnection);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  /** The others who read the inbox may not know the response time. */
+  protected readonly isSupervisor = inject(SupervisorScope).isSupervisor;
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
@@ -124,8 +153,8 @@ export class BranchInbox {
   }));
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
-  protected readonly result = signal<Page<ConversationItem>>(EMPTY_PAGE);
-  private readonly reloads = new Reloads<Page<ConversationItem>>(
+  protected readonly result = signal<Page<InboxItem>>(EMPTY_PAGE);
+  private readonly reloads = new Reloads<Page<InboxItem>>(
     {
       request: (quiet) => {
         const branchId = this.branch!.id;
@@ -183,6 +212,19 @@ export class BranchInbox {
       },
       replaceUrl: true,
     });
+  }
+
+  protected openResponseTime(): void {
+    this.dialog
+      .open<ResponseTimeDialog, void, boolean>(ResponseTimeDialog, {
+        width: '28rem',
+        maxWidth: 'calc(100vw - 32px)',
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        // Nothing is told when it changes, and other conversations may be overdue now.
+        if (saved) this.reloads.now();
+      });
   }
 
   protected retry(): void {

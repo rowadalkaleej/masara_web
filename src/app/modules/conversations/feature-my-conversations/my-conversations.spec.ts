@@ -23,6 +23,20 @@ describe('MyConversations', () => {
     expect(entries[1].textContent).toContain('conversations.status.guardian.WaitingForGuardian');
   });
 
+  it('keeps a closed conversation in the list, and never shows an overdue mark', async () => {
+    const { el } = await render(MyConversations, {
+      api: {
+        mine: () =>
+          of(pageOf({ ...item, status: 'Closed' }, { ...item, id: 'c2', isOverdue: true })),
+      },
+    });
+    const entries = [...el.querySelectorAll('li')];
+    expect(entries).toHaveLength(2);
+    expect(entries[0].textContent).toContain('conversations.status.guardian.Closed');
+    expect(entries[1].querySelectorAll('.tag')).toHaveLength(1);
+    expect(el.textContent).not.toContain('overdue');
+  });
+
   it('isolates the direction of the title and the name of the child', async () => {
     const { el } = await render(MyConversations, { api: { mine: () => of(pageOf(item)) } });
 

@@ -32,6 +32,8 @@ export type LiveEvent =
       name: 'statusChanged';
       data: { conversationId: string; status: ConversationStatus; lastMessageAt: string };
     }
+  /** It has waited for a Supervisor longer than the response time. Only the Supervisors are told. */
+  | { name: 'conversationOverdue'; data: { conversationId: string } }
   | { name: 'typing'; data: LiveTyping }
   | { name: 'presence'; data: GuardianPresence }
   | { name: 'messagesRead'; data: LiveMessagesRead };
@@ -64,6 +66,7 @@ const NAMES: Record<LiveEvent['name'], true> = {
   messageChanged: true,
   conversationOpened: true,
   statusChanged: true,
+  conversationOverdue: true,
   typing: true,
   presence: true,
   messagesRead: true,
@@ -80,6 +83,7 @@ export function changesLists(event: LiveEvent): boolean {
     event.name === 'connected' ||
     event.name === 'messagePosted' ||
     event.name === 'conversationOpened' ||
-    event.name === 'statusChanged'
+    event.name === 'statusChanged' ||
+    event.name === 'conversationOverdue'
   );
 }

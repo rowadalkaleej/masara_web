@@ -178,6 +178,32 @@ describe('ConversationPage, live', () => {
       expect(tag()).toContain('WaitingForSupervisor');
     });
 
+    it.each(['u1', 'u2'] as const)(
+      'show that it was closed, though the time of the last message is the same (%s)',
+      async (userId) => {
+        const { live, shown, wait, el } = await open(userId);
+        shown.stored = { ...conversation, status: 'Closed' };
+        live.send({
+          name: 'statusChanged',
+          data: {
+            conversationId: 'c1',
+            status: 'Closed',
+            lastMessageAt: conversation.messages[1].sentAt,
+          },
+        });
+        await wait(300);
+        expect(el.querySelector('app-conversation-status')!.textContent).toContain('Closed');
+      },
+    );
+
+    it('are not read when it became overdue, which only the inbox shows', async () => {
+      const { live, load, wait } = await open('u2');
+      load.mockClear();
+      live.send({ name: 'conversationOverdue', data: { conversationId: 'c1' } });
+      await wait(1000);
+      expect(load).not.toHaveBeenCalled();
+    });
+
     it('are read after every connect, so nothing said while it was down is missed', async () => {
       const { live, shown, load, wait, messages } = await open('u1');
       load.mockClear();

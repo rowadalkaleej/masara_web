@@ -1,4 +1,6 @@
+import { MatDialogRef } from '@angular/material/dialog';
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
+import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/response-time-dialog';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
@@ -294,5 +296,106 @@ describe('conversations screens in Arabic, with the real translations', () => {
     expect(row).toContain('ليان أحمد');
     expect(row).toContain('سؤال');
     expect(row).toContain('بانتظار رد المشرف');
+  });
+
+  it('shows a guardian a closed conversation, and that writing opens it again', async () => {
+    const { el } = await render(ConversationPage, {
+      ...arabic,
+      permissions: ['students.my_children.view'],
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, status: 'Closed' }),
+        myChildren: () => of([layan]),
+      },
+    });
+
+    expectArabic(el);
+    expect(el.querySelector('app-conversation-status')!.textContent).toBe('مغلقة');
+    expect(el.querySelector('form')!.textContent).toContain(
+      'هذه المحادثة مغلقة. إرسال رسالة يفتحها من جديد.',
+    );
+    expect(buttonIn(el, 'إغلاق المحادثة')).toBeUndefined();
+  });
+
+  it('lets a Supervisor close a conversation, and says why it was not closed', async () => {
+    const code = 'conversations.conversations.closing_not_allowed';
+    const { el, press, settle } = await render(ConversationPage, {
+      ...arabic,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canClose: true }),
+        close: () => throwError(() => ({ status: 403, code, title: '' })),
+      },
+    });
+    buttonIn(el, 'إغلاق المحادثة')!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toContain('إغلاق هذه المحادثة؟');
+      return found!;
+    });
+    expectArabic(dialog);
+    expect(dialog.textContent).toContain('وتُفتح من جديد إذا كتب فيها ولي الأمر.');
+    await press('إغلاق المحادثة', dialog);
+    await vi.waitFor(async () => {
+      await settle();
+      expect(el.querySelector('[role="alert"]')?.textContent).toBe('لا يمكنك إغلاق هذه المحادثة.');
+    });
+    expectArabic(el);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('shows the branch inbox with overdue and closed conversations', async () => {
+    const { el } = await render(BranchInbox, {
+      ...arabic,
+      api: {
+        branchInbox: () =>
+          of(
+            pageOf(
+              { ...item, isOverdue: true },
+              { ...item, id: 'c2', status: 'Closed', isOverdue: false },
+            ),
+          ),
+      },
+    });
+
+    expectArabic(el);
+    const labels = [...el.querySelectorAll('tbody tr.mat-mdc-row')].map((row) =>
+      [...row.querySelectorAll('.tag')].map((tag) => tag.textContent!.trim()),
+    );
+    expect(labels).toEqual([['بانتظار رد المشرف', 'متأخرة'], ['مغلقة']]);
+  });
+
+  it('shows the response time, what empty means, and what is refused', async () => {
+    const { el, type, submit } = await render(ResponseTimeDialog, {
+      ...arabic,
+      api: {
+        responseTime: () => of({ workingDays: 2 }),
+        setResponseTime: () =>
+          throwError(() => ({ status: 409, code: 'common.concurrency_conflict', title: '' })),
+      },
+      providers: [{ provide: MatDialogRef, useValue: { close: vi.fn() } }],
+    });
+
+    expectArabic(el);
+    expect(el.querySelector('h2')!.textContent).toBe('مدة الرد');
+    expect(el.textContent).toContain('تنطبق على المدرسة كلها، لا على هذا الفرع وحده.');
+    expect(el.querySelector('label')!.textContent!.trim()).toBe('مدة الرد (أيام عمل)');
+    expect(el.querySelector('.hint')!.textContent).toBe(
+      'إذا تُرك الحقل فارغًا، فلن تصبح أي محادثة متأخرة',
+    );
+    expect(buttonIn(el, 'حفظ')).toBeDefined();
+    expect(buttonIn(el, 'إلغاء')).toBeDefined();
+
+    type('#working-days', '0');
+    await submit();
+    expect(el.querySelector('[role="alert"]')!.textContent).toBe(
+      'أدخل عددًا صحيحًا، 1 أو أكثر، أو اترك الحقل فارغًا.',
+    );
+    type('#working-days', '3');
+    await submit();
+    expect(el.querySelector('.alert')!.textContent).toContain(
+      'غيّر شخص آخر مدة الرد في اللحظة نفسها.',
+    );
+    expectArabic(el);
   });
 });

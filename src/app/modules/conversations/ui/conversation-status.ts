@@ -9,7 +9,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag } from '@shared';
 import { ConversationReader, ConversationStatus } from '../data-access/models';
 
-/** Whom a conversation waits for, worded for the side reading it; gold when it waits for that side. */
+/** Whom a conversation waits for, worded for the side reading it; gold when it waits for that side. A closed one waits
+ * for nobody. */
 @Component({
   selector: 'app-conversation-status',
   changeDetection: ChangeDetectionStrategy.OnPush,

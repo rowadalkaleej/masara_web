@@ -19,10 +19,10 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, AuthService, LanguageService } from '@core';
+import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
-import { ErrorKey, FormField, PageHeader } from '@shared';
+import { ConfirmService, ErrorKey, FormField, PageHeader } from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection, LiveProblem } from '../data-access/live-connection';
@@ -39,7 +39,8 @@ import { CP } from '../data-access/permissions';
 import { Reloads } from '../data-access/reloads';
 import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
-import { applyFormErrors } from '../ui/error-key';
+import { applyFormErrors, silentErrorKey } from '../ui/error-key';
+import { focusMover } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
@@ -90,7 +91,12 @@ const SHOWN_PART = 0.5;
               'conversations.audit.open' | transloco
             }}</a>
           }
-          <button matButton="outlined" type="button" (click)="ask()">
+          @if (c.canClose) {
+            <button matButton="outlined" type="button" [disabled]="closing()" (click)="close(c.id)">
+              {{ 'conversations.close.action' | transloco }}
+            </button>
+          }
+          <button matButton="outlined" class="refresh" type="button" (click)="ask()">
             {{ 'conversations.conversation.refresh' | transloco }}
           </button>
         </div>
@@ -100,6 +106,9 @@ const SHOWN_PART = 0.5;
         <div class="alert alert-danger" role="alert">
           {{ 'conversations.conversation.failed' | transloco }}
         </div>
+      }
+      @if (closeError(); as e) {
+        <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
       }
       <section class="card" aria-labelledby="messages-title">
         <div class="head">
@@ -142,6 +151,11 @@ const SHOWN_PART = 0.5;
         <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
           @if (error(); as e) {
             <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+          }
+          @if (c.status === 'Closed' && reader() === 'guardian') {
+            <p class="reopens muted">
+              {{ 'conversations.conversation.closedReopens' | transloco }}
+            </p>
           }
           <app-form-field
             [label]="'conversations.conversation.reply' | transloco"
@@ -227,6 +241,9 @@ const SHOWN_PART = 0.5;
       align-items: flex-end;
       block-size: 0;
     }
+    .reopens {
+      margin: 0 0 12px;
+    }
     .files {
       display: block;
       margin-block-start: 12px;
@@ -243,6 +260,9 @@ export class ConversationPage {
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly announcer = inject(LiveAnnouncer);
+  private readonly confirm = inject(ConfirmService);
+  private readonly notifications = inject(NotificationService);
+  private readonly moveFocus = focusMover();
   private readonly destroyRef = inject(DestroyRef);
   protected readonly live = inject(LiveConnection);
 
@@ -252,9 +272,11 @@ export class ConversationPage {
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<ErrorKey | null>(null);
+  protected readonly closing = signal(false);
+  protected readonly closeError = signal<ErrorKey | null>(null);
   protected readonly form = new FormGroup(messageControls());
   private readonly formDirective = viewChild(FormGroupDirective);
-  /** Counts the conversations opened on this page, so a reply that arrives late leaves the next one alone. */
+  /** Counts the conversations opened on this page, so an answer that arrives late leaves the next one alone. */
   private visit = 0;
   /** Counts how often the person asked for the conversation again. */
   protected readonly asked = signal(0);
@@ -359,6 +381,8 @@ export class ConversationPage {
     this.conversation.set(null);
     this.error.set(null);
     this.busy.set(false);
+    this.closing.set(false);
+    this.closeError.set(null);
     this.visit++;
     this.clearForm();
     this.typists.clear();
@@ -371,6 +395,7 @@ export class ConversationPage {
   /** The person asks for it. */
   protected ask(): void {
     this.asked.update((n) => n + 1);
+    this.closeError.set(null);
     this.refresh();
   }
 
@@ -398,7 +423,8 @@ export class ConversationPage {
       this.reloads.soon();
     } else if (event.name === 'presence') {
       this.apply((c) => withPresence(c, event.data));
-    } else if (event.data.conversationId !== this.id()) {
+    } else if (event.name === 'conversationOverdue' || event.data.conversationId !== this.id()) {
+      // Overdue is a mark in the branch inbox only.
       return;
     } else if (event.name === 'typing') {
       this.typists.told(event.data);
@@ -546,6 +572,38 @@ export class ConversationPage {
       .read(conversation.id, this.shownUpTo)
       .pipe(timeout(READ_TIMEOUT_MS))
       .subscribe({ error: () => undefined });
+  }
+
+  // ------------------------------------------------------------------ closing
+
+  protected async close(id: string): Promise<void> {
+    const visit = this.visit;
+    const confirmed = await this.confirm.ask({
+      titleKey: 'conversations.close.title',
+      messageKey: 'conversations.close.message',
+      acceptKey: 'conversations.close.action',
+    });
+    if (!confirmed || this.closing() || visit !== this.visit || this.destroyRef.destroyed) return;
+    this.closing.set(true);
+    this.closeError.set(null);
+    // Not cut off when the page is left: that would abort the request.
+    this.api.close(id).subscribe({
+      next: () => {
+        this.notifications.success('conversations.close.done');
+        if (this.destroyRef.destroyed) return;
+        if (visit === this.visit) {
+          this.closing.set(false);
+          // The button that had the focus goes away.
+          this.moveFocus((host) => host.querySelector<HTMLElement>('.refresh'));
+        }
+        if (this.id() === id) this.refresh();
+      },
+      error: (e: ApiError) => {
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
+        this.closing.set(false);
+        this.closeError.set(silentErrorKey(e));
+      },
+    });
   }
 
   // ------------------------------------------------------------------ writing

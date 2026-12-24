@@ -8,7 +8,7 @@ export interface Page<T> {
 export const EMPTY_PAGE: Page<never> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 export type ConversationKind = 'Question';
-export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian';
+export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian' | 'Closed';
 /** What a message's author wrote it as; the Head Supervisor writes as a Supervisor. */
 export type AuthorRole = 'Guardian' | 'Supervisor';
 /** The side a conversation is read from, which words its status. */
@@ -34,6 +34,25 @@ export interface ConversationItem {
   status: ConversationStatus;
   openedAt: string;
   lastMessageAt: string;
+}
+
+/** A conversation in the branch inbox. */
+export interface InboxItem extends ConversationItem {
+  /** It has waited for a Supervisor longer than the response time: a mark beside the status. Only for the Supervisors. */
+  isOverdue?: boolean;
+}
+
+/** How many working days a Supervisor has to answer, for the whole school; null when nothing becomes overdue. */
+export interface ResponseTime {
+  workingDays: number | null;
+}
+
+/** An overdue conversation of a branch (`GET conversations/branches/{id}/overdue`). */
+export interface OverdueConversation {
+  id: string;
+  student: ConversationStudent;
+  title: string;
+  waitingSince: string;
 }
 
 export type AttachmentKind = 'Image' | 'Pdf' | 'Audio' | 'Video';
@@ -112,6 +131,8 @@ export interface ConversationDetails {
   canWrite: boolean;
   canHideMessages: boolean;
   canReadAudit: boolean;
+  /** True while it is open. Only for the Supervisors. */
+  canClose?: boolean;
   /** Every guardian with access. Only for the Supervisors. */
   presence?: GuardianPresence[];
 }

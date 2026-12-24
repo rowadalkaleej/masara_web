@@ -8,10 +8,13 @@ import {
   ConversationDetails,
   ConversationItem,
   ConversationMessage,
+  InboxItem,
   MyChild,
   MySpecialEducationScope,
+  OverdueConversation,
   Page,
   QuestionInput,
+  ResponseTime,
 } from './models';
 
 /** Typed access to `/api/v1/conversations`, and the Students and Identity reads its screens need. */
@@ -64,6 +67,11 @@ export class ConversationsApi {
     );
   }
 
+  /** The page itself shows why it failed. */
+  close(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/close`, null, { context: silentErrors() });
+  }
+
   // The message itself shows why one of these three failed, so they raise no toast.
   edit(id: string, messageId: string, text: string): Observable<ConversationMessage> {
     return this.http.put<ConversationMessage>(
@@ -100,15 +108,29 @@ export class ConversationsApi {
     });
   }
 
-  branchInbox(
-    branchId: string,
-    query: PageQuery,
-    quiet = false,
-  ): Observable<Page<ConversationItem>> {
-    return this.http.get<Page<ConversationItem>>(`${this.base}/branches/${branchId}/inbox`, {
+  branchInbox(branchId: string, query: PageQuery, quiet = false): Observable<Page<InboxItem>> {
+    return this.http.get<Page<InboxItem>>(`${this.base}/branches/${branchId}/inbox`, {
       params: toParams(query),
       ...(quiet && { context: silentErrors() }),
     });
+  }
+
+  /** Not paged; the one that waits longest first. */
+  overdue(branchId: string): Observable<OverdueConversation[]> {
+    return this.http.get<OverdueConversation[]>(`${this.base}/branches/${branchId}/overdue`);
+  }
+
+  // The dialog of the response time shows why one of these two failed.
+  responseTime(): Observable<ResponseTime> {
+    return this.http.get<ResponseTime>(`${this.base}/response-time`, { context: silentErrors() });
+  }
+
+  setResponseTime(workingDays: number | null): Observable<ResponseTime> {
+    return this.http.put<ResponseTime>(
+      `${this.base}/response-time`,
+      { workingDays },
+      { context: silentErrors() },
+    );
   }
 
   myChildren(quiet = false): Observable<MyChild[]> {
