@@ -4,6 +4,7 @@ import { APP_CONFIG, silentErrors } from '@core';
 import { PageQuery, toParams } from '@shared';
 import { Observable } from 'rxjs';
 import {
+  ConversationAuditEntry,
   ConversationDetails,
   ConversationItem,
   ConversationMessage,
@@ -20,8 +21,11 @@ export class ConversationsApi {
   private readonly root = `${inject(APP_CONFIG).apiBaseUrl}/v1`;
   private readonly base = `${this.root}/conversations`;
 
-  ask(question: QuestionInput): Observable<ConversationDetails> {
-    return this.http.post<ConversationDetails>(`${this.base}/questions`, question);
+  ask(question: QuestionInput, files: readonly File[] = []): Observable<ConversationDetails> {
+    return this.http.post<ConversationDetails>(
+      `${this.base}/questions`,
+      files.length ? toForm({ ...question }, files) : question,
+    );
   }
 
   mine(query: PageQuery): Observable<Page<ConversationItem>> {
@@ -32,8 +36,47 @@ export class ConversationsApi {
     return this.http.get<ConversationDetails>(`${this.base}/${id}`);
   }
 
-  reply(id: string, text: string): Observable<ConversationMessage> {
-    return this.http.post<ConversationMessage>(`${this.base}/${id}/messages`, { text });
+  reply(id: string, text: string, files: readonly File[] = []): Observable<ConversationMessage> {
+    return this.http.post<ConversationMessage>(
+      `${this.base}/${id}/messages`,
+      files.length ? toForm({ text }, files) : { text },
+    );
+  }
+
+  // The message itself shows why one of these three failed, so they raise no toast.
+  edit(id: string, messageId: string, text: string): Observable<ConversationMessage> {
+    return this.http.put<ConversationMessage>(
+      `${this.base}/${id}/messages/${messageId}`,
+      { text },
+      { context: silentErrors() },
+    );
+  }
+
+  delete(id: string, messageId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/messages/${messageId}/delete`, null, {
+      context: silentErrors(),
+    });
+  }
+
+  hide(id: string, messageId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/messages/${messageId}/hide`, null, {
+      context: silentErrors(),
+    });
+  }
+
+  /** A message's file; the file itself says when it cannot be loaded. */
+  attachment(id: string, attachmentId: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${id}/attachments/${attachmentId}`, {
+      responseType: 'blob',
+      context: silentErrors(),
+    });
+  }
+
+  /** Oldest first. The page answers every failure itself. */
+  audit(id: string): Observable<ConversationAuditEntry[]> {
+    return this.http.get<ConversationAuditEntry[]>(`${this.base}/${id}/audit`, {
+      context: silentErrors(),
+    });
   }
 
   branchInbox(branchId: string, query: PageQuery): Observable<Page<ConversationItem>> {
@@ -53,4 +96,14 @@ export class ConversationsApi {
       { context: silentErrors() },
     );
   }
+}
+
+/** The form the API takes in place of JSON when there are files. Empty texts are left out. */
+function toForm(texts: Record<string, string>, files: readonly File[]): FormData {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(texts)) {
+    if (value) form.append(name, value);
+  }
+  for (const file of files) form.append('files', file, file.name);
+  return form;
 }

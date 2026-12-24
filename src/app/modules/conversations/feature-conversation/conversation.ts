@@ -12,24 +12,26 @@ import { FormGroup, FormGroupDirective, ReactiveFormsModule } from '@angular/for
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router } from '@angular/router';
-import { ApiError, AuthService, LanguageService } from '@core';
+import { Router, RouterLink } from '@angular/router';
+import { ApiError, AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { StudentNamePipe, personName } from '@modules/students';
-import { AppDatePipe, FormField, PageHeader, applyApiErrors, inlineApiErrorKey } from '@shared';
+import { StudentNamePipe } from '@modules/students';
+import { ErrorKey, FormField, PageHeader, applyApiErrors } from '@shared';
 import { EMPTY, catchError, combineLatest, of, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import {
   ConversationDetails,
-  ConversationPerson,
+  ConversationMessage,
   ConversationReader,
   MyChild,
-  TEXT_MAX_LENGTH,
 } from '../data-access/models';
 import { CP } from '../data-access/permissions';
+import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
+import { formErrorKey } from '../ui/error-key';
 import { showNotFoundOn404 } from '../ui/not-found';
-import { textControl } from '../ui/text-control';
+import { messageControls } from '../ui/text-control';
+import { Message } from './message';
 
 /** A conversation, for the guardians and the Supervisors alike: its messages, oldest first, and a box to reply. */
 @Component({
@@ -37,20 +39,27 @@ import { textControl } from '../ui/text-control';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     TranslocoPipe,
     PageHeader,
     FormField,
-    AppDatePipe,
     StudentNamePipe,
     ConversationStatusTag,
     MatFormField,
     MatInput,
     MatButton,
+    AttachmentPicker,
+    Message,
   ],
   template: `
     @if (conversation(); as c) {
       <app-page-header [title]="c.title" [subtitle]="c.student | studentName">
         <div actions>
+          @if (c.canReadAudit) {
+            <a matButton="outlined" [routerLink]="['/conversations', c.id, 'audit']">{{
+              'conversations.audit.open' | transloco
+            }}</a>
+          }
           <button matButton="outlined" type="button" (click)="refresh()">
             {{ 'conversations.conversation.refresh' | transloco }}
           </button>
@@ -73,32 +82,33 @@ import { textControl } from '../ui/text-control';
         <ol>
           @for (m of c.messages; track m.id) {
             <li>
-              <div class="by">
-                <strong>{{ name(m.author) }}</strong>
-                <span class="muted">{{ 'conversations.roles.' + m.authorRole | transloco }}</span>
-                <time class="muted" dir="ltr" [attr.datetime]="m.sentAt">{{
-                  m.sentAt | appDate: 'datetime'
-                }}</time>
-              </div>
-              <p class="text" dir="auto">{{ m.text }}</p>
+              <app-conversation-message
+                [conversationId]="c.id"
+                [message]="m"
+                [own]="m.author.userId === userId()"
+                [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
+                (changed)="messageChanged($event)"
+                (outdated)="refresh()"
+              />
             </li>
           }
         </ol>
       </section>
       <form class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
         @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+          <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
         }
         <app-form-field
           [label]="'conversations.conversation.reply' | transloco"
           for="reply"
-          [required]="true"
+          [required]="!form.controls.files.value.length"
           [control]="form.controls.text"
         >
           <mat-form-field>
             <textarea matInput id="reply" rows="4" formControlName="text" dir="auto"></textarea>
           </mat-form-field>
         </app-form-field>
+        <app-attachment-picker class="files" [control]="form.controls.files" [disabled]="busy()" />
         <div class="form-actions">
           <button matButton="filled" type="submit" [disabled]="busy()">
             {{ 'conversations.conversation.send' | transloco }}
@@ -138,16 +148,9 @@ import { textControl } from '../ui/text-control';
     li + li {
       border-block-start: 1px solid var(--color-border);
     }
-    .by {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 8px;
-      font-size: 13px;
-    }
-    .text {
-      margin: 4px 0 0;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+    .files {
+      display: block;
+      margin-block-start: 12px;
     }
     mat-form-field {
       inline-size: 100%;
@@ -157,26 +160,28 @@ import { textControl } from '../ui/text-control';
 export class ConversationPage {
   private readonly api = inject(ConversationsApi);
   private readonly router = inject(Router);
-  private readonly language = inject(LanguageService);
+  private readonly auth = inject(AuthService);
 
   readonly id = input.required<string>();
 
   protected readonly conversation = signal<ConversationDetails | null>(null);
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
-  protected readonly form = new FormGroup({ text: textControl(TEXT_MAX_LENGTH) });
+  protected readonly error = signal<ErrorKey | null>(null);
+  protected readonly form = new FormGroup(messageControls());
   private readonly formDirective = viewChild(FormGroupDirective);
   private readonly reload = signal(0);
   /** Counts the conversations opened on this page, so a reply that arrives late leaves the next one alone. */
   private visit = 0;
 
   private readonly myChildren = toSignal(
-    inject(AuthService).hasPermission(CP.myChildrenView)
+    this.auth.hasPermission(CP.myChildrenView)
       ? this.api.myChildren().pipe(catchError(() => of(null)))
       : of([] as MyChild[]),
     { initialValue: null },
   );
+
+  protected readonly userId = computed(() => this.auth.user()?.id);
 
   /** The side the reader takes part on, or null while not known (or when it could not be read). A Supervisor reads
    * about their own child as a guardian, as the API has it. */
@@ -213,8 +218,12 @@ export class ConversationPage {
       .subscribe((c) => this.conversation.set(c));
   }
 
-  protected name(person: ConversationPerson): string {
-    return personName(this.language.code(), person.fullName, person.fullNameEn);
+  /** Shows the change at once, so a deleted or hidden text is gone even when the reload fails. */
+  protected messageChanged(message: ConversationMessage): void {
+    this.conversation.update(
+      (c) => c && { ...c, messages: c.messages.map((m) => (m.id === message.id ? message : m)) },
+    );
+    this.refresh();
   }
 
   protected refresh(): void {
@@ -237,7 +246,8 @@ export class ConversationPage {
     const visit = this.visit;
     this.busy.set(true);
     this.error.set(null);
-    this.api.reply(id, this.form.getRawValue().text.trim()).subscribe({
+    const { text, files } = this.form.getRawValue();
+    this.api.reply(id, text.trim(), files).subscribe({
       next: (message) => {
         if (visit !== this.visit) {
           // Left and come back to meanwhile: read it again, with the reply in it.
@@ -255,7 +265,7 @@ export class ConversationPage {
         this.busy.set(false);
         showNotFoundOn404(this.router, e);
         const unmatched = applyApiErrors(this.form, e);
-        this.error.set(e.errors?.length && !unmatched.length ? null : inlineApiErrorKey(e));
+        this.error.set(e.errors?.length && !unmatched.length ? null : formErrorKey(e));
       },
     });
   }

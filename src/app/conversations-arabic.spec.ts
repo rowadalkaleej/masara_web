@@ -1,8 +1,20 @@
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
-import { conversation, item, pageOf, render } from '@modules/conversations/testing';
-import { of } from 'rxjs';
+import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
+import {
+  auditEntries,
+  buttonIn,
+  conversation,
+  fileOf,
+  item,
+  pageOf,
+  photo,
+  render,
+  report,
+  stubObjectUrls,
+} from '@modules/conversations/testing';
+import { of, throwError } from 'rxjs';
 import root from '../../public/i18n/ar.json';
 import conversations from '../../public/i18n/conversations/ar.json';
 
@@ -50,6 +62,109 @@ describe('conversations screens in Arabic, with the real translations', () => {
     expect(el.querySelector('label[for="question-message"]')!.textContent).toContain('رسالتك');
     expect(el.querySelector('[role="alert"]')!.textContent).toContain('هذا الحقل مطلوب.');
     expect(el.querySelector('button[type="submit"]')!.textContent).toContain('إرسال السؤال');
+  });
+
+  it('shows files, edited, deleted and hidden messages, and what may be done to them', async () => {
+    stubObjectUrls();
+    const [mine, theirs] = conversation.messages;
+    const gone = { text: null, attachments: [] };
+    const { el, press } = await render(ConversationPage, {
+      ...arabic,
+      userId: 'u1',
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () =>
+          of({
+            ...conversation,
+            canHideMessages: true,
+            canReadAudit: true,
+            messages: [
+              {
+                ...mine,
+                state: 'Edited',
+                editedAt: '2026-12-22T09:00:00Z',
+                attachments: [photo, report],
+              },
+              { ...theirs, id: 'm3', state: 'Deleted', ...gone },
+              { ...mine, id: 'm4', state: 'Hidden', ...gone },
+            ],
+          }),
+        attachment: () => of(new Blob()),
+        delete: () =>
+          throwError(() => ({ status: 403, code: 'conversations.messages.not_author', title: '' })),
+      },
+    });
+
+    expectArabic(el);
+    const messages = [...el.querySelectorAll<HTMLElement>('ol > li')];
+    expect(messages[0].textContent).toContain('عُدّلت');
+    expect(messages[0].textContent).toContain('1.5 ميجابايت');
+    expect(messages[0].textContent).toContain('200 كيلوبايت');
+    for (const action of ['فتح homework.png', 'تنزيل', 'تعديل', 'حذف', 'إخفاء']) {
+      expect(buttonIn(messages[0], action), action).toBeDefined();
+    }
+    expect(messages[1].textContent).toContain('رسالة محذوفة');
+    expect(messages[2].textContent).toContain('رسالة مخفية');
+    expect(buttonIn(el, 'سجل التغييرات')).toBeDefined();
+
+    // The app's own confirm dialog, in Arabic too.
+    buttonIn(messages[0], 'حذف')!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toContain('حذف رسالتك؟');
+      return found!;
+    });
+    expect(dialog.textContent).toContain('لا يمكنك استعادتها.');
+    await press('حذف', dialog);
+    await vi.waitFor(() =>
+      expect(messages[0].querySelector('[role="alert"]')?.textContent).toContain(
+        'لا يمكن تعديل الرسالة أو حذفها إلا لمن كتبها.',
+      ),
+    );
+    expectArabic(el);
+  });
+
+  it('says in Arabic which file was refused and why', async () => {
+    const { el, pick } = await render(AskQuestion, {
+      ...arabic,
+      api: { myChildren: () => of([layan]) },
+    });
+    expect(el.querySelector('app-attachment-picker')!.textContent).toContain('حتى 5 ملفات');
+    await pick(
+      fileOf('photo.png', 'image/png', 6 * 1024 * 1024),
+      fileOf('letter.docx', 'application/msword'),
+      ...Array.from({ length: 6 }, (_, i) => fileOf(`${i}.png`, 'image/png')),
+    );
+
+    expectArabic(el);
+    const refused = el.querySelector('app-attachment-picker [role="alert"]')!.textContent;
+    expect(refused).toMatch(/لم يُرفق .photo\.png.: حجمه أكبر من 5 ميجابايت/);
+    expect(refused).toMatch(/لم يُرفق .letter\.docx.: يمكن إرسال الصور/);
+    expect(refused).toContain('الحد الأقصى 5 ملفات');
+    expect(buttonIn(el, 'إزالة 0.png')).toBeDefined();
+  });
+
+  it('shows the audit', async () => {
+    const { el } = await render(ConversationAudit, {
+      ...arabic,
+      inputs: { id: 'c1' },
+      api: { audit: () => of(auditEntries) },
+    });
+
+    expectArabic(el);
+    expect(el.querySelector('h1')!.textContent).toBe('سجل تغييرات المحادثة');
+    expect([...el.querySelectorAll('th')].map((th) => th.textContent!.trim())).toEqual([
+      'الوقت',
+      'بواسطة',
+      'التغيير',
+      'النص السابق',
+      'النص الجديد',
+    ]);
+    const rows = [...el.querySelectorAll('tbody tr')].map((row) => row.textContent);
+    expect(rows[0]).toContain('أحمد علي');
+    expect(rows[0]).toContain('تعديل');
+    expect(rows[1]).toContain('إخفاء');
+    expect(buttonIn(el, 'العودة إلى المحادثة')).toBeDefined();
   });
 
   it('shows the branch inbox', async () => {

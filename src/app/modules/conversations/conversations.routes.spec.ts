@@ -6,11 +6,13 @@ import { AuthService, BranchContextService } from '@core';
 import { NEVER } from 'rxjs';
 import { conversationsRoutes } from './conversations.routes';
 import { ConversationsApi } from './data-access/conversations.api';
+import { ConversationAudit } from './feature-audit/conversation-audit';
 import { ConversationPage } from './feature-conversation/conversation';
 
 describe('conversations routes', () => {
   function setUp() {
     const conversation = vi.fn(() => NEVER);
+    const audit = vi.fn(() => NEVER);
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -26,12 +28,12 @@ describe('conversations routes', () => {
           ],
           withComponentInputBinding(),
         ),
-        { provide: ConversationsApi, useValue: { conversation } },
+        { provide: ConversationsApi, useValue: { conversation, audit } },
         { provide: AuthService, useValue: { hasPermission: () => false } },
         { provide: BranchContextService, useValue: { activeBranch: () => null } },
       ],
     });
-    return { conversation };
+    return { conversation, audit };
   }
 
   it('opens the conversation a notification links to, whatever permissions the user holds', async () => {
@@ -39,6 +41,13 @@ describe('conversations routes', () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/conversations/c1', ConversationPage);
     expect(conversation).toHaveBeenCalledWith('c1');
+  });
+
+  it("opens a conversation's audit, leaving it to the API to refuse", async () => {
+    const { audit } = setUp();
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/conversations/c1/audit', ConversationAudit);
+    expect(audit).toHaveBeenCalledWith('c1');
   });
 
   it.each(['/conversations', '/conversations/ask', '/conversations/inbox'])(

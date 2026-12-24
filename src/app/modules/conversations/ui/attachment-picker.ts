@@ -1,0 +1,197 @@
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormResetEvent } from '@angular/forms';
+import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { ApiFieldError } from '@core';
+import { ErrorKey } from '@shared';
+import { filter, switchMap } from 'rxjs';
+import {
+  ATTACHMENT_MAX_BYTES,
+  AttachmentKind,
+  MAX_FILES_PER_MESSAGE,
+  MB,
+} from '../data-access/models';
+import { messageErrorKey } from './error-key';
+import { FileSize } from './file-size';
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+const EXTENSIONS: Record<AttachmentKind, string[]> = {
+  Image: ['png', 'jpg', 'jpeg', 'webp'],
+  Pdf: ['pdf'],
+  Audio: ['mp3', 'm4a', 'wav', 'ogg', 'weba'],
+  Video: ['mp4', 'mov', 'webm'],
+};
+
+/** What kind of file it looks like, for its size limit. The API decides from the content. */
+function kindOf(file: File): AttachmentKind | null {
+  if (IMAGE_TYPES.includes(file.type)) return 'Image';
+  if (file.type === 'application/pdf') return 'Pdf';
+  if (file.type.startsWith('audio/')) return 'Audio';
+  if (file.type.startsWith('video/')) return 'Video';
+  if (file.type) return null;
+  const extension = file.name.split('.').pop()!.toLowerCase();
+  const kinds = Object.keys(EXTENSIONS) as AttachmentKind[];
+  return kinds.find((kind) => EXTENSIONS[kind].includes(extension)) ?? null;
+}
+
+/** Keeps a file name of either direction in one piece inside a sentence. */
+const isolated = (name: string) => `\u2068${name}\u2069`;
+
+/** The files that go with a message: picked one or more at a time, listed with their size, removable before sending.
+ * Files over the limits are refused here and never reach the control. */
+@Component({
+  selector: 'app-attachment-picker',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, FileSize],
+  template: `
+    @if (files().length) {
+      <ul>
+        @for (file of files(); track file) {
+          <li>
+            <bdi class="name">{{ file.name }}</bdi>
+            <app-file-size [bytes]="file.size" />
+            <button
+              matIconButton
+              type="button"
+              [disabled]="disabled()"
+              [attr.aria-label]="'conversations.files.remove' | transloco: { name: file.name }"
+              (click)="remove(file)"
+            >
+              <mat-icon svgIcon="close" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (problems().length) {
+      <div class="problems" role="alert">
+        @for (p of problems(); track $index) {
+          <p>{{ p.key | transloco: p.params }}</p>
+        }
+      </div>
+    }
+    <input #picker type="file" multiple hidden [accept]="accept" (change)="pick(picker)" />
+    <button matButton="outlined" type="button" [disabled]="disabled()" (click)="picker.click()">
+      <mat-icon svgIcon="attach_file" /> {{ 'conversations.files.attach' | transloco }}
+    </button>
+    <p class="hint">{{ 'conversations.files.hint' | transloco: limits }}</p>
+  `,
+  styles: `
+    ul {
+      list-style: none;
+      margin: 0 0 8px;
+      padding: 0;
+    }
+    li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .name {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    li button {
+      margin-inline-start: auto;
+      flex: none;
+    }
+    .problems {
+      margin-block-end: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-danger);
+    }
+    .problems p {
+      margin: 0;
+    }
+    .hint {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--color-text-muted);
+    }
+  `,
+})
+export class AttachmentPicker {
+  readonly control = input.required<FormControl<File[]>>();
+  /** While the message is being sent. */
+  readonly disabled = input(false);
+
+  protected readonly accept = [...IMAGE_TYPES, 'application/pdf', 'audio/*', 'video/*'].join(',');
+  protected readonly limits = {
+    count: MAX_FILES_PER_MESSAGE,
+    image: ATTACHMENT_MAX_BYTES.Image / MB,
+    pdf: ATTACHMENT_MAX_BYTES.Pdf / MB,
+    audio: ATTACHMENT_MAX_BYTES.Audio / MB,
+    video: ATTACHMENT_MAX_BYTES.Video / MB,
+  };
+
+  private readonly events$ = toObservable(this.control).pipe(switchMap((c) => c.events));
+  private readonly event = toSignal(this.events$);
+  protected readonly files = computed(() => {
+    this.event();
+    return this.control().value;
+  });
+
+  /** Why files of the last pick were refused. */
+  private readonly refused = signal<ErrorKey[]>([]);
+  protected readonly problems = computed(() => {
+    this.event();
+    const fromApi: ApiFieldError | undefined = this.control().errors?.['api'];
+    if (!fromApi) return this.refused();
+    return [
+      messageErrorKey(fromApi.code, fromApi.args) ?? { key: fromApi.code, params: {} },
+      ...this.refused(),
+    ];
+  });
+
+  constructor() {
+    this.events$
+      .pipe(
+        filter((e) => e instanceof FormResetEvent),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.refused.set([]));
+  }
+
+  protected pick(picker: HTMLInputElement): void {
+    const picked = [...(picker.files ?? [])];
+    // So the same file can be picked again after it was removed.
+    picker.value = '';
+    if (!picked.length) return;
+
+    const files = [...this.control().value];
+    const refused: ErrorKey[] = [];
+    let tooMany = false;
+    for (const file of picked) {
+      const kind = kindOf(file);
+      const params = { name: isolated(file.name) };
+      if (!kind) {
+        refused.push({ key: 'conversations.files.refused.type', params });
+      } else if (file.size > ATTACHMENT_MAX_BYTES[kind]) {
+        refused.push({
+          key: 'conversations.files.refused.too_large',
+          params: { ...params, max: ATTACHMENT_MAX_BYTES[kind] / MB },
+        });
+      } else if (files.length === MAX_FILES_PER_MESSAGE) {
+        tooMany = true;
+      } else {
+        files.push(file);
+      }
+    }
+    if (tooMany) {
+      refused.push({
+        key: 'conversations.errors.attachments.too_many',
+        params: { max: MAX_FILES_PER_MESSAGE },
+      });
+    }
+    this.refused.set(refused);
+    this.control().setValue(files);
+  }
+
+  protected remove(file: File): void {
+    this.refused.set([]);
+    this.control().setValue(this.control().value.filter((f) => f !== file));
+  }
+}

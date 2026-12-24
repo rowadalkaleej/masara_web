@@ -1,5 +1,7 @@
 import { Provider, Type, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatIconRegistry } from '@angular/material/icon';
+import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
 import { Translation, TranslocoTestingModule } from '@jsverse/transloco';
 import {
@@ -10,8 +12,15 @@ import {
   MyBranch,
   provideTheme,
 } from '@core';
+import { vi } from 'vitest';
 import { ConversationsApi } from './data-access/conversations.api';
-import { ConversationDetails, ConversationItem, Page } from './data-access/models';
+import {
+  ConversationAttachment,
+  ConversationAuditEntry,
+  ConversationDetails,
+  ConversationItem,
+  Page,
+} from './data-access/models';
 
 export const student = { id: 's1', fullNameAr: 'ليان أحمد', fullNameEn: 'Layan Ahmed' };
 
@@ -24,6 +33,8 @@ export const item: ConversationItem = {
   openedAt: '2026-12-20T07:00:00Z',
   lastMessageAt: '2026-12-21T08:30:00Z',
 };
+
+const untouched = { state: 'Normal' as const, editedAt: null, attachments: [] };
 
 export const conversation: ConversationDetails = {
   id: 'c1',
@@ -41,6 +52,7 @@ export const conversation: ConversationDetails = {
       authorRole: 'Guardian',
       text: 'How can I help at home?',
       sentAt: '2026-12-20T07:00:00Z',
+      ...untouched,
     },
     {
       id: 'm2',
@@ -48,9 +60,67 @@ export const conversation: ConversationDetails = {
       authorRole: 'Supervisor',
       text: 'Read together every day.',
       sentAt: '2026-12-21T08:30:00Z',
+      ...untouched,
     },
   ],
+  canHideMessages: false,
+  canReadAudit: false,
 };
+
+export const photo: ConversationAttachment = {
+  id: 'a1',
+  fileName: 'homework.png',
+  contentType: 'image/png',
+  kind: 'Image',
+  size: 1.5 * 1024 * 1024,
+};
+export const report: ConversationAttachment = {
+  id: 'a2',
+  fileName: 'report.pdf',
+  contentType: 'application/pdf',
+  kind: 'Pdf',
+  size: 200 * 1024,
+};
+
+/** The first message edited by its author, then hidden by the Supervisor. */
+export const auditEntries: ConversationAuditEntry[] = [
+  {
+    id: 'e1',
+    messageId: 'm1',
+    action: 'Edited',
+    by: { userId: 'u1', fullName: 'أحمد علي', fullNameEn: 'Ahmed Ali' },
+    at: '2026-12-21T08:00:00Z',
+    oldText: 'How can I help?',
+    newText: 'How can I help at home?',
+    reason: null,
+  },
+  {
+    id: 'e2',
+    messageId: 'm1',
+    action: 'Hidden',
+    by: { userId: 'u2', fullName: 'سارة خالد', fullNameEn: null },
+    at: '2026-12-21T09:00:00Z',
+    oldText: 'Rude words',
+    newText: null,
+    reason: null,
+  },
+];
+
+/** A file of a given size without its bytes. */
+export function fileOf(name: string, type: string, size = 1024): File {
+  const file = new File(['x'], name, { type });
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+}
+
+/** jsdom has no object URLs: hands out blob:1, blob:2, ... */
+export function stubObjectUrls() {
+  let count = 0;
+  const create = vi.fn((blob: Blob) => (blob ? `blob:${++count}` : ''));
+  const revoke = vi.fn();
+  Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+  return { create, revoke };
+}
 
 export const riyadh: MyBranch = {
   id: 'ruh',
@@ -74,6 +144,8 @@ export async function render<T>(
   options: {
     api: Partial<Record<keyof ConversationsApi, unknown>>;
     permissions?: string[];
+    /** The signed-in user's id. */
+    userId?: string;
     inputs?: Record<string, unknown>;
     language?: 'ar' | 'en';
     translations?: Translation;
@@ -95,10 +167,14 @@ export async function render<T>(
     providers: [
       provideRouter([]),
       provideTheme(),
+      { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
       { provide: ConversationsApi, useValue: options.api },
       {
         provide: AuthService,
-        useValue: { hasPermission: (p: string) => (options.permissions ?? []).includes(p) },
+        useValue: {
+          hasPermission: (p: string) => (options.permissions ?? []).includes(p),
+          user: () => (options.userId ? { id: options.userId } : null),
+        },
       },
       {
         provide: BranchContextService,
@@ -136,9 +212,30 @@ export async function render<T>(
       input.value = value;
       input.dispatchEvent(new Event('input'));
     },
+    /** Chooses files in the form's file picker. */
+    pick: async (...files: File[]) => {
+      const input = el.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, 'files', { value: files, configurable: true });
+      input.dispatchEvent(new Event('change'));
+      await settle();
+    },
+    /** Presses the button (or link) with this text or accessible name, within `scope`. */
+    press: async (label: string, scope: ParentNode = el) => {
+      const button = buttonIn(scope, label);
+      if (!button) throw new Error(`No button "${label}"`);
+      button.click();
+      await settle();
+    },
     submit: async () => {
       el.querySelector('form')!.dispatchEvent(new Event('submit'));
       await settle();
     },
   };
+}
+
+/** The button or link with this text or accessible name. */
+export function buttonIn(scope: ParentNode, label: string): HTMLElement | undefined {
+  return [...scope.querySelectorAll<HTMLElement>('button, a')].find(
+    (b) => b.textContent!.trim() === label || b.getAttribute('aria-label') === label,
+  );
 }

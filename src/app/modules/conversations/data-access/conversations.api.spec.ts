@@ -44,4 +44,59 @@ describe('ConversationsApi', () => {
     http.expectOne('/api/v1/identity/me/special-education-scope');
     http.verify();
   });
+
+  it('posts a form only when there are files, leaving out a text that is empty', () => {
+    const { api, http } = setUp();
+    const photo = new File(['a'], 'photo.png', { type: 'image/png' });
+    const report = new File(['b'], 'report.pdf', { type: 'application/pdf' });
+
+    api.ask({ studentId: 's1', title: 'T', message: 'M' }, [photo, report]).subscribe();
+    const question = http.expectOne('/api/v1/conversations/questions').request.body as FormData;
+    expect(question).toBeInstanceOf(FormData);
+    expect([question.get('studentId'), question.get('title'), question.get('message')]).toEqual([
+      's1',
+      'T',
+      'M',
+    ]);
+    expect(question.getAll('files').map((f) => (f as File).name)).toEqual([
+      'photo.png',
+      'report.pdf',
+    ]);
+
+    api.reply('c1', '', [photo]).subscribe();
+    const reply = http.expectOne('/api/v1/conversations/c1/messages').request.body as FormData;
+    expect(reply).toBeInstanceOf(FormData);
+    expect(reply.has('text')).toBe(false);
+    expect(reply.getAll('files')).toHaveLength(1);
+
+    api.reply('c1', 'Hello', []).subscribe();
+    expect(http.expectOne('/api/v1/conversations/c1/messages').request.body).toEqual({
+      text: 'Hello',
+    });
+  });
+
+  it('edits, deletes and hides a message', () => {
+    const { api, http } = setUp();
+    api.edit('c1', 'm1', 'Better').subscribe();
+    api.delete('c1', 'm1').subscribe();
+    api.hide('c1', 'm1').subscribe();
+
+    const edit = http.expectOne('/api/v1/conversations/c1/messages/m1').request;
+    expect(edit.method).toBe('PUT');
+    expect(edit.body).toEqual({ text: 'Better' });
+    for (const action of ['delete', 'hide']) {
+      const request = http.expectOne(`/api/v1/conversations/c1/messages/m1/${action}`).request;
+      expect(request.method).toBe('POST');
+    }
+  });
+
+  it('reads a file as a blob, and the audit', () => {
+    const { api, http } = setUp();
+    api.attachment('c1', 'a1').subscribe();
+    api.audit('c1').subscribe();
+
+    const file = http.expectOne('/api/v1/conversations/c1/attachments/a1').request;
+    expect(file.responseType).toBe('blob');
+    expect(http.expectOne('/api/v1/conversations/c1/audit').request.method).toBe('GET');
+  });
 });
