@@ -62,7 +62,8 @@
     "diagnosis_referral_submitted": "إرسال إحالة",
     "diagnosis_referral_accepted": "قبول إحالة",
     "diagnosis_referral_declined": "رفض إحالة",
-    "diagnosis_educational_diagnosis_started": "بدء التشخيص التربوي"
+    "diagnosis_educational_diagnosis_started": "بدء التشخيص التربوي",
+    "conversations_message_posted": "رسالة جديدة في محادثة"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",

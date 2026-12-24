@@ -163,7 +163,9 @@ export class Sidebar {
   private readonly auth = inject(AuthService);
   private readonly scope = inject(SpecialEducationScopeService);
   private readonly viewer = injectNavViewer();
-  private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
+  private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? [])
+    .flat()
+    .map((item) => ({ item, visible: item.visible?.() }));
   private readonly badgeService = inject(NavBadgesService);
   protected readonly badges = this.badgeService.counts;
 
@@ -188,8 +190,10 @@ export class Sidebar {
       });
   }
 
-  /** Items the user may open in the active branch, by permission or as a special education Supervisor. */
+  /** Items the user may open in the active branch, by permission or as a Supervisor, and whose own rule holds. */
   protected readonly items = computed(() =>
-    this.allItems.filter((item) => isNavVisible(item, this.viewer)),
+    this.allItems
+      .filter(({ item, visible }) => isNavVisible(item, this.viewer) && (!visible || visible()))
+      .map(({ item }) => item),
   );
 }

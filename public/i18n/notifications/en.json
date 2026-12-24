@@ -62,7 +62,8 @@
     "diagnosis_referral_submitted": "Referral submitted",
     "diagnosis_referral_accepted": "Referral accepted",
     "diagnosis_referral_declined": "Referral declined",
-    "diagnosis_educational_diagnosis_started": "Educational diagnosis started"
+    "diagnosis_educational_diagnosis_started": "Educational diagnosis started",
+    "conversations_message_posted": "New message in a conversation"
   },
   "errors": {
     "not_found": "This notification was not found.",

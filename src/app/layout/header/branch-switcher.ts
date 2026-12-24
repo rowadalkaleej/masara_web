@@ -4,19 +4,26 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, BranchContextService, LanguageService, MyBranch } from '@core';
+import {
+  AuthService,
+  BranchContextService,
+  LanguageService,
+  MyBranch,
+  PARENT_ROLE_KEY,
+} from '@core';
 
 /**
  * The active branch, and a menu to switch to another one with the roles held there (AC-007). Shown only when
- * the user may work in more than one branch. Switching reloads the permissions and re-opens the current page,
- * so its guard and data follow the new branch.
+ * the user may work in more than one branch, and never to someone who is only a guardian: that role reaches
+ * every branch, so the list says nothing about where their children are. Switching reloads the permissions and
+ * re-opens the current page, so its guard and data follow the new branch.
  */
 @Component({
   selector: 'app-branch-switcher',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, TranslocoPipe],
   template: `
-    @if (context.branches().length > 1) {
+    @if (shown()) {
       <button
         matButton="outlined"
         type="button"
@@ -96,6 +103,16 @@ export class BranchSwitcher {
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
+
+  protected readonly shown = computed(() => {
+    const branches = this.context.branches();
+    return (
+      branches.length > 1 &&
+      !branches.every(
+        (b) => b.roles.length && b.roles.every((r) => r.systemKey === PARENT_ROLE_KEY),
+      )
+    );
+  });
 
   protected readonly activeName = computed(() => {
     const branch = this.context.activeBranch();

@@ -1,0 +1,396 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { AuthService } from '@core';
+import { Subject, of, throwError } from 'rxjs';
+import { ConversationDetails, ConversationMessage } from '../data-access/models';
+import { CP } from '../data-access/permissions';
+import { conversation, fileOf, render } from '../testing';
+import { ConversationPage } from './conversation';
+
+const answer: ConversationMessage = {
+  id: 'm3',
+  author: { userId: 'u1', fullName: 'أحمد علي', fullNameEn: 'Ahmed Ali' },
+  authorRole: 'Guardian',
+  text: 'Thank you.',
+  sentAt: '2026-12-22T09:00:00Z',
+  state: 'Normal',
+  editedAt: null,
+  attachments: [],
+};
+
+const unavailable = { status: 503, code: 'unexpected', title: '' };
+
+describe('ConversationPage', () => {
+  const asGuardian = {
+    permissions: [CP.myChildrenView],
+    inputs: { id: 'c1' },
+  };
+  const myChildren = () => of([{ studentId: 's1', fullNameAr: '', fullNameEn: null }]);
+
+  it('shows each message in order with its author, role and time', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(conversation), myChildren },
+    });
+
+    expect(el.querySelector('h1')!.textContent).toBe('Homework help');
+    expect(el.textContent).toContain('Layan Ahmed');
+    const messages = [...el.querySelectorAll('li')].map((m) => m.textContent!);
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toContain('Ahmed Ali');
+    expect(messages[0]).toContain('conversations.roles.Guardian');
+    expect(messages[0]).toContain('20/12/2026 10:00');
+    expect(messages[0]).toContain('How can I help at home?');
+    // No English name: the Arabic one is shown.
+    expect(messages[1]).toContain('سارة خالد');
+    expect(messages[1]).toContain('conversations.roles.Supervisor');
+    expect(messages[1]).toContain('21/12/2026 11:30');
+  });
+
+  it('isolates the direction of the title, the names and the messages', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of({ ...conversation, title: 'Can he come?' }), myChildren },
+    });
+
+    expect(el.querySelector('h1 > bdi')?.textContent).toBe('Can he come?');
+    expect(el.querySelector('app-page-header p > bdi')?.textContent).toBe('Layan Ahmed');
+    expect([...el.querySelectorAll('li .by bdi')].map((b) => b.textContent)).toEqual([
+      'Ahmed Ali',
+      'سارة خالد',
+    ]);
+    expect(el.querySelectorAll('li .text[dir="auto"]')).toHaveLength(2);
+  });
+
+  it('tells a guardian whether it waits for them or for the Supervisor', async () => {
+    const waitingForSupervisor: ConversationDetails = {
+      ...conversation,
+      id: 'c2',
+      status: 'WaitingForSupervisor',
+    };
+    const { el, fixture, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: (id: string) => of(id === 'c1' ? conversation : waitingForSupervisor),
+        myChildren,
+      },
+    });
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+
+    fixture.componentRef.setInput('id', 'c2');
+    await settle();
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForSupervisor');
+  });
+
+  it('words the status for staff to a Supervisor, even one with children of their own', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren: () => of([{ studentId: 'other', fullNameAr: '', fullNameEn: null }]),
+      },
+    });
+    expect(el.textContent).toContain('conversations.status.staff.WaitingForGuardian');
+  });
+
+  it('sends a reply once, empties the box and shows the new message', async () => {
+    const sent = new Subject<ConversationMessage>();
+    const reply = vi.fn(() => sent);
+    let stored = conversation;
+    const { el, type, submit, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(stored), myChildren, reply },
+    });
+    type('#reply', ' Thank you. ');
+    await submit();
+    await submit();
+    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.', []);
+
+    stored = {
+      ...conversation,
+      status: 'WaitingForSupervisor',
+      messages: [...conversation.messages, answer],
+    };
+    sent.next(answer);
+    sent.complete();
+    await settle();
+
+    const messages = el.querySelectorAll('li');
+    expect(messages).toHaveLength(3);
+    expect(messages[2].textContent).toContain('Thank you.');
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('');
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForSupervisor');
+  });
+
+  it('does not send a blank reply', async () => {
+    const reply = vi.fn();
+    const { el, type, submit } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(conversation), myChildren, reply },
+    });
+    type('#reply', '  ');
+    await submit();
+
+    expect(el.textContent).toContain('validation.required');
+    expect(reply).not.toHaveBeenCalled();
+  });
+
+  it('shows messages written meanwhile on refresh, keeping a half-written reply', async () => {
+    let stored = conversation;
+    const { el, type, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(stored), myChildren },
+    });
+    type('#reply', 'Half');
+    stored = { ...conversation, messages: [...conversation.messages, answer] };
+    el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+    await settle();
+
+    expect(el.querySelectorAll('li')).toHaveLength(3);
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('Half');
+  });
+
+  it('names no side while it cannot tell which one the reader is on', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren: () => throwError(() => unavailable),
+      },
+    });
+
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.textContent).not.toContain('conversations.status.');
+  });
+
+  it.each(['refresh', 'reply'])('asks for the side again on %s, until it is known', async (by) => {
+    const childrenAsked = vi
+      .fn(myChildren)
+      .mockReturnValueOnce(throwError(() => unavailable))
+      .mockReturnValueOnce(throwError(() => unavailable));
+    const { el, type, submit, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren: childrenAsked,
+        reply: () => of(answer),
+      },
+    });
+    const again = async () => {
+      if (by === 'reply') {
+        type('#reply', 'Thank you.');
+        await submit();
+      } else {
+        el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+        await settle();
+      }
+    };
+    await again();
+    expect(childrenAsked).toHaveBeenCalledTimes(2);
+    expect(el.textContent).not.toContain('conversations.status.');
+
+    await again();
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+
+    await again();
+    expect(childrenAsked).toHaveBeenCalledTimes(3);
+  });
+
+  it('lets another conversation be answered while a reply to the first is still being sent', async () => {
+    const first = new Subject<ConversationMessage>();
+    const second = new Subject<ConversationMessage>();
+    const reply = vi.fn((id: string) => (id === 'c1' ? first : second));
+    const { el, fixture, type, submit, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: (id: string) => of({ ...conversation, id }), myChildren, reply },
+    });
+    const send = () => el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    type('#reply', 'To the first');
+    await submit();
+    expect(send().disabled).toBe(true);
+
+    fixture.componentRef.setInput('id', 'c2');
+    await settle();
+    expect(send().disabled).toBe(false);
+    expect(el.querySelector('form')!.classList).not.toContain('ng-submitted');
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('');
+
+    type('#reply', 'To the second');
+    await submit();
+    expect(reply).toHaveBeenLastCalledWith('c2', 'To the second', []);
+
+    // The first reply arriving changes nothing here: the second is still on its way.
+    first.next(answer);
+    first.complete();
+    await settle();
+    expect(send().disabled).toBe(true);
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('To the second');
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+  });
+
+  it('keeps the conversation and says so when a refresh fails, until one succeeds', async () => {
+    let answered = of(conversation);
+    const { el, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => answered, myChildren },
+    });
+    const refresh = async () => {
+      el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+      await settle();
+    };
+    answered = throwError(() => unavailable);
+    await refresh();
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+      'conversations.conversation.failed',
+    );
+
+    answered = of(conversation);
+    await refresh();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('shows the new reply and an error when the refresh after it fails', async () => {
+    let answered = of(conversation);
+    const { el, type, submit } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => answered, myChildren, reply: () => of(answer) },
+    });
+    answered = throwError(() => unavailable);
+    type('#reply', 'Thank you.');
+    await submit();
+
+    expect(el.querySelectorAll('li')).toHaveLength(3);
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+      'conversations.conversation.failed',
+    );
+  });
+
+  it('shows a reply once when a refresh brought it before its answer came', async () => {
+    const sent = new Subject<ConversationMessage>();
+    let answered = of(conversation);
+    const { el, type, submit, press, settle } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => answered, myChildren, reply: () => sent },
+    });
+    type('#reply', 'Thank you.');
+    await submit();
+    answered = of({ ...conversation, messages: [...conversation.messages, { ...answer }] });
+    await press('conversations.conversation.refresh');
+    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+
+    answered = throwError(() => unavailable);
+    sent.next(answer);
+    await settle();
+    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+  });
+
+  it('lets a guardian who did not open it read every message and reply', async () => {
+    const fromMother: ConversationMessage = {
+      ...answer,
+      author: { userId: 'u3', fullName: 'هند سالم', fullNameEn: 'Hind Salem' },
+    };
+    const reply = vi.fn(() => of(fromMother));
+    let stored = conversation;
+    const { el, type, submit } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(stored), myChildren, reply },
+      providers: [
+        {
+          provide: AuthService,
+          useValue: { hasPermission: () => true, user: () => ({ id: 'u3' }) },
+        },
+      ],
+    });
+    expect(conversation.openedBy.userId).not.toBe('u3');
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+
+    stored = { ...conversation, messages: [...conversation.messages, fromMother] };
+    type('#reply', 'Thank you.');
+    await submit();
+    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.', []);
+    expect(el.querySelectorAll('li')[2].textContent).toContain('Hind Salem');
+  });
+
+  it('replies with files only, then empties the picker and its messages', async () => {
+    const reply = vi.fn(() => of(answer));
+    const { el, submit, pick } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => of(conversation), myChildren, reply },
+    });
+    const photo = fileOf('homework.png', 'image/png');
+    await pick(photo, fileOf('letter.docx', 'application/msword'));
+    expect(el.querySelectorAll('app-attachment-picker li')).toHaveLength(1);
+    expect(el.textContent).toContain('conversations.files.refused.type');
+    await submit();
+
+    expect(reply).toHaveBeenCalledExactlyOnceWith('c1', '', [photo]);
+    expect(el.querySelector('app-attachment-picker li')).toBeNull();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it("shows the API's refusal of a file in a reply", async () => {
+    const refusal = { status: 400, code: 'conversations.attachments.type', title: '' };
+    const { el, submit, pick } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren,
+        reply: () => throwError(() => refusal),
+      },
+    });
+    await pick(fileOf('homework.png', 'image/png'));
+    await submit();
+    expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+      'conversations.errors.attachments.type',
+    );
+  });
+
+  it("says at the reply box that the student's branch is inactive, keeps the draft and stays on the page", async () => {
+    const refusal = { status: 409, code: 'conversations.questions.branch_inactive', title: '' };
+    const { el, type, submit } = await render(ConversationPage, {
+      ...asGuardian,
+      api: {
+        conversation: () => of(conversation),
+        myChildren,
+        reply: () => throwError(() => refusal),
+      },
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    type('#reply', 'Thank you.');
+    await submit();
+
+    expect(el.querySelector('form [role="alert"]')!.textContent).toBe(
+      'conversations.errors.questions.branch_inactive',
+    );
+    expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('Thank you.');
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('has no reply box for someone who only reads, and offers them the audit', async () => {
+    const { el } = await render(ConversationPage, {
+      permissions: [],
+      inputs: { id: 'c1' },
+      api: { conversation: () => of({ ...conversation, canWrite: false, canReadAudit: true }) },
+    });
+    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('conversations.errors.conversations.read_only');
+    expect(el.querySelector('[href="/conversations/c1/audit"]')).not.toBeNull();
+    expect(el.querySelector('app-presence-list')).toBeNull();
+  });
+
+  it('shows the not-found page for a conversation the user takes no part in', async () => {
+    await render(ConversationPage, {
+      inputs: { id: 'c1' },
+      api: { conversation: () => throwError(() => ({ status: 404, code: 'x', title: '' })) },
+      providers: [{ provide: Router, useValue: { navigateByUrl: vi.fn() } }],
+    });
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/not-found', {
+      skipLocationChange: true,
+    });
+  });
+});

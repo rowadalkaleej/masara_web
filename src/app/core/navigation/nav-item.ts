@@ -1,4 +1,4 @@
-import { InjectionToken } from '@angular/core';
+import { InjectionToken, Signal } from '@angular/core';
 
 export interface NavItem {
   /** Translation key for the label. */
@@ -12,6 +12,11 @@ export interface NavItem {
   anyOf?: readonly string[];
   /** Also show the item to special education Supervisors; without permissions above, only to them. */
   supervisors?: boolean;
+  /**
+   * Hide the item unless this holds too, for what no permission says (who takes part in conversations). Called once,
+   * in an injection context.
+   */
+  visible?: () => Signal<boolean>;
 }
 
 /** Who is looking at a menu: their permissions in the active branch, and whether they are a Supervisor. */

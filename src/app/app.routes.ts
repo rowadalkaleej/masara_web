@@ -77,6 +77,11 @@ export const routes: Routes = [
           import('@modules/diagnosis/diagnosis.routes').then((m) => m.diagnosisRoutes),
       },
       {
+        path: 'conversations',
+        loadChildren: () =>
+          import('@modules/conversations/conversations.routes').then((m) => m.conversationsRoutes),
+      },
+      {
         path: 'notifications',
         loadChildren: () =>
           import('@modules/notifications/notifications.routes').then((m) => m.notificationsRoutes),
