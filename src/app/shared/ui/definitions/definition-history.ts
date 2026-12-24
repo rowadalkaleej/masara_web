@@ -11,7 +11,11 @@ import { EffectiveSettingsService, LanguageService } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
-import { DefinitionField, DefinitionScreenConfig } from '../../definitions/definition-config';
+import {
+  DefinitionField,
+  DefinitionScreenConfig,
+  nameKeys,
+} from '../../definitions/definition-config';
 import { DefinitionSummary } from '../../definitions/definition.models';
 import { DefinitionTypes } from '../../definitions/definition-types';
 import { formatAppDate } from '../../pipes/app-date';
@@ -119,6 +123,10 @@ export class DefinitionHistoryReader {
         ];
       case 'ReviewedAt':
         return [change('audit.fields.ReviewedAt', (v) => this.date(v as string))];
+      case 'NameAr':
+        return config?.nameKeys ? [change(nameKeys(config).ar, String)] : null;
+      case 'NameEn':
+        return config?.nameKeys ? [change(nameKeys(config).en, String)] : null;
       case 'ParentId':
         return [
           change(config?.parent?.labelKey ?? 'audit.fields.ParentId', (v) =>
@@ -152,6 +160,7 @@ export class DefinitionHistoryReader {
 
   private valueText(field: DefinitionField | undefined, value: unknown): string {
     if (isEmpty(value)) return '—';
+    if (field?.format) return field.format(value, (key) => this.t(key));
     switch (field?.kind) {
       case 'links':
         return (value as string[]).map((id) => this.nameOf(id)).join('، ');

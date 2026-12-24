@@ -193,8 +193,8 @@ export class AuditTable {
         this.describe()(row, column) ?? [
           {
             label: this.label('fields', column),
-            from: this.value(row.oldValues, column),
-            to: this.value(row.newValues, column),
+            from: this.value(row, row.oldValues, column),
+            to: this.value(row, row.newValues, column),
           },
         ],
     );
@@ -234,8 +234,11 @@ export class AuditTable {
     return typeof value === 'string' ? value : null;
   }
 
-  private value(values: Record<string, unknown> | null, column: string): string {
+  /** A value in words where it has them (`audit.values.<entity>.<column>.<value>`), else as it is stored. */
+  private value(row: AuditEntry, values: AuditEntry['newValues'], column: string): string {
     const v = values?.[column];
+    const word = this.text(`audit.values.${row.entityName}.${column}.${v}`);
+    if (word !== null) return word;
     const type = column === 'Type' && typeof v === 'string' ? this.types.find(v) : undefined;
     if (type) return this.transloco.translate(type.labelKey);
     return v === undefined || v === null

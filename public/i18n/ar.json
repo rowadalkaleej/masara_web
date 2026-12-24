@@ -96,6 +96,7 @@
     "range": "القيمة خارج النطاق المسموح.",
     "invalid": "القيمة غير صحيحة.",
     "failed": "بعض الحقول تحتاج إلى مراجعة.",
+    "both_languages": "اكتب النص بالعربية والإنجليزية.",
     "not_allowed": "هذه القيمة غير مسموح بها.",
     "out_of_range": "القيمة خارج النطاق المسموح.",
     "reference_inactive": "العنصر المختار غير نشط.",
@@ -375,6 +376,10 @@
       "Delete": "حذف"
     },
     "entityActions": {
+      "OwnTextObjective": {
+        "Create": "نص خاص ينتظر القرار",
+        "Update": "قرار بشأن نص خاص"
+      },
       "StandardSetEntry": {
         "Create": "إضافة إلى المجموعة الأساسية",
         "Delete": "إزالة من المجموعة الأساسية"
@@ -452,9 +457,32 @@
       "DurationUnit": "وحدة المدة",
       "Links": "الروابط",
       "GradeSubjectId": "مادة الصف",
+      "Decision": "القرار",
+      "DecidedAt": "تاريخ القرار",
+      "DecidedBy": "صاحب القرار",
+      "ObjectiveId": "الهدف التدريسي",
+      "IepId": "الخطة",
+      "SkillItemId": "بند المهارة",
+      "ApprovedAt": "تاريخ الاعتماد",
+      "PerformanceAr": "الأداء (عربي)",
+      "PerformanceEn": "الأداء (إنجليزي)",
+      "ConditionAr": "الشرط (عربي)",
+      "ConditionEn": "الشرط (إنجليزي)",
+      "CriterionAr": "المعيار (عربي)",
+      "CriterionEn": "المعيار (إنجليزي)",
       "Domains": "المجالات"
     },
+    "values": {
+      "OwnTextObjective": {
+        "Decision": {
+          "0": "إضافة كما هو",
+          "1": "تعديل وإضافة",
+          "2": "إبقاء في الخطة فقط"
+        }
+      }
+    },
     "entities": {
+      "OwnTextObjective": "نص خاص",
       "ApplicationUser": "مستخدم",
       "Branch": "فرع",
       "Role": "دور",
@@ -639,6 +667,8 @@
       "catalog_skill_area": "محاور المهارات",
       "catalog_skill_item": "بنود المهارات",
       "catalog_rating_meaning": "معاني التقدير",
+      "catalog_goal": "الأهداف العامة",
+      "catalog_objective": "الأهداف التدريسية",
       "catalog_support_level": "مستويات الدعم",
       "catalog_specialization": "التخصصات",
       "catalog_domain": "المجالات النمائية",

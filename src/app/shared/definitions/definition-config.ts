@@ -1,6 +1,7 @@
 import { Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core';
+import { DefinitionSummary } from './definition.models';
 
 export type DefinitionFieldKind =
   | 'text'
@@ -25,6 +26,10 @@ export interface DefinitionField {
   labelKey: string;
   hintKey?: string;
   required?: boolean;
+  /** `localizedText`: written in Arabic and in English. Without it one language is enough. */
+  bothLanguages?: boolean;
+  /** `enum`, `reference` and `custom`: the value a new entry starts with. */
+  initial?: unknown;
   /** `enum`, `enumSet` and `duration` units: the allowed values. */
   options?: readonly string[];
   /** Translation prefix of the values: `${optionsKey}.${value}`. */
@@ -42,8 +47,14 @@ export interface DefinitionField {
   component?: Type<unknown>;
   /** The read view of a `custom` field on the details page: a component with input `value`. */
   view?: Type<unknown>;
+  /** A `custom` field's value as text: in the history, and on the details page when it has no `view`. */
+  format?: (value: unknown, translate: (key: string) => string) => string;
+  /** Shown on the details page when there is no value: what applies then (translation key). */
+  emptyKey?: string;
   /** Shown only when the condition holds for the current attribute values. */
   visibleWhen?: (attributes: Record<string, unknown>) => boolean;
+  /** Shown only under a parent the condition holds for. */
+  visibleUnder?: (parent: DefinitionSummary) => boolean;
   /** Shown in the list as a column. */
   column?: boolean;
   /** Offered as a list filter (the API filters this attribute). */
@@ -73,8 +84,14 @@ export interface DefinitionScreenConfig {
   /** Parent: allowed types (the first is offered by default), whether one is required. */
   parent?: { types: readonly string[]; required: boolean; labelKey: string };
   fields: readonly DefinitionField[];
+  /** What the name is called when it is more than a name: the column, and its field in each language. */
+  nameKeys?: { name: string; ar: string; en: string };
+  /** The form does not ask for a description. One that is there is kept. */
+  noDescription?: boolean;
   /** Child types listed on the details page (a domain's categories and levels, a stage's grades). */
   children?: readonly { type: string; labelKey: string; ordered?: boolean }[];
+  /** Further tabs of the details page: each a component with input `id`. */
+  tabs?: readonly { labelKey: string; component: Type<unknown> }[];
   /** A note shown on the list and form (translation key). */
   noteKey?: string;
   /** Show the children count column with this header key. */
@@ -84,6 +101,17 @@ export interface DefinitionScreenConfig {
 /** Whether the type's screens show the review badge. */
 export function showsReview(config: DefinitionScreenConfig): boolean {
   return !!config.permissions.review;
+}
+
+/** The labels of an entry's name: the column, and its field in each language. */
+export function nameKeys(config: DefinitionScreenConfig): { name: string; ar: string; en: string } {
+  return (
+    config.nameKeys ?? {
+      name: 'definitions.fields.name',
+      ar: 'definitions.fields.nameAr',
+      en: 'definitions.fields.nameEn',
+    }
+  );
 }
 
 /** The badge of an unreviewed entry: a call to act, or a plain mark that blocks nothing. */

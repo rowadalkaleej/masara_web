@@ -1,7 +1,15 @@
 import { DefinitionField, DefinitionScreenConfig } from '@shared';
 import { P } from '../data-access/permissions';
 import { MasteryField, MasteryView } from '../ui/mastery';
+import {
+  HIGHEST_RATING,
+  MasteryRule,
+  MasteryRuleField,
+  ObjectiveTargetField,
+  masteryRuleText,
+} from '../ui/objective-defaults';
 import { ScaleLevelsField, ScaleLevelsView } from '../ui/scale-levels';
+import { SkillItemObjectives } from '../ui/skill-item-objectives';
 import { SubtypesField, SubtypesView } from '../ui/subtypes';
 
 /** Value lists of the Catalog's attributes, as the API defines them (Catalog.Contracts). */
@@ -38,6 +46,7 @@ export const V = {
   periodUnits: ['Weeks', 'Months', 'Years'],
   skillItemTypes: ['Rating', 'Quantity', 'YesNo'],
   directions: ['HigherIsBetter', 'LowerIsBetter'],
+  measurementTypes: ['Rating', 'Quantity', 'PercentCorrect'],
 } as const;
 
 const T = (key: string) => `catalog.${key}`;
@@ -165,6 +174,80 @@ export const SKILL_ITEMS = specialEducation('skill_item', 'skillItems', 'checkli
     f('ageFromMonths', 'number', { min: 0, max: 1200, hintKey: T('skillItems.agesHint') }),
     f('ageToMonths', 'number', { min: 0, max: 1200, hintKey: T('skillItems.agesHint') }),
   ],
+  tabs: [{ labelKey: T('objectives.title'), component: SkillItemObjectives }],
+});
+
+/** The code of the Academic domain, the only one whose goals name a subject. */
+const ACADEMIC = 'ACD';
+
+export const GOALS = specialEducation('goal', 'goals', 'flag', {
+  parent: { types: ['catalog.domain'], required: true, labelKey: T('fields.domain') },
+  fields: [
+    f('subject', 'reference', {
+      targetType: 'education.subject',
+      required: true,
+      column: true,
+      filter: true,
+      hintKey: T('goals.subjectHint'),
+      visibleUnder: (domain) => domain.code === ACADEMIC,
+    }),
+  ],
+  children: [{ type: 'catalog.objective', labelKey: T('objectives.title') }],
+  childCountKey: T('objectives.title'),
+});
+
+/** The API stores the performance, the first of the three parts of the wording, as the name. */
+export const OBJECTIVES = specialEducation('objective', 'objectives', 'track_changes', {
+  parent: { types: ['catalog.goal'], required: true, labelKey: T('goals.singular') },
+  nameKeys: {
+    name: T('fields.performance'),
+    ar: T('fields.performanceAr'),
+    en: T('fields.performanceEn'),
+  },
+  noDescription: true,
+  fields: [
+    f('condition', 'localizedText', {
+      required: true,
+      bothLanguages: true,
+      maxLength: 2000,
+      hintKey: T('objectives.conditionHint'),
+    }),
+    f('criterion', 'localizedText', {
+      required: true,
+      bothLanguages: true,
+      maxLength: 2000,
+      hintKey: T('objectives.criterionHint'),
+    }),
+    oneOf('measurementType', 'measurementTypes', {
+      required: true,
+      initial: 'Rating',
+      column: true,
+      filter: true,
+      sectionKey: T('sections.defaults'),
+    }),
+    f('target', 'custom', {
+      component: ObjectiveTargetField,
+      initial: HIGHEST_RATING,
+      format: String,
+      emptyKey: T('objectives.ownTarget'),
+    }),
+    f('masteryRule', 'custom', {
+      component: MasteryRuleField,
+      format: (rule, t) => masteryRuleText(rule as MasteryRule, t),
+      hintKey: T('objectives.masteryRuleHint'),
+      emptyKey: T('objectives.templateRule'),
+    }),
+    f('suggestedStrategy', 'reference', {
+      targetType: 'catalog.teaching_strategy',
+      sectionKey: T('sections.suggestions'),
+    }),
+    f('suggestedFamilyActivity', 'localizedText', { rows: 3, maxLength: 2000 }),
+    links('skillItems', 'catalog.skill_item', {
+      required: true,
+      sectionKey: T('sections.links'),
+      hintKey: T('objectives.skillItemsHint'),
+    }),
+  ],
 });
 
 /** Only for the history: the meanings have their own page, and the scale has no missing part, so no states. */
@@ -196,12 +279,13 @@ export const SPECIALIZATIONS = base(
   },
 );
 
-/** Skill areas sit under the domains, so the special education catalog's maintainer keeps them. */
+/** Skill areas and goals sit under the domains, so the special education catalog's maintainer keeps them. */
 export const DOMAINS = specialEducation('domain', 'domains', 'psychology', {
   ordered: true,
   fields: [f('scope', 'localizedText', { rows: 3 })],
   children: [
     { type: 'catalog.skill_area', labelKey: T('skillAreas.title') },
+    { type: 'catalog.goal', labelKey: T('goals.title') },
     { type: 'catalog.skill_category', labelKey: T('skillCategories.title'), ordered: true },
     {
       type: 'catalog.developmental_level',

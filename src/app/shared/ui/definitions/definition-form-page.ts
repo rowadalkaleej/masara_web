@@ -5,9 +5,11 @@ import {
   DestroyRef,
   OnInit,
   computed,
+  effect,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -28,7 +30,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
 import { map, startWith } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
-import { DefinitionField, DefinitionScreenConfig } from '../../definitions/definition-config';
+import {
+  DefinitionField,
+  DefinitionScreenConfig,
+  nameKeys,
+} from '../../definitions/definition-config';
 import {
   applyDefinitionErrors,
   clearApiErrors,
@@ -125,6 +131,7 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
               </mat-form-field>
             }
             <app-definition-picker
+              #parentPicker
               inputId="parentId"
               formControlName="parentId"
               [type]="parentType()"
@@ -136,7 +143,7 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
           <span></span>
         }
         <app-form-field
-          [label]="'definitions.fields.nameAr' | transloco"
+          [label]="nameKeys(config()).ar | transloco"
           for="nameAr"
           [required]="true"
           [control]="form.controls.nameAr"
@@ -146,7 +153,7 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
           </mat-form-field>
         </app-form-field>
         <app-form-field
-          [label]="'definitions.fields.nameEn' | transloco"
+          [label]="nameKeys(config()).en | transloco"
           for="nameEn"
           [required]="true"
           [control]="form.controls.nameEn"
@@ -155,38 +162,40 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
             <input matInput id="nameEn" formControlName="nameEn" dir="ltr" lang="en" />
           </mat-form-field>
         </app-form-field>
-        <app-form-field
-          [label]="'definitions.fields.descriptionAr' | transloco"
-          for="descriptionAr"
-          [control]="form.controls.descriptionAr"
-        >
-          <mat-form-field>
-            <textarea
-              matInput
-              id="descriptionAr"
-              formControlName="descriptionAr"
-              rows="2"
-              dir="rtl"
-              lang="ar"
-            ></textarea>
-          </mat-form-field>
-        </app-form-field>
-        <app-form-field
-          [label]="'definitions.fields.descriptionEn' | transloco"
-          for="descriptionEn"
-          [control]="form.controls.descriptionEn"
-        >
-          <mat-form-field>
-            <textarea
-              matInput
-              id="descriptionEn"
-              formControlName="descriptionEn"
-              rows="2"
-              dir="ltr"
-              lang="en"
-            ></textarea>
-          </mat-form-field>
-        </app-form-field>
+        @if (!config().noDescription) {
+          <app-form-field
+            [label]="'definitions.fields.descriptionAr' | transloco"
+            for="descriptionAr"
+            [control]="form.controls.descriptionAr"
+          >
+            <mat-form-field>
+              <textarea
+                matInput
+                id="descriptionAr"
+                formControlName="descriptionAr"
+                rows="2"
+                dir="rtl"
+                lang="ar"
+              ></textarea>
+            </mat-form-field>
+          </app-form-field>
+          <app-form-field
+            [label]="'definitions.fields.descriptionEn' | transloco"
+            for="descriptionEn"
+            [control]="form.controls.descriptionEn"
+          >
+            <mat-form-field>
+              <textarea
+                matInput
+                id="descriptionEn"
+                formControlName="descriptionEn"
+                rows="2"
+                dir="ltr"
+                lang="en"
+              ></textarea>
+            </mat-form-field>
+          </app-form-field>
+        }
       </div>
 
       <div class="form-grid" formGroupName="attributes">
@@ -357,6 +366,7 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
             <app-form-field
               [label]="field.labelKey | transloco"
               [for]="'link-' + field.key"
+              [required]="!!field.required"
               [control]="link(field.key)"
               [hint]="field.hintKey ? (field.hintKey | transloco) : undefined"
             >
@@ -475,6 +485,18 @@ export class DefinitionFormPage implements OnInit {
     { initialValue: {} as Record<string, unknown> },
   );
 
+  protected readonly nameKeys = nameKeys;
+  private readonly parentPicker = viewChild<DefinitionPicker>('parentPicker');
+  /** The chosen parent, once its names are known. */
+  private readonly parent = computed(() => this.parentPicker()?.selected()[0] ?? null);
+
+  constructor() {
+    effect(() => {
+      this.parent();
+      this.disableHidden();
+    });
+  }
+
   protected readonly cancelLink = computed(() => {
     const route = this.types.get(this.config().type).route;
     return this.id() ? [route, this.id()] : [route];
@@ -518,7 +540,15 @@ export class DefinitionFormPage implements OnInit {
   }
 
   protected visible(field: DefinitionField): boolean {
-    return !field.visibleWhen || field.visibleWhen(this.attributeValues());
+    return this.shown(field, this.attributeValues());
+  }
+
+  private shown(field: DefinitionField, attributes: Record<string, unknown>): boolean {
+    const parent = this.parent();
+    return (
+      (!field.visibleWhen || field.visibleWhen(attributes)) &&
+      (!field.visibleUnder || (!!parent && field.visibleUnder(parent)))
+    );
   }
 
   /** A hidden field is not sent, so it must not hold back the save either: a disabled control is not validated. */
@@ -526,7 +556,7 @@ export class DefinitionFormPage implements OnInit {
     const values = this.form.controls.attributes.getRawValue() as Record<string, unknown>;
     for (const field of this.attributeFields()) {
       const control = this.attribute(field.key);
-      const visible = !field.visibleWhen || field.visibleWhen(values);
+      const visible = this.shown(field, values);
       if (visible && control.disabled) {
         control.enable({ emitEvent: false });
       } else if (!visible && control.enabled) {

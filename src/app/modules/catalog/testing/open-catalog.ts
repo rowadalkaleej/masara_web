@@ -4,12 +4,27 @@ import { TestBed } from '@angular/core/testing';
 import { Router, Routes, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { APP_CONFIG, AuthService, DEFINITION_TYPES, provideHttp, provideTheme } from '@core';
+import {
+  APP_CONFIG,
+  AuthService,
+  DEFINITION_TYPES,
+  DefinitionTypeInfo,
+  provideHttp,
+  provideTheme,
+} from '@core';
 import { DefinitionDetails, DefinitionListItem, DefinitionSummary } from '@shared';
 import { CATALOG_DEFINITION_TYPES } from '../catalog.types';
 
 @Component({ template: 'forbidden' })
 class Forbidden {}
+
+/** What a goal of the Academic domain names. The app registers it with the Education module's types. */
+const SUBJECT: DefinitionTypeInfo = {
+  type: 'education.subject',
+  api: '/education/subjects',
+  route: '/education/subjects',
+  labelKey: 'definitions.types.education_subject',
+};
 
 export const READER = ['catalog.view'];
 export const MAINTAINER = ['catalog.view', 'catalog.special_education.manage'];
@@ -33,7 +48,7 @@ export async function openCatalog(url: string, routes: Routes, permissions: stri
       provideHttpClientTesting(),
       provideTheme(),
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
-      { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
+      { provide: DEFINITION_TYPES, multi: true, useValue: [...CATALOG_DEFINITION_TYPES, SUBJECT] },
       {
         provide: AuthService,
         useValue: {

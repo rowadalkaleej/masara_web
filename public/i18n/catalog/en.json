@@ -62,6 +62,59 @@
     "removed": "Removed from the standard set.",
     "empty": "No entries here in the standard set."
   },
+  "goals": {
+    "title": "Goals",
+    "singular": "Goal",
+    "new": "New goal",
+    "subtitle": "Ready goals for IEPs, each under one domain.",
+    "subjectHint": "Needed in the Academic domain only."
+  },
+  "objectives": {
+    "title": "Objectives",
+    "singular": "Objective",
+    "new": "New objective",
+    "subtitle": "Ready objectives, each under a goal and linked to one or more skill items.",
+    "conditionHint": "The conditions in which the student does it. Write it in both languages.",
+    "criterionHint": "How well it has to be done. Write it in both languages.",
+    "skillItemsHint": "At least one skill item. A weak point finds this objective through it.",
+    "targetHints": {
+      "Rating": "A whole number from 1 to 10. Left empty, it is 10.",
+      "Quantity": "Leave it empty to use the skill item's own target.",
+      "PercentCorrect": "Needed: above 0 and up to 100."
+    },
+    "ownTarget": "The skill item's own target",
+    "masteryRuleHint": "Optional. Leave it empty to use the IEP template's rule.",
+    "templateRule": "The IEP template's rule",
+    "masteryRule": {
+      "sessions": "Sessions",
+      "order": "Order of the sessions",
+      "consecutive": "in a row",
+      "any": "not in a row"
+    },
+    "noneLinked": "No active objective is linked to this skill item. The platform never writes one by itself."
+  },
+  "ownText": {
+    "title": "Own text waiting for a decision",
+    "subtitle": "Objectives the care team wrote in their own words and a Supervisor approved on an IEP.",
+    "note": "Every text stays in use on its IEP with its own wording, before and after the decision.",
+    "waiting": "Waiting for a decision: {{n}}",
+    "empty": "No text is waiting for a decision.",
+    "wording": "Wording",
+    "approvedAt": "Approved on",
+    "decision": "Decision",
+    "addAsIs": "Add as is",
+    "editAndAdd": "Edit and add",
+    "keep": "Keep on this IEP only",
+    "keepMessage": "Nothing is added to the catalog, and the text stays in use on its IEP. This decision cannot be undone.",
+    "needsEditing": "Needs an edit first: every part in both languages, the performance in at most 200 characters.",
+    "noArabic": "Not written in Arabic",
+    "noEnglish": "Not written in English",
+    "add": "Add to the catalog",
+    "added": "The objective was added to the catalog.",
+    "kept": "The text stays on its IEP only.",
+    "goalHint": "Goals of the domain \"{{domain}}\". If none fits, add one on the Goals page first.",
+    "editNote": "The edited wording is added to the catalog only. The IEP keeps its own."
+  },
   "supportLevels": {
     "title": "Support levels",
     "singular": "Support level",
@@ -178,6 +231,8 @@
     }
   },
   "sections": {
+    "defaults": "Defaults",
+    "suggestions": "Suggestions",
     "links": "Links"
   },
   "fields": {
@@ -235,6 +290,16 @@
     "subtypes": "Sub-types",
     "requiredSpecializations": "Required specializations",
     "type": "Type",
+    "performance": "Performance",
+    "performanceAr": "Performance (Arabic)",
+    "performanceEn": "Performance (English)",
+    "condition": "Condition",
+    "criterion": "Criterion",
+    "measurementType": "Measurement type",
+    "masteryRule": "Mastery rule",
+    "suggestedStrategy": "Suggested teaching strategy",
+    "suggestedFamilyActivity": "Suggested family activity",
+    "skillItems": "Skill items",
     "discipline": "Discipline",
     "target": "Target",
     "direction": "Direction",
@@ -248,6 +313,11 @@
       "Rating": "Rating 0 to 10",
       "Quantity": "Quantity",
       "YesNo": "Yes or no"
+    },
+    "measurementTypes": {
+      "Rating": "Rating 0 to 10",
+      "Quantity": "Quantity",
+      "PercentCorrect": "Percent correct"
     },
     "directions": {
       "HigherIsBetter": "Higher is better",
@@ -303,6 +373,9 @@
     }
   },
   "errors": {
+    "own_text": {
+      "already_decided": "This text was already decided."
+    },
     "standard_set": {
       "entry_not_found": "This entry no longer exists.",
       "kind_not_allowed": "Entries of this kind cannot be in the standard set."

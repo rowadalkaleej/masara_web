@@ -26,6 +26,13 @@ const NAV: ModuleNavGroup[] = [
       { labelKey: 'catalog.skillItems.title', route: '/catalog/skill-items' },
       { labelKey: 'catalog.ratingMeanings.title', route: '/catalog/rating-meanings' },
       { labelKey: 'catalog.standardSet.title', route: '/catalog/standard-set' },
+      { labelKey: 'catalog.goals.title', route: '/catalog/goals' },
+      { labelKey: 'catalog.objectives.title', route: '/catalog/objectives' },
+      {
+        labelKey: 'catalog.ownText.title',
+        route: '/catalog/own-text',
+        anyOf: [P.specialEducationManage],
+      },
     ],
   },
   {
@@ -83,6 +90,8 @@ const CONFIGS = [
   C.DOMAINS,
   C.SKILL_AREAS,
   C.SKILL_ITEMS,
+  C.GOALS,
+  C.OBJECTIVES,
   C.SUPPORT_LEVELS,
   C.SKILL_CATEGORIES,
   C.DEVELOPMENTAL_LEVELS,
@@ -106,6 +115,8 @@ const segment = (type: string) =>
     'catalog.discipline': 'disciplines',
     'catalog.skill_area': 'skill-areas',
     'catalog.skill_item': 'skill-items',
+    'catalog.goal': 'goals',
+    'catalog.objective': 'objectives',
     'catalog.support_level': 'support-levels',
     'catalog.specialization': 'specializations',
     'catalog.domain': 'domains',
@@ -153,6 +164,13 @@ export const catalogRoutes: Routes = [
               icon: 'format_list_numbered',
             },
             {
+              labelKey: 'catalog.ownText.title',
+              textKey: 'catalog.ownText.subtitle',
+              route: '/catalog/own-text',
+              icon: 'rate_review',
+              anyOf: [P.specialEducationManage],
+            },
+            {
               labelKey: 'catalog.branchServices.title',
               textKey: 'catalog.branchServices.subtitle',
               route: '/catalog/branch-services',
@@ -179,6 +197,11 @@ export const catalogRoutes: Routes = [
         path: 'standard-set',
         loadComponent: () =>
           import('./feature-standard-set/standard-set-page').then((c) => c.StandardSetPage),
+      },
+      {
+        path: 'own-text',
+        canMatch: [permissionGuard(P.specialEducationManage)],
+        loadComponent: () => import('./feature-own-text/own-text-page').then((c) => c.OwnTextPage),
       },
       {
         path: 'branch-services',

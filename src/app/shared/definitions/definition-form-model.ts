@@ -50,8 +50,9 @@ export function fieldControl(field: DefinitionField): AbstractControl {
         ...(field.max !== undefined ? [Validators.max(field.max)] : []),
       ]);
     case 'enumSet':
-    case 'links':
       return new FormControl<string[]>([], { nonNullable: true });
+    case 'links':
+      return new FormControl<string[]>([], { nonNullable: true, validators: required });
     case 'boolean':
       return new FormControl(false, { nonNullable: true });
     case 'text':
@@ -60,7 +61,7 @@ export function fieldControl(field: DefinitionField): AbstractControl {
         validators: [...required, ...maxLength(field)],
       });
     default:
-      return new FormControl<unknown>(null, required);
+      return new FormControl<unknown>(field.initial ?? null, required);
   }
 }
 
@@ -68,14 +69,15 @@ function maxLength(field: DefinitionField) {
   return field.maxLength ? [Validators.maxLength(field.maxLength)] : [];
 }
 
-/** The error of a text in two languages, on the pair, where its form field reads it. One language is enough. */
+/** The error of a text in two languages, on the pair, where its form field reads it. */
 function localizedErrors(field: DefinitionField): ValidatorFn {
   return (pair) => {
     const ar = pair.get('ar')!;
     const en = pair.get('en')!;
-    return field.required && !ar.value?.trim() && !en.value?.trim()
-      ? { required: true }
-      : (ar.errors ?? en.errors);
+    const missing = [ar, en].filter((text) => !text.value?.trim()).length;
+    if (field.required && missing === 2) return { required: true };
+    if (field.bothLanguages && missing === 1) return { bothLanguages: true };
+    return ar.errors ?? en.errors;
   };
 }
 

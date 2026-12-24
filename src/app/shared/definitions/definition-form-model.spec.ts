@@ -58,6 +58,24 @@ describe('definition form model', () => {
     expect(fieldControl(field('localizedText')).valid).toBe(true);
   });
 
+  it('needs a text in both languages where the field asks for both', () => {
+    const control = fieldControl(field('localizedText', { required: true, bothLanguages: true }));
+    expect(control.errors).toEqual({ required: true });
+    control.setValue({ ar: 'نص', en: ' ' });
+    expect(control.errors).toEqual({ bothLanguages: true });
+    control.setValue({ ar: 'نص', en: 'text' });
+    expect(control.valid).toBe(true);
+  });
+
+  it('needs a link where the field is required, and starts a field at its first value', () => {
+    const links = fieldControl(field('links', { required: true }));
+    expect(links.hasError('required')).toBe(true);
+    links.setValue(['a']);
+    expect(links.valid).toBe(true);
+    expect(fieldControl(field('links')).valid).toBe(true);
+    expect(fieldControl(field('enum', { initial: 'A' })).value).toBe('A');
+  });
+
   it("clears the API's errors and keeps the form's own", () => {
     const form = new FormGroup({
       to: new FormControl(3),

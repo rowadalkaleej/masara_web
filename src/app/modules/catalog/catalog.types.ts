@@ -9,6 +9,8 @@ export const CATALOG_DEFINITION_TYPES: DefinitionTypeInfo[] = (
     ['skill_area', 'skill-areas', false],
     ['skill_item', 'skill-items', false],
     ['rating_meaning', 'rating-meanings', false],
+    ['goal', 'goals', false],
+    ['objective', 'objectives', false],
     ['support_level', 'support-levels', false],
     ['specialization', 'specializations', false],
     ['domain', 'domains', false],

@@ -48,6 +48,38 @@ describe('AuditTable', () => {
     expect(text).not.toContain('Email');
   });
 
+  it('shows the word for a value that has one', async () => {
+    TestBed.configureTestingModule({
+      imports: [
+        AuditTable,
+        TranslocoTestingModule.forRoot({
+          langs: { en: { audit: { values: { OwnText: { Decision: { '1': 'Edited' } } } } } },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideTheme()],
+    });
+    const fixture = TestBed.createComponent(AuditTable);
+    const decided = {
+      ...created,
+      action: 'Update',
+      entityName: 'OwnText',
+      oldValues: { Decision: null, Other: 1 },
+      newValues: { Decision: 1, Other: 2 },
+      changedColumns: ['Decision', 'Other'],
+    };
+    fixture.componentRef.setInput('load', () =>
+      of({ items: [decided], page: 1, pageSize: 10, totalCount: 1 }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const values = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.changes bdi')].map(
+      (v) => v.textContent,
+    );
+    expect(values).toEqual(['—', 'Edited', '1', '2']);
+  });
+
   it('says that the history could not be loaded instead of that nothing changed, and tries again', async () => {
     TestBed.configureTestingModule({
       imports: [

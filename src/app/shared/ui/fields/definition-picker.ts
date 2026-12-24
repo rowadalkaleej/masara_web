@@ -177,7 +177,8 @@ export class DefinitionPicker implements ControlValueAccessor {
   /** How many matches are asked for. Raise it when many of them may be excluded. */
   readonly limit = input(30);
 
-  protected readonly selected = signal<DefinitionSummary[]>([]);
+  /** What is chosen, with its names. A form reads it to follow the choice. */
+  readonly selected = signal<DefinitionSummary[]>([]);
   protected readonly term = signal('');
   protected readonly disabled = signal(false);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('search');

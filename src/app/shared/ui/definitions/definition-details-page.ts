@@ -13,6 +13,7 @@ import { DefinitionApis } from '../../definitions/definition.api';
 import {
   DefinitionField,
   DefinitionScreenConfig,
+  nameKeys,
   showsReview,
   unreviewedKey,
 } from '../../definitions/definition-config';
@@ -122,9 +123,9 @@ const AUDIT_VIEW = 'audit.view';
         <mat-tab [label]="'definitions.tabs.overview' | transloco">
           <ng-template matTabContent>
             <dl class="card fields">
-              <dt>{{ 'definitions.fields.nameAr' | transloco }}</dt>
+              <dt>{{ nameKeys(config()).ar | transloco }}</dt>
               <dd lang="ar" dir="rtl">{{ d.nameAr }}</dd>
-              <dt>{{ 'definitions.fields.nameEn' | transloco }}</dt>
+              <dt>{{ nameKeys(config()).en | transloco }}</dt>
               <dd lang="en" dir="ltr">{{ d.nameEn }}</dd>
               @if (d.descriptionAr || d.descriptionEn) {
                 <dt>{{ 'definitions.fields.description' | transloco }}</dt>
@@ -172,17 +173,27 @@ const AUDIT_VIEW = 'audit.view';
                           <ng-container
                             *ngComponentOutlet="f.view; inputs: { value: d.attributes[f.key] }"
                           />
+                        } @else if (f.format) {
+                          <bdi>{{ text(f, d.attributes[f.key]) }}</bdi>
                         } @else {
                           <pre>{{ d.attributes[f.key] | json }}</pre>
                         }
                       }
                       @default {
-                        <bdi [attr.dir]="f.ltr ? 'ltr' : null">{{
-                          text(f, d.attributes[f.key])
-                        }}</bdi>
+                        @if (f.bothLanguages) {
+                          <p lang="ar" dir="rtl">{{ $any(d.attributes[f.key])['ar'] }}</p>
+                          <p lang="en" dir="ltr">{{ $any(d.attributes[f.key])['en'] }}</p>
+                        } @else {
+                          <bdi [attr.dir]="f.ltr ? 'ltr' : null">{{
+                            text(f, d.attributes[f.key])
+                          }}</bdi>
+                        }
                       }
                     }
                   </dd>
+                } @else if (f.emptyKey) {
+                  <dt>{{ f.labelKey | transloco }}</dt>
+                  <dd class="muted">{{ f.emptyKey | transloco }}</dd>
                 }
               }
               <dt>{{ 'definitions.fields.createdAt' | transloco }}</dt>
@@ -227,6 +238,14 @@ const AUDIT_VIEW = 'audit.view';
                   }
                 </ol>
               </div>
+            </ng-template>
+          </mat-tab>
+        }
+
+        @for (tab of config().tabs ?? []; track tab.labelKey) {
+          <mat-tab [label]="tab.labelKey | transloco">
+            <ng-template matTabContent>
+              <ng-container *ngComponentOutlet="tab.component; inputs: { id: d.id }" />
             </ng-template>
           </mat-tab>
         }
@@ -482,6 +501,7 @@ export class DefinitionDetailsPage {
   protected readonly canDelete = computed(
     () => this.canManage() && this.config().deletable !== false,
   );
+  protected readonly nameKeys = nameKeys;
   protected readonly showsReview = showsReview;
   protected readonly unreviewedKey = unreviewedKey;
   protected readonly canReview = computed(() => {

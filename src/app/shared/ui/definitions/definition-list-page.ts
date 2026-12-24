@@ -15,6 +15,7 @@ import { DefinitionApis } from '../../definitions/definition.api';
 import {
   DefinitionField,
   DefinitionScreenConfig,
+  nameKeys,
   showsReview,
   unreviewedKey,
 } from '../../definitions/definition-config';
@@ -355,7 +356,7 @@ export class DefinitionListPage {
     const config = this.config();
     const columns: DataTableColumn[] = [
       { field: 'code', header: t('definitions.fields.code'), width: '9rem', sortable: true },
-      { field: 'name', header: t('definitions.fields.name'), sortable: true },
+      { field: 'name', header: t(nameKeys(config).name), sortable: true },
     ];
     if (config.parent) {
       columns.push({ field: 'parent', header: t(config.parent.labelKey) });
@@ -549,6 +550,8 @@ export function formatAttribute(
     case 'number':
     case 'text':
       return String(value);
+    case 'custom':
+      return field.format?.(value, t) ?? '—';
     default:
       return '—';
   }

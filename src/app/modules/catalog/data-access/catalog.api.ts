@@ -64,7 +64,64 @@ export interface StandardSetKind {
   entries: StandardEntry[];
 }
 
-/** Catalog HTTP beyond the definition types: branch services (FR-SEC-150…153), rating scale, standard set. */
+/** A text in either language or both; one that was not written is null or left out. */
+export interface LocalizedText {
+  ar?: string | null;
+  en?: string | null;
+}
+
+export interface EntryName {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+/** What the student does, in which condition, and how well. */
+export interface ObjectiveWording {
+  performance: LocalizedText;
+  condition: LocalizedText;
+  criterion: LocalizedText;
+}
+
+/** An active objective linked to a skill item, with what an IEP copies from it. */
+export interface SkillItemObjective extends ObjectiveWording {
+  id: string;
+  code: string;
+  goal: EntryName & { domain: EntryName; subjectId: string | null };
+  measurementType: string;
+  /** For a quantity without its own, the target of the skill item. */
+  target: number | null;
+  /** Null when it carries none: the IEP then uses the rule of its template. */
+  masteryRule: { sessions: number; consecutive: boolean } | null;
+  suggestedStrategy: EntryName | null;
+  suggestedFamilyActivity: LocalizedText | null;
+  isReviewed: boolean;
+}
+
+/** An approved Pending objective that waits for the decision whether it joins the catalog. */
+export interface OwnTextItem {
+  id: string;
+  iepId: string;
+  approvedAt: string;
+  wording: ObjectiveWording;
+  skillItem: EntryName & { type: string; skillArea: EntryName; domain: EntryName };
+}
+
+export interface OwnTextPageResponse {
+  items: OwnTextItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+/** The goal is needed to join the catalog; only an edited text sends its wording. */
+export type OwnTextDecision =
+  | { decision: 'AddAsIs'; goalId: string }
+  | { decision: 'EditAndAdd'; goalId: string; wording: ObjectiveWording }
+  | { decision: 'KeepOnIepOnly' };
+
+/** Catalog HTTP beyond the definition types: branch services (FR-SEC-150…153), rating scale, standard set, own text. */
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
   private readonly http = inject(HttpClient);
@@ -95,5 +152,26 @@ export class CatalogApi {
 
   removeFromStandardSet(entryId: string): Observable<unknown> {
     return this.http.delete(`${this.base}/standard-set/${entryId}`);
+  }
+
+  /** The active objectives linked to a skill item, by code. */
+  skillItemObjectives(skillItemId: string): Observable<SkillItemObjective[]> {
+    return this.http.get<SkillItemObjective[]>(
+      `${this.base}/skill-items/${skillItemId}/objectives`,
+    );
+  }
+
+  /** The own text waiting for a decision, the longest waiting first. */
+  ownText(page: number, pageSize: number): Observable<OwnTextPageResponse> {
+    return this.http.get<OwnTextPageResponse>(`${this.base}/own-text`, {
+      params: { page, pageSize },
+    });
+  }
+
+  decideOwnText(id: string, decision: OwnTextDecision): Observable<{ objectiveId: string | null }> {
+    return this.http.post<{ objectiveId: string | null }>(
+      `${this.base}/own-text/${id}/decision`,
+      decision,
+    );
   }
 }
