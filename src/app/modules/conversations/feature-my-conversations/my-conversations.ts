@@ -16,10 +16,11 @@ import { filter } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection } from '../data-access/live-connection';
 import { changesLists } from '../data-access/live-events';
+import { liveProblem } from '../data-access/live-problem';
 import { ConversationItem, EMPTY_PAGE, Page } from '../data-access/models';
 import { Reloads } from '../data-access/reloads';
 import { ConversationStatusTag } from '../ui/conversation-status';
-import { LiveNotice, liveProblem } from '../ui/live-notice';
+import { LiveNotice } from '../ui/live-notice';
 
 /** A guardian's conversations about their own children, the one written in last first. */
 @Component({
@@ -47,7 +48,7 @@ import { LiveNotice, liveProblem } from '../ui/live-notice';
         }}</a>
       </div>
     </app-page-header>
-    <app-live-notice [problem]="liveProblem()" />
+    <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
     @if (failed()) {
       <div class="card">
         <p>{{ 'conversations.failed' | transloco }}</p>
@@ -129,6 +130,7 @@ import { LiveNotice, liveProblem } from '../ui/live-notice';
 })
 export class MyConversations {
   private readonly api = inject(ConversationsApi);
+  protected readonly live = inject(LiveConnection);
   protected readonly page = signal(1);
   protected readonly failed = signal(false);
   protected readonly result = signal<Page<ConversationItem> | null>(null);
@@ -158,7 +160,7 @@ export class MyConversations {
     toObservable(this.page)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.reloads.now());
-    inject(LiveConnection)
+    this.live
       .events(inject(DestroyRef))
       .pipe(filter(changesLists))
       .subscribe(() => this.reloads.soon());

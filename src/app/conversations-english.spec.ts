@@ -60,10 +60,10 @@ describe('conversations screens in English, with the real translations', () => {
         .trim();
     live.send({ name: 'typing', data: { ...typing, ...ahmed } });
     await settle();
-    expect(line()).toBe('Ahmed Ali is typing');
+    expect(line()).toBe('Typing: Ahmed Ali');
     live.send({ name: 'typing', data: { ...typing, ...hind } });
     await settle();
-    expect(line()).toBe('Ahmed Ali and Hind Salem are typing');
+    expect(line()).toBe('Typing: Ahmed Ali and Hind Salem');
 
     expectEnglish(el);
     const people = [...el.querySelectorAll('app-presence-list p')].map((p) => p.textContent);
@@ -120,14 +120,14 @@ describe('conversations screens in English, with the real translations', () => {
       });
     };
     await add('m3');
-    expect(buttonIn(el, 'New message')).toBeDefined();
+    expect(buttonIn(el, 'Go to new messages')).toBeDefined();
     await vi.waitFor(() =>
       expect(document.querySelector('.cdk-live-announcer-element')?.textContent).toMatch(
         /New message from .سارة خالد./,
       ),
     );
     await add('m4');
-    expect(buttonIn(el, 'New messages')).toBeDefined();
+    expect(buttonIn(el, 'Go to new messages')).toBeDefined();
     expectEnglish(el);
     height.mockRestore();
   });

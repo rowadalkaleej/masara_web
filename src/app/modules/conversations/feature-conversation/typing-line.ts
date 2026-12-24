@@ -11,10 +11,11 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
 import { LiveTyping } from '../data-access/live-events';
-import { ConversationMessage, ConversationReader } from '../data-access/models';
+import { ConversationReader } from '../data-access/models';
 import { isolated } from '../ui/isolated';
 
-/** Who is writing in the open conversation, each until it is not said again in time. */
+/** Who is writing in the open conversation, each until it is not said again in time. A message does not end it here: the
+ * API says itself when nobody writes any more, and by the time the message is read they may be writing the next. */
 export class Typists {
   private readonly people = signal<ReadonlyMap<string, LiveTyping>>(new Map());
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -40,12 +41,6 @@ export class Typists {
     this.people.update((people) => new Map(people).set(key, typing));
   }
 
-  /** Their message is there, so they are not writing it any more. */
-  wrote(message: ConversationMessage): void {
-    this.remove(message.author.userId);
-    this.remove(message.authorRole);
-  }
-
   clear(): void {
     for (const key of [...this.timers.keys()]) this.remove(key);
   }
@@ -66,10 +61,7 @@ export class Typists {
   template: `
     @if (reader() === 'staff') {
       @if (names(); as n) {
-        {{
-          (n.count > 1 ? 'conversations.typing.guardians' : 'conversations.typing.guardian')
-            | transloco: { names: n.text }
-        }}
+        {{ 'conversations.typing.names' | transloco: { names: n } }}
       }
     } @else if (supervisor()) {
       {{ 'conversations.typing.supervisor' | transloco }}
@@ -107,9 +99,6 @@ export class TypingLine {
       .filter((t) => t.role === 'Guardian' && t.name)
       .map((t) => isolated(personName(language, t.name!, t.nameEn)));
     if (!names.length) return null;
-    return {
-      count: names.length,
-      text: new Intl.ListFormat(language, { type: 'conjunction' }).format(names),
-    };
+    return new Intl.ListFormat(language, { type: 'conjunction' }).format(names);
   });
 }

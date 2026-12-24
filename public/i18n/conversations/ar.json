@@ -50,8 +50,8 @@
     "reply": "ردك",
     "send": "إرسال",
     "failed": "تعذّر تحميل المحادثة. اضغط تحديث للمحاولة مرة أخرى.",
-    "newMessage": "رسالة جديدة",
-    "newMessages": "رسائل جديدة",
+    "toNewMessages": "الانتقال إلى الرسائل الجديدة",
+    "newMessages": "يوجد جديد في المحادثة",
     "newMessageFrom": "رسالة جديدة من {{name}}"
   },
   "live": {
@@ -60,8 +60,7 @@
     "resume": "المتابعة هنا"
   },
   "typing": {
-    "guardian": "جارٍ الكتابة: {{names}}",
-    "guardians": "جارٍ الكتابة: {{names}}",
+    "names": "جارٍ الكتابة: {{names}}",
     "supervisor": "مشرف التربية الخاصة يكتب الآن"
   },
   "presence": {

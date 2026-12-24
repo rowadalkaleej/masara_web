@@ -145,6 +145,119 @@ describe('Reloads', () => {
     expect(next).toHaveBeenCalledExactlyOnceWith('a');
   });
 
+  /** Quiet requests fail until the wait for the next one is the longest. */
+  const failForLong = () => {
+    reloads.soon();
+    vi.advanceTimersByTime(300);
+    for (const wait of [2000, 4000, 8000, 16_000]) {
+      answers[answers.length - 1].error(failure(503));
+      vi.advanceTimersByTime(wait);
+    }
+    answers[answers.length - 1].error(failure(503));
+    expect(answers).toHaveLength(5);
+  };
+
+  it('does not leave a told change to a long wait after failures', () => {
+    failForLong();
+    vi.advanceTimersByTime(3000);
+    for (let i = 0; i < 3; i++) reloads.soon();
+    vi.advanceTimersByTime(299);
+    expect(answers).toHaveLength(5);
+    vi.advanceTimersByTime(1);
+    expect(answers).toHaveLength(6);
+    answer('a');
+    expect(reloads.behind()).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect(answers).toHaveLength(6);
+  });
+
+  it('asks soon again for a change told right before or during a request that failed', () => {
+    failForLong();
+    vi.advanceTimersByTime(30_000);
+    expect(answers).toHaveLength(6);
+    reloads.soon();
+    vi.advanceTimersByTime(300);
+    answers[5].error(failure(503));
+    vi.advanceTimersByTime(2000);
+    expect(answers).toHaveLength(7);
+    reloads.soon();
+    answers[6].error(failure(503));
+    vi.advanceTimersByTime(2000);
+    expect(answers).toHaveLength(8);
+  });
+
+  it('does not hammer an API that fails, however many changes are told', () => {
+    for (let ms = 0; ms < 20_000; ms += 100) {
+      reloads.soon();
+      vi.advanceTimersByTime(100);
+      if (answers[answers.length - 1]?.observed) answers[answers.length - 1].error(failure(503));
+    }
+    expect(answers.length).toBeGreaterThan(7);
+    expect(answers.length).toBeLessThanOrEqual(10);
+  });
+
+  it.each([
+    ['a told change', () => reloads.soon()],
+    [
+      'a quiet request',
+      () => {
+        reloads.soon();
+        vi.advanceTimersByTime(300);
+      },
+    ],
+    ['a retry', () => failForLong()],
+  ])('goes on by itself when the request of the person replaced %s and failed', (_, owe) => {
+    owe();
+    // Twice: what was owed is not forgotten with the first.
+    reloads.now();
+    reloads.now();
+    const count = answers.length;
+    answers[count - 1].error(failure(503));
+    expect(error).toHaveBeenCalledExactlyOnceWith(failure(503));
+    expect(reloads.behind()).toBe(true);
+    expect(answers).toHaveLength(count);
+    vi.advanceTimersByTime(30_000);
+    expect(answers).toHaveLength(count + 1);
+    expect(quiets[count]).toBe(true);
+    answer('a');
+    expect(reloads.behind()).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect(answers).toHaveLength(count + 1);
+  });
+
+  it('owes nothing more after an answer or a refusal', () => {
+    reloads.soon();
+    reloads.now();
+    answer('a');
+    reloads.now();
+    answers[1].error(failure(503));
+    reloads.soon();
+    reloads.now();
+    answers[2].error(failure(404));
+    reloads.now();
+    answers[3].error(failure(503));
+    vi.advanceTimersByTime(60_000);
+    expect(answers).toHaveLength(4);
+  });
+
+  it('gives up on a request of the person that is never answered, and goes on', () => {
+    reloads.now();
+    reloads.soon();
+    vi.advanceTimersByTime(29_999);
+    expect(error).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(quiets).toEqual([false, true]);
+  });
+
+  it('does nothing after the screen is gone', () => {
+    TestBed.resetTestingModule();
+    reloads.now();
+    reloads.soon();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(answers).toHaveLength(0);
+  });
+
   it('ends with the screen', () => {
     reloads.soon();
     vi.advanceTimersByTime(300);

@@ -252,6 +252,7 @@ describe('LiveConnection', () => {
       await latest().connect();
       await latest().write('event: typing\ndata: {oops\n\n');
       await latest().send('somethingNew');
+      await latest().send('toString');
       await latest().send('keepAlive');
       await latest().send('presence', { userId: 'u1' });
       expect(events.map((e) => e.name)).toEqual(['connected', 'presence']);

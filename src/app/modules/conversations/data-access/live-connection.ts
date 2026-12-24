@@ -167,6 +167,9 @@ export class LiveConnection {
     return true;
   }
 
+  /** Without the other headers of the app's requests, which would change nothing here: an event is told by what the user
+   * may see in the branch of its conversation, whatever `X-Branch-Id` is (and one connection serves every branch), and
+   * it has no text that `Accept-Language` could choose: names come in both languages. */
   private send(token: string | null, request: AbortController): Promise<Response> {
     return fetch(this.url, {
       headers: { Accept: 'text/event-stream', Authorization: `Bearer ${token}` },

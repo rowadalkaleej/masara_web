@@ -6,14 +6,17 @@ import { ElementRef, Injector, afterNextRender, inject } from '@angular/core';
  */
 export function focusMover(): (
   find: (host: HTMLElement) => HTMLElement | null | undefined,
+  options?: FocusOptions,
 ) => void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const injector = inject(Injector);
-  return (find) =>
+  return (find, options) =>
     afterNextRender(
       () => {
         const active = document.activeElement;
-        if (!active || active === document.body || host.contains(active)) find(host)?.focus();
+        if (!active || active === document.body || host.contains(active)) {
+          find(host)?.focus(options);
+        }
       },
       { injector },
     );

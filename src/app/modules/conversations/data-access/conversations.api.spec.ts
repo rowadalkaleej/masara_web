@@ -111,8 +111,9 @@ describe('ConversationsApi', () => {
       api.conversation('c1', quiet).subscribe();
       api.mine(page, quiet).subscribe();
       api.branchInbox('ruh', page, quiet).subscribe();
+      api.myChildren(quiet).subscribe();
       const requests = http.match(() => true);
-      expect(requests).toHaveLength(3);
+      expect(requests).toHaveLength(4);
       for (const { request } of requests) {
         expect(request.context.get(SKIP_ERROR_TOAST)).toBe(quiet);
       }

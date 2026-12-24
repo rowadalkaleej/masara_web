@@ -1,4 +1,6 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveTyping } from '../data-access/live-events';
@@ -19,7 +21,7 @@ import { ConversationPage } from './conversation';
 const [fromGuardian, fromSupervisor] = conversation.messages;
 const EDIT = 'conversations.message.edit';
 const DELETE = 'conversations.message.delete';
-const NEW_MESSAGE = 'conversations.conversation.newMessage';
+const TO_NEW = 'conversations.conversation.toNewMessages';
 const NEW_MESSAGES = 'conversations.conversation.newMessages';
 const at = '2026-12-22T09:00:00Z';
 
@@ -55,6 +57,7 @@ describe('ConversationPage, live', () => {
     options: {
       stored?: ConversationDetails;
       api?: Partial<Record<keyof ConversationsApi, unknown>>;
+      permissions?: string[];
     } = {},
   ) {
     const guardian = userId === 'u1';
@@ -70,7 +73,8 @@ describe('ConversationPage, live', () => {
     );
     const screen = await render(ConversationPage, {
       userId,
-      permissions: [guardian ? CP.myChildrenView : CP.studentsView],
+      permissions: options.permissions ?? [guardian ? CP.myChildrenView : CP.studentsView],
+      translations: { 'conversations.typing.names': '{{names}}' },
       inputs: { id: 'c1' },
       api: {
         conversation: load,
@@ -261,6 +265,39 @@ describe('ConversationPage, live', () => {
       expect([edited.selectionStart, edited.selectionEnd]).toEqual([2, 4]);
     });
 
+    it.each([
+      ['u1', 'Deleted', DELETE],
+      ['u2', 'Hidden', 'conversations.message.hide'],
+    ] as const)(
+      'keeps the focus at a message whose button goes with its text (%s, %s)',
+      async (userId, state, button) => {
+        const { live, shown, messages, wait, box } = await open(userId, {
+          stored: { ...conversation, canHideMessages: true },
+        });
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        const change = async (gone: ConversationMessage[]) => {
+          shown.stored = { ...shown.stored, messages: gone };
+          live.send({
+            name: 'messageChanged',
+            data: { conversationId: 'c1', messageId: 'm1', change: state },
+          });
+          await wait(300);
+        };
+        buttonIn(messages()[0], button)!.focus();
+        await change([{ ...fromGuardian, state, text: null }, fromSupervisor]);
+        expect(buttonIn(messages()[0], button)).toBeUndefined();
+        expect(document.activeElement).toBe(
+          messages()[0].querySelector('app-conversation-message'),
+        );
+        expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+
+        box().focus();
+        await change(shown.stored.messages.map((m) => ({ ...m, state, text: null })));
+        expect(messages()[1].textContent).toContain('conversations.message.');
+        expect(document.activeElement).toBe(box());
+      },
+    );
+
     it('leaves an error on a message until that message changes or the person acts', async () => {
       const { post, click, messages, wait } = await open('u1', {
         api: {
@@ -375,7 +412,7 @@ describe('ConversationPage, live', () => {
       live.send(posted('m7'));
       await wait(300);
       expect(scrollBy).not.toHaveBeenCalled();
-      const button = buttonIn(el, NEW_MESSAGES)!;
+      const button = buttonIn(el, TO_NEW)!;
       expect(button).toBeDefined();
 
       const scrolled: string[] = [];
@@ -387,7 +424,7 @@ describe('ConversationPage, live', () => {
       await wait();
       expect(scrolled).toEqual(['m6']);
       expect(document.activeElement).toBe(messages()[5].querySelector('app-conversation-message'));
-      expect(buttonIn(el, NEW_MESSAGES)).toBeUndefined();
+      expect(buttonIn(el, TO_NEW)).toBeUndefined();
     });
 
     it('takes the button away once they come to the new message themselves', async () => {
@@ -396,14 +433,40 @@ describe('ConversationPage, live', () => {
       shown.stored = { ...long, messages: [...long.messages, written('m6', fromGuardian)] };
       live.send(posted('m6'));
       await wait(300);
-      expect(buttonIn(el, NEW_MESSAGE)).toBeDefined();
+      expect(buttonIn(el, TO_NEW)).toBeDefined();
       intersect(messages()[5], 0.1);
       await wait();
-      expect(buttonIn(el, NEW_MESSAGE)).toBeDefined();
+      expect(buttonIn(el, TO_NEW)).toBeDefined();
       intersect(messages()[5], 1);
       await wait();
-      expect(buttonIn(el, NEW_MESSAGE)).toBeUndefined();
+      expect(buttonIn(el, TO_NEW)).toBeUndefined();
     });
+
+    it.each([true, false])(
+      'keeps the focus when that button goes away, and leaves it elsewhere (%s)',
+      async (onButton) => {
+        const { el, live, shown, wait, messages, box } = await open('u1', { stored: long });
+        layOut(el);
+        shown.stored = { ...long, messages: [...long.messages, written('m6')] };
+        live.send(posted('m6'));
+        await wait(300);
+        const button = buttonIn(el, TO_NEW)!;
+        (onButton ? button : box()).focus();
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        intersect(messages()[5], 1);
+        await wait();
+        expect(button.isConnected).toBe(false);
+        if (onButton) {
+          expect(document.activeElement).toBe(
+            messages()[5].querySelector('app-conversation-message'),
+          );
+          expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+        } else {
+          expect(document.activeElement).toBe(box());
+          expect(focus).not.toHaveBeenCalled();
+        }
+      },
+    );
 
     it('stays at the end for someone who is there, with no button', async () => {
       const { el, live, shown, wait } = await open('u1', { stored: long });
@@ -413,7 +476,7 @@ describe('ConversationPage, live', () => {
       live.send(posted('m6'));
       await wait(300);
       expect(page.scrollY).toBe(900);
-      expect(buttonIn(el, NEW_MESSAGE)).toBeUndefined();
+      expect(buttonIn(el, TO_NEW)).toBeUndefined();
     });
 
     it('stays the same when a message further up grows or the notice comes and goes', async () => {
@@ -514,42 +577,56 @@ describe('ConversationPage, live', () => {
 
     it('names the guardians to staff, each until it is not said again', async () => {
       const { live, el, wait } = await open('u2');
-      const typist = { userId: ahmed.userId, name: ahmed.name, nameEn: ahmed.nameEn };
+      const typist = { userId: 'u1', name: ahmed.name, nameEn: ahmed.nameEn };
       live.send(says({ ...typist, conversationId: 'c2' }));
       await wait();
       expect(line(el)).toBe('');
 
       live.send(says(typist));
       await wait();
-      expect(line(el)).toBe('conversations.typing.guardian');
+      expect(line(el)).toBe('Ahmed Ali');
       live.send(says({ userId: 'u3', name: 'هند سالم', nameEn: null }));
       await wait(4000);
-      expect(line(el)).toBe('conversations.typing.guardians');
+      expect(line(el)).toBe('Ahmed Ali and هند سالم');
       live.send(says(typist));
       await wait(2000);
-      expect(line(el)).toBe('conversations.typing.guardian');
+      expect(line(el)).toBe('Ahmed Ali');
       await wait(4000);
       expect(line(el)).toBe('');
     });
 
-    it('ends when they stop, and when their message is there', async () => {
-      const { live, el, wait, post } = await open('u2');
-      live.send(says({ userId: 'u1', name: 'أحمد علي' }));
-      await wait();
-      live.send(says({ userId: 'u1', name: 'أحمد علي', forSeconds: 0 }));
-      await wait();
-      expect(line(el)).toBe('');
-
-      live.send(says({ userId: 'u1', name: 'أحمد علي', forSeconds: 60 }));
+    it('ends when they stop, and not with a message they wrote before', async () => {
+      const { live, shown, el, wait } = await open('u2');
+      const typist = { userId: 'u1', name: 'أحمد علي' };
+      live.send(says({ ...typist, forSeconds: 60 }));
       live.send(says({ userId: 'u3', name: 'هند سالم', forSeconds: 60 }));
       await wait();
-      expect(line(el)).toBe('conversations.typing.guardians');
-      await post(written('m3', fromGuardian));
-      expect(line(el)).toBe('conversations.typing.guardian');
+      expect(line(el)).toBe('أحمد علي and هند سالم');
+      live.send(says({ ...typist, forSeconds: 0 }));
+      await wait();
+      expect(line(el)).toBe('هند سالم');
+
+      // They write the next one before the last is read.
+      shown.stored = withMessages(written('m3', fromGuardian));
+      live.send(posted('m3'));
+      live.send(says({ ...typist, forSeconds: 60 }));
+      await wait(300);
+      expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+      expect(line(el)).toBe('هند سالم and أحمد علي');
+    });
+
+    it('goes on for a guardian while another Supervisor still writes', async () => {
+      const { live, el, wait, post } = await open('u1');
+      live.send(says({ role: 'Supervisor', forSeconds: 60 }));
+      await post(written('m3'));
+      expect(line(el)).toBe('conversations.typing.supervisor');
+      live.send(says({ role: 'Supervisor', forSeconds: 0 }));
+      await wait();
+      expect(line(el)).toBe('');
     });
 
     it('tells a guardian only that the Supervisor writes, never another guardian', async () => {
-      const { live, el, wait, post } = await open('u1');
+      const { live, el, wait } = await open('u1');
       const place = el.querySelector('app-typing-line');
       live.send(says({ userId: 'u3', name: 'هند سالم' }));
       await wait();
@@ -557,7 +634,8 @@ describe('ConversationPage, live', () => {
       live.send(says({ role: 'Supervisor', forSeconds: 60 }));
       await wait();
       expect(line(el)).toBe('conversations.typing.supervisor');
-      await post(written('m3'));
+      live.send(says({ role: 'Supervisor', forSeconds: 0 }));
+      await wait();
       expect(line(el)).toBe('');
       // The place it takes is always there.
       expect(el.querySelector('app-typing-line')).toBe(place);
@@ -650,6 +728,43 @@ describe('ConversationPage, live', () => {
       await wait();
       expect(reads()).toEqual([0, 2, 2, 1]);
       expect(load).not.toHaveBeenCalled();
+    });
+
+    it.each(['u1', 'u2'] as const)(
+      'finds out whose side they are on with the next reload when it could not at first (%s)',
+      async (userId) => {
+        const children = [{ studentId: userId === 'u1' ? 's1' : 's9' }];
+        const myChildren = vi
+          .fn<(quiet: boolean) => Observable<unknown>>(() => of(children))
+          .mockReturnValueOnce(throwError(() => ({ status: 503, code: 'x', title: '' })));
+        const { el, live, wait, messages, read } = await open(userId, {
+          stored: withStaffData,
+          permissions: [CP.myChildrenView, CP.studentsView],
+          api: { myChildren },
+        });
+        intersect(messages()[1], 1);
+        await wait();
+        expect(el.querySelector('app-conversation-status')).toBeNull();
+        expect(read).not.toHaveBeenCalled();
+
+        live.send(connected);
+        await wait(300);
+        expect(myChildren.mock.calls).toEqual([[false], [true]]);
+        expect(el.querySelector('app-conversation-status')).not.toBeNull();
+        expect(read).toHaveBeenCalledTimes(userId === 'u1' ? 1 : 0);
+        expect(!!el.querySelector('app-presence-list')).toBe(userId === 'u2');
+
+        live.send(connected);
+        await wait(300);
+        expect(myChildren).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it('keeps nothing of what is told while no answer is on its way', async () => {
+      const { fixture, live, wait } = await open('u2', { stored: withStaffData });
+      for (let i = 0; i < 3; i++) live.send({ name: 'presence', data: hind });
+      await wait();
+      expect(fixture.componentInstance['toldMeanwhile']).toHaveLength(0);
     });
 
     it('keeps what was told while an older answer was on its way', async () => {
@@ -812,6 +927,43 @@ describe('ConversationPage, live', () => {
       await click('conversations.live.resume');
       expect(live.resume).toHaveBeenCalledTimes(1);
       expect(document.activeElement).toBe(notice(el));
+    });
+
+    describe('when a reply is answered after the page was left', () => {
+      async function leave(stored = conversation) {
+        const sent = new Subject<ConversationMessage>();
+        const screen = await open('u1', { stored, api: { reply: () => sent } });
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+        screen.type('#reply', 'Mine');
+        screen.el.querySelector('form')!.dispatchEvent(new Event('submit'));
+        await screen.wait();
+        screen.load.mockClear();
+        screen.fixture.destroy();
+        // Not cut off: that would abort the request.
+        expect(sent.observed).toBe(true);
+        return { ...screen, sent, navigate };
+      }
+      const mine = written('m3', fromGuardian);
+
+      it.each([
+        ['for the first time', conversation],
+        ['after a reload brought it', withMessages(mine)],
+      ])('does nothing more (shown %s)', async (_, stored) => {
+        const { sent, load, navigate } = await leave(stored);
+        sent.next(mine);
+        sent.complete();
+        // An error in an observer is thrown from a timer.
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(load).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it('does not take the next page away when it was refused', async () => {
+        const { sent, navigate } = await leave();
+        sent.error({ status: 404, code: 'x', title: '' });
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(navigate).not.toHaveBeenCalled();
+      });
     });
 
     it('is let go with the page, and so is everything that waits or watches', async () => {

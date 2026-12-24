@@ -137,14 +137,14 @@ describe('conversations screens in Arabic, with the real translations', () => {
       });
     };
     await add('m3');
-    expect(buttonIn(el, 'رسالة جديدة')).toBeDefined();
+    expect(buttonIn(el, 'الانتقال إلى الرسائل الجديدة')).toBeDefined();
     await vi.waitFor(() =>
       expect(document.querySelector('.cdk-live-announcer-element')?.textContent).toMatch(
         /رسالة جديدة من .سارة خالد./,
       ),
     );
     await add('m4');
-    expect(buttonIn(el, 'رسائل جديدة')).toBeDefined();
+    expect(buttonIn(el, 'الانتقال إلى الرسائل الجديدة')).toBeDefined();
     expectArabic(el);
     height.mockRestore();
   });

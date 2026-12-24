@@ -26,10 +26,11 @@ import { filter } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection } from '../data-access/live-connection';
 import { changesLists } from '../data-access/live-events';
+import { liveProblem } from '../data-access/live-problem';
 import { ConversationItem, EMPTY_PAGE, Page } from '../data-access/models';
 import { Reloads } from '../data-access/reloads';
 import { ConversationStatusTag } from '../ui/conversation-status';
-import { LiveNotice, liveProblem } from '../ui/live-notice';
+import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
 
 /** The branch inbox of the active branch, the conversation written in last first. The branch switcher opens another
@@ -55,7 +56,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
       [title]="'conversations.inbox.title' | transloco"
       [subtitle]="branch | localName"
     />
-    <app-live-notice [problem]="liveProblem()" />
+    <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
     @if (!branch) {
       <app-empty-state [title]="'conversations.inbox.noBranch' | transloco" />
     } @else if (failed()) {
@@ -103,6 +104,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
 })
 export class BranchInbox {
   private readonly api = inject(ConversationsApi);
+  protected readonly live = inject(LiveConnection);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
@@ -157,7 +159,7 @@ export class BranchInbox {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.reloads.now());
     // The API tells of every branch the person is a Supervisor of; asking again is cheaper than knowing which.
-    inject(LiveConnection)
+    this.live
       .events(inject(DestroyRef))
       .pipe(filter(changesLists))
       .subscribe(() => this.reloads.soon());

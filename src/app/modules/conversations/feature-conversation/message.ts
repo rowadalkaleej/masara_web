@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   input,
@@ -223,6 +224,7 @@ export class Message {
   private readonly language = inject(LanguageService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly notifications = inject(NotificationService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly moveFocus = focusMover();
 
   readonly conversationId = input.required<string>();
@@ -276,10 +278,17 @@ export class Message {
   private reloaded(before: ConversationMessage, now: ConversationMessage): void {
     this.clearNotices();
     const form = this.editing();
-    if (!form) return;
-    if (now.state === 'Deleted' || now.state === 'Hidden') {
+    const gone = now.state === 'Deleted' || now.state === 'Hidden' ? now.state : null;
+    if (!form) {
+      // The button that has the focus is about to go with the text.
+      if (gone && this.host.contains(document.activeElement)) {
+        this.moveFocus((host) => host, { preventScroll: true });
+      }
+      return;
+    }
+    if (gone) {
       this.editing.set(null);
-      this.editLost.set(now.state);
+      this.editLost.set(gone);
       this.moveFocus((host) => host);
     } else if (now.text !== before.text) {
       // Nothing to warn about when it is the same text as typed here.

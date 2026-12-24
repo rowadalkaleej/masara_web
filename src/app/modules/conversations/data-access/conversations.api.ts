@@ -111,8 +111,11 @@ export class ConversationsApi {
     });
   }
 
-  myChildren(): Observable<MyChild[]> {
-    return this.http.get<MyChild[]>(`${this.root}/students/my-children`);
+  myChildren(quiet = false): Observable<MyChild[]> {
+    return this.http.get<MyChild[]>(
+      `${this.root}/students/my-children`,
+      quiet ? { context: silentErrors() } : {},
+    );
   }
 
   /** Read in the background for the menu, so a failure raises no toast. */

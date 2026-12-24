@@ -50,8 +50,8 @@
     "reply": "Your reply",
     "send": "Send",
     "failed": "The conversation could not be loaded. Choose Refresh to try again.",
-    "newMessage": "New message",
-    "newMessages": "New messages",
+    "toNewMessages": "Go to new messages",
+    "newMessages": "New messages in the conversation",
     "newMessageFrom": "New message from {{name}}"
   },
   "live": {
@@ -60,8 +60,7 @@
     "resume": "Continue here"
   },
   "typing": {
-    "guardian": "{{names}} is typing",
-    "guardians": "{{names}} are typing",
+    "names": "Typing: {{names}}",
     "supervisor": "The Supervisor is typing"
   },
   "presence": {

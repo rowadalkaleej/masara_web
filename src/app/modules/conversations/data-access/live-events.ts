@@ -57,20 +57,21 @@ export interface LiveMessagesRead {
   readAt: string;
 }
 
-const NAMES: ReadonlySet<string> = new Set<LiveEvent['name']>([
-  'connected',
-  'messagePosted',
-  'messageChanged',
-  'conversationOpened',
-  'statusChanged',
-  'typing',
-  'presence',
-  'messagesRead',
-]);
+/** An object, so that a name that is missing here does not compile. */
+const NAMES: Record<LiveEvent['name'], true> = {
+  connected: true,
+  messagePosted: true,
+  messageChanged: true,
+  conversationOpened: true,
+  statusChanged: true,
+  typing: true,
+  presence: true,
+  messagesRead: true,
+};
 
 /** False for an event this app does not know, from a newer API. */
 export function isLiveEvent(event: { name: string; data: unknown }): event is LiveEvent {
-  return NAMES.has(event.name);
+  return Object.hasOwn(NAMES, event.name);
 }
 
 /** Whether a list of conversations may look different after it. */

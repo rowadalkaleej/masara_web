@@ -2,20 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  Signal,
-  computed,
   inject,
   input,
+  output,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LiveConnection, LiveProblem } from '../data-access/live-connection';
-
-/** Why a screen may be out of date: the connection, or its last reload, did not work. Call in an injection context. */
-export function liveProblem(reloads: { behind: Signal<boolean> }): Signal<LiveProblem | null> {
-  const live = inject(LiveConnection);
-  return computed(() => live.problem() ?? (reloads.behind() ? 'down' : null));
-}
+import { LiveProblem } from '../data-access/live-connection';
 
 /** Says quietly that what is shown may be out of date, for as long as it may be. Stays in sight while scrolling. */
 @Component({
@@ -63,13 +56,14 @@ export function liveProblem(reloads: { behind: Signal<boolean> }): Signal<LivePr
   `,
 })
 export class LiveNotice {
-  private readonly live = inject(LiveConnection);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly problem = input.required<LiveProblem | null>();
+  /** The person wants the live updates in this window. */
+  readonly resumed = output<void>();
 
   protected resume(): void {
-    this.live.resume();
+    this.resumed.emit();
     this.host.focus({ preventScroll: true });
   }
 }

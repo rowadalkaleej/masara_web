@@ -13,7 +13,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormGroup, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -23,10 +23,11 @@ import { ApiError, AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
 import { ErrorKey, FormField, PageHeader } from '@shared';
-import { Subscription, catchError, of } from 'rxjs';
+import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection, LiveProblem } from '../data-access/live-connection';
 import { LiveEvent, LiveMessagesRead } from '../data-access/live-events';
+import { liveProblem } from '../data-access/live-problem';
 import {
   ConversationDetails,
   ConversationMessage,
@@ -40,7 +41,7 @@ import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { applyFormErrors } from '../ui/error-key';
 import { isolated } from '../ui/isolated';
-import { LiveNotice, liveProblem } from '../ui/live-notice';
+import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
 import { pageVisible } from '../ui/page-visible';
 import { messageControls } from '../ui/text-control';
@@ -51,6 +52,8 @@ import { Typists, TypingLine } from './typing-line';
 
 /** How often the other side is told that the person still writes. */
 const TYPING_EVERY_MS = 3_000;
+/** After this, the next load asks again. */
+const MY_CHILDREN_TIMEOUT_MS = 30_000;
 /** Enough of a message to have been shown: half of it, or half of the screen for a long one. */
 const SHOWN_PART = 0.5;
 
@@ -90,7 +93,7 @@ const SHOWN_PART = 0.5;
           </button>
         </div>
       </app-page-header>
-      <app-live-notice [problem]="liveProblem()" />
+      <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
       @if (failed()) {
         <div class="alert alert-danger" role="alert">
           {{ 'conversations.conversation.failed' | transloco }}
@@ -124,15 +127,10 @@ const SHOWN_PART = 0.5;
             </li>
           }
         </ol>
-        @if (unseen(); as u) {
-          <div class="unseen">
-            <button matButton="filled" type="button" (click)="showUnseen(u.firstId)">
-              {{
-                (u.count > 1
-                  ? 'conversations.conversation.newMessages'
-                  : 'conversations.conversation.newMessage'
-                ) | transloco
-              }}
+        @if (unseen(); as firstId) {
+          <div #unseenButton class="unseen">
+            <button matButton="filled" type="button" (click)="showUnseen(firstId)">
+              {{ 'conversations.conversation.toNewMessages' | transloco }}
             </button>
           </div>
         }
@@ -234,6 +232,7 @@ export class ConversationPage {
   private readonly transloco = inject(TranslocoService);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly live = inject(LiveConnection);
 
   readonly id = input.required<string>();
 
@@ -253,6 +252,7 @@ export class ConversationPage {
       request: (quiet) => {
         this.toldMeanwhile = [];
         if (!quiet) this.failed.set(false);
+        this.askForMyChildren(quiet);
         return quiet ? this.api.conversation(this.id(), true) : this.api.conversation(this.id());
       },
       next: (c) => {
@@ -269,17 +269,16 @@ export class ConversationPage {
   /** Changes told during a request, whose answer may be from before them. */
   private toldMeanwhile: ((c: ConversationDetails) => ConversationDetails)[] = [];
 
-  private readonly myChildren = toSignal(
-    this.auth.hasPermission(CP.myChildrenView)
-      ? this.api.myChildren().pipe(catchError(() => of(null)))
-      : of([] as MyChild[]),
-    { initialValue: null },
+  /** Null until known. */
+  private readonly myChildren = signal<readonly MyChild[] | null>(
+    this.auth.hasPermission(CP.myChildrenView) ? null : [],
   );
+  private myChildrenRequest: Subscription | null = null;
 
   protected readonly userId = computed(() => this.auth.user()?.id);
 
-  /** The side the reader takes part on, or null while not known (or when it could not be read). A Supervisor reads
-   * about their own child as a guardian, as the API has it. */
+  /** The side the reader takes part on, or null while not known, which every load asks for until it is. A Supervisor
+   * reads about their own child as a guardian, as the API has it. */
   protected readonly reader = computed<ConversationReader | null>(() => {
     const children = this.myChildren();
     const studentId = this.conversation()?.student.id;
@@ -300,8 +299,9 @@ export class ConversationPage {
   private typingToldAt = -Infinity;
   private typingRequest: Subscription | null = null;
 
-  /** Messages that came in below what the person was reading. */
-  protected readonly unseen = signal<{ firstId: string; count: number } | null>(null);
+  /** The first of the messages that came in below what the person was reading. */
+  protected readonly unseen = signal<string | null>(null);
+  private readonly unseenButton = viewChild<ElementRef<HTMLElement>>('unseenButton');
   private readonly newestId = computed(() => this.conversation()?.messages.at(-1)?.id);
   private readonly newestItem = computed(() => this.items().at(-1)?.nativeElement);
   /** The newest message, once it was on the screen. */
@@ -319,9 +319,7 @@ export class ConversationPage {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.open());
 
-    inject(LiveConnection)
-      .events(this.destroyRef)
-      .subscribe((event) => this.told(event));
+    this.live.events(this.destroyRef).subscribe((event) => this.told(event));
 
     effect(() => {
       const problem = this.currentProblem();
@@ -358,6 +356,18 @@ export class ConversationPage {
     this.reloads.now();
   }
 
+  private askForMyChildren(quiet: boolean): void {
+    if (this.myChildren() || (this.myChildrenRequest && !this.myChildrenRequest.closed)) return;
+    this.myChildrenRequest = this.api
+      .myChildren(quiet)
+      .pipe(
+        timeout(MY_CHILDREN_TIMEOUT_MS),
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((children) => this.myChildren.set(children));
+  }
+
   // ------------------------------------------------------------------ live
 
   /** The status and the messages are always read, never taken from the event: two events may come in the wrong order. */
@@ -379,7 +389,7 @@ export class ConversationPage {
 
   /** Makes a change that was told in full, without asking for the conversation. */
   private apply(change: (c: ConversationDetails) => ConversationDetails): void {
-    this.toldMeanwhile.push(change);
+    if (this.reloads.isRunning) this.toldMeanwhile.push(change);
     const now = this.conversation();
     if (!now) return;
     const changed = change(now);
@@ -395,7 +405,6 @@ export class ConversationPage {
     }
     const known = new Set(before.messages.map((m) => m.id));
     const arrived = next.messages.filter((m) => !known.has(m.id));
-    arrived.forEach((m) => this.typists.wrote(m));
     const fromOthers = arrived.filter((m) => m.author.userId !== this.userId());
     this.keepPlace(
       () => this.conversation.set(next),
@@ -419,10 +428,7 @@ export class ConversationPage {
   private noticeUnseen(messages: readonly ConversationMessage[]): void {
     const first = messages[0] && this.itemOf(messages[0].id);
     if (!first || !isBelowScreen(first)) return;
-    this.unseen.update((u) => ({
-      firstId: u?.firstId ?? messages[0].id,
-      count: (u?.count ?? 0) + messages.length,
-    }));
+    this.unseen.update((firstId) => firstId ?? messages[0].id);
   }
 
   protected showUnseen(firstId: string): void {
@@ -430,7 +436,7 @@ export class ConversationPage {
     const item = this.itemOf(firstId);
     item?.scrollIntoView({ block: 'start' });
     // The button that had the focus is gone.
-    item?.querySelector<HTMLElement>('app-conversation-message')?.focus({ preventScroll: true });
+    if (item) focusMessage(item);
   }
 
   private itemOf(messageId: string): HTMLElement | undefined {
@@ -453,7 +459,11 @@ export class ConversationPage {
             intersectionRatio >= SHOWN_PART ||
             (!!rootBounds && intersectionRect.height >= rootBounds.height * SHOWN_PART);
           this.shownId.set(isShown ? item.dataset['id'] : undefined);
-          if (isShown) this.unseen.set(null);
+          if (!isShown) return;
+          if (this.unseenButton()?.nativeElement.contains(document.activeElement)) {
+            focusMessage(item);
+          }
+          this.unseen.set(null);
         },
         { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
       );
@@ -531,8 +541,10 @@ export class ConversationPage {
     this.error.set(null);
     this.stopTyping();
     const { text, files } = this.form.getRawValue();
+    // Not cut off when the page is left: that would abort the request.
     this.api.reply(id, text.trim(), files).subscribe({
       next: (message) => {
+        if (this.destroyRef.destroyed) return;
         if (visit !== this.visit) {
           // Left and come back to meanwhile: read it again, with the reply in it.
           if (this.id() === id) this.refresh();
@@ -549,13 +561,17 @@ export class ConversationPage {
         this.refresh();
       },
       error: (e: ApiError) => {
-        if (visit !== this.visit) return;
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
         this.busy.set(false);
         showNotFoundOn404(this.router, e);
         this.error.set(applyFormErrors(this.form, e));
       },
     });
   }
+}
+
+function focusMessage(item: HTMLElement): void {
+  item.querySelector<HTMLElement>('app-conversation-message')?.focus({ preventScroll: true });
 }
 
 /** The same conversation when it is about nobody in it, or when this side is not told. */
