@@ -68,6 +68,11 @@ export const routes: Routes = [
           import('@modules/students/students.routes').then((m) => m.myChildrenRoutes),
       },
       {
+        path: 'conversations',
+        loadChildren: () =>
+          import('@modules/conversations/conversations.routes').then((m) => m.conversationsRoutes),
+      },
+      {
         path: 'notifications',
         loadChildren: () =>
           import('@modules/notifications/notifications.routes').then((m) => m.notificationsRoutes),

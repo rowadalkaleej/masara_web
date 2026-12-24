@@ -1,0 +1,68 @@
+{
+  "fields": {
+    "title": "Title",
+    "kind": "Kind",
+    "student": "Student",
+    "status": "Status",
+    "lastMessageAt": "Last message"
+  },
+  "kinds": {
+    "Question": "Question"
+  },
+  "status": {
+    "guardian": {
+      "WaitingForSupervisor": "Waiting for the Supervisor",
+      "WaitingForGuardian": "Waiting for your reply"
+    },
+    "staff": {
+      "WaitingForSupervisor": "Waiting for a Supervisor",
+      "WaitingForGuardian": "Waiting for the guardian"
+    }
+  },
+  "roles": {
+    "Guardian": "Guardian",
+    "Supervisor": "Supervisor"
+  },
+  "failed": "The conversations could not be loaded.",
+  "retry": "Try again",
+  "mine": {
+    "title": "My conversations",
+    "subtitle": "Your conversations with the Supervisors about your children",
+    "empty": "No conversations yet",
+    "pages": "Conversation pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pages}}"
+  },
+  "ask": {
+    "title": "Ask a question",
+    "subtitle": "Your question goes to the Supervisors of your child's branch, and any of them can answer",
+    "child": "Which child is it about?",
+    "questionTitle": "Short title",
+    "message": "Your message",
+    "send": "Send question",
+    "sent": "Your question was sent.",
+    "noChildren": "No children are linked to your account"
+  },
+  "conversation": {
+    "messages": "Messages",
+    "refresh": "Refresh",
+    "reply": "Your reply",
+    "send": "Send",
+    "failed": "The conversation could not be loaded. Choose Refresh to try again."
+  },
+  "inbox": {
+    "title": "Branch inbox",
+    "noBranch": "Choose a branch to see its conversations",
+    "empty": "No conversations in this branch yet"
+  },
+  "errors": {
+    "questions": {
+      "student_not_found": "This student is no longer linked to your account.",
+      "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then ask your question."
+    },
+    "conversations": {
+      "read_only": "You can read this conversation but not change it."
+    }
+  }
+}

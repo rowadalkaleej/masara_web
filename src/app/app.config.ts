@@ -12,6 +12,7 @@ import {
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { CATALOG_NAV_ITEMS } from '@modules/catalog/catalog.navigation';
 import { CONFIGURATION_NAV_ITEMS } from '@modules/configuration/configuration.navigation';
+import { CONVERSATIONS_NAV_ITEMS } from '@modules/conversations/conversations.navigation';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { EDUCATION_NAV_ITEMS } from '@modules/education/education.navigation';
 import { IDENTITY_NAV_ITEMS } from '@modules/identity/identity.navigation';
@@ -38,6 +39,7 @@ export const appConfig: ApplicationConfig = {
     { provide: NAV_ITEMS, multi: true, useValue: EDUCATION_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: CATALOG_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: STUDENTS_NAV_ITEMS },
+    { provide: NAV_ITEMS, multi: true, useValue: CONVERSATIONS_NAV_ITEMS },
     { provide: NAV_ITEMS, multi: true, useValue: NOTIFICATIONS_NAV_ITEMS },
     { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
     { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },

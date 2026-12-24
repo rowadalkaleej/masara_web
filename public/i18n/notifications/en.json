@@ -58,7 +58,8 @@
     "students_withdrawn": "Student withdrawn",
     "students_id_changed": "Student ID changed",
     "students_term_result_published": "Term results published",
-    "students_year_result_published": "Year result published"
+    "students_year_result_published": "Year result published",
+    "conversations_message_posted": "New message in a conversation"
   },
   "errors": {
     "not_found": "This notification was not found.",

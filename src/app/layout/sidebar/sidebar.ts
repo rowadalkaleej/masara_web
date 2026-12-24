@@ -146,7 +146,9 @@ import { AuthService, NAV_ITEMS, NavBadgesService } from '@core';
 })
 export class Sidebar {
   private readonly auth = inject(AuthService);
-  private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? []).flat();
+  private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? [])
+    .flat()
+    .map((item) => ({ item, visible: item.visible?.() }));
   private readonly badgeService = inject(NavBadgesService);
   protected readonly badges = this.badgeService.counts;
 
@@ -164,12 +166,15 @@ export class Sidebar {
       });
   }
 
-  /** Items whose permissions the user holds in the active branch. */
+  /** Items whose permissions the user holds in the active branch, and whose own rule holds. */
   protected readonly items = computed(() =>
-    this.allItems.filter(
-      (item) =>
-        (!item.permissions?.length || this.auth.hasPermission(item.permissions)) &&
-        (!item.anyOf?.length || this.auth.hasPermissionAny(item.anyOf)),
-    ),
+    this.allItems
+      .filter(
+        ({ item, visible }) =>
+          (!item.permissions?.length || this.auth.hasPermission(item.permissions)) &&
+          (!item.anyOf?.length || this.auth.hasPermissionAny(item.anyOf)) &&
+          (!visible || visible()),
+      )
+      .map(({ item }) => item),
   );
 }
