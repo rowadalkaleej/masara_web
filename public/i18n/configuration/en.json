@@ -201,7 +201,7 @@
     "catalog": {
       "showReviewBadges": {
         "label": "Show review badges",
-        "description": "Mark catalog items that a specialist has not reviewed yet in lists and pickers."
+        "description": "Mark catalog items that a specialist has not reviewed yet in lists and on their pages."
       }
     },
     "notifications": {
