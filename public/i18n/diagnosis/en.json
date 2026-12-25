@@ -162,6 +162,39 @@
       "show": "Who opened it",
       "title": "Who opened this file",
       "none": "Nobody has opened this file yet."
+    },
+    "fromGuardian": "From the guardian"
+  },
+  "uploads": {
+    "title": "Waiting uploads",
+    "hint": "Sent by a guardian. A file counts only once it is accepted.",
+    "sentBy": "Sent by",
+    "acceptedBy": "Accepted by",
+    "accept": {
+      "action": "Accept",
+      "title": "Accept the upload",
+      "intro": "The file becomes part of the medical diagnosis you choose, and counts from then on.",
+      "record": "Medical diagnosis",
+      "new": "A new medical diagnosis",
+      "onlyNew": "The student has no medical diagnosis on file, so the file goes to a new one.",
+      "done": "Upload accepted. The file is on the medical diagnosis."
+    }
+  },
+  "myUploads": {
+    "title": "Send a medical report",
+    "intro": "The school checks the file first. It counts only once the school accepts it.",
+    "file": "Medical report",
+    "hint": "PDF, JPG or PNG, up to 10 MB.",
+    "send": "Send to the school",
+    "sending": "Sending the file…",
+    "sent": "File sent. It is waiting for the school.",
+    "listTitle": "What you sent",
+    "empty": "You have not sent anything yet.",
+    "sentOn": "Sent on",
+    "acceptedOn": "Accepted on",
+    "states": {
+      "Waiting": "Waiting for the school",
+      "Accepted": "Accepted"
     }
   },
   "refer": {
@@ -278,6 +311,13 @@
       "file_type": "Choose a PDF, JPG or PNG file, or an Excel (.xlsx) file for an assessment report.",
       "file_too_large": "The file is larger than 10 MB.",
       "excel_only_for_assessment_report": "An Excel file is accepted only as an assessment report."
+    },
+    "report_uploads": {
+      "not_found": "This upload was not found, or you cannot see it.",
+      "already_accepted": "This upload has already been accepted.",
+      "choose_record": "Choose one medical diagnosis for the file: one on file or a new one.",
+      "file_type": "Choose a PDF, JPG or PNG file.",
+      "not_your_child": "You cannot send a report for this student."
     },
     "care_team": {
       "not_staff_of_branch": "This person is not an active teacher or specialist of the student's branch.",

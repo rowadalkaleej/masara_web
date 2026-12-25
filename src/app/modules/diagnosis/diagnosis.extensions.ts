@@ -2,6 +2,7 @@ import { Signal, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   BranchContextService,
+  MyChildCard,
   SpecialEducationScopeService,
   StudentAction,
   StudentLink,
@@ -99,5 +100,12 @@ export const DIAGNOSIS_STUDENT_MARKS: StudentMark[] = [
       const api = inject(DiagnosisApi);
       return (studentId) => api.medicalReportMissing(studentId);
     },
+  },
+];
+
+/** A guardian sends a medical report from their child's page and sees whether the school has accepted it. */
+export const DIAGNOSIS_MY_CHILD_CARDS: MyChildCard[] = [
+  {
+    load: () => import('./feature-my-uploads/my-uploads-card').then((c) => c.MyUploadsCard),
   },
 ];

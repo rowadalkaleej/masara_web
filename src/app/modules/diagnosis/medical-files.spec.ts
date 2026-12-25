@@ -19,6 +19,7 @@ const scan: MedicalFile = {
   sizeBytes: 2048,
   attachedBy: sara,
   attachedAt: '2026-02-03T08:00:00Z',
+  guardianUpload: null,
 };
 const report: MedicalFile = { ...scan, id: 'f2', kind: 'Report', fileName: 'report.pdf' };
 const autism: MedicalDiagnosisItem = {
@@ -58,6 +59,7 @@ const page: StudentDiagnosisPage = {
   canEdit: true,
   canAdd: true,
   canOpenFiles: true,
+  canAcceptUploads: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,

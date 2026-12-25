@@ -2,6 +2,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   DEFINITION_TYPES,
+  MY_CHILD_CARDS,
   NAV_ITEMS,
   STUDENT_ACTIONS,
   STUDENT_LINKS,
@@ -18,6 +19,7 @@ import { CONFIGURATION_NAV_ITEMS } from '@modules/configuration/configuration.na
 import { provideGuardianPresence } from '@modules/conversations';
 import { CONVERSATIONS_NAV_ITEMS } from '@modules/conversations/conversations.navigation';
 import {
+  DIAGNOSIS_MY_CHILD_CARDS,
   DIAGNOSIS_STUDENT_ACTIONS,
   DIAGNOSIS_STUDENT_LINKS,
   DIAGNOSIS_STUDENT_MARKS,
@@ -56,6 +58,7 @@ export const appConfig: ApplicationConfig = {
     { provide: STUDENT_ACTIONS, multi: true, useValue: DIAGNOSIS_STUDENT_ACTIONS },
     { provide: STUDENT_LINKS, multi: true, useValue: DIAGNOSIS_STUDENT_LINKS },
     { provide: STUDENT_MARKS, multi: true, useValue: DIAGNOSIS_STUDENT_MARKS },
+    { provide: MY_CHILD_CARDS, multi: true, useValue: DIAGNOSIS_MY_CHILD_CARDS },
     { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
     { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
   ],

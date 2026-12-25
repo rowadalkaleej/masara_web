@@ -37,6 +37,7 @@ const page = {
   canEdit: true,
   canAdd: true,
   canOpenFiles: true,
+  canAcceptUploads: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
