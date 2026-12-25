@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -287,10 +298,13 @@ export class SectionPage implements HasUnsavedChanges {
   private readonly api = inject(SectionsApi);
   private readonly badges = inject(NavBadgesService);
   private readonly dialog = inject(MatDialog);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly notifications = inject(NotificationService);
   private readonly settings = inject(EffectiveSettingsService);
 
   readonly id = input.required<string>();
+  private readonly items = viewChild(SectionItems);
   protected readonly texts = TEXTS;
   protected readonly section = signal<SectionDetails | null>(null);
   protected readonly loading = signal(true);
@@ -356,7 +370,10 @@ export class SectionPage implements HasUnsavedChanges {
     clearApiErrors(this.form);
     this.form.markAllAsTouched();
     this.formErrors.set(this.form.invalid ? ['validation.failed'] : []);
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.showInvalid();
+      return;
+    }
     const input = sectionInput(this.form, section.items);
     const sent = JSON.stringify(input);
     this.busy.set(true);
@@ -380,12 +397,28 @@ export class SectionPage implements HasUnsavedChanges {
           this.outdated(e);
         } else if (e.code === 'validation.failed') {
           this.formErrors.set([...new Set([e.code, ...refuseSection(this.form, e, input)])]);
+          this.showInvalid();
         } else {
           const key = diagnosisErrorKey(e);
           this.formErrors.set(key ? [key] : []);
         }
       },
     });
+  }
+
+  /** Leads to the first field with an error: it can be far from the save button, or folded away. */
+  private showInvalid(): void {
+    this.items()?.unfoldErrors();
+    afterNextRender(
+      () => {
+        const field = this.host.querySelector<HTMLElement>(
+          'input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid',
+        );
+        field?.focus();
+        field?.scrollIntoView?.({ block: 'center' });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Only a saved section can be signed, so unsaved changes are saved first. */

@@ -3,13 +3,12 @@ import { Router } from '@angular/router';
 import { NavBadgesService } from '@core';
 import { SectionDetails } from './data-access/section-models';
 import { openDiagnosis } from './testing/open-diagnosis';
+import { SECTION, openSectionPage as open, putSection as put } from './testing/open-section';
 import {
   API,
-  audiogram,
   choose,
   chooseFile,
   huda,
-  iqTest,
   language,
   quantityItem,
   ratingItem,
@@ -21,43 +20,6 @@ import {
   yesNoItem,
 } from './testing/sections';
 
-const SECTION = `${API}/sections/sec1`;
-const TOOLS = `${SECTION}/tool-options`;
-
-async function open(answer: SectionDetails = section) {
-  const opened = await openDiagnosis('/diagnosis/sections/sec1');
-  const { http, el, render } = opened;
-  http.expectOne(SECTION).flush(answer);
-  await render();
-  if (answer.canFill) http.expectOne(TOOLS).flush([iqTest, audiogram]);
-  await render();
-  const field = <T extends HTMLElement = HTMLInputElement>(selector: string) =>
-    el.querySelector<T>(selector)!;
-  return {
-    ...opened,
-    field,
-    items: () => [...el.querySelectorAll<HTMLElement>('app-section-items .item')],
-    alert: () => el.querySelector('[role=alert]')?.textContent ?? '',
-    write: async (selector: string, value: string) => {
-      type(field<HTMLTextAreaElement>(selector), value);
-      await render();
-    },
-    save: async () => {
-      field<HTMLButtonElement>('button[type=submit]').click();
-      await render();
-    },
-    /** The next request that reads the section again. */
-    readAgain: async (latest: SectionDetails) => {
-      const again = await vi.waitFor(() =>
-        http.expectOne((r) => r.method === 'GET' && r.url === SECTION),
-      );
-      again.flush(latest);
-      await render();
-    },
-  };
-}
-
-const put = (r: { method: string; url: string }) => r.method === 'PUT' && r.url === SECTION;
 const conflict = { status: 409, statusText: 'Conflict' };
 
 describe('a diagnosis section, for a reader who may not fill it', () => {
@@ -169,22 +131,78 @@ describe('filling a diagnosis section', () => {
     expect(quantity.textContent).toContain('diagnosis.sections.items.directions.HigherIsBetter');
   });
 
-  it('shows a yes or no item without an answer control, with its note', async () => {
-    const { http, items, button, render, save } = await open();
+  it('answers a yes or no item with yes, no or not assessed, and nothing else', async () => {
+    const { http, items, render, save } = await open();
     const yesNo = items().find((i) => i.textContent!.includes('يلتفت لاسمه'))!;
-    expect(yesNo.querySelectorAll('input')).toHaveLength(0);
-    button('diagnosis.sections.note.add', yesNo)!.click();
+    const answers = [...yesNo.querySelectorAll<HTMLInputElement>('input[type=radio]')];
+    expect(answers.map((a) => a.parentElement!.textContent!.trim())).toEqual([
+      'diagnosis.sections.items.answers.Yes',
+      'diagnosis.sections.items.answers.No',
+      'diagnosis.sections.items.answers.NotAssessed',
+    ]);
+    answers[1].click();
     await render();
-    type(yesNo.querySelector('textarea')!, 'Not today');
     await save();
-    const { answers } = http.expectOne(put).request.body;
-    expect(answers.find((a: { itemId: string }) => a.itemId === 'i3')).toEqual({
+    expect(http.expectOne(put).request.body.answers[2]).toEqual({
       itemId: 'i3',
       rating: null,
       value: null,
-      note: 'Not today',
+      answer: 'No',
+      note: null,
       isNoteInternal: false,
     });
+  });
+
+  it('asks for a note at an item that is not assessed, and saves it with one only', async () => {
+    const { http, items, render, save } = await open();
+    const yesNo = items().find((i) => i.textContent!.includes('يلتفت لاسمه'))!;
+    const NEEDS_NOTE = 'diagnosis.errors.sections.not_assessed_needs_note';
+    yesNo.querySelectorAll<HTMLInputElement>('input[type=radio]')[2].click();
+    await render();
+    expect(yesNo.textContent).toContain(NEEDS_NOTE);
+    type(yesNo.querySelector('textarea')!, '  ');
+    await save();
+    http.expectNone(put);
+
+    type(yesNo.querySelector('textarea')!, 'Was ill');
+    await render();
+    expect(yesNo.textContent).not.toContain(NEEDS_NOTE);
+    await save();
+    expect(http.expectOne(put).request.body.answers[2]).toMatchObject({
+      answer: 'NotAssessed',
+      note: 'Was ill',
+    });
+  });
+
+  it('needs no note any more once the item is answered or its answer is taken away', async () => {
+    const { http, items, button, render, save } = await open({
+      ...section,
+      items: [{ ...yesNoItem, answer: 'NotAssessed', note: 'Was ill' }],
+    });
+    const [yesNo] = items();
+    type(yesNo.querySelector('textarea')!, '');
+    await render();
+    expect(yesNo.textContent).toContain('not_assessed_needs_note');
+    yesNo.querySelectorAll<HTMLInputElement>('input[type=radio]')[0].click();
+    await render();
+    expect(yesNo.textContent).not.toContain('not_assessed_needs_note');
+    button('diagnosis.sections.items.clear', yesNo)!.click();
+    await save();
+    expect(http.expectOne(put).request.body.answers[0]).toMatchObject({ answer: null, note: null });
+  });
+
+  it('shows the answer of a yes or no item, and why it was not assessed, to a reader', async () => {
+    const { items } = await open({
+      ...section,
+      ...readOnly,
+      items: [
+        { ...yesNoItem, answer: 'Yes' },
+        { ...yesNoItem, id: 'i4', answer: 'NotAssessed', note: 'Was ill' },
+      ],
+    });
+    expect(items()[0].textContent).toContain('diagnosis.sections.items.answers.Yes');
+    expect(items()[1].textContent).toContain('diagnosis.sections.items.answers.NotAssessed');
+    expect(items()[1].textContent).toContain('Was ill');
   });
 
   it('saves the whole form with one button, with its version', async () => {
@@ -233,15 +251,23 @@ describe('filling a diagnosis section', () => {
         },
       ],
       answers: [
-        { itemId: 'i1', rating: 4, value: null, note: null, isNoteInternal: false },
+        { itemId: 'i1', rating: 4, value: null, answer: null, note: null, isNoteInternal: false },
         {
           itemId: 'i2',
           rating: null,
           value: 12.5,
+          answer: null,
           note: 'Only in the morning',
           isNoteInternal: true,
         },
-        { itemId: 'i3', rating: null, value: null, note: null, isNoteInternal: false },
+        {
+          itemId: 'i3',
+          rating: null,
+          value: null,
+          answer: null,
+          note: null,
+          isNoteInternal: false,
+        },
       ],
     });
     request.flush({ ...section, observations: 'Watches faces', version: 5 });
@@ -497,6 +523,18 @@ describe('signing a section', () => {
     expect(button('diagnosis.sections.sign.action')).toBeUndefined();
     // It is not work of theirs any more.
     expect(refreshed).toHaveBeenCalledWith(true);
+  });
+
+  it('does not hold up a section with items that are not assessed: they are not without an answer', async () => {
+    const { http, button, render } = await open({
+      ...section,
+      items: [{ ...yesNoItem, answer: 'NotAssessed', note: 'Was ill' }],
+    });
+    button('diagnosis.sections.sign.action')!.click();
+    await render();
+    expect(dialog()!.querySelector('.unanswered')).toBeNull();
+    button('diagnosis.sections.sign.action', dialog()!)!.click();
+    http.expectOne(SIGN);
   });
 
   it('saves first when there are unsaved changes', async () => {

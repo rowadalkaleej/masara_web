@@ -1,6 +1,7 @@
 import { EducationalDiagnosis } from '../data-access/models';
 import {
   SectionCandidate,
+  SectionChecklist,
   SectionDetails,
   SectionItem,
   SectionSummary,
@@ -86,8 +87,14 @@ const item: SectionItem = {
   direction: null,
   rating: null,
   value: null,
+  answer: null,
   note: null,
   isNoteInternal: false,
+  ageFromMonths: null,
+  ageToMonths: null,
+  isAboveAge: false,
+  checklistId: null,
+  checklistSection: null,
 };
 export const ratingItem: SectionItem = { ...item, rating: 7 };
 export const quantityItem: SectionItem = {
@@ -145,6 +152,8 @@ export const section: SectionDetails = {
     { from: 7, to: 9, nameAr: 'مع التذكير', nameEn: 'With reminders' },
     { from: 10, to: 10, nameAr: 'مستقل', nameEn: 'Independent' },
   ],
+  checklists: [],
+  skillAreas: [],
   canFill: true,
   canEditItems: false,
   canReturn: false,
@@ -152,6 +161,66 @@ export const section: SectionDetails = {
   canCompleteFromOutsideReport: false,
   canOpenOutsideReport: true,
   version: 4,
+};
+
+const listening = { ar: 'الاستماع', en: 'Listening' };
+const speaking = { ar: 'التحدث', en: 'Speaking' };
+
+export const speechChecklist: SectionChecklist = {
+  checklistId: 'cl1',
+  name: { ar: 'تقييم النطق', en: 'Speech assessment' },
+  versionNumber: 2,
+  addedBy: mona,
+  addedAt: '2026-03-07T08:00:00Z',
+  sections: [
+    { name: listening, percentage: 66.6666 },
+    { name: speaking, percentage: null },
+  ],
+};
+
+/** An item of `speechChecklist`. */
+const checklistItem = (n: number, rest: Partial<SectionItem> = {}): SectionItem => ({
+  ...yesNoItem,
+  id: `c${n}`,
+  skillItemId: `ck${n}`,
+  nameAr: `بند ${n}`,
+  nameEn: `Item ${n}`,
+  ageFromMonths: 12,
+  ageToMonths: 24,
+  checklistId: 'cl1',
+  checklistSection: listening,
+  ...rest,
+});
+
+/** With a checklist: two items for the student's age in one section, and one for it and one above it in the other. */
+export const withChecklist: SectionDetails = {
+  ...section,
+  items: [
+    ratingItem,
+    checklistItem(1, { answer: 'Yes' }),
+    checklistItem(2),
+    checklistItem(3, { checklistSection: speaking, skillArea: voice }),
+    checklistItem(4, {
+      checklistSection: speaking,
+      skillArea: voice,
+      ageFromMonths: 144,
+      ageToMonths: 156,
+      isAboveAge: true,
+    }),
+  ],
+  checklists: [speechChecklist],
+  skillAreas: [
+    { skillArea: language, percentage: 12.4 },
+    { skillArea: voice, percentage: null },
+  ],
+};
+
+/** With a checklist of 100 yes or no items for the student's age, none answered. */
+export const longChecklist: SectionDetails = {
+  ...withChecklist,
+  items: Array.from({ length: 100 }, (_, n) =>
+    checklistItem(n + 1, { checklistSection: n < 50 ? listening : speaking }),
+  ),
 };
 
 /** A section nobody who reads it may change. */
