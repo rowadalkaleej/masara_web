@@ -12,7 +12,7 @@ import { StudentFactsCard } from './student-facts-card';
 
 /**
  * A student's diagnosis page: the student-level facts once, then one card per part of the diagnosis. The API decides
- * who reads it, and its `canEdit` who gets the buttons.
+ * who reads it, and its `can…` answers who gets the buttons.
  */
 @Component({
   selector: 'app-student-diagnosis-page',
@@ -46,6 +46,8 @@ import { StudentFactsCard } from './student-facts-card';
         [studentId]="p.student.id"
         [records]="p.medicalDiagnoses"
         [canEdit]="p.canEdit"
+        [canAdd]="p.canAdd"
+        [canOpenFiles]="p.canOpenFiles"
         (added)="added($event)"
         (changed)="changed($event)"
         (outdated)="outdated($event)"

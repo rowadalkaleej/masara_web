@@ -4,7 +4,9 @@ import {
   SpecialEducationScopeService,
   StudentAction,
   StudentLink,
+  StudentMark,
 } from '@core';
+import { DiagnosisApi } from './data-access/diagnosis.api';
 import { DP } from './data-access/permissions';
 
 /** "Refer" on the student file. Only an applicant or an enrolled (Active) student can be referred. */
@@ -55,5 +57,18 @@ export const DIAGNOSIS_STUDENT_LINKS: StudentLink[] = [
     icon: 'stethoscope',
     route: (studentId) => `/diagnosis/students/${studentId}`,
     visible: readsDiagnoses,
+  },
+];
+
+/** "Medical report missing", beside the student's status. It blocks nothing. */
+export const DIAGNOSIS_STUDENT_MARKS: StudentMark[] = [
+  {
+    key: 'medical-report-missing',
+    labelKey: 'studentMarks.medicalReportMissing',
+    visible: readsDiagnoses,
+    carriedBy: () => {
+      const api = inject(DiagnosisApi);
+      return (studentId) => api.medicalReportMissing(studentId);
+    },
   },
 ];
