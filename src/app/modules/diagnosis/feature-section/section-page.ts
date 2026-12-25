@@ -115,7 +115,11 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           </span>
         </p>
       }
-      @if (s.diagnosisState === 'Cancelled') {
+      @if (s.diagnosisState === 'Approved') {
+        <p class="alert alert-success state-note">
+          {{ 'diagnosis.educational.approvedNote' | transloco }}
+        </p>
+      } @else if (s.diagnosisState === 'Cancelled') {
         <p class="alert alert-warning state-note">
           {{ 'diagnosis.educational.cancelledNote' | transloco }}
         </p>

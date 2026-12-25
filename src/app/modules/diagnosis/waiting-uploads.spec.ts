@@ -75,6 +75,7 @@ const page: StudentDiagnosisPage = {
     updatedAt: null,
     version: null,
   },
+  current: null,
   medicalDiagnoses: [autism, hearing],
 };
 const first: WaitingUpload = {

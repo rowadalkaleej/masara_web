@@ -84,8 +84,12 @@ export interface EducationalDiagnosis {
   weakPointLine: number;
   /** The line was changed for this diagnosis. Otherwise it is the school's. */
   isLineOverridden: boolean;
-  /** Whether the reader may change it: Supervisors only, and nobody once it is cancelled. */
+  /** Whether the reader may change it: Supervisors only, and nobody once it is approved or cancelled. */
   canEdit: boolean;
+  /** Whether the reader may review and approve it now: Supervisors only, once every section is signed. */
+  canApprove: boolean;
+  /** Set at approval, and final. */
+  result: DiagnosisResult | null;
   /** Sent back as `If-Match` with every change. */
   version: number;
 }
@@ -95,6 +99,26 @@ export type EducationalDiagnosisSummary = Pick<
   EducationalDiagnosis,
   'id' | 'purpose' | 'state' | 'startedAt' | 'startedBy'
 >;
+
+/** The degree the Supervisor records at approval. It is not the "severity as written" of an outside report. */
+export const DEGREES = ['Mild', 'Moderate', 'Severe', 'Profound'] as const;
+export type Degree = (typeof DEGREES)[number];
+
+/** The eligibility outcome. */
+export const OUTCOMES = ['Eligible', 'NotEligible', 'UnderObservation'] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+/** What a Supervisor recorded when approving an educational diagnosis. */
+export interface DiagnosisResult {
+  category: CatalogName;
+  degree: Degree | null;
+  recommendations: string | null;
+  outcome: Outcome;
+  /** `yyyy-MM-dd`. Only with `UnderObservation`, and optional there. */
+  reviewDate: string | null;
+  approvedBy: PersonRef;
+  approvedAt: string;
+}
 
 export const WEAK_POINT_LINE_MAX = 10;
 export const REPORT_MAX = 4000;
@@ -192,8 +216,18 @@ export interface StudentDiagnosisPage {
   /** See the uploads of a guardian that wait, open them and accept them. */
   canAcceptUploads: boolean;
   facts: StudentFacts;
+  /** From the latest approved educational diagnosis. A medical diagnosis never sets it. */
+  current: CurrentCategory | null;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
+}
+
+/** The student's category and degree now. */
+export interface CurrentCategory {
+  category: CatalogName;
+  degree: Degree | null;
+  educationalDiagnosisId: string;
+  approvedAt: string;
 }
 
 export const NOOR_CATEGORY_MAX = 200;

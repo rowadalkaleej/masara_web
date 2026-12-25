@@ -14,12 +14,13 @@ import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated } from '../ui/diag
 import { ReasonDialog, ReasonDialogResult, reasonDialog } from '../ui/reason-dialog';
 import { EducationalStateTag } from '../ui/section-ui';
 import { ConsentCard } from './consent-card';
+import { DiagnosisResultCard } from './diagnosis-result-card';
 import { SectionsCard } from './sections-card';
 import { WeakPointLineCard } from './weak-point-line-card';
 
 /**
- * An educational diagnosis: what it is and where it came from, its sections, its weak-point line, the optional consent on
- * file, and whether the guardian is told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the
+ * An educational diagnosis: what it is and where it came from, its result once it is approved, its sections, its
+ * weak-point line, the optional consent on file, and whether the guardian is told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the
  * student's diagnosis sees it; only Supervisors, as `canEdit` says, get the forms and buttons.
  */
 @Component({
@@ -32,6 +33,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     AppDatePipe,
     DxNamePipe,
     ConsentCard,
+    DiagnosisResultCard,
     EducationalStateTag,
     SectionsCard,
     WeakPointLineCard,
@@ -48,6 +50,11 @@ import { WeakPointLineCard } from './weak-point-line-card';
             {{ 'diagnosis.educational.cancel.action' | transloco }}
           </button>
         }
+        @if (diagnosis()?.canApprove) {
+          <a matButton="filled" [routerLink]="['/diagnosis/educational-diagnoses', id(), 'review']">
+            {{ 'diagnosis.approval.open' | transloco }}
+          </a>
+        }
       </div>
     </app-page-header>
     @if (error(); as e) {
@@ -57,6 +64,10 @@ import { WeakPointLineCard } from './weak-point-line-card';
       @if (d.state === 'Submitted') {
         <p class="alert alert-info state-note">
           {{ 'diagnosis.educational.submittedNote' | transloco }}
+        </p>
+      } @else if (d.state === 'Approved') {
+        <p class="alert alert-success state-note">
+          {{ 'diagnosis.educational.approvedNote' | transloco }}
         </p>
       } @else if (d.state === 'Cancelled') {
         <p class="alert alert-warning state-note">
@@ -102,6 +113,10 @@ import { WeakPointLineCard } from './weak-point-line-card';
           }
         </dl>
       </section>
+
+      @if (d.result; as result) {
+        <app-diagnosis-result-card class="block" [result]="result" />
+      }
 
       <app-sections-card
         class="block"

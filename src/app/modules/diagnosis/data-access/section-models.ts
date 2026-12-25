@@ -2,7 +2,7 @@ import { CareTeamCandidate, CatalogName, PersonRef, StudentRef } from './models'
 
 /** DTOs of the diagnosis sections (`/api/v1/diagnosis/sections/...`). */
 
-export type EducationalDiagnosisState = 'InProgress' | 'Submitted' | 'Cancelled';
+export type EducationalDiagnosisState = 'InProgress' | 'Submitted' | 'Approved' | 'Cancelled';
 export type SectionState = 'Open' | 'Returned' | 'Signed';
 
 /** A section in the list of its educational diagnosis. */
@@ -79,6 +79,8 @@ export interface SectionItem {
   isWeakPoint: boolean;
   /** The last signed one. After a return it is where the next signing starts. */
   proposal: Proposal | null;
+  /** What a Supervisor made of the proposal at approval. Null until then. */
+  decision: ConfirmedDecision | null;
 }
 
 /** What can be decided for a weak point. A strength can only be added to the IEP. */
@@ -98,6 +100,12 @@ export interface ProposalInput {
 export interface Proposal extends Omit<ProposalInput, 'itemId'> {
   proposedBy: PersonRef;
   proposedAt: string;
+}
+
+/** The decision of the Supervisor who approved the diagnosis. The proposal stays beside it as it was. */
+export interface ConfirmedDecision extends Omit<ProposalInput, 'itemId'> {
+  confirmedBy: PersonRef;
+  confirmedAt: string;
 }
 
 /** What the API suggests for a weak point that came from a checklist. */

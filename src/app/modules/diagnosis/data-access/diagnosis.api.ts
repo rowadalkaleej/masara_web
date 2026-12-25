@@ -23,6 +23,7 @@ import {
   UploadAcceptance,
   WaitingUpload,
 } from './models';
+import { ApprovalInput, DiagnosisReview } from './review-models';
 
 export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
@@ -83,6 +84,25 @@ export class DiagnosisApi {
       `${this.diagnosesUrl}/${d.id}/weak-point-line`,
       { line },
       { headers: ifMatch(d.version) },
+    );
+  }
+
+  /** What a Supervisor has to decide before approving. Only of a Submitted diagnosis. */
+  review(id: string): Observable<DiagnosisReview> {
+    return this.http.get<DiagnosisReview>(`${this.diagnosesUrl}/${id}/review`);
+  }
+
+  /** Final: the diagnosis does not change afterwards. */
+  approve(
+    review: Pick<DiagnosisReview, 'id' | 'version'>,
+    input: ApprovalInput,
+  ): Observable<EducationalDiagnosis> {
+    return this.http.post<EducationalDiagnosis>(
+      `${this.diagnosesUrl}/${review.id}/approve`,
+      input,
+      {
+        headers: ifMatch(review.version),
+      },
     );
   }
 

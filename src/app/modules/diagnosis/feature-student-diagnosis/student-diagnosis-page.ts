@@ -8,14 +8,15 @@ import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from '../data-access/models';
 import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { CareTeamCard } from '../feature-care-team/care-team-card';
+import { CurrentCategoryCard } from './current-category-card';
 import { EducationalDiagnosesCard } from './educational-diagnoses-card';
 import { MedicalDiagnosesCard } from './medical-diagnoses-card';
 import { StudentFactsCard } from './student-facts-card';
 import { WaitingUploadsCard } from './waiting-uploads-card';
 
 /**
- * A student's diagnosis page: the student-level facts once, then one card per part of the diagnosis. The API decides
- * who reads it, and its `can…` answers who gets the buttons.
+ * A student's diagnosis page: the current category and degree, the student-level facts, then one card per part of the
+ * diagnosis. The API decides who reads it, and its `can…` answers who gets the buttons.
  */
 @Component({
   selector: 'app-student-diagnosis-page',
@@ -25,6 +26,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
     PageHeader,
     LoadFailed,
     DxNamePipe,
+    CurrentCategoryCard,
     StudentFactsCard,
     CareTeamCard,
     WaitingUploadsCard,
@@ -40,7 +42,9 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
     @if (page(); as p) {
+      <app-current-category-card [current]="p.current" />
       <app-student-facts-card
+        class="block"
         [studentId]="p.student.id"
         [facts]="p.facts"
         [canEdit]="p.canEdit"

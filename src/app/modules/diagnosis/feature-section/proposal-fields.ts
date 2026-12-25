@@ -9,7 +9,7 @@ import { PRIORITY_MAX, SectionItem } from '../data-access/section-models';
 import { NoteFields } from '../ui/note-fields';
 import { ProposalForm } from './proposals-form';
 
-/** The priority and the note of a proposed decision. */
+/** The priority and the note of a decision, proposed or confirmed. */
 @Component({
   selector: 'app-proposal-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,7 +81,7 @@ import { ProposalForm } from './proposals-form';
   `,
 })
 export class ProposalFields {
-  readonly item = input.required<SectionItem>();
+  readonly item = input.required<Pick<SectionItem, 'id' | 'nameAr' | 'nameEn'>>();
   readonly form = input.required<ProposalForm>();
   /** Whether the priority is required: it is for a weak point. */
   readonly required = input(false);

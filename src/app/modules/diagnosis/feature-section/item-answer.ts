@@ -25,7 +25,7 @@ export function meaningOf(meanings: readonly RatingRange[], rating: number): Rat
 })
 export class ItemTarget {
   private readonly language = inject(LanguageService);
-  readonly item = input.required<SectionItem>();
+  readonly item = input.required<Pick<SectionItem, 'unit' | 'target' | 'direction'>>();
   protected readonly unit = computed(() => localText(this.language.code(), this.item().unit));
 }
 
@@ -37,7 +37,10 @@ export class ItemTarget {
   template: `
     @let i = item();
     @if (i.rating !== null) {
-      <bdi dir="ltr">{{ i.rating }}</bdi> · {{ meaning() | localName }}
+      <bdi dir="ltr">{{ i.rating }}</bdi>
+      @if (meaning(); as m) {
+        · {{ m | localName }}
+      }
     } @else if (i.value !== null) {
       <bdi dir="ltr">{{ i.value }}</bdi> {{ unit() }}
     } @else if (i.answer !== null) {
@@ -49,8 +52,9 @@ export class ItemTarget {
 })
 export class ItemAnswer {
   private readonly language = inject(LanguageService);
-  readonly item = input.required<SectionItem>();
-  readonly meanings = input.required<readonly RatingRange[]>();
+  readonly item = input.required<Pick<SectionItem, 'rating' | 'value' | 'answer' | 'unit'>>();
+  /** What the ratings mean, where the page has it. */
+  readonly meanings = input<readonly RatingRange[]>([]);
   protected readonly unit = computed(() => localText(this.language.code(), this.item().unit));
   protected readonly meaning = computed(() => {
     const { rating } = this.item();

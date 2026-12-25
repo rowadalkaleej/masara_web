@@ -75,6 +75,8 @@ const diagnosis: EducationalDiagnosis = {
   isLineOverridden: false,
   sections: [],
   canEdit: true,
+  canApprove: false,
+  result: null,
   version: 7,
 };
 

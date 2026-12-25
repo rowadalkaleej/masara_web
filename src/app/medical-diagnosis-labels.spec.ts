@@ -78,6 +78,7 @@ const page = {
     updatedAt: '2026-02-02T08:00:00Z',
     version: 5,
   },
+  current: null,
   medicalDiagnoses: [
     {
       ...record,

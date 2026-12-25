@@ -6,6 +6,7 @@ import { EducationalDiagnosisState, SectionState } from '../data-access/section-
 const DIAGNOSIS_TONES: Record<EducationalDiagnosisState, TagTone> = {
   InProgress: 'primary',
   Submitted: 'gold',
+  Approved: 'success',
   Cancelled: 'neutral',
 };
 
