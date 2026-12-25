@@ -120,6 +120,8 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
     cancelledBy: null,
     cancelledAt: null,
     cancelReason: null,
+    weakPointLine: 7,
+    isLineOverridden: false,
     sections: [],
     canEdit: false,
     version: 7,

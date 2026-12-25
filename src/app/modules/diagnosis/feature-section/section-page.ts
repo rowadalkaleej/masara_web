@@ -37,11 +37,13 @@ import { NoteFields, NoteText } from '../ui/note-fields';
 import { ReasonDialog, ReasonDialogResult, reasonDialog } from '../ui/reason-dialog';
 import { SectionStateTag } from '../ui/section-ui';
 import { OutsideReportCard } from './outside-report-card';
+import { clearProposals, proposalsForm, showProposals } from './proposals-form';
 import { openReassign } from './reassign-section-dialog';
 import { refuseSection, sectionForm, sectionInput, showOnForm } from './section-form';
 import { SectionItems } from './section-items';
+import { SectionProposals } from './section-proposals';
 import { SectionTools } from './section-tools';
-import { SignSectionDialog, SignSectionResult } from './sign-section-dialog';
+import { SignSectionData, SignSectionDialog, SignSectionResult } from './sign-section-dialog';
 
 const TEXTS = ['observations', 'strengths', 'needs'] as const;
 
@@ -66,6 +68,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     NoteText,
     OutsideReportCard,
     SectionItems,
+    SectionProposals,
     SectionStateTag,
     SectionTools,
     Tag,
@@ -171,6 +174,9 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
         />
       }
 
+      @if (s.state === 'Signed') {
+        <app-section-proposals class="block" [section]="s" />
+      }
       @if (editing()) {
         <form [formGroup]="form" (ngSubmit)="save()" novalidate>
           <app-section-tools
@@ -321,6 +327,8 @@ export class SectionPage implements HasUnsavedChanges {
 
   protected readonly today = () => todayIn(this.settings.timeZone());
   protected readonly form = sectionForm();
+  /** What was chosen in the review and is not signed yet. */
+  private readonly proposals = proposalsForm();
 
   constructor() {
     merge(toObservable(this.id).pipe(map(() => null)), this.again)
@@ -331,6 +339,7 @@ export class SectionPage implements HasUnsavedChanges {
             this.section.set(null);
             this.stranded.set(false);
             this.form.markAsPristine();
+            clearProposals(this.proposals);
           }
           this.error.set(message);
           this.loading.set(true);
@@ -356,7 +365,8 @@ export class SectionPage implements HasUnsavedChanges {
 
   /** For the unsaved-changes guard. */
   hasUnsavedChanges(): boolean {
-    return !!this.section() && this.form.dirty;
+    const section = this.section();
+    return !!section && (this.form.dirty || (section.canFill && this.proposals.dirty));
   }
 
   protected beforeUnload(event: Event): void {
@@ -430,11 +440,13 @@ export class SectionPage implements HasUnsavedChanges {
   }
 
   private confirmSign(section: SectionDetails): void {
+    showProposals(this.proposals, section);
     this.dialog
-      .open<SignSectionDialog, SectionDetails, SignSectionResult>(SignSectionDialog, {
-        width: '32rem',
+      .open<SignSectionDialog, SignSectionData, SignSectionResult>(SignSectionDialog, {
+        width: '48rem',
         maxWidth: 'calc(100vw - 32px)',
-        data: section,
+        disableClose: true,
+        data: { section, proposals: this.proposals },
       })
       .afterClosed()
       .subscribe((result) => {
@@ -443,6 +455,7 @@ export class SectionPage implements HasUnsavedChanges {
           this.outdated(result.error);
           return;
         }
+        clearProposals(this.proposals);
         this.show(result.section);
         this.notifications.success('diagnosis.sections.sign.done');
         // The menu counts the sections that wait for the user.
@@ -516,8 +529,10 @@ export class SectionPage implements HasUnsavedChanges {
   protected outdated(error: ApiError): void {
     this.formErrors.set([]);
     this.again.next(
-      error.code === 'common.concurrency_conflict' && this.form.dirty
-        ? 'diagnosis.sections.conflict'
+      error.code === 'common.concurrency_conflict' && this.hasUnsavedChanges()
+        ? this.form.dirty
+          ? 'diagnosis.sections.conflict'
+          : 'diagnosis.sections.sign.conflict'
         : diagnosisErrorKey(error),
     );
   }

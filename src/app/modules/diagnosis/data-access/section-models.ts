@@ -75,6 +75,36 @@ export interface SectionItem {
   /** Null, with `checklistSection`, on an item that no checklist brought. */
   checklistId: string | null;
   checklistSection: BilingualText | null;
+  /** Worked out by the API on every read, from the saved answer and the line in force. */
+  isWeakPoint: boolean;
+  /** The last signed one. After a return it is where the next signing starts. */
+  proposal: Proposal | null;
+}
+
+/** What can be decided for a weak point. A strength can only be added to the IEP. */
+export const PROPOSED_DECISIONS = ['AddToIep', 'Monitor', 'NoAction'] as const;
+export type ProposedDecision = (typeof PROPOSED_DECISIONS)[number];
+
+/** What the member who signs a section proposes for one of its skill items. */
+export interface ProposalInput {
+  itemId: string;
+  decision: ProposedDecision;
+  /** From 1, the most urgent. A strength can go without. */
+  priority: number | null;
+  note: string | null;
+  isNoteInternal: boolean;
+}
+
+export interface Proposal extends Omit<ProposalInput, 'itemId'> {
+  proposedBy: PersonRef;
+  proposedAt: string;
+}
+
+/** What the API suggests for a weak point that came from a checklist. */
+export interface DefaultProposal {
+  itemId: string;
+  decision: 'AddToIep' | 'Monitor';
+  priority: number;
 }
 
 export interface BilingualText {
@@ -142,6 +172,10 @@ export interface SectionDetails {
   ratingMeanings: RatingRange[];
   checklists: SectionChecklist[];
   skillAreas: SkillAreaPercentage[];
+  /** The one in force for the diagnosis: a rating below it is a weak point. */
+  weakPointLine: number;
+  /** The skill area with the lowest percentage first. */
+  defaultProposals: DefaultProposal[];
   canFill: boolean;
   canEditItems: boolean;
   canReturn: boolean;
@@ -207,3 +241,4 @@ export const CENTRE_NAME_MAX = 200;
 export const REASON_MAX = 1000;
 export const SCORE_TEXT_MAX = 100;
 export const SCORES_MAX = 30;
+export const PRIORITY_MAX = 999;

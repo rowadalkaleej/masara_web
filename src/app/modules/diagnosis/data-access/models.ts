@@ -80,6 +80,10 @@ export interface EducationalDiagnosis {
   cancelReason: string | null;
   /** In the order they were picked. */
   sections: SectionSummary[];
+  /** The one in force, from 0 to 10: a rating below it is a weak point. */
+  weakPointLine: number;
+  /** The line was changed for this diagnosis. Otherwise it is the school's. */
+  isLineOverridden: boolean;
   /** Whether the reader may change it: Supervisors only, and nobody once it is cancelled. */
   canEdit: boolean;
   /** Sent back as `If-Match` with every change. */
@@ -92,6 +96,7 @@ export type EducationalDiagnosisSummary = Pick<
   'id' | 'purpose' | 'state' | 'startedAt' | 'startedBy'
 >;
 
+export const WEAK_POINT_LINE_MAX = 10;
 export const REPORT_MAX = 4000;
 export const DECLINE_REASON_MAX = 1000;
 export const CONSENT_FILE_MAX_BYTES = 10 * 1024 * 1024;

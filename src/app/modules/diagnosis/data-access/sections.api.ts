@@ -7,6 +7,7 @@ import { CatalogName, EducationalDiagnosis } from './models';
 import {
   ChecklistOption,
   ItemOption,
+  ProposalInput,
   SectionCandidate,
   SectionDetails,
   SectionInput,
@@ -137,10 +138,13 @@ export class SectionsApi {
     return this.http.get(`${this.sectionsUrl}/${id}/outside-report/file`, { responseType: 'blob' });
   }
 
-  sign(section: Versioned): Observable<SectionDetails> {
-    return this.http.post<SectionDetails>(`${this.sectionsUrl}/${section.id}/sign`, null, {
-      headers: ifMatch(section.version),
-    });
+  /** With one proposal for each weak point, and one for each strength to add to the IEP. */
+  sign(section: Versioned, proposals: ProposalInput[]): Observable<SectionDetails> {
+    return this.http.post<SectionDetails>(
+      `${this.sectionsUrl}/${section.id}/sign`,
+      { proposals },
+      { headers: ifMatch(section.version) },
+    );
   }
 
   returnSection(section: Versioned, reason: string): Observable<SectionDetails> {

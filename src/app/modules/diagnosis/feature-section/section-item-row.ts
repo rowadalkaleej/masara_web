@@ -18,6 +18,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, LocalNamePipe, Tag, localText } from '@shared';
 import { RatingRange, SectionItem, YesNoAnswer } from '../data-access/section-models';
 import { NoteFields, NoteText } from '../ui/note-fields';
+import { CHOICE_STYLES } from '../ui/section-ui';
+import { ItemAnswer, ItemTarget, meaningOf } from './item-answer';
 import { AnswerForm } from './section-form';
 
 const ANSWERS: readonly YesNoAnswer[] = ['Yes', 'No', 'NotAssessed'];
@@ -39,6 +41,8 @@ const ANSWER_KEYS = [
     TranslocoPipe,
     LocalNamePipe,
     FormField,
+    ItemAnswer,
+    ItemTarget,
     NoteFields,
     NoteText,
     Tag,
@@ -53,16 +57,16 @@ const ANSWER_KEYS = [
       @if (i.isAboveAge) {
         <app-tag>{{ 'diagnosis.sections.items.aboveAge' | transloco }}</app-tag>
       }
+      @if (i.isWeakPoint) {
+        <app-tag tone="warning">{{ 'diagnosis.sections.weakPoints.one' | transloco }}</app-tag>
+        @if (isAnswerChanged()) {
+          <span class="muted">{{ 'diagnosis.sections.checklists.ofLastSave' | transloco }}</span>
+        }
+      }
       <ng-content />
     </div>
     @if (i.type === 'Quantity') {
-      <p class="muted">
-        {{ 'diagnosis.sections.items.target' | transloco }}
-        <bdi dir="ltr">{{ i.target ?? '—' }}</bdi> {{ unit() }}
-        @if (i.direction) {
-          · {{ 'diagnosis.sections.items.directions.' + i.direction | transloco }}
-        }
-      </p>
+      <p class="muted"><app-item-target [item]="i" /></p>
     }
     @if (form(); as f) {
       <div [formGroup]="f" [class.one-line]="i.type === 'YesNo'">
@@ -154,119 +158,75 @@ const ANSWER_KEYS = [
         }
       </div>
     } @else {
-      <p class="answer">
-        @if (i.rating !== null) {
-          <bdi dir="ltr">{{ i.rating }}</bdi> · {{ meaning(i.rating) | localName }}
-        } @else if (i.value !== null) {
-          <bdi dir="ltr">{{ i.value }}</bdi> {{ unit() }}
-        } @else if (i.answer !== null) {
-          {{ 'diagnosis.sections.items.answers.' + i.answer | transloco }}
-        } @else {
-          <span class="muted">{{ 'diagnosis.sections.items.noAnswer' | transloco }}</span>
-        }
-      </p>
+      <p class="answer"><app-item-answer [item]="i" [meanings]="meanings()" /></p>
       @if (i.note) {
         <app-note-text [note]="i.note" [isInternal]="i.isNoteInternal" />
       }
     }
   `,
-  styles: `
-    :host {
-      display: block;
-      padding-block: 12px;
-    }
-    :host + :host {
-      border-block-start: 1px solid var(--color-border);
-    }
-    .head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .name {
-      flex: 1 1 12rem;
-      min-inline-size: 0;
-      font-weight: 500;
-      overflow-wrap: anywhere;
-    }
-    p {
-      margin: 4px 0;
-    }
-    /* Numbers go from the start of the line, so 0 is on the right in Arabic. */
-    .choices {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-block-start: 8px;
-    }
-    .choices label {
-      position: relative;
-      cursor: pointer;
-    }
-    .choices input {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      opacity: 0;
-      cursor: pointer;
-    }
-    .choices span {
-      display: grid;
-      place-items: center;
-      min-inline-size: 40px;
-      block-size: 40px;
-      border: 1px solid var(--color-border-strong);
-      border-radius: var(--radius-sm);
-      font-variant-numeric: tabular-nums;
-    }
-    .choices input:checked + span {
-      background: var(--color-primary);
-      border-color: var(--color-primary);
-      color: #fff;
-      font-weight: 700;
-    }
-    .choices input:focus-visible + span {
-      outline: 2px solid var(--color-primary);
-      outline-offset: 1px;
-    }
-    /* Wide enough for a thumb, and three in a line on a phone. */
-    .yes-no label {
-      flex: 1 1 auto;
-    }
-    .yes-no span {
-      block-size: 44px;
-      min-inline-size: 5rem;
-      padding-inline: 12px;
-    }
-    /* The save bar at the bottom of the page must not cover the answer that has the focus. */
-    .choices input {
-      scroll-margin-block-end: 96px;
-    }
-    /* A long checklist stays short: the answer and the way to a note share a line. */
-    .one-line {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0 8px;
-    }
-    .one-line app-note-fields {
-      flex: 1 1 100%;
-      margin-block-start: 8px;
-    }
-    .meaning {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px;
-      min-block-size: 40px;
-    }
-    .quantity {
-      display: block;
-      max-inline-size: 16rem;
-    }
-  `,
+  styles: [
+    CHOICE_STYLES,
+    `
+      :host {
+        display: block;
+        padding-block: 12px;
+      }
+      :host + :host {
+        border-block-start: 1px solid var(--color-border);
+      }
+      .head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .name {
+        flex: 1 1 12rem;
+        min-inline-size: 0;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      p {
+        margin: 4px 0;
+      }
+      /* Wide enough for a thumb, and three in a line on a phone. */
+      .yes-no label {
+        flex: 1 1 auto;
+      }
+      .yes-no span {
+        block-size: 44px;
+        min-inline-size: 5rem;
+        padding-inline: 12px;
+      }
+      /* The save bar at the bottom of the page must not cover the answer that has the focus. */
+      .choices input {
+        scroll-margin-block-end: 96px;
+      }
+      /* A long checklist stays short: the answer and the way to a note share a line. */
+      .one-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 8px;
+      }
+      .one-line app-note-fields {
+        flex: 1 1 100%;
+        margin-block-start: 8px;
+      }
+      .meaning {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        min-block-size: 40px;
+      }
+      .quantity {
+        display: block;
+        max-inline-size: 16rem;
+      }
+    `,
+  ],
 })
 export class SectionItemRow {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -290,7 +250,13 @@ export class SectionItemRow {
   }
 
   protected meaning(rating: number): RatingRange | null {
-    return this.meanings().find((m) => m.from <= rating && rating <= m.to) ?? null;
+    return meaningOf(this.meanings(), rating);
+  }
+
+  /** The mark is of the saved answer: the API works it out again with the next save. */
+  protected isAnswerChanged(): boolean {
+    const answer = this.form()?.controls;
+    return !!answer && [answer.rating, answer.value, answer.answer].some((c) => c.dirty);
   }
 
   protected clear(answer: FormControl): void {
