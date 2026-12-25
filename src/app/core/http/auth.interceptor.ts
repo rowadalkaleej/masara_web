@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { AuthService } from '../auth/auth.service';
+import { AuthService, RefreshDroppedError } from '../auth/auth.service';
 import { APP_CONFIG } from '../config/app-config';
 import { isApiError } from './api-error';
 import { SKIP_AUTH_RETRY } from './http-context';
@@ -10,7 +10,8 @@ import { isApiRequest } from './is-api-request';
 /**
  * Attaches the bearer token to API calls and sends cookies only to `auth/*` (the refresh cookie's path).
  * On a 401 from any other call made with a token, refreshes once (shared by concurrent failures) and
- * retries the call once with the new token. If the refresh fails, the session has ended.
+ * retries the call once with the new token. If the refresh fails, the session has ended. A call that outlives
+ * its session (the user signed out meanwhile) only fails: it neither brings a session back nor ends the next one.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const config = inject(APP_CONFIG);
@@ -32,12 +33,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return send(token).pipe(
     catchError((error: unknown) => {
-      if (statusOf(error) !== 401) {
+      if (statusOf(error) !== 401 || !auth.accessToken()) {
         return throwError(() => error);
       }
       return auth.refresh().pipe(
-        catchError(() => {
-          auth.endSession();
+        catchError((failure: unknown) => {
+          if (!(failure instanceof RefreshDroppedError)) {
+            auth.endSession();
+          }
           return throwError(() => error);
         }),
         switchMap((fresh) => send(fresh)),
