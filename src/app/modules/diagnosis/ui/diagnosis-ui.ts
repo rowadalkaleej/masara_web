@@ -7,10 +7,16 @@ import {
   inject,
   input,
 } from '@angular/core';
-import { AbstractControl, ValidationErrors } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone, inlineApiErrorKey } from '@shared';
+import { Tag, TagTone, formatAppDate, inlineApiErrorKey } from '@shared';
 import {
   CONSENT_FILE_MAX_BYTES,
   PersonRef,
@@ -85,6 +91,7 @@ const OUTDATED = new Set([
   'diagnosis.referrals.student_left',
   'diagnosis.educational_diagnoses.already_open',
   'diagnosis.educational_diagnoses.guardian_already_told',
+  'diagnosis.medical_diagnoses.already_no_longer_applies',
   'common.concurrency_conflict',
   'common.duplicate',
 ]);
@@ -92,6 +99,18 @@ const OUTDATED = new Set([
 /** Whether the page has to load its record again after this error. */
 export function isOutdated(error: { code: string }): boolean {
   return OUTDATED.has(error.code);
+}
+
+/** Refusals that mean the user can no longer change this student's diagnosis, or see it at all. */
+const OUT_OF_REACH = new Set([
+  'diagnosis.students.not_found',
+  'diagnosis.medical_diagnoses.not_found',
+  'diagnosis.medical_diagnoses.supervisor_only',
+]);
+
+/** Whether trying again is of no use: the page has to load again, with the buttons the user still has. */
+export function isOutOfReach(error: { code: string }): boolean {
+  return OUT_OF_REACH.has(error.code);
 }
 
 /**
@@ -111,6 +130,31 @@ export function diagnosisErrorKey(error: { status: number; code: string }): stri
 /** Required text: blanks alone do not count. */
 export function requiredText(control: AbstractControl<string>): ValidationErrors | null {
   return control.value.trim() ? null : { required: true };
+}
+
+/** A text that may stay empty, up to `max` characters. */
+export function optionalText(max: number): FormControl<string> {
+  return new FormControl('', { nonNullable: true, validators: Validators.maxLength(max) });
+}
+
+/** What the API gets for an optional field: null when nothing was filled in. */
+export function textOrNull(value: string): string | null {
+  return value.trim() || null;
+}
+
+/** Today as `yyyy-MM-dd` in the school's time zone, which can be a day away from the computer's. */
+export function todayIn(timeZone: string): string {
+  return formatAppDate(new Date(), 'date', {
+    timeZone,
+    dateFormat: 'yyyy-MM-dd',
+    calendar: 'gregorian',
+  });
+}
+
+/** For a `yyyy-MM-dd` date that cannot lie in the future. */
+export function notAfter(today: () => string): ValidatorFn {
+  return ({ value }) =>
+    value && value > today() ? { api: { code: 'diagnosis.errors.future_date' } } : null;
 }
 
 const CONSENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];

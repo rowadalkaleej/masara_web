@@ -79,3 +79,95 @@ export const REPORT_MAX = 4000;
 export const DECLINE_REASON_MAX = 1000;
 export const CONSENT_FILE_MAX_BYTES = 10 * 1024 * 1024;
 export const CONSENT_FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png';
+
+/** An entry of the special education catalog, with its names as they were when the record was entered. */
+export interface CatalogName {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+/** A sub-type from the diagnosis's own list. */
+export type Subtype = Omit<CatalogName, 'id'>;
+
+/** "Severity as written" on the outside report. */
+export const SEVERITIES = ['Mild', 'Moderate', 'Severe', 'Profound', 'NotStated'] as const;
+export type Severity = (typeof SEVERITIES)[number];
+
+export const BODY_TYPES = [
+  'GovernmentHospital',
+  'PrivateHospitalOrClinic',
+  'DiagnosisCentre',
+  'MinistryAssessmentTeam',
+  'SchoolTeam',
+  'OutsideKingdom',
+] as const;
+export type BodyType = (typeof BODY_TYPES)[number];
+
+/** What a medical diagnosis can say besides the diagnosis itself. None of it is required. Dates are `yyyy-MM-dd`. */
+interface ReportDetails {
+  severity: Severity | null;
+  reportCode: string | null;
+  diagnosedOn: string | null;
+  bodyType: BodyType | null;
+  bodyName: string | null;
+  professionalName: string | null;
+  reportNumber: string | null;
+  reportDate: string | null;
+  recommendations: string | null;
+  notes: string | null;
+}
+
+export interface MedicalDiagnosisInput extends ReportDetails {
+  diagnosisId: string;
+  subtypeCode: string | null;
+}
+
+export type MedicalDiagnosisState = 'Current' | 'NoLongerApplies';
+
+/** A medical diagnosis on file. It is never edited or deleted: a correction is a new record. */
+export interface MedicalDiagnosisItem extends ReportDetails {
+  id: string;
+  diagnosis: CatalogName;
+  category: CatalogName;
+  subtype: Subtype | null;
+  state: MedicalDiagnosisState;
+  enteredBy: PersonRef;
+  enteredAt: string;
+  noLongerAppliesBy: PersonRef | null;
+  noLongerAppliesAt: string | null;
+  version: number;
+}
+
+export interface StudentFactsInput {
+  noorCategory: string | null;
+  disabilityCardNumber: string | null;
+  /** `yyyy-MM-dd` */
+  disabilityCardExpiry: string | null;
+}
+
+/** The facts kept once per student. */
+export interface StudentFacts extends StudentFactsInput {
+  updatedBy: PersonRef | null;
+  updatedAt: string | null;
+  /** Null while nothing has been saved. */
+  version: number | null;
+}
+
+export interface StudentDiagnosisPage {
+  student: StudentRef;
+  canEdit: boolean;
+  facts: StudentFacts;
+  /** The newest entered first. */
+  medicalDiagnoses: MedicalDiagnosisItem[];
+}
+
+export const NOOR_CATEGORY_MAX = 200;
+export const DISABILITY_CARD_NUMBER_MAX = 50;
+export const REPORT_CODE_MAX = 100;
+export const BODY_NAME_MAX = 200;
+export const PROFESSIONAL_NAME_MAX = 200;
+export const REPORT_NUMBER_MAX = 100;
+export const RECOMMENDATIONS_MAX = 4000;
+export const NOTES_MAX = 4000;

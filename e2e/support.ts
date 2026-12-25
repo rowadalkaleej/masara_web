@@ -243,3 +243,30 @@ export class ApiAs {
     return { Authorization: `Bearer ${this.token}` };
   }
 }
+
+/** Registers an applicant of the Riyadh branch, with `about` in the family name. Answers with their id. */
+export async function applicant(api: ApiAs, about: string): Promise<string> {
+  const branchId = await api.branchId('RUH');
+  const nationalities = await api.get<{ id: string; code: string }[]>(
+    '/api/v1/students/lists/nationalities',
+  );
+  const student = await api.post<{ id: string }>('/api/v1/students', {
+    branchId,
+    student: {
+      nameAr: {
+        first: 'طالب',
+        father: 'تجريبي',
+        grandfather: null,
+        family: `اختبار ${about} ${run}`,
+      },
+      nameEn: { first: 'Student', father: 'Test', grandfather: null, family: `${about} ${run}` },
+      gender: 'Male',
+      nationalityId: nationalities.find((n) => n.code === 'SA')!.id,
+      idType: 'NationalId',
+      idNumber: `2${String(Date.now() % 1_000_000_000).padStart(9, '0')}`,
+      dateOfBirth: '2016-03-10',
+      primaryLanguage: 'Arabic',
+    },
+  });
+  return student.id;
+}
