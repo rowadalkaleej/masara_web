@@ -8,8 +8,12 @@ import { RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
 import { BranchSwitcher } from './branch-switcher';
 import { NotificationBell } from './notification-bell';
+import { PortalSwitcher } from './portal-switcher';
 
-/** White top bar: branch switcher, language toggle and the user menu (profile, sessions, password, sign out). */
+/**
+ * White top bar: portal and branch switchers, language toggle and the user menu (profile, sessions, password, sign
+ * out).
+ */
 @Component({
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +22,7 @@ import { NotificationBell } from './notification-bell';
     RouterLink,
     BranchSwitcher,
     NotificationBell,
+    PortalSwitcher,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -44,7 +49,8 @@ import { NotificationBell } from './notification-bell';
         </button>
       }
       <span class="top-sp"></span>
-      <div class="top-end">
+      <div class="top-end" [class.both-portals]="auth.hasBothPortals()">
+        <app-portal-switcher />
         <app-branch-switcher />
         <button
           matButton
@@ -163,6 +169,11 @@ import { NotificationBell } from './notification-bell';
       }
       .top-end {
         gap: 4px;
+      }
+      /* One more button than others have: next to a long branch name it does not fit a phone. */
+      .both-portals {
+        flex-wrap: wrap;
+        justify-content: flex-end;
       }
     }
     .skip {

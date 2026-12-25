@@ -113,7 +113,7 @@ describe('AuthService branch context', () => {
     expect(auth.hasPermission('identity.users.view')).toBe(true);
 
     const switched = auth.switchBranch('jed');
-    const req = controller.expectOne('/api/v1/identity/me/permissions');
+    const req = controller.expectOne('/api/v1/identity/me/permissions?portal=staff');
     expect(req.request.headers.get('X-Branch-Id')).toBeNull(); // the context interceptor is not under test here
     req.flush({ branchId: 'jed', permissions: ['configuration.settings.view'] });
     expect(await switched).toBe(true);
@@ -166,7 +166,7 @@ describe('AuthService branch context', () => {
       user: { id: 'u1', fullName: 'Sara', email: 'sara@rais.sa', mustChangePassword: true },
     });
     await restored;
-    controller.expectNone('/api/v1/identity/me/branches');
+    controller.expectNone((r) => r.url === '/api/v1/identity/me/branches');
     expect(auth.permissions().size).toBe(0);
   });
 
@@ -211,7 +211,7 @@ describe('AuthService branch context', () => {
       await becomeGuardian();
       await reload(async () => {
         controller
-          .expectOne('/api/v1/identity/me/branches')
+          .expectOne('/api/v1/identity/me/branches?portal=staff')
           .flush(null, { status: 500, statusText: 'x' });
       });
       expect(auth.isGuardian()).toBe(false);

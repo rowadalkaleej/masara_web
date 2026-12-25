@@ -20,6 +20,11 @@
     "skipToContent": "انتقل إلى المحتوى",
     "signOut": "تسجيل الخروج",
     "switchBranch": "تبديل الفرع",
+    "switchPortal": "تبديل البوابة",
+    "portals": {
+      "staff": "بوابة الكوادر",
+      "guardian": "بوابة ولي الأمر"
+    },
     "myProfile": "ملفي الشخصي",
     "mySessions": "جلساتي",
     "changePassword": "تغيير كلمة المرور",
