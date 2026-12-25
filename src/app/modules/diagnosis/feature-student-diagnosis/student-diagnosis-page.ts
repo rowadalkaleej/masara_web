@@ -1,0 +1,132 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { ApiError } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { LoadFailed, PageHeader } from '@shared';
+import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
+import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from '../data-access/models';
+import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { MedicalDiagnosesCard } from './medical-diagnoses-card';
+import { StudentFactsCard } from './student-facts-card';
+
+/**
+ * A student's diagnosis page: the student-level facts once, then one card per part of the diagnosis. The API decides
+ * who reads it, and its `canEdit` who gets the buttons.
+ */
+@Component({
+  selector: 'app-student-diagnosis-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    TranslocoPipe,
+    PageHeader,
+    LoadFailed,
+    DxNamePipe,
+    StudentFactsCard,
+    MedicalDiagnosesCard,
+  ],
+  template: `
+    <app-page-header
+      [title]="'diagnosis.studentPage.title' | transloco"
+      [subtitle]="page() ? (page()!.student | dxName) + ' · ' + page()!.student.studentNumber : ''"
+    />
+    @if (error(); as e) {
+      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    }
+    @if (page(); as p) {
+      <app-student-facts-card
+        [studentId]="p.student.id"
+        [facts]="p.facts"
+        [canEdit]="p.canEdit"
+        (saved)="factsSaved($event)"
+        (outdated)="outdated($event)"
+      />
+      <app-medical-diagnoses-card
+        class="block"
+        [studentId]="p.student.id"
+        [records]="p.medicalDiagnoses"
+        [canEdit]="p.canEdit"
+        (added)="added($event)"
+        (changed)="changed($event)"
+        (outdated)="outdated($event)"
+      />
+    } @else if (loading()) {
+      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+    } @else if (!error()) {
+      <app-load-failed (retry)="reload()" />
+    }
+  `,
+  styles: [
+    DX_STYLES,
+    `
+      .block {
+        display: block;
+        margin-block-start: 16px;
+      }
+    `,
+  ],
+})
+export class StudentDiagnosisPageView {
+  private readonly api = inject(DiagnosisApi);
+
+  readonly studentId = input.required<string>();
+  protected readonly page = signal<StudentDiagnosisPage | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly loading = signal(true);
+  /** Loads the page again. The value is the message to keep on it: why it was out of date. */
+  private readonly again = new Subject<string | null>();
+
+  constructor() {
+    merge(toObservable(this.studentId).pipe(map(() => null)), this.again)
+      .pipe(
+        switchMap((message) => {
+          const id = this.studentId();
+          if (this.page()?.student.id !== id) this.page.set(null);
+          this.error.set(message);
+          this.loading.set(true);
+          return this.api.studentDiagnosis(id).pipe(
+            catchError((e: ApiError) => {
+              this.loading.set(false);
+              this.page.set(null);
+              this.error.set(diagnosisErrorKey(e));
+              return EMPTY;
+            }),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((page) => {
+        this.loading.set(false);
+        this.page.set(page);
+      });
+  }
+
+  protected reload(): void {
+    this.again.next(null);
+  }
+
+  protected outdated(error: ApiError): void {
+    this.again.next(diagnosisErrorKey(error));
+  }
+
+  protected factsSaved(facts: StudentFacts): void {
+    this.error.set(null);
+    this.page.update((p) => p && { ...p, facts });
+  }
+
+  protected added(item: MedicalDiagnosisItem): void {
+    this.error.set(null);
+    this.page.update((p) => p && { ...p, medicalDiagnoses: [item, ...p.medicalDiagnoses] });
+  }
+
+  protected changed(item: MedicalDiagnosisItem): void {
+    this.error.set(null);
+    this.page.update(
+      (p) =>
+        p && {
+          ...p,
+          medicalDiagnoses: p.medicalDiagnoses.map((d) => (d.id === item.id ? item : d)),
+        },
+    );
+  }
+}

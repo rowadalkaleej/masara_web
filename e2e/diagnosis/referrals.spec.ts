@@ -1,4 +1,14 @@
-import { AHMED, ApiAs, MOHAMED, expect, run, signIn, switchBranch, test } from '../support';
+import {
+  AHMED,
+  ApiAs,
+  MOHAMED,
+  applicant,
+  expect,
+  run,
+  signIn,
+  switchBranch,
+  test,
+} from '../support';
 
 /**
  * Referral (masara_docs#70), the sender's side. Mohamed, a Specialist in Riyadh, may send a referral, but is not a
@@ -7,33 +17,11 @@ import { AHMED, ApiAs, MOHAMED, expect, run, signIn, switchBranch, test } from '
  * screens. Every name and number here is made up.
  */
 
-/** An applicant of the Riyadh branch. */
-async function applicant(api: ApiAs): Promise<string> {
-  const branchId = await api.branchId('RUH');
-  const nationalities = await api.get<{ id: string; code: string }[]>(
-    '/api/v1/students/lists/nationalities',
-  );
-  const student = await api.post<{ id: string }>('/api/v1/students', {
-    branchId,
-    student: {
-      nameAr: { first: 'طالب', father: 'تجريبي', grandfather: null, family: `الإحالة ${run}` },
-      nameEn: { first: 'Student', father: 'Test', grandfather: null, family: `Referral ${run}` },
-      gender: 'Male',
-      nationalityId: nationalities.find((n) => n.code === 'SA')!.id,
-      idType: 'NationalId',
-      idNumber: `2${String(Date.now() % 1_000_000_000).padStart(9, '0')}`,
-      dateOfBirth: '2016-03-10',
-      primaryLanguage: 'Arabic',
-    },
-  });
-  return student.id;
-}
-
 test('a referral is sent from the student file and followed in "My referrals"', async ({
   page,
   request,
 }) => {
-  const studentId = await applicant(await ApiAs.signIn(request, AHMED));
+  const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Referral');
   const report = `Observed in class ${run}`;
   await signIn(page, MOHAMED);
   await switchBranch(page, /Riyadh/);
@@ -57,7 +45,7 @@ test('a referral is sent from the student file and followed in "My referrals"', 
 });
 
 test('an administrator is not offered to refer a student', async ({ page, request }) => {
-  const studentId = await applicant(await ApiAs.signIn(request, AHMED));
+  const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Referral');
   await signIn(page, AHMED);
   await page.goto(`/students/${studentId}`);
   // The status button is in the same row, so the row is complete when it shows.

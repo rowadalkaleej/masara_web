@@ -4,7 +4,9 @@ import { NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import {
   Observable,
   Subject,
+  Subscription,
   catchError,
+  defer,
   filter,
   finalize,
   firstValueFrom,
@@ -25,6 +27,7 @@ import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-con
 import { NotificationService } from '../notifications/notification.service';
 import { AuthResponse, AuthUser } from './auth.models';
 import { Portal, PortalSwitch } from './portal';
+import { UserActivity } from './user-activity';
 
 /** `unknown` until the start-up restore has answered. */
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
@@ -35,6 +38,16 @@ interface Session {
   user: AuthUser;
 }
 
+/** When the session ends if the user does nothing, as the last sign-in or refresh told. */
+export interface SessionEnd {
+  at: number;
+  /** False when it ends then whatever the user does. */
+  activityExtends: boolean;
+  learnedAt: number;
+  /** The last activity the API knew of when it answered. */
+  toldActivityAt: number | null;
+}
+
 /** What `me/permissions` answers. An older API leaves out `isGuardian`, `portal` and `portals`. */
 interface Access {
   branchId: string | null;
@@ -43,6 +56,9 @@ interface Access {
   portal?: Portal | null;
   portals?: Portal[];
 }
+
+/** Held by the tab that refreshes. */
+const REFRESH_LOCK = 'masara.refresh';
 
 const PORTAL_STORAGE_PREFIX = 'masara.portal.';
 
@@ -76,6 +92,7 @@ export class AuthService {
   private readonly notifications = inject(NotificationService);
   private readonly branchContext = inject(BranchContextService);
   private readonly badges = inject(NavBadgesService);
+  private readonly activity = inject(UserActivity);
 
   private readonly session = signal<Session | null>(null);
   private readonly statusState = signal<AuthStatus>('unknown');
@@ -95,6 +112,10 @@ export class AuthService {
   private endedSessions = 0;
   private signingOut = false;
 
+  private readonly end = signal<SessionEnd | null>(null);
+
+  /** Null when nobody is signed in, or with an older API. */
+  readonly sessionEnd = this.end.asReadonly();
   readonly status = this.statusState.asReadonly();
   readonly isAuthenticated = computed(() => this.session() !== null);
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
@@ -122,7 +143,7 @@ export class AuthService {
     return this.http
       .post<AuthResponse>(this.url('login'), { email, password }, { context: skipAuthRetry() })
       .pipe(
-        map((response) => this.apply(response).user),
+        map((response) => this.applySignIn(response)),
         tap((user) => this.choosePortal(user.id, 'staff')),
         switchMap((user) => from(this.loadAccess()).pipe(map(() => user))),
       );
@@ -150,7 +171,7 @@ export class AuthService {
     body: object,
   ): Observable<AuthUser> {
     return this.http.post<AuthResponse>(this.url(action), body, { context: skipAuthRetry() }).pipe(
-      map((response) => this.apply(response).user),
+      map((response) => this.applySignIn(response)),
       tap((user) => this.choosePortal(user.id, 'guardian')),
       switchMap((user) => from(this.loadAccess()).pipe(map(() => user))),
     );
@@ -393,6 +414,9 @@ export class AuthService {
    *
    * The tabs of a browser share the cookie. When somebody else signed in in another tab, the answer is for them: the
    * session of this tab has ended.
+   *
+   * Each one tells the API how long ago the user last did something. Only that keeps the session from ending, not the
+   * refresh, so it does not matter who asks for it.
    */
   refresh(): Observable<string> {
     this.refreshInFlight ??= this.sendRefresh();
@@ -405,12 +429,16 @@ export class AuthService {
         throw new RefreshDroppedError();
       }),
     );
-    const sent: Observable<string> = merge(
-      this.http.post<AuthResponse>(this.url('refresh'), null, {
+    let activityAt: number | null = null;
+    const request = () => {
+      activityAt = this.activity.lastAt();
+      const body =
+        activityAt === null ? null : { idleSeconds: Math.floor((Date.now() - activityAt) / 1000) };
+      return this.http.post<AuthResponse>(this.url('refresh'), body, {
         context: skipAuthRetry({ silent: true }),
-      }),
-      dropped,
-    ).pipe(
+      });
+    };
+    const sent: Observable<string> = merge(oneTabAtATime(request), dropped).pipe(
       take(1),
       map((response) => {
         const user = this.user();
@@ -418,7 +446,7 @@ export class AuthService {
           this.endSession();
           throw new RefreshDroppedError();
         }
-        return this.apply(response).accessToken;
+        return this.apply(response, activityAt).accessToken;
       }),
       finalize(() => {
         // The next session may have sent its own meanwhile.
@@ -475,13 +503,30 @@ export class AuthService {
     return permissions.some((p) => granted.has(p));
   }
 
-  private apply(response: AuthResponse): Session {
+  /** Signing in is something the user did. */
+  private applySignIn(response: AuthResponse): AuthUser {
+    this.activity.mark();
+    return this.apply(response, this.activity.lastAt()).user;
+  }
+
+  private apply(response: AuthResponse, toldActivityAt: number | null): Session {
     const session: Session = {
       accessToken: response.accessToken,
       expiresAt: Date.parse(response.expiresAt),
       user: response.user,
     };
     this.session.set(session);
+    const now = Date.now();
+    this.end.set(
+      response.sessionEndsInSeconds === undefined
+        ? null
+        : {
+            at: now + response.sessionEndsInSeconds * 1000,
+            activityExtends: response.activityExtendsSession ?? true,
+            learnedAt: now,
+            toldActivityAt,
+          },
+    );
     this.statusState.set('authenticated');
     this.scheduleRefresh(session.expiresAt);
     return session;
@@ -492,6 +537,7 @@ export class AuthService {
     this.endedSessions++;
     this.refreshInFlight = null;
     this.session.set(null);
+    this.end.set(null);
     this.clearAccess();
     this.chosenPortal = null;
     this.badges.clear();
@@ -527,6 +573,42 @@ export class AuthService {
   ): string {
     return `${this.config.apiBaseUrl}/v1/identity/auth/${action}`;
   }
+}
+
+/**
+ * Sends when no other tab is refreshing. The tabs share the cookie, and all of them refresh when the idle limit is near:
+ * of three at once, the last would send a token that the API has already forgotten, and be signed out.
+ */
+function oneTabAtATime<T>(send: () => Observable<T>): Observable<T> {
+  const locks = globalThis.navigator?.locks as LockManager | undefined;
+  if (!locks) {
+    return defer(send);
+  }
+  return new Observable<T>((subscriber) => {
+    const waiting = new AbortController();
+    let sent: Subscription | undefined;
+    locks
+      .request(
+        REFRESH_LOCK,
+        { signal: waiting.signal },
+        () =>
+          new Promise<void>((release) => {
+            // Given at the moment it was given up.
+            if (subscriber.closed) {
+              release();
+              return;
+            }
+            sent = defer(send)
+              .pipe(finalize(() => release()))
+              .subscribe(subscriber);
+          }),
+      )
+      .catch((failure: unknown) => subscriber.error(failure));
+    return () => {
+      waiting.abort();
+      sent?.unsubscribe();
+    };
+  });
 }
 
 function readPortal(userId: string): Portal | null {

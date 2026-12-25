@@ -115,6 +115,7 @@ describe('the portal of each route', () => {
       ['staff', '/diagnosis/referrals/mine'],
       ['staff', '/diagnosis/referrals/to-decide'],
       ['staff', '/diagnosis/referrals/r1'],
+      ['staff', '/diagnosis/students/s1'],
       ['staff', '/catalog'],
       ['staff', '/conversations/inbox'],
       ['staff', '/conversations/c1/audit'],

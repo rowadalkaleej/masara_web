@@ -9,6 +9,8 @@ export * from './http/http-context';
 export * from './http/to-params';
 export * from './auth/auth.models';
 export * from './auth/auth.service';
+export * from './auth/idle-watch';
+export * from './auth/user-activity';
 export * from './auth/auth.guards';
 export * from './auth/provide-auth';
 export * from './auth/permission.guard';

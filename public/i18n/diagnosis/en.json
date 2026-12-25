@@ -16,6 +16,67 @@
       "Graduated": "Graduated"
     }
   },
+  "studentPage": {
+    "title": "Diagnosis page"
+  },
+  "facts": {
+    "title": "Student-level facts",
+    "noorCategory": "Noor special education category",
+    "disabilityCardNumber": "Disability card number",
+    "disabilityCardExpiry": "Disability card expiry",
+    "updatedBy": "Last updated by"
+  },
+  "medical": {
+    "title": "Medical diagnoses",
+    "empty": "No medical diagnosis on file.",
+    "add": "Add a medical diagnosis",
+    "addTitle": "Add a medical diagnosis",
+    "added": "Medical diagnosis added.",
+    "optional": "Optional: what the report says",
+    "entryFailed": "The category and sub-types of this diagnosis could not be loaded. You can still save.",
+    "body": "Diagnosing body",
+    "enteredBy": "Entered by",
+    "fields": {
+      "diagnosis": "Diagnosis",
+      "category": "Category",
+      "subtype": "Sub-type",
+      "severity": "Severity as written",
+      "reportCode": "Code as written on the report",
+      "diagnosedOn": "Date of diagnosis",
+      "bodyType": "Diagnosing body: type",
+      "bodyName": "Diagnosing body: name",
+      "professionalName": "Professional's name",
+      "reportNumber": "Report number",
+      "reportDate": "Report date",
+      "recommendations": "Recommendations",
+      "notes": "Notes"
+    },
+    "states": {
+      "Current": "Current",
+      "NoLongerApplies": "No longer applies"
+    },
+    "severities": {
+      "Mild": "Mild",
+      "Moderate": "Moderate",
+      "Severe": "Severe",
+      "Profound": "Profound",
+      "NotStated": "Not stated"
+    },
+    "bodyTypes": {
+      "GovernmentHospital": "Government hospital",
+      "PrivateHospitalOrClinic": "Private hospital or clinic",
+      "DiagnosisCentre": "Diagnosis centre",
+      "MinistryAssessmentTeam": "Ministry assessment team",
+      "SchoolTeam": "School team",
+      "OutsideKingdom": "Outside the Kingdom"
+    },
+    "noLongerApplies": {
+      "action": "No longer applies",
+      "title": "This medical diagnosis no longer applies?",
+      "message": "\"{{name}}\" stays on file, marked \"No longer applies\". This cannot be undone.",
+      "markedBy": "Marked \"No longer applies\" by"
+    }
+  },
   "refer": {
     "title": "Refer the student",
     "intro": "Ask for this student to be assessed. A Supervisor of the branch reads your report and accepts or declines the referral.",
@@ -108,8 +169,16 @@
     "confirmMessage": "Every guardian with access is notified once that an educational diagnosis has started. This choice is final and cannot be undone."
   },
   "errors": {
+    "future_date": "The date cannot be in the future.",
     "students": {
       "not_found": "This student was not found, or is not in your branch."
+    },
+    "medical_diagnoses": {
+      "not_found": "This medical diagnosis was not found, or you cannot see it.",
+      "supervisor_only": "Only a Supervisor can change this student's diagnosis page.",
+      "diagnosis_not_offered": "This diagnosis is no longer offered in the catalog. Choose another one.",
+      "subtype_not_of_diagnosis": "This sub-type does not belong to the chosen diagnosis. Choose another one.",
+      "already_no_longer_applies": "This medical diagnosis has already been marked \"No longer applies\"."
     },
     "referrals": {
       "not_found": "This referral was not found, or you cannot see it.",

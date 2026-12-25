@@ -77,6 +77,14 @@ export const diagnosisRoutes: Routes = [
             (c) => c.EducationalDiagnosisPage,
           ),
       },
+      {
+        // No guard: no permission says who may read it, and the API refuses everyone else.
+        path: 'students/:studentId',
+        loadComponent: () =>
+          import('./feature-student-diagnosis/student-diagnosis-page').then(
+            (c) => c.StudentDiagnosisPageView,
+          ),
+      },
     ],
   },
 ];
