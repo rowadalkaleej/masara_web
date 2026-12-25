@@ -1,5 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
-import { AHMED, MOHAMED, SARA, expect, signIn, test } from './support';
+import { AHMED, MOHAMED, SARA, expect, expectNoViolations, signIn, test } from './support';
 
 // Role dashboards: every signed-in user lands on their own home, filled with only what their roles reach.
 test('Ahmed lands on the dashboard with every branch', async ({ page }) => {
@@ -32,10 +31,7 @@ for (const [language, search] of [
       await signIn(page, MOHAMED);
       await expect(page).toHaveURL(/\/home$/);
       await expect(page.locator('form.search')).toBeVisible();
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
-      expect(results.violations.map((v) => `${v.id} ${v.nodes[0]?.target.join(' ')}`)).toEqual([]);
+      await expectNoViolations(page, '/home');
       await expect(page.locator('form.search button')).toHaveAccessibleName(search);
     });
   });

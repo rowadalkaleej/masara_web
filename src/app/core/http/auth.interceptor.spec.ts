@@ -3,9 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AuthResponse } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
-import { flushAccess } from '../auth/testing';
+import { authResponse, flushAccess } from '../auth/testing';
 import { APP_CONFIG } from '../config/app-config';
 import { NotificationService } from '../notifications/notification.service';
 import { authInterceptor } from './auth.interceptor';
@@ -14,22 +13,6 @@ import { errorInterceptor } from './error.interceptor';
 const REFRESH = '/api/v1/identity/auth/refresh';
 const LOGIN = '/api/v1/identity/auth/login';
 const LOGOUT = '/api/v1/identity/auth/logout';
-
-function authResponse(token: string): AuthResponse {
-  return {
-    accessToken: token,
-    expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
-    user: {
-      id: 'u1',
-      fullName: 'Platform Administrator',
-      email: 'admin@masara.test',
-      phoneNumber: null,
-      preferredLanguage: null,
-      hasProfileImage: false,
-      mustChangePassword: false,
-    },
-  };
-}
 
 describe('authInterceptor', () => {
   let http: HttpClient;
@@ -104,6 +87,21 @@ describe('authInterceptor', () => {
     expect(auth.status()).toBe('anonymous');
   });
 
+  it('ends the session when somebody else has signed in in another tab, and repeats nothing as them', async () => {
+    const warn = vi.spyOn(TestBed.inject(NotificationService), 'warn');
+    const call = firstValueFrom(http.post('/api/v1/a', { of: 'the first' })).catch((e) => e);
+    controller
+      .expectOne('/api/v1/a')
+      .flush({ code: 'x.expired' }, { status: 401, statusText: 'Unauthorized' });
+    // The tabs share the cookie, so the refresh answers for whoever signed in last.
+    controller.expectOne(REFRESH).flush(authResponse('theirs', 'u2'));
+
+    controller.expectNone('/api/v1/a');
+    expect(await call).toMatchObject({ status: 401, code: 'x.expired' });
+    expect(auth.status()).toBe('anonymous');
+    expect(warn).toHaveBeenCalledExactlyOnceWith('auth.sessionEnded');
+  });
+
   it('does not refresh on a 401 from sign-in itself', async () => {
     const attempt = firstValueFrom(auth.signIn('a@b.c', 'wrong')).catch((e) => e);
     controller
@@ -123,31 +121,41 @@ describe('authInterceptor', () => {
       await signedOut;
     }
 
-    it.each(['answered', 'refused'])(
-      'fails with its own error when the refresh is %s late, and leaves the next sign-in alone',
-      async (how) => {
-        const warn = vi.spyOn(TestBed.inject(NotificationService), 'warn');
-        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
-        const call = firstValueFrom(http.get('/api/v1/a')).catch((e) => e);
-        controller.expectOne('/api/v1/a').flush({ code: 'x.expired' }, refused);
-        const late = controller.expectOne(REFRESH);
-        await signOut();
-        const signedIn = firstValueFrom(auth.signIn('admin@masara.test', 'x'));
-        controller.expectOne(LOGIN).flush(authResponse('new'));
-        await flushAccess(controller);
-        await signedIn;
+    async function signInAgain(): Promise<void> {
+      const signedIn = firstValueFrom(auth.signIn('admin@masara.test', 'x'));
+      controller.expectOne(LOGIN).flush(authResponse('new'));
+      await flushAccess(controller);
+      await signedIn;
+    }
 
-        if (how === 'answered') {
-          late.flush(authResponse('late'));
-        } else {
-          late.flush({ code: 'auth.session_expired' }, refused);
-        }
-        expect(await call).toMatchObject({ status: 401, code: 'x.expired' });
-        expect(auth.accessToken()).toBe('new');
-        expect(warn).not.toHaveBeenCalled();
-        expect(navigate).not.toHaveBeenCalled();
-      },
-    );
+    it('fails with its own error when it waits for a refresh, and leaves the next sign-in alone', async () => {
+      const warn = vi.spyOn(TestBed.inject(NotificationService), 'warn');
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      const call = firstValueFrom(http.get('/api/v1/a')).catch((e) => e);
+      controller.expectOne('/api/v1/a').flush({ code: 'x.expired' }, refused);
+      const refresh = controller.expectOne(REFRESH);
+      await signOut();
+      expect(refresh.cancelled).toBe(true);
+      await signInAgain();
+
+      expect(await call).toMatchObject({ status: 401, code: 'x.expired' });
+      expect(auth.accessToken()).toBe('new');
+      expect(warn).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('is not repeated as the next person when it is refused after they signed in', async () => {
+      const call = firstValueFrom(http.post('/api/v1/a', { of: 'the first' })).catch((e) => e);
+      const waiting = controller.expectOne('/api/v1/a');
+      await signOut();
+      await signInAgain();
+      waiting.flush({ code: 'x.expired' }, refused);
+
+      controller.expectNone(REFRESH);
+      controller.expectNone('/api/v1/a');
+      expect(await call).toMatchObject({ status: 401, code: 'x.expired' });
+      expect(auth.accessToken()).toBe('new');
+    });
 
     it('asks for no refresh when it is refused after the sign-out', async () => {
       const call = firstValueFrom(http.get('/api/v1/a')).catch((e) => e);

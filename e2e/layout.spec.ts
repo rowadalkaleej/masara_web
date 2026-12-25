@@ -1,4 +1,4 @@
-import { AHMED, ApiAs, expect, run, signIn, test } from './support';
+import { AHMED, ApiAs, code, expect, run, signIn, test } from './support';
 
 // The shell on a phone: the sidebar is a drawer behind the top bar's menu button.
 test.describe('on a phone', () => {
@@ -63,7 +63,7 @@ test.describe('on a small phone, in a branch with a long name', () => {
     // The same name twice, so that it does not matter in which one the teacher starts.
     for (const prefix of ['L', 'M']) {
       const branch = await ahmed.post<{ id: string }>('/api/v1/organization/branches', {
-        code: `${prefix}${run}`.toUpperCase().slice(0, 20),
+        code: code(prefix),
         nameAr: `${names.ar} ${prefix}`,
         nameEn: `${names.en} ${prefix}`,
         city: 'Riyadh',
@@ -71,11 +71,7 @@ test.describe('on a small phone, in a branch with a long name', () => {
       assignments.push({ roleId, branchId: branch.id });
     }
     const { temporaryPassword } = await ahmed.createUser(`Huda ${run}`, email, assignments);
-    const self = await ApiAs.signIn(request, email, temporaryPassword);
-    await self.send('post', '/api/v1/identity/auth/change-password', {
-      currentPassword: temporaryPassword,
-      newPassword: password,
-    });
+    await ApiAs.replaceTemporaryPassword(request, email, temporaryPassword, password);
     await request.dispose();
   });
 

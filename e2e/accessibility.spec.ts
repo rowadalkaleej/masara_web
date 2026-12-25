@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
 import {
   AHMED,
@@ -7,20 +6,11 @@ import {
   asHeadSupervisor,
   code,
   expect,
+  expectNoViolations,
   newSession,
   signIn,
   test,
 } from './support';
-
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const found = results.violations.map(
-    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
-  );
-  expect(found, found.join('\n')).toEqual([]);
-}
 
 /** Opens a page and scans it. Someone without its permission is sent to /forbidden, which would be scanned instead. */
 async function scan(page: Page, path: string): Promise<void> {

@@ -3,15 +3,18 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import {
   Observable,
+  Subject,
   catchError,
   filter,
   finalize,
   firstValueFrom,
   from,
   map,
+  merge,
   of,
   shareReplay,
   switchMap,
+  take,
   tap,
 } from 'rxjs';
 import { BranchContextService } from '../branch/branch-context.service';
@@ -57,7 +60,7 @@ export class RefreshDroppedError extends Error {}
  * The signed-in session. The access token lives only in memory; the refresh token is an HttpOnly cookie
  * the browser sends to `auth/*` only. On start-up `restore()` exchanges that cookie for a new access token
  * (so a reload keeps the user signed in), a timer refreshes shortly before expiry, and `refresh()` is
- * single-flight so concurrent 401s share one refresh; its answer is dropped when the session ended meanwhile.
+ * single-flight so concurrent 401s share one refresh; it is cancelled when the session ends meanwhile.
  * After sign-in or restore, the user's branches and the permissions of the active branch are loaded
  * (`me/branches`, `me/permissions`); switching branch reloads the permissions. A user holding a temporary
  * password gets none until they change it.
@@ -88,8 +91,8 @@ export class AuthService {
   private switchingPortal: { portal: Portal; result: Promise<PortalSwitch> } | null = null;
   /** Goes up when another portal opens or access is cleared: answers to earlier questions are then dropped. */
   private accessVersion = 0;
-  /** Goes up when the session ends: the answer to a refresh sent before that is then dropped. */
-  private sessionVersion = 0;
+  private readonly sessionEnded = new Subject<void>();
+  private endedSessions = 0;
   private signingOut = false;
 
   readonly status = this.statusState.asReadonly();
@@ -108,6 +111,11 @@ export class AuthService {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
+  }
+
+  /** Another number after each session that ends, to tell whether the current one is still the same. */
+  get sessionNumber(): number {
+    return this.endedSessions;
   }
 
   signIn(email: string, password: string): Observable<AuthUser> {
@@ -380,7 +388,11 @@ export class AuthService {
 
   /**
    * A new access token from the refresh cookie. Concurrent callers share one request. When the session ends before the
-   * answer, whatever that is, it changes nothing and they get a `RefreshDroppedError`.
+   * answer, the request is cancelled and they get a `RefreshDroppedError`. Ignoring the answer would not do: the
+   * browser would still store the cookie that comes with it, over that of the next person.
+   *
+   * The tabs of a browser share the cookie. When somebody else signed in in another tab, the answer is for them: the
+   * session of this tab has ended.
    */
   refresh(): Observable<string> {
     this.refreshInFlight ??= this.sendRefresh();
@@ -388,25 +400,34 @@ export class AuthService {
   }
 
   private sendRefresh(): Observable<string> {
-    const version = this.sessionVersion;
-    const dropLate = () => {
-      if (version !== this.sessionVersion) {
+    const dropped = this.sessionEnded.pipe(
+      map((): never => {
         throw new RefreshDroppedError();
-      }
-    };
-    const sent: Observable<string> = this.http
-      .post<AuthResponse>(this.url('refresh'), null, { context: skipAuthRetry({ silent: true }) })
-      .pipe(
-        tap({ next: dropLate, error: dropLate }),
-        map((response) => this.apply(response).accessToken),
-        finalize(() => {
-          // The next session may have sent its own meanwhile.
-          if (this.refreshInFlight === sent) {
-            this.refreshInFlight = null;
-          }
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+      }),
+    );
+    const sent: Observable<string> = merge(
+      this.http.post<AuthResponse>(this.url('refresh'), null, {
+        context: skipAuthRetry({ silent: true }),
+      }),
+      dropped,
+    ).pipe(
+      take(1),
+      map((response) => {
+        const user = this.user();
+        if (user && user.id !== response.user.id) {
+          this.endSession();
+          throw new RefreshDroppedError();
+        }
+        return this.apply(response).accessToken;
+      }),
+      finalize(() => {
+        // The next session may have sent its own meanwhile.
+        if (this.refreshInFlight === sent) {
+          this.refreshInFlight = null;
+        }
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
     return sent;
   }
 
@@ -468,13 +489,15 @@ export class AuthService {
 
   private clear(): void {
     clearTimeout(this.refreshTimer);
-    this.sessionVersion++;
+    this.endedSessions++;
     this.refreshInFlight = null;
     this.session.set(null);
     this.clearAccess();
     this.chosenPortal = null;
     this.badges.clear();
     this.statusState.set('anonymous');
+    // Last: whoever waits for the refresh is told at once, and finds nobody signed in.
+    this.sessionEnded.next();
   }
 
   private scheduleRefresh(expiresAt: number): void {
