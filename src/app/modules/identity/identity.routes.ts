@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { AuthService, anyPermissionGuard, permissionGuard } from '@core';
+import { AuthService, anyPermissionGuard, moduleTexts, permissionGuard } from '@core';
 import { unsavedChangesGuard } from '@shared';
 import { P } from './data-access/permissions';
 
@@ -9,7 +8,7 @@ import { P } from './data-access/permissions';
 export const identityRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('identity')],
+    ...moduleTexts('identity'),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'users' },
       {

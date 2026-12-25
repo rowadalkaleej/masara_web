@@ -1,13 +1,12 @@
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { permissionGuard } from '@core';
+import { moduleTexts, permissionGuard } from '@core';
 import { P } from './data-access/permissions';
 
 /** Lazy entry point of the Organization module. Loaded by app.routes.ts only. Every page checks its permission. */
 export const organizationRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('organization')],
+    ...moduleTexts('organization'),
     children: [
       {
         path: '',

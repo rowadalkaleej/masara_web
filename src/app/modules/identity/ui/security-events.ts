@@ -62,7 +62,7 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
             [ngModel]="type()"
             (ngModelChange)="set(type, $event)"
             [placeholder]="'identity.events.type' | transloco"
-            [attr.aria-label]="'identity.events.type' | transloco"
+            [aria-label]="'identity.events.type' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.events.allTypes' | transloco }}</mat-option>
             @for (t of types(); track t) {
@@ -75,7 +75,7 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
             [ngModel]="branchId()"
             (ngModelChange)="set(branchId, $event)"
             [placeholder]="'identity.users.branch' | transloco"
-            [attr.aria-label]="'identity.users.branch' | transloco"
+            [aria-label]="'identity.users.branch' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
             @for (b of branches(); track b.id) {

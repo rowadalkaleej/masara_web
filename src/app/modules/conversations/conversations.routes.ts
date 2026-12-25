@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { permissionGuard, portalGuard } from '@core';
+import { moduleTexts, permissionGuard, portalGuard } from '@core';
 import { CP } from './data-access/permissions';
 
 /**
@@ -13,7 +12,7 @@ import { CP } from './data-access/permissions';
 export const conversationsRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('conversations')],
+    ...moduleTexts('conversations'),
     children: [
       {
         path: '',

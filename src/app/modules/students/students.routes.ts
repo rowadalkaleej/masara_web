@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Router, Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { AuthService, FORBIDDEN_PATH, permissionGuard } from '@core';
+import { AuthService, FORBIDDEN_PATH, moduleTexts, permissionGuard } from '@core';
 import { loadModuleLayout } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import { SP } from './data-access/permissions';
@@ -48,7 +47,7 @@ const VIEW = [SP.studentsView, SP.studentsViewAssigned];
 export const studentsRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('students')],
+    ...moduleTexts('students'),
     loadComponent: loadModuleLayout,
     data: { nav: NAV, titleKey: 'students.title' },
     children: [
@@ -106,7 +105,7 @@ export const studentsRoutes: Routes = [
 export const myChildrenRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('students')],
+    ...moduleTexts('students'),
     children: [
       {
         path: '',

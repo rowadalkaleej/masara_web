@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { anyPermissionGuard, permissionGuard } from '@core';
+import { anyPermissionGuard, moduleTexts, permissionGuard } from '@core';
 import {
   definitionRoutes,
   loadDefinitionOverview,
@@ -107,7 +106,7 @@ function branchRoutes(
 export const educationRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('education')],
+    ...moduleTexts('education'),
     canMatch: [permissionGuard(P.structureView)],
     loadComponent: loadModuleLayout,
     data: { nav: NAV, titleKey: 'education.title' },

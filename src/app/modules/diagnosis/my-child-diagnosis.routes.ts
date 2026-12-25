@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { permissionGuard } from '@core';
+import { moduleTexts, permissionGuard } from '@core';
 import { DP } from './data-access/permissions';
 
 /**
@@ -10,8 +9,8 @@ import { DP } from './data-access/permissions';
 export const myChildDiagnosisRoutes: Routes = [
   {
     path: '',
+    ...moduleTexts('diagnosis'),
     canMatch: [permissionGuard(DP.myChildrenView)],
-    providers: [provideTranslocoScope('diagnosis')],
     children: [
       {
         path: '',

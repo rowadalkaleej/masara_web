@@ -328,7 +328,7 @@ export class AssignmentDialog {
           [ngModel]="target()"
           (ngModelChange)="target.set($event)"
           [placeholder]="'education.groups.targetYear' | transloco"
-          [attr.aria-label]="'education.groups.targetYear' | transloco"
+          [aria-label]="'education.groups.targetYear' | transloco"
         >
           @for (y of data.years; track y.id) {
             <mat-option [value]="y.id">{{ y | localName }}</mat-option>
@@ -398,7 +398,7 @@ export class CopyAssignmentsDialog {
             data-testid="ta-year"
             [ngModel]="yearId()"
             (ngModelChange)="pickYear($event)"
-            [attr.aria-label]="'education.fields.academicYear' | transloco"
+            [aria-label]="'education.fields.academicYear' | transloco"
             [placeholder]="'education.fields.academicYear' | transloco"
           >
             @for (y of yearsWithTerms(); track y.id) {
@@ -415,7 +415,7 @@ export class CopyAssignmentsDialog {
           <mat-select
             [ngModel]="termId.value()"
             (ngModelChange)="termId.set($event)"
-            [attr.aria-label]="'education.assignments.term' | transloco"
+            [aria-label]="'education.assignments.term' | transloco"
             [placeholder]="'education.assignments.term' | transloco"
           >
             @for (t of yearTerms(); track t.id) {
@@ -432,7 +432,7 @@ export class CopyAssignmentsDialog {
           <mat-select
             [ngModel]="teacherFilter.value()"
             (ngModelChange)="teacherFilter.set($event)"
-            [attr.aria-label]="'education.assignments.teacher' | transloco"
+            [aria-label]="'education.assignments.teacher' | transloco"
             [placeholder]="'education.assignments.allTeachers' | transloco"
           >
             <mat-option [value]="null">{{

@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
+import { moduleTexts } from '@core';
 
 /** The signed-in user's own pages, at `/me`. Every signed-in user may open them. */
 export const identityMeRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('identity')],
+    ...moduleTexts('identity'),
     children: [
       { path: '', loadComponent: () => import('./feature-me/my-profile').then((c) => c.MyProfile) },
       {

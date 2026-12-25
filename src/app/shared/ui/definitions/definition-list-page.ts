@@ -140,7 +140,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
           <mat-select
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
-            [attr.aria-label]="'definitions.fields.status' | transloco"
+            [aria-label]="'definitions.fields.status' | transloco"
             [placeholder]="'definitions.fields.status' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
@@ -158,7 +158,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
             <mat-select
               [ngModel]="review()"
               (ngModelChange)="setFilter(review, $event)"
-              [attr.aria-label]="'definitions.review.label' | transloco"
+              [aria-label]="'definitions.review.label' | transloco"
               [placeholder]="'definitions.review.label' | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
@@ -175,7 +175,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
             <mat-select
               [ngModel]="attributeFilters()[f.key] ?? null"
               (ngModelChange)="setAttributeFilter(f.key, $event)"
-              [attr.aria-label]="f.labelKey | transloco"
+              [aria-label]="f.labelKey | transloco"
               [placeholder]="f.labelKey | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>

@@ -161,7 +161,7 @@ type AssignmentRow = FormGroup<{
                 <mat-select
                   formControlName="roleId"
                   [placeholder]="'identity.users.role' | transloco"
-                  [attr.aria-label]="'identity.users.role' | transloco"
+                  [aria-label]="'identity.users.role' | transloco"
                 >
                   @for (role of options.roles(); track role.id) {
                     <mat-option [value]="role.id"
@@ -175,7 +175,7 @@ type AssignmentRow = FormGroup<{
                   <mat-select
                     formControlName="branchId"
                     [placeholder]="'identity.users.branch' | transloco"
-                    [attr.aria-label]="'identity.users.branch' | transloco"
+                    [aria-label]="'identity.users.branch' | transloco"
                   >
                     @for (branch of options.branches(); track branch.id) {
                       <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>

@@ -86,7 +86,7 @@ import { BranchStatusService } from '../ui/branch-status.service';
             [ngModel]="city()"
             (ngModelChange)="setFilter(city, $event)"
             [placeholder]="'organization.fields.city' | transloco"
-            [attr.aria-label]="'organization.fields.city' | transloco"
+            [aria-label]="'organization.fields.city' | transloco"
           >
             <mat-option [value]="null">{{
               'organization.branches.allCities' | transloco
@@ -106,7 +106,7 @@ import { BranchStatusService } from '../ui/branch-status.service';
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
             [placeholder]="'organization.fields.status' | transloco"
-            [attr.aria-label]="'organization.fields.status' | transloco"
+            [aria-label]="'organization.fields.status' | transloco"
           >
             <mat-option [value]="null">{{
               'organization.branches.allStatuses' | transloco

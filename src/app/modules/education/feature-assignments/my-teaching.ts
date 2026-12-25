@@ -48,7 +48,7 @@ import { defaultYearAndTerm } from './assignments';
           <mat-select
             [ngModel]="termId()"
             (ngModelChange)="picked.set($event)"
-            [attr.aria-label]="'education.assignments.term' | transloco"
+            [aria-label]="'education.assignments.term' | transloco"
             [placeholder]="'education.assignments.term' | transloco"
           >
             @for (t of terms(); track t.id) {

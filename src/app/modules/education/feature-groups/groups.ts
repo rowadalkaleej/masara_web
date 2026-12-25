@@ -125,7 +125,7 @@ interface CopyDialogResult {
           [ngModel]="target()"
           (ngModelChange)="target.set($event)"
           [placeholder]="'education.groups.targetYear' | transloco"
-          [attr.aria-label]="'education.groups.targetYear' | transloco"
+          [aria-label]="'education.groups.targetYear' | transloco"
         >
           @for (y of targets; track y.id) {
             <mat-option [value]="y.id">{{ y | localName }}</mat-option>
@@ -265,7 +265,7 @@ export class CopyGroupsDialog {
           <mat-select
             [ngModel]="year()"
             (ngModelChange)="year.set($event)"
-            [attr.aria-label]="'education.fields.academicYear' | transloco"
+            [aria-label]="'education.fields.academicYear' | transloco"
             [placeholder]="'education.fields.academicYear' | transloco"
           >
             <mat-option [value]="null">{{ 'education.groups.allYears' | transloco }}</mat-option>
@@ -283,7 +283,7 @@ export class CopyGroupsDialog {
           <mat-select
             [ngModel]="status()"
             (ngModelChange)="status.set($event)"
-            [attr.aria-label]="'definitions.fields.status' | transloco"
+            [aria-label]="'definitions.fields.status' | transloco"
             [placeholder]="'definitions.fields.status' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
