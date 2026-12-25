@@ -24,9 +24,20 @@ import { MatInput } from '@angular/material/input';
 import { MatIconButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { catchError, combineLatest, debounceTime, of, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  combineLatest,
+  debounceTime,
+  expand,
+  last,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
-import { DefinitionSummary } from '../../definitions/definition.models';
+import { DefinitionListItem, DefinitionSummary } from '../../definitions/definition.models';
 import { LocalNamePipe } from '../../pipes/local-name';
 
 /**
@@ -174,6 +185,8 @@ export class DefinitionPicker implements ControlValueAccessor {
   readonly exclude = input<readonly string[]>([]);
   /** Ids the options are limited to (what a branch offers); null means no limit. */
   readonly allowed = input<readonly string[] | null>(null);
+  /** Limit the options to entries with these attributes, among those the type's list is filtered by. */
+  readonly attributes = input<Readonly<Record<string, string>> | null>(null);
   /** How many matches are asked for. Raise it when many of them may be excluded. */
   readonly limit = input(30);
 
@@ -197,13 +210,16 @@ export class DefinitionPicker implements ControlValueAccessor {
       toObservable(this.type),
       toObservable(this.parentId),
       toObservable(this.ancestorId),
+      toObservable(this.attributes),
     ]).pipe(
       debounceTime(200),
-      switchMap(([search, type, parentId, ancestorId]) =>
-        this.apis
-          .for(type)
-          .lookup({ search: search.trim(), parentId, ancestorId, limit: this.limit() })
-          .pipe(catchError(() => of<DefinitionSummary[]>([]))),
+      switchMap(([search, type, parentId, ancestorId, attributes]) =>
+        (attributes
+          ? this.list(type, search.trim(), attributes)
+          : this.apis
+              .for(type)
+              .lookup({ search: search.trim(), parentId, ancestorId, limit: this.limit() })
+        ).pipe(catchError(() => of<DefinitionSummary[]>([]))),
       ),
     ),
     { initialValue: [] },
@@ -218,6 +234,28 @@ export class DefinitionPicker implements ControlValueAccessor {
         !chosen.has(o.id) && !excluded.has(o.id) && (allowed === null || allowed.includes(o.id)),
     );
   });
+
+  /** Only the list filters by attribute. It is read on past the pages that have nothing left to offer. */
+  private list(
+    type: string,
+    search: string,
+    attributes: Readonly<Record<string, string>>,
+  ): Observable<DefinitionSummary[]> {
+    const read = (page: number) =>
+      this.apis
+        .for(type)
+        .list({ ...attributes, search, status: 'active', page, pageSize: this.limit() });
+    const excluded = new Set(this.exclude());
+    const offered = (items: readonly DefinitionListItem[]) =>
+      items.filter((i) => i.isEffectivelyActive && !excluded.has(i.id));
+    return read(1).pipe(
+      expand((p) =>
+        !offered(p.items).length && p.page * p.pageSize < p.totalCount ? read(p.page + 1) : EMPTY,
+      ),
+      last(),
+      map((p) => offered(p.items).map((i) => ({ ...i, type }))),
+    );
+  }
 
   writeValue(value: unknown): void {
     const ids = Array.isArray(value) ? (value as string[]) : value ? [value as string] : [];

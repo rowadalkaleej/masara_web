@@ -89,6 +89,17 @@ describe('goal screens', () => {
     expect(page.put()).toMatchObject({ parentId: 'd2', attributes: {} });
   });
 
+  it('shows the skill area it came with from a checklist, and sends it back', async () => {
+    const page = await edit(motor, { skillArea: 'a1' });
+    const picker = page.harness.fixture.debugElement
+      .queryAll(By.css('app-definition-picker'))
+      .find((p) => p.componentInstance.type() === 'catalog.skill_area')!.componentInstance;
+    // Only the areas of the goal's own domain fit.
+    expect(picker.parentId()).toBe('d2');
+    page.submit();
+    expect(page.put().attributes).toEqual({ skillArea: 'a1' });
+  });
+
   it('starts a goal under the domain it was opened from', async () => {
     const page = await open('/catalog/goals/new?parentId=d1', MAINTAINER);
     await nameChosen(page, academic);
@@ -261,6 +272,25 @@ describe('objective screens', () => {
     page.type('attr-masteryRule', '');
     page.submit();
     expect(page.attributes()).toEqual(rated);
+  });
+
+  it('shows and keeps the percent a mastery rule carries', async () => {
+    const saved = { ...rated, masteryRule: { percent: 80, sessions: 3, consecutive: true } };
+    const page = await edit(saved);
+    expect(page.el.querySelector<HTMLInputElement>('[id="attr-masteryRule-percent"]')!.value).toBe(
+      '80',
+    );
+    page.type('attr-masteryRule', '4');
+    page.submit();
+    expect(page.attributes()).toEqual({
+      ...rated,
+      masteryRule: { percent: 80, sessions: 4, consecutive: true },
+    });
+  });
+
+  it('asks for no percent where the rule carries none', async () => {
+    const page = await edit({ ...rated, masteryRule: { sessions: 3, consecutive: true } });
+    expect(page.el.querySelector('[id="attr-masteryRule-percent"]')).toBeNull();
   });
 
   it('refuses a mastery rule of no sessions', async () => {
@@ -483,6 +513,14 @@ describe('the objectives of a skill item', () => {
       (dl) => dl.querySelector('dd:last-of-type')!.textContent,
     );
     expect(ages).toEqual(['المبكرة، القديمة (status.inactive)', 'catalog.ageRanges.allAges']);
+  });
+
+  it('names the percent of a mastery rule that carries one', async () => {
+    const page = await openTab();
+    await page.answer([
+      { ...objective, target: 70, masteryRule: { percent: 85, sessions: 3, consecutive: true } },
+    ]);
+    expect(page.el.querySelector('app-skill-item-objectives')!.textContent).toContain('85%');
   });
 
   it('says that none is linked, instead of offering one', async () => {

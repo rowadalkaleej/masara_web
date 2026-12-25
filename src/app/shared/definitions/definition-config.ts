@@ -55,6 +55,8 @@ export interface DefinitionField {
   visibleWhen?: (attributes: Record<string, unknown>) => boolean;
   /** Shown only under a parent the condition holds for. */
   visibleUnder?: (parent: DefinitionSummary) => boolean;
+  /** `reference`: only children of the entry's own parent are offered (a skill area of the goal's domain). */
+  ofParent?: boolean;
   /** An entry that can never have this field. Its form does not ask for it, and shows the `emptyKey` instead. */
   hiddenFor?: (entry: DefinitionDetails) => boolean;
   /** Shown in the list as a column. */
@@ -81,6 +83,8 @@ export interface DefinitionEntryTabs {
   /** Grows with every change made on the tabs, for the page to read the entry again. */
   readonly changes: Signal<number>;
   read(type: string, id: string): void;
+  /** The entry, each time the page has read it, for tabs that show more of it. */
+  show?(entry: DefinitionDetails): void;
 }
 
 /** What the API may find missing on an entry, shown on its page as a warning. */
@@ -183,6 +187,11 @@ export const loadModuleHistory = () =>
 /** The list, create, details and edit routes of a config-driven definition type. */
 export function definitionRoutes(config: DefinitionScreenConfig): Routes {
   const { list = listPage, form = formPage, details = detailsPage } = config.pages ?? {};
+  const formRoute = {
+    canMatch: [permissionGuard(config.permissions.manage)],
+    loadComponent: form,
+    data: { config },
+  };
   return [
     {
       path: '',
@@ -190,18 +199,8 @@ export function definitionRoutes(config: DefinitionScreenConfig): Routes {
       data: { config },
       children: [
         { path: '', pathMatch: 'full', loadComponent: list, data: { config } },
-        {
-          path: 'new',
-          canMatch: [permissionGuard(config.permissions.manage)],
-          loadComponent: form,
-          data: { config },
-        },
-        {
-          path: ':id/edit',
-          canMatch: [permissionGuard(config.permissions.manage)],
-          loadComponent: form,
-          data: { config },
-        },
+        { path: 'new', ...formRoute },
+        { path: ':id/edit', ...formRoute },
         { path: ':id', loadComponent: details, data: { config } },
       ],
     },

@@ -144,6 +144,8 @@ const foundationScreens = [
   '/catalog/session-forms/new',
   '/catalog/age-ranges',
   '/catalog/iep-templates',
+  '/catalog/checklists',
+  '/catalog/checklists/new',
   '/catalog/skills',
   '/catalog/skills/new',
   '/catalog/evaluation-scales/new',

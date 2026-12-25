@@ -583,6 +583,11 @@ export class DefinitionDetailsPage {
       const tabs = this.entryTabs();
       untracked(() => tabs?.source.read(this.config().type, id));
     });
+    effect(() => {
+      const entry = this.details();
+      const tabs = this.entryTabs();
+      if (entry) untracked(() => tabs?.source.show?.(entry));
+    });
   }
 
   protected other(d: DefinitionDetails): string {

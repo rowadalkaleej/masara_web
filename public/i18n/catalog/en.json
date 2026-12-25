@@ -105,7 +105,8 @@
     "singular": "Goal",
     "new": "New goal",
     "subtitle": "Ready goals for IEPs, each under one domain.",
-    "subjectHint": "Needed in the Academic domain only."
+    "subjectHint": "Needed in the Academic domain only.",
+    "skillAreaHint": "Optional. A skill area of the same domain that this goal belongs to."
   },
   "objectives": {
     "title": "Objectives",
@@ -127,7 +128,8 @@
       "sessions": "Sessions",
       "order": "Order of the sessions",
       "consecutive": "in a row",
-      "any": "not in a row"
+      "any": "not in a row",
+      "percent": "Percent"
     },
     "noneLinked": "No active objective is linked to this skill item. The platform never writes one by itself."
   },
@@ -192,6 +194,60 @@
     "attachmentsHint": "Choose a kind of file to add. A form without required attachments can be saved.",
     "attachmentsFull": "A form can have at most 20 required attachments.",
     "noAttachments": "No required attachments"
+  },
+  "checklists": {
+    "title": "Checklists",
+    "singular": "Checklist",
+    "new": "New checklist",
+    "subtitle": "Tools filled in item by item in the diagnosis sections, each for one discipline.",
+    "item": "Item",
+    "itemName": "Item text",
+    "ages": "Age (months)",
+    "noItems": "No items yet.",
+    "itemsNote": "The items of the current version, in tool order. Each one is a skill item of the catalog.",
+    "versions": "Versions",
+    "versionsNote": "A diagnosis keeps the version it started with. Open any version to read it as it was.",
+    "version": "Version {{n}}",
+    "versionLabel": "Version",
+    "current": "Current",
+    "earlier": "Earlier",
+    "used": "Used in a diagnosis",
+    "createdBy": "Created by",
+    "toChecklist": "To the checklist",
+    "currentNote": "This is the current version. New diagnoses start with it.",
+    "earlierNote": "This is an earlier version, to read only, with the texts it had.",
+    "savesNewVersion": "A diagnosis started with version {{n}}, so it stays as it is. Saving a change creates version {{next}}.",
+    "savesInPlace": "No diagnosis started with version {{n}} yet, so saving changes this same version.",
+    "disciplineHint": "The discipline whose section this checklist is filled in. Every item takes it too.",
+    "disciplineFixed": "The discipline cannot change once a diagnosis used the checklist.",
+    "masteryRuleHint": "The percent to reach and the number of sessions. The objectives of all its items take it.",
+    "startHint": "Add a section first, then its items in the order of the tool. A checklist can also be saved without items.",
+    "addSection": "Add section",
+    "sectionName": "Section name",
+    "renameSection": "Edit the section name",
+    "removeSection": "Remove section",
+    "removeSectionMessage": "The section \"{{name}}\" leaves this checklist with its items. Number of items: {{n}}. The skill items stay in the catalog.",
+    "unnamedSection": "Section without a name",
+    "sectionHint": "Choosing another section moves the item to its end.",
+    "sectionEmpty": "A section without items cannot be saved. Add an item or remove the section.",
+    "sectionTwice": "Another section has this name. Change the name, or move the items to that section.",
+    "showItems": "Show the items",
+    "collapseAll": "Collapse all",
+    "expandAll": "Expand all",
+    "addItem": "Add item",
+    "newItem": "Item without a text",
+    "addExisting": "Add an existing item",
+    "pickExisting": "Choose from the existing skill items of the same discipline",
+    "putExisting": "Add to the section",
+    "disciplineFirst": "Choose the discipline first, to see its skill items.",
+    "sharedNote": "This item is in the list of skill items. Changing its text, type, ages or skill area here changes it there too.",
+    "goalHint": "Optional. With a goal, the item gets a ready objective for the IEP.",
+    "homeActivityHint": "Optional. What the family can do at home. One language is enough.",
+    "full": "The checklist has reached the limit of 500 items.",
+    "toFix": "To fix: {{n}}",
+    "showFirst": "Show the first",
+    "conflict": "Someone else changed this checklist, so nothing was saved. What you wrote is still here.",
+    "reload": "Discard my changes and show the latest version"
   },
   "ageRanges": {
     "title": "Age ranges",
@@ -469,6 +525,9 @@
     "ageToMonths": "To age (months)",
     "from": "From rating",
     "to": "To rating",
+    "section": "Section",
+    "skillArea": "Skill area",
+    "homeActivity": "Home activity",
     "ageRanges": "Age ranges",
     "startMonths": "Start (months)",
     "endMonths": "End (months)",
@@ -647,6 +706,14 @@
     "skills": {
       "level_domain": "Choose a level of the skill's own domain.",
       "prerequisite_cycle": "These prerequisites would form a loop."
+    },
+    "checklists": {
+      "discipline_fixed": "A diagnosis used this checklist, so its discipline cannot change.",
+      "other_discipline": "This item is of another discipline. Remove it, or choose one of the checklist's discipline.",
+      "version_not_found": "There is no version with this number."
+    },
+    "skill_items": {
+      "on_checklist": "This item is on a checklist of another discipline, so it cannot take this one."
     }
   }
 }

@@ -15,6 +15,7 @@ export const CATALOG_DEFINITION_TYPES: DefinitionTypeInfo[] = (
     ['accommodation', 'accommodations'],
     ['tool', 'tools'],
     ['session_form', 'session-forms'],
+    ['checklist', 'checklists'],
     ['age_range', 'age-ranges'],
     ['iep_template', 'iep-templates'],
     ['support_level', 'support-levels'],

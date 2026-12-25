@@ -25,8 +25,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 export const HIGHEST_RATING = 10;
 const MAX_SESSIONS = 100;
 
-/** Reach the target in this many sessions, in a row or not. */
+/** Reach the target, or the rule's own percent when it carries one, in this many sessions, in a row or not. */
 export interface MasteryRule {
+  percent?: number;
   sessions: number;
   consecutive: boolean;
 }
@@ -50,9 +51,28 @@ export function targetError(type: string, target: number | null): ValidationErro
   }
 }
 
+/** What is wrong with a mastery rule. A checklist cannot do without one, nor without its percent. */
+export function masteryRuleError(
+  rule: Partial<Record<'percent' | 'sessions', number | null>> | null,
+  percentRequired: boolean,
+  required = percentRequired,
+): ValidationErrors | null {
+  if (!rule) return required ? { required: true } : null;
+  const { percent, sessions } = rule;
+  if ((sessions ?? null) === null || (percentRequired && (percent ?? null) === null)) {
+    return { required: true };
+  }
+  const fits = (value: number, max: number) =>
+    Number.isInteger(value) && value >= 1 && value <= max;
+  return fits(sessions!, MAX_SESSIONS) && ((percent ?? null) === null || fits(percent!, 100))
+    ? null
+    : OUT_OF_RANGE;
+}
+
 export function masteryRuleText(rule: MasteryRule, t: (key: string) => string): string {
   const order = rule.consecutive ? 'consecutive' : 'any';
-  return `${t('catalog.objectives.masteryRule.sessions')}: ${rule.sessions} · ${t(`catalog.objectives.masteryRule.${order}`)}`;
+  const percent = rule.percent === undefined ? '' : `${rule.percent}% · `;
+  return `${percent}${t('catalog.objectives.masteryRule.sessions')}: ${rule.sessions} · ${t(`catalog.objectives.masteryRule.${order}`)}`;
 }
 
 /**
@@ -114,13 +134,44 @@ export class ObjectiveTargetField implements OnInit {
   }
 }
 
-/** The default mastery rule of an objective. Without a number of sessions there is none: the control holds null. */
+/**
+ * The default mastery rule of an objective or a checklist. Left empty there is none: the control holds null. The
+ * percent is asked for on a checklist, and shown on an objective whose rule carries one.
+ */
 @Component({
   selector: 'app-mastery-rule-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, MatFormField, MatInput, MatSelect, MatOption],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    MatFormField,
+    MatInput,
+    MatSuffix,
+    MatSelect,
+    MatOption,
+  ],
   template: `
     <div class="rule" [formGroup]="rule">
+      @if (percentRequired() || hasPercent()) {
+        <mat-form-field>
+          <input
+            matInput
+            type="number"
+            id="attr-masteryRule-percent"
+            formControlName="percent"
+            min="1"
+            max="100"
+            dir="ltr"
+            [placeholder]="'catalog.objectives.masteryRule.percent' | transloco"
+            [attr.aria-label]="
+              ('catalog.fields.masteryRule' | transloco) +
+              ' · ' +
+              ('catalog.objectives.masteryRule.percent' | transloco)
+            "
+          />
+          <span matTextSuffix>%</span>
+        </mat-form-field>
+      }
       <mat-form-field>
         <input
           matInput
@@ -156,13 +207,8 @@ export class ObjectiveTargetField implements OnInit {
   styles: `
     .rule {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
       gap: 12px;
-    }
-    @media (max-width: 768px) {
-      .rule {
-        grid-template-columns: 1fr;
-      }
     }
   `,
 })
@@ -171,8 +217,13 @@ export class MasteryRuleField implements OnInit {
   readonly field = input<{ required?: boolean }>();
   /** Passed by the definition form to every custom field; unused here. */
   readonly form = input<unknown>();
+  /** The rule is needed, and its percent with it. */
+  readonly percentRequired = input(false);
 
+  /** The loaded rule carries a percent. */
+  protected readonly hasPercent = signal(false);
   protected readonly rule = new FormGroup({
+    percent: new FormControl<number | null>(null),
     sessions: new FormControl<number | null>(null),
     consecutive: new FormControl(true, { nonNullable: true }),
   });
@@ -183,27 +234,30 @@ export class MasteryRuleField implements OnInit {
   ngOnInit(): void {
     const control = this.control();
     this.load(control.value);
-    control.setValidators(() => {
-      const sessions = (control.value as MasteryRule | null)?.sessions;
-      if (sessions === undefined && this.field()?.required) return { required: true };
-      return sessions === undefined ||
-        (Number.isInteger(sessions) && sessions >= 1 && sessions <= MAX_SESSIONS)
-        ? null
-        : OUT_OF_RANGE;
-    });
+    control.setValidators(() =>
+      masteryRuleError(control.value, this.percentRequired(), this.field()?.required),
+    );
     control.updateValueAndValidity({ emitEvent: false });
     control.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
       if (value !== this.written) this.load(value);
     });
     this.rule.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const { sessions, consecutive } = this.rule.getRawValue();
-      this.written = sessions === null ? null : { sessions, consecutive };
+      const { percent, sessions, consecutive } = this.rule.getRawValue();
+      // Unfinished, it may have no number of sessions yet: the validator refuses it.
+      this.written =
+        sessions === null && percent === null
+          ? null
+          : { ...(percent === null ? {} : { percent }), sessions: sessions!, consecutive };
       control.markAsDirty();
       control.setValue(this.written);
     });
   }
 
   private load(value: MasteryRule | null): void {
-    this.rule.reset(value ?? { sessions: null, consecutive: true }, { emitEvent: false });
+    this.hasPercent.set(value?.percent !== undefined);
+    this.rule.reset(
+      { percent: null, ...(value ?? { sessions: null, consecutive: true }) },
+      { emitEvent: false },
+    );
   }
 }
