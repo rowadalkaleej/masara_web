@@ -94,7 +94,11 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                 [attr.aria-label]="'home.searchStudent' | transloco"
                 [placeholder]="'home.searchHint' | transloco"
               />
-              <button matButton="outlined" type="submit">
+              <button
+                matButton="outlined"
+                type="submit"
+                [attr.aria-label]="'common.search' | transloco"
+              >
                 <mat-icon svgIcon="search" />
               </button>
             </form>
