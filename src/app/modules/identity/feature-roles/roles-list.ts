@@ -81,7 +81,7 @@ import { LocalNamePipe } from '../ui/local-name';
             [ngModel]="level()"
             (ngModelChange)="setFilter(level, $event)"
             [placeholder]="'identity.roles.level' | transloco"
-            [attr.aria-label]="'identity.roles.level' | transloco"
+            [aria-label]="'identity.roles.level' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.common.allLevels' | transloco }}</mat-option>
             @for (l of levels; track l) {
@@ -99,7 +99,7 @@ import { LocalNamePipe } from '../ui/local-name';
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
             [placeholder]="'identity.common.status' | transloco"
-            [attr.aria-label]="'identity.common.status' | transloco"
+            [aria-label]="'identity.common.status' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
             <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>

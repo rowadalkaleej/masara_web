@@ -61,7 +61,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
             <mat-select
               [(ngModel)]="roleId"
               [placeholder]="'identity.users.role' | transloco"
-              [attr.aria-label]="'identity.users.role' | transloco"
+              [aria-label]="'identity.users.role' | transloco"
             >
               @for (role of options.roles(); track role.id) {
                 <mat-option [value]="role.id"
@@ -75,7 +75,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <mat-select
                 [(ngModel)]="branchId"
                 [placeholder]="'identity.users.branch' | transloco"
-                [attr.aria-label]="'identity.users.branch' | transloco"
+                [aria-label]="'identity.users.branch' | transloco"
               >
                 @for (branch of options.branches(); track branch.id) {
                   <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>

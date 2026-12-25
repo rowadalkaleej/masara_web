@@ -117,7 +117,7 @@ const SKILL_ITEM = 'catalog.skill_item';
                       <mat-select
                         [ngModel]="discipline()"
                         (ngModelChange)="discipline.set($event)"
-                        [attr.aria-label]="'catalog.fields.discipline' | transloco"
+                        [aria-label]="'catalog.fields.discipline' | transloco"
                         [placeholder]="'catalog.fields.discipline' | transloco"
                       >
                         <mat-option [value]="null">{{

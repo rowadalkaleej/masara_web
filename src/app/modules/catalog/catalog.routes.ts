@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { permissionGuard } from '@core';
+import { moduleTexts, permissionGuard } from '@core';
 import {
   definitionRoutes,
   loadDefinitionOverview,
@@ -155,7 +154,7 @@ const segment = (type: string) =>
 export const catalogRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('catalog')],
+    ...moduleTexts('catalog'),
     canMatch: [permissionGuard(P.view)],
     loadComponent: loadModuleLayout,
     data: { nav: NAV, titleKey: 'catalog.title' },
