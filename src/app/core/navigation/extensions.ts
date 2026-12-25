@@ -50,6 +50,29 @@ export const STUDENT_ACTIONS = new InjectionToken<readonly (readonly StudentActi
 );
 
 /**
+ * A link another module adds to the header of the student file, to its own page about the student, so Students never
+ * imports that module.
+ */
+export interface StudentLink {
+  key: string;
+  /** Translation key of the link, in the root scope. */
+  labelKey: string;
+  icon: string;
+  /** The address of the page. */
+  route: (studentId: string) => string;
+  /**
+   * Who may open it, when no permission says so. Called once, in an injection context; the answer is asked for the
+   * branch of the student, and may read signals.
+   */
+  visible: () => (branchId: string) => boolean;
+}
+
+/** Links contributed to the student file (registered in app.config.ts, multi). */
+export const STUDENT_LINKS = new InjectionToken<readonly (readonly StudentLink[])[]>(
+  'STUDENT_LINKS',
+);
+
+/**
  * A card another module adds to a child's page in the parent area. The component is loaded
  * lazily and receives the `studentId` input; it decides itself whether it has anything to show.
  */

@@ -4,8 +4,10 @@ import {
   consentFileError,
   diagnosisErrorKey,
   displayName,
+  notAfter,
   referralQuery,
   requiredText,
+  todayIn,
 } from './diagnosis-ui';
 
 describe('diagnosis ui helpers', () => {
@@ -35,6 +37,19 @@ describe('diagnosis ui helpers', () => {
       required: true,
     });
     expect(requiredText(new FormControl('text', { nonNullable: true }))).toBeNull();
+  });
+
+  it('takes a date up to today, as today is in the time zone of the school', () => {
+    vi.useFakeTimers({ now: new Date('2026-01-01T22:00:00Z') });
+    try {
+      const check = notAfter(() => todayIn('Asia/Riyadh'));
+      const date = (value: string) => new FormControl(value, { nonNullable: true });
+      expect(check(date(''))).toBeNull();
+      expect(check(date('2026-01-02'))).toBeNull();
+      expect(check(date('2026-01-03'))).toEqual({ api: { code: 'diagnosis.errors.future_date' } });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('accepts a PDF, JPEG or PNG of up to 10 MB as the consent file', () => {

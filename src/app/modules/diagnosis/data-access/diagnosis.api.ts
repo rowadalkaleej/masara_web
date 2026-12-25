@@ -2,7 +2,17 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, toParams } from '@core';
 import { Observable } from 'rxjs';
-import { EducationalDiagnosis, Page, Referral, ReferralQuery } from './models';
+import {
+  EducationalDiagnosis,
+  MedicalDiagnosisInput,
+  MedicalDiagnosisItem,
+  Page,
+  Referral,
+  ReferralQuery,
+  StudentDiagnosisPage,
+  StudentFacts,
+  StudentFactsInput,
+} from './models';
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
@@ -71,5 +81,41 @@ export class DiagnosisApi {
 
   consentFile(id: string): Observable<Blob> {
     return this.http.get(`${this.diagnosesUrl}/${id}/consent/file`, { responseType: 'blob' });
+  }
+
+  /** The student-level facts and the medical diagnoses of a student. */
+  studentDiagnosis(studentId: string): Observable<StudentDiagnosisPage> {
+    return this.http.get<StudentDiagnosisPage>(
+      `${this.base}/students/${studentId}/medical-diagnoses`,
+    );
+  }
+
+  addMedicalDiagnosis(
+    studentId: string,
+    input: MedicalDiagnosisInput,
+  ): Observable<MedicalDiagnosisItem> {
+    return this.http.post<MedicalDiagnosisItem>(
+      `${this.base}/students/${studentId}/medical-diagnoses`,
+      input,
+    );
+  }
+
+  markNoLongerApplies(d: MedicalDiagnosisItem): Observable<MedicalDiagnosisItem> {
+    return this.http.post<MedicalDiagnosisItem>(
+      `${this.base}/medical-diagnoses/${d.id}/no-longer-applies`,
+      null,
+      { headers: ifMatch(d.version) },
+    );
+  }
+
+  /** Saves the student-level facts. `version` is null while nothing has been saved: there is none to match then. */
+  saveFacts(
+    studentId: string,
+    facts: StudentFactsInput,
+    version: number | null,
+  ): Observable<StudentFacts> {
+    return this.http.put<StudentFacts>(`${this.base}/students/${studentId}/facts`, facts, {
+      headers: version === null ? {} : ifMatch(version),
+    });
   }
 }

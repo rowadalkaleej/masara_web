@@ -60,6 +60,9 @@
   "studentActions": {
     "refer": "Refer"
   },
+  "studentLinks": {
+    "diagnosis": "Diagnosis page"
+  },
   "notFound": {
     "title": "Page not found",
     "backHome": "Back to home"
