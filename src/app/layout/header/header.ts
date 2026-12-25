@@ -49,7 +49,7 @@ import { PortalSwitcher } from './portal-switcher';
         </button>
       }
       <span class="top-sp"></span>
-      <div class="top-end">
+      <div class="top-end" [class.one-portal]="!auth.hasBothPortals()">
         <app-portal-switcher />
         <app-branch-switcher />
         <button
@@ -177,6 +177,23 @@ import { PortalSwitcher } from './portal-switcher';
       }
       .top-end {
         gap: 4px;
+      }
+      /* Without the portal switch the branch keeps its name, in the room the other buttons leave. */
+      .one-portal,
+      .one-portal app-branch-switcher {
+        display: flex;
+        min-inline-size: 0;
+      }
+      .one-portal > :not(app-branch-switcher) {
+        flex-shrink: 0;
+      }
+      /* Only its icon is left here: Material's smallest width would take room from the name. */
+      .one-portal .lang {
+        min-inline-size: 0;
+        padding-inline: 12px;
+      }
+      .one-portal .lang mat-icon {
+        margin-inline: 0;
       }
     }
     .skip {

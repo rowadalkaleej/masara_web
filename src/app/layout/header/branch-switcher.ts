@@ -73,14 +73,16 @@ import {
       white-space: nowrap;
     }
     @media (max-width: 560px) {
-      .name {
-        max-inline-size: 7.5rem;
-      }
-      /* The portal switch needs the room: only the icon, and the name stays in the label. */
-      .beside-portals {
+      /* The name is cut to the room the header leaves. The label around it shrinks too: see styles.scss. */
+      .switch {
         min-inline-size: 0;
         padding-inline: 12px;
       }
+      .name {
+        display: block;
+        max-inline-size: none;
+      }
+      /* The portal switch needs the room: only the icon, and the name stays in the label. */
       .beside-portals mat-icon {
         margin-inline: 0;
       }
