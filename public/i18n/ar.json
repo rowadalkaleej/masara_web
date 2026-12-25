@@ -618,6 +618,10 @@
       "none": "لا يستخدم أي سجل هذا العنصر.",
       "cannotDelete": "لا يمكن حذف عنصر مستخدم. أوقفه بدلًا من ذلك.",
       "catalog_branch_services": "خدمات الفروع",
+      "catalog_standard_set": "المجموعة الأساسية",
+      "catalog_default_template": "الفئات العمرية التي يكون هذا قالبها الافتراضي",
+      "catalog_own_text": "نصوص خاصة",
+      "catalog_used_versions": "إصدارات استخدمها تشخيص",
       "education_grade_subjects": "مواد الصفوف",
       "education_groups": "المجموعات"
     },

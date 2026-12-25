@@ -137,6 +137,11 @@ interface RangeName {
                   <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
                 </button>
               }
+              @if (!isStandard()) {
+                <button matButton="outlined" type="button" class="danger" (click)="remove(d)">
+                  <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
+                </button>
+              }
             }
           }
         </div>
@@ -458,6 +463,9 @@ interface RangeName {
     .number {
       inline-size: 10rem;
     }
+    .danger {
+      color: var(--color-danger);
+    }
   `,
 })
 export class IepTemplatePage implements OnInit, HasUnsavedChanges {
@@ -700,6 +708,14 @@ export class IepTemplatePage implements OnInit, HasUnsavedChanges {
 
   protected async markReviewed(entry: DefinitionDetails): Promise<void> {
     if (await this.actions.review(this.config().type, entry)) this.load();
+  }
+
+  /** The API refuses a template in use, and the message says so. */
+  protected async remove(entry: DefinitionDetails): Promise<void> {
+    if (await this.actions.delete(this.config().type, entry)) {
+      this.form.markAsPristine();
+      void this.router.navigate([LIST]);
+    }
   }
 
   private input(entry: DefinitionDetails | null): DefinitionInput {

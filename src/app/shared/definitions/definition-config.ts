@@ -154,7 +154,8 @@ export interface DefinitionScreenConfig {
   /** Translation prefix of the screens: `<i18n>.title`, `.subtitle`, `.singular`, `.new`. */
   i18n: string;
   icon: string;
-  permissions: { view: string; manage: string; review?: string };
+  /** `delete` when not everyone who may manage an entry may delete it. */
+  permissions: { view: string; manage: string; review?: string; delete?: string };
   /** False when the API never deletes an entry of this type: it is only deactivated. */
   deletable?: boolean;
   /**
@@ -184,12 +185,27 @@ export interface DefinitionScreenConfig {
   childCountKey?: string;
   /** An entry the API never lets go inactive: neither its row nor its page offers it. */
   alwaysActive?: (entry: { code: string }) => boolean;
+  /** An entry the API never deletes, used or not. */
+  neverDeleted?: (entry: { code: string; attributes?: Record<string, unknown> | null }) => boolean;
   /** Shown beside "new" on the list and beside "edit" on the entry's page, to those who may manage. */
   moreActions?: Partial<Record<'list' | 'details', DefinitionAction>>;
   /** What the module keeps about an entry outside it, for the history. */
   records?: readonly DefinitionRecord[];
   /** Own pages in place of the shared ones. */
   pages?: Partial<Record<'list' | 'form' | 'details', () => Promise<Type<unknown>>>>;
+}
+
+/** Whether these screens let the user delete this entry. The API still refuses one that is in use. */
+export function mayDelete(
+  config: DefinitionScreenConfig,
+  entry: { code: string; attributes?: Record<string, unknown> | null },
+  hasPermission: (permission: string) => boolean,
+): boolean {
+  return (
+    config.deletable !== false &&
+    hasPermission(config.permissions.delete ?? config.permissions.manage) &&
+    !config.neverDeleted?.(entry)
+  );
 }
 
 /** Whether the type's screens show the review badge. */

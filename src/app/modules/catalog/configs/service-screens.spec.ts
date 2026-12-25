@@ -88,15 +88,21 @@ describe('service screens', () => {
     ]);
   });
 
-  it('asks for the mode and both defaults', async () => {
+  it('asks for the mode', async () => {
     const page = await create('services');
     page.submit();
-    expect(errorsIn(page)).toEqual([
-      'validation.required',
-      'validation.required',
-      'validation.required',
-    ]);
+    expect(errorsIn(page)).toEqual(['validation.required']);
     page.refused();
+  });
+
+  it('saves a support service that is given without sessions', async () => {
+    const page = await create('services');
+    await choose(page, 'attr-mode', 'serviceModes.Individual');
+    page.submit();
+    const { attributes } = page.post() as { attributes: Record<string, unknown> };
+    expect(attributes['mode']).toBe('Individual');
+    expect(attributes['sessionMinutes'] ?? null).toBeNull();
+    expect(attributes['sessionsPerWeek'] ?? null).toBeNull();
   });
 
   it.each([

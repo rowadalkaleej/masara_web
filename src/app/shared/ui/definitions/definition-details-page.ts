@@ -25,6 +25,7 @@ import {
   DefinitionChildren,
   DefinitionField,
   DefinitionScreenConfig,
+  mayDelete,
   nameKeys,
   showsReview,
   unreviewedKey,
@@ -312,7 +313,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
             <div class="card">
               @if (usageTotal() === 0) {
                 <p>{{ 'definitions.usage.none' | transloco }}</p>
-                @if (canDelete()) {
+                @if (canDelete(d)) {
                   <button matButton="outlined" type="button" class="danger" (click)="remove(d)">
                     <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
                   </button>
@@ -587,9 +588,9 @@ export class DefinitionDetailsPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canDelete = computed(
-    () => this.canManage() && this.config().deletable !== false,
-  );
+  protected canDelete(d: DefinitionDetails): boolean {
+    return mayDelete(this.config(), d, (p) => this.auth.hasPermission(p));
+  }
   /** The child types this user may add and order. A type of this module may ask for another permission than this one. */
   protected readonly mayAdd = computed(
     () =>

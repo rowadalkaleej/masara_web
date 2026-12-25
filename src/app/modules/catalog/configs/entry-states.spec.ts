@@ -1,4 +1,4 @@
-import { DefinitionScreenConfig, definitionRoutes } from '@shared';
+import { DefinitionScreenConfig, definitionRoutes, mayDelete } from '@shared';
 import { CATALOG_DEFINITION_TYPES } from '../catalog.types';
 import {
   MAINTAINER,
@@ -28,6 +28,8 @@ const KINDS = Object.values(configs)
 
 describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
   const api = `/api/v1${route}`;
+  // Without a discipline a session form is the shared default one, which has its own test.
+  const ownFields = key === 'session_form' ? { attributes: { discipline: 'd1' } } : {};
   const open = (url: string, permissions: string[]) =>
     openCatalog(url, [{ path: route.slice(1), children: definitionRoutes(config) }], permissions);
 
@@ -36,7 +38,7 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
     const flush = async (change = extra) => {
       const request = await page.requestTo(api);
       request.flush({
-        items: [listItem('e1', key, change)],
+        items: [listItem('e1', key, { ...ownFields, ...change })],
         page: 1,
         pageSize: 20,
         totalCount: 1,
@@ -53,12 +55,12 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
     return { ...page, flush, menu };
   }
 
-  async function openDetails(permissions: string[], extra = {}) {
+  async function openDetails(permissions: string[], extra = {}, usage: object[] = []) {
     const page = await open(`${route}/e1`, permissions);
     const flush = async (change = extra) => {
       await page.tick();
-      page.http.expectOne(`${api}/e1`).flush(detailsOf('e1', key, change));
-      page.http.expectOne(`${api}/e1/usage`).flush([]);
+      page.http.expectOne(`${api}/e1`).flush(detailsOf('e1', key, { ...ownFields, ...change }));
+      page.http.expectOne(`${api}/e1/usage`).flush(usage);
       page.http.match((r) => r.url.endsWith('/lookup')).forEach((r) => r.flush([]));
       page.harness.detectChanges();
       await page.harness.fixture.whenStable();
@@ -82,10 +84,10 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
   const click = (items: HTMLElement[], action: string) =>
     items.find((i) => i.textContent!.includes(`definitions.actions.${action}`))!.click();
 
-  it('offers deactivate and mark reviewed in the list, and no delete', async () => {
+  it('offers deactivate, mark reviewed and delete in the list', async () => {
     const { el, menu } = await openList(MAINTAINER);
     expect(el.querySelector('tbody')!.textContent).toContain('definitions.review.notReviewed');
-    expect(texts(menu())).toEqual(['open', 'edit', 'deactivate', 'review']);
+    expect(texts(menu())).toEqual(['open', 'edit', 'deactivate', 'review', 'delete']);
   });
 
   it('shows an inactive entry as inactive, whatever its review mark, and activates it', async () => {
@@ -146,8 +148,24 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
     expect(texts(page.actions())).toEqual(['edit', ...own, 'activate']);
   });
 
-  it('has no delete on the page of an entry nothing uses', async () => {
-    const { el, openTab } = await openDetails(MAINTAINER);
+  it('deletes an entry nothing uses, from its page', async () => {
+    const { el, openTab, http, accept } = await openDetails(MAINTAINER);
+    await openTab('definitions.tabs.usage');
+    expect(el.textContent).toContain('definitions.usage.none');
+    click([...el.querySelectorAll<HTMLElement>('button')], 'delete');
+    await accept();
+    http.expectOne({ method: 'DELETE', url: `${api}/e1` }).flush(null);
+  });
+
+  it('has no delete on the page of an entry in use', async () => {
+    const used = await openDetails(MAINTAINER, {}, [{ kind: 'catalog.standard_set', count: 1 }]);
+    await used.openTab('definitions.tabs.usage');
+    expect(used.el.textContent).toContain('definitions.usage.cannotDelete');
+    expect(used.el.textContent).not.toContain('definitions.actions.delete');
+  });
+
+  it('has no delete for a reader', async () => {
+    const { el, openTab } = await openDetails(READER);
     await openTab('definitions.tabs.usage');
     expect(el.textContent).toContain('definitions.usage.none');
     expect(el.textContent).not.toContain('definitions.actions.delete');
@@ -337,5 +355,32 @@ describe('the special education kinds', () => {
       ['catalog.fields.usesSeverity', 'definitions.no', 'definitions.yes'],
       ['catalog.fields.subtypes', 'A · أ', 'A · أ وB · ب'],
     ]);
+  });
+});
+
+describe('who deletes an entry', () => {
+  const holds =
+    (...permissions: string[]) =>
+    (permission: string) =>
+      permissions.includes(permission);
+  const entry = { code: 'E1', attributes: { discipline: 'd1' } };
+
+  it('is only the Head Supervisor in the lists administrators maintain', () => {
+    const older = Object.values(configs).filter(
+      (c): c is DefinitionScreenConfig => 'permissions' in c && c.permissions.manage !== MANAGE,
+    );
+    expect(older.length).toBeGreaterThan(0);
+    for (const config of older) {
+      expect(mayDelete(config, entry, holds(config.permissions.manage))).toBe(false);
+      expect(mayDelete(config, entry, holds(MANAGE))).toBe(true);
+    }
+  });
+
+  it('is nobody for the shared default form, the standard template and the rating meanings', () => {
+    const all = () => true;
+    expect(mayDelete(configs.SESSION_FORMS, entry, all)).toBe(true);
+    expect(mayDelete(configs.SESSION_FORMS, { code: 'DEFAULT', attributes: {} }, all)).toBe(false);
+    expect(mayDelete(configs.IEP_TEMPLATES, { code: 'STANDARD' }, all)).toBe(false);
+    expect(mayDelete(configs.RATING_MEANINGS, entry, all)).toBe(false);
   });
 });

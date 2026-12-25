@@ -331,6 +331,7 @@ describe('the IEP template page', () => {
     expect(page.value('ageRanges')).toBeNull();
     expect(page.el.textContent).toContain('catalog.iepTemplates.standardNote');
     expect(page.button('definitions.actions.deactivate')).toBeUndefined();
+    expect(page.button('definitions.actions.delete')).toBeUndefined();
     await page.tap('graceDays');
     page.type('attr-graceDays', '9');
     page.submit();
@@ -416,8 +417,39 @@ describe('the IEP template page', () => {
   });
 });
 
+describe('deleting an IEP template', () => {
+  const remove = async (page: Awaited<ReturnType<typeof open>>) => {
+    page.button('definitions.actions.delete')!.click();
+    await page.accept();
+    return page.http.expectOne({ method: 'DELETE', url: `${API}/t1` });
+  };
+
+  it('goes back to the list once it is deleted', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    (await remove(page)).flush(null);
+    await page.tick();
+    expect(TestBed.inject(Router).url).toBe('/catalog/iep-templates');
+  });
+
+  it('stays on a template in use', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    (await remove(page)).flush(
+      { code: 'catalog.iep_templates.in_use' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await page.tick();
+    expect(TestBed.inject(Router).url).toBe('/catalog/iep-templates/t1');
+    expect(page.button('definitions.actions.delete')).toBeDefined();
+  });
+
+  it('is not offered to a reader', async () => {
+    const page = await open('/catalog/iep-templates/t1', READER);
+    expect(page.button('definitions.actions.delete')).toBeUndefined();
+  });
+});
+
 describe('the list of IEP templates', () => {
-  it('offers to deactivate every template but the standard one', async () => {
+  it('offers to deactivate and delete every template but the standard one', async () => {
     const page = await openCatalog('/catalog/iep-templates', ROUTES, MAINTAINER);
     await page.settle();
     page.http
@@ -441,7 +473,11 @@ describe('the list of IEP templates', () => {
       const items = [...document.querySelectorAll('.mat-mdc-menu-panel')].at(-1)!;
       return items.textContent!;
     };
-    expect(actions('STANDARD')).not.toContain('definitions.actions.deactivate');
-    expect(actions('T1')).toContain('definitions.actions.deactivate');
+    const standard = actions('STANDARD');
+    expect(standard).not.toContain('definitions.actions.deactivate');
+    expect(standard).not.toContain('definitions.actions.delete');
+    const other = actions('T1');
+    expect(other).toContain('definitions.actions.deactivate');
+    expect(other).toContain('definitions.actions.delete');
   });
 });

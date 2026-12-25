@@ -170,8 +170,8 @@
     "singular": "Service",
     "new": "New service",
     "subtitle": "The services an IEP can include, each with the defaults that pre-fill it.",
-    "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP.",
-    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP.",
+    "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP. Leave it empty for a service without sessions.",
+    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP. Leave it empty for a service without sessions.",
     "minutesColumn": "Minutes",
     "perWeekColumn": "Per week"
   },
@@ -744,6 +744,7 @@
       "session_form_linked": "This form is already linked to \"{{name}}\". Remove that link first."
     },
     "session_forms": {
+      "shared_default_not_deleted": "The shared default form cannot be deleted. Deactivate it instead.",
       "shared_default_exists": "Choose a discipline. Only the shared default form has none, and it already exists.",
       "question_incomplete": "Question {{n}} needs its text in Arabic and in English, and when it is shown.",
       "question_too_long": "Question {{n}} can have at most 2000 characters in each language."
@@ -753,6 +754,7 @@
       "template_not_linked": "Choose an active template that is linked to this range."
     },
     "iep_templates": {
+      "standard_not_deleted": "The standard template cannot be deleted.",
       "standard_always_active": "The standard template is always active.",
       "standard_fits_every_age": "The standard template fits every age, so it is linked to no range."
     },
