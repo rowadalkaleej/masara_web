@@ -12,6 +12,7 @@ const ICONS: Record<TaskKind, string> = {
   approveSheets: 'grading',
   approveYearResults: 'grading',
   branchWithoutManager: 'apartment',
+  uncoveredCareTeam: 'diversity_3',
 };
 
 /**

@@ -47,6 +47,7 @@ const page = {
     branchId: 'b1',
   },
   canEdit: true,
+  canAdd: true,
   facts: {
     noorCategory: 'Noor',
     disabilityCardNumber: '7',

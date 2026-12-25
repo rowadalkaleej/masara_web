@@ -186,6 +186,16 @@ export function referralQuery(mine: boolean, params: ReferralListParams): Referr
   return {
     state: known ?? (mine || params.state === 'all' ? null : 'Submitted'),
     branchId: (!mine && params.branchId) || null,
+    ...pageOf(params),
+  };
+}
+
+/** The page of a list as its URL carries it, within what the API takes. */
+export function pageOf(params: { page?: string; pageSize?: string }): {
+  page: number;
+  pageSize: number;
+} {
+  return {
     page: positive(params.page, 1),
     pageSize: Math.min(positive(params.pageSize, 20), 100),
   };

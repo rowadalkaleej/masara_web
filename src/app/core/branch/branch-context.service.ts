@@ -73,6 +73,13 @@ export class BranchContextService {
   readonly activeBranchId = this.active.asReadonly();
   readonly activeBranch = computed(() => this.list().find((b) => b.id === this.active()) ?? null);
 
+  /** Whether the user holds one of these system roles in any of their branches. */
+  holdsRole(systemKeys: readonly string[]): boolean {
+    return this.list().some((b) =>
+      b.roles.some(({ systemKey }) => !!systemKey && systemKeys.includes(systemKey)),
+    );
+  }
+
   /** Loads the user's branches in `portal` and works in them, unless others took their place meanwhile. */
   async load(userId: string, portal: Portal): Promise<void> {
     const version = this.version;

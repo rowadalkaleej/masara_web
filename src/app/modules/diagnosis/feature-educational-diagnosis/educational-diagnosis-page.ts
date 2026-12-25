@@ -12,8 +12,9 @@ import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated } from '../ui/diag
 import { ConsentCard } from './consent-card';
 
 /**
- * An educational diagnosis, for Supervisors: what it is and where it came from, the optional consent on file, and
- * whether the guardian is told that it has started. "Yes" is final, so it is confirmed first.
+ * An educational diagnosis: what it is and where it came from, the optional consent on file, and
+ * whether the guardian is told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the
+ * student's diagnosis sees it; only Supervisors, as `canEdit` says, get the forms and buttons.
  */
 @Component({
   selector: 'app-educational-diagnosis-page',
@@ -55,7 +56,8 @@ import { ConsentCard } from './consent-card';
           <dd>{{ d.startedBy | dxName }}</dd>
           <dt>{{ 'diagnosis.educational.startedAt' | transloco }}</dt>
           <dd>{{ d.startedAt | appDate: 'datetime' }}</dd>
-          @if (d.referralId; as referralId) {
+          <!-- A reader who is not a Supervisor cannot open a referral someone else sent. -->
+          @if (d.canEdit && d.referralId; as referralId) {
             <dt>{{ 'diagnosis.referrals.title' | transloco }}</dt>
             <dd>
               <a [routerLink]="['/diagnosis/referrals', referralId]">{{
@@ -79,7 +81,7 @@ import { ConsentCard } from './consent-card';
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
         <p class="text">
-          {{ 'diagnosis.guardian.' + (d.tellGuardian ?? 'undecided') | transloco }}
+          {{ 'diagnosis.guardian.' + guardianText(d) | transloco }}
         </p>
         @if (d.tellGuardian !== null) {
           <p class="muted chosen">
@@ -87,7 +89,7 @@ import { ConsentCard } from './consent-card';
             <bdi>{{ d.tellGuardianAt | appDate: 'datetime' }}</bdi>
           </p>
         }
-        @if (d.tellGuardian !== true) {
+        @if (d.canEdit && d.tellGuardian !== true) {
           <div class="form-actions">
             @if (d.tellGuardian === null) {
               <button matButton="outlined" type="button" [disabled]="busy()" (click)="tell(false)">
@@ -151,6 +153,13 @@ export class EducationalDiagnosisPage {
         this.loading.set(false);
         this.diagnosis.set(d);
       });
+  }
+
+  /** What was chosen about the guardian. A Supervisor also reads what they can still choose. */
+  protected guardianText({ tellGuardian, canEdit }: EducationalDiagnosis): string {
+    if (tellGuardian) return 'true';
+    if (tellGuardian === null) return canEdit ? 'undecided' : 'notChosen';
+    return canEdit ? 'false' : 'notTold';
   }
 
   protected async tell(tellGuardian: boolean): Promise<void> {

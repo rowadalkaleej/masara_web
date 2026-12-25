@@ -119,7 +119,7 @@ interface BranchRow {
         <header class="hd">
           <h2>{{ 'home.needsAction' | transloco }}</h2>
         </header>
-        @for (t of summary(); track t.kind + t.about.en) {
+        @for (t of summary(); track $index) {
           <app-task-row [task]="t" [compact]="true" />
         } @empty {
           <app-empty-state [title]="'home.empty.tasks' | transloco" />

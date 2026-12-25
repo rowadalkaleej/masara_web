@@ -1,4 +1,4 @@
-import { InjectionToken, Type } from '@angular/core';
+import { InjectionToken, Signal, Type } from '@angular/core';
 
 /**
  * A tab another module adds to the student file, so Students never imports that module.
@@ -61,10 +61,10 @@ export interface StudentLink {
   /** The address of the page. */
   route: (studentId: string) => string;
   /**
-   * Who may open it, when no permission says so. Called once, in an injection context; the answer is asked for the
-   * branch of the student, and may read signals.
+   * Who may open it for this student (null until known), when no permission says so. Called once, in an injection
+   * context.
    */
-  visible: () => (branchId: string) => boolean;
+  visible: (student: Signal<{ id: string; branchId: string } | null>) => Signal<boolean>;
 }
 
 /** Links contributed to the student file (registered in app.config.ts, multi). */

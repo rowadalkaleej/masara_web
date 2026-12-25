@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -35,7 +35,7 @@ describe('the student file', () => {
       labelKey: 'studentLinks.page',
       icon: 'stethoscope',
       route: (id) => `/other/${id}`,
-      visible: () => (branchId) => branchId === seesBranch(),
+      visible: (student) => computed(() => student()?.branchId === seesBranch()),
     };
     TestBed.configureTestingModule({
       imports: [

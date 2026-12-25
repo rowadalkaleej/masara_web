@@ -15,8 +15,8 @@ import {
 import { MedicalDiagnosisRecord } from './medical-diagnosis-record';
 
 /**
- * The student's medical diagnoses, in the order of the API: the newest entered first. Whoever may change them adds one
- * or marks a Current one "no longer applies". A record is never edited or deleted.
+ * The student's medical diagnoses, in the order of the API: the newest entered first. Supervisors and care team
+ * specialists add one; only Supervisors mark a Current one "no longer applies". A record is never edited or deleted.
  */
 @Component({
   selector: 'app-medical-diagnoses-card',
@@ -26,7 +26,7 @@ import { MedicalDiagnosisRecord } from './medical-diagnosis-record';
     <section class="card">
       <div class="title">
         <h2 class="card-title">{{ 'diagnosis.medical.title' | transloco }}</h2>
-        @if (canEdit()) {
+        @if (canAdd()) {
           <button matButton="filled" type="button" (click)="add()">
             <mat-icon svgIcon="add" /> {{ 'diagnosis.medical.add' | transloco }}
           </button>
@@ -78,6 +78,7 @@ export class MedicalDiagnosesCard {
 
   readonly studentId = input.required<string>();
   readonly records = input.required<readonly MedicalDiagnosisItem[]>();
+  readonly canAdd = input.required<boolean>();
   readonly canEdit = input.required<boolean>();
   readonly added = output<MedicalDiagnosisItem>();
   readonly changed = output<MedicalDiagnosisItem>();

@@ -12,6 +12,8 @@ export interface ModuleNavLink {
   anyOf?: readonly string[];
   /** Also shown to special education Supervisors; without `anyOf`, only to them. */
   supervisors?: boolean;
+  /** Also shown to who holds one of these system roles in any branch; without `anyOf`, only to them. */
+  roles?: readonly string[];
   exact?: boolean;
 }
 

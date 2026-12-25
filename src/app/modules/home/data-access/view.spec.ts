@@ -24,6 +24,7 @@ const data = (): HomeData => ({
   overview: null,
   children: [],
   myStudents: [],
+  uncoveredCareTeams: [],
 });
 
 describe('home branch view', () => {

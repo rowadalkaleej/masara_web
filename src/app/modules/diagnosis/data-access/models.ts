@@ -71,9 +71,17 @@ export interface EducationalDiagnosis {
   tellGuardian: boolean | null;
   tellGuardianBy: PersonRef | null;
   tellGuardianAt: string | null;
+  /** Whether the reader may change it: Supervisors only. */
+  canEdit: boolean;
   /** Sent back as `If-Match` with every change. */
   version: number;
 }
+
+/** An educational diagnosis in the list of a student's. */
+export type EducationalDiagnosisSummary = Pick<
+  EducationalDiagnosis,
+  'id' | 'purpose' | 'state' | 'startedAt' | 'startedBy'
+>;
 
 export const REPORT_MAX = 4000;
 export const DECLINE_REASON_MAX = 1000;
@@ -158,6 +166,8 @@ export interface StudentFacts extends StudentFactsInput {
 export interface StudentDiagnosisPage {
   student: StudentRef;
   canEdit: boolean;
+  /** Whether the reader may add a medical diagnosis: Supervisors and care team specialists. */
+  canAdd: boolean;
   facts: StudentFacts;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
@@ -171,3 +181,44 @@ export const PROFESSIONAL_NAME_MAX = 200;
 export const REPORT_NUMBER_MAX = 100;
 export const RECOMMENDATIONS_MAX = 4000;
 export const NOTES_MAX = 4000;
+
+export interface CareTeamMember {
+  user: PersonRef;
+  specializations: CatalogName[];
+  /** None of their specializations is among the required ones now. */
+  isOutsideSpecialization: boolean;
+  addedBy: PersonRef;
+  addedAt: string;
+}
+
+export interface RequiredSpecialization {
+  specialization: CatalogName;
+  isCovered: boolean;
+}
+
+/** A student's care team, and what the reader may do with it. */
+export interface CareTeamPage {
+  student: StudentRef;
+  canAddAnyone: boolean;
+  /** May add staff who hold a required specialization, and nobody else unless `canAddAnyone`. */
+  canAddMatching: boolean;
+  canRemove: boolean;
+  members: CareTeamMember[];
+  requiredSpecializations: RequiredSpecialization[];
+}
+
+export interface CareTeamCandidate {
+  user: PersonRef;
+  specializations: CatalogName[];
+  /** Holds a required specialization of the student. */
+  matches: boolean;
+}
+
+/** The most candidates the API returns at once. */
+export const CANDIDATES_MAX = 50;
+
+/** A student whose care team the caller is on. */
+export interface MyStudent {
+  student: StudentRef;
+  addedAt: string;
+}

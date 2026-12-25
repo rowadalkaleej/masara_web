@@ -381,16 +381,13 @@ export class StudentFile {
       (a) => !!status && a.statuses.includes(status) && this.auth.hasPermissionAny(a.anyOf),
     );
   });
-  /** Header links other modules contribute, shown to whoever may open them for the student's branch. */
+  /** Header links other modules contribute, shown to whoever may open them for this student. */
   private readonly contributedLinks = (inject(STUDENT_LINKS, { optional: true }) ?? [])
     .flat()
-    .map((link) => ({ link, visible: link.visible() }));
-  protected readonly extraLinks = computed(() => {
-    const branchId = this.student()?.branchId;
-    return this.contributedLinks
-      .filter(({ visible }) => !!branchId && visible(branchId))
-      .map(({ link }) => link);
-  });
+    .map((link) => ({ link, visible: link.visible(computed(() => this.student())) }));
+  protected readonly extraLinks = computed(() =>
+    this.contributedLinks.filter(({ visible }) => visible()).map(({ link }) => link),
+  );
   private readonly loaded = computed(() => !!this.student());
   /** `?tab=<key>` opens a contributed tab (a notification's link). */
   private readonly openTab = toSignal(

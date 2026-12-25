@@ -48,18 +48,21 @@
     "enterMarks": "Enter marks",
     "approveSheets": "Approve score sheets",
     "approveYearResults": "Approve year results",
-    "branchWithoutManager": "Branch without a manager"
+    "branchWithoutManager": "Branch without a manager",
+    "uncoveredCareTeam": "Care team misses a required specialization"
   },
   "actions": {
     "enterMarks": "Enter",
     "approveSheets": "Approve",
     "approveYearResults": "Approve",
-    "branchWithoutManager": "Assign manager"
+    "branchWithoutManager": "Assign manager",
+    "uncoveredCareTeam": "Open care team"
   },
   "notes": {
     "left": "{{left}} of {{total}} left",
     "sheets": "{{n}} sheets",
-    "yearResults": "{{n}} results"
+    "yearResults": "{{n}} results",
+    "uncovered": "Not covered: {{n}}"
   },
   "numbers": {
     "myStudents": "My students",

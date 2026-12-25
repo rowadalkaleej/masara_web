@@ -77,6 +77,46 @@
       "markedBy": "Marked \"No longer applies\" by"
     }
   },
+  "careTeam": {
+    "title": "Care team",
+    "required": "Required specializations",
+    "noneRequired": "The student's medical diagnoses require no specialization.",
+    "covered": "Covered",
+    "notCovered": "Not covered",
+    "uncoveredHint": "A required specialization is not covered yet. This is a warning only: nothing waits for it.",
+    "members": "Members",
+    "empty": "Nobody is on the care team yet.",
+    "outside": "Outside specialization",
+    "noSpecialization": "No specialization recorded",
+    "addedBy": "Added by",
+    "add": {
+      "action": "Add a member",
+      "title": "Add a care team member",
+      "intro": "A member can open this student's diagnosis as soon as they are added.",
+      "search": "Search by name",
+      "matching": "Matching a required specialization",
+      "others": "Other staff of the branch",
+      "othersHint": "Their specialization does not match. They are marked \"Outside specialization\".",
+      "staff": "Staff of the branch",
+      "noMatching": "Nobody with a matching specialization was found.",
+      "none": "Nobody was found.",
+      "limit": "Only the first {{max}} are shown. Search by name to find someone else.",
+      "one": "Add",
+      "done": "{{name}} is now on the care team."
+    },
+    "remove": {
+      "action": "Remove from the care team",
+      "title": "Remove from the care team?",
+      "message": "{{name}} loses the access to this student's diagnosis that comes with the care team at once. What they entered or signed stays under their name.",
+      "done": "{{name}} is no longer on the care team."
+    }
+  },
+  "myStudents": {
+    "title": "My students",
+    "subtitle": "The students whose care team you are on.",
+    "empty": "You are not on a care team.",
+    "addedAt": "On the care team since"
+  },
   "refer": {
     "title": "Refer the student",
     "intro": "Ask for this student to be assessed. A Supervisor of the branch reads your report and accepts or declines the referral.",
@@ -132,6 +172,8 @@
   },
   "educational": {
     "title": "Educational diagnosis",
+    "listTitle": "Educational diagnoses",
+    "empty": "No educational diagnosis yet.",
     "purpose": "Purpose",
     "purposes": {
       "FirstDiagnosis": "First diagnosis"
@@ -159,6 +201,8 @@
   },
   "guardian": {
     "title": "Tell the guardian",
+    "notChosen": "Not chosen yet.",
+    "notTold": "No. The guardian is not told.",
     "undecided": "Choose whether the guardian is told that the educational diagnosis has started.",
     "true": "Yes. The guardian is told that the educational diagnosis has started. This choice is final.",
     "false": "No. The guardian is not told. You can still change this to yes.",
@@ -175,10 +219,17 @@
     },
     "medical_diagnoses": {
       "not_found": "This medical diagnosis was not found, or you cannot see it.",
-      "supervisor_only": "Only a Supervisor can change this student's diagnosis page.",
+      "supervisor_only": "You can read this student's diagnosis page, but not make this change.",
       "diagnosis_not_offered": "This diagnosis is no longer offered in the catalog. Choose another one.",
       "subtype_not_of_diagnosis": "This sub-type does not belong to the chosen diagnosis. Choose another one.",
       "already_no_longer_applies": "This medical diagnosis has already been marked \"No longer applies\"."
+    },
+    "care_team": {
+      "not_staff_of_branch": "This person is not an active teacher or specialist of the student's branch.",
+      "already_member": "This person is already on the care team.",
+      "not_member": "This person is no longer on the care team.",
+      "outside_specialization": "A Branch Manager can add only staff who match a required specialization.",
+      "not_allowed": "You can see this care team, but not make this change."
     },
     "referrals": {
       "not_found": "This referral was not found, or you cannot see it.",

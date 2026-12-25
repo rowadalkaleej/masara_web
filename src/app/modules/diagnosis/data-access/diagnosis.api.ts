@@ -1,11 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, toParams } from '@core';
-import { Observable } from 'rxjs';
+import { APP_CONFIG, silentErrors, toParams } from '@core';
+import { Observable, catchError, map, of } from 'rxjs';
 import {
+  CareTeamCandidate,
+  CareTeamPage,
   EducationalDiagnosis,
+  EducationalDiagnosisSummary,
   MedicalDiagnosisInput,
   MedicalDiagnosisItem,
+  MyStudent,
   Page,
   Referral,
   ReferralQuery,
@@ -117,5 +121,50 @@ export class DiagnosisApi {
     return this.http.put<StudentFacts>(`${this.base}/students/${studentId}/facts`, facts, {
       headers: version === null ? {} : ifMatch(version),
     });
+  }
+
+  /** The educational diagnoses of a student, the newest first. */
+  educationalDiagnoses(studentId: string): Observable<EducationalDiagnosisSummary[]> {
+    return this.http.get<EducationalDiagnosisSummary[]>(
+      `${this.base}/students/${studentId}/educational-diagnoses`,
+    );
+  }
+
+  careTeam(studentId: string): Observable<CareTeamPage> {
+    return this.http.get<CareTeamPage>(this.careTeamUrl(studentId));
+  }
+
+  /** Whether the caller reads this student's diagnosis. Everyone who does may read the care team. */
+  readsDiagnosisOf(studentId: string): Observable<boolean> {
+    return this.http.get(this.careTeamUrl(studentId), { context: silentErrors() }).pipe(
+      map(() => true),
+      catchError(() => of(false)),
+    );
+  }
+
+  /** The staff of the student's branch who can join the care team, matching first. At most `CANDIDATES_MAX`. */
+  careTeamCandidates(studentId: string, search: string): Observable<CareTeamCandidate[]> {
+    return this.http.get<CareTeamCandidate[]>(`${this.careTeamUrl(studentId)}/candidates`, {
+      params: toParams({ search }),
+    });
+  }
+
+  addToCareTeam(studentId: string, userId: string): Observable<CareTeamPage> {
+    return this.http.post<CareTeamPage>(this.careTeamUrl(studentId), { userId });
+  }
+
+  removeFromCareTeam(studentId: string, userId: string): Observable<CareTeamPage> {
+    return this.http.post<CareTeamPage>(`${this.careTeamUrl(studentId)}/${userId}/remove`, null);
+  }
+
+  /** The students whose care team the caller is on; an empty page for anyone else. */
+  myStudents(query: { page: number; pageSize: number }): Observable<Page<MyStudent>> {
+    return this.http.get<Page<MyStudent>>(`${this.base}/care-team/my-students`, {
+      params: toParams(query),
+    });
+  }
+
+  private careTeamUrl(studentId: string): string {
+    return `${this.base}/students/${studentId}/care-team`;
   }
 }

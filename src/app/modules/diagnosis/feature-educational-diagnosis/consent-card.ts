@@ -34,7 +34,7 @@ import {
 
 /**
  * "Consent on file": the date of the guardian's consent and its scan. Optional, and nothing checks it. The saved
- * record shows with its file; saving again replaces it.
+ * record shows with its file. A Supervisor saves it, and saving again replaces it.
  */
 @Component({
   selector: 'app-consent-card',
@@ -79,55 +79,59 @@ import {
             {{ c.recordedBy | dxName }} · <bdi>{{ c.recordedAt | appDate: 'datetime' }}</bdi>
           </dd>
         </dl>
-        <p class="muted">{{ 'diagnosis.consent.replaceHint' | transloco }}</p>
+        @if (diagnosis().canEdit) {
+          <p class="muted">{{ 'diagnosis.consent.replaceHint' | transloco }}</p>
+        }
       } @else {
         <p class="muted">{{ 'diagnosis.consent.none' | transloco }}</p>
       }
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <div class="form-grid">
-          <app-form-field
-            [label]="'diagnosis.consent.date' | transloco"
-            for="consent-date"
-            [required]="true"
-            [control]="form.controls.consentDate"
-          >
-            <mat-form-field>
-              <input matInput id="consent-date" type="date" formControlName="consentDate" />
-            </mat-form-field>
-          </app-form-field>
-          <app-form-field
-            [label]="'diagnosis.consent.file' | transloco"
-            for="consent-file"
-            [required]="true"
-            [hint]="'diagnosis.consent.fileHint' | transloco"
-            [control]="form.controls.file"
-          >
-            <div class="picker">
-              <button matButton="outlined" type="button" (click)="fileInput.click()">
-                <mat-icon svgIcon="upload_file" /> {{ 'diagnosis.consent.choose' | transloco }}
-              </button>
-              <bdi>{{ form.controls.file.value?.name }}</bdi>
-              <input
-                #fileInput
-                id="consent-file"
-                class="cdk-visually-hidden"
-                type="file"
-                tabindex="-1"
-                [accept]="accept"
-                (change)="pick(fileInput)"
-              />
-            </div>
-          </app-form-field>
-        </div>
-        <div class="form-actions">
-          <button matButton="outlined" type="submit" [disabled]="saving()">
-            {{
-              (diagnosis().consent ? 'diagnosis.consent.replace' : 'diagnosis.consent.save')
-                | transloco
-            }}
-          </button>
-        </div>
-      </form>
+      @if (diagnosis().canEdit) {
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="form-grid">
+            <app-form-field
+              [label]="'diagnosis.consent.date' | transloco"
+              for="consent-date"
+              [required]="true"
+              [control]="form.controls.consentDate"
+            >
+              <mat-form-field>
+                <input matInput id="consent-date" type="date" formControlName="consentDate" />
+              </mat-form-field>
+            </app-form-field>
+            <app-form-field
+              [label]="'diagnosis.consent.file' | transloco"
+              for="consent-file"
+              [required]="true"
+              [hint]="'diagnosis.consent.fileHint' | transloco"
+              [control]="form.controls.file"
+            >
+              <div class="picker">
+                <button matButton="outlined" type="button" (click)="fileInput.click()">
+                  <mat-icon svgIcon="upload_file" /> {{ 'diagnosis.consent.choose' | transloco }}
+                </button>
+                <bdi>{{ form.controls.file.value?.name }}</bdi>
+                <input
+                  #fileInput
+                  id="consent-file"
+                  class="cdk-visually-hidden"
+                  type="file"
+                  tabindex="-1"
+                  [accept]="accept"
+                  (change)="pick(fileInput)"
+                />
+              </div>
+            </app-form-field>
+          </div>
+          <div class="form-actions">
+            <button matButton="outlined" type="submit" [disabled]="saving()">
+              {{
+                (diagnosis().consent ? 'diagnosis.consent.replace' : 'diagnosis.consent.save')
+                  | transloco
+              }}
+            </button>
+          </div>
+        </form>
+      }
     </section>
   `,
   styles: [
@@ -147,7 +151,7 @@ export class ConsentCard {
   private readonly api = inject(DiagnosisApi);
   private readonly notifications = inject(NotificationService);
   private readonly document = inject(DOCUMENT);
-  private readonly formDirective = viewChild.required(FormGroupDirective);
+  private readonly formDirective = viewChild(FormGroupDirective);
 
   readonly diagnosis = input.required<EducationalDiagnosis>();
   readonly saved = output<EducationalDiagnosis>();
@@ -187,7 +191,7 @@ export class ConsentCard {
     this.api.saveConsent(this.diagnosis(), file, consentDate).subscribe({
       next: (d) => {
         this.saving.set(false);
-        this.formDirective().resetForm();
+        this.formDirective()?.resetForm();
         this.notifications.success('diagnosis.saved');
         this.saved.emit(d);
       },

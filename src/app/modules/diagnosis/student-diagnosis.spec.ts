@@ -45,6 +45,7 @@ const page: StudentDiagnosisPage = {
     branchId: 'b1',
   },
   canEdit: true,
+  canAdd: true,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -245,7 +246,7 @@ describe("a student's diagnosis page", () => {
   });
 
   it('is read only for someone who may not change it', async () => {
-    await open({ ...page, canEdit: false });
+    await open({ ...page, canEdit: false, canAdd: false });
     expect(records()).toHaveLength(1);
     expect(el().querySelectorAll('.content button')).toHaveLength(0);
   });
@@ -694,7 +695,7 @@ describe("a student's diagnosis page", () => {
           { status: 403, statusText: 'Forbidden' },
         );
       const again = await vi.waitFor(() => http.expectOne(PAGE));
-      again.flush({ ...page, canEdit: false });
+      again.flush({ ...page, canEdit: false, canAdd: false });
       await render();
       expect(el().querySelector('[role=alert]')!.textContent).toContain(
         'diagnosis.errors.medical_diagnoses.supervisor_only',

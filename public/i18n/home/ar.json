@@ -48,18 +48,21 @@
     "enterMarks": "إدخال الدرجات",
     "approveSheets": "اعتماد كشوف الدرجات",
     "approveYearResults": "اعتماد النتائج السنوية",
-    "branchWithoutManager": "فرع بلا مدير"
+    "branchWithoutManager": "فرع بلا مدير",
+    "uncoveredCareTeam": "فريق رعاية ينقصه تخصص مطلوب"
   },
   "actions": {
     "enterMarks": "إدخال",
     "approveSheets": "اعتماد",
     "approveYearResults": "اعتماد",
-    "branchWithoutManager": "تعيين مدير"
+    "branchWithoutManager": "تعيين مدير",
+    "uncoveredCareTeam": "فتح فريق الرعاية"
   },
   "notes": {
     "left": "بقي {{left}} من {{total}}",
     "sheets": "{{n}} كشف",
-    "yearResults": "{{n}} نتيجة"
+    "yearResults": "{{n}} نتيجة",
+    "uncovered": "غير مغطى: {{n}}"
   },
   "numbers": {
     "myStudents": "طلابي",

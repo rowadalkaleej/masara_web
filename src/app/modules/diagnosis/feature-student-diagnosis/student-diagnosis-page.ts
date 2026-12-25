@@ -7,12 +7,14 @@ import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from '../data-access/models';
 import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { CareTeamCard } from '../feature-care-team/care-team-card';
+import { EducationalDiagnosesCard } from './educational-diagnoses-card';
 import { MedicalDiagnosesCard } from './medical-diagnoses-card';
 import { StudentFactsCard } from './student-facts-card';
 
 /**
  * A student's diagnosis page: the student-level facts once, then one card per part of the diagnosis. The API decides
- * who reads it, and its `canEdit` who gets the buttons.
+ * who reads it, and its answers say who gets which buttons.
  */
 @Component({
   selector: 'app-student-diagnosis-page',
@@ -23,7 +25,9 @@ import { StudentFactsCard } from './student-facts-card';
     LoadFailed,
     DxNamePipe,
     StudentFactsCard,
+    CareTeamCard,
     MedicalDiagnosesCard,
+    EducationalDiagnosesCard,
   ],
   template: `
     <app-page-header
@@ -41,15 +45,23 @@ import { StudentFactsCard } from './student-facts-card';
         (saved)="factsSaved($event)"
         (outdated)="outdated($event)"
       />
+      <app-care-team-card
+        class="block"
+        [studentId]="p.student.id"
+        [medicalDiagnoses]="p.medicalDiagnoses"
+        (outdated)="outdated($event)"
+      />
       <app-medical-diagnoses-card
         class="block"
         [studentId]="p.student.id"
         [records]="p.medicalDiagnoses"
+        [canAdd]="p.canAdd"
         [canEdit]="p.canEdit"
         (added)="added($event)"
         (changed)="changed($event)"
         (outdated)="outdated($event)"
       />
+      <app-educational-diagnoses-card class="block" [studentId]="p.student.id" />
     } @else if (loading()) {
       <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
     } @else if (!error()) {

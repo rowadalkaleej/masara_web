@@ -7,7 +7,11 @@ export interface Bilingual {
 }
 
 export type TaskKind =
-  'enterMarks' | 'approveSheets' | 'approveYearResults' | 'branchWithoutManager';
+  | 'enterMarks'
+  | 'approveSheets'
+  | 'approveYearResults'
+  | 'branchWithoutManager'
+  | 'uncoveredCareTeam';
 
 /** One thing the signed-in user has to do, built from the home parts (role dashboards W2). */
 export interface HomeTask {
@@ -20,7 +24,7 @@ export interface HomeTask {
   note?: { key: string; params: Record<string, number> };
   /** ISO date (yyyy-mm-dd) it is due, or null for "now". */
   due: string | null;
-  /** How many items the row stands for (sheets, results); 1 for a single item. */
+  /** How many items the row stands for (sheets, results, uncovered specializations); 1 for a single item. */
   count: number;
   /** Red when overdue or missing, gold when waiting for the user, plain otherwise. */
   tone: 'red' | 'gold' | 'plain';
@@ -105,6 +109,20 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     }
   }
 
+  // Names no diagnosis: the required specializations would tell.
+  for (const { student: s, missingCount } of data.uncoveredCareTeams) {
+    tasks.push({
+      kind: 'uncoveredCareTeam',
+      about: both(s.fullNameAr, s.fullNameEn),
+      detail: both(s.studentNumber, s.studentNumber),
+      note: { key: 'home.notes.uncovered', params: { n: missingCount } },
+      due: null,
+      count: missingCount,
+      tone: 'gold',
+      link: ['/diagnosis/students', s.id],
+    });
+  }
+
   return tasks;
 }
 
@@ -140,15 +158,18 @@ export function groupTasks(tasks: readonly HomeTask[], today: Date): TaskGroup[]
     .filter((g) => g.tasks.length > 0);
 }
 
+/** These keep a row each: every row opens a page of its own, and no page lists them together. */
+const NEVER_SUMMARIZED: readonly TaskKind[] = ['uncoveredCareTeam'];
+
 /** The "needs my action" list of the D1 dashboard: one row per kind with the total count. */
 export function summarizeTasks(tasks: readonly HomeTask[]): HomeTask[] {
   const byKind = new Map<TaskKind, HomeTask[]>();
   for (const t of tasks) {
     byKind.set(t.kind, [...(byKind.get(t.kind) ?? []), t]);
   }
-  return [...byKind.values()].map((list) =>
-    list.length === 1
-      ? list[0]
+  return [...byKind.values()].flatMap((list) =>
+    list.length === 1 || NEVER_SUMMARIZED.includes(list[0].kind)
+      ? list
       : {
           ...list[0],
           count: list.reduce((n, t) => n + t.count, 0),
