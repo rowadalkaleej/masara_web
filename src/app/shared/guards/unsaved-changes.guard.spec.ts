@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import ar from '../../../../public/i18n/ar.json';
 import en from '../../../../public/i18n/en.json';
+import { AuthService } from '@core';
 import { ConfirmService } from '../ui/confirm-dialog/confirm.service';
 import { unsavedChangesGuard } from './unsaved-changes.guard';
 
 describe('unsavedChangesGuard', () => {
   const ask = vi.fn();
+  const isAuthenticated = vi.fn(() => true);
   const leave = (component: unknown) =>
     TestBed.runInInjectionContext(() =>
       unsavedChangesGuard(component as never, null as never, null as never, null as never),
@@ -14,7 +16,10 @@ describe('unsavedChangesGuard', () => {
   beforeEach(() => {
     ask.mockReset();
     TestBed.configureTestingModule({
-      providers: [{ provide: ConfirmService, useValue: { ask } }],
+      providers: [
+        { provide: ConfirmService, useValue: { ask } },
+        { provide: AuthService, useValue: { isAuthenticated } },
+      ],
     });
   });
 
@@ -29,6 +34,12 @@ describe('unsavedChangesGuard', () => {
     ask.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     expect(await leave({ hasUnsavedChanges: () => true })).toBe(false);
     expect(await leave({ hasUnsavedChanges: () => true })).toBe(true);
+  });
+
+  it('does not hold a page back when the session has ended', () => {
+    isAuthenticated.mockReturnValueOnce(false);
+    expect(leave({ hasUnsavedChanges: () => true })).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it('asks in both languages', () => {
