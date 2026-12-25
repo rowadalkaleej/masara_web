@@ -247,7 +247,69 @@
     "toFix": "To fix: {{n}}",
     "showFirst": "Show the first",
     "conflict": "Someone else changed this checklist, so nothing was saved. What you wrote is still here.",
-    "reload": "Discard my changes and show the latest version"
+    "reload": "Discard my changes and show the latest version",
+    "load": {
+      "action": "Load from Excel",
+      "versionAction": "Load a new version from Excel",
+      "title": "Load a checklist from Excel",
+      "titleVersion": "Load a new version from Excel",
+      "makesVersion": "Loading a file creates version {{next}}. Earlier versions stay as they are, version {{n}} among them.",
+      "file": "Excel file",
+      "fileHint": "Download the template and write one item in each row, then choose the file to see it as it was read. Nothing is saved until you confirm.",
+      "template": "Download the empty template",
+      "templateFailed": "The template could not be downloaded. Try again.",
+      "choose": "Choose a file",
+      "chooseAgain": "Choose another file, or the same one once it is fixed",
+      "drop": "Or drop the file here. An .xlsx file of at most 2 MB and 500 items.",
+      "oneFile": "Drop one file only.",
+      "unreadable": "The file could not be read. Close it if it is open in Excel, then choose it again.",
+      "fieldsFirst": "Complete the fields of the checklist first, then press \"Show the preview\". The file stays chosen.",
+      "check": "Show the preview",
+      "confirm": "Confirm the load",
+      "done": "The checklist was loaded.",
+      "status": {
+        "noFile": "No file chosen yet.",
+        "unchecked": "The file was not checked yet.",
+        "checking": "Checking the file",
+        "loading": "Loading the checklist",
+        "errors": "This cannot be confirmed. Errors: {{n}}. Fix them in the file, then choose it again.",
+        "ready": "The file has no errors. Items: {{n}}."
+      },
+      "conflict": "Someone else changed this checklist, so nothing was loaded. The file and the fields are still here.",
+      "reload": "Discard my field changes and check the file against the latest version",
+      "errors": "Errors: {{n}}",
+      "errorsHint": "Fix them in the Excel file. A row has the number it has in the file.",
+      "errorList": "List of errors",
+      "notices": "Good to know",
+      "noticesHint": "These do not stop the load. Look at them, and leave them as they are if you want.",
+      "row": "Row {{n}}",
+      "rows": "Rows:",
+      "preview": "The file as it was read. Items: {{n}}",
+      "onlyErrors": "Only rows with errors",
+      "table": {
+        "row": "Row",
+        "section": "Section",
+        "ageRange": "Age range (months)",
+        "item": "Item",
+        "skillArea": "Skill area",
+        "goal": "Goal",
+        "strategy": "Strategy",
+        "homeActivity": "Home activity"
+      },
+      "columns": {
+        "sectionAr": "Section (Arabic)",
+        "sectionEn": "Section (English)",
+        "ageRange": "Age range (months)",
+        "itemAr": "Item (Arabic)",
+        "itemEn": "Item (English)",
+        "skillArea": "Skill area",
+        "goalAr": "Goal (Arabic)",
+        "goalEn": "Goal (English)",
+        "strategy": "Strategy",
+        "homeActivityAr": "Home activity (Arabic)",
+        "homeActivityEn": "Home activity (English)"
+      }
+    }
   },
   "ageRanges": {
     "title": "Age ranges",
@@ -710,7 +772,26 @@
     "checklists": {
       "discipline_fixed": "A diagnosis used this checklist, so its discipline cannot change.",
       "other_discipline": "This item is of another discipline. Remove it, or choose one of the checklist's discipline.",
-      "version_not_found": "There is no version with this number."
+      "version_not_found": "There is no version with this number.",
+      "file_has_errors": "Nothing was loaded, because the file has errors. The catalog may have changed since the preview."
+    },
+    "checklist_file": {
+      "not_xlsx": "This is not an .xlsx Excel file, or it is damaged or protected by a password.",
+      "too_large": "The file is larger than 2 MB.",
+      "column_expected": "This column must be in its place, with its header as in the template.",
+      "outside_template": "There is text after the last column of the template. Move it or delete it.",
+      "no_items": "The file has no items.",
+      "too_many_items": "The file has more than 500 items.",
+      "age_range_invalid": "Write the first and the last month as text, like 12-17. Excel may turn a range into a date, so format the cell as text.",
+      "ages_out_of_range": "Write the lower month, then the higher one, from 0 to 1200.",
+      "skill_area_unknown": "The catalog has no skill area with this name or code.",
+      "strategy_unknown": "The catalog has no strategy with this name or code.",
+      "ambiguous": "The catalog has more than one entry with this name. Write its code instead.",
+      "duplicate_item": "A row above has the same item in the same skill area.",
+      "item_exists": "The catalog already has an item with this text in the same skill area.",
+      "academic_goal": "A goal in the Academic domain needs a subject, and the file has no column for it. Add this item by hand.",
+      "english_missing": "There is no English text, so the Arabic one is used in its place.",
+      "no_age_range": "There is no age range, so the item is for every age."
     },
     "skill_items": {
       "on_checklist": "This item is on a checklist of another discipline, so it cannot take this one."

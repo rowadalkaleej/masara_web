@@ -146,6 +146,7 @@ const foundationScreens = [
   '/catalog/iep-templates',
   '/catalog/checklists',
   '/catalog/checklists/new',
+  '/catalog/checklists/load',
   '/catalog/skills',
   '/catalog/skills/new',
   '/catalog/evaluation-scales/new',

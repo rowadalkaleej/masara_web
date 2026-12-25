@@ -527,7 +527,12 @@ export const CHECKLISTS = specialEducation('checklist', 'checklists', 'fact_chec
       column: true,
       format: (rule, t) => masteryRuleText(rule as MasteryRule, t),
     }),
+    ageRanges(),
   ],
+  moreActions: {
+    list: { labelKey: T('checklists.load.action'), icon: 'upload_file', route: 'load' },
+    details: { labelKey: T('checklists.load.versionAction'), icon: 'upload_file', route: 'load' },
+  },
   pages: {
     form: () =>
       import('../feature-checklists/checklist-form-page').then((c) => c.ChecklistFormPage),

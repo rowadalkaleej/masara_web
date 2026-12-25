@@ -70,7 +70,10 @@
     "remove": "Remove",
     "clear": "Clear",
     "loadFailed": "This could not be loaded.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "unsavedTitle": "Leave without saving?",
+    "unsavedMessage": "Your changes on this page will be lost.",
+    "leave": "Leave"
   },
   "status": {
     "active": "Active",

@@ -34,10 +34,7 @@
     "allStatuses": "All statuses",
     "allLevels": "All levels",
     "copy": "Copy",
-    "copied": "Copied",
-    "unsavedTitle": "Leave without saving?",
-    "unsavedMessage": "Your changes on this page will be lost.",
-    "leave": "Leave"
+    "copied": "Copied"
   },
   "roles": {
     "title": "Roles & permissions",

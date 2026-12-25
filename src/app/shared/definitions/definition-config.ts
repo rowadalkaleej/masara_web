@@ -1,6 +1,7 @@
 import { Signal, Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core';
+import { unsavedChangesGuard } from '../guards/unsaved-changes.guard';
 import { DefinitionDetails, DefinitionSummary } from './definition.models';
 
 export type DefinitionFieldKind =
@@ -104,6 +105,14 @@ export interface DefinitionChildren {
   links?: { key: string; emptyKey: string };
 }
 
+/** A page that adds or changes an entry in another way than the form. */
+export interface DefinitionAction {
+  labelKey: string;
+  icon: string;
+  /** Relative to the list, or to the entry's page. */
+  route: string;
+}
+
 export interface DefinitionScreenConfig {
   /** The API's type key, e.g. `education.subject`. */
   type: string;
@@ -142,6 +151,8 @@ export interface DefinitionScreenConfig {
   childCountKey?: string;
   /** An entry the API never lets go inactive: its row does not offer it. */
   alwaysActive?: (entry: { code: string }) => boolean;
+  /** Shown beside "new" on the list and beside "edit" on the entry's page, to those who may manage. */
+  moreActions?: Partial<Record<'list' | 'details', DefinitionAction>>;
   /** Own pages in place of the shared ones. */
   pages?: Partial<Record<'list' | 'form' | 'details', () => Promise<Type<unknown>>>>;
 }
@@ -189,6 +200,7 @@ export function definitionRoutes(config: DefinitionScreenConfig): Routes {
   const { list = listPage, form = formPage, details = detailsPage } = config.pages ?? {};
   const formRoute = {
     canMatch: [permissionGuard(config.permissions.manage)],
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: form,
     data: { config },
   };

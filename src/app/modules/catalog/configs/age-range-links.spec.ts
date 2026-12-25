@@ -10,6 +10,7 @@ import {
 } from '../testing/open-catalog';
 import {
   ACCOMMODATIONS,
+  CHECKLISTS,
   GOALS,
   IEP_TEMPLATES,
   OBJECTIVES,
@@ -22,11 +23,15 @@ const early = summary('r1', 'age_range');
 const old = { ...summary('r2', 'age_range'), isActive: false, isEffectivelyActive: false };
 const NAMES = 'r1 en، r2 en (status.inactive)';
 
-const LINKABLE = [GOALS, OBJECTIVES, SERVICES, ACCOMMODATIONS, SESSION_FORMS].map((config) => ({
-  config,
-  key: config.type.replace('catalog.', ''),
-  route: CATALOG_DEFINITION_TYPES.find((t) => t.type === config.type)!.route,
-}));
+const LINKABLE = [GOALS, OBJECTIVES, SERVICES, ACCOMMODATIONS, SESSION_FORMS, CHECKLISTS].map(
+  (config) => ({
+    config,
+    key: config.type.replace('catalog.', ''),
+    route: CATALOG_DEFINITION_TYPES.find((t) => t.type === config.type)!.route,
+  }),
+);
+/** Only a checklist has them. Its page and form read them with it. */
+const ITEMS = { sections: [] };
 
 describe.each(LINKABLE)('the Age ranges of an entry: $key', ({ config, key, route }) => {
   const api = `/api/v1${route}`;
@@ -61,7 +66,9 @@ describe.each(LINKABLE)('the Age ranges of an entry: $key', ({ config, key, rout
     [[], ['catalog.ageRanges.allAges']],
   ])('are on its page', async (ageRanges, shown) => {
     const page = await open(`${route}/e1`, READER);
-    page.http.expectOne(`${api}/e1`).flush(detailsOf('e1', key, { links: { ageRanges } }));
+    page.http
+      .expectOne(`${api}/e1`)
+      .flush({ ...detailsOf('e1', key, { links: { ageRanges } }), ...ITEMS });
     page.harness.detectChanges();
     await page.harness.fixture.whenStable();
     page.harness.detectChanges();
@@ -73,13 +80,14 @@ describe.each(LINKABLE)('the Age ranges of an entry: $key', ({ config, key, rout
 
   it('are changed in its form', async () => {
     const page = await open(`${route}/e1/edit`, MAINTAINER);
-    page.http.expectOne(`${api}/e1`).flush(
-      detailsOf('e1', key, {
+    page.http.expectOne(`${api}/e1`).flush({
+      ...detailsOf('e1', key, {
         // Without one, a session form is the shared default form, which is for everyone.
         attributes: key === 'session_form' ? { discipline: 'd1' } : {},
         links: { ageRanges: [early, old] },
       }),
-    );
+      ...ITEMS,
+    });
     page.harness.detectChanges();
     const lookup = page.http.expectOne(
       (r) => r.url === '/api/v1/catalog/age-ranges/lookup' && !!r.params.get('ids'),

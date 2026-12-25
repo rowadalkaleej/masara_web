@@ -122,7 +122,9 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
   it('changes the state and the mark on the entry page, each on its own', async () => {
     const page = await openDetails(MAINTAINER);
     const badges = () => page.el.querySelector('.summary')!.textContent!;
-    expect(texts(page.actions())).toEqual(['edit', 'deactivate', 'review']);
+    // An action of the kind's own has its own text.
+    const own = config.moreActions?.details ? [undefined] : [];
+    expect(texts(page.actions())).toEqual(['edit', ...own, 'deactivate', 'review']);
     expect(badges()).toContain('definitions.review.notReviewed');
 
     click(page.actions(), 'deactivate');
@@ -142,7 +144,7 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
     });
     expect(badges()).toContain('status.inactive');
     expect(badges()).not.toContain('notReviewed');
-    expect(texts(page.actions())).toEqual(['edit', 'activate']);
+    expect(texts(page.actions())).toEqual(['edit', ...own, 'activate']);
   });
 
   it('has no delete on the page of an entry nothing uses', async () => {

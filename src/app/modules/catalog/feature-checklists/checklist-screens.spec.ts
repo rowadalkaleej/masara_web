@@ -1,5 +1,7 @@
 import { CdkDropList } from '@angular/cdk/drag-drop';
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { DefinitionSummary } from '@shared';
 import { catalogRoutes } from '../catalog.routes';
 import {
@@ -245,6 +247,7 @@ describe('building a checklist by hand', () => {
       descriptionAr: null,
       descriptionEn: null,
       attributes: { discipline: 'slt', masteryRule: RULE },
+      links: { ageRanges: [] },
       items: [],
     });
   });
@@ -628,6 +631,59 @@ describe('the versions of a checklist in its form', () => {
     page.http.expectOne(`${CHECKLISTS}/c1`).flush(checklist([points]));
     await answer(page);
     expect(page.el.querySelector('form')).not.toBeNull();
+  });
+});
+
+describe('leaving the form of a checklist', () => {
+  const at = () => TestBed.inject(Router).url;
+  const dialog = () => document.querySelector('mat-dialog-container');
+  const cancel = async (page: Page) => {
+    page.el.querySelector<HTMLElement>('.actions a')!.click();
+    await page.tick();
+  };
+  const closing = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it('asks nothing when nothing was changed, even with an item open', async () => {
+    const page = await edit([points]);
+    await page.openItem('Points');
+    expect(closing()).toBe(false);
+    await cancel(page);
+    expect(dialog()).toBeNull();
+    expect(at()).toBe('/catalog/checklists/c1');
+  });
+
+  it.each([
+    ['a field', (page: Page) => page.type('nameEn', 'Mine')],
+    [
+      'an item',
+      async (page: Page) => {
+        await form(page).openItem('Points');
+        page.type('item-name-en', 'Mine');
+      },
+    ],
+  ])('asks before a change to %s is lost', async (_, change) => {
+    const page = await edit([points]);
+    await change(page);
+    expect(closing()).toBe(true);
+    await cancel(page);
+    expect(dialog()!.textContent).toContain('common.unsavedTitle');
+    expect(at()).toBe('/catalog/checklists/c1/edit');
+    await page.accept();
+    await render(page);
+    expect(at()).toBe('/catalog/checklists/c1');
+  });
+
+  it('asks nothing once it is saved', async () => {
+    const page = await edit([points]);
+    page.type('nameEn', 'Mine');
+    page.put().flush(checklist([points]));
+    await render(page);
+    expect(dialog()).toBeNull();
+    expect(at()).toBe('/catalog/checklists/c1');
   });
 });
 

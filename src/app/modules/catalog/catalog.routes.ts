@@ -6,6 +6,7 @@ import {
   loadDefinitionOverview,
   loadModuleHistory,
   loadModuleLayout,
+  unsavedChangesGuard,
 } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import * as C from './configs/catalog-configs';
@@ -205,6 +206,14 @@ export const catalogRoutes: Routes = [
           ],
         },
       },
+      // Before the screens of the checklists, where "load" would be read as an id.
+      ...['checklists/load', 'checklists/:id/load'].map((path) => ({
+        path,
+        canMatch: [permissionGuard(P.specialEducationManage)],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./feature-checklists/checklist-load-page').then((c) => c.ChecklistLoadPage),
+      })),
       ...CONFIGS.map((config) => ({
         path: segment(config.type),
         children: definitionRoutes(config),

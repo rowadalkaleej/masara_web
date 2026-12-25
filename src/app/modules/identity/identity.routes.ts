@@ -2,8 +2,8 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import { AuthService, anyPermissionGuard, permissionGuard } from '@core';
+import { unsavedChangesGuard } from '@shared';
 import { P } from './data-access/permissions';
-import { unsavedChangesGuard } from './ui/unsaved-changes.guard';
 
 /** Lazy entry point of the Identity module. Loaded by app.routes.ts only. Every page checks its permission. */
 export const identityRoutes: Routes = [

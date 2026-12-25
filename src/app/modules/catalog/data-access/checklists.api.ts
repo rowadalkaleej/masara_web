@@ -97,7 +97,61 @@ export interface ChecklistVersion {
   sections: ChecklistSection[];
 }
 
-/** The versions of a checklist. The checklist itself is read and saved as a definition of type `catalog.checklist`. */
+/** A column of the Excel file, in the order of the template. */
+export type ChecklistFileColumn =
+  | 'sectionAr'
+  | 'sectionEn'
+  | 'ageRange'
+  | 'itemAr'
+  | 'itemEn'
+  | 'skillArea'
+  | 'goalAr'
+  | 'goalEn'
+  | 'strategy'
+  | 'homeActivityAr'
+  | 'homeActivityEn';
+
+/** An error or a notice about a file. */
+export interface ChecklistFileProblem {
+  /** The row of the sheet; null when it is about the file. */
+  row: number | null;
+  /** Null when it is about the row or the file. */
+  column: ChecklistFileColumn | null;
+  code: string;
+}
+
+/** A row of the file as it was read. A text without English has the Arabic in both. */
+export interface ChecklistFileRow {
+  row: number;
+  section: LocalizedText | null;
+  /** As written, like the other two texts: shown when nothing matches. */
+  ageRangeText: string | null;
+  ageFromMonths: number | null;
+  ageToMonths: number | null;
+  item: LocalizedText | null;
+  skillAreaText: string | null;
+  skillArea: EntryName | null;
+  goal: LocalizedText | null;
+  strategyText: string | null;
+  strategy: EntryName | null;
+  homeActivity: LocalizedText | null;
+}
+
+/** What confirming the file would do. Nothing is saved yet. */
+export interface ChecklistLoadPreview {
+  canConfirm: boolean;
+  rows: ChecklistFileRow[];
+  errors: ChecklistFileProblem[];
+  notices: ChecklistFileProblem[];
+}
+
+/** The largest file the API reads. */
+export const MAX_CHECKLIST_FILE_BYTES = 2 * 1024 * 1024;
+
+/**
+ * The versions of a checklist, and loading one from an Excel file. The checklist itself is read and saved as a
+ * definition of type `catalog.checklist`.
+ */
 @Injectable({ providedIn: 'root' })
 export class ChecklistsApi {
   private readonly http = inject(HttpClient);
@@ -110,5 +164,46 @@ export class ChecklistsApi {
 
   version(id: string, number: number | string): Observable<ChecklistVersion> {
     return this.http.get<ChecklistVersion>(`${this.base}/${id}/versions/${number}`);
+  }
+
+  /** The empty Excel file to fill in. */
+  template(): Observable<Blob> {
+    return this.http.get(`${this.base}/template`, { responseType: 'blob' });
+  }
+
+  /** For a new checklist, or for a new version of the one with this id. */
+  previewLoad(
+    id: string | null,
+    input: DefinitionInput,
+    file: File,
+  ): Observable<ChecklistLoadPreview> {
+    return this.http.post<ChecklistLoadPreview>(
+      `${this.loadUrl(id)}/preview`,
+      this.loadForm(input, file),
+    );
+  }
+
+  /** Saves everything in the file at once, or nothing. `existing` is the checklist that gets a new version. */
+  load(
+    existing: Pick<ChecklistDetails, 'id' | 'version'> | null,
+    input: DefinitionInput,
+    file: File,
+  ): Observable<ChecklistDetails> {
+    return this.http.post<ChecklistDetails>(
+      this.loadUrl(existing?.id ?? null),
+      this.loadForm(input, file),
+      existing ? { headers: { 'If-Match': `"${existing.version}"` } } : {},
+    );
+  }
+
+  private loadUrl(id: string | null): string {
+    return id ? `${this.base}/${id}/load` : `${this.base}/load`;
+  }
+
+  private loadForm(input: DefinitionInput, file: File): FormData {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('checklist', JSON.stringify(input));
+    return form;
   }
 }

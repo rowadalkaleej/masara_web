@@ -1,4 +1,5 @@
 export * from './directives/has-permission.directive';
+export * from './guards/unsaved-changes.guard';
 export * from './ui/page-header/page-header';
 export * from './ui/toast-host/toast-host';
 export * from './ui/confirm-dialog/confirm-dialog';

@@ -80,6 +80,12 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
             {{ 'definitions.order.button' | transloco }}
           </button>
         }
+        @if (canManage() && config().moreActions?.list; as action) {
+          <a matButton="outlined" [routerLink]="action.route">
+            <mat-icon [svgIcon]="action.icon" />
+            {{ action.labelKey | transloco }}
+          </a>
+        }
         @if (canManage()) {
           <a
             matButton="filled"

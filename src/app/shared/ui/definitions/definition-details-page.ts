@@ -85,6 +85,11 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
               <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
             </a>
           }
+          @if (canManage() && config().moreActions?.details; as action) {
+            <a matButton="outlined" [routerLink]="[action.route]">
+              <mat-icon [svgIcon]="action.icon" /> {{ action.labelKey | transloco }}
+            </a>
+          }
           @if (canManage()) {
             <button matButton="outlined" type="button" (click)="toggle(d)">
               {{
@@ -150,7 +155,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         }
       </div>
 
-      <mat-tab-group animationDuration="0ms" class="tabs">
+      <mat-tab-group animationDuration="0ms" class="tabs" [selectedIndex]="startTab()">
         <mat-tab [label]="'definitions.tabs.overview' | transloco">
           <ng-template matTabContent>
             <dl class="card fields">
@@ -479,6 +484,8 @@ export class DefinitionDetailsPage {
 
   readonly config = input.required<DefinitionScreenConfig>();
   readonly id = input.required<string>();
+  /** From the query: the entry's own tab to open first, by its key. */
+  readonly tab = input<string>();
 
   protected readonly reload = signal(0);
   private readonly lang = toSignal(this.transloco.langChanges$, {
@@ -494,6 +501,11 @@ export class DefinitionDetailsPage {
           return { injector, source: injector.get(type) };
         })
       : null;
+  });
+  protected readonly startTab = computed(() => {
+    const tabs = this.entryTabs()?.source.tabs() ?? [];
+    const index = tabs.findIndex((t) => t.key === this.tab());
+    return index < 0 ? 0 : 1 + (this.config().children?.length ?? 0) + index;
   });
   /** Changes with everything done on the page, its tabs included. */
   protected readonly version = computed(
