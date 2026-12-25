@@ -85,10 +85,8 @@ export async function openCatalog(
     requestTo: async (url: string) => {
       for (let i = 0; i < 300; i++) {
         const found = http.match((r) => r.url === url);
-        if (found.length) {
-          expect(found.length).toBe(1);
-          return found[0];
-        }
+        if (found.length > 1) throw new Error(`${found.length} requests to ${url}`);
+        if (found.length) return found[0];
         await new Promise((resolve) => setTimeout(resolve, 10));
         harness.detectChanges();
       }
