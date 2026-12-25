@@ -16,6 +16,7 @@ import {
 } from 'rxjs';
 import { BranchContextService } from '../branch/branch-context.service';
 import { NavBadgesService } from '../navigation/nav-badges';
+import { openAgain } from '../navigation/open-again';
 import { APP_CONFIG } from '../config/app-config';
 import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
@@ -49,13 +50,17 @@ const MIN_REFRESH_DELAY_MS = 5_000;
 
 export const SIGN_IN_PATH = '/auth/sign-in';
 
+/** What callers of `refresh()` get when the session it was for ended meanwhile: there is nothing left to end or say. */
+export class RefreshDroppedError extends Error {}
+
 /**
  * The signed-in session. The access token lives only in memory; the refresh token is an HttpOnly cookie
  * the browser sends to `auth/*` only. On start-up `restore()` exchanges that cookie for a new access token
  * (so a reload keeps the user signed in), a timer refreshes shortly before expiry, and `refresh()` is
- * single-flight so concurrent 401s share one refresh. After sign-in or restore, the user's branches and the
- * permissions of the active branch are loaded (`me/branches`, `me/permissions`); switching branch reloads
- * the permissions. A user holding a temporary password gets none until they change it.
+ * single-flight so concurrent 401s share one refresh; its answer is dropped when the session ended meanwhile.
+ * After sign-in or restore, the user's branches and the permissions of the active branch are loaded
+ * (`me/branches`, `me/permissions`); switching branch reloads the permissions. A user holding a temporary
+ * password gets none until they change it.
  *
  * Both are asked for one portal: the one the user chose (the sign-in tab, then the switch), remembered per user on
  * this device. The API answers for another when they do not hold it; that is not remembered as their choice.
@@ -83,6 +88,9 @@ export class AuthService {
   private switchingPortal: { portal: Portal; result: Promise<PortalSwitch> } | null = null;
   /** Goes up when another portal opens or access is cleared: answers to earlier questions are then dropped. */
   private accessVersion = 0;
+  /** Goes up when the session ends: the answer to a refresh sent before that is then dropped. */
+  private sessionVersion = 0;
+  private signingOut = false;
 
   readonly status = this.statusState.asReadonly();
   readonly isAuthenticated = computed(() => this.session() !== null);
@@ -145,8 +153,10 @@ export class AuthService {
     return firstValueFrom(
       this.refresh().pipe(
         switchMap(() => from(this.loadAccess())),
-        catchError(() => {
-          this.clear();
+        catchError((failure: unknown) => {
+          if (!(failure instanceof RefreshDroppedError)) {
+            this.clear();
+          }
           return of(undefined);
         }),
       ),
@@ -272,9 +282,7 @@ export class AuthService {
         return;
       }
       this.notifications.warn('layout.branchChanged');
-      const url = this.router.url;
-      await this.router.navigateByUrl('/', { skipLocationChange: true });
-      await this.router.navigateByUrl(url);
+      await openAgain(this.router);
     } finally {
       this.recoveringBranch = false;
     }
@@ -370,26 +378,48 @@ export class AuthService {
     this.guardian.set(false);
   }
 
-  /** A new access token from the refresh cookie. Concurrent callers share one request. */
+  /**
+   * A new access token from the refresh cookie. Concurrent callers share one request. When the session ends before the
+   * answer, whatever that is, it changes nothing and they get a `RefreshDroppedError`.
+   */
   refresh(): Observable<string> {
-    this.refreshInFlight ??= this.http
+    this.refreshInFlight ??= this.sendRefresh();
+    return this.refreshInFlight;
+  }
+
+  private sendRefresh(): Observable<string> {
+    const version = this.sessionVersion;
+    const dropLate = () => {
+      if (version !== this.sessionVersion) {
+        throw new RefreshDroppedError();
+      }
+    };
+    const sent: Observable<string> = this.http
       .post<AuthResponse>(this.url('refresh'), null, { context: skipAuthRetry({ silent: true }) })
       .pipe(
+        tap({ next: dropLate, error: dropLate }),
         map((response) => this.apply(response).accessToken),
-        finalize(() => (this.refreshInFlight = null)),
+        finalize(() => {
+          // The next session may have sent its own meanwhile.
+          if (this.refreshInFlight === sent) {
+            this.refreshInFlight = null;
+          }
+        }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
-    return this.refreshInFlight;
+    return sent;
   }
 
   /** Ends the session on the server (best effort) and here, then goes to the sign-in page. */
   async signOut(): Promise<void> {
     if (this.session()) {
+      this.signingOut = true;
       await firstValueFrom(
         this.http
           .post(this.url('logout'), null, { context: skipAuthRetry({ silent: true }) })
           .pipe(catchError(() => of(null))),
       );
+      this.signingOut = false;
     }
     this.clear();
     await this.router.navigateByUrl(SIGN_IN_PATH);
@@ -397,10 +427,11 @@ export class AuthService {
 
   /**
    * The server ended the session (signed out elsewhere, revoked, deactivated, expired): forget it, say so,
-   * and send the user to sign in, coming back here afterwards.
+   * and send the user to sign in, coming back here afterwards. Not during a sign-out, which does this itself: the API
+   * then refuses whatever is still running.
    */
   endSession(): void {
-    if (!this.session()) {
+    if (!this.session() || this.signingOut) {
       return;
     }
     this.clear();
@@ -437,6 +468,8 @@ export class AuthService {
 
   private clear(): void {
     clearTimeout(this.refreshTimer);
+    this.sessionVersion++;
+    this.refreshInFlight = null;
     this.session.set(null);
     this.clearAccess();
     this.chosenPortal = null;
@@ -452,7 +485,13 @@ export class AuthService {
         .pipe(
           // Roles may have changed since sign-in: the menu and guards follow without a reload.
           switchMap(() => from(this.refreshPermissions())),
-          tap({ error: () => this.endSession() }),
+          tap({
+            error: (failure: unknown) => {
+              if (!(failure instanceof RefreshDroppedError)) {
+                this.endSession();
+              }
+            },
+          }),
           catchError(() => of(null)),
         )
         .subscribe();

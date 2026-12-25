@@ -4,6 +4,7 @@ import { CanMatchFn, Router, UrlTree } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
 import { silentErrors } from '../http/http-context';
+import { UNAVAILABLE_PATH } from '../navigation/open-again';
 import { AuthService } from './auth.service';
 import { FORBIDDEN_PATH } from './permission.guard';
 
@@ -80,8 +81,6 @@ export class SpecialEducationScopeService {
     return scope;
   }
 }
-
-export const UNAVAILABLE_PATH = '/unavailable';
 
 /**
  * For routes that depend on being a Supervisor: `decide` gets the answer. When there is none, the user goes to the

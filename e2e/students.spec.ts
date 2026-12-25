@@ -30,8 +30,13 @@ function digits(offset: number): string {
   return String((Date.now() + offset) % 1_000_000_000).padStart(9, '0');
 }
 
+/** A list without options yet ignores the click, so it is clicked until it is open: its options have come by then. */
 async function pick(page: Page, select: string, option: string | RegExp): Promise<void> {
-  await page.locator(select).click();
+  const list = page.locator(select);
+  await expect(async () => {
+    if ((await list.getAttribute('aria-expanded')) !== 'true') await list.click();
+    await expect(list).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+  }).toPass();
   await page.getByRole('option', { name: option }).first().click();
 }
 
@@ -317,6 +322,8 @@ test.describe('the student file, scores and the parent area', () => {
     await expect(page.getByText(world.fatherPhone.slice(-4)).first()).toBeVisible();
     await expectNoViolations(page, 'my contact');
     await page.goto('/notifications');
+    // The list comes from the API, not from the page's texts, so texts that come late still fail the check.
+    await expect(page.locator('app-my-notifications li').first()).toBeVisible();
     await expectNoViolations(page, 'notifications');
   });
 });

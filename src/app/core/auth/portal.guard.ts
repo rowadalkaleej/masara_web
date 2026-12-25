@@ -1,8 +1,8 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Router } from '@angular/router';
+import { UNAVAILABLE_PATH } from '../navigation/open-again';
 import { AuthService } from './auth.service';
 import { Portal } from './portal';
-import { UNAVAILABLE_PATH } from './special-education-scope.service';
 
 /**
  * For the pages of one portal: `canMatch: [portalGuard('guardian')]`. Someone who has both portals and is in the other

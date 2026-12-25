@@ -1,17 +1,19 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthResponse } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
 import { flushAccess } from '../auth/testing';
 import { APP_CONFIG } from '../config/app-config';
+import { NotificationService } from '../notifications/notification.service';
 import { authInterceptor } from './auth.interceptor';
 import { errorInterceptor } from './error.interceptor';
 
 const REFRESH = '/api/v1/identity/auth/refresh';
 const LOGIN = '/api/v1/identity/auth/login';
+const LOGOUT = '/api/v1/identity/auth/logout';
 
 function authResponse(token: string): AuthResponse {
   return {
@@ -110,5 +112,51 @@ describe('authInterceptor', () => {
 
     expect((await attempt).code).toBe('auth.invalid_credentials');
     controller.expectNone(REFRESH);
+  });
+
+  describe('a call of someone who signs out meanwhile', () => {
+    const refused = { status: 401, statusText: 'Unauthorized' };
+
+    async function signOut(): Promise<void> {
+      const signedOut = auth.signOut();
+      controller.expectOne(LOGOUT).flush(null);
+      await signedOut;
+    }
+
+    it.each(['answered', 'refused'])(
+      'fails with its own error when the refresh is %s late, and leaves the next sign-in alone',
+      async (how) => {
+        const warn = vi.spyOn(TestBed.inject(NotificationService), 'warn');
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+        const call = firstValueFrom(http.get('/api/v1/a')).catch((e) => e);
+        controller.expectOne('/api/v1/a').flush({ code: 'x.expired' }, refused);
+        const late = controller.expectOne(REFRESH);
+        await signOut();
+        const signedIn = firstValueFrom(auth.signIn('admin@masara.test', 'x'));
+        controller.expectOne(LOGIN).flush(authResponse('new'));
+        await flushAccess(controller);
+        await signedIn;
+
+        if (how === 'answered') {
+          late.flush(authResponse('late'));
+        } else {
+          late.flush({ code: 'auth.session_expired' }, refused);
+        }
+        expect(await call).toMatchObject({ status: 401, code: 'x.expired' });
+        expect(auth.accessToken()).toBe('new');
+        expect(warn).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+      },
+    );
+
+    it('asks for no refresh when it is refused after the sign-out', async () => {
+      const call = firstValueFrom(http.get('/api/v1/a')).catch((e) => e);
+      const waiting = controller.expectOne('/api/v1/a');
+      await signOut();
+      waiting.flush({}, refused);
+      controller.expectNone(REFRESH);
+      expect((await call).status).toBe(401);
+      expect(auth.status()).toBe('anonymous');
+    });
   });
 });

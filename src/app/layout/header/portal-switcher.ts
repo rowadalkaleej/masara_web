@@ -4,7 +4,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, NotificationService, Portal, UNAVAILABLE_PATH } from '@core';
+import { AuthService, NotificationService, Portal, openAgain } from '@core';
 
 const HOME_PATH = '/home';
 
@@ -97,14 +97,9 @@ export class PortalSwitcher {
     }
   }
 
-  /**
-   * The home page is made for one portal, and the router keeps a page that is already open. Going through another page
-   * makes a new one; "/" would not do, as it leads to the same home page.
-   */
+  /** The home page is made for one portal, so one that is already open is made anew. */
   private async openHome(): Promise<void> {
-    if (this.router.url.split(/[?#]/)[0] === HOME_PATH) {
-      await this.router.navigateByUrl(UNAVAILABLE_PATH, { skipLocationChange: true });
-    }
-    await this.router.navigateByUrl(HOME_PATH);
+    const isHome = this.router.url.split(/[?#]/)[0] === HOME_PATH;
+    await (isHome ? openAgain(this.router, HOME_PATH) : this.router.navigateByUrl(HOME_PATH));
   }
 }
