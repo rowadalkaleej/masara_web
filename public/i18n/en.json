@@ -124,7 +124,11 @@
     "empty": "No records found."
   },
   "auth": {
-    "sessionEnded": "Your session has ended. Please sign in again."
+    "sessionEnded": "Your session has ended. Please sign in again.",
+    "idleTitle": "Are you still there?",
+    "idleMessage": "You have not done anything for a while, so you are about to be signed out. Anything not saved will be lost.",
+    "idleTimeLeft": "Time left:",
+    "idleStay": "Stay signed in"
   },
   "forbidden": {
     "title": "Access denied",
