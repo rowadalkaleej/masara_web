@@ -2,11 +2,17 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, NAV_ITEMS, NavItem, SpecialEducationScopeService } from '@core';
+import { AuthService, NAV_ITEMS, NavItem, Portal, SpecialEducationScopeService } from '@core';
 import { Sidebar } from './sidebar';
 
 describe('Sidebar', () => {
-  function setUp(items: NavItem[], permissions: string[], supervisor = false) {
+  function setUp(
+    items: NavItem[],
+    permissions: string[],
+    supervisor = false,
+    portals: Portal[] = [],
+  ) {
+    const portal = signal<Portal | null>(portals[0] ?? null);
     TestBed.configureTestingModule({
       imports: [
         Sidebar,
@@ -22,6 +28,8 @@ describe('Sidebar', () => {
           provide: AuthService,
           useValue: {
             isAuthenticated: () => true,
+            portal,
+            hasBothPortals: () => portals.length > 1,
             permissions: () => permissions,
             hasPermission: (p: string[]) => p.every((code) => permissions.includes(code)),
             hasPermissionAny: (p: string[]) => p.some((code) => permissions.includes(code)),
@@ -42,6 +50,7 @@ describe('Sidebar', () => {
     const el = fixture.nativeElement as HTMLElement;
     return {
       fixture,
+      portal,
       links: () => [...el.querySelectorAll('a')].map((a) => a.getAttribute('href')),
     };
   }
@@ -82,5 +91,29 @@ describe('Sidebar', () => {
     visible.set(true);
     fixture.detectChanges();
     expect(links()).toEqual(['/b']);
+  });
+
+  const mixed: NavItem[] = [
+    { labelKey: 'home', route: '/home' },
+    { labelKey: 'staff', route: '/staff', permissions: ['p'], portal: 'staff' },
+    { labelKey: 'supervisors', route: '/supervisors', supervisors: true, portal: 'staff' },
+    { labelKey: 'guardian', route: '/guardian', permissions: ['p'], portal: 'guardian' },
+  ];
+
+  it('shows someone with both portals the items of the active one, and follows a switch', () => {
+    const { fixture, links, portal } = setUp(mixed, ['p'], true, ['staff', 'guardian']);
+    expect(links()).toEqual(['/home', '/staff', '/supervisors']);
+
+    portal.set('guardian');
+    fixture.detectChanges();
+    expect(links()).toEqual(['/home', '/guardian']);
+  });
+
+  it.each<[string, Portal[]]>([
+    ['one portal', ['staff']],
+    ['no known portal', []],
+  ])('shows someone with %s what their permissions allow, as before', (_, portals) => {
+    const { links } = setUp(mixed, ['p'], true, portals);
+    expect(links()).toEqual(['/home', '/staff', '/supervisors', '/guardian']);
   });
 });

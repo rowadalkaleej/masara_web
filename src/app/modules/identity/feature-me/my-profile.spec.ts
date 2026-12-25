@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, MyBranch, provideTheme } from '@core';
+import { AuthService, BranchContextService, MyBranch, Portal, provideTheme } from '@core';
 import { of } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
 import { MyProfile } from './my-profile';
@@ -18,7 +18,13 @@ const riyadh: MyBranch = {
 };
 
 describe('MyProfile branches', () => {
-  function open(isGuardian: boolean, branches: MyBranch[]) {
+  /** `ofPortal`: what someone with both portals has in the active one. */
+  function open(
+    isGuardian: boolean,
+    branches: MyBranch[],
+    portal: Portal | null = null,
+    ofPortal?: MyBranch[],
+  ) {
     TestBed.configureTestingModule({
       imports: [
         MyProfile,
@@ -33,8 +39,14 @@ describe('MyProfile branches', () => {
         { provide: IdentityApi, useValue: { myBranches: () => of(branches) } },
         {
           provide: AuthService,
-          useValue: { user: () => null, isGuardian: signal(isGuardian) },
+          useValue: {
+            user: () => null,
+            isGuardian: signal(isGuardian),
+            portal: signal(portal),
+            hasBothPortals: signal(!!ofPortal),
+          },
         },
+        { provide: BranchContextService, useValue: { branches: signal(ofPortal ?? []) } },
       ],
     });
     const fixture = TestBed.createComponent(MyProfile);
@@ -66,5 +78,22 @@ describe('MyProfile branches', () => {
     expect(items).toHaveLength(1);
     expect(items[0]).toContain('Riyadh');
     expect(items[0]).toContain('Parent');
+  });
+
+  it.each<[string, boolean, Portal]>([
+    ['a guardian', true, 'guardian'],
+    ['staff', false, 'staff'],
+  ])('decides the same for someone who is only %s when the portal is known', (_, is, portal) => {
+    expect(open(is, [], portal).text.includes('identity.me.branches')).toBe(portal === 'staff');
+  });
+
+  it('shows the card to a guardian who is staff at organization level, in the Staff portal', () => {
+    const { text, items } = open(true, [riyadh], 'staff', []);
+    expect(text).toContain('identity.me.noBranches');
+    expect(items).toEqual([]);
+  });
+
+  it('leaves it out in their Guardian portal without branches, though they have some as staff', () => {
+    expect(open(true, [riyadh], 'guardian', []).text).not.toContain('identity.me.branches');
   });
 });

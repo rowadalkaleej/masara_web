@@ -31,7 +31,16 @@ describe('conversations routes', () => {
         ),
         { provide: ConversationsApi, useValue: { conversation, audit } },
         { provide: LiveConnection, useValue: { events: () => NEVER, problem: () => null } },
-        { provide: AuthService, useValue: { hasPermission: () => false, user: () => null } },
+        {
+          provide: AuthService,
+          useValue: {
+            hasPermission: () => false,
+            isGuardian: () => false,
+            portal: () => null,
+            hasBothPortals: () => false,
+            user: () => null,
+          },
+        },
         { provide: BranchContextService, useValue: { activeBranch: () => null } },
       ],
     });

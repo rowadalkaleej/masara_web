@@ -1,9 +1,12 @@
 import { Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
-import { permissionGuard } from '@core';
+import { permissionGuard, portalGuard } from '@core';
 import { NP } from './data-access/notifications.api';
 
-/** Lazy entry point of the Notifications module: the user's own list, and the templates and delivery log. */
+/**
+ * Lazy entry point of the Notifications module: the user's own list, and the templates and delivery log. The portal guard
+ * is on a route above the permission guard, which then waits for it: the guards of one route all start at once.
+ */
 export const notificationsRoutes: Routes = [
   {
     path: '',
@@ -17,13 +20,25 @@ export const notificationsRoutes: Routes = [
       },
       {
         path: 'templates',
-        canMatch: [permissionGuard(NP.templatesManage)],
-        loadComponent: () => import('./feature/templates').then((c) => c.TemplatesPage),
+        canMatch: [portalGuard('staff')],
+        children: [
+          {
+            path: '',
+            canMatch: [permissionGuard(NP.templatesManage)],
+            loadComponent: () => import('./feature/templates').then((c) => c.TemplatesPage),
+          },
+        ],
       },
       {
         path: 'deliveries',
-        canMatch: [permissionGuard(NP.deliveriesView)],
-        loadComponent: () => import('./feature/deliveries').then((c) => c.DeliveriesPage),
+        canMatch: [portalGuard('staff')],
+        children: [
+          {
+            path: '',
+            canMatch: [permissionGuard(NP.deliveriesView)],
+            loadComponent: () => import('./feature/deliveries').then((c) => c.DeliveriesPage),
+          },
+        ],
       },
     ],
   },

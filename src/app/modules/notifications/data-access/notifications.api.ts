@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, Portal } from '@core';
 import { toParams } from '@shared';
 import { Observable } from 'rxjs';
 
@@ -15,6 +15,8 @@ export interface NotificationItem {
   studentId: string | null;
   createdAt: string;
   readAt: string | null;
+  /** The portal its link belongs to; null when it is the same in both. */
+  portal: Portal | null;
 }
 
 export interface Page<T> {

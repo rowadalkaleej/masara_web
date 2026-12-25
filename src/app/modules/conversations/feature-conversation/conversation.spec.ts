@@ -107,6 +107,17 @@ describe('ConversationPage', () => {
     expect(el.textContent).toContain('conversations.status.staff.WaitingForGuardian');
   });
 
+  it("reads one's own child's conversation as a guardian in the Staff portal too", async () => {
+    const { el } = await render(ConversationPage, {
+      // The permissions of that portal are those of the staff roles.
+      permissions: [CP.studentsView],
+      isGuardian: true,
+      inputs: { id: 'c1' },
+      api: { conversation: () => of(conversation), myChildren },
+    });
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+  });
+
   it('sends a reply once, empties the box and shows the new message', async () => {
     const sent = new Subject<ConversationMessage>();
     const reply = vi.fn(() => sent);
@@ -313,7 +324,11 @@ describe('ConversationPage', () => {
       providers: [
         {
           provide: AuthService,
-          useValue: { hasPermission: () => true, user: () => ({ id: 'u3' }) },
+          useValue: {
+            hasPermission: () => true,
+            isGuardian: () => true,
+            user: () => ({ id: 'u3' }),
+          },
         },
       ],
     });

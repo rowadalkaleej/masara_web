@@ -28,6 +28,7 @@ export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.myConversations',
     route: '/conversations',
+    portal: 'guardian',
     icon: 'forum',
     permissions: [CP.myChildrenView],
     // Not by the active branch: a guardian may have none.
@@ -36,6 +37,7 @@ export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.branchInbox',
     route: '/conversations/inbox',
+    portal: 'staff',
     icon: 'inbox',
     permissions: [CP.studentsView],
     visible: readsBranchInbox,

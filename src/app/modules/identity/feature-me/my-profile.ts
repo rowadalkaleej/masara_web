@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   signal,
   OnInit,
@@ -17,6 +18,7 @@ import {
   ApiError,
   AuthService,
   AuthUser,
+  BranchContextService,
   LanguageCode,
   LanguageService,
   MyBranch,
@@ -152,7 +154,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
     </form>
 
     <!-- A guardian without branches does not work at organization level: their children are in no active branch. -->
-    @if (branches().length || !auth.isGuardian()) {
+    @if (branches().length || !asGuardian()) {
       <div class="card">
         <h2 class="card-title">{{ 'identity.me.branches' | transloco }}</h2>
         @if (branches().length === 0) {
@@ -225,7 +227,17 @@ export class MyProfile implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly imageError = signal<string | null>(null);
   protected readonly imageUrl = signal<string | null>(null);
-  protected readonly branches = signal<MyBranch[]>([]);
+  private readonly context = inject(BranchContextService);
+  private readonly allBranches = signal<MyBranch[]>([]);
+  /** Someone with both portals sees the branches and roles of the active one. */
+  protected readonly branches = computed(() =>
+    this.auth.hasBothPortals() ? this.context.branches() : this.allBranches(),
+  );
+  /** An older API does not say the portal: the role decides then. */
+  protected readonly asGuardian = computed(() => {
+    const portal = this.auth.portal();
+    return portal ? portal === 'guardian' : this.auth.isGuardian();
+  });
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     fullName: ['', [Validators.required, Validators.maxLength(200)]],
@@ -247,7 +259,7 @@ export class MyProfile implements OnInit {
     }
     this.api
       .myBranches()
-      .subscribe({ next: (b) => this.branches.set(b), error: () => this.branches.set([]) });
+      .subscribe({ next: (b) => this.allBranches.set(b), error: () => this.allBranches.set([]) });
   }
 
   protected save(): void {

@@ -1,4 +1,5 @@
 import { InjectionToken, Signal } from '@angular/core';
+import { Portal } from '../auth/portal';
 
 export interface NavItem {
   /** Translation key for the label. */
@@ -12,6 +13,8 @@ export interface NavItem {
   anyOf?: readonly string[];
   /** Also show the item to special education Supervisors; without permissions above, only to them. */
   supervisors?: boolean;
+  /** Hide the item in the other portal from someone who has both. Without it, the item is in both. */
+  portal?: Portal;
   /**
    * Hide the item unless this holds too, for what no permission says (who takes part in conversations). Called once,
    * in an injection context.
@@ -24,13 +27,17 @@ export interface NavViewer {
   hasPermission: (permissions: readonly string[]) => boolean;
   hasPermissionAny: (permissions: readonly string[]) => boolean;
   isSupervisor: () => boolean;
+  /** The portal that decides which entries they see: only for someone with both, who switches between them. */
+  portal?: () => Portal | null;
 }
 
 /** Whether a menu entry (main menu or a module's own menu) is shown to `viewer`. */
 export function isNavVisible(
-  item: Pick<NavItem, 'permissions' | 'anyOf' | 'supervisors'>,
+  item: Pick<NavItem, 'permissions' | 'anyOf' | 'supervisors' | 'portal'>,
   viewer: NavViewer,
 ): boolean {
+  const portal = item.portal && viewer.portal?.();
+  if (portal && portal !== item.portal) return false;
   if (item.supervisors && viewer.isSupervisor()) return true;
   const guarded = !!item.permissions?.length || !!item.anyOf?.length;
   if (item.supervisors && !guarded) return false;

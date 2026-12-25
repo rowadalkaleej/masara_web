@@ -10,5 +10,6 @@ export function injectNavViewer(): NavViewer {
     hasPermission: (p) => auth.hasPermission(p),
     hasPermissionAny: (p) => auth.hasPermissionAny(p),
     isSupervisor: inject(SpecialEducationScopeService).isSupervisor,
+    portal: () => (auth.hasBothPortals() ? auth.portal() : null),
   };
 }

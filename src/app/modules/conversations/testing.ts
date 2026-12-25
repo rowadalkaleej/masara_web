@@ -197,6 +197,7 @@ export async function render<T>(
   options: {
     api: Partial<Record<keyof ConversationsApi, unknown>>;
     permissions?: string[];
+    isGuardian?: boolean;
     /** The signed-in user's id. */
     userId?: string;
     inputs?: Record<string, unknown>;
@@ -233,6 +234,7 @@ export async function render<T>(
         provide: AuthService,
         useValue: {
           hasPermission: (p: string) => (options.permissions ?? []).includes(p),
+          isGuardian: () => options.isGuardian ?? false,
           user: () => (options.userId ? { id: options.userId } : null),
         },
       },
