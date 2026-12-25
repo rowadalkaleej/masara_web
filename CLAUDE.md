@@ -3,6 +3,7 @@
 The docs, glossaries and issues of this app live in the sibling repository `../masara_docs` (GitHub:
 `rowadalkaleej/masara_docs`).
 
+- **Starting a ticket or a fix, or merging:** "Starting work" and "Merging" in `../masara_docs/docs/agents/issue-tracker.md`.
 - **Changing a module:** read `../masara_docs/web/modules/<module>.md`, its API counterpart
   `../masara_docs/api/modules/<module>.md`, and the glossary that `../masara_docs/GLOSSARY-MAP.md` names for it. Names
   in code and texts use the glossary's words.
