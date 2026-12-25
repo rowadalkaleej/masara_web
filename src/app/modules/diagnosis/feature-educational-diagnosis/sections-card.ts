@@ -8,7 +8,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
 import { EducationalDiagnosis } from '../data-access/models';
 import { SectionSummary } from '../data-access/section-models';
-import { PickSectionDialog, PickSectionResult } from '../feature-section/pick-section-dialog';
+import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
+import { openPickSection } from '../feature-section/pick-section-dialog';
 import { openReassign } from '../feature-section/reassign-section-dialog';
 import { DxNamePipe } from '../ui/diagnosis-ui';
 import { SectionStateTag } from '../ui/section-ui';
@@ -26,6 +27,7 @@ import { SectionStateTag } from '../ui/section-ui';
     AppDatePipe,
     LocalNamePipe,
     DxNamePipe,
+    GuardianVisibility,
     SectionStateTag,
     Tag,
     MatButton,
@@ -78,12 +80,26 @@ import { SectionStateTag } from '../ui/section-ui';
                 </span>
               }
             </div>
-            @if (diagnosis().canEdit && s.state !== 'Signed') {
-              <button matButton type="button" (click)="reassign(s)">
-                {{ 'diagnosis.sections.give.reassign' | transloco }}
-                <span class="cdk-visually-hidden">{{ s.discipline | localName }}</span>
-              </button>
-            }
+            <div class="actions">
+              <app-guardian-visibility
+                kind="section"
+                [partId]="s.id"
+                [name]="s.discipline | localName"
+                [isHidden]="s.isHiddenFromGuardian"
+                [canHide]="diagnosis().canHide && diagnosis().state !== 'Cancelled'"
+                [isWithinSight]="
+                  diagnosis().state === 'Approved' && !diagnosis().isHiddenFromGuardian
+                "
+                (changed)="visibilityChanged(s, $event)"
+                (outdated)="outdated.emit($event)"
+              />
+              @if (diagnosis().canEdit && s.state !== 'Signed') {
+                <button matButton type="button" (click)="reassign(s)">
+                  {{ 'diagnosis.sections.give.reassign' | transloco }}
+                  <span class="cdk-visually-hidden">{{ s.discipline | localName }}</span>
+                </button>
+              }
+            </div>
           </li>
         } @empty {
           <li class="muted">{{ 'diagnosis.sections.empty' | transloco }}</li>
@@ -128,6 +144,12 @@ import { SectionStateTag } from '../ui/section-ui';
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
     .about a {
       font-weight: 500;
     }
@@ -153,22 +175,24 @@ export class SectionsCard {
   readonly outdated = output<ApiError | null>();
 
   protected pick(): void {
-    this.dialog
-      .open<PickSectionDialog, EducationalDiagnosis, PickSectionResult>(PickSectionDialog, {
-        width: '40rem',
-        maxWidth: 'calc(100vw - 32px)',
-        data: this.diagnosis(),
-      })
-      .afterClosed()
-      .subscribe((result) => {
-        if (!result) return;
-        if ('error' in result) {
-          this.outdated.emit(result.error);
-          return;
-        }
-        this.changed.emit(result.diagnosis);
-        this.notifications.success('diagnosis.sections.pick.done');
-      });
+    openPickSection(this.dialog, { diagnosis: this.diagnosis() }).subscribe((result) => {
+      if ('error' in result) {
+        this.outdated.emit(result.error);
+        return;
+      }
+      this.changed.emit(result.diagnosis);
+      this.notifications.success('diagnosis.sections.pick.done');
+    });
+  }
+
+  protected visibilityChanged(section: SectionSummary, isHiddenFromGuardian: boolean): void {
+    const diagnosis = this.diagnosis();
+    this.changed.emit({
+      ...diagnosis,
+      sections: diagnosis.sections.map((s) =>
+        s.id === section.id ? { ...s, isHiddenFromGuardian } : s,
+      ),
+    });
   }
 
   protected reassign(section: SectionSummary): void {

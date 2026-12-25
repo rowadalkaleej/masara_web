@@ -26,6 +26,7 @@ const page: StudentDiagnosisPage = {
   canAdd: true,
   canOpenFiles: true,
   canAcceptUploads: false,
+  canHide: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -35,6 +36,7 @@ const page: StudentDiagnosisPage = {
     version: null,
   },
   current: null,
+  reDiagnosis: null,
   medicalDiagnoses: [],
 };
 const speech = { id: 'p1', code: 'SPEECH', nameAr: 'نطق', nameEn: 'Speech' };
@@ -92,6 +94,7 @@ const medical: MedicalDiagnosisItem = {
   report: 'Missing',
   reportExpectedOn: null,
   files: [],
+  isHiddenFromGuardian: false,
 };
 const READER = { canAddAnyone: false, canAddMatching: false, canRemove: false };
 

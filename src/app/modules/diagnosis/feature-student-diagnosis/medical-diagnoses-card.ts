@@ -7,6 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ConfirmService, LocalNamePipe, localName } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem } from '../data-access/models';
+import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
 import { diagnosisErrorKey, isOutOfReach, isOutdated } from '../ui/diagnosis-ui';
 import { AttachedFile } from './attach-file-dialog';
 import {
@@ -31,6 +32,7 @@ import { ReportExpectationControl } from './report-expectation';
     LocalNamePipe,
     MatButton,
     MatIcon,
+    GuardianVisibility,
     MedicalDiagnosisRecord,
     ReportExpectationControl,
     MedicalFiles,
@@ -67,6 +69,16 @@ import { ReportExpectationControl } from './report-expectation';
       }
       @for (r of records(); track r.id) {
         <app-medical-diagnosis-record [record]="r">
+          <app-guardian-visibility
+            kind="record"
+            [partId]="r.id"
+            [name]="r.diagnosis | localName"
+            [isHidden]="r.isHiddenFromGuardian"
+            [canHide]="canHide()"
+            [isWithinSight]="true"
+            (changed)="changed.emit({ ...r, isHiddenFromGuardian: $event })"
+            (outdated)="outdated.emit($event)"
+          />
           @if (canEdit() && r.state === 'Current') {
             <button
               matButton="outlined"
@@ -88,7 +100,9 @@ import { ReportExpectationControl } from './report-expectation';
             [canAttach]="canAdd()"
             [canOpen]="canOpenFiles()"
             [canSeeOpenings]="canEdit()"
+            [canHide]="canHide()"
             (attached)="attached($event)"
+            (changed)="changed.emit($event)"
             (outdated)="outdated.emit($event)"
           />
         </app-medical-diagnosis-record>
@@ -134,6 +148,8 @@ export class MedicalDiagnosesCard {
   /** Add a medical diagnosis and attach files. */
   readonly canAdd = input.required<boolean>();
   readonly canOpenFiles = input.required<boolean>();
+  /** Hide a record or a file from the guardian and show it again. */
+  readonly canHide = input.required<boolean>();
   readonly added = output<MedicalDiagnosisItem>();
   readonly changed = output<MedicalDiagnosisItem>();
   /** The API refused because the page is out of date: it has to load again and say why. */

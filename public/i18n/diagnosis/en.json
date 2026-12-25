@@ -197,6 +197,42 @@
       "Accepted": "Accepted"
     }
   },
+  "myDiagnosis": {
+    "linkIntro": "What the school has on file: the medical diagnoses with their files, and the results it approved.",
+    "open": "Open the diagnosis page",
+    "backToChild": "Your child's page",
+    "student": "Student information",
+    "approvedOn": "Approved on",
+    "enteredOn": "Entered on",
+    "noMedical": "There is no medical diagnosis to show.",
+    "noEducational": "There is no educational diagnosis to show.",
+    "notFound": "This page was not found, or you cannot see it.",
+    "outcomes": {
+      "Eligible": "Your child is eligible for special education services.",
+      "NotEligible": "Your child is not eligible for special education services.",
+      "UnderObservation": "Your child is under observation: the school has not made a final decision on eligibility yet."
+    },
+    "howToRead": {
+      "title": "How to read this page",
+      "rating": "A rating goes from 0 to 10. The higher it is, the less help your child needs.",
+      "percentage": "A percentage sums up the answers about the skills of your child's age.",
+      "weakPoint": "A weak point is a skill your child still needs to work on."
+    },
+    "otherSkills": "Other skills",
+    "outOfTen": "{{rating}} out of 10",
+    "decisions": {
+      "AddToIep": "The school adds it to your child's individual education plan.",
+      "Monitor": "The school monitors it for now.",
+      "NoAction": "The school plans no action for it now."
+    }
+  },
+  "myQuestions": {
+    "title": "Questions from the school",
+    "intro": "Your answers inform the team that works with your child. Answer what you know, and leave the rest empty.",
+    "untilFinished": "You can change the answers until the school finishes. All guardians of your child share the same answers.",
+    "saved": "Your answers are saved.",
+    "conflict": "The questions or their answers changed meanwhile. What you typed is kept and is not saved yet. Check it, then save again."
+  },
   "refer": {
     "title": "Refer the student",
     "intro": "Ask for this student to be assessed. A Supervisor of the branch reads your report and accepts or declines the referral.",
@@ -254,9 +290,12 @@
     "title": "Educational diagnosis",
     "listTitle": "Educational diagnoses",
     "empty": "No educational diagnosis yet.",
+    "latestApproved": "Latest approved",
+    "earlierApproved": "Earlier diagnosis",
     "purpose": "Purpose",
     "purposes": {
-      "FirstDiagnosis": "First diagnosis"
+      "FirstDiagnosis": "First diagnosis",
+      "ReDiagnosis": "Re-diagnosis"
     },
     "state": "State",
     "states": {
@@ -268,6 +307,8 @@
     "startedBy": "Started by",
     "startedAt": "Started on",
     "openReferral": "Open the referral",
+    "previous": "Earlier diagnosis",
+    "openPrevious": "Open the diagnosis it was copied from",
     "submittedAt": "Submitted on",
     "submittedNote": "Every section of this educational diagnosis is signed. It waits for a Supervisor to approve it.",
     "approvedNote": "This educational diagnosis is approved. Nothing in it can be changed any more.",
@@ -281,6 +322,43 @@
       "at": "Cancelled on",
       "done": "The educational diagnosis is cancelled."
     }
+  },
+  "reDiagnosis": {
+    "title": "Re-diagnosis",
+    "openFirst": "An educational diagnosis of this student is still open. A re-diagnosis can start once it is approved or cancelled.",
+    "dueOn": "Due date of the re-diagnosis",
+    "dueHint": "The Supervisors are reminded on this day. A re-diagnosis never starts by itself.",
+    "noDueDate": "No due date is set for a re-diagnosis.",
+    "setBy": "Set by",
+    "setDate": "Set a due date",
+    "changeDate": "Change the due date",
+    "clearDate": "Clear the due date",
+    "start": {
+      "action": "Start a re-diagnosis",
+      "title": "Start a re-diagnosis",
+      "from": "Copied from:",
+      "newTab": "(opens in a new tab)",
+      "copies": "The new diagnosis has the same sections, skill items and checklists, without answers. Each item shows its earlier result with the new one.",
+      "assignees": "A section stays with whoever it was given to while they are on the care team. The Supervisors fill the others.",
+      "clearsDate": "Starting it clears the due date that is set.",
+      "versions": "Checklists with a newer version",
+      "versionsHint": "The version of last time compares the same items. With the new version, items that are no longer in it are not copied, and the items in both keep their earlier result.",
+      "sameVersion": "Version {{n}}, as last time",
+      "newVersion": "Version {{n}}, the new one",
+      "confirm": "Start the re-diagnosis",
+      "done": "The re-diagnosis has started."
+    }
+  },
+  "newlyLinked": {
+    "title": "Linked to a later medical diagnosis",
+    "addedOn": "Added on",
+    "hint": "Added after this educational diagnosis started. The catalog links it to the following, which this diagnosis does not have yet. Choose what to add: nothing is added by itself.",
+    "disciplines": "Disciplines without a section yet",
+    "addSection": "Add a section",
+    "itemsFor": "Skill items for the section",
+    "returnFirst": "This section is signed. Open it and return it first, then add these items here.",
+    "addItems": "Add the chosen items",
+    "itemsAdded": "Items added to the section."
   },
   "current": {
     "title": "Current category and degree",
@@ -404,6 +482,9 @@
       "scale": "What the ratings mean",
       "noAnswer": "No answer",
       "clear": "Clear the answer",
+      "earlier": "Earlier result",
+      "earlierWeakPoint": "Was a weak point",
+      "now": "New result",
       "value": "Value",
       "target": "Target",
       "directions": {
@@ -501,6 +582,49 @@
     },
     "back": "Go back"
   },
+  "visibility": {
+    "title": "What the guardian sees",
+    "hide": "Hide from the guardian",
+    "show": "Show to the guardian",
+    "nowHidden": "It is hidden from the guardian.",
+    "nowShown": "It is no longer hidden from the guardian.",
+    "hidden": {
+      "record": "Hidden from the guardian, with its files",
+      "file": "Hidden from the guardian",
+      "diagnosis": "Hidden from the guardian, with its sections",
+      "section": "Hidden from the guardian"
+    },
+    "confirmShow": {
+      "title": "Show it to the guardian again?",
+      "message": "The guardian sees \"{{name}}\" again, and is notified of it."
+    },
+    "diagnosis": {
+      "fromApproval": "The guardian sees this educational diagnosis from approval on, unless it is hidden.",
+      "notEvenApproved": "The guardian does not see this educational diagnosis, also after approval.",
+      "seen": "The guardian sees this educational diagnosis, without the hidden sections and the internal notes.",
+      "hidden": "The guardian does not see this educational diagnosis.",
+      "never": "The guardian never sees a cancelled educational diagnosis."
+    }
+  },
+  "parentItems": {
+    "title": "Parent items",
+    "choose": "Choose the parent items",
+    "chooseHint": "The guardian is asked only what you choose here, and sees no section, target or answer of the staff. Their answers are for information only.",
+    "save": "Ask the guardian",
+    "noItems": "The sections have no skill items yet.",
+    "on": "On: the guardian can answer these items until the educational diagnosis is approved or cancelled.",
+    "off": "Off: the guardian is asked nothing.",
+    "askedBy": "Chosen by",
+    "turnOff": "Turn off",
+    "confirmOff": {
+      "title": "Turn off the parent items?",
+      "message": "The guardian can no longer answer. The answers already given stay on file."
+    },
+    "answerOf": "The guardian's answer",
+    "informationOnly": "For information only",
+    "noAnswerYet": "The guardian has not answered.",
+    "noLongerAsked": "No longer asked"
+  },
   "consent": {
     "title": "Consent on file",
     "none": "No consent recorded. It is optional and does not hold up the diagnosis.",
@@ -569,11 +693,14 @@
     },
     "educational_diagnoses": {
       "not_found": "This educational diagnosis was not found, or you cannot see it.",
-      "already_open": "This student already has an educational diagnosis in progress, so the referral cannot be accepted now.",
+      "already_open": "This student already has an open educational diagnosis, so another one cannot start now.",
+      "no_approved_diagnosis": "A re-diagnosis needs an approved educational diagnosis, and this student has none.",
+      "due_date_in_past": "Choose today or a later date.",
+      "checklist_not_used": "One of these checklists is not in the last approved diagnosis. Start again and choose the versions.",
       "guardian_already_told": "The guardian has already been told. This choice is final.",
       "not_open": "This educational diagnosis is no longer open, so nothing in it can be changed.",
       "line_out_of_range": "The weak-point line is a whole number from 0 to 10.",
-      "supervisor_only": "Only a Supervisor can review and approve an educational diagnosis.",
+      "supervisor_only": "Only a Supervisor can do this.",
       "not_submitted": "This educational diagnosis cannot be approved now. It can be approved only while it is Submitted, with every section signed.",
       "category_required": "Choose the category.",
       "category_not_offered": "The catalog no longer offers this category. Choose another one.",
@@ -609,6 +736,18 @@
       "return_reason_required": "Write why you return the section.",
       "outside_centre_required": "Write the name of the centre.",
       "outside_report_required": "Choose the file of the centre's report."
+    },
+    "visibility": {
+      "supervisor_only": "Only a Supervisor can change what the guardian sees."
+    },
+    "parent_items": {
+      "off": "The school no longer asks these questions.",
+      "closed": "The school has finished, so this can no longer be changed.",
+      "item_not_in_diagnosis": "One of these items is no longer there. Check the rest, then save again.",
+      "item_not_asked": "The school no longer asks one of these questions. Check the rest, then save again.",
+      "answer_does_not_fit": "One of the answers does not fit its question.",
+      "rating_out_of_range": "A rating is a whole number from 0 to 10.",
+      "supervisor_only": "Only a Supervisor can choose the parent items."
     },
     "consent": {
       "not_found": "The consent file was not found.",

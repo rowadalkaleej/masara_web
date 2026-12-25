@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -29,7 +29,9 @@ import {
   Tag,
   clearApiErrors,
 } from '@shared';
-import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
+import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
+import { ParentAnswer } from '../data-access/parent-item-models';
+import { ParentItemsApi } from '../data-access/parent-items.api';
 import { SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated, todayIn } from '../ui/diagnosis-ui';
@@ -146,7 +148,12 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
             }}</a>
           </dd>
           <dt>{{ 'diagnosis.sections.state' | transloco }}</dt>
-          <dd><app-section-state [state]="s.state" /></dd>
+          <dd class="tags">
+            <app-section-state [state]="s.state" />
+            @if (s.isHiddenFromGuardian) {
+              <app-tag>{{ 'diagnosis.visibility.hidden.section' | transloco }}</app-tag>
+            }
+          </dd>
           <dt>{{ 'diagnosis.sections.filledBy' | transloco }}</dt>
           <dd>
             @if (s.assignee) {
@@ -193,6 +200,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
             class="block"
             [section]="s"
             [answers]="form.controls.answers"
+            [parentAnswers]="parentAnswers()"
             [(busy)]="busy"
             (changed)="adopt($event)"
             (outdated)="outdated($event)"
@@ -242,7 +250,13 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
         </form>
       } @else {
         <app-section-tools class="block" [section]="s" [form]="null" [today]="today" />
-        <app-section-items class="block" [section]="s" [answers]="null" [busy]="busy()" />
+        <app-section-items
+          class="block"
+          [section]="s"
+          [answers]="null"
+          [parentAnswers]="parentAnswers()"
+          [busy]="busy()"
+        />
         <section class="card block">
           <h2 class="card-title">{{ 'diagnosis.sections.summary' | transloco }}</h2>
           <dl class="fields">
@@ -272,6 +286,11 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
       }
       .state-note {
         margin-block-start: 0;
+      }
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
       }
       .returned p {
         margin-block-start: 4px;
@@ -306,6 +325,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
 })
 export class SectionPage implements HasUnsavedChanges {
   private readonly api = inject(SectionsApi);
+  private readonly parentItems = inject(ParentItemsApi);
   private readonly badges = inject(NavBadgesService);
   private readonly dialog = inject(MatDialog);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -328,6 +348,15 @@ export class SectionPage implements HasUnsavedChanges {
   protected readonly editing = computed(() => this.section()?.canFill || this.stranded());
   /** Loads the section again. The value is the message to keep on the page: why it was out of date. */
   protected readonly again = new Subject<string | null>();
+
+  /** What the guardian answered to the items of the diagnosis, to show beside the staff's answers. */
+  protected readonly parentAnswers = toSignal(
+    toObservable(computed(() => this.section()?.educationalDiagnosisId)).pipe(
+      filter((id) => id !== undefined),
+      switchMap((id) => this.parentItems.answers(id)),
+    ),
+    { initialValue: new Map<string, ParentAnswer>() as ReadonlyMap<string, ParentAnswer> },
+  );
 
   protected readonly today = () => todayIn(this.settings.timeZone());
   protected readonly form = sectionForm();

@@ -73,6 +73,12 @@ export interface MyChild {
   groupNameEn: string | null;
 }
 
+/** `GET diagnosis/my-children/parent-items-to-answer`: a child with items of the school that have no answer yet. */
+export interface ParentItemsToAnswer {
+  studentId: string;
+  itemCount: number;
+}
+
 /** `GET students/assigned`: a page of the teacher's students (only what the home needs). */
 export interface AssignedStudent {
   id: string;
@@ -125,6 +131,7 @@ export interface HomeData {
   education: EducationHome | null;
   overview: OrganizationOverview | null;
   children: MyChild[];
+  parentItemsToAnswer: ParentItemsToAnswer[];
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
   mySections: MySection[];

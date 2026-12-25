@@ -8,6 +8,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, MedicalFile } from '../data-access/models';
+import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
 import { DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
 import { AttachFileDialog, AttachFileResult, AttachedFile } from './attach-file-dialog';
 import { FileOpeningsDialog } from './file-openings-dialog';
@@ -16,7 +17,7 @@ import { FileOpeningsDialog } from './file-openings-dialog';
 @Component({
   selector: 'app-medical-files',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, MatButton, MatIcon],
+  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, GuardianVisibility, MatButton, MatIcon],
   template: `
     @if (record().files; as files) {
       <div class="head">
@@ -70,12 +71,24 @@ import { FileOpeningsDialog } from './file-openings-dialog';
                 </div>
               }
             </div>
-            @if (canSeeOpenings()) {
-              <button matButton type="button" (click)="showOpenings(f)">
-                {{ 'diagnosis.files.openings.show' | transloco }}
-                <span class="cdk-visually-hidden">{{ f.fileName }}</span>
-              </button>
-            }
+            <div class="actions">
+              <app-guardian-visibility
+                kind="file"
+                [partId]="f.id"
+                [name]="f.fileName"
+                [isHidden]="f.isHiddenFromGuardian"
+                [canHide]="canHide()"
+                [isWithinSight]="!record().isHiddenFromGuardian"
+                (changed)="visibilityChanged(f, $event)"
+                (outdated)="outdated.emit($event)"
+              />
+              @if (canSeeOpenings()) {
+                <button matButton type="button" (click)="showOpenings(f)">
+                  {{ 'diagnosis.files.openings.show' | transloco }}
+                  <span class="cdk-visually-hidden">{{ f.fileName }}</span>
+                </button>
+              }
+            </div>
           </li>
         }
       </ul>
@@ -122,6 +135,12 @@ import { FileOpeningsDialog } from './file-openings-dialog';
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
     .link-button {
       text-align: start;
     }
@@ -142,7 +161,10 @@ export class MedicalFiles {
   readonly canAttach = input.required<boolean>();
   readonly canOpen = input.required<boolean>();
   readonly canSeeOpenings = input.required<boolean>();
+  /** Hide a file from the guardian and show it again. */
+  readonly canHide = input.required<boolean>();
   readonly attached = output<AttachedFile>();
+  readonly changed = output<MedicalDiagnosisItem>();
   /** The API refused because the page is out of date: it has to load again and say why. */
   readonly outdated = output<ApiError>();
 
@@ -183,6 +205,15 @@ export class MedicalFiles {
           e.status === 404 ? 'diagnosis.errors.medical_files.not_found' : diagnosisErrorKey(e),
         );
       },
+    });
+  }
+
+  protected visibilityChanged(file: MedicalFile, isHiddenFromGuardian: boolean): void {
+    const record = this.record();
+    this.changed.emit({
+      ...record,
+      files:
+        record.files?.map((f) => (f.id === file.id ? { ...f, isHiddenFromGuardian } : f)) ?? null,
     });
   }
 

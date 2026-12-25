@@ -170,10 +170,19 @@ export function sectionInput(form: SectionForm, items: readonly SectionItem[]): 
  * (`answers[2].note`). Answers with the keys of the messages that belong to no control.
  */
 export function refuseSection(form: SectionForm, error: ApiError, sent: SectionInput): string[] {
+  return refuseAnswers(form, error, sent.answers);
+}
+
+/** As `refuseSection`, for any form that keeps its answers by the id of their item. */
+export function refuseAnswers(
+  form: FormGroup,
+  error: ApiError,
+  sent: readonly { itemId: string }[],
+): string[] {
   const errors = (error.errors ?? []).map((e) => ({
     ...e,
     field: e.field
-      .replace(/^answers\[(\d+)\]/, (_, i) => `answers.${sent.answers[Number(i)]?.itemId}`)
+      .replace(/^answers\[(\d+)\]/, (_, i) => `answers.${sent[Number(i)]?.itemId}`)
       .replace(/\[(\d+)\]/g, '.$1'),
   }));
   return applyDefinitionErrors(form, { ...error, errors });

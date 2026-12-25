@@ -8,12 +8,15 @@ import {
   EducationalDiagnosis,
   EducationalDiagnosisSummary,
   GuardianUpload,
+  HideableKind,
   MedicalDiagnosisInput,
   MedicalDiagnosisItem,
   MedicalFileKind,
   MedicalFileOpening,
   MyStudent,
   Page,
+  ReDiagnosis,
+  ReDiagnosisOptions,
   Referral,
   ReferralQuery,
   ReportExpectation,
@@ -24,6 +27,13 @@ import {
   WaitingUpload,
 } from './models';
 import { ApprovalInput, DiagnosisReview } from './review-models';
+
+const HIDEABLE_URLS: Record<HideableKind, string> = {
+  record: 'medical-diagnoses',
+  file: 'medical-files',
+  diagnosis: 'educational-diagnoses',
+  section: 'sections',
+};
 
 export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
@@ -205,10 +215,50 @@ export class DiagnosisApi {
       .pipe(map((mark) => mark.medicalReportMissing));
   }
 
+  /**
+   * Hides a part of the diagnosis from the guardian, or shows it again. It goes without a version, so it never makes
+   * someone else's open form out of date.
+   */
+  setGuardianVisibility(kind: HideableKind, id: string, isHidden: boolean): Observable<void> {
+    return this.http.put<void>(`${this.base}/${HIDEABLE_URLS[kind]}/${id}/guardian-visibility`, {
+      isHidden,
+    });
+  }
+
   /** The educational diagnoses of a student, the newest first. */
   educationalDiagnoses(studentId: string): Observable<EducationalDiagnosisSummary[]> {
     return this.http.get<EducationalDiagnosisSummary[]>(
       `${this.base}/students/${studentId}/educational-diagnoses`,
+    );
+  }
+
+  /** What a re-diagnosis of the student would copy. For Supervisors only. */
+  reDiagnosisOptions(studentId: string): Observable<ReDiagnosisOptions> {
+    return this.http.get<ReDiagnosisOptions>(
+      `${this.base}/students/${studentId}/re-diagnosis-options`,
+    );
+  }
+
+  /** A checklist keeps its version of last time unless its id is in `useNewVersionOf`. */
+  startReDiagnosis(studentId: string, useNewVersionOf: string[]): Observable<EducationalDiagnosis> {
+    return this.http.post<EducationalDiagnosis>(`${this.base}/students/${studentId}/re-diagnoses`, {
+      useNewVersionOf,
+    });
+  }
+
+  /**
+   * The day to be reminded of a re-diagnosis (`yyyy-MM-dd`); null clears it. `version` is null while none was ever set:
+   * there is none to match then.
+   */
+  setReDiagnosisDueDate(
+    studentId: string,
+    dueOn: string | null,
+    version: number | null,
+  ): Observable<ReDiagnosis> {
+    return this.http.put<ReDiagnosis>(
+      `${this.base}/students/${studentId}/re-diagnosis-due-date`,
+      { dueOn },
+      { headers: version === null ? {} : ifMatch(version) },
     );
   }
 

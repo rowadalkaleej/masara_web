@@ -37,6 +37,7 @@ const autism: MedicalDiagnosisItem = {
   report: 'Missing',
   reportExpectedOn: null,
   files: [],
+  isHiddenFromGuardian: false,
 };
 const page: StudentDiagnosisPage = {
   student: {
@@ -51,6 +52,7 @@ const page: StudentDiagnosisPage = {
   canAdd: true,
   canOpenFiles: true,
   canAcceptUploads: false,
+  canHide: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -60,6 +62,7 @@ const page: StudentDiagnosisPage = {
     version: null,
   },
   current: null,
+  reDiagnosis: null,
   medicalDiagnoses: [autism],
 };
 

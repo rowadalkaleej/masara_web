@@ -5,12 +5,18 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadFailed, PageHeader } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from '../data-access/models';
+import {
+  MedicalDiagnosisItem,
+  ReDiagnosis,
+  StudentDiagnosisPage,
+  StudentFacts,
+} from '../data-access/models';
 import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { CareTeamCard } from '../feature-care-team/care-team-card';
 import { CurrentCategoryCard } from './current-category-card';
 import { EducationalDiagnosesCard } from './educational-diagnoses-card';
 import { MedicalDiagnosesCard } from './medical-diagnoses-card';
+import { ReDiagnosisCard } from './re-diagnosis-card';
 import { StudentFactsCard } from './student-facts-card';
 import { WaitingUploadsCard } from './waiting-uploads-card';
 
@@ -31,6 +37,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
     CareTeamCard,
     WaitingUploadsCard,
     MedicalDiagnosesCard,
+    ReDiagnosisCard,
     EducationalDiagnosesCard,
   ],
   template: `
@@ -72,11 +79,27 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
         [canEdit]="p.canEdit"
         [canAdd]="p.canAdd"
         [canOpenFiles]="p.canOpenFiles"
+        [canHide]="p.canHide"
         (added)="added($event)"
         (changed)="changed($event)"
         (outdated)="outdated($event)"
       />
-      <app-educational-diagnoses-card class="block" [studentId]="p.student.id" />
+      @if (p.reDiagnosis; as r) {
+        <app-re-diagnosis-card
+          class="block"
+          [studentId]="p.student.id"
+          [reDiagnosis]="r"
+          [canEdit]="p.canEdit"
+          (saved)="dueDateSaved($event)"
+          (outdated)="outdated($event); list.reload()"
+        />
+      }
+      <app-educational-diagnoses-card
+        #list
+        class="block"
+        [studentId]="p.student.id"
+        [latestApprovedId]="p.current?.educationalDiagnosisId ?? null"
+      />
     } @else if (loading()) {
       <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
     } @else if (!error()) {
@@ -139,6 +162,11 @@ export class StudentDiagnosisPageView {
   protected factsSaved(facts: StudentFacts): void {
     this.error.set(null);
     this.page.update((p) => p && { ...p, facts });
+  }
+
+  protected dueDateSaved(reDiagnosis: ReDiagnosis): void {
+    this.error.set(null);
+    this.page.update((p) => p && { ...p, reDiagnosis });
   }
 
   protected added(item: MedicalDiagnosisItem): void {

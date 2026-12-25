@@ -1,4 +1,4 @@
-import { APIRequestContext, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import {
   AHMED,
   ApiAs,
@@ -12,66 +12,13 @@ import {
   signIn,
   test,
 } from '../support';
+import { GUARDIAN_PASSWORD, guardianOf, overflow, signInAsGuardian } from './guardian-support';
 
 /**
  * A guardian uploads a report (masara_docs#69). Ahmed, the Organization Administrator, registers the students and links
  * a new guardian to one of them. A new Head Supervisor accepts what the guardian sends: they may act for a student of
  * any branch. The guardian works on a phone. Every name and number here is made up.
  */
-
-const PASSWORD = 'Guardian#2026-pass';
-
-/** Ten digits of this run, so ID numbers and phones stay unique against the same database. */
-function digits(offset: number): string {
-  return String((Date.now() + offset) % 1_000_000_000).padStart(9, '0');
-}
-
-interface Guardian {
-  email: string;
-  phone: string;
-}
-
-/** The student's father, ready to sign in. `key` is used once in a run. */
-async function guardianOf(
-  request: APIRequestContext,
-  ahmed: ApiAs,
-  studentId: string,
-  key: string,
-  offset: number,
-): Promise<Guardian> {
-  const phone = `05${digits(offset).slice(1)}`;
-  const email = `${key}.${run}@parents.test`;
-  const { userId } = await ahmed.post<{ userId: string }>(`/api/v1/students/${studentId}/parents`, {
-    parent: {
-      email,
-      phone,
-      gender: 'Male',
-      nationalId: `1${digits(offset + 1)}`,
-      person: {
-        firstNameAr: 'خالد',
-        fatherNameAr: 'محمد',
-        familyNameAr: `التقارير ${run}`,
-        idType: 'NationalId',
-      },
-    },
-    link: { relation: 'Father', hasAccess: true },
-  });
-  const { temporaryPassword } = await ahmed.post<{ temporaryPassword: string }>(
-    `/api/v1/identity/users/${userId}/reset-password`,
-    { sendLink: false },
-  );
-  await ApiAs.replaceTemporaryPassword(request, email, temporaryPassword, PASSWORD);
-  return { email, phone };
-}
-
-async function signInAsGuardian(page: Page, { phone }: Guardian): Promise<void> {
-  await page.goto('/auth/sign-in');
-  await page.getByRole('radio', { name: 'Parents' }).click();
-  await page.locator('#phone').fill(phone);
-  await page.locator('#password').fill(PASSWORD);
-  await page.locator('button[type=submit]').click();
-  await expect(page).not.toHaveURL(/\/auth\/sign-in/);
-}
 
 /** A medical diagnosis of the catalog, in a category of its own. */
 async function inCatalog(head: ApiAs, prefix: string): Promise<{ id: string; name: string }> {
@@ -143,10 +90,7 @@ test("a guardian's report waits until it is accepted, on a record on file or on 
   await send(theirs, 'clinic.pdf');
   await send(theirs, 'hospital.pdf');
   await expectNoViolations(theirs, 'my child with uploads', 'app-my-uploads-card');
-  const overflow = await theirs.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBe(0);
+  expect(await overflow(theirs)).toBe(0);
 
   // Both wait, the oldest first, and neither is on the record.
   await page.reload();
@@ -208,7 +152,7 @@ test('a guardian cannot send a report for a student who is not their child', asy
   await expect(sent(page)).toHaveCount(0);
 
   const token = await request.post('/api/v1/identity/auth/login', {
-    data: { email: father.email, password: PASSWORD },
+    data: { email: father.email, password: GUARDIAN_PASSWORD },
   });
   const { accessToken } = (await token.json()) as { accessToken: string };
   const refused = await request.post(`/api/v1/diagnosis/my-children/${otherId}/report-uploads`, {

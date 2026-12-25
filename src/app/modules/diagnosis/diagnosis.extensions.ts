@@ -103,8 +103,18 @@ export const DIAGNOSIS_STUDENT_MARKS: StudentMark[] = [
   },
 ];
 
-/** A guardian sends a medical report from their child's page and sees whether the school has accepted it. */
+/**
+ * On a child's page, for their guardian: the questions of the school when there are any, the way to the diagnosis page,
+ * and the medical reports they send.
+ */
 export const DIAGNOSIS_MY_CHILD_CARDS: MyChildCard[] = [
+  {
+    load: () => import('./feature-my-questions/my-questions-card').then((c) => c.MyQuestionsCard),
+  },
+  {
+    load: () =>
+      import('./feature-my-diagnosis/my-diagnosis-link-card').then((c) => c.MyDiagnosisLinkCard),
+  },
   {
     load: () => import('./feature-my-uploads/my-uploads-card').then((c) => c.MyUploadsCard),
   },

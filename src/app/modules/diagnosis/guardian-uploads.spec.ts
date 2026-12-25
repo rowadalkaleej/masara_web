@@ -78,7 +78,7 @@ describe("the card of a guardian's uploads on their child's page", () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(await DIAGNOSIS_MY_CHILD_CARDS[0].load());
+    fixture = TestBed.createComponent(await DIAGNOSIS_MY_CHILD_CARDS.at(-1)!.load());
     fixture.componentRef.setInput('studentId', 's1');
     el = fixture.nativeElement;
     await render();

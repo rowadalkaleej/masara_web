@@ -1,4 +1,10 @@
-import type { EducationalDiagnosisState, SectionSummary } from './section-models';
+import type {
+  BilingualText,
+  EducationalDiagnosisState,
+  ItemOption,
+  SectionState,
+  SectionSummary,
+} from './section-models';
 
 /** DTOs of the Diagnosis API (`/api/v1/diagnosis/...`). */
 
@@ -63,7 +69,7 @@ export interface Consent {
 export interface EducationalDiagnosis {
   id: string;
   student: StudentRef;
-  purpose: 'FirstDiagnosis';
+  purpose: 'FirstDiagnosis' | 'ReDiagnosis';
   state: EducationalDiagnosisState;
   referralId: string | null;
   startedBy: PersonRef;
@@ -86,10 +92,18 @@ export interface EducationalDiagnosis {
   isLineOverridden: boolean;
   /** Whether the reader may change it: Supervisors only, and nobody once it is approved or cancelled. */
   canEdit: boolean;
+  /** Held back from the guardian, with its sections. Possible before approval too. */
+  isHiddenFromGuardian: boolean;
+  /** Hide it and its sections from the guardian, and show them again: Supervisors only. */
+  canHide: boolean;
   /** Whether the reader may review and approve it now: Supervisors only, once every section is signed. */
   canApprove: boolean;
   /** Set at approval, and final. */
   result: DiagnosisResult | null;
+  /** The approved diagnosis that a re-diagnosis was copied from. */
+  previousDiagnosisId: string | null;
+  /** For Supervisors while it is open. Null when there is nothing. */
+  newlyLinked: NewlyLinked | null;
   /** Sent back as `If-Match` with every change. */
   version: number;
 }
@@ -99,6 +113,22 @@ export type EducationalDiagnosisSummary = Pick<
   EducationalDiagnosis,
   'id' | 'purpose' | 'state' | 'startedAt' | 'startedBy'
 >;
+
+/** What the Current medical diagnoses added after an educational diagnosis started link to and it does not have yet. */
+export interface NewlyLinked {
+  medicalDiagnoses: { id: string; diagnosis: CatalogName; enteredAt: string }[];
+  /** Not picked yet. */
+  disciplines: CatalogName[];
+  sections: NewlyLinkedSection[];
+}
+
+/** A section, with the linked skill items that are not on it. */
+export interface NewlyLinkedSection {
+  sectionId: string;
+  discipline: CatalogName;
+  state: SectionState;
+  items: ItemOption[];
+}
 
 /** The degree the Supervisor records at approval. It is not the "severity as written" of an outside report. */
 export const DEGREES = ['Mild', 'Moderate', 'Severe', 'Profound'] as const;
@@ -189,6 +219,8 @@ export interface MedicalDiagnosisItem extends ReportDetails {
   reportExpectedOn: string | null;
   /** The oldest first. Null for someone who may not list them. */
   files: MedicalFile[] | null;
+  /** Held back from the guardian, with its files. */
+  isHiddenFromGuardian: boolean;
 }
 
 export interface StudentFactsInput {
@@ -215,12 +247,48 @@ export interface StudentDiagnosisPage {
   canOpenFiles: boolean;
   /** See the uploads of a guardian that wait, open them and accept them. */
   canAcceptUploads: boolean;
+  /** Hide a record or a file from the guardian, and show it again. */
+  canHide: boolean;
   facts: StudentFacts;
   /** From the latest approved educational diagnosis. A medical diagnosis never sets it. */
   current: CurrentCategory | null;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
+  /** Null while the student has no approved educational diagnosis. */
+  reDiagnosis: ReDiagnosis | null;
 }
+
+/** Whether a re-diagnosis can start, and the day the Supervisors asked to be reminded of one. */
+export interface ReDiagnosis {
+  /** For Supervisors only, and not while an educational diagnosis is open. */
+  canStart: boolean;
+  /** `yyyy-MM-dd` */
+  dueOn: string | null;
+  setBy: PersonRef | null;
+  setAt: string | null;
+  /** Null while no date was ever set. */
+  version: number | null;
+}
+
+/** What a re-diagnosis copies: the last approved diagnosis, with the checklists it used. */
+export interface ReDiagnosisOptions {
+  fromDiagnosisId: string;
+  approvedAt: string;
+  checklists: UsedChecklist[];
+  /** One that is still open: no other can start before it is approved or cancelled. */
+  openDiagnosisId: string | null;
+}
+
+export interface UsedChecklist {
+  checklistId: string;
+  name: BilingualText;
+  usedVersion: number;
+  /** Null when the catalog has none that is newer. */
+  newerVersion: number | null;
+}
+
+/** What a Supervisor can hide from the guardian. Hiding the outer one hides what is in it. */
+export type HideableKind = 'record' | 'file' | 'diagnosis' | 'section';
 
 /** The student's category and degree now. */
 export interface CurrentCategory {
@@ -262,6 +330,8 @@ export interface MedicalFile {
   attachedAt: string;
   /** Where the file comes from when a guardian sent it. `attachedBy` is then who accepted it. */
   guardianUpload: AcceptedUpload | null;
+  /** Held back by itself. A file of a hidden record is not seen either. */
+  isHiddenFromGuardian: boolean;
 }
 
 /** `OnFile` once a file of kind `Report` is attached. A mark beside the state of the record, not a state. */

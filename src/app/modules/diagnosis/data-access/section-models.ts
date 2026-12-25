@@ -21,6 +21,7 @@ export interface SectionSummary {
   signedBy: PersonRef | null;
   signedAt: string | null;
   canFill: boolean;
+  isHiddenFromGuardian: boolean;
 }
 
 /** A discipline that can still be picked. A suggested one is linked to a current medical diagnosis of the student. */
@@ -81,6 +82,16 @@ export interface SectionItem {
   proposal: Proposal | null;
   /** What a Supervisor made of the proposal at approval. Null until then. */
   decision: ConfirmedDecision | null;
+  /** In a re-diagnosis, the result in the diagnosis it was copied from. It never changes. */
+  earlier: EarlierResult | null;
+}
+
+export interface EarlierResult extends Pick<
+  SectionItem,
+  'rating' | 'value' | 'answer' | 'isWeakPoint'
+> {
+  /** `yyyy-MM-dd` */
+  date: string;
 }
 
 /** What can be decided for a weak point. A strength can only be added to the IEP. */
@@ -190,6 +201,7 @@ export interface SectionDetails {
   canAssign: boolean;
   canCompleteFromOutsideReport: boolean;
   canOpenOutsideReport: boolean;
+  isHiddenFromGuardian: boolean;
   /** Sent back as `If-Match` with every change. */
   version: number;
 }

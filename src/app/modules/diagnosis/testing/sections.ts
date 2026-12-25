@@ -35,6 +35,7 @@ export const openSection: SectionSummary = {
   signedBy: null,
   signedAt: null,
   canFill: true,
+  isHiddenFromGuardian: false,
 };
 
 /** As a Supervisor reads it. */
@@ -56,10 +57,14 @@ export const diagnosis: EducationalDiagnosis = {
   cancelReason: null,
   weakPointLine: 7,
   isLineOverridden: false,
+  isHiddenFromGuardian: false,
+  canHide: false,
   sections: [openSection],
   canEdit: true,
   canApprove: false,
   result: null,
+  previousDiagnosisId: null,
+  newlyLinked: null,
   version: 7,
 };
 
@@ -102,6 +107,7 @@ const item: SectionItem = {
   isWeakPoint: false,
   proposal: null,
   decision: null,
+  earlier: null,
 };
 export const ratingItem: SectionItem = { ...item, rating: 7 };
 export const quantityItem: SectionItem = {
@@ -169,6 +175,7 @@ export const section: SectionDetails = {
   canAssign: false,
   canCompleteFromOutsideReport: false,
   canOpenOutsideReport: true,
+  isHiddenFromGuardian: false,
   version: 4,
 };
 

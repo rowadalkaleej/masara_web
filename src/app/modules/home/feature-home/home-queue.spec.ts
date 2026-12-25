@@ -72,6 +72,7 @@ describe('HomeQueue', () => {
       education: null,
       overview: null,
       children: [],
+      parentItemsToAnswer: [],
       myStudents: [],
       uncoveredCareTeams: [],
       mySections: [
@@ -135,6 +136,80 @@ describe('HomeQueue', () => {
     it('has no such list for who is on no care team', async () => {
       const el = await open({ ...data, careTeamStudents: { items: [], totalCount: 0 } });
       expect(el.querySelector('.care-team')).toBeNull();
+    });
+  });
+
+  describe('of a guardian', () => {
+    const child = {
+      studentId: 's1',
+      fullNameAr: 'هدى',
+      fullNameEn: 'Huda',
+      studentNumber: 'RA-1',
+      branchName: 'الرياض',
+      gradeNameAr: 'أول',
+      gradeNameEn: 'First',
+      groupNameAr: null,
+      groupNameEn: null,
+    };
+    const data: HomeData = {
+      students: null,
+      education: null,
+      overview: null,
+      children: [child, { ...child, studentId: 's2', fullNameAr: 'علي', fullNameEn: 'Ali' }],
+      parentItemsToAnswer: [{ studentId: 's2', itemCount: 3 }],
+      myStudents: [],
+      uncoveredCareTeams: [],
+      mySections: [],
+      careTeamStudents: { items: [], totalCount: 0 },
+    };
+
+    async function open(shown: HomeData) {
+      TestBed.configureTestingModule({
+        imports: [
+          HomeQueue,
+          TranslocoTestingModule.forRoot({
+            langs: { en: {} },
+            translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          }),
+        ],
+        providers: [provideRouter([]), { provide: MatIconRegistry, useClass: FakeMatIconRegistry }],
+      });
+      const fixture = TestBed.createComponent(HomeQueue);
+      fixture.componentRef.setInput('data', shown);
+      fixture.componentRef.setInput('tasks', buildTasks(shown, new Map()));
+      fixture.componentRef.setInput('parent', true);
+      await fixture.whenStable();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('has the line "asked of you" at a child with unanswered items, which opens the questions', async () => {
+      const el = await open(data);
+      expect(
+        [...el.querySelectorAll('.people a')].map((a) => [
+          a.getAttribute('href'),
+          a.textContent!.includes('home.askedOfYou'),
+        ]),
+      ).toEqual([
+        ['/my-children/s1', false],
+        ['/my-children/s2', false],
+        ['/my-children/s2#questions', true],
+      ]);
+    });
+
+    it('has the questions among what needs them', async () => {
+      const el = await open(data);
+      const lines = [...el.querySelectorAll('app-task-row')];
+      expect(lines.map((l) => l.querySelector('a')!.getAttribute('href'))).toEqual([
+        '/my-children/s2#questions',
+      ]);
+      expect(lines[0].textContent).toContain('home.tasks.answerQuestions');
+      expect(lines[0].textContent).toContain('علي');
+    });
+
+    it('asks nothing when every item has an answer', async () => {
+      const el = await open({ ...data, parentItemsToAnswer: [] });
+      expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
+      expect(el.textContent).not.toContain('home.askedOfYou');
     });
   });
 });

@@ -7,7 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
 import { AppDatePipe, EmptyState } from '@shared';
 import { HomeData } from '../data-access/models';
-import { HomeTask, TaskGroupKey, groupTasks } from '../data-access/tasks';
+import { HomeTask, QUESTIONS_FRAGMENT, TaskGroupKey, groupTasks } from '../data-access/tasks';
 import { TaskRow } from '../ui/task-row';
 
 const GROUP_ICONS: Record<TaskGroupKey, string> = {
@@ -78,6 +78,19 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                   >
                 </span>
               </a>
+              @if (toAnswer().get(c.studentId); as n) {
+                <a
+                  class="asked"
+                  [routerLink]="['/my-children', c.studentId]"
+                  [fragment]="questions"
+                >
+                  {{ 'home.askedOfYou' | transloco }}:
+                  {{ 'home.notes.questions' | transloco: { n } }}
+                  <span class="cdk-visually-hidden">{{
+                    lang() === 'ar' ? c.fullNameAr : (c.fullNameEn ?? c.fullNameAr)
+                  }}</span>
+                </a>
+              }
             } @empty {
               <app-empty-state [title]="'home.empty.children' | transloco" />
             }
@@ -178,6 +191,12 @@ export class HomeQueue {
   protected readonly groups = computed(() => groupTasks(this.tasks(), this.today()));
   /** The first row carries the page's one gold button. */
   protected readonly first = computed(() => this.groups()[0]?.tasks[0] ?? null);
+
+  protected readonly questions = QUESTIONS_FRAGMENT;
+  /** How many items of the school have no answer yet, by child. */
+  protected readonly toAnswer = computed(
+    () => new Map(this.data().parentItemsToAnswer.map((p) => [p.studentId, p.itemCount])),
+  );
 
   protected readonly numbers = computed(() => {
     const d = this.data();

@@ -6,6 +6,7 @@ const empty = (): HomeData => ({
   education: null,
   overview: null,
   children: [],
+  parentItemsToAnswer: [],
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],
@@ -198,6 +199,36 @@ describe('home tasks', () => {
     expect(groupTasks(buildTasks(data, names), new Date())[0].tasks[0].kind).toBe(
       'returnedSection',
     );
+  });
+
+  it('asks a guardian to answer the questions of the school, per child, with no diagnosis named', () => {
+    const child = (studentId: string, name: string) => ({
+      studentId,
+      fullNameAr: `${name} ar`,
+      fullNameEn: name,
+      studentNumber: `RA-${studentId}`,
+      branchName: null,
+      gradeNameAr: null,
+      gradeNameEn: null,
+      groupNameAr: null,
+      groupNameEn: null,
+    });
+    const data = empty();
+    data.children = [child('s1', 'Huda'), child('s2', 'Ali')];
+    data.parentItemsToAnswer = [{ studentId: 's2', itemCount: 3 }];
+    expect(buildTasks(data, names)).toEqual([
+      {
+        kind: 'answerQuestions',
+        about: { ar: 'Ali ar', en: 'Ali' },
+        detail: { ar: '', en: '' },
+        note: { key: 'home.notes.questions', params: { n: 3 } },
+        due: null,
+        count: 3,
+        tone: 'gold',
+        link: ['/my-children', 's2'],
+        fragment: 'questions',
+      },
+    ]);
   });
 
   it('groups by late, today, this week and later, and marks late ones red', () => {

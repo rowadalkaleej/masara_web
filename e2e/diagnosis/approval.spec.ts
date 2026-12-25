@@ -139,7 +139,10 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   await expect(result).toContainText('Eligible');
   await expect(result).toContainText('Head Supervisor');
   const content = page.locator('app-educational-diagnosis-page');
-  await expect(content.getByRole('button')).toHaveCount(0);
+  // Only what the guardian sees can still be changed.
+  await expect(
+    content.getByRole('button').filter({ hasNotText: 'Hide from the guardian' }),
+  ).toHaveCount(0);
   await expect(content.locator('form')).toHaveCount(0);
   await expectNoViolations(page, 'approved educational diagnosis');
 

@@ -75,6 +75,15 @@ export const routes: Routes = [
           import('@modules/students/students.routes').then((m) => m.studentsRoutes),
       },
       {
+        // Before the pages of the Students module, whose address it continues.
+        path: 'my-children/:studentId/diagnosis',
+        canMatch: [portalGuard('guardian')],
+        loadChildren: () =>
+          import('@modules/diagnosis/my-child-diagnosis.routes').then(
+            (m) => m.myChildDiagnosisRoutes,
+          ),
+      },
+      {
         path: 'my-children',
         canMatch: [portalGuard('guardian')],
         loadChildren: () =>

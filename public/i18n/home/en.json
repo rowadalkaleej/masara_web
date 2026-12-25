@@ -10,6 +10,7 @@
   "searchHint": "Name, student number or ID",
   "quickLook": "At a glance",
   "myChildren": "My children",
+  "askedOfYou": "Asked of you",
   "careTeamStudents": "My students",
   "kpi": {
     "students": "Students",
@@ -53,7 +54,8 @@
     "branchWithoutManager": "Branch without a manager",
     "uncoveredCareTeam": "Care team misses a required specialization",
     "returnedSection": "Correct a returned diagnosis section",
-    "fillSection": "Fill a diagnosis section"
+    "fillSection": "Fill a diagnosis section",
+    "answerQuestions": "Answer the school's questions"
   },
   "actions": {
     "enterMarks": "Enter",
@@ -62,13 +64,15 @@
     "branchWithoutManager": "Assign manager",
     "uncoveredCareTeam": "Open care team",
     "returnedSection": "Correct",
-    "fillSection": "Fill"
+    "fillSection": "Fill",
+    "answerQuestions": "Answer"
   },
   "notes": {
     "left": "{{left}} of {{total}} left",
     "sheets": "{{n}} sheets",
     "yearResults": "{{n}} results",
-    "uncovered": "Not covered: {{n}}"
+    "uncovered": "Not covered: {{n}}",
+    "questions": "Questions: {{n}}"
   },
   "numbers": {
     "myStudents": "My students",

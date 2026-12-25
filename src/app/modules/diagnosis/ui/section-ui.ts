@@ -44,6 +44,11 @@ export class SectionStateTag {
   protected readonly tone = computed(() => SECTION_TONES[this.state()] ?? 'neutral');
 }
 
+/** An exact percentage as it is shown. */
+export function wholePercent(percentage: number): string {
+  return `${Math.round(percentage)}%`;
+}
+
 /** Radio buttons in a line that look like buttons: `.choices > label > input[type=radio] + span`. */
 export const CHOICE_STYLES = `
   /* Numbers go from the start of the line, so 0 is on the right in Arabic. */

@@ -241,7 +241,8 @@ describe('filling a checklist of 100 items', () => {
   it('asks the API nothing per item, and saves them all in one request', async () => {
     const { http, items, render, save } = await open(longChecklist);
     expect(items()).toHaveLength(100);
-    expect(asked(http)).toEqual([]);
+    // The guardian's answers come in one request for the whole diagnosis.
+    expect(asked(http)).toEqual([`${API}/educational-diagnoses/e1/parent-items`]);
     items().forEach((item) => radios(item)[0].click());
     await render();
     expect(asked(http)).toEqual([]);

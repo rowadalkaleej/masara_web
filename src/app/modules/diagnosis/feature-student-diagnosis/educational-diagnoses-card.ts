@@ -2,18 +2,29 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed } from '@shared';
+import { AppDatePipe, LoadFailed, Tag } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosisSummary } from '../data-access/models';
 import { DxNamePipe } from '../ui/diagnosis-ui';
 import { EducationalStateTag } from '../ui/section-ui';
 
-/** The student's educational diagnoses, the newest first, each linking to its own page. */
+/**
+ * The student's educational diagnoses, the newest first, each linking to its own page. Earlier ones stay as history, so
+ * the approved one that counts now is marked.
+ */
 @Component({
   selector: 'app-educational-diagnoses-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, AppDatePipe, DxNamePipe, EducationalStateTag, LoadFailed],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    AppDatePipe,
+    DxNamePipe,
+    EducationalStateTag,
+    LoadFailed,
+    Tag,
+  ],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'diagnosis.educational.listTitle' | transloco }}</h2>
@@ -21,13 +32,21 @@ import { EducationalStateTag } from '../ui/section-ui';
         <ul>
           @for (d of list; track d.id) {
             <li>
-              <a [routerLink]="['/diagnosis/educational-diagnoses', d.id]">{{
-                'diagnosis.educational.purposes.' + d.purpose | transloco
-              }}</a>
-              <app-educational-state [state]="d.state" />
-              <span class="muted started">
-                {{ 'diagnosis.educational.startedBy' | transloco }} {{ d.startedBy | dxName }} ·
+              <a [routerLink]="['/diagnosis/educational-diagnoses', d.id]">
+                {{ 'diagnosis.educational.purposes.' + d.purpose | transloco }} ·
                 <bdi>{{ d.startedAt | appDate }}</bdi>
+              </a>
+              <app-educational-state [state]="d.state" />
+              @if (d.state === 'Approved' && latestApprovedId()) {
+                <app-tag>{{
+                  (d.id === latestApprovedId()
+                    ? 'diagnosis.educational.latestApproved'
+                    : 'diagnosis.educational.earlierApproved'
+                  ) | transloco
+                }}</app-tag>
+              }
+              <span class="muted started">
+                {{ 'diagnosis.educational.startedBy' | transloco }} {{ d.startedBy | dxName }}
               </span>
             </li>
           } @empty {
@@ -35,7 +54,7 @@ import { EducationalStateTag } from '../ui/section-ui';
           }
         </ul>
       } @else if (failed()) {
-        <app-load-failed (retry)="again.next()" />
+        <app-load-failed (retry)="reload()" />
       } @else {
         <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
       }
@@ -68,9 +87,11 @@ export class EducationalDiagnosesCard {
   private readonly api = inject(DiagnosisApi);
 
   readonly studentId = input.required<string>();
+  /** The one the student's category and degree come from. */
+  readonly latestApprovedId = input.required<string | null>();
   protected readonly diagnoses = signal<EducationalDiagnosisSummary[] | null>(null);
   protected readonly failed = signal(false);
-  protected readonly again = new Subject<void>();
+  private readonly again = new Subject<void>();
 
   constructor() {
     merge(toObservable(this.studentId), this.again)
@@ -88,5 +109,9 @@ export class EducationalDiagnosesCard {
         takeUntilDestroyed(),
       )
       .subscribe((list) => this.diagnoses.set(list));
+  }
+
+  reload(): void {
+    this.again.next();
   }
 }
