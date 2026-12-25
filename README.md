@@ -9,6 +9,7 @@ Angular front end for Masara.
 | `npm start` | Dev server on port 4200; `/api` is proxied to the API on port 5080 (`proxy.conf.json`). |
 | `npm test` | Unit and component tests (Vitest). |
 | `npm run lint` | ESLint, including module boundaries. |
+| `npm run i18n:check` | Arabic and English have the same translation keys. |
 | `npm run e2e` | Playwright end-to-end suite for the BRD acceptance criteria (`e2e/`). |
 
 ## End-to-end suite
