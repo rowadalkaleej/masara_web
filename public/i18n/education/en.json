@@ -210,8 +210,11 @@
       "renamed": "Room renamed.",
       "deactivate": "Deactivate room",
       "deactivateNamed": "Deactivate {{name}}",
-      "deactivateMessage": "Deactivate {{name}}? It can no longer be chosen, and it still shows where it was already used. It cannot be activated again.",
-      "deactivated": "Room deactivated."
+      "deactivateMessage": "Deactivate {{name}}? It can no longer be chosen, and it still shows where it was already used. You can activate it again later.",
+      "deactivated": "Room deactivated.",
+      "activateNamed": "Activate {{name}}",
+      "activated": "Room activated.",
+      "activateInstead": "Activate it instead of adding a new one."
     },
     "daysOff": {
       "title": "Days off",
@@ -255,7 +258,9 @@
     "errors": {
       "branch_inactive": "This branch is inactive, so its settings cannot be changed.",
       "room_name_taken": "Another active room of this branch has this name.",
+      "room_name_taken_inactive": "A deactivated room of this branch has this name.",
       "not_teacher": "This person is not a teacher or specialist of this branch.",
+      "absence_overlap": "This person is already marked absent on one or more of these days.",
       "end_before_start": "The last day must not be before the first day."
     }
   },

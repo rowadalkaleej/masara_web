@@ -16,7 +16,7 @@ import { Observable, map } from 'rxjs';
 import { Loaded } from '../data-access/loaded';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { DayPipe } from '../ui/day';
-import { schedulingErrorKey } from '../ui/scheduling-forms';
+import { isolate, schedulingErrorKey } from '../ui/scheduling-forms';
 import { SettingsCard } from '../ui/settings-card';
 
 /** Days off of the whole branch, or absences of one person each. Also the name of their translations. */
@@ -31,8 +31,7 @@ interface TimeOffRow {
   endDate: string;
 }
 
-/** Keeps a text of either direction, or a date (left to right), whole inside a sentence of the other direction. */
-const isolate = (text: string) => `\u2068${text}\u2069`;
+/** Like `isolate`, for a date, which is always left to right. */
 const isolateDate = (text: string) => `\u2066${text}\u2069`;
 
 /** The days off or the absences of a branch, by date, each of which can be removed. */

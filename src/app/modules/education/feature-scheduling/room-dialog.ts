@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
@@ -16,7 +17,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, applyDefinitionErrors } from '@shared';
 import { RoomItem } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
-import { messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-forms';
+import { isolate, messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-forms';
 
 export interface RoomDialogData {
   branchId: string;
@@ -24,7 +25,10 @@ export interface RoomDialogData {
   room?: RoomItem;
 }
 
-/** Add a Room or rename one. Closes with the Room as saved. */
+/** The Room as saved, or that a deactivated one was activated instead of adding another. */
+export type RoomDialogResult = RoomItem | 'activated';
+
+/** Add a Room or rename one. */
 @Component({
   selector: 'app-room-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +66,22 @@ export interface RoomDialogData {
             <input matInput id="room-name" formControlName="name" dir="auto" autocomplete="off" />
           </mat-form-field>
         </app-form-field>
+        @if (inactiveRoom(); as found) {
+          <div class="offer" role="alert">
+            {{ 'education.scheduling.rooms.activateInstead' | transloco }}
+            <button
+              type="button"
+              class="link-button"
+              [disabled]="saving()"
+              (click)="activate(found.id)"
+            >
+              {{
+                'education.scheduling.rooms.activateNamed'
+                  | transloco: { name: isolate(found.name) }
+              }}
+            </button>
+          </div>
+        }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close [disabled]="saving()">
@@ -77,22 +97,38 @@ export interface RoomDialogData {
     mat-form-field {
       inline-size: 100%;
     }
+    .offer {
+      margin-block-start: 8px;
+      font-size: 12px;
+      line-height: 18px;
+      overflow-wrap: anywhere;
+    }
   `,
 })
 export class RoomDialog {
   private readonly api = inject(SchedulingApi);
-  private readonly ref = inject<MatDialogRef<RoomDialog, RoomItem>>(MatDialogRef);
+  private readonly ref = inject<MatDialogRef<RoomDialog, RoomDialogResult>>(MatDialogRef);
   protected readonly data = inject<RoomDialogData>(MAT_DIALOG_DATA);
   private version = this.data.room?.version ?? 0;
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** The deactivated Room that has the name to add. */
+  protected readonly inactiveRoom = signal<{ id: string; name: string } | null>(null);
+  protected readonly isolate = isolate;
   protected readonly form = new FormGroup({
     name: new FormControl(this.data.room?.name ?? '', {
       nonNullable: true,
       validators: [notBlank, Validators.maxLength(100)],
     }),
   });
+
+  constructor() {
+    // The offer is about the name that was refused, not about another one.
+    this.form.controls.name.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.inactiveRoom.set(null));
+  }
 
   protected submit(): void {
     const control = this.form.controls.name;
@@ -114,13 +150,32 @@ export class RoomDialog {
           return;
         }
         this.busy(false);
-        if (e.code === 'iep.rooms.name_taken') {
+        if (e.code === 'iep.rooms.name_taken' || e.code === 'iep.rooms.name_taken_inactive') {
           control.setErrors(messageError(schedulingErrorKey(e)!));
+          if (!room && e.code === 'iep.rooms.name_taken_inactive') {
+            const { roomId, roomName } = e.args ?? {};
+            if (typeof roomId === 'string' && typeof roomName === 'string') {
+              this.inactiveRoom.set({ id: roomId, name: roomName });
+            }
+          }
         } else if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);
         } else {
           this.error.set(schedulingErrorKey(e));
         }
+      },
+    });
+  }
+
+  /** Instead of adding a Room: the one that has the name is used again. */
+  protected activate(id: string): void {
+    this.busy(true);
+    this.error.set(null);
+    this.api.activateRoom(this.data.branchId, id).subscribe({
+      next: () => this.ref.close('activated'),
+      error: (e: ApiError) => {
+        this.busy(false);
+        this.error.set(schedulingErrorKey(e));
       },
     });
   }

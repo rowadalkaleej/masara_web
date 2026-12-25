@@ -143,7 +143,7 @@ describe('SchedulingSettings', () => {
   describe('rooms', () => {
     const rooms = { permissions: [P.roomsManage] };
 
-    it('lists all of them with their state; only an active one can be deactivated', async () => {
+    it('lists all of them with their state; an active one can be deactivated, another activated', async () => {
       const { el } = await open(rooms);
       const rows = [...el.querySelectorAll('tr.mat-mdc-row')];
       expect(rows.map((r) => r.querySelector('bdi')!.textContent)).toEqual([
@@ -154,7 +154,12 @@ describe('SchedulingSettings', () => {
         'status.active',
         'status.inactive',
       ]);
-      expect(rows.map((r) => r.querySelectorAll('button').length)).toEqual([2, 1]);
+      const names = (row: Element) =>
+        [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
+      expect(rows.map(names)).toEqual([
+        ['education.scheduling.rooms.renameNamed', 'education.scheduling.rooms.deactivateNamed'],
+        ['education.scheduling.rooms.renameNamed', 'education.scheduling.rooms.activateNamed'],
+      ]);
     });
 
     it('adds one, renames one, and reads the list again', async () => {
@@ -198,6 +203,60 @@ describe('SchedulingSettings', () => {
       });
       await press('education.scheduling.rooms.deactivateNamed');
       expect(toasts()).toEqual(['education.scheduling.errors.branch_inactive']);
+    });
+
+    it('activates one without asking', async () => {
+      const { api, ask, press, toasts } = await open(rooms);
+      await press('education.scheduling.rooms.activateNamed');
+      expect(ask).not.toHaveBeenCalled();
+      expect(api.activateRoom).toHaveBeenCalledExactlyOnceWith('ruh', oldRoom.id);
+      expect(toasts()).toEqual(['education.scheduling.rooms.activated']);
+      expect(api.rooms).toHaveBeenCalledTimes(2);
+    });
+
+    it('says why a room was not activated, and reads the list again', async () => {
+      const { api, press, toasts } = await open({
+        ...rooms,
+        api: { activateRoom: () => throwError(() => refusal('organization.branch.inactive')) },
+      });
+      await press('education.scheduling.rooms.activateNamed');
+      expect(toasts()).toEqual(['education.scheduling.errors.branch_inactive']);
+      expect(api.rooms).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['activateRoom', 'success', 'activateNamed'],
+      ['activateRoom', 'failure', 'activateNamed'],
+      ['deactivateRoom', 'success', 'deactivateNamed'],
+      ['deactivateRoom', 'failure', 'deactivateNamed'],
+    ])('%s is sent once, until its %s', async (call, outcome, label) => {
+      const answer = new Subject<void>();
+      const send = vi.fn().mockReturnValueOnce(answer).mockReturnValue(of(undefined));
+      const { el, press, settle, toasts } = await open({ ...rooms, api: { [call]: send } });
+      const button = (name: string) => buttonIn(el, `education.scheduling.rooms.${name}`)!;
+      // A double click: the second one comes before the button is shown disabled.
+      button(label).click();
+      button(label).click();
+      await settle();
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(button('activateNamed').disabled).toBe(true);
+      expect(button('deactivateNamed').disabled).toBe(true);
+
+      if (outcome === 'success') answer.next();
+      else answer.error(refusal('organization.branch.inactive'));
+      await settle();
+      expect(toasts()).toHaveLength(1);
+      expect(button('activateNamed').disabled).toBe(false);
+      expect(button('deactivateNamed').disabled).toBe(false);
+      await press(`education.scheduling.rooms.${label}`);
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('says that a room was activated, not added, when the add dialog did that', async () => {
+      const { api, press, toasts } = await open({ ...rooms, dialogResult: 'activated' });
+      await press('education.scheduling.rooms.add');
+      expect(toasts()).toEqual(['education.scheduling.rooms.activated']);
+      expect(api.rooms).toHaveBeenCalledTimes(2);
     });
 
     it('says that there are none', async () => {

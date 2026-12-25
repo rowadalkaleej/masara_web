@@ -73,16 +73,18 @@ describe('SchedulingApi', () => {
     expect(request.headers.get('If-Match')).toBe(version);
   });
 
-  it('adds and deactivates a room, and removes a day off and an absence', () => {
+  it('adds, deactivates and activates a room, and removes a day off and an absence', () => {
     const { api, http } = setUp();
     api.addRoom('ruh', 'A').subscribe();
     api.deactivateRoom('ruh', 'r1').subscribe();
+    api.activateRoom('ruh', 'r1').subscribe();
     api.removeDayOff('ruh', 'd1').subscribe();
     api.removeAbsence('ruh', 'a1').subscribe();
 
     const added = http.expectOne(`${iep}/rooms`).request;
     expect([added.method, added.body]).toEqual(['POST', { name: 'A' }]);
     expect(http.expectOne(`${iep}/rooms/r1/deactivate`).request.method).toBe('POST');
+    expect(http.expectOne(`${iep}/rooms/r1/activate`).request.method).toBe('POST');
     expect(http.expectOne(`${education}/days-off/d1`).request.method).toBe('DELETE');
     expect(http.expectOne(`${iep}/absences/a1`).request.method).toBe('DELETE');
   });

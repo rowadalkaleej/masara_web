@@ -4,8 +4,10 @@ import {
   absence,
   buttonIn,
   nationalDay,
+  oldRoom,
   refusal,
   render,
+  takenByInactive,
 } from '@modules/education/feature-scheduling/testing';
 import { TimeOffDialog } from '@modules/education/feature-scheduling/time-off-dialog';
 import { PermissionMatrix } from '@modules/identity/ui/permission-matrix';
@@ -125,20 +127,34 @@ describe('branch scheduling settings, with the real translations', () => {
     {
       ...arabic,
       person: 'معلم أو أخصائي',
+      code: 'education.days_off.overlap',
       overlap: 'يوجد يوم إجازة للفرع في أحد هذه التواريخ.',
     },
     {
       ...english,
       person: 'A teacher or specialist',
+      code: 'education.days_off.overlap',
       overlap: 'The branch already has a day off on one of these dates.',
     },
-  ])('asks who is off, and explains a refusal ($language)', async (texts) => {
-    const { language, translations, person, overlap } = texts;
+    {
+      ...arabic,
+      person: 'معلم أو أخصائي',
+      code: 'iep.absences.overlap',
+      overlap: 'هذا الشخص مسجّل غائبًا بالفعل في يوم أو أكثر من هذه الأيام.',
+    },
+    {
+      ...english,
+      person: 'A teacher or specialist',
+      code: 'iep.absences.overlap',
+      overlap: 'This person is already marked absent on one or more of these days.',
+    },
+  ])('asks who is off, and explains the refusal $code ($language)', async (texts) => {
+    const { language, translations, person, code, overlap } = texts;
     const { el, type, submit, settle } = await render(TimeOffDialog, {
       language,
       translations,
       data: { branchId: 'ruh', kinds: ['daysOff', 'absences'] },
-      api: { addTimeOff: () => throwError(() => refusal('education.days_off.overlap')) },
+      api: { addTimeOff: () => throwError(() => refusal(code)) },
     });
     expect(el.querySelector('mat-radio-group')!.textContent).toContain(person);
     el.querySelector<HTMLInputElement>('input[value="daysOff"]')!.click();
@@ -153,6 +169,7 @@ describe('branch scheduling settings, with the real translations', () => {
   it.each([
     'organization.branch.inactive',
     'iep.rooms.name_taken',
+    'iep.rooms.name_taken_inactive',
     'iep.rooms.not_found',
     'common.not_found',
   ])('has an Arabic message for %s', async (code) => {
@@ -165,6 +182,38 @@ describe('branch scheduling settings, with the real translations', () => {
     await submit();
     // Letters of the Arabic block, and no key.
     expect(el.querySelector('[role="alert"]')!.textContent).toMatch(/^[^a-z]*[\u0600-\u06FF]/);
+  });
+
+  it.each([
+    {
+      ...arabic,
+      room: oldRoom,
+      taken: 'توجد غرفة معطّلة في هذا الفرع بهذا الاسم.',
+      offer: 'فعّلها بدلًا من إضافة غرفة جديدة.',
+      // The name is of the other direction, and is kept whole.
+      button: 'تفعيل \u2068Old room\u2069',
+    },
+    {
+      ...english,
+      room: { ...oldRoom, name: 'غرفة النطق' },
+      taken: 'A deactivated room of this branch has this name.',
+      offer: 'Activate it instead of adding a new one.',
+      button: 'Activate \u2068غرفة النطق\u2069',
+    },
+  ])('offers the deactivated room that has the name ($language)', async (texts) => {
+    const { language, translations, room, taken, offer, button } = texts;
+    const { el, type, submit } = await render(RoomDialog, {
+      language,
+      translations,
+      data: { branchId: 'ruh' },
+      api: { addRoom: () => throwError(() => takenByInactive(room)) },
+    });
+    type('#room-name', room.name);
+    await submit();
+    expect(el.textContent).toContain(taken);
+    expect(el.textContent).toContain(offer);
+    expect(buttonIn(el, button)).toBeDefined();
+    expect(el.textContent).not.toMatch(KEY);
   });
 
   it.each([

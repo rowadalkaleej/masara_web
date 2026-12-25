@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
@@ -12,15 +20,15 @@ import {
   StatusBadge,
   translationChanges,
 } from '@shared';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { Loaded } from '../data-access/loaded';
 import { RoomItem } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { schedulingErrorKey } from '../ui/scheduling-forms';
 import { SettingsCard } from '../ui/settings-card';
-import { RoomDialog, RoomDialogData } from './room-dialog';
+import { RoomDialog, RoomDialogData, RoomDialogResult } from './room-dialog';
 
-/** The Rooms of a branch. A Room is deactivated, never deleted, and does not become active again. */
+/** The Rooms of a branch. A Room is deactivated, never deleted, and can be activated again. */
 @Component({
   selector: 'app-rooms-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,9 +84,22 @@ import { RoomDialog, RoomDialogData } from './room-dialog';
                   [attr.aria-label]="
                     'education.scheduling.rooms.deactivateNamed' | transloco: { name: row.name }
                   "
+                  [disabled]="busy()"
                   (click)="deactivate(row)"
                 >
                   <mat-icon svgIcon="block" />
+                </button>
+              } @else {
+                <button
+                  matIconButton
+                  type="button"
+                  [attr.aria-label]="
+                    'education.scheduling.rooms.activateNamed' | transloco: { name: row.name }
+                  "
+                  [disabled]="busy()"
+                  (click)="activate(row)"
+                >
+                  <mat-icon svgIcon="check_circle" />
                 </button>
               }
             }
@@ -100,6 +121,8 @@ export class RoomsCard implements OnInit {
   readonly branchId = input.required<string>();
 
   protected readonly rooms = new Loaded(() => this.api.rooms(this.branchId()));
+  /** While a Room is being activated or deactivated. */
+  protected readonly busy = signal(false);
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
     const t = (key: string) => this.transloco.translate(key);
@@ -115,13 +138,15 @@ export class RoomsCard implements OnInit {
   }
 
   protected async edit(room?: RoomItem): Promise<void> {
-    const ref = this.dialog.open<RoomDialog, RoomDialogData, RoomItem>(RoomDialog, {
+    const ref = this.dialog.open<RoomDialog, RoomDialogData, RoomDialogResult>(RoomDialog, {
       data: { branchId: this.branchId(), room },
       width: '28rem',
       maxWidth: 'calc(100vw - 32px)',
     });
     const saved = await firstValueFrom(ref.afterClosed());
-    if (saved) {
+    if (saved === 'activated') {
+      this.notifications.success('education.scheduling.rooms.activated');
+    } else if (saved) {
       this.notifications.success(
         room ? 'education.scheduling.rooms.renamed' : 'education.scheduling.rooms.added',
       );
@@ -140,12 +165,32 @@ export class RoomsCard implements OnInit {
       danger: true,
     });
     if (!ok) return;
-    this.api.deactivateRoom(branchId, room.id).subscribe({
+    this.change(
+      () => this.api.deactivateRoom(branchId, room.id),
+      'education.scheduling.rooms.deactivated',
+    );
+  }
+
+  /** Not confirmed first: nothing is lost by it. */
+  protected activate(room: RoomItem): void {
+    this.change(
+      () => this.api.activateRoom(this.branchId(), room.id),
+      'education.scheduling.rooms.activated',
+    );
+  }
+
+  private change(send: () => Observable<void>, doneKey: string): void {
+    // A double click comes before the button is shown disabled.
+    if (this.busy()) return;
+    this.busy.set(true);
+    send().subscribe({
       next: () => {
-        this.notifications.success('education.scheduling.rooms.deactivated');
+        this.busy.set(false);
+        this.notifications.success(doneKey);
         this.rooms.reload();
       },
       error: (e: ApiError) => {
+        this.busy.set(false);
         const key = schedulingErrorKey(e);
         if (key) this.notifications.error(key, e.args);
         this.rooms.reload();
