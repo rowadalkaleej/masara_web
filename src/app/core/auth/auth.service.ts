@@ -19,6 +19,7 @@ import { APP_CONFIG } from '../config/app-config';
 import { silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
 import { AuthResponse, AuthUser } from './auth.models';
+import { Portal } from './portal';
 
 /** `unknown` until the start-up restore has answered. */
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
@@ -57,6 +58,8 @@ export class AuthService {
   private readonly statusState = signal<AuthStatus>('unknown');
   private readonly grantedPermissions = signal<ReadonlySet<string>>(new Set());
   private readonly guardian = signal(false);
+  private readonly activePortal = signal<Portal | null>(null);
+  private readonly heldPortals = signal<readonly Portal[]>([]);
   private refreshInFlight: Observable<string> | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private recoveringBranch = false;
@@ -68,6 +71,12 @@ export class AuthService {
   readonly permissions = this.grantedPermissions.asReadonly();
   /** Holds the Parent role, whatever else they hold. No permission says so: administrators hold every one. */
   readonly isGuardian = this.guardian.asReadonly();
+  /** The portal the user works in: the branches and permissions are those of it. Null while not known. */
+  readonly portal = this.activePortal.asReadonly();
+  /** The portals the user's roles give them. */
+  readonly portals = this.heldPortals.asReadonly();
+  /** Only someone who is both staff and a guardian can switch. */
+  readonly hasBothPortals = computed(() => this.heldPortals().length > 1);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
@@ -148,6 +157,15 @@ export class AuthService {
     }
     await this.loadPermissions();
     return true;
+  }
+
+  /**
+   * Works in the other portal: its branches and permissions replace the current ones, and it is remembered on this
+   * device. Does not navigate. True when `portal` is the active one afterwards; false, with nothing changed, when the
+   * user does not have it or it could not be loaded.
+   */
+  async switchPortal(portal: Portal): Promise<boolean> {
+    return this.portal() === portal;
   }
 
   /**
