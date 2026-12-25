@@ -193,6 +193,88 @@
     "attachmentsFull": "A form can have at most 20 required attachments.",
     "noAttachments": "No required attachments"
   },
+  "ageRanges": {
+    "title": "Age ranges",
+    "singular": "Age range",
+    "new": "New age range",
+    "subtitle": "The school's named spans of ages, from birth to the last age.",
+    "note": "Ranges never overlap. Moving the end of a range moves the start of the next one when they touch. An entry linked to no range fits every age.",
+    "allAges": "All ages",
+    "linkHint": "Leave it empty when it fits every age.",
+    "ruler": "Ruler of the age ranges",
+    "birth": "birth",
+    "span": "{{from}} to {{to}}",
+    "gap": "No range",
+    "inactive": "Inactive ranges",
+    "noneActive": "No range is active, so every entry fits every age.",
+    "empty": "No age range yet",
+    "emptyMessage": "Until the first one is added, every entry of the catalog fits every age.",
+    "start": "Start",
+    "end": "End",
+    "startMonthsHint": "In months from birth: 36 is 3 years. From 0 to 1200.",
+    "endMonthsHint": "In months from birth. The range ends just before this age.",
+    "moveEnd": "Move the end (months)",
+    "yearLess": "1 year less",
+    "yearMore": "1 year more",
+    "newEnd": "New end: {{age}}.",
+    "nextFollows": "\"{{name}}\" will start there.",
+    "endBeforeStart": "The end must be after the start.",
+    "linked": "Linked to this range",
+    "noneLinked": "Nothing is linked to this range yet. Entries are linked on their own forms.",
+    "defaultTemplate": "Default",
+    "makeDefault": "Make default",
+    "defaultChanged": "\"{{name}}\" is now the default template of this range."
+  },
+  "iepTemplates": {
+    "title": "IEP templates",
+    "singular": "IEP template",
+    "new": "New IEP template",
+    "subtitle": "The length, periods, sections and settings a new IEP starts with.",
+    "note": "A template carries no goals, objectives or services. Editing it does not change existing IEPs.",
+    "tapHint": "Tap a value to change it.",
+    "done": "Done",
+    "choose": "choose",
+    "noName": "no name yet",
+    "noNote": "no note yet",
+    "off": "off",
+    "offHint": "Leave it empty to turn this rule off.",
+    "guardianSeesNothing": "nothing",
+    "standard": "Standard template",
+    "standardNote": "It fits every age and is always active.",
+    "defaultOf": "Default template of:",
+    "masteryValue": "{{count}} {{order}}",
+    "sessionCount": {
+      "zero": "{{n}} sessions",
+      "one": "{{n}} session",
+      "two": "{{n}} sessions",
+      "few": "{{n}} sessions",
+      "many": "{{n}} sessions",
+      "other": "{{n}} sessions"
+    },
+    "groups": {
+      "about": "About the template",
+      "dates": "Dates",
+      "sections": "Optional sections",
+      "progress": "Mastery and progress",
+      "guardian": "The guardian"
+    },
+    "sentences": {
+      "name": "This template is called {name}.",
+      "ageRanges": "It suits: {ageRanges}.",
+      "whenToUse": "When to use it: {whenToUse}",
+      "length": "Length of the IEP: {length}.",
+      "periods": "The notice period before the end date is {noticeDays}, and the grace period after it is {graceDays}.",
+      "behaviourPlan": "The behaviour plan is {behaviourPlan}.",
+      "transitionPlan": "The transition plan is {transitionPlan}.",
+      "familyRole": "The family role is {familyRole}.",
+      "consultation": "Consultation is {consultation}.",
+      "masteryRule": "A new objective is mastered when its target is reached in {masteryRule}.",
+      "sessionsWithoutImprovement": "Sessions without improvement before an objective needs review: {sessionsWithoutImprovement}.",
+      "daysWithoutSession": "Days without a session before an objective needs review: {daysWithoutSession}.",
+      "followUpCheckDays": "Time from confirmed mastery to the follow-up check: {followUpCheckDays}.",
+      "guardianSees": "At first, the guardian sees: {guardianSees}."
+    }
+  },
   "supportLevels": {
     "title": "Support levels",
     "singular": "Support level",
@@ -386,7 +468,23 @@
     "ageFromMonths": "From age (months)",
     "ageToMonths": "To age (months)",
     "from": "From rating",
-    "to": "To rating"
+    "to": "To rating",
+    "ageRanges": "Age ranges",
+    "startMonths": "Start (months)",
+    "endMonths": "End (months)",
+    "length": "Length",
+    "lengthMonths": "Number of months",
+    "noticeDays": "Notice period (days)",
+    "graceDays": "Grace period (days)",
+    "behaviourPlan": "Behaviour plan",
+    "transitionPlan": "Transition plan",
+    "familyRole": "Family role",
+    "consultation": "Consultation",
+    "sessionsWithoutImprovement": "Sessions without improvement",
+    "daysWithoutSession": "Days without a session",
+    "followUpCheckDays": "Days to the follow-up check",
+    "guardianSees": "What the guardian sees",
+    "whenToUse": "When to use this template"
   },
   "values": {
     "skillItemTypes": {
@@ -468,6 +566,29 @@
       "Individual": "Individual",
       "Group": "Group",
       "Both": "Both"
+    },
+    "templateLengths": {
+      "EndOfAcademicYear": "to the end of the academic year",
+      "Months": "a number of months"
+    },
+    "sectionStates": {
+      "Hidden": "hidden",
+      "Shown": "shown",
+      "Required": "required before activation"
+    },
+    "guardianParts": {
+      "GoalsAndObjectives": "goals and objectives",
+      "Services": "services",
+      "Accommodations": "accommodations",
+      "Progress": "progress",
+      "Placement": "placement",
+      "SupportServices": "support services",
+      "TransitionPlan": "transition plan",
+      "FamilyRole": "family role",
+      "SessionDetailsAndNotes": "session details and notes",
+      "PhotosVideosAndFiles": "photos, videos and files",
+      "BehaviourPlan": "behaviour plan",
+      "MedicalInformation": "medical information"
     }
   },
   "errors": {
@@ -489,6 +610,14 @@
       "shared_default_exists": "Choose a discipline. Only the shared default form has none, and it already exists.",
       "question_incomplete": "Question {{n}} needs its text in Arabic and in English, and when it is shown.",
       "question_too_long": "Question {{n}} can have at most 2000 characters in each language."
+    },
+    "age_ranges": {
+      "overlap": "These ages overlap the range \"{{overlaps.nameEn}}\".",
+      "template_not_linked": "Choose an active template that is linked to this range."
+    },
+    "iep_templates": {
+      "standard_always_active": "The standard template is always active.",
+      "standard_fits_every_age": "The standard template fits every age, so it is linked to no range."
     },
     "medical_diagnoses": {
       "subtypes_invalid": "Each sub-type needs a code (capital letters, digits, - or _) and both names.",

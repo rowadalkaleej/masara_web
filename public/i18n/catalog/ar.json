@@ -193,6 +193,88 @@
     "attachmentsFull": "يمكن أن يحتوي النموذج على 20 مرفقًا مطلوبًا كحد أقصى.",
     "noAttachments": "لا توجد مرفقات مطلوبة"
   },
+  "ageRanges": {
+    "title": "الفئات العمرية",
+    "singular": "الفئة العمرية",
+    "new": "فئة عمرية جديدة",
+    "subtitle": "الفئات العمرية التي تعتمدها المدرسة، من الولادة إلى آخر عمر.",
+    "note": "الفئات لا تتداخل. تغيير نهاية فئة يحرّك بداية الفئة التي بعدها إذا كانتا متلاصقتين. العنصر الذي لا يُربط بفئة يناسب كل الأعمار.",
+    "allAges": "كل الأعمار",
+    "linkHint": "اتركه فارغًا إذا كان يناسب كل الأعمار.",
+    "ruler": "مسطرة الفئات العمرية",
+    "birth": "الولادة",
+    "span": "{{from}} – {{to}}",
+    "gap": "بلا فئة",
+    "inactive": "الفئات غير النشطة",
+    "noneActive": "لا توجد فئة نشطة، لذا يناسب كل عنصر كل الأعمار.",
+    "empty": "لا توجد فئات عمرية بعد",
+    "emptyMessage": "إلى أن تُضاف أول فئة، يناسب كل عنصر في الدليل كل الأعمار.",
+    "start": "البداية",
+    "end": "النهاية",
+    "startMonthsHint": "بالأشهر منذ الولادة: 36 تعني 3 سنوات. من 0 إلى 1200.",
+    "endMonthsHint": "بالأشهر منذ الولادة. تنتهي الفئة قبل هذا العمر مباشرة.",
+    "moveEnd": "تحريك النهاية (بالأشهر)",
+    "yearLess": "أقل بسنة",
+    "yearMore": "أكثر بسنة",
+    "newEnd": "النهاية الجديدة: {{age}}.",
+    "nextFollows": "ستبدأ «{{name}}» من هناك.",
+    "endBeforeStart": "يجب أن تكون النهاية بعد البداية.",
+    "linked": "المرتبط بهذه الفئة",
+    "noneLinked": "لا يوجد ما يرتبط بهذه الفئة بعد. تُربط العناصر من نماذج تعديلها.",
+    "defaultTemplate": "الافتراضي",
+    "makeDefault": "اجعله الافتراضي",
+    "defaultChanged": "أصبح «{{name}}» القالب الافتراضي لهذه الفئة."
+  },
+  "iepTemplates": {
+    "title": "قوالب الخطط",
+    "singular": "قالب الخطة",
+    "new": "قالب خطة جديد",
+    "subtitle": "المدة والفترات والأقسام والإعدادات التي تبدأ بها الخطة التربوية الفردية الجديدة.",
+    "note": "لا يحمل القالب أهدافًا ولا خدمات. تعديله لا يغيّر الخطط الموجودة.",
+    "tapHint": "اضغط على أي قيمة لتغييرها.",
+    "done": "تم",
+    "choose": "اختر",
+    "noName": "بلا اسم بعد",
+    "noNote": "لا توجد ملاحظة بعد",
+    "off": "متوقف",
+    "offHint": "اتركه فارغًا لإيقاف هذه القاعدة.",
+    "guardianSeesNothing": "لا شيء",
+    "standard": "القالب القياسي",
+    "standardNote": "يناسب كل الأعمار وهو نشط دائمًا.",
+    "defaultOf": "القالب الافتراضي لـ:",
+    "masteryValue": "{{count}} ({{order}})",
+    "sessionCount": {
+      "zero": "{{n}} جلسة",
+      "one": "جلسة واحدة",
+      "two": "جلستان",
+      "few": "{{n}} جلسات",
+      "many": "{{n}} جلسة",
+      "other": "{{n}} جلسة"
+    },
+    "groups": {
+      "about": "عن القالب",
+      "dates": "المواعيد",
+      "sections": "الأقسام الاختيارية",
+      "progress": "الإتقان والتقدم",
+      "guardian": "ولي الأمر"
+    },
+    "sentences": {
+      "name": "اسم هذا القالب: {name}.",
+      "ageRanges": "يناسب: {ageRanges}.",
+      "whenToUse": "متى يُستخدم: {whenToUse}",
+      "length": "مدة الخطة: {length}.",
+      "periods": "فترة التنبيه قبل تاريخ الانتهاء: {noticeDays}، وفترة السماح بعده: {graceDays}.",
+      "behaviourPlan": "خطة السلوك: {behaviourPlan}.",
+      "transitionPlan": "خطة الانتقال: {transitionPlan}.",
+      "familyRole": "دور الأسرة: {familyRole}.",
+      "consultation": "الاستشارة: {consultation}.",
+      "masteryRule": "يُتقن الهدف التدريسي الجديد عند بلوغ قيمته المستهدفة خلال: {masteryRule}.",
+      "sessionsWithoutImprovement": "الجلسات بلا تحسن قبل أن يحتاج الهدف التدريسي إلى مراجعة: {sessionsWithoutImprovement}.",
+      "daysWithoutSession": "الأيام بلا جلسة قبل أن يحتاج الهدف التدريسي إلى مراجعة: {daysWithoutSession}.",
+      "followUpCheckDays": "المدة من تأكيد الإتقان إلى فحص المتابعة: {followUpCheckDays}.",
+      "guardianSees": "يرى ولي الأمر في البداية: {guardianSees}."
+    }
+  },
   "supportLevels": {
     "title": "مستويات الدعم",
     "singular": "مستوى دعم",
@@ -386,7 +468,23 @@
     "ageFromMonths": "من عمر (بالأشهر)",
     "ageToMonths": "إلى عمر (بالأشهر)",
     "from": "من تقدير",
-    "to": "إلى تقدير"
+    "to": "إلى تقدير",
+    "ageRanges": "الفئات العمرية",
+    "startMonths": "البداية (بالأشهر)",
+    "endMonths": "النهاية (بالأشهر)",
+    "length": "المدة",
+    "lengthMonths": "عدد الأشهر",
+    "noticeDays": "فترة التنبيه (بالأيام)",
+    "graceDays": "فترة السماح (بالأيام)",
+    "behaviourPlan": "خطة السلوك",
+    "transitionPlan": "خطة الانتقال",
+    "familyRole": "دور الأسرة",
+    "consultation": "الاستشارة",
+    "sessionsWithoutImprovement": "الجلسات بلا تحسن",
+    "daysWithoutSession": "الأيام بلا جلسة",
+    "followUpCheckDays": "الأيام حتى فحص المتابعة",
+    "guardianSees": "ما يراه ولي الأمر",
+    "whenToUse": "متى يُستخدم هذا القالب"
   },
   "values": {
     "skillItemTypes": {
@@ -468,6 +566,29 @@
       "Individual": "فردي",
       "Group": "جماعي",
       "Both": "كلاهما"
+    },
+    "templateLengths": {
+      "EndOfAcademicYear": "حتى نهاية العام الدراسي",
+      "Months": "عدد من الأشهر"
+    },
+    "sectionStates": {
+      "Hidden": "مخفي",
+      "Shown": "ظاهر",
+      "Required": "مطلوب قبل التفعيل"
+    },
+    "guardianParts": {
+      "GoalsAndObjectives": "الأهداف العامة والتدريسية",
+      "Services": "الخدمات",
+      "Accommodations": "التسهيلات",
+      "Progress": "التقدم",
+      "Placement": "مكان التعلم",
+      "SupportServices": "الخدمات المساندة",
+      "TransitionPlan": "خطة الانتقال",
+      "FamilyRole": "دور الأسرة",
+      "SessionDetailsAndNotes": "تفاصيل الجلسات وملاحظاتها",
+      "PhotosVideosAndFiles": "الصور والفيديوهات والملفات",
+      "BehaviourPlan": "خطة السلوك",
+      "MedicalInformation": "المعلومات الطبية"
     }
   },
   "errors": {
@@ -489,6 +610,14 @@
       "shared_default_exists": "اختر تخصصًا. النموذج الافتراضي المشترك وحده بلا تخصص، وهو موجود بالفعل.",
       "question_incomplete": "يحتاج السؤال {{n}} إلى نص بالعربية والإنجليزية وإلى تحديد وقت ظهوره.",
       "question_too_long": "السؤال {{n}} بحد أقصى 2000 حرف في كل لغة."
+    },
+    "age_ranges": {
+      "overlap": "تتداخل هذه الأعمار مع فئة «{{overlaps.nameAr}}».",
+      "template_not_linked": "اختر قالبًا نشطًا مرتبطًا بهذه الفئة."
+    },
+    "iep_templates": {
+      "standard_always_active": "القالب القياسي نشط دائمًا.",
+      "standard_fits_every_age": "القالب القياسي يناسب كل الأعمار، لذا لا يُربط بأي فئة."
     },
     "medical_diagnoses": {
       "subtypes_invalid": "يحتاج كل نوع فرعي إلى رمز (أحرف إنجليزية كبيرة أو أرقام أو - أو _) واسمين.",

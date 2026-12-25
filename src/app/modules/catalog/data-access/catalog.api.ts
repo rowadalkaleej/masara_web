@@ -75,6 +75,30 @@ export interface MedicalLinksPage {
   warnings: string[];
 }
 
+/** An Age range as read with an entry linked to it. The end is not included. */
+export interface LinkedAgeRange extends EntryName {
+  startMonths: number;
+  endMonths: number;
+  isActive: boolean;
+}
+
+/** What is linked to an Age range. Every kind that can be linked is returned, the empty ones included. */
+export interface AgeRangeLinks {
+  /** The template a new IEP of this age starts on. None: the standard one. */
+  defaultTemplateId?: string | null;
+  kinds: StandardSetKind[];
+}
+
+/** A template as offered to a new IEP. Its settings are the attributes, null where a rule is off. */
+export interface OfferedTemplate extends EntryName {
+  isStandard: boolean;
+  isReviewed: boolean;
+  settings: Record<string, unknown>;
+  ageRanges: LinkedAgeRange[];
+  /** The Age ranges it is the default of. */
+  defaultOf: string[];
+}
+
 /** A link that is missing in the catalog, with the entry to open to add it. */
 export interface CatalogGap {
   gap: string;
@@ -116,6 +140,8 @@ export interface SkillItemObjective extends ObjectiveWording {
   suggestedStrategy: EntryName | null;
   suggestedFamilyActivity: LocalizedText | null;
   isReviewed: boolean;
+  /** From the youngest. None: the objective fits every age. */
+  ageRanges: LinkedAgeRange[];
 }
 
 /** An approved Pending objective that waits for the decision whether it joins the catalog. */
@@ -142,7 +168,7 @@ export type OwnTextDecision =
 
 /**
  * Catalog HTTP beyond the definition types: branch services (FR-SEC-150…153), rating scale, standard set, links of
- * a category or diagnosis, gaps, own text.
+ * a category or diagnosis, gaps, own text, links of an Age range, offered IEP templates.
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogApi {
@@ -188,6 +214,23 @@ export class CatalogApi {
 
   removeMedicalLink(medical: string, entryId: string): Observable<MedicalLinksPage> {
     return this.http.delete<MedicalLinksPage>(`${this.base}/${medical}/links/${entryId}`);
+  }
+
+  ageRangeLinks(ageRangeId: string): Observable<AgeRangeLinks> {
+    return this.http.get<AgeRangeLinks>(`${this.base}/age-ranges/${ageRangeId}/links`);
+  }
+
+  /** Answers with the links after the change. */
+  setDefaultTemplate(ageRangeId: string, templateId: string): Observable<AgeRangeLinks> {
+    return this.http.put<AgeRangeLinks>(
+      `${this.base}/age-ranges/${ageRangeId}/default-template/${templateId}`,
+      null,
+    );
+  }
+
+  /** The active templates, the standard one first. */
+  offeredTemplates(): Observable<OfferedTemplate[]> {
+    return this.http.get<OfferedTemplate[]>(`${this.base}/iep-templates/offered`);
   }
 
   /** The gaps of the whole catalog, by kind of gap and then by code. */

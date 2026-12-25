@@ -160,7 +160,7 @@ describe('objective screens', () => {
       nameEn: 'Tells a story',
       parentId: 'g1',
       attributes: rated,
-      links: { skillItems: ['i1', 'i2'] },
+      links: { skillItems: ['i1', 'i2'], ageRanges: [] },
     });
   });
 
@@ -179,7 +179,11 @@ describe('objective screens', () => {
 
   it('offers no link to a diagnosis, a category or a specialization', () => {
     const targets = OBJECTIVES.fields.map((f) => f.targetType).filter((t) => !!t);
-    expect(targets.sort()).toEqual(['catalog.skill_item', 'catalog.teaching_strategy']);
+    expect(targets.sort()).toEqual([
+      'catalog.age_range',
+      'catalog.skill_item',
+      'catalog.teaching_strategy',
+    ]);
   });
 
   it('leaves the target to the skill item once a rating becomes a quantity', async () => {
@@ -415,7 +419,9 @@ describe('the objectives of a skill item', () => {
     suggestedStrategy: { id: 't1', code: 'T1', nameAr: 'النمذجة', nameEn: 'Modelling' },
     suggestedFamilyActivity: { ar: 'اقرأ معه قصة' },
     isReviewed: false,
+    ageRanges: [] as object[],
   };
+  const range = { code: 'R', startMonths: 0, endMonths: 36, isActive: true };
 
   async function openTab() {
     const page = await open('/catalog/skill-items/i1', READER);
@@ -459,6 +465,24 @@ describe('the objectives of a skill item', () => {
     }
     expect(page.el.querySelector('a[href="/catalog/objectives/o1"]')).not.toBeNull();
     expect(page.el.querySelector('a[href="/catalog/goals/g1"]')).not.toBeNull();
+  });
+
+  it('names the Age ranges of each, or says that it fits all ages', async () => {
+    const page = await openTab();
+    await page.answer([
+      {
+        ...objective,
+        ageRanges: [
+          { ...range, id: 'r1', nameAr: 'المبكرة', nameEn: 'Early' },
+          { ...range, id: 'r2', nameAr: 'القديمة', nameEn: 'Old', isActive: false },
+        ],
+      },
+      { ...objective, id: 'o2' },
+    ]);
+    const ages = [...page.el.querySelectorAll('app-skill-item-objectives dl')].map(
+      (dl) => dl.querySelector('dd:last-of-type')!.textContent,
+    );
+    expect(ages).toEqual(['المبكرة، القديمة (status.inactive)', 'catalog.ageRanges.allAges']);
   });
 
   it('says that none is linked, instead of offering one', async () => {

@@ -140,6 +140,7 @@ describe('service screens', () => {
       'sessionsPerWeek',
       'planTypes',
       'assistiveTools',
+      'ageRanges',
     ]);
   });
 });

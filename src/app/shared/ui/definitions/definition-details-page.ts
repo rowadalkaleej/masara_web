@@ -18,9 +18,10 @@ import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, combineLatest, of, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
 import {
+  DefinitionChildren,
   DefinitionField,
   DefinitionScreenConfig,
   nameKeys,
@@ -29,6 +30,7 @@ import {
 } from '../../definitions/definition-config';
 import {
   DefinitionDetails,
+  DefinitionListItem,
   DefinitionRevision,
   DefinitionSummary,
   UsageCount,
@@ -41,9 +43,13 @@ import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionHistory } from './definition-history';
-import { formatAttribute } from './definition-list-page';
+import { formatAttribute, linkedNames } from './definition-list-page';
+import { listAll } from './list-all';
 
 const AUDIT_VIEW = 'audit.view';
+
+/** A child, with its link sets when it was read from its list. */
+type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
 
 /**
  * A definition's page: code, names, status and review stamp with the allowed actions; tabs Overview (all
@@ -256,6 +262,9 @@ const AUDIT_VIEW = 'audit.view';
                       >
                       @if (!c.isActive) {
                         <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
+                      }
+                      @if (child.links; as links) {
+                        <span class="muted"> · {{ linkedText(c, links) }}</span>
                       }
                     </li>
                   } @empty {
@@ -535,15 +544,10 @@ export class DefinitionDetailsPage {
       switchMap(([id]) => {
         const kids = this.config().children ?? [];
         if (!kids.length) {
-          return of({} as Record<string, DefinitionSummary[]>);
+          return of({} as Record<string, Child[]>);
         }
         return combineLatest(
-          kids.map((k) =>
-            this.apis
-              .for(k.type)
-              .lookup({ parentId: id, includeInactive: true, limit: 200 })
-              .pipe(catchError(() => of<DefinitionSummary[]>([]))),
-          ),
+          kids.map((k) => this.childrenOf(id, k).pipe(catchError(() => of<Child[]>([])))),
         ).pipe(
           switchMap((lists) =>
             of(
@@ -555,7 +559,7 @@ export class DefinitionDetailsPage {
         );
       }),
     ),
-    { initialValue: {} as Record<string, DefinitionSummary[]> },
+    { initialValue: {} as Record<string, Child[]> },
   );
 
   protected readonly canManage = computed(() =>
@@ -619,6 +623,21 @@ export class DefinitionDetailsPage {
     if (f.kind === 'reference') return (d.references?.[f.key] ?? []).length > 0;
     const v = d.attributes?.[f.key];
     return v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0);
+  }
+
+  /** The lookup has no link sets, so children shown with one are read from their list. */
+  private childrenOf(parentId: string, { type, links }: DefinitionChildren): Observable<Child[]> {
+    const api = this.apis.for(type);
+    return links
+      ? listAll(api, { parentId, sort: 'code' }).pipe(
+          map((rows) => rows.map((row) => ({ ...row, type }))),
+        )
+      : api.lookup({ parentId, includeInactive: true, limit: 200 });
+  }
+
+  protected linkedText(child: Child, links: { key: string; emptyKey: string }): string {
+    const t = (key: string) => this.transloco.translate(key);
+    return linkedNames(child.links?.[links.key] ?? [], t, this.lang()) || t(links.emptyKey);
   }
 
   protected text(f: DefinitionField, value: unknown): string {

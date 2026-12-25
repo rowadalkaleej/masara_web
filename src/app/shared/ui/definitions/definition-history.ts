@@ -25,7 +25,7 @@ import { formatAttribute } from './definition-list-page';
 
 /** The audited records that belong to a definition and carry its id. */
 const DEFINITION = 'ReferenceDefinition';
-const ENTITIES = new Set([DEFINITION, 'StandardSetEntry']);
+const ENTITIES = new Set([DEFINITION, 'StandardSetEntry', 'DefaultTemplate']);
 
 /** Who and when are the row's own columns, and the definition is its subject. */
 const REPEATED = new Set([
@@ -35,7 +35,13 @@ const REPEATED = new Set([
   'DefinitionId',
   'AddedAt',
   'AddedBy',
+  'AgeRangeId',
+  'MarkedAt',
+  'MarkedBy',
 ]);
+
+/** What the default mark of an Age range names. */
+const TEMPLATE = 'catalog.iep_template';
 
 /** Keeps a lookup's address well under the length a server accepts. */
 const IDS_PER_REQUEST = 100;
@@ -133,6 +139,8 @@ export class DefinitionHistoryReader {
             this.nameOf(v as string),
           ),
         ];
+      case 'TemplateId':
+        return [change('audit.fields.TemplateId', (v) => this.nameOf(v as string))];
       case 'Attributes':
       case 'Links':
         return config ? this.parts(parse(from), parse(to), config) : null;
@@ -280,6 +288,7 @@ class Ids {
 function collectIds(row: AuditEntry, config: DefinitionScreenConfig, ids: Ids): void {
   for (const values of [row.oldValues, row.newValues]) {
     config.parent?.types.forEach((type) => ids.add(type, values?.['ParentId']));
+    ids.add(TEMPLATE, values?.['TemplateId']);
     const attributes = parse(values?.['Attributes']);
     const links = parse(values?.['Links']);
     for (const f of config.fields) {

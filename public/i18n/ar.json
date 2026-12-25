@@ -383,6 +383,11 @@
       "StandardSetEntry": {
         "Create": "إضافة إلى المجموعة الأساسية",
         "Delete": "إزالة من المجموعة الأساسية"
+      },
+      "DefaultTemplate": {
+        "Create": "اختيار القالب الافتراضي للفئة",
+        "Update": "تغيير القالب الافتراضي للفئة",
+        "Delete": "إزالة القالب الافتراضي للفئة"
       }
     },
     "fields": {
@@ -470,7 +475,8 @@
       "ConditionEn": "الشرط (إنجليزي)",
       "CriterionAr": "المعيار (عربي)",
       "CriterionEn": "المعيار (إنجليزي)",
-      "Domains": "المجالات"
+      "Domains": "المجالات",
+      "TemplateId": "القالب الافتراضي"
     },
     "values": {
       "OwnTextObjective": {
@@ -673,6 +679,8 @@
       "catalog_accommodation": "التسهيلات",
       "catalog_tool": "أدوات التقييم",
       "catalog_session_form": "نماذج الجلسات",
+      "catalog_age_range": "الفئات العمرية",
+      "catalog_iep_template": "قوالب الخطط",
       "catalog_support_level": "مستويات الدعم",
       "catalog_specialization": "التخصصات",
       "catalog_domain": "المجالات النمائية",

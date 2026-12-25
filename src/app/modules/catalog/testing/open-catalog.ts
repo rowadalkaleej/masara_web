@@ -3,12 +3,14 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, Routes, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { Translation, TranslocoTestingModule } from '@jsverse/transloco';
 import {
   APP_CONFIG,
   AuthService,
   DEFINITION_TYPES,
   DefinitionTypeInfo,
+  LanguageCode,
+  LanguageService,
   provideHttp,
   provideTheme,
 } from '@core';
@@ -29,14 +31,23 @@ const SUBJECT: DefinitionTypeInfo = {
 export const READER = ['catalog.view'];
 export const MAINTAINER = ['catalog.view', 'catalog.special_education.manage'];
 
-/** Opens a Catalog screen for a user with these permissions, over a mocked API and with keys as texts. */
-export async function openCatalog(url: string, routes: Routes, permissions: string[]) {
+/**
+ * Opens a Catalog screen for a user with these permissions, over a mocked API and with keys as texts. Given
+ * translations, it shows them in their language instead.
+ */
+export async function openCatalog(
+  url: string,
+  routes: Routes,
+  permissions: string[],
+  translated?: { language: LanguageCode; translations: Translation },
+) {
   const granted = new Set(permissions);
+  const lang = translated?.language ?? 'en';
   TestBed.configureTestingModule({
     imports: [
       TranslocoTestingModule.forRoot({
-        langs: { en: {} },
-        translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        langs: { [lang]: translated?.translations ?? {} },
+        translocoConfig: { availableLangs: [lang], defaultLang: lang },
       }),
     ],
     providers: [
@@ -60,6 +71,7 @@ export async function openCatalog(url: string, routes: Routes, permissions: stri
       },
     ],
   });
+  if (translated) await TestBed.inject(LanguageService).use(lang);
   const harness = await RouterTestingHarness.create();
   await TestBed.inject(Router).navigateByUrl(url);
   harness.detectChanges();

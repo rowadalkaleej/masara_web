@@ -15,11 +15,11 @@ const HISTORY = 'audit.view';
 
 /**
  * Every entry kind of the special education catalog with the shared screens: a kind added to the configs is tested
- * without a change here. The rating meanings have their own page.
+ * without a change here. The rating meanings and the kinds with own `pages` are tested with their pages.
  */
 const KINDS = Object.values(configs)
   .filter((c): c is DefinitionScreenConfig => 'permissions' in c && c.permissions.manage === MANAGE)
-  .filter((c) => c !== configs.RATING_MEANINGS)
+  .filter((c) => c !== configs.RATING_MEANINGS && !c.pages)
   .map((config) => ({
     config,
     key: config.type.replace('catalog.', ''),

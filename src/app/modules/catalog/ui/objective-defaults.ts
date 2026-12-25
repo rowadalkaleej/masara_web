@@ -168,8 +168,8 @@ export class ObjectiveTargetField implements OnInit {
 })
 export class MasteryRuleField implements OnInit {
   readonly control = input.required<AbstractControl>();
+  readonly field = input<{ required?: boolean }>();
   /** Passed by the definition form to every custom field; unused here. */
-  readonly field = input<unknown>();
   readonly form = input<unknown>();
 
   protected readonly rule = new FormGroup({
@@ -185,6 +185,7 @@ export class MasteryRuleField implements OnInit {
     this.load(control.value);
     control.setValidators(() => {
       const sessions = (control.value as MasteryRule | null)?.sessions;
+      if (sessions === undefined && this.field()?.required) return { required: true };
       return sessions === undefined ||
         (Number.isInteger(sessions) && sessions >= 1 && sessions <= MAX_SESSIONS)
         ? null

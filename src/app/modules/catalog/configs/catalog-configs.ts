@@ -26,6 +26,11 @@ import {
 import { SkillItemObjectives } from '../ui/skill-item-objectives';
 import { SubtypesField, SubtypesView } from '../ui/subtypes';
 
+/** The seeded template every IEP can start on. It fits every age and is always active. */
+export function isStandardTemplate(entry: { code: string }): boolean {
+  return entry.code === 'STANDARD';
+}
+
 /** Value lists of the Catalog's attributes, as the API defines them (Catalog.Contracts). */
 export const V = {
   dimensions: ['Achievement', 'Independence'],
@@ -69,6 +74,22 @@ export const V = {
   skillItemTypes: ['Rating', 'Quantity', 'YesNo'],
   directions: ['HigherIsBetter', 'LowerIsBetter'],
   measurementTypes: ['Rating', 'Quantity', 'PercentCorrect'],
+  templateLengths: ['EndOfAcademicYear', 'Months'],
+  sectionStates: ['Hidden', 'Shown', 'Required'],
+  guardianParts: [
+    'GoalsAndObjectives',
+    'Services',
+    'Accommodations',
+    'Progress',
+    'Placement',
+    'SupportServices',
+    'TransitionPlan',
+    'FamilyRole',
+    'SessionDetailsAndNotes',
+    'PhotosVideosAndFiles',
+    'BehaviourPlan',
+    'MedicalInformation',
+  ],
 } as const;
 
 const T = (key: string) => `catalog.${key}`;
@@ -86,6 +107,16 @@ const oneOf = (key: string, list: keyof typeof V, extra: Partial<DefinitionField
   f(key, 'enum', { options: V[list], optionsKey: T(`values.${list}`), ...extra });
 const links = (key: string, targetType: string, extra: Partial<DefinitionField> = {}) =>
   f(key, 'links', { targetType, ...extra });
+
+const ALL_AGES = T('ageRanges.allAges');
+/** The Age ranges an entry fits. Every kind that can be linked to them shows them in its list, page and form. */
+const ageRanges = (extra: Partial<DefinitionField> = {}) =>
+  links('ageRanges', 'catalog.age_range', {
+    column: true,
+    emptyKey: ALL_AGES,
+    hintKey: T('ageRanges.linkHint'),
+    ...extra,
+  });
 
 const base = (
   type: string,
@@ -249,8 +280,15 @@ export const GOALS = specialEducation('goal', 'goals', 'flag', {
       hintKey: T('goals.subjectHint'),
       visibleUnder: (domain) => domain.code === ACADEMIC,
     }),
+    ageRanges({ sectionKey: T('sections.links') }),
   ],
-  children: [{ type: 'catalog.objective', labelKey: T('objectives.title') }],
+  children: [
+    {
+      type: 'catalog.objective',
+      labelKey: T('objectives.title'),
+      links: { key: 'ageRanges', emptyKey: ALL_AGES },
+    },
+  ],
   childCountKey: T('objectives.title'),
 });
 
@@ -305,6 +343,7 @@ export const OBJECTIVES = specialEducation('objective', 'objectives', 'track_cha
       sectionKey: T('sections.links'),
       hintKey: T('objectives.skillItemsHint'),
     }),
+    ageRanges(),
   ],
 });
 
@@ -330,11 +369,15 @@ export const SERVICES = specialEducation('service', 'services', 'healing', {
     }),
     links('planTypes', 'catalog.plan_type', { sectionKey: T('sections.links') }),
     links('assistiveTools', 'catalog.assistive_tool'),
+    ageRanges(),
   ],
 });
 
 export const ACCOMMODATIONS = specialEducation('accommodation', 'accommodations', 'tune', {
-  fields: [oneOf('type', 'accommodationTypes', { required: true, column: true, filter: true })],
+  fields: [
+    oneOf('type', 'accommodationTypes', { required: true, column: true, filter: true }),
+    ageRanges({ sectionKey: T('sections.links') }),
+  ],
 });
 
 /** Standardised tests. Their scores are evidence only, so a tool has no skill items. */
@@ -396,7 +439,73 @@ export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'd
       emptyKey: T('sessionForms.noAttachments'),
       hintKey: T('sessionForms.attachmentsHint'),
     }),
+    ageRanges({ sectionKey: T('sections.links'), hiddenFor: isSharedDefault }),
   ],
+});
+
+const ageRangesPage = () =>
+  import('../feature-age-ranges/age-ranges-page').then((c) => c.AgeRangesPage);
+const months = (key: string) =>
+  f(key, 'number', {
+    required: true,
+    integer: true,
+    min: 0,
+    max: 1200,
+    hintKey: T(`ageRanges.${key}Hint`),
+  });
+
+/** One ruler shows all the ranges and what is linked to the chosen one. A range that nothing uses can be deleted. */
+export const AGE_RANGES = specialEducation('age_range', 'ageRanges', 'straighten', {
+  deletable: true,
+  noDescription: true,
+  fields: [months('startMonths'), months('endMonths')],
+  pages: { list: ageRangesPage, details: ageRangesPage },
+});
+
+const iepTemplatePage = () =>
+  import('../feature-iep-templates/iep-template-page').then((c) => c.IepTemplatePage);
+const days = (key: string) => f(key, 'number', { required: true, integer: true, min: 0, max: 365 });
+/** A rule that is off without its number. */
+const rule = (key: string, max: number) =>
+  f(key, 'number', { integer: true, min: 1, max, emptyKey: T('iepTemplates.off') });
+const section = (key: string) => oneOf(key, 'sectionStates', { required: true });
+
+/** The settings a new IEP starts with, never its content. Its page reads as sentences and is its form too. */
+export const IEP_TEMPLATES = specialEducation('iep_template', 'iepTemplates', 'edit_document', {
+  noDescription: true,
+  noteKey: T('iepTemplates.note'),
+  alwaysActive: isStandardTemplate,
+  fields: [
+    oneOf('length', 'templateLengths', { required: true, column: true }),
+    f('lengthMonths', 'number', {
+      required: true,
+      integer: true,
+      min: 1,
+      max: 60,
+      visibleWhen: (a) => a['length'] === 'Months',
+    }),
+    days('noticeDays'),
+    days('graceDays'),
+    section('behaviourPlan'),
+    section('transitionPlan'),
+    section('familyRole'),
+    section('consultation'),
+    rule('sessionsWithoutImprovement', 100),
+    rule('daysWithoutSession', 365),
+    rule('followUpCheckDays', 365),
+    f('masteryRule', 'custom', {
+      required: true,
+      component: MasteryRuleField,
+      format: (value, t) => masteryRuleText(value as MasteryRule, t),
+    }),
+    f('guardianSees', 'enumSet', {
+      options: V.guardianParts,
+      optionsKey: T('values.guardianParts'),
+    }),
+    f('whenToUse', 'localizedText', { maxLength: 500, rows: 3 }),
+    ageRanges(),
+  ],
+  pages: { form: iepTemplatePage, details: iepTemplatePage },
 });
 
 /** Only for the history: the meanings have their own page, and the scale has no missing part, so no states. */

@@ -383,6 +383,11 @@
       "StandardSetEntry": {
         "Create": "Added to the standard set",
         "Delete": "Removed from the standard set"
+      },
+      "DefaultTemplate": {
+        "Create": "Default template of the range chosen",
+        "Update": "Default template of the range changed",
+        "Delete": "Default template of the range removed"
       }
     },
     "fields": {
@@ -470,7 +475,8 @@
       "ConditionEn": "Condition (English)",
       "CriterionAr": "Criterion (Arabic)",
       "CriterionEn": "Criterion (English)",
-      "Domains": "Domains"
+      "Domains": "Domains",
+      "TemplateId": "Default template"
     },
     "values": {
       "OwnTextObjective": {
@@ -673,6 +679,8 @@
       "catalog_accommodation": "Accommodations",
       "catalog_tool": "Tools",
       "catalog_session_form": "Session forms",
+      "catalog_age_range": "Age ranges",
+      "catalog_iep_template": "IEP templates",
       "catalog_support_level": "Support levels",
       "catalog_specialization": "Specializations",
       "catalog_domain": "Developmental domains",

@@ -6,6 +6,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LoadFailed, LocalNamePipe, Tag } from '@shared';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, LocalizedText, SkillItemObjective } from '../data-access/catalog.api';
+import { ageRangeNames } from './age-text';
 import { MasteryRule, masteryRuleText } from './objective-defaults';
 
 /** What a weak point in this skill item is offered: its active objectives, each with its goal, defaults and suggestions. */
@@ -59,6 +60,8 @@ import { MasteryRule, masteryRuleText } from './objective-defaults';
               <dt>{{ 'catalog.fields.suggestedFamilyActivity' | transloco }}</dt>
               <dd>{{ text(a) }}</dd>
             }
+            <dt>{{ 'catalog.fields.ageRanges' | transloco }}</dt>
+            <dd>{{ ages(o) }}</dd>
           </dl>
         </article>
       }
@@ -131,6 +134,10 @@ export class SkillItemObjectives {
   protected target({ target, measurementType }: SkillItemObjective): string {
     if (target === null || target === undefined) return '—';
     return measurementType === 'PercentCorrect' ? `${target}%` : `${target}`;
+  }
+
+  protected ages({ ageRanges }: SkillItemObjective): string {
+    return ageRangeNames(ageRanges, this.language.code(), (key) => this.transloco.translate(key));
   }
 
   protected rule(rule: MasteryRule): string {

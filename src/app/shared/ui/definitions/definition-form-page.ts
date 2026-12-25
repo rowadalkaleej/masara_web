@@ -90,7 +90,7 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
     }
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @for (e of formErrors(); track e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+        <div class="alert alert-danger" role="alert">{{ e | transloco: errorArgs() }}</div>
       }
       <div class="form-grid">
         <app-form-field
@@ -365,25 +365,27 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
       @if (linkFields().length) {
         <div class="form-grid" formGroupName="links">
           @for (field of linkFields(); track field.key) {
-            @if (field.sectionKey) {
-              <h3 class="section">{{ field.sectionKey | transloco }}</h3>
-            }
-            <app-form-field
-              [label]="field.labelKey | transloco"
-              [for]="'link-' + field.key"
-              [required]="!!field.required"
-              [control]="link(field.key)"
-              [hint]="field.hintKey ? (field.hintKey | transloco) : undefined"
-            >
-              <app-definition-picker
-                [inputId]="'link-' + field.key"
-                [formControlName]="field.key"
-                [type]="field.targetType!"
-                [multiple]="true"
-                [exclude]="id() ? [id()!] : []"
+            @if (visible(field)) {
+              @if (field.sectionKey) {
+                <h3 class="section">{{ field.sectionKey | transloco }}</h3>
+              }
+              <app-form-field
                 [label]="field.labelKey | transloco"
-              />
-            </app-form-field>
+                [for]="'link-' + field.key"
+                [required]="!!field.required"
+                [control]="link(field.key)"
+                [hint]="field.hintKey ? (field.hintKey | transloco) : undefined"
+              >
+                <app-definition-picker
+                  [inputId]="'link-' + field.key"
+                  [formControlName]="field.key"
+                  [type]="field.targetType!"
+                  [multiple]="true"
+                  [exclude]="id() ? [id()!] : []"
+                  [label]="field.labelKey | transloco"
+                />
+              </app-form-field>
+            }
           }
         </div>
       }
@@ -446,6 +448,8 @@ export class DefinitionFormPage implements OnInit {
 
   protected readonly saving = signal(false);
   protected readonly formErrors = signal<string[]>([]);
+  /** What the messages of the form's errors name. */
+  protected readonly errorArgs = signal<Record<string, unknown>>({});
   protected readonly parentType = signal('');
   private version = 0;
   /** The entry being edited, once it is loaded. */
@@ -642,7 +646,7 @@ export class DefinitionFormPage implements OnInit {
       }
     }
     const links: Record<string, string[]> = {};
-    for (const field of this.linkFields()) {
+    for (const field of this.linkFields().filter((f) => this.visible(f))) {
       links[field.key] = (this.link(field.key).value as string[]) ?? [];
     }
     const input: DefinitionInput = {
@@ -667,6 +671,7 @@ export class DefinitionFormPage implements OnInit {
       },
       error: (error: ApiError) => {
         this.saving.set(false);
+        this.errorArgs.set(error.args ?? {});
         if (error.code === 'validation.failed') {
           this.formErrors.set(applyDefinitionErrors(this.form, error));
         } else if (error.code === 'common.concurrency_conflict' && id) {

@@ -25,6 +25,8 @@ export interface DefinitionListItem {
   revision: number;
   childCount: number;
   attributes: Record<string, unknown>;
+  /** The link sets the type shows in lists: name → linked definitions. */
+  links?: Record<string, DefinitionSummary[]>;
   createdAt: string;
 }
 

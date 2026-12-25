@@ -27,7 +27,7 @@ import {
 } from '../../definitions/definition.models';
 import { DefinitionTypes } from '../../definitions/definition-types';
 import { translationChanges } from '../../i18n/translation-changes';
-import { LocalNamePipe } from '../../pipes/local-name';
+import { LocalNamePipe, localName } from '../../pipes/local-name';
 import { DataTable, DataTableColumn, PageQuery } from '../data-table/data-table';
 import { EmptyState } from '../empty-state/empty-state';
 import { PageHeader } from '../page-header/page-header';
@@ -251,7 +251,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <span>{{ 'definitions.actions.edit' | transloco }}</span>
                 </a>
               }
-              @if (canManage()) {
+              @if (canManage() && !(row.isActive && config().alwaysActive?.(row))) {
                 <button mat-menu-item type="button" (click)="toggle(row)">
                   <mat-icon [svgIcon]="row.isActive ? 'block' : 'check_circle'" />
                   <span>{{
@@ -447,6 +447,10 @@ export class DefinitionListPage {
 
   protected attributeText(key: string, row: DefinitionListItem): string {
     const field = this.columnFields().find((f) => f.key === key);
+    const linked = field?.kind === 'links' ? row.links?.[key] : undefined;
+    if (linked?.length) {
+      return linkedNames(linked, (k) => this.transloco.translate(k), this.lang());
+    }
     const value = row.attributes?.[key];
     if (!field || value === undefined || value === null) {
       return field?.emptyKey ? this.transloco.translate(field.emptyKey) : '—';
@@ -523,6 +527,20 @@ export class DefinitionListPage {
         );
     }
   }
+}
+
+/** The names of linked definitions as text, an inactive one marked. */
+export function linkedNames(
+  linked: readonly DefinitionSummary[],
+  t: (key: string) => string,
+  lang: string,
+): string {
+  return linked
+    .map((d) => {
+      const name = localName(lang, d.nameAr, d.nameEn);
+      return d.isEffectivelyActive ? name : `${name} (${t('status.inactive')})`;
+    })
+    .join('، ');
 }
 
 /** An attribute value as text in lists and details. */

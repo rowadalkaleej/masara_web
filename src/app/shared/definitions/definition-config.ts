@@ -91,6 +91,15 @@ export interface DefinitionWarnings {
   fixes?: Readonly<Record<string, { type: string; field: string; labelKey: string }>>;
 }
 
+/** A child type listed on the details page. */
+export interface DefinitionChildren {
+  type: string;
+  labelKey: string;
+  ordered?: boolean;
+  /** A link set shown with each child, and what is shown for a child without any (translation key). */
+  links?: { key: string; emptyKey: string };
+}
+
 export interface DefinitionScreenConfig {
   /** The API's type key, e.g. `education.subject`. */
   type: string;
@@ -117,7 +126,7 @@ export interface DefinitionScreenConfig {
   /** The form does not ask for a description. One that is there is kept. */
   noDescription?: boolean;
   /** Child types listed on the details page (a domain's categories and levels, a stage's grades). */
-  children?: readonly { type: string; labelKey: string; ordered?: boolean }[];
+  children?: readonly DefinitionChildren[];
   /** Further tabs of the details page: each a component with input `id`. */
   tabs?: readonly { labelKey: string; component: Type<unknown> }[];
   /** Tabs that depend on the entry. */
@@ -127,6 +136,10 @@ export interface DefinitionScreenConfig {
   noteKey?: string;
   /** Show the children count column with this header key. */
   childCountKey?: string;
+  /** An entry the API never lets go inactive: its row does not offer it. */
+  alwaysActive?: (entry: { code: string }) => boolean;
+  /** Own pages in place of the shared ones. */
+  pages?: Partial<Record<'list' | 'form' | 'details', () => Promise<Type<unknown>>>>;
 }
 
 /** Whether the type's screens show the review badge. */
@@ -169,26 +182,27 @@ export const loadModuleHistory = () =>
 
 /** The list, create, details and edit routes of a config-driven definition type. */
 export function definitionRoutes(config: DefinitionScreenConfig): Routes {
+  const { list = listPage, form = formPage, details = detailsPage } = config.pages ?? {};
   return [
     {
       path: '',
       canMatch: [permissionGuard(config.permissions.view)],
       data: { config },
       children: [
-        { path: '', pathMatch: 'full', loadComponent: listPage, data: { config } },
+        { path: '', pathMatch: 'full', loadComponent: list, data: { config } },
         {
           path: 'new',
           canMatch: [permissionGuard(config.permissions.manage)],
-          loadComponent: formPage,
+          loadComponent: form,
           data: { config },
         },
         {
           path: ':id/edit',
           canMatch: [permissionGuard(config.permissions.manage)],
-          loadComponent: formPage,
+          loadComponent: form,
           data: { config },
         },
-        { path: ':id', loadComponent: detailsPage, data: { config } },
+        { path: ':id', loadComponent: details, data: { config } },
       ],
     },
   ];
