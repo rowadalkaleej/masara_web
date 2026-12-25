@@ -146,6 +146,11 @@ export interface MedicalDiagnosisItem extends ReportDetails {
   noLongerAppliesBy: PersonRef | null;
   noLongerAppliesAt: string | null;
   version: number;
+  report: ReportStatus;
+  /** `yyyy-MM-dd` */
+  reportExpectedOn: string | null;
+  /** The oldest first. Null for someone who may not list them. */
+  files: MedicalFile[] | null;
 }
 
 export interface StudentFactsInput {
@@ -165,9 +170,11 @@ export interface StudentFacts extends StudentFactsInput {
 
 export interface StudentDiagnosisPage {
   student: StudentRef;
+  /** Change the facts, mark a record "no longer applies" and say what is expected of a report. */
   canEdit: boolean;
-  /** Whether the reader may add a medical diagnosis: Supervisors and care team specialists. */
+  /** Add a medical diagnosis and attach files. */
   canAdd: boolean;
+  canOpenFiles: boolean;
   facts: StudentFacts;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
@@ -181,6 +188,45 @@ export const PROFESSIONAL_NAME_MAX = 200;
 export const REPORT_NUMBER_MAX = 100;
 export const RECOMMENDATIONS_MAX = 4000;
 export const NOTES_MAX = 4000;
+
+export const MEDICAL_FILE_KINDS = [
+  'Report',
+  'AssessmentReport',
+  'ScoreSheet',
+  'Audiogram',
+  'EyeReport',
+  'GeneticTest',
+  'Translation',
+  'Other',
+] as const;
+export type MedicalFileKind = (typeof MEDICAL_FILE_KINDS)[number];
+
+/** A file attached to a medical diagnosis. It cannot be deleted. */
+export interface MedicalFile {
+  id: string;
+  kind: MedicalFileKind;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  attachedBy: PersonRef;
+  attachedAt: string;
+}
+
+/** `OnFile` once a file of kind `Report` is attached. A mark beside the state of the record, not a state. */
+export type ReportStatus = 'Missing' | 'NotRequired' | 'OnFile';
+
+/** What a Supervisor expects of a missing report: a date (`yyyy-MM-dd`), nothing at all, or neither of the two. */
+export type ReportExpectation =
+  { expectedOn: string | null; notRequired: false } | { expectedOn: null; notRequired: true };
+
+/** One opening of a medical file, as the log has it. */
+export interface MedicalFileOpening {
+  openedBy: PersonRef;
+  openedAt: string;
+}
+
+export const MEDICAL_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const MEDICAL_FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png,.xlsx';
 
 export interface CareTeamMember {
   user: PersonRef;

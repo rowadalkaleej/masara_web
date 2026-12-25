@@ -15,9 +15,10 @@ import {
 } from '../support';
 
 /**
- * Record a medical diagnosis (masara_docs#67). A new Head Supervisor adds the records: they may act for a student of
- * any branch. Ahmed, the Organization Administrator, registers the student and reads the page. Mohamed, a Specialist
- * who is not on a care team, is not offered it. Every name and number here is made up.
+ * Record a medical diagnosis (masara_docs#67) and attach its files (masara_docs#68). A new Head Supervisor adds the
+ * records: they may act for a student of any branch. Ahmed, the Organization Administrator, registers the student and
+ * reads the page. Mohamed, a Specialist who is not on a care team, is not offered it. Every name and number here is
+ * made up.
  */
 
 /** A medical diagnosis of the catalog with one sub-type, in a category of its own. Answers with their names. */
@@ -43,6 +44,31 @@ async function inCatalog(api: ApiAs, prefix: string) {
 }
 
 const records = (page: Page) => page.locator('app-medical-diagnosis-record');
+
+const tags = (page: Page, index = 0) => records(page).nth(index).locator('app-tag');
+
+/** Attaches a small PDF to the first record. */
+async function attach(page: Page, name: string, kind: string) {
+  await records(page).first().getByRole('button', { name: 'Attach a file' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#attach-file').setInputFiles({
+    name,
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+  });
+  await dialog.locator('#attach-kind').click();
+  await page.getByRole('option', { name: kind, exact: true }).click();
+  await dialog.getByRole('button', { name: 'Attach a file' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(records(page).first().getByRole('button', { name })).not.toHaveCount(0);
+}
+
+/** Opens the student file and waits for the answer about the missing report. */
+async function openStudentFile(page: Page, studentId: string) {
+  const answer = page.waitForResponse((r) => r.url().endsWith(`/${studentId}/report-mark`));
+  await page.goto(`/students/${studentId}`);
+  expect((await answer).ok()).toBeTruthy();
+}
 
 /** Opens the form and picks a diagnosis from the catalog. */
 async function startRecord(page: Page, diagnosis: string) {
@@ -79,7 +105,7 @@ test('a new report is a new record, and the old one no longer applies', async ({
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(records(page)).toHaveCount(1);
   await expect(records(page).first()).toContainText(first.category);
-  await expect(records(page).first().locator('app-tag')).toHaveText('Current');
+  await expect(tags(page)).toHaveText(['Current', 'Report missing']);
 
   // The new report, with its sub-type, severity and code.
   dialog = await startRecord(page, second.diagnosis);
@@ -96,13 +122,44 @@ test('a new report is a new record, and the old one no longer applies', async ({
 
   await records(page).nth(1).getByRole('button', { name: 'No longer applies' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'No longer applies' }).click();
-  await expect(records(page).nth(1).locator('app-tag')).toHaveText('No longer applies');
+  await expect(tags(page, 1)).toHaveText(['No longer applies', 'Report missing']);
 
-  // Both stay on the page, the newest first, and the old one has nothing left to do.
+  // Both stay on the page, the newest first, and the old one cannot be marked again.
   await page.reload();
   await expect(records(page).locator('h3')).toHaveText([second.diagnosis, first.diagnosis]);
-  await expect(records(page).nth(1).getByRole('button')).toHaveCount(0);
+  await expect(records(page).nth(1).getByRole('button', { name: 'No longer applies' })).toHaveCount(
+    0,
+  );
   await expectNoViolations(page, 'diagnosis page');
+});
+
+test('only the diagnosis is required, and "report missing" clears once a report is attached', async ({
+  page,
+  request,
+}) => {
+  const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Files');
+  const api = await asHeadSupervisor(page, request, 'files');
+  const { diagnosis } = await inCatalog(api, 'MF');
+  const missing = page.getByText('Medical report missing');
+
+  await openStudentFile(page, studentId);
+  await expect(missing).toBeVisible();
+
+  await page.goto(`/diagnosis/students/${studentId}`);
+  const dialog = await startRecord(page, diagnosis);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(records(page)).toHaveCount(1);
+  await expect(tags(page)).toHaveText(['Current', 'Report missing']);
+
+  await attach(page, 'hearing.pdf', 'Audiogram');
+  await expect(tags(page)).toHaveText(['Current', 'Report missing']);
+  await attach(page, 'report.pdf', 'Report');
+  await expect(tags(page)).toHaveText(['Current']);
+  await expectNoViolations(page, 'diagnosis page with files');
+
+  await openStudentFile(page, studentId);
+  await expect(page.getByRole('link', { name: 'Diagnosis page' })).toBeVisible();
+  await expect(missing).toHaveCount(0);
 });
 
 test('the student-level facts are kept once, and an administrator reads them', async ({

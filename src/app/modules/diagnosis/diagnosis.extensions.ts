@@ -5,6 +5,7 @@ import {
   SpecialEducationScopeService,
   StudentAction,
   StudentLink,
+  StudentMark,
 } from '@core';
 import { map, of, switchMap } from 'rxjs';
 import { DiagnosisApi } from './data-access/diagnosis.api';
@@ -85,5 +86,18 @@ export const DIAGNOSIS_STUDENT_LINKS: StudentLink[] = [
     icon: 'stethoscope',
     route: (studentId) => `/diagnosis/students/${studentId}`,
     visible: readsDiagnosis,
+  },
+];
+
+/** "Medical report missing", beside the student's status. It blocks nothing. */
+export const DIAGNOSIS_STUDENT_MARKS: StudentMark[] = [
+  {
+    key: 'medical-report-missing',
+    labelKey: 'studentMarks.medicalReportMissing',
+    visible: readsDiagnosis,
+    carriedBy: () => {
+      const api = inject(DiagnosisApi);
+      return (studentId) => api.medicalReportMissing(studentId);
+    },
   },
 ];

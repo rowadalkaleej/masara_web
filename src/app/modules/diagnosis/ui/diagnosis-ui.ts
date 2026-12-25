@@ -19,6 +19,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone, formatAppDate, inlineApiErrorKey } from '@shared';
 import {
   CONSENT_FILE_MAX_BYTES,
+  MEDICAL_FILE_MAX_BYTES,
+  MedicalFileKind,
   PersonRef,
   REFERRAL_STATES,
   ReferralQuery,
@@ -92,6 +94,7 @@ const OUTDATED = new Set([
   'diagnosis.educational_diagnoses.already_open',
   'diagnosis.educational_diagnoses.guardian_already_told',
   'diagnosis.medical_diagnoses.already_no_longer_applies',
+  'diagnosis.medical_diagnoses.report_on_file',
   'common.concurrency_conflict',
   'common.duplicate',
 ]);
@@ -157,16 +160,56 @@ export function notAfter(today: () => string): ValidatorFn {
     value && value > today() ? { api: { code: 'diagnosis.errors.future_date' } } : null;
 }
 
-const CONSENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+/** For a `yyyy-MM-dd` date that cannot lie in the past. */
+export function notBefore(today: () => string): ValidatorFn {
+  return ({ value }) =>
+    value && value < today() ? { api: { code: 'diagnosis.errors.past_date' } } : null;
+}
+
+const SCAN_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+/** Whether a file is a PDF, JPEG or PNG. Some systems give a file no type; its extension decides then. */
+function isScan({ name, type }: Pick<File, 'name' | 'type'>): boolean {
+  return type ? SCAN_TYPES.includes(type) : /\.(pdf|jpe?g|png)$/i.test(name);
+}
+
+const EXCEL_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function isExcel({ name, type }: Pick<File, 'name' | 'type'>): boolean {
+  return type ? type === EXCEL_TYPE : /\.xlsx$/i.test(name);
+}
+
+/**
+ * Why a file cannot be attached to a medical diagnosis as this kind, as a message key, or null when it can. Without a
+ * kind yet, only the file itself is judged. The API checks again.
+ */
+export function medicalFileError(
+  file: Pick<File, 'name' | 'type' | 'size'>,
+  kind: MedicalFileKind | null,
+): string | null {
+  const excel = isExcel(file);
+  if (!excel && !isScan(file)) return 'diagnosis.errors.medical_files.file_type';
+  if (file.size > MEDICAL_FILE_MAX_BYTES) return 'diagnosis.errors.medical_files.file_too_large';
+  return excel && kind && kind !== 'AssessmentReport'
+    ? 'diagnosis.errors.medical_files.excel_only_for_assessment_report'
+    : null;
+}
 
 /** Why a file cannot be the consent file, as a message key, or null when it can. The API checks again. */
 export function consentFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
-  // Some systems give a file no type; its extension decides then.
-  const allowed = file.type
-    ? CONSENT_TYPES.includes(file.type)
-    : /\.(pdf|jpe?g|png)$/i.test(file.name);
-  if (!allowed) return 'diagnosis.errors.consent.file_type';
+  if (!isScan(file)) return 'diagnosis.errors.consent.file_type';
   return file.size > CONSENT_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
+}
+
+/** Saves a file read through the API under its name: a plain link could not send the user's token. */
+export function saveAs(document: Document, blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  // The browser reads the URL after this turn.
+  setTimeout(() => URL.revokeObjectURL(url));
 }
 
 /** The list's filters as its URL carries them. */

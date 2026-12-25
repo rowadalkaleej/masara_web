@@ -34,6 +34,9 @@ const autism: MedicalDiagnosisItem = {
   noLongerAppliesBy: null,
   noLongerAppliesAt: null,
   version: 3,
+  report: 'Missing',
+  reportExpectedOn: null,
+  files: [],
 };
 const page: StudentDiagnosisPage = {
   student: {
@@ -46,6 +49,7 @@ const page: StudentDiagnosisPage = {
   },
   canEdit: true,
   canAdd: true,
+  canOpenFiles: true,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -423,9 +427,21 @@ describe("a student's diagnosis page", () => {
       expect(button(NO_LONGER, records()[0])).toBeTruthy();
     });
 
-    it('is the only thing that can be done to a record', async () => {
+    it('is offered on a Current record only, and nothing edits or deletes a record', async () => {
       await open({ ...page, medicalDiagnoses: [autism, { ...older, id: 'm2' }] });
-      expect(records().map((r) => r.querySelectorAll('button, a').length)).toEqual([1, 0]);
+      expect(
+        records().map((r) =>
+          [...r.querySelectorAll('button, a')].map((b) => b.textContent!.trim()),
+        ),
+      ).toEqual([
+        [
+          NO_LONGER,
+          'diagnosis.report.expected.set',
+          'diagnosis.report.notRequired.action',
+          'diagnosis.files.attach',
+        ],
+        ['diagnosis.files.attach'],
+      ]);
     });
 
     it.each([

@@ -6,7 +6,7 @@ import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
 
 /**
  * One medical diagnosis on file: its state, category, who entered it and when, and what the outside report says. What
- * the record does not say is left out. Buttons are projected into it.
+ * the record does not say is left out. Its report and files are projected below that, and buttons beside its name.
  */
 @Component({
   selector: 'app-medical-diagnosis-record',
@@ -19,6 +19,11 @@ import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
       <app-tag [tone]="r.state === 'Current' ? 'success' : 'neutral'">{{
         'diagnosis.medical.states.' + r.state | transloco
       }}</app-tag>
+      @if (r.report !== 'OnFile') {
+        <app-tag [tone]="r.report === 'Missing' ? 'warning' : 'neutral'">{{
+          'diagnosis.report.states.' + r.report | transloco
+        }}</app-tag>
+      }
       <div class="actions"><ng-content /></div>
     </div>
     <dl class="fields">
@@ -90,6 +95,7 @@ import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
         </dd>
       }
     </dl>
+    <ng-content select="app-report-expectation, app-medical-files" />
   `,
   styles: [
     DX_STYLES,

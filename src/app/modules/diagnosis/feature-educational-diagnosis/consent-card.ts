@@ -30,6 +30,7 @@ import {
   consentFileError,
   diagnosisErrorKey,
   isOutdated,
+  saveAs,
 } from '../ui/diagnosis-ui';
 
 /**
@@ -215,13 +216,7 @@ export class ConsentCard {
     this.api.consentFile(this.diagnosis().id).subscribe({
       next: (blob) => {
         this.downloading.set(false);
-        const url = URL.createObjectURL(blob);
-        const link = this.document.createElement('a');
-        link.href = url;
-        link.download = consent.fileName;
-        link.click();
-        // The browser reads the URL after this turn.
-        setTimeout(() => URL.revokeObjectURL(url));
+        saveAs(this.document, blob, consent.fileName);
       },
       error: (e: ApiError) => {
         this.downloading.set(false);

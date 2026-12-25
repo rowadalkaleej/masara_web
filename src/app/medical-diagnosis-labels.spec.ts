@@ -36,6 +36,26 @@ const record = {
   noLongerAppliesBy: null,
   noLongerAppliesAt: null,
   version: 3,
+  report: 'Missing',
+  reportExpectedOn: '2999-05-06',
+  files: [
+    'Report',
+    'AssessmentReport',
+    'ScoreSheet',
+    'Audiogram',
+    'EyeReport',
+    'GeneticTest',
+    'Translation',
+    'Other',
+  ].map((kind) => ({
+    id: kind,
+    kind,
+    fileName: 'scan.pdf',
+    contentType: 'application/pdf',
+    sizeBytes: 1,
+    attachedBy: sara,
+    attachedAt: '2026-02-03T08:00:00Z',
+  })),
 };
 const page = {
   student: {
@@ -48,6 +68,7 @@ const page = {
   },
   canEdit: true,
   canAdd: true,
+  canOpenFiles: true,
   facts: {
     noorCategory: 'Noor',
     disabilityCardNumber: '7',
@@ -57,7 +78,15 @@ const page = {
     version: 5,
   },
   medicalDiagnoses: [
-    { ...record, id: 'm2', state: 'NoLongerApplies', noLongerAppliesBy: sara },
+    {
+      ...record,
+      id: 'm2',
+      state: 'NoLongerApplies',
+      noLongerAppliesBy: sara,
+      report: 'NotRequired',
+      reportExpectedOn: null,
+      files: [],
+    },
     record,
   ].map((r, i) => (i ? r : { ...r, noLongerAppliesAt: '2026-03-01T08:00:00Z' })),
 };
@@ -66,28 +95,7 @@ const page = {
 describe("a student's diagnosis page, with the real translations", () => {
   afterEach(() => localStorage.removeItem('masara.lang'));
 
-  it.each([
-    {
-      ...arabic,
-      dir: 'rtl',
-      texts: ['التشخيصات الطبية', 'التوحد', 'نمائي', 'شديدة جدًا', 'لم يعد ينطبق', 'خارج المملكة'],
-      add: 'إضافة تشخيص طبي',
-      mark: 'يبقى "التوحد" محفوظًا',
-    },
-    {
-      ...english,
-      dir: 'ltr',
-      texts: [
-        'Medical diagnoses',
-        'Autism',
-        'Profound',
-        'No longer applies',
-        'Outside the Kingdom',
-      ],
-      add: 'Add a medical diagnosis',
-      mark: '"Autism" stays on file',
-    },
-  ])('has every text ($language)', async ({ language, translations, dir, texts, add, mark }) => {
+  async function openPage(translated: typeof arabic | typeof english) {
     // Being allowed to see the page is the API's decision, so the user has no permission.
     TestBed.overrideProvider(AuthService, {
       useValue: {
@@ -99,33 +107,113 @@ describe("a student's diagnosis page, with the real translations", () => {
         hasPermissionAny: () => false,
       },
     });
-    const { el, http, tick, harness } = await openCatalog(
+    const opened = await openCatalog(
       '/diagnosis/students/s1',
       [{ path: 'diagnosis', children: diagnosisRoutes }],
       [],
-      { language, translations },
+      translated,
     );
-    await tick();
+    await opened.tick();
+    opened.http.expectOne(PAGE).flush(page);
+    await opened.tick();
+    return opened;
+  }
+
+  it.each([
+    { ...arabic, text: 'لا يمكنك إجراء هذا التغيير على صفحة تشخيص هذا الطالب.' },
+    { ...english, text: "You cannot make this change to this student's diagnosis page." },
+  ])('refuses a change without naming who may make it ($language)', async (given) => {
+    const { text, ...translated } = given;
+    const { el, http, tick } = await openPage(translated);
+    el.querySelector<HTMLElement>('app-report-expectation button:last-child')!.click();
+    http
+      .expectOne('/api/v1/diagnosis/medical-diagnoses/m1/report-expectation')
+      .flush(
+        { code: 'diagnosis.medical_diagnoses.supervisor_only' },
+        { status: 403, statusText: 'Forbidden' },
+      );
     http.expectOne(PAGE).flush(page);
     await tick();
-    expect(document.documentElement.dir).toBe(dir);
-    for (const text of texts) expect(el.textContent).toContain(text);
-    expect(el.textContent).not.toMatch(RAW);
-
-    const click = async (selector: string) => {
-      el.querySelector<HTMLElement>(selector)!.click();
-      await tick();
-      await harness.fixture.whenStable();
-    };
-    await click('app-student-facts-card button');
-    expect(el.textContent).not.toMatch(RAW);
-
-    await click('app-medical-diagnosis-record button');
-    expect(document.querySelector('app-confirm-dialog')!.textContent).toContain(mark);
-
-    await click('app-medical-diagnoses-card .title button');
-    const dialog = document.querySelector('app-add-medical-diagnosis-dialog')!;
-    expect(dialog.textContent).toContain(add);
-    expect(dialog.textContent).not.toMatch(RAW);
+    expect(el.querySelector('[role=alert]')!.textContent!.trim()).toBe(text);
   });
+
+  it.each([
+    {
+      ...arabic,
+      dir: 'rtl',
+      texts: [
+        'التشخيصات الطبية',
+        'التوحد',
+        'نمائي',
+        'شديدة جدًا',
+        'لم يعد ينطبق',
+        'خارج المملكة',
+        'التقرير غير مرفق',
+        'التقرير غير مطلوب',
+        'تقرير تقييم',
+      ],
+      add: 'إضافة تشخيص طبي',
+      addFile: 'إضافة ملف',
+      mark: 'يبقى "التوحد" محفوظًا',
+    },
+    {
+      ...english,
+      dir: 'ltr',
+      texts: [
+        'Medical diagnoses',
+        'Autism',
+        'Profound',
+        'No longer applies',
+        'Outside the Kingdom',
+        'Report missing',
+        'Report not required',
+        'Assessment report',
+      ],
+      add: 'Add a medical diagnosis',
+      addFile: 'Add a file',
+      mark: '"Autism" stays on file',
+    },
+  ])(
+    'has every text ($language)',
+    async ({ language, translations, dir, texts, add, addFile, mark }) => {
+      const { el, http, tick, harness } = await openPage({
+        language,
+        translations,
+      } as typeof arabic | typeof english);
+      expect(document.documentElement.dir).toBe(dir);
+      for (const text of texts) expect(el.textContent).toContain(text);
+      expect(el.textContent).not.toMatch(RAW);
+
+      const click = async (selector: string) => {
+        el.querySelector<HTMLElement>(selector)!.click();
+        await tick();
+        await harness.fixture.whenStable();
+      };
+      await click('app-student-facts-card button');
+      expect(el.textContent).not.toMatch(RAW);
+
+      await click('app-medical-diagnosis-record .actions button');
+      expect(document.querySelector('app-confirm-dialog')!.textContent).toContain(mark);
+
+      await click('app-medical-files .head button');
+      expect(document.querySelector('app-attach-file-dialog')!.textContent).not.toMatch(RAW);
+
+      await click('app-medical-files li button:last-child');
+      http.expectOne('/api/v1/diagnosis/medical-files/Report/openings').flush([]);
+      await tick();
+      expect(document.querySelector('app-file-openings-dialog')!.textContent).not.toMatch(RAW);
+
+      await click('app-report-expectation button');
+      expect(el.textContent).not.toMatch(RAW);
+
+      await click('app-medical-diagnoses-card .title button');
+      const dialog = document.querySelector('app-add-medical-diagnosis-dialog')!;
+      [...dialog.querySelectorAll<HTMLElement>('button')]
+        .find((b) => b.textContent!.includes(addFile))!
+        .click();
+      await tick();
+      expect(dialog.textContent).toContain(add);
+      expect(dialog.textContent).not.toMatch(RAW);
+    },
+  );
 });

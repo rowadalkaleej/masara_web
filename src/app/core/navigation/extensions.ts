@@ -1,4 +1,5 @@
 import { InjectionToken, Signal, Type } from '@angular/core';
+import { Observable } from 'rxjs';
 
 /**
  * A tab another module adds to the student file, so Students never imports that module.
@@ -70,6 +71,28 @@ export interface StudentLink {
 /** Links contributed to the student file (registered in app.config.ts, multi). */
 export const STUDENT_LINKS = new InjectionToken<readonly (readonly StudentLink[])[]>(
   'STUDENT_LINKS',
+);
+
+/**
+ * A mark another module adds beside the status on the student file, such as a missing document, so Students never
+ * imports that module. It is told, not acted on: the student file does nothing else with it.
+ */
+export interface StudentMark {
+  key: string;
+  /** Translation key of the mark, in the root scope. */
+  labelKey: string;
+  /** Who may know it, as in `StudentLink`. It is not asked for anyone else. */
+  visible: StudentLink['visible'];
+  /**
+   * Whether the student carries it. Called once, in an injection context. When the answer fails, the student file
+   * shows without the mark and says nothing, so the request should raise no toast.
+   */
+  carriedBy: () => (studentId: string) => Observable<boolean>;
+}
+
+/** Marks contributed to the student file (registered in app.config.ts, multi). */
+export const STUDENT_MARKS = new InjectionToken<readonly (readonly StudentMark[])[]>(
+  'STUDENT_MARKS',
 );
 
 /**

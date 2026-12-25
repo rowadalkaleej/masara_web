@@ -117,6 +117,53 @@
     "empty": "You are not on a care team.",
     "addedAt": "On the care team since"
   },
+  "report": {
+    "states": {
+      "Missing": "Report missing",
+      "NotRequired": "Report not required"
+    },
+    "expected": {
+      "on": "Report expected on",
+      "date": "Expected date of the report",
+      "set": "Set an expected date",
+      "change": "Change the expected date",
+      "remove": "Remove the expected date"
+    },
+    "notRequired": {
+      "action": "Report not required",
+      "undo": "Ask for the report again"
+    }
+  },
+  "files": {
+    "title": "Files",
+    "empty": "No file attached.",
+    "optional": "Optional: files",
+    "add": "Add a file",
+    "attach": "Attach a file",
+    "attached": "File attached.",
+    "attaching": "The medical diagnosis is saved. Attaching its files…",
+    "failed": "\"{{name}}\" is saved, but these files could not be attached. Attach them again on the record.",
+    "file": "File",
+    "kind": "Kind of file",
+    "choose": "Choose a file",
+    "hint": "PDF, JPG or PNG, up to 10 MB. Excel (.xlsx) for an assessment report only.",
+    "download": "Download",
+    "kinds": {
+      "Report": "Report",
+      "AssessmentReport": "Assessment report",
+      "ScoreSheet": "Score sheet",
+      "Audiogram": "Audiogram",
+      "EyeReport": "Eye report",
+      "GeneticTest": "Genetic test",
+      "Translation": "Translation",
+      "Other": "Other"
+    },
+    "openings": {
+      "show": "Who opened it",
+      "title": "Who opened this file",
+      "none": "Nobody has opened this file yet."
+    }
+  },
   "refer": {
     "title": "Refer the student",
     "intro": "Ask for this student to be assessed. A Supervisor of the branch reads your report and accepts or declines the referral.",
@@ -214,15 +261,23 @@
   },
   "errors": {
     "future_date": "The date cannot be in the future.",
+    "past_date": "Choose today or a later date.",
     "students": {
       "not_found": "This student was not found, or is not in your branch."
     },
     "medical_diagnoses": {
       "not_found": "This medical diagnosis was not found, or you cannot see it.",
-      "supervisor_only": "You can read this student's diagnosis page, but not make this change.",
+      "supervisor_only": "You cannot make this change to this student's diagnosis page.",
       "diagnosis_not_offered": "This diagnosis is no longer offered in the catalog. Choose another one.",
       "subtype_not_of_diagnosis": "This sub-type does not belong to the chosen diagnosis. Choose another one.",
-      "already_no_longer_applies": "This medical diagnosis has already been marked \"No longer applies\"."
+      "already_no_longer_applies": "This medical diagnosis has already been marked \"No longer applies\".",
+      "report_on_file": "The report of this medical diagnosis is already on file."
+    },
+    "medical_files": {
+      "not_found": "This file was not found, or you cannot open it.",
+      "file_type": "Choose a PDF, JPG or PNG file, or an Excel (.xlsx) file for an assessment report.",
+      "file_too_large": "The file is larger than 10 MB.",
+      "excel_only_for_assessment_report": "An Excel file is accepted only as an assessment report."
     },
     "care_team": {
       "not_staff_of_branch": "This person is not an active teacher or specialist of the student's branch.",

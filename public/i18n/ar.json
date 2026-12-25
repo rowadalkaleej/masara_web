@@ -63,6 +63,9 @@
   "studentLinks": {
     "diagnosis": "صفحة التشخيص"
   },
+  "studentMarks": {
+    "medicalReportMissing": "التقرير الطبي غير مرفق"
+  },
   "notFound": {
     "title": "الصفحة غير موجودة",
     "backHome": "العودة للرئيسية"
@@ -626,6 +629,7 @@
       "catalog_default_template": "الفئات العمرية التي يكون هذا قالبها الافتراضي",
       "catalog_own_text": "نصوص خاصة",
       "catalog_used_versions": "إصدارات استخدمها تشخيص",
+      "diagnosis_medical_diagnoses": "التشخيصات الطبية للطلاب",
       "education_grade_subjects": "مواد الصفوف",
       "education_groups": "المجموعات"
     },

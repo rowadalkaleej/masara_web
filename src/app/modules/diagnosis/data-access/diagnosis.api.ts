@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, silentErrors, toParams } from '@core';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, finalize, map, of, share } from 'rxjs';
 import {
   CareTeamCandidate,
   CareTeamPage,
@@ -9,10 +9,13 @@ import {
   EducationalDiagnosisSummary,
   MedicalDiagnosisInput,
   MedicalDiagnosisItem,
+  MedicalFileKind,
+  MedicalFileOpening,
   MyStudent,
   Page,
   Referral,
   ReferralQuery,
+  ReportExpectation,
   StudentDiagnosisPage,
   StudentFacts,
   StudentFactsInput,
@@ -27,6 +30,8 @@ export class DiagnosisApi {
   private readonly base = `${inject(APP_CONFIG).apiBaseUrl}/v1/diagnosis`;
   private readonly referralsUrl = `${this.base}/referrals`;
   private readonly diagnosesUrl = `${this.base}/educational-diagnoses`;
+  /** The answers `readsDiagnosisOf` still waits for, by student. */
+  private readonly readsAsked = new Map<string, Observable<boolean>>();
 
   sendReferral(studentId: string, report: string): Observable<Referral> {
     return this.http.post<Referral>(this.referralsUrl, { studentId, report });
@@ -123,6 +128,51 @@ export class DiagnosisApi {
     });
   }
 
+  /** Attaches one file to a medical diagnosis, in either state. */
+  attachMedicalFile(
+    diagnosisId: string,
+    file: File,
+    kind: MedicalFileKind,
+  ): Observable<MedicalDiagnosisItem> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('kind', kind);
+    return this.http.post<MedicalDiagnosisItem>(
+      `${this.base}/medical-diagnoses/${diagnosisId}/files`,
+      form,
+    );
+  }
+
+  /** The file itself. The API logs each opening, so ask only when the user does. */
+  medicalFile(fileId: string): Observable<Blob> {
+    return this.http.get(`${this.base}/medical-files/${fileId}`, { responseType: 'blob' });
+  }
+
+  /** Who opened a file and when, the newest first. For Supervisors only. */
+  medicalFileOpenings(fileId: string): Observable<MedicalFileOpening[]> {
+    return this.http.get<MedicalFileOpening[]>(`${this.base}/medical-files/${fileId}/openings`);
+  }
+
+  expectReport(
+    d: MedicalDiagnosisItem,
+    expectation: ReportExpectation,
+  ): Observable<MedicalDiagnosisItem> {
+    return this.http.put<MedicalDiagnosisItem>(
+      `${this.base}/medical-diagnoses/${d.id}/report-expectation`,
+      expectation,
+      { headers: ifMatch(d.version) },
+    );
+  }
+
+  /** The mark "Medical report missing" of a student. The profile asks in the background: a failure shows no toast. */
+  medicalReportMissing(studentId: string): Observable<boolean> {
+    return this.http
+      .get<{ medicalReportMissing: boolean }>(`${this.base}/students/${studentId}/report-mark`, {
+        context: silentErrors(),
+      })
+      .pipe(map((mark) => mark.medicalReportMissing));
+  }
+
   /** The educational diagnoses of a student, the newest first. */
   educationalDiagnoses(studentId: string): Observable<EducationalDiagnosisSummary[]> {
     return this.http.get<EducationalDiagnosisSummary[]>(
@@ -134,12 +184,21 @@ export class DiagnosisApi {
     return this.http.get<CareTeamPage>(this.careTeamUrl(studentId));
   }
 
-  /** Whether the caller reads this student's diagnosis. Everyone who does may read the care team. */
+  /**
+   * Whether the caller reads this student's diagnosis. Everyone who does may read the care team. The link and the mark on
+   * the student file ask at the same time and share one request. No answer is kept: a care team changes.
+   */
   readsDiagnosisOf(studentId: string): Observable<boolean> {
-    return this.http.get(this.careTeamUrl(studentId), { context: silentErrors() }).pipe(
+    const asked = this.readsAsked.get(studentId);
+    if (asked) return asked;
+    const answer = this.http.get(this.careTeamUrl(studentId), { context: silentErrors() }).pipe(
       map(() => true),
       catchError(() => of(false)),
+      finalize(() => this.readsAsked.delete(studentId)),
+      share(),
     );
+    this.readsAsked.set(studentId, answer);
+    return answer;
   }
 
   /** The staff of the student's branch who can join the care team, matching first. At most `CANDIDATES_MAX`. */

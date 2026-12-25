@@ -23,6 +23,7 @@ const page: StudentDiagnosisPage = {
   student,
   canEdit: false,
   canAdd: false,
+  canOpenFiles: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
