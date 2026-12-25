@@ -8,7 +8,7 @@ import { AuthService, BranchContextService, LanguageService } from '@core';
 import { Header } from './header';
 
 describe('Header', () => {
-  it('names the button of the user menu, whose name is hidden on narrow screens', () => {
+  it('names the button of the user menu by the name it shows, not by the initials', () => {
     TestBed.configureTestingModule({
       imports: [
         Header,
@@ -42,6 +42,8 @@ describe('Header', () => {
     const fixture = TestBed.createComponent(Header);
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector('button.user')!;
-    expect(button.getAttribute('aria-label')).toBe('Sara Ali');
+    expect(button.hasAttribute('aria-label')).toBe(false);
+    button.querySelectorAll('[aria-hidden="true"]').forEach((e) => e.remove());
+    expect(button.textContent!.trim()).toBe('Sara Ali');
   });
 });

@@ -243,3 +243,13 @@ test('the sign-in page has no WCAG A/AA violations', async ({ page }) => {
   await page.locator('#email').waitFor();
   await expectNoViolations(page, 'sign-in');
 });
+
+test.describe('accessibility on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the header has no WCAG A/AA violations, and names the user', async ({ page }) => {
+    await signIn(page, AHMED);
+    await scan(page, '/home');
+    await expect(page.locator('header button.user')).toHaveAccessibleName(/\S/);
+  });
+});

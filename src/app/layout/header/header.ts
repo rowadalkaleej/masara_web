@@ -60,13 +60,7 @@ import { NotificationBell } from './notification-bell';
           @if (!user.mustChangePassword) {
             <app-notification-bell />
           }
-          <button
-            matButton
-            type="button"
-            class="user"
-            [matMenuTriggerFor]="userMenu"
-            [attr.aria-label]="user.fullName"
-          >
+          <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
             <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
             <span class="user-name">{{ user.fullName }}</span>
             <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
@@ -163,9 +157,17 @@ import { NotificationBell } from './notification-bell';
         gap: 4px;
         padding-inline: 12px;
       }
-      .user-name,
       .lang-name {
         display: none;
+      }
+      /* Out of sight only: it is the name of the button. */
+      .user-name {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .top-end {
         gap: 4px;
