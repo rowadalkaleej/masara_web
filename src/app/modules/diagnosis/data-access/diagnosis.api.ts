@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '@core';
-import { toParams } from '@shared';
+import { APP_CONFIG, toParams } from '@core';
 import { Observable } from 'rxjs';
 import { EducationalDiagnosis, Page, Referral, ReferralQuery } from './models';
 

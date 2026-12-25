@@ -1,5 +1,6 @@
 import ar from '../../../../public/i18n/ar.json';
 import en from '../../../../public/i18n/en.json';
+import { unsavedChangesGuard } from '../guards/unsaved-changes.guard';
 import {
   DefinitionScreenConfig,
   apiErrorKey,
@@ -75,5 +76,15 @@ describe('definitionRoutes', () => {
       expect(r.data?.['config']).toBe(config);
       expect(r.loadComponent).toBeTypeOf('function');
     }
+  });
+
+  it('asks before leaving a form, and a page of its own that may hold edits', () => {
+    const guarded = (pages?: DefinitionScreenConfig['pages']) =>
+      definitionRoutes({ ...config, pages })[0]
+        .children!.filter((r) => r.canDeactivate?.includes(unsavedChangesGuard))
+        .map((r) => r.path);
+    const page = () => Promise.reject(new Error('not loaded'));
+    expect(guarded()).toEqual(['new', ':id/edit']);
+    expect(guarded({ list: page, details: page })).toEqual(['', 'new', ':id/edit', ':id']);
   });
 });

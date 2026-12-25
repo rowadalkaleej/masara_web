@@ -7,23 +7,407 @@
     "support": "Support levels",
     "development": "Development",
     "measurement": "Measurement",
-    "services": "Services",
+    "services": "Assessments and plans",
     "branch": "Branch"
   },
   "medicalCategories": {
     "title": "Medical categories",
     "singular": "Medical category",
     "new": "New medical category",
-    "subtitle": "The categories that medical diagnoses belong to."
+    "subtitle": "The categories that medical diagnoses belong to.",
+    "note": "Links are added and removed on the tabs of a category's page. Every diagnosis of the category inherits them."
   },
   "medicalDiagnoses": {
     "title": "Medical diagnoses",
     "singular": "Medical diagnosis",
     "new": "New medical diagnosis",
     "subtitle": "The diagnoses staff can record, each under one category.",
+    "note": "A diagnosis inherits the links of its category. Its own links are added and removed on the tabs of its page.",
     "addSubtype": "Add sub-type",
     "subtypesHint": "Labels only, without cut-off values.",
     "severityHint": "Severity is asked for only when this is on."
+  },
+  "disciplines": {
+    "title": "Disciplines",
+    "singular": "Discipline",
+    "new": "New discipline",
+    "subtitle": "The disciplines that name the sections of the educational diagnosis."
+  },
+  "skillAreas": {
+    "title": "Skill areas",
+    "singular": "Skill area",
+    "new": "New skill area",
+    "subtitle": "Groups of skill items, each under one domain."
+  },
+  "skillItems": {
+    "title": "Skill items",
+    "singular": "Skill item",
+    "new": "New skill item",
+    "subtitle": "What the diagnosis sections measure, each item under one skill area.",
+    "disciplineHint": "The discipline whose section this item is filled in.",
+    "unitHint": "For example words or seconds. One language is enough.",
+    "agesHint": "Optional. Give both ages, or leave both empty."
+  },
+  "ratingMeanings": {
+    "title": "Rating meanings",
+    "subtitle": "What each rating from 0 to 10 means, as an independence level.",
+    "note": "The parts of the scale are fixed. Only their texts can be edited.",
+    "textAr": "Meaning (Arabic)",
+    "textEn": "Meaning (English)"
+  },
+  "standardSet": {
+    "title": "Standard set",
+    "subtitle": "The entries offered to every student, whatever their diagnoses.",
+    "pick": "Choose entries to add",
+    "add": "Add to the set",
+    "added": "Added to the standard set.",
+    "removed": "Removed from the standard set.",
+    "empty": "No entries here in the standard set."
+  },
+  "links": {
+    "hint": "A link only offers the entry to students. Nothing is added to a student's record.",
+    "specializationsHint": "What the care team should cover. It is a warning only, never a rule.",
+    "inheritedHint": "Inherited links are removed on the page of the category.",
+    "pick": "Choose entries to link",
+    "add": "Add links",
+    "added": "Linked.",
+    "removed": "Link removed.",
+    "empty": "No links here yet.",
+    "source": "Comes from",
+    "inherited": "Inherited from the category",
+    "own": "This diagnosis",
+    "sharedDefault": "This is the shared default form. It is for everyone and cannot be linked."
+  },
+  "gaps": {
+    "title": "Catalog gaps",
+    "subtitle": "The links missing in the whole catalog.",
+    "note": "Gaps are warnings and block nothing. Open an entry to add its link, and its row leaves the list.",
+    "type": "List",
+    "missingLabel": "What is missing",
+    "missing": {
+      "NoRequiredSpecialization": "No required specialization",
+      "NoDiscipline": "No linked discipline",
+      "NoSkillItem": "No linked skill item",
+      "NoObjective": "No linked objective",
+      "NoSessionForm": "No session form"
+    },
+    "empty": "No link is missing."
+  },
+  "warnings": {
+    "NoRequiredSpecialization": "No active specialization is required. Add one on the \"Required specializations\" tab.",
+    "NoDiscipline": "No active discipline is linked. Add one on the \"Disciplines\" tab.",
+    "NoSkillItem": "No active skill item is linked. Add one on the \"Skill items\" tab.",
+    "NoObjective": "No active objective is linked to this skill item, so its weak points will show \"needs an objective\". Link one in an objective's form.",
+    "NoSessionForm": "This discipline has no active session form, and the shared default form is not active either."
+  },
+  "goals": {
+    "title": "Goals",
+    "singular": "Goal",
+    "new": "New goal",
+    "subtitle": "Ready goals for IEPs, each under one domain.",
+    "subjectHint": "Needed in the Academic domain only.",
+    "skillAreaHint": "Optional. A skill area of the same domain that this goal belongs to."
+  },
+  "objectives": {
+    "title": "Objectives",
+    "singular": "Objective",
+    "new": "New objective",
+    "subtitle": "Ready objectives, each under a goal and linked to one or more skill items.",
+    "conditionHint": "The conditions in which the student does it. Write it in both languages.",
+    "criterionHint": "How well it has to be done. Write it in both languages.",
+    "skillItemsHint": "At least one skill item. A weak point finds this objective through it.",
+    "targetHints": {
+      "Rating": "A whole number from 1 to 10. Left empty, it is 10.",
+      "Quantity": "Leave it empty to use the skill item's own target.",
+      "PercentCorrect": "Needed: above 0 and up to 100."
+    },
+    "ownTarget": "The skill item's own target",
+    "masteryRuleHint": "Optional. Leave it empty to use the IEP template's rule.",
+    "templateRule": "The IEP template's rule",
+    "masteryRule": {
+      "sessions": "Sessions",
+      "order": "Order of the sessions",
+      "consecutive": "in a row",
+      "any": "in a row or not",
+      "percent": "Percent",
+      "text": "{{count}} {{order}}",
+      "percentText": "{{percent}}% in {{count}} {{order}}"
+    },
+    "noneLinked": "No active objective is linked to this skill item. The platform never writes one by itself.",
+    "sessionCount": {
+      "zero": "{{n}} sessions",
+      "one": "{{n}} session",
+      "two": "{{n}} sessions",
+      "few": "{{n}} sessions",
+      "many": "{{n}} sessions",
+      "other": "{{n}} sessions"
+    }
+  },
+  "ownText": {
+    "title": "Own text waiting for a decision",
+    "subtitle": "Objectives the care team wrote in their own words and a Supervisor approved on an IEP. They wait for the decision whether they join the catalog.",
+    "note": "Every text stays in use on its IEP with its own wording, before and after the decision.",
+    "waiting": "Waiting for a decision: {{n}}",
+    "empty": "No text is waiting for a decision.",
+    "wording": "Wording",
+    "approvedAt": "Approved on",
+    "decision": "Decision",
+    "addAsIs": "Add as is",
+    "editAndAdd": "Edit and add",
+    "keep": "Keep on this IEP only",
+    "keepMessage": "Nothing is added to the catalog, and the text stays in use on its IEP. This decision cannot be undone.",
+    "needsEditing": "Needs an edit first: every part in both languages, the performance in at most 200 characters.",
+    "noArabic": "Not written in Arabic",
+    "noEnglish": "Not written in English",
+    "add": "Add to the catalog",
+    "added": "The objective was added to the catalog.",
+    "kept": "The text stays on its IEP only.",
+    "goalHint": "Goals of the domain \"{{domain}}\". If none fits, add one on the Goals page first.",
+    "editNote": "The edited wording is added to the catalog only. The IEP keeps its own."
+  },
+  "services": {
+    "title": "Services",
+    "singular": "Service",
+    "new": "New service",
+    "subtitle": "The services an IEP can include, each with the defaults that pre-fill it.",
+    "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP.",
+    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP.",
+    "minutesColumn": "Minutes",
+    "perWeekColumn": "Per week"
+  },
+  "accommodations": {
+    "title": "Accommodations",
+    "singular": "Accommodation",
+    "new": "New accommodation",
+    "subtitle": "Changes to teaching, homework, tests or the classroom that help a student take part."
+  },
+  "assessmentTools": {
+    "title": "Tools",
+    "singular": "Tool",
+    "new": "New tool",
+    "subtitle": "Standardised tests whose scores are recorded as evidence in a diagnosis section.",
+    "disciplineHint": "The discipline whose section this tool is used in."
+  },
+  "sessionForms": {
+    "title": "Session forms",
+    "singular": "Session form",
+    "new": "New session form",
+    "subtitle": "The questions and required attachments the care team answers for each session of an IEP.",
+    "sharedDefault": "All disciplines (shared default form)",
+    "linkHint": "Optional. A form names a category or a diagnosis, not both.",
+    "question": "Question {{n}}",
+    "timing": "When it is shown",
+    "required": "Required",
+    "addQuestion": "Add question",
+    "questionsHint": "Shown in this order. A form without questions can be saved.",
+    "questionsFull": "A form can have at most 100 questions.",
+    "noQuestions": "No questions yet",
+    "addAttachment": "Add a required attachment",
+    "attachmentsHint": "Choose a kind of file to add. A form without required attachments can be saved.",
+    "attachmentsFull": "A form can have at most 20 required attachments.",
+    "noAttachments": "No required attachments"
+  },
+  "checklists": {
+    "title": "Checklists",
+    "singular": "Checklist",
+    "new": "New checklist",
+    "subtitle": "Lists of skill items, filled in item by item in the diagnosis sections, each for one discipline.",
+    "item": "Item",
+    "itemName": "Item text",
+    "ages": "Age (months)",
+    "noItems": "No items yet.",
+    "itemsNote": "The items of the current version, in the checklist's order. Each one is a skill item of the catalog.",
+    "versions": "Versions",
+    "versionsNote": "A diagnosis keeps the version it started with. Open any version to read it as it was.",
+    "version": "Version {{n}}",
+    "versionLabel": "Version",
+    "current": "Current",
+    "earlier": "Earlier",
+    "used": "Used in a diagnosis",
+    "createdBy": "Created by",
+    "toChecklist": "To the checklist",
+    "currentNote": "This is the current version. New diagnoses start with it.",
+    "earlierNote": "This is an earlier version, to read only, with the texts it had.",
+    "savesNewVersion": "A diagnosis started with version {{n}}, so it stays as it is. Saving a change creates version {{next}}.",
+    "savesInPlace": "No diagnosis started with version {{n}} yet, so saving changes this same version.",
+    "disciplineHint": "The discipline whose section this checklist is filled in. Every item takes it too.",
+    "disciplineFixed": "The discipline cannot change once a diagnosis used the checklist.",
+    "masteryRuleHint": "The percent to reach and the number of sessions. The objectives of all its items take it.",
+    "startHint": "Add a section first, then its items in the order they are filled in. A checklist can also be saved without items.",
+    "addSection": "Add section",
+    "sectionName": "Section name",
+    "renameSection": "Edit the section name",
+    "removeSection": "Remove section",
+    "removeSectionMessage": "The section \"{{name}}\" leaves this checklist with its items. Number of items: {{n}}. The skill items stay in the catalog.",
+    "unnamedSection": "Section without a name",
+    "sectionHint": "Choosing another section moves the item to its end.",
+    "sectionEmpty": "A section without items cannot be saved. Add an item or remove the section.",
+    "sectionTwice": "Another section has this name. Change the name, or move the items to that section.",
+    "showItems": "Show the items",
+    "collapseAll": "Collapse all",
+    "expandAll": "Expand all",
+    "addItem": "Add item",
+    "newItem": "Item without a text",
+    "addExisting": "Add an existing item",
+    "pickExisting": "Choose from the existing skill items of the same discipline",
+    "putExisting": "Add to the section",
+    "disciplineFirst": "Choose the discipline first, to see its skill items.",
+    "sharedNote": "This item is in the list of skill items. Changing its text, type, ages or skill area here changes it there too.",
+    "goalHint": "Optional. With a goal, the item gets a ready objective for the IEP.",
+    "homeActivityHint": "Optional. What the family can do at home. One language is enough.",
+    "full": "The checklist has reached the limit of 500 items.",
+    "toFix": "To fix: {{n}}",
+    "showFirst": "Show the first",
+    "conflict": "Someone else changed this checklist, so nothing was saved. What you wrote is still here.",
+    "reload": "Discard my changes and show the latest version",
+    "load": {
+      "action": "Load from Excel",
+      "versionAction": "Load a new version from Excel",
+      "title": "Load a checklist from Excel",
+      "titleVersion": "Load a new version from Excel",
+      "makesVersion": "Loading a file creates version {{next}}. Earlier versions stay as they are, version {{n}} among them.",
+      "file": "Excel file",
+      "fileHint": "Download the template and write one item in each row, then choose the file to see it as it was read. Nothing is saved until you confirm.",
+      "template": "Download the empty template",
+      "templateFailed": "The template could not be downloaded. Try again.",
+      "choose": "Choose a file",
+      "chooseAgain": "Choose another file, or the same one once it is fixed",
+      "drop": "Or drop the file here. An .xlsx file of at most 2 MB and 500 items.",
+      "oneFile": "Drop one file only.",
+      "unreadable": "The file could not be read. Close it if it is open in Excel, then choose it again.",
+      "fieldsFirst": "Complete the fields of the checklist first, then press \"Show the preview\". The file stays chosen.",
+      "check": "Show the preview",
+      "confirm": "Confirm the load",
+      "done": "The checklist was loaded.",
+      "status": {
+        "noFile": "No file chosen yet.",
+        "unchecked": "The file was not checked yet.",
+        "checking": "Checking the file",
+        "loading": "Loading the checklist",
+        "errors": "This cannot be confirmed. Errors: {{n}}. Fix them in the file, then choose it again.",
+        "ready": "The file has no errors. Items: {{n}}."
+      },
+      "conflict": "Someone else changed this checklist, so nothing was loaded. The file and the fields are still here.",
+      "reload": "Discard my field changes and check the file against the latest version",
+      "errors": "Errors: {{n}}",
+      "errorsHint": "Fix them in the Excel file. A row has the number it has in the file.",
+      "errorList": "List of errors",
+      "notices": "Good to know",
+      "noticesHint": "These do not stop the load. Look at them, and leave them as they are if you want.",
+      "row": "Row {{n}}",
+      "rows": "Rows:",
+      "preview": "The file as it was read. Items: {{n}}",
+      "onlyErrors": "Only rows with errors",
+      "table": {
+        "row": "Row",
+        "section": "Section",
+        "ageRange": "Age range (months)",
+        "item": "Item",
+        "skillArea": "Skill area",
+        "goal": "Goal",
+        "strategy": "Strategy",
+        "homeActivity": "Home activity"
+      },
+      "columns": {
+        "sectionAr": "Section (Arabic)",
+        "sectionEn": "Section (English)",
+        "ageRange": "Age range (months)",
+        "itemAr": "Item (Arabic)",
+        "itemEn": "Item (English)",
+        "skillArea": "Skill area",
+        "goalAr": "Goal (Arabic)",
+        "goalEn": "Goal (English)",
+        "strategy": "Strategy",
+        "homeActivityAr": "Home activity (Arabic)",
+        "homeActivityEn": "Home activity (English)"
+      }
+    },
+    "items": "Items",
+    "changes": {
+      "items": "Items",
+      "added": "Items added",
+      "removed": "Items removed",
+      "moved": "Items moved to the section \"{{section}}\"",
+      "reordered": "Items put in another order",
+      "objective": "Items with another objective",
+      "section": "Section renamed",
+      "more": "{{n}} more",
+      "usedAt": "Used by a diagnosis since"
+    }
+  },
+  "ageRanges": {
+    "title": "Age ranges",
+    "singular": "Age range",
+    "new": "New age range",
+    "subtitle": "The school's named spans of ages, from birth to the last age.",
+    "note": "Ranges never overlap. Moving the end of a range moves the start of the next one when they touch. An entry linked to no range fits every age.",
+    "allAges": "All ages",
+    "linkHint": "Leave it empty when it fits every age.",
+    "ruler": "Ruler of the age ranges",
+    "birth": "birth",
+    "span": "{{from}} to {{to}}",
+    "gap": "No range",
+    "inactive": "Inactive ranges",
+    "noneActive": "No age range is active.",
+    "empty": "No age range yet",
+    "emptyMessage": "Until the first one is added, every entry of the catalog fits every age.",
+    "start": "Start",
+    "end": "End",
+    "startMonthsHint": "In months from birth: 36 is 3 years. From 0 to 1200.",
+    "endMonthsHint": "In months from birth. The range ends just before this age.",
+    "moveEnd": "Move the end (months)",
+    "yearLess": "1 year less",
+    "yearMore": "1 year more",
+    "newEnd": "New end: {{age}}.",
+    "nextFollows": "\"{{name}}\" will start there.",
+    "endBeforeStart": "The end must be after the start.",
+    "linked": "Linked to this range",
+    "noneLinked": "Nothing is linked to this range yet. Entries are linked on their own forms.",
+    "defaultTemplate": "Default",
+    "makeDefault": "Make default",
+    "defaultChanged": "\"{{name}}\" is now the default template of this range."
+  },
+  "iepTemplates": {
+    "title": "IEP templates",
+    "singular": "IEP template",
+    "new": "New IEP template",
+    "subtitle": "The length, periods, sections and settings a new IEP starts with.",
+    "note": "A template carries no goals, objectives or services. Editing it does not change existing IEPs.",
+    "tapHint": "Tap a value to change it.",
+    "done": "Done",
+    "choose": "choose",
+    "noName": "no name yet",
+    "noNote": "no note yet",
+    "off": "off",
+    "offHint": "Leave it empty to turn this rule off.",
+    "guardianSeesNothing": "nothing",
+    "standard": "Standard template",
+    "standardNote": "It fits every age and is always active.",
+    "defaultOf": "Default template of:",
+    "groups": {
+      "about": "About the template",
+      "dates": "Dates",
+      "sections": "Optional sections",
+      "progress": "Mastery and progress",
+      "guardian": "The guardian"
+    },
+    "sentences": {
+      "name": "This template is called {name}.",
+      "ageRanges": "It suits: {ageRanges}.",
+      "whenToUse": "When to use it: {whenToUse}",
+      "length": "Length of the IEP: {length}.",
+      "periods": "The notice period before the end date is {noticeDays}, and the grace period after it is {graceDays}.",
+      "behaviourPlan": "The behaviour plan is {behaviourPlan}.",
+      "transitionPlan": "The transition plan is {transitionPlan}.",
+      "familyRole": "The family role is {familyRole}.",
+      "consultation": "Consultation is {consultation}.",
+      "masteryRule": "A new objective is mastered when its target is reached in {masteryRule}.",
+      "sessionsWithoutImprovement": "Sessions without improvement before an objective needs review: {sessionsWithoutImprovement}.",
+      "daysWithoutSession": "Days without a session before an objective needs review: {daysWithoutSession}.",
+      "followUpCheckDays": "Time from confirmed mastery to the follow-up check: {followUpCheckDays}.",
+      "guardianSees": "At first, the guardian sees: {guardianSees}."
+    },
+    "saveFirst": "Save or cancel your changes first, then change the state of the template or mark it reviewed."
   },
   "supportLevels": {
     "title": "Support levels",
@@ -99,12 +483,6 @@
     "new": "New plan type",
     "subtitle": "Kinds of plans, such as the individual education plan."
   },
-  "interventionTypes": {
-    "title": "Intervention types",
-    "singular": "Intervention type",
-    "new": "New intervention type",
-    "subtitle": "Therapy and support services."
-  },
   "strategies": {
     "title": "Teaching strategies",
     "singular": "Teaching strategy",
@@ -126,7 +504,7 @@
   },
   "branchServices": {
     "title": "Branch services",
-    "subtitle": "Which assessments, plans, interventions and tools each branch offers.",
+    "subtitle": "Which assessments, plans, services and tools each branch offers.",
     "note": "Click a cell to cycle: available, temporarily unavailable, discontinued, not offered.",
     "view": "Branches shown",
     "noBranch": "Active branch",
@@ -134,13 +512,15 @@
     "kinds": {
       "AssessmentType": "Assessments",
       "PlanType": "Plans",
-      "InterventionType": "Interventions",
+      "Service": "Services",
       "Specialization": "Specializations",
       "AssistiveToolCategory": "Tool categories",
       "AssistiveTool": "Tools"
     }
   },
   "sections": {
+    "defaults": "Defaults",
+    "suggestions": "Suggestions",
     "links": "Links"
   },
   "fields": {
@@ -182,23 +562,82 @@
     "role": "Role",
     "duration": "Duration",
     "reviewFrequency": "Review every",
-    "interventions": "Interventions",
+    "interventions": "Services",
     "strategies": "Strategies",
     "assistiveTools": "Assistive tools",
     "objectives": "Objectives",
-    "deliveryMethod": "Delivery",
-    "sessionMinutes": "Session minutes",
+    "mode": "Mode",
+    "sessionMinutes": "Default session length (minutes)",
+    "sessionsPerWeek": "Default sessions per week",
     "planTypes": "Plan types",
     "guidance": "Guidance",
-    "interventionTypes": "Intervention types",
+    "interventionTypes": "Services",
     "icd10": "ICD-10 code",
     "icd11": "ICD-11 code",
     "dsm5Tr": "DSM-5-TR code",
     "usesSeverity": "Uses severity",
     "subtypes": "Sub-types",
-    "requiredSpecializations": "Required specializations"
+    "requiredSpecializations": "Required specializations",
+    "services": "Services",
+    "accommodations": "Accommodations",
+    "tools": "Tools",
+    "type": "Type",
+    "performance": "Performance",
+    "performanceAr": "Performance (Arabic)",
+    "performanceEn": "Performance (English)",
+    "condition": "Condition",
+    "criterion": "Criterion",
+    "measurementType": "Measurement type",
+    "masteryRule": "Mastery rule",
+    "suggestedStrategy": "Suggested teaching strategy",
+    "suggestedFamilyActivity": "Suggested family activity",
+    "skillItems": "Skill items",
+    "discipline": "Discipline",
+    "disciplines": "Disciplines",
+    "diagnosis": "Medical diagnosis",
+    "questions": "Questions",
+    "requiredAttachments": "Required attachments",
+    "target": "Target",
+    "direction": "Direction",
+    "ageFromMonths": "From age (months)",
+    "ageToMonths": "To age (months)",
+    "from": "From rating",
+    "to": "To rating",
+    "section": "Section",
+    "skillArea": "Skill area",
+    "homeActivity": "Home activity",
+    "ageRanges": "Age ranges",
+    "startMonths": "Start (months)",
+    "endMonths": "End (months)",
+    "length": "Length",
+    "lengthMonths": "Number of months",
+    "noticeDays": "Notice period (days)",
+    "graceDays": "Grace period (days)",
+    "behaviourPlan": "Behaviour plan",
+    "transitionPlan": "Transition plan",
+    "familyRole": "Family role",
+    "consultation": "Consultation",
+    "sessionsWithoutImprovement": "Sessions without improvement",
+    "daysWithoutSession": "Days without a session",
+    "followUpCheckDays": "Days to the follow-up check",
+    "guardianSees": "What the guardian sees",
+    "whenToUse": "When to use this template"
   },
   "values": {
+    "skillItemTypes": {
+      "Rating": "Rating 0 to 10",
+      "Quantity": "Quantity",
+      "YesNo": "Yes or no"
+    },
+    "measurementTypes": {
+      "Rating": "Rating 0 to 10",
+      "Quantity": "Quantity",
+      "PercentCorrect": "Percent correct"
+    },
+    "directions": {
+      "HigherIsBetter": "Higher is better",
+      "LowerIsBetter": "Lower is better"
+    },
     "dimensions": {
       "Achievement": "Achievement",
       "Independence": "Independence"
@@ -242,13 +681,81 @@
       "Overarching": "Overarching",
       "Component": "Component"
     },
-    "deliveryMethods": {
+    "accommodationTypes": {
+      "Curriculum": "Curriculum",
+      "TeachingMethod": "Teaching method",
+      "ClassroomEnvironment": "Classroom environment",
+      "Homework": "Homework",
+      "Tests": "Tests",
+      "AssistiveTechnology": "Assistive technology"
+    },
+    "questionTimings": {
+      "BeforeSession": "Before the session",
+      "DuringOrAfterSession": "During or after the session"
+    },
+    "fileKinds": {
+      "Audio": "Audio",
+      "Video": "Video",
+      "Photo": "Photo",
+      "ReportFile": "Report file"
+    },
+    "serviceModes": {
       "Individual": "Individual",
       "Group": "Group",
       "Both": "Both"
+    },
+    "templateLengths": {
+      "EndOfAcademicYear": "to the end of the academic year",
+      "Months": "a number of months"
+    },
+    "sectionStates": {
+      "Hidden": "hidden",
+      "Shown": "shown",
+      "Required": "required before activation"
+    },
+    "guardianParts": {
+      "GoalsAndObjectives": "goals and objectives",
+      "Services": "services",
+      "Accommodations": "accommodations",
+      "Progress": "progress",
+      "Placement": "placement",
+      "SupportServices": "support services",
+      "TransitionPlan": "transition plan",
+      "FamilyRole": "family role",
+      "SessionDetailsAndNotes": "session details and notes",
+      "PhotosVideosAndFiles": "photos, videos and files",
+      "BehaviourPlan": "behaviour plan",
+      "MedicalInformation": "medical information"
     }
   },
   "errors": {
+    "own_text": {
+      "already_decided": "This text was already decided."
+    },
+    "standard_set": {
+      "entry_not_found": "This entry no longer exists.",
+      "kind_not_allowed": "Entries of this kind cannot be in the standard set."
+    },
+    "medical_links": {
+      "entry_not_found": "This entry no longer exists.",
+      "kind_not_allowed": "Entries of this kind cannot be linked here.",
+      "entry_inactive": "An inactive entry cannot be linked.",
+      "inherited": "This link is inherited. Remove it on the page of the category.",
+      "session_form_linked": "This form is already linked to \"{{name}}\". Remove that link first."
+    },
+    "session_forms": {
+      "shared_default_exists": "Choose a discipline. Only the shared default form has none, and it already exists.",
+      "question_incomplete": "Question {{n}} needs its text in Arabic and in English, and when it is shown.",
+      "question_too_long": "Question {{n}} can have at most 2000 characters in each language."
+    },
+    "age_ranges": {
+      "overlap": "These ages overlap the range \"{{overlaps.nameEn}}\".",
+      "template_not_linked": "Choose an active template that is linked to this range."
+    },
+    "iep_templates": {
+      "standard_always_active": "The standard template is always active.",
+      "standard_fits_every_age": "The standard template fits every age, so it is linked to no range."
+    },
     "medical_diagnoses": {
       "subtypes_invalid": "Each sub-type needs a code (capital letters, digits, - or _) and both names.",
       "subtypes_duplicate": "Two sub-types have the same code.",
@@ -277,6 +784,34 @@
     "skills": {
       "level_domain": "Choose a level of the skill's own domain.",
       "prerequisite_cycle": "These prerequisites would form a loop."
+    },
+    "checklists": {
+      "discipline_fixed": "A diagnosis used this checklist, so its discipline cannot change.",
+      "other_discipline": "This item is of another discipline. Remove it, or choose one of the checklist's discipline.",
+      "version_not_found": "There is no version with this number.",
+      "file_has_errors": "Nothing was loaded, because the file has errors. The catalog may have changed since the preview."
+    },
+    "checklist_file": {
+      "not_xlsx": "This is not an .xlsx Excel file, or it is damaged or protected by a password.",
+      "too_large": "The file is larger than 2 MB.",
+      "column_expected": "This column must be in its place, with its header as in the template.",
+      "outside_template": "There is text after the last column of the template. Move it or delete it.",
+      "no_items": "The file has no items.",
+      "too_many_items": "The file has more than 500 items.",
+      "age_range_invalid": "Write the first and the last month as text, like 12-17. Excel may turn a range into a date, so format the cell as text.",
+      "ages_out_of_range": "Write the lower month, then the higher one, from 0 to 1200.",
+      "skill_area_unknown": "The catalog has no skill area with this name or code.",
+      "strategy_unknown": "The catalog has no strategy with this name or code.",
+      "ambiguous": "The catalog has more than one entry with this name. Write its code instead.",
+      "duplicate_item": "A row above has the same item in the same skill area.",
+      "item_exists": "The catalog already has an item with this text in the same skill area.",
+      "academic_goal": "A goal in the Academic domain needs a subject, and the file has no column for it. Add this item by hand.",
+      "english_missing": "There is no English text, so the Arabic one is used in its place.",
+      "no_age_range": "There is no age range, so the item is for every age.",
+      "goal_english_differs": "A row above gives this goal another English text. Write the same text in both rows."
+    },
+    "skill_items": {
+      "on_checklist": "This item is on a checklist of another discipline, so it cannot take this one."
     }
   }
 }

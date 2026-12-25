@@ -8,16 +8,17 @@ import { MatInput } from '@angular/material/input';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '@core';
+import { AuthService, EffectiveSettingsService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { catchError, debounceTime, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
 import {
-  DefinitionField,
   DefinitionScreenConfig,
+  nameKeys,
   showsReview,
   unreviewedKey,
 } from '../../definitions/definition-config';
+import { formatAttribute, linkedNames } from '../../definitions/definition-text';
 import {
   DefinitionListItem,
   DefinitionListQuery,
@@ -30,6 +31,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
 import { DataTable, DataTableColumn, PageQuery } from '../data-table/data-table';
 import { EmptyState } from '../empty-state/empty-state';
 import { PageHeader } from '../page-header/page-header';
+import { ReviewBadge } from '../review-badge/review-badge';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
@@ -51,6 +53,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
     PageHeader,
     DataTable,
     EmptyState,
+    ReviewBadge,
     StatusBadge,
     Tag,
     LocalNamePipe,
@@ -78,6 +81,12 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
             <mat-icon svgIcon="swap_vert" />
             {{ 'definitions.order.button' | transloco }}
           </button>
+        }
+        @if (canManage() && config().moreActions?.list; as action) {
+          <a matButton="outlined" [routerLink]="action.route">
+            <mat-icon [svgIcon]="action.icon" />
+            {{ action.labelKey | transloco }}
+          </a>
         }
         @if (canManage()) {
           <a
@@ -111,13 +120,16 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
         />
       </mat-form-field>
       @if (config().parent; as parent) {
-        <app-definition-picker
-          class="parent-filter"
-          [type]="parent.types[0]"
-          [ngModel]="parentFilter()"
-          (ngModelChange)="setParent($event)"
-          [label]="parent.labelKey | transloco"
-        />
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{ parent.labelKey | transloco }}</span>
+          <app-definition-picker
+            class="parent-filter"
+            [type]="parent.types[0]"
+            [ngModel]="parentFilter()"
+            (ngModelChange)="setParent($event)"
+            [label]="parent.labelKey | transloco"
+          />
+        </div>
       }
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
@@ -149,7 +161,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
               [placeholder]="'definitions.review.label' | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
-              <mat-option value="needed">{{ 'definitions.review.needed' | transloco }}</mat-option>
+              <mat-option value="needed">{{ unreviewedKey(config()) | transloco }}</mat-option>
               <mat-option value="done">{{ 'definitions.review.done' | transloco }}</mat-option>
             </mat-select>
           </mat-form-field>
@@ -171,6 +183,17 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
               }
             </mat-select>
           </mat-form-field>
+        </div>
+      }
+      @for (f of referenceFilters(); track f.key) {
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{ f.labelKey | transloco }}</span>
+          <app-definition-picker
+            [type]="f.targetType!"
+            [ngModel]="attributeFilters()[f.key] ?? null"
+            (ngModelChange)="setAttributeFilter(f.key, $event)"
+            [label]="f.labelKey | transloco"
+          />
         </div>
       }
     </div>
@@ -206,11 +229,10 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
             }
           }
           @case ('review') {
-            @if (row.isReviewed) {
-              <app-tag tone="success">{{ 'definitions.review.reviewed' | transloco }}</app-tag>
-            } @else {
-              <app-tag tone="warning">{{ unreviewedKey(config()) | transloco }}</app-tag>
-            }
+            <app-review-badge
+              [reviewed]="row.isReviewed"
+              [unreviewedKey]="unreviewedKey(config())"
+            />
           }
           @case ('status') {
             @if (row.isActive && !row.isEffectivelyActive) {
@@ -239,7 +261,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <span>{{ 'definitions.actions.edit' | transloco }}</span>
                 </a>
               }
-              @if (canChangeState()) {
+              @if (canManage() && !(row.isActive && config().alwaysActive?.(row))) {
                 <button mat-menu-item type="button" (click)="toggle(row)">
                   <mat-icon [svgIcon]="row.isActive ? 'block' : 'check_circle'" />
                   <span>{{
@@ -256,7 +278,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <span>{{ 'definitions.actions.review' | transloco }}</span>
                 </button>
               }
-              @if (canChangeState()) {
+              @if (canDelete()) {
                 <button mat-menu-item type="button" (click)="remove(row)">
                   <mat-icon svgIcon="delete" />
                   <span>{{ 'definitions.actions.delete' | transloco }}</span>
@@ -289,6 +311,7 @@ export class DefinitionListPage {
   private readonly auth = inject(AuthService);
   private readonly actions = inject(DefinitionActions);
   private readonly transloco = inject(TranslocoService);
+  private readonly settings = inject(EffectiveSettingsService);
 
   readonly config = input.required<DefinitionScreenConfig>();
   /** Query parameter: list the children of this parent. */
@@ -317,8 +340,8 @@ export class DefinitionListPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canChangeState = computed(
-    () => this.canManage() && this.config().lifecycleActions !== false,
+  protected readonly canDelete = computed(
+    () => this.canManage() && this.config().deletable !== false,
   );
   protected readonly unreviewedKey = unreviewedKey;
   protected readonly canReview = computed(() => {
@@ -332,6 +355,9 @@ export class DefinitionListPage {
   protected readonly filterFields = computed(() =>
     this.config().fields.filter((f) => f.filter && f.kind === 'enum'),
   );
+  protected readonly referenceFilters = computed(() =>
+    this.config().fields.filter((f) => f.filter && f.kind === 'reference'),
+  );
   private readonly columnFields = computed(() => this.config().fields.filter((f) => f.column));
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
@@ -341,13 +367,13 @@ export class DefinitionListPage {
     const config = this.config();
     const columns: DataTableColumn[] = [
       { field: 'code', header: t('definitions.fields.code'), width: '9rem', sortable: true },
-      { field: 'name', header: t('definitions.fields.name'), sortable: true },
+      { field: 'name', header: t(nameKeys(config).name), sortable: true, minWidth: '14rem' },
     ];
     if (config.parent) {
       columns.push({ field: 'parent', header: t(config.parent.labelKey) });
     }
     for (const f of this.columnFields()) {
-      columns.push({ field: f.key, header: t(f.labelKey) });
+      columns.push({ field: f.key, header: t(f.columnKey ?? f.labelKey) });
     }
     if (config.childCountKey) {
       columns.push({
@@ -357,7 +383,7 @@ export class DefinitionListPage {
         numeric: true,
       });
     }
-    if (showsReview(config)) {
+    if (showsReview(config) && this.settings.showReviewBadges()) {
       columns.push({ field: 'review', header: t('definitions.review.label'), width: '9rem' });
     }
     columns.push({ field: 'status', header: t('definitions.fields.status'), width: '8rem' });
@@ -432,12 +458,22 @@ export class DefinitionListPage {
 
   protected attributeText(key: string, row: DefinitionListItem): string {
     const field = this.columnFields().find((f) => f.key === key);
+    const linked = field?.kind === 'links' ? row.links?.[key] : undefined;
+    if (linked?.length) {
+      return linkedNames(linked, this.t, this.lang());
+    }
     const value = row.attributes?.[key];
     if (!field || value === undefined || value === null) {
-      return '—';
+      return field?.emptyKey ? this.transloco.translate(field.emptyKey) : '—';
     }
-    return formatAttribute(field, value, (k) => this.transloco.translate(k), this.lang());
+    if (field.kind === 'reference') {
+      return this.parentName(value as string);
+    }
+    return formatAttribute(field, value, this.t, this.lang());
   }
+
+  private readonly t = (key: string, params?: Record<string, unknown>): string =>
+    this.transloco.translate(key, params);
 
   protected async toggle(row: DefinitionListItem): Promise<void> {
     if (await this.actions.toggle(this.config().type, row)) {
@@ -470,16 +506,27 @@ export class DefinitionListPage {
     }
   }
 
+  /** The names of the rows' parents and of the definitions their reference columns point at. */
   private loadParents(items: DefinitionListItem[]): void {
-    const parent = this.config().parent;
+    this.loadNames(
+      this.config().parent?.types ?? [],
+      items.map((i) => i.parentId),
+    );
+    for (const f of this.columnFields().filter((c) => c.kind === 'reference')) {
+      this.loadNames(
+        [f.targetType!],
+        items.map((i) => i.attributes?.[f.key] as string | undefined),
+      );
+    }
+  }
+
+  private loadNames(types: readonly string[], all: (string | null | undefined)[]): void {
     const known = this.parents();
-    const ids = [
-      ...new Set(items.map((i) => i.parentId).filter((id): id is string => !!id)),
-    ].filter((id) => !known.has(id));
-    if (!parent || !ids.length) {
+    const ids = [...new Set(all.filter((id): id is string => !!id))].filter((id) => !known.has(id));
+    if (!ids.length) {
       return;
     }
-    for (const type of parent.types) {
+    for (const type of types) {
       if (!this.types.find(type)) continue;
       this.apis
         .for(type)
@@ -493,35 +540,5 @@ export class DefinitionListPage {
           }),
         );
     }
-  }
-}
-
-/** An attribute value as text in lists and details. */
-export function formatAttribute(
-  field: DefinitionField,
-  value: unknown,
-  t: (key: string) => string,
-  lang: string,
-): string {
-  switch (field.kind) {
-    case 'enum':
-      return t(`${field.optionsKey}.${value}`);
-    case 'enumSet':
-      return (value as string[]).map((v) => t(`${field.optionsKey}.${v}`)).join('، ');
-    case 'boolean':
-      return t(value ? 'definitions.yes' : 'definitions.no');
-    case 'duration': {
-      const d = value as { value: number; unit: string };
-      return `${d.value} ${t('definitions.units.' + d.unit)}`;
-    }
-    case 'localizedText': {
-      const v = value as { ar?: string; en?: string };
-      return (lang === 'ar' ? (v.ar ?? v.en) : (v.en ?? v.ar)) ?? '—';
-    }
-    case 'number':
-    case 'text':
-      return String(value);
-    default:
-      return '—';
   }
 }

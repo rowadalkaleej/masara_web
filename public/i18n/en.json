@@ -73,7 +73,12 @@
     "close": "Close",
     "loading": "Loading",
     "remove": "Remove",
-    "clear": "Clear"
+    "clear": "Clear",
+    "loadFailed": "This could not be loaded.",
+    "retry": "Try again",
+    "unsavedTitle": "Leave without saving?",
+    "unsavedMessage": "Your changes on this page will be lost.",
+    "leave": "Leave"
   },
   "status": {
     "active": "Active",
@@ -99,6 +104,8 @@
     "range": "The value is out of range.",
     "invalid": "The value is not valid.",
     "failed": "Some fields need attention.",
+    "both_languages": "Write it in Arabic and in English.",
+    "integer": "Enter a whole number.",
     "not_allowed": "This value is not allowed.",
     "out_of_range": "The value is out of the allowed range.",
     "reference_inactive": "The selected item is inactive.",
@@ -369,12 +376,32 @@
     "when": "When",
     "who": "By",
     "what": "Change",
+    "subject": "Entry",
     "changes": "Details",
     "empty": "No changes recorded.",
     "actions": {
       "Create": "Created",
       "Update": "Updated",
       "Delete": "Deleted"
+    },
+    "entityActions": {
+      "OwnTextObjective": {
+        "Create": "Own text waiting for a decision",
+        "Update": "Decision on an own text"
+      },
+      "StandardSetEntry": {
+        "Create": "Added to the standard set",
+        "Delete": "Removed from the standard set"
+      },
+      "DefaultTemplate": {
+        "Create": "Default template of the range chosen",
+        "Update": "Default template of the range changed",
+        "Delete": "Default template of the range removed"
+      },
+      "ChecklistVersion": {
+        "Create": "New version of the checklist's items",
+        "Update": "Version of the checklist's items changed"
+      }
     },
     "fields": {
       "Code": "Code",
@@ -448,9 +475,33 @@
       "DurationUnit": "Duration unit",
       "Links": "Links",
       "GradeSubjectId": "Grade subject",
-      "Domains": "Domains"
+      "Decision": "Decision",
+      "DecidedAt": "Decided on",
+      "DecidedBy": "Decided by",
+      "ObjectiveId": "Objective",
+      "IepId": "IEP",
+      "SkillItemId": "Skill item",
+      "ApprovedAt": "Approved on",
+      "PerformanceAr": "Performance (Arabic)",
+      "PerformanceEn": "Performance (English)",
+      "ConditionAr": "Condition (Arabic)",
+      "ConditionEn": "Condition (English)",
+      "CriterionAr": "Criterion (Arabic)",
+      "CriterionEn": "Criterion (English)",
+      "Domains": "Domains",
+      "TemplateId": "Default template"
+    },
+    "values": {
+      "OwnTextObjective": {
+        "Decision": {
+          "0": "Add as is",
+          "1": "Edit and add",
+          "2": "Keep on this IEP only"
+        }
+      }
     },
     "entities": {
+      "OwnTextObjective": "Own text",
       "ApplicationUser": "User",
       "Branch": "Branch",
       "Role": "Role",
@@ -494,6 +545,8 @@
       "saved": "Saved.",
       "codeHint": "2–30 capital letters, digits, - or _. It cannot change later.",
       "codeFixed": "The code cannot change.",
+      "conflict": "Someone else changed this entry, so nothing was saved. What you wrote is still here.",
+      "reload": "Discard my changes and show the latest version",
       "parentType": "Parent type",
       "changeNote": "Change note",
       "changeNoteHint": "Why this revision? Shown in the revisions tab."
@@ -525,7 +578,6 @@
     "review": {
       "label": "Review",
       "all": "All",
-      "needed": "Needs review",
       "done": "Reviewed",
       "needsReview": "Needs review",
       "notReviewed": "Not reviewed",
@@ -585,7 +637,8 @@
     "overview": {
       "lists": "Lists",
       "count": "{{n}} items",
-      "needsReview": "{{n}} need review"
+      "needsReview": "{{n}} need review",
+      "notReviewed": "{{n}} not reviewed"
     },
     "history": {
       "title": "History",
@@ -631,6 +684,19 @@
     "types": {
       "catalog_medical_category": "Medical categories",
       "catalog_medical_diagnosis": "Medical diagnoses",
+      "catalog_discipline": "Disciplines",
+      "catalog_skill_area": "Skill areas",
+      "catalog_skill_item": "Skill items",
+      "catalog_rating_meaning": "Rating meanings",
+      "catalog_goal": "Goals",
+      "catalog_objective": "Objectives",
+      "catalog_service": "Services",
+      "catalog_accommodation": "Accommodations",
+      "catalog_tool": "Tools",
+      "catalog_session_form": "Session forms",
+      "catalog_checklist": "Checklists",
+      "catalog_age_range": "Age ranges",
+      "catalog_iep_template": "IEP templates",
       "catalog_support_level": "Support levels",
       "catalog_specialization": "Specializations",
       "catalog_domain": "Developmental domains",
@@ -641,7 +707,6 @@
       "catalog_skill": "Skills",
       "catalog_assessment_type": "Assessment types",
       "catalog_plan_type": "Plan types",
-      "catalog_intervention_type": "Intervention types",
       "catalog_teaching_strategy": "Teaching strategies",
       "catalog_assistive_tool_category": "Assistive tool categories",
       "catalog_assistive_tool": "Assistive tools",

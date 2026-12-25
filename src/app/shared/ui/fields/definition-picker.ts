@@ -24,9 +24,20 @@ import { MatInput } from '@angular/material/input';
 import { MatIconButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { catchError, combineLatest, debounceTime, of, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  combineLatest,
+  debounceTime,
+  expand,
+  last,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
-import { DefinitionSummary } from '../../definitions/definition.models';
+import { DefinitionListItem, DefinitionSummary } from '../../definitions/definition.models';
 import { LocalNamePipe } from '../../pipes/local-name';
 
 /**
@@ -59,33 +70,40 @@ import { LocalNamePipe } from '../../pipes/local-name';
   template: `
     <mat-form-field class="picker">
       @if (multiple()) {
-        <mat-chip-grid #grid [disabled]="disabled()" [attr.aria-label]="label()">
+        <mat-chip-grid
+          #grid
+          [disabled]="disabled()"
+          [attr.aria-label]="selected().length ? label() : null"
+        >
           @for (item of selected(); track item.id) {
             <mat-chip-row
               (removed)="remove(item.id)"
               [class.inactive]="!item.isEffectivelyActive"
               [attr.data-code]="item.code"
             >
-              <span dir="ltr" class="code">{{ item.code }}</span> {{ item | localName }}
+              {{ item | localName }}
               @if (!item.isEffectivelyActive) {
                 <span class="badge">{{ 'status.inactive' | transloco }}</span>
               }
+              <span dir="ltr" class="code">{{ item.code }}</span>
               <button matChipRemove type="button" [attr.aria-label]="'common.remove' | transloco">
                 <mat-icon svgIcon="cancel" />
               </button>
             </mat-chip-row>
           }
-          <input
-            #search
-            [id]="inputId()"
-            [placeholder]="'definitions.picker.search' | transloco"
-            [matChipInputFor]="grid"
-            [matAutocomplete]="auto"
-            (input)="term.set(search.value)"
-            (blur)="touched()"
-            autocomplete="off"
-          />
         </mat-chip-grid>
+        <!-- Beside the grid, not in it: a grid has rows only. -->
+        <input
+          #search
+          [id]="inputId()"
+          [placeholder]="'definitions.picker.search' | transloco"
+          [matChipInputFor]="grid"
+          [matAutocomplete]="auto"
+          [attr.aria-label]="label()"
+          (input)="term.set(search.value)"
+          (blur)="touched()"
+          autocomplete="off"
+        />
       } @else {
         <input
           #search
@@ -174,8 +192,13 @@ export class DefinitionPicker implements ControlValueAccessor {
   readonly exclude = input<readonly string[]>([]);
   /** Ids the options are limited to (what a branch offers); null means no limit. */
   readonly allowed = input<readonly string[] | null>(null);
+  /** Limit the options to entries with these attributes, among those the type's list is filtered by. */
+  readonly attributes = input<Readonly<Record<string, string>> | null>(null);
+  /** How many matches are asked for. Raise it when many of them may be excluded. */
+  readonly limit = input(30);
 
-  protected readonly selected = signal<DefinitionSummary[]>([]);
+  /** What is chosen, with its names. A form reads it to follow the choice. */
+  readonly selected = signal<DefinitionSummary[]>([]);
   protected readonly term = signal('');
   protected readonly disabled = signal(false);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('search');
@@ -185,7 +208,7 @@ export class DefinitionPicker implements ControlValueAccessor {
 
   protected readonly singleText = computed(() => {
     const one = this.selected()[0];
-    return one ? `${one.code} · ${this.name(one)}` : '';
+    return one ? this.display(one) : '';
   });
 
   private readonly found = toSignal(
@@ -194,13 +217,16 @@ export class DefinitionPicker implements ControlValueAccessor {
       toObservable(this.type),
       toObservable(this.parentId),
       toObservable(this.ancestorId),
+      toObservable(this.attributes),
     ]).pipe(
       debounceTime(200),
-      switchMap(([search, type, parentId, ancestorId]) =>
-        this.apis
-          .for(type)
-          .lookup({ search: search.trim(), parentId, ancestorId, limit: 30 })
-          .pipe(catchError(() => of<DefinitionSummary[]>([]))),
+      switchMap(([search, type, parentId, ancestorId, attributes]) =>
+        (attributes
+          ? this.list(type, search.trim(), attributes)
+          : this.apis
+              .for(type)
+              .lookup({ search: search.trim(), parentId, ancestorId, limit: this.limit() })
+        ).pipe(catchError(() => of<DefinitionSummary[]>([]))),
       ),
     ),
     { initialValue: [] },
@@ -215,6 +241,28 @@ export class DefinitionPicker implements ControlValueAccessor {
         !chosen.has(o.id) && !excluded.has(o.id) && (allowed === null || allowed.includes(o.id)),
     );
   });
+
+  /** Only the list filters by attribute. It is read on past the pages that have nothing left to offer. */
+  private list(
+    type: string,
+    search: string,
+    attributes: Readonly<Record<string, string>>,
+  ): Observable<DefinitionSummary[]> {
+    const read = (page: number) =>
+      this.apis
+        .for(type)
+        .list({ ...attributes, search, status: 'active', page, pageSize: this.limit() });
+    const excluded = new Set(this.exclude());
+    const offered = (items: readonly DefinitionListItem[]) =>
+      items.filter((i) => i.isEffectivelyActive && !excluded.has(i.id));
+    return read(1).pipe(
+      expand((p) =>
+        !offered(p.items).length && p.page * p.pageSize < p.totalCount ? read(p.page + 1) : EMPTY,
+      ),
+      last(),
+      map((p) => offered(p.items).map((i) => ({ ...i, type }))),
+    );
+  }
 
   writeValue(value: unknown): void {
     const ids = Array.isArray(value) ? (value as string[]) : value ? [value as string] : [];
@@ -281,8 +329,9 @@ export class DefinitionPicker implements ControlValueAccessor {
     this.touched();
   }
 
+  /** The name first: a long code is what a narrow field may cut. */
   protected readonly display = (d: DefinitionSummary | string | null): string =>
-    d && typeof d === 'object' ? `${d.code} · ${this.name(d)}` : (d ?? '');
+    d && typeof d === 'object' ? `${this.name(d)} · ${d.code}` : (d ?? '');
 
   private name(d: DefinitionSummary): string {
     return this.language.code() === 'ar' ? d.nameAr : d.nameEn;

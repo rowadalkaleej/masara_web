@@ -25,6 +25,8 @@ export interface DefinitionListItem {
   revision: number;
   childCount: number;
   attributes: Record<string, unknown>;
+  /** The link sets the type shows in lists: name → linked definitions. */
+  links?: Record<string, DefinitionSummary[]>;
   createdAt: string;
 }
 
@@ -53,6 +55,8 @@ export interface DefinitionDetails {
   createdAt: string;
   createdBy: string | null;
   version: number;
+  /** Codes of what the entry misses. Never a reason why it could not be saved or used. */
+  warnings?: string[];
 }
 
 export interface DefinitionInput {

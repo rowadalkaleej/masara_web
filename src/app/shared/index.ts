@@ -1,4 +1,5 @@
 export * from './directives/has-permission.directive';
+export * from './guards/unsaved-changes.guard';
 export * from './ui/page-header/page-header';
 export * from './ui/toast-host/toast-host';
 export * from './ui/confirm-dialog/confirm-dialog';
@@ -8,14 +9,17 @@ export * from './ui/level-badge/level-badge';
 export * from './ui/form-field/form-field';
 export * from './ui/data-table/data-table';
 export * from './ui/empty-state/empty-state';
+export * from './ui/load-failed/load-failed';
 export * from './forms/apply-api-errors';
 export * from './forms/control-error-key';
 export * from './pipes/local-name';
 export * from './pipes/local-phone';
 export * from './pipes/app-date';
 export * from './i18n/translation-changes';
+export * from './i18n/list-text';
 export * from './ui/audit-table/audit-table';
 export * from './definitions';
 export * from './ui/tag/tag';
+export * from './ui/review-badge/review-badge';
 export * from './ui/person-profile/person-profile-fields';
 // Heavy definition screens and widgets live in '@shared/definitions-ui' so they load with the modules that use them.

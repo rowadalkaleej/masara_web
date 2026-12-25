@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, toParams } from '@core';
 import { Observable } from 'rxjs';
 import { AuditPage } from '../ui/audit-table/audit-table';
 import {
@@ -100,8 +100,13 @@ export class DefinitionApi {
   }
 
   history(id: string, page: number, pageSize: number): Observable<AuditPage> {
+    const entity = auditEntityOf(this.type);
+    // A generic definition is read by its id alone, so that what its module keeps about it in another table
+    // (its place in the standard set) is part of its history.
+    const source =
+      entity === 'ReferenceDefinition' ? { module: this.type.split('.')[0] } : { entity };
     return this.http.get<AuditPage>(`${this.root}/audit`, {
-      params: toParams({ entity: auditEntityOf(this.type), entityId: id, page, pageSize }),
+      params: toParams({ ...source, entityId: id, page, pageSize }),
     });
   }
 }
@@ -114,6 +119,13 @@ export class DefinitionApis {
   private readonly types = inject(DefinitionTypes);
   private readonly cache = new Map<string, DefinitionApi>();
 
+  /** Definitions of any type of a module, for a module whose API has this lookup. */
+  lookupIn(module: string, ids: readonly string[]): Observable<DefinitionSummary[]> {
+    return this.http.get<DefinitionSummary[]>(`${this.root}/${module}/definitions/lookup`, {
+      params: toParams({ ids: ids.join(',') }),
+    });
+  }
+
   for(type: string): DefinitionApi {
     let api = this.cache.get(type);
     if (!api) {
@@ -122,16 +134,4 @@ export class DefinitionApis {
     }
     return api;
   }
-}
-
-/** Query parameters without empty values; booleans and numbers as text. */
-export function toParams(query: object): HttpParams {
-  let params = new HttpParams();
-  for (const [key, value] of Object.entries(query)) {
-    if (value === null || value === undefined || value === '') {
-      continue;
-    }
-    params = params.set(key, String(value));
-  }
-  return params;
 }

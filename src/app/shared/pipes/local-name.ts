@@ -18,3 +18,12 @@ export class LocalNamePipe implements PipeTransform {
 export function localName(language: string, nameAr: string, nameEn: string): string {
   return language === 'ar' ? nameAr : nameEn;
 }
+
+/** A text in this language, or in the other when it was written in that one only. */
+export function localText(
+  language: string,
+  text: { ar?: string | null; en?: string | null } | null | undefined,
+): string {
+  const [first, second] = language === 'ar' ? [text?.ar, text?.en] : [text?.en, text?.ar];
+  return first?.trim() || second?.trim() || '';
+}

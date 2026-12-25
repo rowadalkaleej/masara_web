@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, Portal } from '@core';
-import { toParams } from '@shared';
+import { APP_CONFIG, Portal, toParams } from '@core';
 import { Observable } from 'rxjs';
 
 export interface NotificationItem {
