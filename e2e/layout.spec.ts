@@ -64,7 +64,7 @@ test.describe('on a small phone, in a branch with a long name', () => {
     // The same name twice, so that it does not matter in which one the teacher starts.
     for (const prefix of ['L', 'M']) {
       const branch = await ahmed.post<{ id: string }>('/api/v1/organization/branches', {
-        code: code(prefix),
+        code: code(`L${prefix}`),
         nameAr: `${names.ar} ${prefix}`,
         nameEn: `${names.en} ${prefix}`,
         city: 'Riyadh',
