@@ -22,8 +22,19 @@ export interface MyBranch {
   roles: RoleName[];
 }
 
-/** The system role every guardian with an account holds, in every branch. */
-export const PARENT_ROLE_KEY = 'parent';
+/** The system role every guardian with an account holds. */
+const PARENT_ROLE_KEY = 'parent';
+
+/**
+ * Whether these are the branches of someone who is only a guardian: Parent is their one role in each. Their list has
+ * the active branches of their children, and they do not choose among them.
+ */
+export function isOnlyGuardian(branches: readonly MyBranch[]): boolean {
+  return (
+    branches.length > 0 &&
+    branches.every((b) => b.roles.length && b.roles.every((r) => r.systemKey === PARENT_ROLE_KEY))
+  );
+}
 
 const STORAGE_PREFIX = 'masara.branch.';
 
@@ -32,6 +43,9 @@ const STORAGE_PREFIX = 'masara.branch.';
  * and restores their last choice from `localStorage` when it is still one of them (a stale or tampered value
  * is ignored); otherwise the first active branch is chosen. A user who works organization-wide and holds no
  * branch role has no active branch.
+ *
+ * Someone who is only a guardian works in the branch of their children when it is one, and in none when there are
+ * several or none: the organization's settings apply then. They have no switcher, so a stored choice is ignored.
  */
 @Injectable({ providedIn: 'root' })
 export class BranchContextService {
@@ -54,10 +68,15 @@ export class BranchContextService {
       }),
     );
     this.list.set(branches);
+    this.active.set(this.choose(branches, userId)?.id ?? null);
+  }
+
+  private choose(branches: readonly MyBranch[], userId: string): MyBranch | undefined {
+    if (isOnlyGuardian(branches)) {
+      return branches.length === 1 ? branches[0] : undefined;
+    }
     const stored = read(STORAGE_PREFIX + userId);
-    const choice =
-      branches.find((b) => b.id === stored) ?? branches.find((b) => b.isActive) ?? branches[0];
-    this.active.set(choice?.id ?? null);
+    return branches.find((b) => b.id === stored) ?? branches.find((b) => b.isActive) ?? branches[0];
   }
 
   /** Makes `branchId` active and remembers it for this user. Unknown ids are ignored. */

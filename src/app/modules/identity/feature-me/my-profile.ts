@@ -151,25 +151,28 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
       </div>
     </form>
 
-    <div class="card">
-      <h2 class="card-title">{{ 'identity.me.branches' | transloco }}</h2>
-      @if (branches().length === 0) {
-        <p class="muted">{{ 'identity.me.noBranches' | transloco }}</p>
-      } @else {
-        <ul class="branches">
-          @for (b of branches(); track b.id) {
-            <li>
-              <strong>{{ b | localName }}</strong>
-              <span class="muted">
-                @for (r of b.roles; track r.id; let last = $last) {
-                  {{ r | localName }}{{ last ? '' : ' · ' }}
-                }
-              </span>
-            </li>
-          }
-        </ul>
-      }
-    </div>
+    <!-- A guardian without branches does not work at organization level: their children are in no active branch. -->
+    @if (branches().length || !auth.isGuardian()) {
+      <div class="card">
+        <h2 class="card-title">{{ 'identity.me.branches' | transloco }}</h2>
+        @if (branches().length === 0) {
+          <p class="muted">{{ 'identity.me.noBranches' | transloco }}</p>
+        } @else {
+          <ul class="branches">
+            @for (b of branches(); track b.id) {
+              <li>
+                <strong>{{ b | localName }}</strong>
+                <span class="muted">
+                  @for (r of b.roles; track r.id; let last = $last) {
+                    {{ r | localName }}{{ last ? '' : ' · ' }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
   `,
   styles: `
     .image-card {

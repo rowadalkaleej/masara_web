@@ -25,9 +25,15 @@ describe('conversations navigation', () => {
   function setUp(options: {
     branches: MyBranch[];
     permissions: string[];
+    isGuardian?: boolean;
+    /** The first of the branches unless given. */
+    activeBranchId?: string | null;
     scope?: MySpecialEducationScope;
   }) {
-    const activeBranchId = signal(options.branches[0].id);
+    const isGuardian = signal(options.isGuardian ?? false);
+    const activeBranchId = signal(
+      options.activeBranchId === undefined ? options.branches[0].id : options.activeBranchId,
+    );
     const mySpecialEducationScope = vi.fn(() =>
       of(options.scope ?? { isHeadSupervisor: false, supervisorBranches: [] }),
     );
@@ -36,7 +42,7 @@ describe('conversations navigation', () => {
         { provide: ConversationsApi, useValue: { mySpecialEducationScope } },
         {
           provide: AuthService,
-          useValue: { hasPermission: (p: string) => options.permissions.includes(p) },
+          useValue: { hasPermission: (p: string) => options.permissions.includes(p), isGuardian },
         },
         {
           provide: BranchContextService,
@@ -59,16 +65,32 @@ describe('conversations navigation', () => {
             item.permissions!.every((p) => options.permissions.includes(p)) && visible(),
         )
         .map(({ item }) => item.route);
-    return { shown, activeBranchId, mySpecialEducationScope };
+    return { shown, isGuardian, activeBranchId, mySpecialEducationScope };
   }
 
   it('shows a guardian their conversations only', () => {
     const { shown, mySpecialEducationScope } = setUp({
       branches: [branch('ruh', 'parent')],
       permissions: [CP.myChildrenView],
+      isGuardian: true,
     });
     expect(shown()).toEqual(['/conversations']);
     expect(mySpecialEducationScope).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['in several branches', [branch('ruh', 'parent'), branch('jed', 'parent')]],
+    ['in no active branch', []],
+  ])('shows a guardian of children %s their conversations', (_, branches) => {
+    const { shown, isGuardian } = setUp({
+      branches,
+      permissions: [CP.myChildrenView],
+      isGuardian: true,
+      activeBranchId: null,
+    });
+    expect(shown()).toEqual(['/conversations']);
+    isGuardian.set(false);
+    expect(shown()).toEqual([]);
   });
 
   it('shows a Supervisor the inbox in the branches they supervise, and hides it in others', () => {
