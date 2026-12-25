@@ -4,7 +4,9 @@ import {
   DefinitionScreenConfig,
   DefinitionWarnings,
 } from '@shared';
+import { ACADEMIC } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
+import { ChecklistTabs } from '../feature-checklists/checklist-tabs';
 import { MedicalLinks } from '../feature-medical-links/medical-links';
 import { MasteryField, MasteryView } from '../ui/mastery';
 import {
@@ -235,9 +237,6 @@ export const SKILL_ITEMS = specialEducation('skill_item', 'skillItems', 'checkli
   tabs: [{ labelKey: T('objectives.title'), component: SkillItemObjectives }],
 });
 
-/** The code of the Academic domain, the only one whose goals name a subject. */
-const ACADEMIC = 'ACD';
-
 export const GOALS = specialEducation('goal', 'goals', 'flag', {
   parent: { types: ['catalog.domain'], required: true, labelKey: T('fields.domain') },
   fields: [
@@ -248,6 +247,12 @@ export const GOALS = specialEducation('goal', 'goals', 'flag', {
       filter: true,
       hintKey: T('goals.subjectHint'),
       visibleUnder: (domain) => domain.code === ACADEMIC,
+    }),
+    f('skillArea', 'reference', {
+      targetType: 'catalog.skill_area',
+      ofParent: true,
+      filter: true,
+      hintKey: T('goals.skillAreaHint'),
     }),
   ],
   children: [{ type: 'catalog.objective', labelKey: T('objectives.title') }],
@@ -397,6 +402,25 @@ export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'd
       hintKey: T('sessionForms.attachmentsHint'),
     }),
   ],
+});
+
+/** Its items are saved with it, so it has its own form. Each is an ordinary skill item, put in a section. */
+export const CHECKLISTS = specialEducation('checklist', 'checklists', 'fact_check', {
+  fields: [
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+    }),
+    f('masteryRule', 'custom', {
+      required: true,
+      column: true,
+      format: (rule, t) => masteryRuleText(rule as MasteryRule, t),
+    }),
+  ],
+  form: () => import('../feature-checklists/checklist-form-page').then((c) => c.ChecklistFormPage),
+  entryTabs: ChecklistTabs,
 });
 
 /** Only for the history: the meanings have their own page, and the scale has no missing part, so no states. */

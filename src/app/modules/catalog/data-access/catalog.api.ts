@@ -4,6 +4,9 @@ import { APP_CONFIG } from '@core';
 import { MatrixBranchColumn, MatrixSelection, SelectionStatus } from '@shared/definitions-ui';
 import { Observable } from 'rxjs';
 
+/** The code of the Academic domain, the only one whose goals name a subject. */
+export const ACADEMIC = 'ACD';
+
 export type ServiceKind =
   | 'AssessmentType'
   | 'PlanType'
@@ -112,7 +115,7 @@ export interface SkillItemObjective extends ObjectiveWording {
   /** For a quantity without its own, the target of the skill item. */
   target: number | null;
   /** Null when it carries none: the IEP then uses the rule of its template. */
-  masteryRule: { sessions: number; consecutive: boolean } | null;
+  masteryRule: { percent?: number; sessions: number; consecutive: boolean } | null;
   suggestedStrategy: EntryName | null;
   suggestedFamilyActivity: LocalizedText | null;
   isReviewed: boolean;

@@ -340,6 +340,7 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
                       [inputId]="'attr-' + field.key"
                       [formControlName]="field.key"
                       [type]="field.targetType!"
+                      [parentId]="field.ofParent ? (parent()?.id ?? null) : null"
                       [label]="field.labelKey | transloco"
                     />
                   }
@@ -496,7 +497,7 @@ export class DefinitionFormPage implements OnInit {
   protected readonly nameKeys = nameKeys;
   private readonly parentPicker = viewChild<DefinitionPicker>('parentPicker');
   /** The chosen parent, once its names are known. */
-  private readonly parent = computed(() => this.parentPicker()?.selected()[0] ?? null);
+  protected readonly parent = computed(() => this.parentPicker()?.selected()[0] ?? null);
 
   constructor() {
     effect(() => {

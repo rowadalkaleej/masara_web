@@ -33,6 +33,7 @@ const NAV: ModuleNavGroup[] = [
       { labelKey: 'catalog.accommodations.title', route: '/catalog/accommodations' },
       { labelKey: 'catalog.assessmentTools.title', route: '/catalog/tools' },
       { labelKey: 'catalog.sessionForms.title', route: '/catalog/session-forms' },
+      { labelKey: 'catalog.checklists.title', route: '/catalog/checklists' },
       {
         labelKey: 'catalog.ownText.title',
         route: '/catalog/own-text',
@@ -100,6 +101,7 @@ const CONFIGS = [
   C.ACCOMMODATIONS,
   C.TOOLS,
   C.SESSION_FORMS,
+  C.CHECKLISTS,
   C.SUPPORT_LEVELS,
   C.SKILL_CATEGORIES,
   C.DEVELOPMENTAL_LEVELS,
@@ -128,6 +130,7 @@ const segment = (type: string) =>
     'catalog.accommodation': 'accommodations',
     'catalog.tool': 'tools',
     'catalog.session_form': 'session-forms',
+    'catalog.checklist': 'checklists',
     'catalog.support_level': 'support-levels',
     'catalog.specialization': 'specializations',
     'catalog.domain': 'domains',
@@ -200,6 +203,11 @@ export const catalogRoutes: Routes = [
         path: segment(config.type),
         children: definitionRoutes(config),
       })),
+      {
+        path: 'checklists/:id/versions/:number',
+        loadComponent: () =>
+          import('./feature-checklists/checklist-version-page').then((c) => c.ChecklistVersionPage),
+      },
       {
         path: 'rating-meanings',
         loadComponent: () =>

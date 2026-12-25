@@ -142,6 +142,8 @@ const foundationScreens = [
   '/catalog/tools',
   '/catalog/session-forms',
   '/catalog/session-forms/new',
+  '/catalog/checklists',
+  '/catalog/checklists/new',
   '/catalog/skills',
   '/catalog/skills/new',
   '/catalog/evaluation-scales/new',

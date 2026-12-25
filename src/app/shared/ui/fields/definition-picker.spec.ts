@@ -62,4 +62,29 @@ describe('DefinitionPicker', () => {
     expect(req.request.params.get('includeInactive')).toBe('true');
     req.flush([]);
   });
+
+  it('searches the list when only entries with some attributes fit, past pages it cannot offer', () => {
+    const { fixture, http } = setup();
+    fixture.componentRef.setInput('attributes', { discipline: 'd1' });
+    fixture.componentRef.setInput('exclude', ['s1']);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(250);
+    const page = (n: number, id: string) => {
+      const request = http.expectOne((r) => r.url === '/api/v1/catalog/skills');
+      expect(request.request.params.get('discipline')).toBe('d1');
+      expect(request.request.params.get('status')).toBe('active');
+      expect(request.request.params.get('page')).toBe(`${n}`);
+      request.flush({
+        items: [{ id, code: id, nameAr: id, nameEn: id, isEffectivelyActive: true }],
+        page: n,
+        pageSize: 1,
+        totalCount: 3,
+      });
+    };
+    page(1, 's1');
+    page(2, 's2');
+    http.expectNone((r) => r.url === '/api/v1/catalog/skills');
+    const picker = fixture.componentInstance as unknown as { options(): { id: string }[] };
+    expect(picker.options().map((o) => o.id)).toEqual(['s2']);
+  });
 });

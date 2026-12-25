@@ -218,6 +218,7 @@ describe('the special education kinds', () => {
         'accommodation',
         'tool',
         'session_form',
+        'checklist',
       ]),
     );
   });
