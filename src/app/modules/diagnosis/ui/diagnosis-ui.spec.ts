@@ -4,6 +4,7 @@ import {
   consentFileError,
   diagnosisErrorKey,
   displayName,
+  medicalFileError,
   notAfter,
   referralQuery,
   requiredText,
@@ -60,6 +61,18 @@ describe('diagnosis ui helpers', () => {
     expect(consentFileError(file('a.pdf', 'image/gif'))).toBe('diagnosis.errors.consent.file_type');
     expect(consentFileError(file('a.png', 'image/png', CONSENT_FILE_MAX_BYTES + 1))).toBe(
       'diagnosis.errors.consent.file_too_large',
+    );
+  });
+
+  it('goes by the extension of a medical file that has no type', () => {
+    const file = (name: string) => ({ name, type: '', size: 1 });
+    expect(medicalFileError(file('a.PDF'), 'Report')).toBeNull();
+    expect(medicalFileError(file('a.xlsx'), 'AssessmentReport')).toBeNull();
+    expect(medicalFileError(file('a.xlsx'), 'Report')).toBe(
+      'diagnosis.errors.medical_files.excel_only_for_assessment_report',
+    );
+    expect(medicalFileError(file('a.xls'), 'AssessmentReport')).toBe(
+      'diagnosis.errors.medical_files.file_type',
     );
   });
 

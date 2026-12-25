@@ -67,6 +67,7 @@ const diagnosis: EducationalDiagnosis = {
   tellGuardian: null,
   tellGuardianBy: null,
   tellGuardianAt: null,
+  canEdit: true,
   version: 7,
 };
 
@@ -333,7 +334,7 @@ describe('diagnosis screens', () => {
     expect(el().querySelector('[role=status]')).toBeNull();
 
     TestBed.resetTestingModule();
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     expect(el().querySelector('[role=status]')!.textContent).toContain('common.loading');
     http
       .expectOne(`${API}/educational-diagnoses/d1`)
@@ -390,7 +391,7 @@ describe('diagnosis screens', () => {
   });
 
   it('confirms before telling the guardian, and offers no way back afterwards', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
 
@@ -417,7 +418,7 @@ describe('diagnosis screens', () => {
   });
 
   it('sends the version with the guardian choice, and loads the diagnosis again on a conflict', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
     expect(el().querySelector('app-tag')!.textContent).toContain('states.InProgress');
@@ -437,7 +438,7 @@ describe('diagnosis screens', () => {
   });
 
   it('keeps "yes" open after "no", which needs no confirmation', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
     button('guardian.no')!.click();
@@ -455,7 +456,7 @@ describe('diagnosis screens', () => {
   });
 
   it('saves the consent file with its date, and shows the record', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
     const date = el().querySelector<HTMLInputElement>('#consent-date')!;

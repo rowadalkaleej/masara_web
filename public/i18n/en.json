@@ -63,6 +63,9 @@
   "studentLinks": {
     "diagnosis": "Diagnosis page"
   },
+  "studentMarks": {
+    "medicalReportMissing": "Medical report missing"
+  },
   "notFound": {
     "title": "Page not found",
     "backHome": "Back to home"
@@ -626,6 +629,7 @@
       "catalog_default_template": "Age ranges with this default template",
       "catalog_own_text": "Own texts",
       "catalog_used_versions": "Versions a diagnosis used",
+      "diagnosis_medical_diagnoses": "Students' medical diagnoses",
       "education_grade_subjects": "Grade subjects",
       "education_groups": "Groups"
     },

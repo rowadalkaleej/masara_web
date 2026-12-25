@@ -71,9 +71,17 @@ export interface EducationalDiagnosis {
   tellGuardian: boolean | null;
   tellGuardianBy: PersonRef | null;
   tellGuardianAt: string | null;
+  /** Whether the reader may change it: Supervisors only. */
+  canEdit: boolean;
   /** Sent back as `If-Match` with every change. */
   version: number;
 }
+
+/** An educational diagnosis in the list of a student's. */
+export type EducationalDiagnosisSummary = Pick<
+  EducationalDiagnosis,
+  'id' | 'purpose' | 'state' | 'startedAt' | 'startedBy'
+>;
 
 export const REPORT_MAX = 4000;
 export const DECLINE_REASON_MAX = 1000;
@@ -138,6 +146,11 @@ export interface MedicalDiagnosisItem extends ReportDetails {
   noLongerAppliesBy: PersonRef | null;
   noLongerAppliesAt: string | null;
   version: number;
+  report: ReportStatus;
+  /** `yyyy-MM-dd` */
+  reportExpectedOn: string | null;
+  /** The oldest first. Null for someone who may not list them. */
+  files: MedicalFile[] | null;
 }
 
 export interface StudentFactsInput {
@@ -157,7 +170,11 @@ export interface StudentFacts extends StudentFactsInput {
 
 export interface StudentDiagnosisPage {
   student: StudentRef;
+  /** Change the facts, mark a record "no longer applies" and say what is expected of a report. */
   canEdit: boolean;
+  /** Add a medical diagnosis and attach files. */
+  canAdd: boolean;
+  canOpenFiles: boolean;
   facts: StudentFacts;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
@@ -171,3 +188,83 @@ export const PROFESSIONAL_NAME_MAX = 200;
 export const REPORT_NUMBER_MAX = 100;
 export const RECOMMENDATIONS_MAX = 4000;
 export const NOTES_MAX = 4000;
+
+export const MEDICAL_FILE_KINDS = [
+  'Report',
+  'AssessmentReport',
+  'ScoreSheet',
+  'Audiogram',
+  'EyeReport',
+  'GeneticTest',
+  'Translation',
+  'Other',
+] as const;
+export type MedicalFileKind = (typeof MEDICAL_FILE_KINDS)[number];
+
+/** A file attached to a medical diagnosis. It cannot be deleted. */
+export interface MedicalFile {
+  id: string;
+  kind: MedicalFileKind;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  attachedBy: PersonRef;
+  attachedAt: string;
+}
+
+/** `OnFile` once a file of kind `Report` is attached. A mark beside the state of the record, not a state. */
+export type ReportStatus = 'Missing' | 'NotRequired' | 'OnFile';
+
+/** What a Supervisor expects of a missing report: a date (`yyyy-MM-dd`), nothing at all, or neither of the two. */
+export type ReportExpectation =
+  { expectedOn: string | null; notRequired: false } | { expectedOn: null; notRequired: true };
+
+/** One opening of a medical file, as the log has it. */
+export interface MedicalFileOpening {
+  openedBy: PersonRef;
+  openedAt: string;
+}
+
+export const MEDICAL_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const MEDICAL_FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png,.xlsx';
+
+export interface CareTeamMember {
+  user: PersonRef;
+  specializations: CatalogName[];
+  /** None of their specializations is among the required ones now. */
+  isOutsideSpecialization: boolean;
+  addedBy: PersonRef;
+  addedAt: string;
+}
+
+export interface RequiredSpecialization {
+  specialization: CatalogName;
+  isCovered: boolean;
+}
+
+/** A student's care team, and what the reader may do with it. */
+export interface CareTeamPage {
+  student: StudentRef;
+  canAddAnyone: boolean;
+  /** May add staff who hold a required specialization, and nobody else unless `canAddAnyone`. */
+  canAddMatching: boolean;
+  canRemove: boolean;
+  members: CareTeamMember[];
+  requiredSpecializations: RequiredSpecialization[];
+}
+
+export interface CareTeamCandidate {
+  user: PersonRef;
+  specializations: CatalogName[];
+  /** Holds a required specialization of the student. */
+  matches: boolean;
+}
+
+/** The most candidates the API returns at once. */
+export const CANDIDATES_MAX = 50;
+
+/** A student whose care team the caller is on. */
+export interface MyStudent {
+  student: StudentRef;
+  addedAt: string;
+}

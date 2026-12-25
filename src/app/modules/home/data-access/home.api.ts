@@ -9,12 +9,16 @@ import {
   MyChild,
   OrganizationOverview,
   StudentsHome,
+  UncoveredCareTeam,
 } from './models';
 import { HP } from './permissions';
 
+/** The care teams to complete are for the Branch Manager only, and no permission is theirs alone. */
+const BRANCH_MANAGER = ['branch_manager'];
+
 /**
  * Reads the parts of the home page (role dashboards W0). Every part is asked only when the user holds a permission
- * that can fill it, and a part that fails comes back empty, so one module being down never blanks the page.
+ * or role that can fill it, and a part that fails comes back empty, so one module being down never blanks the page.
  */
 @Injectable({ providedIn: 'root' })
 export class HomeApi {
@@ -49,6 +53,9 @@ export class HomeApi {
                 .set('pageSize', 5),
             ).pipe(map((p) => p.items))
           : of([]),
+      uncoveredCareTeams: this.branch.holdsRole(BRANCH_MANAGER)
+        ? this.get<UncoveredCareTeam[]>('/diagnosis/care-team/uncovered', [])
+        : of([]),
     }).pipe(map((parts) => ({ ...parts, children: [] })));
   }
 
@@ -60,6 +67,7 @@ export class HomeApi {
         education: null,
         overview: null,
         myStudents: [],
+        uncoveredCareTeams: [],
         children,
       })),
     );

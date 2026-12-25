@@ -3,6 +3,7 @@ import { RedirectFunction, Routes } from '@angular/router';
 import { provideTranslocoScope } from '@jsverse/transloco';
 import {
   AuthService,
+  BranchContextService,
   FORBIDDEN_PATH,
   permissionGuard,
   supervisorGuard,
@@ -10,7 +11,7 @@ import {
 } from '@core';
 import { loadModuleLayout } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
-import { DP } from './data-access/permissions';
+import { CARE_TEAM_ROLES, DP } from './data-access/permissions';
 
 const NAV: ModuleNavGroup[] = [
   {
@@ -28,14 +29,26 @@ const NAV: ModuleNavGroup[] = [
       },
     ],
   },
+  {
+    labelKey: 'diagnosis.careTeam.title',
+    links: [
+      {
+        labelKey: 'diagnosis.myStudents.title',
+        route: '/diagnosis/my-students',
+        roles: CARE_TEAM_ROLES,
+      },
+    ],
+  },
 ];
 
-/** Supervisors start at the referrals to decide, senders at their own. */
+/** Supervisors start at the referrals to decide, senders at their own, other teachers and specialists at their students. */
 const start: RedirectFunction = () => {
   const auth = inject(AuthService);
+  const branches = inject(BranchContextService);
   return whenSupervisorKnown((yes) => {
     if (yes) return '/diagnosis/referrals/to-decide';
-    return auth.hasPermission(DP.referralsSend) ? '/diagnosis/referrals/mine' : FORBIDDEN_PATH;
+    if (auth.hasPermission(DP.referralsSend)) return '/diagnosis/referrals/mine';
+    return branches.holdsRole(CARE_TEAM_ROLES) ? '/diagnosis/my-students' : FORBIDDEN_PATH;
   });
 };
 
@@ -70,12 +83,17 @@ export const diagnosisRoutes: Routes = [
           import('./feature-referrals/referral-page').then((c) => c.ReferralPage),
       },
       {
+        // No guard: every reader of the student's diagnosis may open it, and the API refuses everyone else.
         path: 'educational-diagnoses/:id',
-        canMatch: [supervisorGuard],
         loadComponent: () =>
           import('./feature-educational-diagnosis/educational-diagnosis-page').then(
             (c) => c.EducationalDiagnosisPage,
           ),
+      },
+      {
+        // No guard: the list is the caller's own, and empty for who is on no care team.
+        path: 'my-students',
+        loadComponent: () => import('./feature-care-team/my-students').then((c) => c.MyStudents),
       },
       {
         // No guard: no permission says who may read it, and the API refuses everyone else.

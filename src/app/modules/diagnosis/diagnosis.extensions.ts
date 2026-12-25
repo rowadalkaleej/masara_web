@@ -1,11 +1,15 @@
-import { inject } from '@angular/core';
+import { Signal, computed, inject } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   BranchContextService,
   SpecialEducationScopeService,
   StudentAction,
   StudentLink,
+  StudentMark,
 } from '@core';
-import { DP } from './data-access/permissions';
+import { map, of, switchMap } from 'rxjs';
+import { DiagnosisApi } from './data-access/diagnosis.api';
+import { CARE_TEAM_ROLES, DP } from './data-access/permissions';
 
 /** "Refer" on the student file. Only an applicant or an enrolled (Active) student can be referred. */
 export const DIAGNOSIS_STUDENT_ACTIONS: StudentAction[] = [
@@ -24,11 +28,11 @@ const ORGANIZATION_ADMINISTRATOR = 'company_admin';
 const BRANCH_READERS = ['branch_manager', 'academic_coordinator'];
 
 /**
- * Who reads the diagnosis of a student of `branchId`, as the API decides it: the Supervisors of the branch, the Head
+ * Who reads the diagnosis of every student of `branchId`, as the API decides it: the Supervisors of the branch, the Head
  * Supervisor, the Organization Administrator, and the branch's readers. Administrators hold every permission and the
  * Platform Administrator reads no diagnosis, so the role decides.
  */
-function readsDiagnoses(): (branchId: string) => boolean {
+function readsDiagnosesOfBranch(): (branchId: string) => boolean {
   const branches = inject(BranchContextService).branches;
   const { scope } = inject(SpecialEducationScopeService);
   return (branchId) => {
@@ -47,6 +51,33 @@ function readsDiagnoses(): (branchId: string) => boolean {
   };
 }
 
+/**
+ * Who reads the diagnosis of this student: the readers of the branch, and the student's care team. No role says who is on
+ * a care team, so for a teacher or specialist the API is asked.
+ */
+function readsDiagnosis(student: Signal<{ id: string; branchId: string } | null>): Signal<boolean> {
+  const ofBranch = readsDiagnosesOfBranch();
+  const branches = inject(BranchContextService);
+  const api = inject(DiagnosisApi);
+  const byRole = computed(() => {
+    const s = student();
+    return !!s && ofBranch(s.branchId);
+  });
+  const toAsk = computed(() =>
+    !byRole() && branches.holdsRole(CARE_TEAM_ROLES) ? (student()?.id ?? null) : null,
+  );
+  /** The last student whose diagnosis the API lets them read. */
+  const readable = toSignal(
+    toObservable(toAsk).pipe(
+      switchMap((id) =>
+        id ? api.readsDiagnosisOf(id).pipe(map((reads) => (reads ? id : null))) : of(null),
+      ),
+    ),
+    { initialValue: null },
+  );
+  return computed(() => byRole() || (!!readable() && readable() === student()?.id));
+}
+
 /** The student's diagnosis page, from the student file. */
 export const DIAGNOSIS_STUDENT_LINKS: StudentLink[] = [
   {
@@ -54,6 +85,19 @@ export const DIAGNOSIS_STUDENT_LINKS: StudentLink[] = [
     labelKey: 'studentLinks.diagnosis',
     icon: 'stethoscope',
     route: (studentId) => `/diagnosis/students/${studentId}`,
-    visible: readsDiagnoses,
+    visible: readsDiagnosis,
+  },
+];
+
+/** "Medical report missing", beside the student's status. It blocks nothing. */
+export const DIAGNOSIS_STUDENT_MARKS: StudentMark[] = [
+  {
+    key: 'medical-report-missing',
+    labelKey: 'studentMarks.medicalReportMissing',
+    visible: readsDiagnosis,
+    carriedBy: () => {
+      const api = inject(DiagnosisApi);
+      return (studentId) => api.medicalReportMissing(studentId);
+    },
   },
 ];

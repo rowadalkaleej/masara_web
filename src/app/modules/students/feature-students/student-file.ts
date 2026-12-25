@@ -22,12 +22,21 @@ import {
   STUDENT_ACTIONS,
   STUDENT_FILE_TABS,
   STUDENT_LINKS,
+  STUDENT_MARKS,
   StudentAction,
   StudentActionTarget,
+  StudentMark,
 } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, AuditTable, LocalNamePipe, PageHeader, applyDefinitionErrors } from '@shared';
-import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import {
+  AppDatePipe,
+  AuditTable,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  applyDefinitionErrors,
+} from '@shared';
+import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import {
   EnrolmentItem,
   GuardianItem,
@@ -84,6 +93,7 @@ import {
     StudentNamePipe,
     LocalPairPipe,
     StatusTag,
+    Tag,
     StudentPhoto,
     StudentPersonalFields,
     GuardianCard,
@@ -171,6 +181,9 @@ import {
           </div>
           <div class="meta">
             <app-status-tag [status]="s.status" />
+            @for (m of extraMarks(); track m.key) {
+              <app-tag tone="warning">{{ m.labelKey | transloco }}</app-tag>
+            }
             <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
             @if (current(); as e) {
               <span
@@ -381,16 +394,55 @@ export class StudentFile {
       (a) => !!status && a.statuses.includes(status) && this.auth.hasPermissionAny(a.anyOf),
     );
   });
-  /** Header links other modules contribute, shown to whoever may open them for the student's branch. */
+  /** The student as the links and marks of other modules get it. */
+  private readonly contributedFor = computed(() => this.student());
+  /** Header links other modules contribute, shown to whoever may open them for this student. */
   private readonly contributedLinks = (inject(STUDENT_LINKS, { optional: true }) ?? [])
     .flat()
-    .map((link) => ({ link, visible: link.visible() }));
-  protected readonly extraLinks = computed(() => {
-    const branchId = this.student()?.branchId;
-    return this.contributedLinks
-      .filter(({ visible }) => !!branchId && visible(branchId))
-      .map(({ link }) => link);
-  });
+    .map((link) => ({ link, visible: link.visible(this.contributedFor) }));
+  protected readonly extraLinks = computed(() =>
+    this.contributedLinks.filter(({ visible }) => visible()).map(({ link }) => link),
+  );
+  /** Marks other modules contribute, asked for by whoever may know them for this student. */
+  private readonly contributedMarks = (inject(STUDENT_MARKS, { optional: true }) ?? [])
+    .flat()
+    .map((mark) => ({
+      mark,
+      visible: mark.visible(this.contributedFor),
+      carriedBy: mark.carriedBy(),
+    }));
+  private readonly marksToAsk = computed(
+    () => ({
+      studentId: this.student()?.id,
+      marks: this.contributedMarks.filter(({ visible }) => visible()),
+    }),
+    // Asks again only for another student or other marks, not each time the file or the user's roles are read again.
+    {
+      equal: (a, b) =>
+        a.studentId === b.studentId &&
+        a.marks.length === b.marks.length &&
+        a.marks.every((m, i) => m === b.marks[i]),
+    },
+  );
+  protected readonly extraMarks = toSignal(
+    toObservable(this.marksToAsk).pipe(
+      switchMap(({ studentId, marks }) =>
+        studentId && marks.length
+          ? combineLatest(
+              marks.map(({ mark, carriedBy }) =>
+                carriedBy(studentId).pipe(
+                  // A mark that cannot be read is left out: the file shows without it.
+                  catchError(() => of(false)),
+                  startWith(false),
+                  map((carried) => (carried ? [mark] : [])),
+                ),
+              ),
+            ).pipe(map((carried) => carried.flat()))
+          : of([]),
+      ),
+    ),
+    { initialValue: [] as StudentMark[] },
+  );
   private readonly loaded = computed(() => !!this.student());
   /** `?tab=<key>` opens a contributed tab (a notification's link). */
   private readonly openTab = toSignal(

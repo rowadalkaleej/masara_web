@@ -85,6 +85,20 @@ export interface AssignedStudent {
   groupNameEn?: string | null;
 }
 
+/** `GET diagnosis/care-team/uncovered`: a student whose care team misses a required specialization. */
+export interface UncoveredCareTeam {
+  student: {
+    id: string;
+    studentNumber: string;
+    fullNameAr: string;
+    fullNameEn: string | null;
+    status: string;
+    branchId: string;
+  };
+  /** How many required specializations nobody covers. */
+  missingCount: number;
+}
+
 /** Everything the home page shows, each part null when the user has no permission for it or it failed. */
 export interface HomeData {
   students: StudentsHome | null;
@@ -92,4 +106,5 @@ export interface HomeData {
   overview: OrganizationOverview | null;
   children: MyChild[];
   myStudents: AssignedStudent[];
+  uncoveredCareTeams: UncoveredCareTeam[];
 }

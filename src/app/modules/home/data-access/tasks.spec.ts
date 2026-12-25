@@ -7,6 +7,7 @@ const empty = (): HomeData => ({
   overview: null,
   children: [],
   myStudents: [],
+  uncoveredCareTeams: [],
 });
 
 const names = new Map([['b1', { ar: 'الرياض', en: 'Riyadh' }]]);
@@ -109,6 +110,45 @@ describe('home tasks', () => {
     expect(kinds).toEqual([
       ['approveSheets', 'gold'],
       ['branchWithoutManager', 'red'],
+    ]);
+  });
+
+  it('gives each care team that misses a required specialization its own line, with no diagnosis named', () => {
+    const missing = (id: string, name: string, missingCount: number) => ({
+      student: {
+        id,
+        studentNumber: `RA-${id}`,
+        fullNameAr: `${name} ar`,
+        fullNameEn: name,
+        status: 'Active',
+        branchId: 'b1',
+      },
+      missingCount,
+    });
+    const data = empty();
+    data.uncoveredCareTeams = [missing('1', 'Huda', 2), missing('2', 'Ali', 1)];
+    const lines = summarizeTasks(buildTasks(data, names));
+    expect(lines).toEqual([
+      {
+        kind: 'uncoveredCareTeam',
+        about: { ar: 'Huda ar', en: 'Huda' },
+        detail: { ar: 'RA-1', en: 'RA-1' },
+        note: { key: 'home.notes.uncovered', params: { n: 2 } },
+        due: null,
+        count: 2,
+        tone: 'gold',
+        link: ['/diagnosis/students', '1'],
+      },
+      {
+        kind: 'uncoveredCareTeam',
+        about: { ar: 'Ali ar', en: 'Ali' },
+        detail: { ar: 'RA-2', en: 'RA-2' },
+        note: { key: 'home.notes.uncovered', params: { n: 1 } },
+        due: null,
+        count: 1,
+        tone: 'gold',
+        link: ['/diagnosis/students', '2'],
+      },
     ]);
   });
 

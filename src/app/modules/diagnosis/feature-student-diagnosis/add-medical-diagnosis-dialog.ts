@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
@@ -11,6 +11,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
+import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, EffectiveSettingsService } from '@core';
@@ -23,7 +24,19 @@ import {
   applyDefinitionErrors,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import { EMPTY, Subject, catchError, merge, of, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subject,
+  catchError,
+  concatMap,
+  from,
+  map,
+  merge,
+  of,
+  reduce,
+  switchMap,
+} from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import {
   BODY_NAME_MAX,
@@ -31,6 +44,7 @@ import {
   BodyType,
   MedicalDiagnosisInput,
   MedicalDiagnosisItem,
+  MedicalFileKind,
   NOTES_MAX,
   PROFESSIONAL_NAME_MAX,
   RECOMMENDATIONS_MAX,
@@ -48,15 +62,29 @@ import {
   textOrNull,
   todayIn,
 } from '../ui/diagnosis-ui';
+import { MedicalFileFields, MedicalFileForm, medicalFileForm } from './medical-file-fields';
 
 const MEDICAL_DIAGNOSIS = 'catalog.medical_diagnosis';
 
+/** A file that could not be attached, with the message key of the reason when there is one to give. */
+export interface FailedFile {
+  name: string;
+  reason: string | null;
+}
+
+/** The saved record, and the files that could not be attached to it. */
+export interface AddedMedicalDiagnosis {
+  item: MedicalDiagnosisItem;
+  failed: FailedFile[];
+}
+
 /** Closes with the new record, or with the error when the user can no longer add one for this student. */
-export type AddMedicalDiagnosisResult = { item: MedicalDiagnosisItem } | { error: ApiError };
+export type AddMedicalDiagnosisResult = AddedMedicalDiagnosis | { error: ApiError };
 
 /**
  * Adds a medical diagnosis to a student, picked from the special education catalog. Only the diagnosis is required.
- * The category comes with it and the sub-types are its own.
+ * The category comes with it and the sub-types are its own. The files are attached once the record is saved, and one
+ * that fails does not undo it.
  */
 @Component({
   selector: 'app-add-medical-diagnosis-dialog',
@@ -76,6 +104,8 @@ export type AddMedicalDiagnosisResult = { item: MedicalDiagnosisItem } | { error
     MatSelect,
     MatOption,
     MatButton,
+    MatIcon,
+    MedicalFileFields,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.medical.addTitle' | transloco }}</h2>
@@ -283,6 +313,24 @@ export type AddMedicalDiagnosisResult = { item: MedicalDiagnosisItem } | { error
             </mat-form-field>
           </app-form-field>
         </div>
+        <h3>{{ 'diagnosis.files.optional' | transloco }}</h3>
+        @for (file of form.controls.files.controls; track file; let i = $index) {
+          <div class="file">
+            <app-medical-file-fields [form]="file" [idPrefix]="'medical-file-' + i" />
+            <button matButton type="button" [disabled]="busy()" (click)="removeFile(i)">
+              <mat-icon svgIcon="delete" /> {{ 'common.remove' | transloco }}
+              <span class="cdk-visually-hidden">{{ file.controls.file.value?.name }}</span>
+            </button>
+          </div>
+        }
+        <button matButton="outlined" type="button" [disabled]="busy()" (click)="addFile()">
+          <mat-icon svgIcon="attach_file" /> {{ 'diagnosis.files.add' | transloco }}
+        </button>
+        <p class="muted" role="status">
+          @if (attaching()) {
+            {{ 'diagnosis.files.attaching' | transloco }}
+          }
+        </p>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close [disabled]="busy()">
@@ -309,6 +357,9 @@ export type AddMedicalDiagnosisResult = { item: MedicalDiagnosisItem } | { error
     .wide {
       grid-column: 1 / -1;
     }
+    .file {
+      margin-block-end: 16px;
+    }
   `,
 })
 export class AddMedicalDiagnosisDialog {
@@ -324,6 +375,8 @@ export class AddMedicalDiagnosisDialog {
   protected readonly bodyTypes = BODY_TYPES;
   protected readonly today = computed(() => todayIn(this.settings.timeZone()));
   protected readonly busy = signal(false);
+  /** The record is saved and its files are on their way. */
+  protected readonly attaching = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly form = new FormGroup({
@@ -345,6 +398,7 @@ export class AddMedicalDiagnosisDialog {
     }),
     recommendations: optionalText(RECOMMENDATIONS_MAX),
     notes: optionalText(NOTES_MAX),
+    files: new FormArray<MedicalFileForm>([]),
   });
 
   /** The chosen diagnosis as the catalog has it: its category and sub-types. The picker's search has neither. */
@@ -382,9 +436,17 @@ export class AddMedicalDiagnosisDialog {
       });
   }
 
+  protected addFile(): void {
+    this.form.controls.files.push(medicalFileForm());
+  }
+
+  protected removeFile(index: number): void {
+    this.form.controls.files.removeAt(index);
+  }
+
   protected submit(): void {
     this.form.markAllAsTouched();
-    const { diagnosisId, ...rest } = this.form.getRawValue();
+    const { diagnosisId, files, ...rest } = this.form.getRawValue();
     if (this.form.invalid || !diagnosisId || this.busy()) return;
     const input: MedicalDiagnosisInput = {
       ...rest,
@@ -400,8 +462,14 @@ export class AddMedicalDiagnosisDialog {
     };
     this.busy.set(true);
     this.error.set(null);
-    this.api.addMedicalDiagnosis(this.studentId, input).subscribe({
-      next: (item) => this.ref.close({ item }),
+    const saved = this.api.addMedicalDiagnosis(this.studentId, input).pipe(
+      switchMap((item) => {
+        this.attaching.set(files.length > 0);
+        return this.attachAll(item, files);
+      }),
+    );
+    saved.subscribe({
+      next: (added) => this.ref.close(added),
       error: (e: ApiError) => {
         this.busy.set(false);
         if (isOutOfReach(e)) {
@@ -415,5 +483,29 @@ export class AddMedicalDiagnosisDialog {
         );
       },
     });
+  }
+
+  /** One after the other, because each answer is the record with the files it has by then. Never fails. */
+  private attachAll(
+    item: MedicalDiagnosisItem,
+    files: { file: File | null; kind: MedicalFileKind | null }[],
+  ): Observable<AddedMedicalDiagnosis> {
+    return from(files).pipe(
+      concatMap(({ file, kind }) =>
+        this.api.attachMedicalFile(item.id, file!, kind!).pipe(
+          map((attached) => ({ item: attached })),
+          catchError((e: ApiError) =>
+            of({ failed: { name: file!.name, reason: diagnosisErrorKey(e) } }),
+          ),
+        ),
+      ),
+      reduce(
+        (added: AddedMedicalDiagnosis, one) =>
+          'item' in one
+            ? { ...added, item: one.item }
+            : { ...added, failed: [...added.failed, one.failed] },
+        { item, failed: [] },
+      ),
+    );
   }
 }
