@@ -1,14 +1,32 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LocalNamePipe, localText } from '@shared';
-import { RatingRange, SectionItem } from '../data-access/section-models';
+import { FormField, LocalNamePipe, Tag, localText } from '@shared';
+import { RatingRange, SectionItem, YesNoAnswer } from '../data-access/section-models';
 import { NoteFields, NoteText } from '../ui/note-fields';
 import { AnswerForm } from './section-form';
+
+const ANSWERS: readonly YesNoAnswer[] = ['Yes', 'No', 'NotAssessed'];
+/** The keys of the answers in their order, in the digits of either keyboard. */
+const ANSWER_KEYS = [
+  ['1', '١'],
+  ['2', '٢'],
+  ['3', '٣'],
+];
 
 /**
  * One skill item with its answer and its note. Without a form it shows them. The content is the item's own actions.
@@ -23,6 +41,7 @@ import { AnswerForm } from './section-form';
     FormField,
     NoteFields,
     NoteText,
+    Tag,
     MatFormField,
     MatInput,
     MatButton,
@@ -31,6 +50,9 @@ import { AnswerForm } from './section-form';
     @let i = item();
     <div class="head">
       <span class="name" [id]="'item-' + i.id">{{ i | localName }}</span>
+      @if (i.isAboveAge) {
+        <app-tag>{{ 'diagnosis.sections.items.aboveAge' | transloco }}</app-tag>
+      }
       <ng-content />
     </div>
     @if (i.type === 'Quantity') {
@@ -43,10 +65,10 @@ import { AnswerForm } from './section-form';
       </p>
     }
     @if (form(); as f) {
-      <ng-container [formGroup]="f">
+      <div [formGroup]="f" [class.one-line]="i.type === 'YesNo'">
         @switch (i.type) {
           @case ('Rating') {
-            <div class="rating" role="radiogroup" [attr.aria-labelledby]="'item-' + i.id">
+            <div class="choices" role="radiogroup" [attr.aria-labelledby]="'item-' + i.id">
               @for (n of ratings; track n) {
                 <label>
                   <input
@@ -65,7 +87,7 @@ import { AnswerForm } from './section-form';
                 <span class="muted">{{ 'diagnosis.sections.items.noAnswer' | transloco }}</span>
               } @else {
                 <bdi dir="ltr">{{ rating }}</bdi> · {{ meaning(rating) | localName }}
-                <button matButton type="button" (click)="clear(f)">
+                <button matButton type="button" (click)="clear(f.controls.rating)">
                   {{ 'diagnosis.sections.items.clear' | transloco }}
                   <span class="cdk-visually-hidden">{{ i | localName }}</span>
                 </button>
@@ -93,15 +115,36 @@ import { AnswerForm } from './section-form';
             </app-form-field>
           }
           @case ('YesNo') {
-            <p class="muted">{{ 'diagnosis.sections.items.yesNo' | transloco }}</p>
+            <div class="choices yes-no" role="radiogroup" [attr.aria-labelledby]="'item-' + i.id">
+              @for (a of answers; track a) {
+                <label>
+                  <input
+                    type="radio"
+                    formControlName="answer"
+                    [value]="a"
+                    [attr.name]="'answer-' + i.id"
+                    (keydown)="answerByKey($event, f.controls.answer)"
+                  />
+                  <span>{{ 'diagnosis.sections.items.answers.' + a | transloco }}</span>
+                </label>
+              }
+            </div>
+            @if (f.controls.answer.value !== null) {
+              <button matButton type="button" (click)="clear(f.controls.answer)">
+                {{ 'diagnosis.sections.items.clear' | transloco }}
+                <span class="cdk-visually-hidden">{{ i | localName }}</span>
+              </button>
+            }
           }
         }
-        @if (noteOpen() || f.value.note) {
+        @let notAssessed = f.controls.answer.value === 'NotAssessed';
+        @if (noteOpen() || notAssessed || f.value.note) {
           <app-note-fields
             [fieldId]="'note-' + i.id"
             [about]="i | localName"
             [note]="f.controls.note"
             [isInternal]="f.controls.isNoteInternal"
+            [required]="notAssessed"
           />
         } @else {
           <button matButton type="button" (click)="noteOpen.set(true)">
@@ -109,13 +152,15 @@ import { AnswerForm } from './section-form';
             <span class="cdk-visually-hidden">{{ i | localName }}</span>
           </button>
         }
-      </ng-container>
+      </div>
     } @else {
       <p class="answer">
         @if (i.rating !== null) {
           <bdi dir="ltr">{{ i.rating }}</bdi> · {{ meaning(i.rating) | localName }}
         } @else if (i.value !== null) {
           <bdi dir="ltr">{{ i.value }}</bdi> {{ unit() }}
+        } @else if (i.answer !== null) {
+          {{ 'diagnosis.sections.items.answers.' + i.answer | transloco }}
         } @else {
           <span class="muted">{{ 'diagnosis.sections.items.noAnswer' | transloco }}</span>
         }
@@ -150,24 +195,24 @@ import { AnswerForm } from './section-form';
       margin: 4px 0;
     }
     /* Numbers go from the start of the line, so 0 is on the right in Arabic. */
-    .rating {
+    .choices {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
       margin-block-start: 8px;
     }
-    .rating label {
+    .choices label {
       position: relative;
       cursor: pointer;
     }
-    .rating input {
+    .choices input {
       position: absolute;
       inset: 0;
       margin: 0;
       opacity: 0;
       cursor: pointer;
     }
-    .rating span {
+    .choices span {
       display: grid;
       place-items: center;
       min-inline-size: 40px;
@@ -176,15 +221,39 @@ import { AnswerForm } from './section-form';
       border-radius: var(--radius-sm);
       font-variant-numeric: tabular-nums;
     }
-    .rating input:checked + span {
+    .choices input:checked + span {
       background: var(--color-primary);
       border-color: var(--color-primary);
       color: #fff;
       font-weight: 700;
     }
-    .rating input:focus-visible + span {
+    .choices input:focus-visible + span {
       outline: 2px solid var(--color-primary);
       outline-offset: 1px;
+    }
+    /* Wide enough for a thumb, and three in a line on a phone. */
+    .yes-no label {
+      flex: 1 1 auto;
+    }
+    .yes-no span {
+      block-size: 44px;
+      min-inline-size: 5rem;
+      padding-inline: 12px;
+    }
+    /* The save bar at the bottom of the page must not cover the answer that has the focus. */
+    .choices input {
+      scroll-margin-block-end: 96px;
+    }
+    /* A long checklist stays short: the answer and the way to a note share a line. */
+    .one-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 8px;
+    }
+    .one-line app-note-fields {
+      flex: 1 1 100%;
+      margin-block-start: 8px;
     }
     .meaning {
       display: flex;
@@ -200,13 +269,18 @@ import { AnswerForm } from './section-form';
   `,
 })
 export class SectionItemRow {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly language = inject(LanguageService);
 
   readonly item = input.required<SectionItem>();
   readonly meanings = input.required<readonly RatingRange[]>();
   /** Null for a reader. */
   readonly form = input.required<AnswerForm | null>();
+  /** Answered by a key that leads on to the next item. */
+  readonly answered = output<void>();
 
+  protected readonly answers = ANSWERS;
   protected readonly ratings = Array.from({ length: 11 }, (_, n) => n);
   /** The user asked for the note's field. One with a note is open anyway. */
   protected readonly noteOpen = signal(false);
@@ -219,8 +293,26 @@ export class SectionItemRow {
     return this.meanings().find((m) => m.from <= rating && rating <= m.to) ?? null;
   }
 
-  protected clear(form: AnswerForm): void {
-    form.controls.rating.setValue(null);
-    form.controls.rating.markAsDirty();
+  protected clear(answer: FormControl): void {
+    answer.setValue(null);
+    answer.markAsDirty();
+    // The button goes away: without this, the focus would go back to the top of the page.
+    this.host.querySelector('input')?.focus();
+  }
+
+  /** One key answers a yes or no item, so that a long checklist needs no other. "Not assessed" goes on to its note. */
+  protected answerByKey(event: KeyboardEvent, control: FormControl<YesNoAnswer | null>): void {
+    const answer = ANSWERS[ANSWER_KEYS.findIndex((keys) => keys.includes(event.key))];
+    if (!answer || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    control.setValue(answer);
+    control.markAsDirty();
+    if (answer !== 'NotAssessed') {
+      this.answered.emit();
+      return;
+    }
+    afterNextRender(() => this.host.querySelector('textarea')?.focus(), {
+      injector: this.injector,
+    });
   }
 }

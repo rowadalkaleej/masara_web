@@ -48,6 +48,7 @@ export interface ToolResult {
 }
 
 export type SkillItemType = 'Rating' | 'Quantity' | 'YesNo';
+export type YesNoAnswer = 'Yes' | 'No' | 'NotAssessed';
 
 /** A skill item on a section, with its wording as it was when it was put there. */
 export interface SectionItem {
@@ -57,14 +58,45 @@ export interface SectionItem {
   nameEn: string;
   type: SkillItemType;
   skillArea: CatalogName;
-  unit: { ar: string; en: string } | null;
+  unit: BilingualText | null;
   target: number | null;
   direction: 'HigherIsBetter' | 'LowerIsBetter' | null;
   /** A whole number from 0 to 10. */
   rating: number | null;
   value: number | null;
+  /** Of a yes or no item only. */
+  answer: YesNoAnswer | null;
   note: string | null;
   isNoteInternal: boolean;
+  ageFromMonths: number | null;
+  ageToMonths: number | null;
+  /** For an older student than this one was on the day the diagnosis started: no percentage counts it. */
+  isAboveAge: boolean;
+  /** Null, with `checklistSection`, on an item that no checklist brought. */
+  checklistId: string | null;
+  checklistSection: BilingualText | null;
+}
+
+export interface BilingualText {
+  ar: string;
+  en: string;
+}
+
+/** A checklist on a section, in the version that its diagnosis keeps. */
+export interface SectionChecklist {
+  checklistId: string;
+  name: BilingualText;
+  versionNumber: number;
+  addedBy: PersonRef;
+  addedAt: string;
+  /** In the order they are filled in. */
+  sections: { name: BilingualText; percentage: number | null }[];
+}
+
+/** An exact number from 0 to 100 over the checklist items that count, or null when none does. */
+export interface SkillAreaPercentage {
+  skillArea: CatalogName;
+  percentage: number | null;
 }
 
 /** What the ratings `from` to `to` mean, from the catalog. */
@@ -108,6 +140,8 @@ export interface SectionDetails {
   tools: ToolResult[];
   items: SectionItem[];
   ratingMeanings: RatingRange[];
+  checklists: SectionChecklist[];
+  skillAreas: SkillAreaPercentage[];
   canFill: boolean;
   canEditItems: boolean;
   canReturn: boolean;
@@ -122,6 +156,8 @@ export interface SectionAnswer {
   itemId: string;
   rating: number | null;
   value: number | null;
+  /** `NotAssessed` needs a note. */
+  answer: YesNoAnswer | null;
   note: string | null;
   isNoteInternal: boolean;
 }
@@ -144,6 +180,15 @@ export interface ItemOption {
   nameEn: string;
   type: SkillItemType;
   skillArea: CatalogName;
+}
+
+/** A checklist that can be added to a section: of its discipline, and not on it yet. */
+export interface ChecklistOption {
+  checklistId: string;
+  nameAr: string;
+  nameEn: string;
+  versionNumber: number;
+  itemCount: number;
 }
 
 /** An unsigned section whose assignee has left the care team. */

@@ -18,7 +18,7 @@ import {
 /**
  * Diagnosis sections (masara_docs#72). A new Head Supervisor picks the sections: they may act for a student of any
  * branch. Mohamed, a Specialist in Riyadh, refers the student and fills the section. Ahmed, the Organization
- * Administrator, registers the student. Every name and number here is made up.
+ * Administrator, registers the student. Every name and number here is made up. The checklist is of masara_docs#73.
  */
 
 /** A discipline with a skill area, a rating item, a quantity item and a tool, linked to a diagnosis of the student. */
@@ -56,7 +56,44 @@ async function discipline(head: ApiAs, studentId: string, prefix: string) {
   });
   const { id: diagnosisId } = await make('medical-diagnoses', 'Medical', { parentId });
   await head.post(`/api/v1/diagnosis/students/${studentId}/medical-diagnoses`, { diagnosisId });
-  return { picked, rating, quantity, tool };
+  return { picked, area, rating, quantity, tool };
+}
+
+/** A checklist of two sections. The student is 10 years old or more, and its last item is for the age of 20. */
+async function checklist(head: ApiAs, disciplineId: string, skillArea: string) {
+  const row = (section: string, name: string, months = 12) => ({
+    id: null,
+    section: { ar: section, en: section },
+    name: { ar: `${name} ${run}`, en: `${name} ${run}` },
+    type: 'YesNo',
+    unit: null,
+    target: null,
+    direction: null,
+    ageFromMonths: months,
+    ageToMonths: months + 12,
+    skillArea,
+    goal: null,
+    subject: null,
+    strategy: null,
+    homeActivity: null,
+  });
+  const nameEn = `Checklist ${run}`;
+  await head.post('/api/v1/catalog/checklists', {
+    code: code('CLSE'),
+    nameAr: nameEn,
+    nameEn,
+    attributes: {
+      discipline: disciplineId,
+      masteryRule: { percent: 80, sessions: 3, consecutive: true },
+    },
+    items: [
+      row('Listening', 'Points'),
+      row('Listening', 'Waves'),
+      row('Speaking', 'Names'),
+      row('Speaking', 'Argues', 240),
+    ],
+  });
+  return nameEn;
 }
 
 /** Mohamed refers the student, and the Head Supervisor accepts: that starts the educational diagnosis. */
@@ -180,6 +217,74 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
   await expect(waiting).toHaveCount(0);
   await page.goto(diagnosisPath);
   await expect(row).toContainText('The Supervisors');
+  await theirs.context().close();
+});
+
+test('a checklist is added to a section, filled with the keyboard, and signed', async ({
+  page,
+  request,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Checklist');
+  const head = await asHeadSupervisor(page, request, 'sections-checklist');
+  const { picked, area } = await discipline(head, studentId, 'CK');
+  const name = await checklist(head, picked.id, area);
+  const theirs = await newSession(browser);
+  await signIn(theirs, MOHAMED);
+  await switchBranch(theirs, /Riyadh/);
+  await startDiagnosis(page, theirs, studentId);
+  await page.getByRole('button', { name: 'Pick a section' }).click();
+  let dialog = page.getByRole('dialog');
+  await dialog.locator('#section-discipline').click();
+  await page.getByRole('option', { name: picked.nameEn }).click();
+  await dialog.locator('#section-staff-search').fill('Mohamed');
+  await dialog.getByRole('button', { name: /Mohamed/ }).click();
+  const row = page.locator('app-sections-card .section');
+  await theirs.goto((await row.getByRole('link').getAttribute('href'))!);
+
+  // Whoever fills the section adds the checklist. Single items need a permission that Mohamed does not have.
+  await expect(theirs.getByRole('button', { name: 'Add items' })).toHaveCount(0);
+  await theirs.getByRole('button', { name: 'Add a checklist' }).click();
+  dialog = theirs.getByRole('dialog');
+  await expect(dialog).toContainText('Number of items: 4');
+  await expectNoViolations(theirs, 'add a checklist', 'app-add-checklist-dialog');
+  await dialog.getByRole('button', { name: `Add ${name}` }).click();
+  const filled = theirs.locator('.checklist');
+  await expect(filled.getByRole('heading', { level: 3 })).toContainText('Version 1');
+  await expect(filled.getByRole('heading', { level: 4 })).toHaveText(['Listening', 'Speaking']);
+  await expect(filled.locator('.percentage')).toHaveText(['Nothing to count', 'Nothing to count']);
+
+  const radio = (of: string, answer: string) =>
+    item(theirs, `${of} ${run}`).getByRole('radio', { name: answer, exact: true });
+  await radio('Points', 'Yes').focus();
+  await theirs.keyboard.press('1');
+  await expect(radio('Points', 'Yes')).toBeChecked();
+  await expect(radio('Waves', 'Yes')).toBeFocused();
+  await theirs.keyboard.press('3');
+  const waves = item(theirs, `Waves ${run}`);
+  await expect(waves).toContainText('Write in the note why the item was not assessed.');
+  await expect(waves.getByRole('textbox')).toBeFocused();
+  await theirs.keyboard.type('Was ill');
+  await radio('Names', 'No').check();
+
+  // Above the student's age: folded away, can be answered, and counts in no percentage.
+  await expect(item(theirs, `Argues ${run}`)).toHaveCount(0);
+  await theirs.getByRole('button', { name: "Items above the student's age" }).click();
+  await radio('Argues', 'Yes').check();
+  await expect(theirs.getByText('The percentages are of the last save.')).toBeVisible();
+  await expectNoViolations(theirs, 'section form with a checklist');
+  await theirs.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(filled.locator('.percentage')).toHaveText(['100%', '0%']);
+  await expect(theirs.locator('.skill-areas dd')).toHaveText(['50%']);
+  await expect(theirs.getByText('The percentages are of the last save.')).toHaveCount(0);
+
+  // An item that is not assessed does not hold up the signing.
+  await theirs.getByRole('button', { name: 'Sign', exact: true }).click();
+  await theirs.getByRole('dialog').getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(theirs.getByText('Signed by')).toBeVisible();
+  await expect(waves).toContainText('Not assessed');
+  await expect(waves).toContainText('Was ill');
   await theirs.context().close();
 });
 

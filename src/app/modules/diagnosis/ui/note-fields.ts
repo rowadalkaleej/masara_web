@@ -16,6 +16,7 @@ import { FormField, Tag } from '@shared';
       [label]="'diagnosis.sections.note.label' | transloco"
       [for]="fieldId()"
       [control]="note()"
+      [required]="required()"
     >
       <mat-form-field>
         <textarea
@@ -24,6 +25,7 @@ import { FormField, Tag } from '@shared';
           dir="auto"
           [id]="fieldId()"
           [formControl]="note()"
+          [attr.aria-required]="required() || null"
           [attr.aria-label]="
             about() ? ('diagnosis.sections.note.label' | transloco) + ': ' + about() : null
           "
@@ -51,6 +53,7 @@ export class NoteFields {
   readonly fieldId = input.required<string>();
   readonly note = input.required<FormControl<string>>();
   readonly isInternal = input.required<FormControl<boolean>>();
+  readonly required = input(false);
   /** What the note is about, when the page has several. */
   readonly about = input<string>();
 }

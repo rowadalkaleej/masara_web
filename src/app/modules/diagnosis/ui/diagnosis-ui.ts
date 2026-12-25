@@ -102,6 +102,7 @@ const OUTDATED = new Set([
   'diagnosis.sections.items_permission',
   'diagnosis.sections.item_not_on_section',
   'diagnosis.sections.item_already_on_section',
+  'diagnosis.sections.checklist_already_added',
   'diagnosis.medical_diagnoses.already_no_longer_applies',
   'diagnosis.medical_diagnoses.report_on_file',
   'diagnosis.report_uploads.already_accepted',

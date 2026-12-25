@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { ifMatch } from './diagnosis.api';
 import { CatalogName, EducationalDiagnosis } from './models';
 import {
+  ChecklistOption,
   ItemOption,
   SectionCandidate,
   SectionDetails,
@@ -100,6 +101,19 @@ export class SectionsApi {
     return this.http.post<SectionDetails>(
       `${this.sectionsUrl}/${section.id}/items/${itemId}/remove`,
       null,
+      { headers: ifMatch(section.version) },
+    );
+  }
+
+  /** The active checklists of the section's discipline that are not on it. */
+  checklistOptions(id: string): Observable<ChecklistOption[]> {
+    return this.http.get<ChecklistOption[]>(`${this.sectionsUrl}/${id}/checklist-options`);
+  }
+
+  addChecklist(section: Versioned, checklistId: string): Observable<SectionDetails> {
+    return this.http.post<SectionDetails>(
+      `${this.sectionsUrl}/${section.id}/checklists`,
+      { checklistId },
       { headers: ifMatch(section.version) },
     );
   }

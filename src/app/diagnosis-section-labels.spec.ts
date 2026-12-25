@@ -16,6 +16,7 @@ import {
   sara,
   section,
   speech,
+  withChecklist,
   yesNoItem,
 } from '@modules/diagnosis/testing/sections';
 import arRoot from '../../public/i18n/ar.json';
@@ -216,6 +217,54 @@ describe('the diagnosis section screens, with the real translations', () => {
     const sign = await openDialog(t.sign.action);
     expect(sign.textContent).toContain(given.unanswered);
     expect(sign.textContent).not.toMatch(RAW);
+  });
+
+  it.each([
+    {
+      ...arabic,
+      texts: ['تقييم النطق', 'الإصدار 2', 'الاستماع', '67%', 'لا يوجد ما يُحسب', 'نعم', 'لم يُقيّم'],
+      needsNote: 'اكتب في الملاحظة سبب عدم تقييم البند.',
+      itemCount: 'عدد البنود: 133',
+    },
+    {
+      ...english,
+      texts: ['Speech assessment', 'Version 2', 'Listening', '67%', 'Nothing to count', 'Yes'],
+      needsNote: 'Write in the note why the item was not assessed.',
+      itemCount: 'Number of items: 133',
+    },
+  ])('have every text on a section with a checklist ($language)', async (given) => {
+    const { el, http, tick, openDialog } = await open('/diagnosis/sections/sec1', given);
+    const t = given.translations.diagnosis.sections;
+    http.expectOne(`${API}/sections/sec1`).flush(withChecklist);
+    await tick();
+    http.expectOne(`${API}/sections/sec1/tool-options`).flush([]);
+    await tick();
+    for (const text of given.texts) expect(el.textContent).toContain(text);
+
+    [...el.querySelectorAll('button')]
+      .find((b) => b.textContent!.includes(t.items.aboveAgeItems))!
+      .click();
+    await tick();
+    expect(el.textContent).toContain(t.items.aboveAgeNote);
+    [...el.querySelectorAll<HTMLInputElement>('input[name=answer-c2]')].at(-1)!.click();
+    await tick();
+    expect(el.textContent).toContain(given.needsNote);
+    expect(el.textContent).toContain(t.checklists.lastSaveNote);
+    expect(el.textContent).not.toMatch(RAW);
+
+    const add = await openDialog(t.checklists.add);
+    http.expectOne(`${API}/sections/sec1/checklist-options`).flush([
+      {
+        checklistId: 'cl2',
+        nameAr: 'تقييم شامل',
+        nameEn: 'Full assessment',
+        versionNumber: 1,
+        itemCount: 133,
+      },
+    ]);
+    await tick();
+    expect(add.textContent).toContain(given.itemCount);
+    expect(add.textContent).not.toMatch(RAW);
   });
 
   it.each([arabic, english])(

@@ -353,7 +353,15 @@
         "HigherIsBetter": "Higher is better",
         "LowerIsBetter": "Lower is better"
       },
-      "yesNo": "A yes or no item. It cannot be answered here yet; a note can be written.",
+      "answers": {
+        "Yes": "Yes",
+        "No": "No",
+        "NotAssessed": "Not assessed"
+      },
+      "keys": "With a keyboard, at a yes or no item: 1 is yes, 2 is no, and both go on to the next item. 3 is not assessed, and goes to its note.",
+      "aboveAge": "Above the student's age",
+      "aboveAgeItems": "Items above the student's age",
+      "aboveAgeNote": "They can be answered, and no percentage counts them.",
       "add": "Add items",
       "addHint": "Skill items the catalog offers for this section and that are not on it.",
       "addChosen": "Add the chosen items",
@@ -361,6 +369,18 @@
       "remove": "Remove the item",
       "removeTitle": "Remove the item from this section?",
       "removeMessage": "\"{{name}}\" leaves this section, together with its answer and its note."
+    },
+    "checklists": {
+      "add": "Add a checklist",
+      "addHint": "The checklists of this section's discipline that are not on it.",
+      "addOne": "Add",
+      "noneToAdd": "There are no more checklists to add.",
+      "version": "Version {{n}}",
+      "itemCount": "Number of items: {{n}}",
+      "skillAreas": "Percentage per skill area",
+      "nothingToCount": "Nothing to count",
+      "ofLastSave": "of the last save",
+      "lastSaveNote": "The percentages are of the last save. They change when you save."
     },
     "note": {
       "label": "Note",
@@ -486,6 +506,9 @@
       "tool_not_offered": "The catalog no longer offers one of these tools for this section. Choose another one.",
       "rating_out_of_range": "A rating is a whole number from 0 to 10.",
       "answer_does_not_fit": "One of the answers does not fit its item.",
+      "not_assessed_needs_note": "Write in the note why the item was not assessed.",
+      "checklist_not_offered": "The catalog no longer offers this checklist for this section.",
+      "checklist_already_added": "This checklist is already on the section.",
       "return_reason_required": "Write why you return the section.",
       "outside_centre_required": "Write the name of the centre.",
       "outside_report_required": "Choose the file of the centre's report."

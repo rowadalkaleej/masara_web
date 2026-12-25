@@ -17,6 +17,7 @@ import {
   SectionItem,
   ToolResult,
   ToolScore,
+  YesNoAnswer,
 } from '../data-access/section-models';
 import { notAfter, optionalText, requiredText, textOrNull } from '../ui/diagnosis-ui';
 
@@ -31,6 +32,7 @@ export type ToolForm = FormGroup<{
 export type AnswerForm = FormGroup<{
   rating: FormControl<number | null>;
   value: FormControl<number | null>;
+  answer: FormControl<YesNoAnswer | null>;
   note: FormControl<string>;
   isNoteInternal: FormControl<boolean>;
 }>;
@@ -82,10 +84,20 @@ export function toolForm(today: () => string, result?: ToolResult): ToolForm {
 }
 
 function answerForm(): AnswerForm {
+  const answer = new FormControl<YesNoAnswer | null>(null);
+  const note = optionalText(SECTION_NOTE_MAX);
+  // On the note, where its field shows it at once.
+  note.addValidators(({ value }) =>
+    answer.value === 'NotAssessed' && !value.trim()
+      ? { api: { code: 'diagnosis.errors.sections.not_assessed_needs_note' } }
+      : null,
+  );
+  answer.valueChanges.subscribe(() => note.updateValueAndValidity());
   return new FormGroup({
     rating: new FormControl<number | null>(null),
     value: new FormControl<number | null>(null),
-    note: optionalText(SECTION_NOTE_MAX),
+    answer,
+    note,
     isNoteInternal: flag(),
   });
 }
@@ -125,6 +137,7 @@ export function showOnForm(
     const answer = c.answers.controls[item.id].controls;
     put(answer.rating, item.rating);
     put(answer.value, item.value);
+    put(answer.answer, item.answer);
     put(answer.note, item.note ?? '');
     put(answer.isNoteInternal, item.isNoteInternal);
   }
@@ -166,7 +179,7 @@ export function refuseSection(form: SectionForm, error: ApiError, sent: SectionI
   return applyDefinitionErrors(form, { ...error, errors });
 }
 
-/** Whether an item has an answer. A note alone is none. */
-export function isAnswered(item: Pick<SectionItem, 'rating' | 'value'>): boolean {
-  return item.rating !== null || item.value !== null;
+/** Whether an item has an answer. "Not assessed" is one; a note alone is none. */
+export function isAnswered(item: Pick<SectionItem, 'rating' | 'value' | 'answer'>): boolean {
+  return item.rating !== null || item.value !== null || item.answer !== null;
 }
