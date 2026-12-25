@@ -4,24 +4,51 @@ Angular front end for Masara.
 
 ## Scripts
 
-| Command              | What it does                                                                            |
-| -------------------- | --------------------------------------------------------------------------------------- |
-| `npm start`          | Dev server on port 4200; `/api` is proxied to the API on port 5080 (`proxy.conf.json`). |
-| `npm test`           | Unit and component tests (Vitest).                                                      |
-| `npm run lint`       | ESLint, including module boundaries.                                                    |
-| `npm run format`     | Formats every file (Prettier). `npm run format:check` only checks.                      |
-| `npm run i18n:check` | Arabic and English have the same translation keys.                                      |
-| `npm run e2e`        | Playwright end-to-end suite for the BRD acceptance criteria (`e2e/`).                   |
+| Command                | What it does                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `npm start`            | Dev server on port 4200; `/api` is proxied to the API on port 5080 (`proxy.conf.json`).                            |
+| `npm test`             | Unit and component tests (Vitest).                                                                                 |
+| `npm run lint`         | ESLint, including module boundaries.                                                                               |
+| `npm run format`       | Formats every file (Prettier). `npm run format:check` only checks.                                                 |
+| `npm run i18n:check`   | Arabic and English have the same translation keys.                                                                 |
+| `npm run test:scripts` | Tests of the scripts in `scripts/` (`node --test`).                                                                |
+| `npm run e2e:stack`    | Playwright end-to-end suite for the BRD acceptance criteria (`e2e/`), with a database and an API made for the run. |
+| `npm run e2e`          | The same suite against an API that already runs.                                                                   |
 
 ## End-to-end suite
 
-The suite signs in as the seeded demo users, so it needs the API running with the demo seed:
+`npm run e2e:stack` runs the suite from nothing. It starts a new PostgreSQL with the demo data, builds the API and the web
+app, runs the tests, and removes all of it again, also after Ctrl+C.
 
-1. Start the API with `MASARA_SEED_DEMO_PASSWORD` set, and raise the sign-in rate limit for the run
-   (`RateLimiting__AuthLogin__PermitLimit=1000`), since the suite signs in more often than the
-   production limit allows from one address.
-2. Run `MASARA_SEED_DEMO_PASSWORD=<same value> npm run e2e`. The dev server is started if one is not
-   already up; set `E2E_BASE_URL` to test another address.
+It needs:
 
-Each run creates its own users and roles with a unique suffix, so it can run again against the same
-database.
+- Docker, running.
+- The .NET SDK that `masara_api` asks for, and a clone of `masara_api` beside this repository.
+- The browser of Playwright: `npx playwright install chromium`.
+
+Options come after `--`:
+
+| Option                | What it does                                                                | Example                                                            |
+| --------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| a spec file           | Runs only this file.                                                        | `npm run e2e:stack -- e2e/home.spec.ts`                            |
+| `-- <arguments>`      | Gives everything after it to Playwright.                                    | `npm run e2e:stack -- -- --grep "queue home"`                      |
+| `--api <folder>`      | Takes the API from another folder than `../masara_api`.                     | `npm run e2e:stack -- --api ../masara_api-fix`                     |
+| `--stacks <n>`        | Splits the tests over `n` stacks that run at the same time.                 | `npm run e2e:stack -- --stacks 2`                                  |
+| `--set <key>=<value>` | Sets the Global value of a setting before the tests. It can be given again. | `npm run e2e:stack -- --set security.session.idleTimeoutMinutes=5` |
+| `--keep`              | Runs no tests and keeps the stack until Ctrl+C, to try something by hand.   | `npm run e2e:stack -- --keep`                                      |
+
+Every stack has its own database, API and browser, so each one above the first needs its own memory.
+
+The first run builds the whole API, later runs only what changed. For that, the files of the build stay in
+`masara-e2e-api-<hash>` in the temp folder of the system. You can delete that folder when no run is going.
+
+With `--keep`, the command prints the address of the app and the path of a file with the passwords of the run. A script of
+your own reads them with `node --env-file=<path> my-script.mjs`.
+
+When a test fails, its trace stays in `test-results/<run id>/`, and the command prints the folder. Open it with
+`npx playwright show-trace <trace.zip>`.
+
+`npm run e2e` empties `test-results/`, so do not start it while a stack runs its tests.
+
+Each test run creates its own users and roles with a unique suffix, so `npm run e2e` can run again against the same
+database. The comment in `playwright.config.ts` says what an API of your own needs for it.
