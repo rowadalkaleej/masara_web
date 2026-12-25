@@ -80,7 +80,7 @@ test('a new IEP template is written by tapping the values of its sentences', asy
   await page.getByRole('radio', { name: 'required before activation' }).check();
   await page.getByRole('button', { name: /^Length:/ }).click();
   await page.getByRole('radio', { name: 'a number of months' }).check();
-  await page.getByLabel('Number of months').fill('6');
+  await page.getByRole('spinbutton', { name: 'Number of months' }).fill('6');
   await page.getByRole('button', { name: 'Save' }).click();
 
   await expect(page.getByRole('heading', { name: `N ${entry}` })).toBeVisible();
