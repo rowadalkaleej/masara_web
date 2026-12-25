@@ -1,6 +1,6 @@
 import { APIRequestContext, Page } from '@playwright/test';
 import { crc32 } from 'node:zlib';
-import { AHMED, ApiAs, expect, run, signIn, test } from '../support';
+import { asHeadSupervisor, code, expect, run, test } from '../support';
 
 const HEADERS = [
   'القسم (عربي) / Section (Arabic)',
@@ -8,19 +8,13 @@ const HEADERS = [
   'الفئة العمرية بالأشهر / Age range (months)',
   'البند (عربي) / Item (Arabic)',
   'البند (إنجليزي) / Item (English)',
-  'مجال المهارة / Skill area',
-  'الهدف (عربي) / Goal (Arabic)',
-  'الهدف (إنجليزي) / Goal (English)',
+  'محور المهارات / Skill area',
+  'الهدف العام (عربي) / Goal (Arabic)',
+  'الهدف العام (إنجليزي) / Goal (English)',
   'الاستراتيجية / Strategy',
   'النشاط المنزلي (عربي) / Home activity (Arabic)',
   'النشاط المنزلي (إنجليزي) / Home activity (English)',
 ];
-
-const code = (prefix: string) =>
-  `${prefix}${run}`
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 20);
 
 /** A zip whose parts are stored as they are: all that an .xlsx file needs to be. */
 function zip(parts: Record<string, string>): Buffer {
@@ -77,9 +71,7 @@ const choose = (page: Page, rows: string[][]) =>
 
 /** Signs in as a new Head Supervisor, with a discipline and a skill area of a domain that needs no subject. */
 async function prepare(page: Page, request: APIRequestContext) {
-  const email = `load.${run}@demo.masara.local`;
-  const password = 'Catalog#2026-pass';
-  const api = await (await ApiAs.signIn(request, AHMED)).createHeadSupervisor(email, password);
+  const api = await asHeadSupervisor(page, request, 'load');
   const make = async (segment: string, entry: string, rest: object = {}) => {
     const body = { code: entry, nameAr: `ع ${entry}`, nameEn: `N ${entry}`, ...rest };
     await api.post(`/api/v1/catalog/${segment}`, body);
@@ -89,14 +81,15 @@ async function prepare(page: Page, request: APIRequestContext) {
   const parentId = domains.find((d) => d.code !== 'ACD')!.id;
   const discipline = await make('disciplines', code('LDD'));
   const area = await make('skill-areas', code('LDA'), { parentId });
-  await signIn(page, email, password);
   return { discipline, area };
 }
 
 test('a checklist is loaded from a file, and again as a new version', async ({ page, request }) => {
   const { discipline, area } = await prepare(page, request);
-  const row = (item: string, skillArea = area) => [
-    ...['القسم', 'Section', '12-24', `ع ${item} ${run}`, `${item} ${run}`],
+  const listening = ['الاستماع', 'Listening'];
+  const speaking = ['التحدث', 'Speaking'];
+  const row = (section: string[], item: string, skillArea = area) => [
+    ...[...section, '12-24', `ع ${item} ${run}`, `${item} ${run}`],
     ...[skillArea, `هدف ${item} ${run}`, `Goal ${item} ${run}`],
   ];
 
@@ -116,7 +109,7 @@ test('a checklist is loaded from a file, and again as a new version', async ({ p
   await page.getByRole('option', { name: discipline }).click();
 
   // A row with an unknown skill area stops the load, and its error leads to it.
-  await choose(page, [row('Points'), row('Waves', 'NO-SUCH-AREA')]);
+  await choose(page, [row(listening, 'Points'), row(speaking, 'Waves', 'NO-SUCH-AREA')]);
   const confirm = page.getByRole('button', { name: 'Confirm the load' });
   await expect(page.getByText('The catalog has no skill area with this name or code.')).toHaveCount(
     2,
@@ -125,19 +118,23 @@ test('a checklist is loaded from a file, and again as a new version', async ({ p
   await page.getByRole('button', { name: 'Row 3' }).click();
   await expect(page.locator('tr[data-row="3"]')).toBeFocused();
 
-  await choose(page, [row('Points'), row('Waves')]);
+  await choose(page, [row(listening, 'Points'), row(speaking, 'Waves')]);
   await confirm.click();
   await expect(page.getByRole('heading', { name: `N ${entry}` })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Items (2)' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
+  // The sections of the file, each with its number of items.
+  const sections = page.locator('app-checklist-sections th.section');
+  await expect(sections).toHaveText(['Listening (1)', 'Speaking (1)']);
 
   await page.getByRole('link', { name: 'Load a new version from Excel' }).click();
   await expect(page.getByText('Loading a file creates version 2.')).toBeVisible();
-  await choose(page, [row('Points'), row('Waves'), row('Names')]);
+  await choose(page, [row(listening, 'Points'), row(speaking, 'Waves'), row(speaking, 'Names')]);
   await confirm.click();
   await expect(page.getByRole('tab', { name: 'Items (3)' })).toBeVisible();
+  await expect(sections).toHaveText(['Listening (1)', 'Speaking (2)']);
   await page.getByRole('tab', { name: 'Versions (2)' }).click();
   await expect(page.getByRole('link', { name: 'Version 1' })).toBeVisible();
 });

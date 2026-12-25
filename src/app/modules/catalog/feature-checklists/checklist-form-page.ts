@@ -23,7 +23,7 @@ import {
   LoadFailed,
   PageHeader,
   clearApiErrors,
-  inlineApiErrorKey,
+  refuseDefinition,
 } from '@shared';
 import { ChecklistDetails, ChecklistInput } from '../data-access/checklists.api';
 import { AcademicAreas } from './academic-areas';
@@ -37,13 +37,7 @@ import {
   toDraft,
   toItems,
 } from './checklist-draft';
-import {
-  ChecklistFields,
-  checklistForm,
-  checklistInput,
-  refuseChecklist,
-  showChecklist,
-} from './checklist-fields';
+import { ChecklistFields, checklistForm, checklistInput, showChecklist } from './checklist-fields';
 import { ChecklistItemsEditor } from './checklist-items-editor';
 
 /** Creates or edits a checklist together with its items: everything is saved at once, or nothing is. */
@@ -303,10 +297,10 @@ export class ChecklistFormPage implements OnInit, HasUnsavedChanges {
     } else if (error.code === 'validation.failed') {
       const { problems, rest } = splitErrors(error.errors ?? [], itemKeys(sent));
       this.refused.set({ problems, draft: sent });
-      this.formErrors.set(refuseChecklist(this.form, { ...error, errors: rest }));
+      this.formErrors.set(refuseDefinition(this.form, { ...error, errors: rest }));
       this.showFirst();
-    } else if (inlineApiErrorKey(error)) {
-      this.formErrors.set(refuseChecklist(this.form, error));
+    } else {
+      this.formErrors.set(refuseDefinition(this.form, error));
     }
   }
 }

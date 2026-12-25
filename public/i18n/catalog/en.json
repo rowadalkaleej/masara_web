@@ -128,14 +128,24 @@
       "sessions": "Sessions",
       "order": "Order of the sessions",
       "consecutive": "in a row",
-      "any": "not in a row",
-      "percent": "Percent"
+      "any": "in a row or not",
+      "percent": "Percent",
+      "text": "{{count}} {{order}}",
+      "percentText": "{{percent}}% in {{count}} {{order}}"
     },
-    "noneLinked": "No active objective is linked to this skill item. The platform never writes one by itself."
+    "noneLinked": "No active objective is linked to this skill item. The platform never writes one by itself.",
+    "sessionCount": {
+      "zero": "{{n}} sessions",
+      "one": "{{n}} session",
+      "two": "{{n}} sessions",
+      "few": "{{n}} sessions",
+      "many": "{{n}} sessions",
+      "other": "{{n}} sessions"
+    }
   },
   "ownText": {
     "title": "Own text waiting for a decision",
-    "subtitle": "Objectives the care team wrote in their own words and a Supervisor approved on an IEP.",
+    "subtitle": "Objectives the care team wrote in their own words and a Supervisor approved on an IEP. They wait for the decision whether they join the catalog.",
     "note": "Every text stays in use on its IEP with its own wording, before and after the decision.",
     "waiting": "Waiting for a decision: {{n}}",
     "empty": "No text is waiting for a decision.",
@@ -161,7 +171,9 @@
     "new": "New service",
     "subtitle": "The services an IEP can include, each with the defaults that pre-fill it.",
     "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP.",
-    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP."
+    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP.",
+    "minutesColumn": "Minutes",
+    "perWeekColumn": "Per week"
   },
   "accommodations": {
     "title": "Accommodations",
@@ -199,12 +211,12 @@
     "title": "Checklists",
     "singular": "Checklist",
     "new": "New checklist",
-    "subtitle": "Tools filled in item by item in the diagnosis sections, each for one discipline.",
+    "subtitle": "Lists of skill items, filled in item by item in the diagnosis sections, each for one discipline.",
     "item": "Item",
     "itemName": "Item text",
     "ages": "Age (months)",
     "noItems": "No items yet.",
-    "itemsNote": "The items of the current version, in tool order. Each one is a skill item of the catalog.",
+    "itemsNote": "The items of the current version, in the checklist's order. Each one is a skill item of the catalog.",
     "versions": "Versions",
     "versionsNote": "A diagnosis keeps the version it started with. Open any version to read it as it was.",
     "version": "Version {{n}}",
@@ -221,7 +233,7 @@
     "disciplineHint": "The discipline whose section this checklist is filled in. Every item takes it too.",
     "disciplineFixed": "The discipline cannot change once a diagnosis used the checklist.",
     "masteryRuleHint": "The percent to reach and the number of sessions. The objectives of all its items take it.",
-    "startHint": "Add a section first, then its items in the order of the tool. A checklist can also be saved without items.",
+    "startHint": "Add a section first, then its items in the order they are filled in. A checklist can also be saved without items.",
     "addSection": "Add section",
     "sectionName": "Section name",
     "renameSection": "Edit the section name",
@@ -309,6 +321,18 @@
         "homeActivityAr": "Home activity (Arabic)",
         "homeActivityEn": "Home activity (English)"
       }
+    },
+    "items": "Items",
+    "changes": {
+      "items": "Items",
+      "added": "Items added",
+      "removed": "Items removed",
+      "moved": "Items moved to the section \"{{section}}\"",
+      "reordered": "Items put in another order",
+      "objective": "Items with another objective",
+      "section": "Section renamed",
+      "more": "{{n}} more",
+      "usedAt": "Used by a diagnosis since"
     }
   },
   "ageRanges": {
@@ -324,7 +348,7 @@
     "span": "{{from}} to {{to}}",
     "gap": "No range",
     "inactive": "Inactive ranges",
-    "noneActive": "No range is active, so every entry fits every age.",
+    "noneActive": "No age range is active.",
     "empty": "No age range yet",
     "emptyMessage": "Until the first one is added, every entry of the catalog fits every age.",
     "start": "Start",
@@ -360,15 +384,6 @@
     "standard": "Standard template",
     "standardNote": "It fits every age and is always active.",
     "defaultOf": "Default template of:",
-    "masteryValue": "{{count}} {{order}}",
-    "sessionCount": {
-      "zero": "{{n}} sessions",
-      "one": "{{n}} session",
-      "two": "{{n}} sessions",
-      "few": "{{n}} sessions",
-      "many": "{{n}} sessions",
-      "other": "{{n}} sessions"
-    },
     "groups": {
       "about": "About the template",
       "dates": "Dates",
@@ -391,7 +406,8 @@
       "daysWithoutSession": "Days without a session before an objective needs review: {daysWithoutSession}.",
       "followUpCheckDays": "Time from confirmed mastery to the follow-up check: {followUpCheckDays}.",
       "guardianSees": "At first, the guardian sees: {guardianSees}."
-    }
+    },
+    "saveFirst": "Save or cancel your changes first, then change the state of the template or mark it reviewed."
   },
   "supportLevels": {
     "title": "Support levels",
@@ -725,7 +741,7 @@
       "kind_not_allowed": "Entries of this kind cannot be linked here.",
       "entry_inactive": "An inactive entry cannot be linked.",
       "inherited": "This link is inherited. Remove it on the page of the category.",
-      "session_form_linked": "This form is already linked. Remove that link first. It is linked to:"
+      "session_form_linked": "This form is already linked to \"{{name}}\". Remove that link first."
     },
     "session_forms": {
       "shared_default_exists": "Choose a discipline. Only the shared default form has none, and it already exists.",
@@ -791,7 +807,8 @@
       "item_exists": "The catalog already has an item with this text in the same skill area.",
       "academic_goal": "A goal in the Academic domain needs a subject, and the file has no column for it. Add this item by hand.",
       "english_missing": "There is no English text, so the Arabic one is used in its place.",
-      "no_age_range": "There is no age range, so the item is for every age."
+      "no_age_range": "There is no age range, so the item is for every age.",
+      "goal_english_differs": "A row above gives this goal another English text. Write the same text in both rows."
     },
     "skill_items": {
       "on_checklist": "This item is on a checklist of another discipline, so it cannot take this one."

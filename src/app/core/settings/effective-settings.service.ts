@@ -26,6 +26,8 @@ export interface ShellSettings {
   'localization.dateFormat': DateFormat;
   'localization.calendar': CalendarSystem;
   'localization.weekStartDay': WeekStartDay;
+  /** Whether lists mark the entries nobody reviewed yet. */
+  'catalog.showReviewBadges': boolean;
 }
 
 const DEFAULTS: ShellSettings = {
@@ -34,6 +36,7 @@ const DEFAULTS: ShellSettings = {
   'localization.dateFormat': 'dd/MM/yyyy',
   'localization.calendar': 'gregorian',
   'localization.weekStartDay': 'sunday',
+  'catalog.showReviewBadges': true,
 };
 
 /**
@@ -56,6 +59,7 @@ export class EffectiveSettingsService {
   readonly dateFormat = computed(() => this.values()['localization.dateFormat']);
   readonly calendar = computed(() => this.values()['localization.calendar']);
   readonly weekStart = computed(() => this.values()['localization.weekStartDay']);
+  readonly showReviewBadges = computed(() => this.values()['catalog.showReviewBadges']);
   readonly defaultLanguage = computed(() => this.values()['localization.defaultLanguage']);
 
   constructor() {

@@ -51,7 +51,7 @@ export class ChecklistTabs implements DefinitionEntryTabs {
   readonly tabs = computed(() => [
     {
       key: ITEMS,
-      labelKey: 'catalog.fields.items',
+      labelKey: 'catalog.checklists.items',
       count: this.sections().reduce((sum, s) => sum + s.items.length, 0),
     },
     { key: VERSIONS, labelKey: 'catalog.checklists.versions', count: this.versions()?.length },
@@ -165,7 +165,7 @@ export class ChecklistTab {
     return [
       { field: 'number', header: t('catalog.checklists.versionLabel') },
       { field: 'state', header: t('definitions.fields.status') },
-      { field: 'itemCount', header: t('catalog.fields.items'), width: '8rem', numeric: true },
+      { field: 'itemCount', header: t('catalog.checklists.items'), width: '8rem', numeric: true },
       { field: 'createdAt', header: t('definitions.fields.createdAt'), width: '10rem' },
       { field: 'createdByName', header: t('catalog.checklists.createdBy'), width: '12rem' },
     ];

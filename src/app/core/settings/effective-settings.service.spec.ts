@@ -47,13 +47,15 @@ describe('EffectiveSettingsService', () => {
     expect(service.timeZone()).toBe('Asia/Dubai');
     expect(service.calendar()).toBe('hijri');
     expect(service.dateFormat()).toBe('dd/MM/yyyy');
+    expect(service.showReviewBadges()).toBe(true);
 
     active.set('jed');
     TestBed.tick();
     http
       .expectOne('/api/v1/configuration/settings/effective')
-      .flush({ 'localization.timeZone': 'UTC' });
+      .flush({ 'localization.timeZone': 'UTC', 'catalog.showReviewBadges': false });
     expect(service.timeZone()).toBe('UTC');
+    expect(service.showReviewBadges()).toBe(false);
   });
 
   it("applies the organization's default language on a first visit only", async () => {

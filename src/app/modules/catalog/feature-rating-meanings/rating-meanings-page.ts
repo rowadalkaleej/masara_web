@@ -11,19 +11,20 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   DefinitionApis,
   FormField,
+  HasUnsavedChanges,
   LoadFailed,
   LocalNamePipe,
   PageHeader,
-  Tag,
-  applyDefinitionErrors,
+  ReviewBadge,
   clearApiErrors,
-  inlineApiErrorKey,
   localName,
+  refuseDefinition,
 } from '@shared';
 import { DefinitionActions, DefinitionHistory } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -32,8 +33,6 @@ import { CatalogApi, RatingMeaning } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
 
 type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<string> }>;
-
-const AUDIT_VIEW = 'audit.view';
 
 /**
  * What the 0 to 10 ratings mean, as independence levels. The parts of the scale are fixed; a maintainer edits
@@ -50,12 +49,13 @@ const AUDIT_VIEW = 'audit.view';
     PageHeader,
     FormField,
     LoadFailed,
-    Tag,
+    ReviewBadge,
     DefinitionHistory,
     MatButton,
     MatIcon,
     MatFormField,
     MatInput,
+    MatProgressBar,
   ],
   template: `
     <app-page-header
@@ -67,6 +67,8 @@ const AUDIT_VIEW = 'audit.view';
     }
     @if (retry(); as again) {
       <app-load-failed (retry)="again()" />
+    } @else if (!meanings().length) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
     } @else if (canManage()) {
       <div class="alert alert-info">{{ 'catalog.ratingMeanings.note' | transloco }}</div>
       <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -78,7 +80,7 @@ const AUDIT_VIEW = 'audit.view';
             <legend>
               <bdi dir="ltr" class="range">{{ range(m) }}</bdi>
               @if (!m.isReviewed) {
-                <app-tag tone="warning">{{ 'definitions.review.notReviewed' | transloco }}</app-tag>
+                <app-review-badge />
               }
             </legend>
             <div class="form-grid">
@@ -133,7 +135,7 @@ const AUDIT_VIEW = 'audit.view';
           <dd>
             {{ m | localName }}
             @if (!m.isReviewed) {
-              <app-tag tone="warning">{{ 'definitions.review.notReviewed' | transloco }}</app-tag>
+              <app-review-badge />
             }
             <ng-container *ngTemplateOutlet="life; context: { $implicit: m }" />
           </dd>
@@ -176,7 +178,7 @@ const AUDIT_VIEW = 'audit.view';
   `,
   styles: `
     fieldset {
-      margin: 0 0 20px;
+      margin: 0 0 24px;
       padding: 0;
       border: 0;
       min-inline-size: 0;
@@ -188,7 +190,8 @@ const AUDIT_VIEW = 'audit.view';
       margin-block-end: 8px;
     }
     .range {
-      font-size: 16px;
+      font-size: 17px;
+      line-height: 24px;
       font-weight: 700;
       color: var(--color-primary-ink);
     }
@@ -213,7 +216,7 @@ const AUDIT_VIEW = 'audit.view';
     }
   `,
 })
-export class RatingMeaningsPage {
+export class RatingMeaningsPage implements HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly definitions = inject(DefinitionApis);
   private readonly actions = inject(DefinitionActions);
@@ -223,7 +226,7 @@ export class RatingMeaningsPage {
 
   protected readonly config = RATING_MEANINGS;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.specialEducationManage));
-  protected readonly canViewHistory = computed(() => this.auth.hasPermission(AUDIT_VIEW));
+  protected readonly canViewHistory = computed(() => this.auth.hasPermission(P.auditView));
   protected readonly meanings = signal<RatingMeaning[]>([]);
   /** The texts of each meaning, by its id. */
   protected readonly form = new FormGroup<Record<string, MeaningForm>>({});
@@ -236,6 +239,11 @@ export class RatingMeaningsPage {
 
   constructor() {
     this.load();
+  }
+
+  /** For the unsaved-changes guard. */
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
   }
 
   protected range(m: RatingMeaning): string {
@@ -265,6 +273,7 @@ export class RatingMeaningsPage {
     );
     this.errors.set([]);
     if (!changed.length) {
+      form.markAsPristine();
       this.notifications.success('definitions.form.saved');
       return;
     }
@@ -291,13 +300,8 @@ export class RatingMeaningsPage {
             const group = form.controls[id];
             if (!group || error.code === 'common.concurrency_conflict') continue;
             group.setValue(typed);
-            const inline = inlineApiErrorKey(error);
-            const unmatched =
-              error.code === 'validation.failed'
-                ? applyDefinitionErrors(group, error)
-                : inline
-                  ? [inline]
-                  : [];
+            group.markAsDirty();
+            const unmatched = refuseDefinition(group, error);
             this.errors.update((e) => [...new Set([...e, ...unmatched])]);
           }
         },

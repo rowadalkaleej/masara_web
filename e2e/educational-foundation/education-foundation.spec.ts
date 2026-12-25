@@ -1,23 +1,19 @@
-import { APIRequestContext, Page } from '@playwright/test';
-import { AHMED, ApiAs, SARA, expect, run, signIn, switchBranch, test } from '../support';
+import { Page } from '@playwright/test';
+import {
+  AHMED,
+  ApiAs,
+  SARA,
+  asHeadSupervisor,
+  code,
+  expect,
+  run,
+  signIn,
+  switchBranch,
+  test,
+} from '../support';
 
 const confirm = (page: Page) =>
   page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
-const code = (prefix: string) =>
-  `${prefix}${run}`
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 20);
-
-/** Signs in as a new Head Supervisor: administrators read the special education catalog and do not change it. */
-async function asHeadSupervisor(page: Page, request: APIRequestContext, name: string) {
-  const email = `${name}.${run}@demo.masara.local`;
-  const password = 'Catalog#2026-pass';
-  const ahmed = await ApiAs.signIn(request, AHMED);
-  const api = await ahmed.createHeadSupervisor(email, password);
-  await signIn(page, email, password);
-  return api;
-}
 
 // v2:AC-001/002: a catalog definition is created, shown, deactivated and stays listed.
 test('a developmental domain is created, then deactivated without being deleted', async ({
@@ -92,8 +88,9 @@ test('a medical diagnosis is created under a category, deactivated and reactivat
   await page.getByRole('tab', { name: 'History' }).click();
   const rows = page.locator('app-audit-table tbody tr');
   await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText(/Inactive\s*→\s*Active/);
-  await expect(rows.nth(1)).toContainText(/Active\s*→\s*Inactive/);
+  // From and to, with an arrow (an icon) between them.
+  await expect(rows.nth(0).locator('bdi')).toHaveText(['Inactive', 'Active']);
+  await expect(rows.nth(1).locator('bdi')).toHaveText(['Active', 'Inactive']);
   await expect(rows.nth(2)).toContainText('Created');
 });
 
@@ -119,7 +116,9 @@ test('an academic year is activated for the whole organization', async ({ page, 
       await page.goto(`/education/academic-years/${year.id}`);
       await page.getByRole('button', { name: 'Activate', exact: true }).click();
       await confirm(page);
-      await expect(page.getByText('Another academic year is active. Complete it first.')).toBeVisible();
+      await expect(
+        page.getByText('Another academic year is active. Complete it first.'),
+      ).toBeVisible();
       await api.post(`/api/v1/education/academic-years/${active.id}/complete`, null);
     }
 
@@ -137,10 +136,7 @@ test('an academic year is activated for the whole organization', async ({ page, 
 });
 
 // v2:AC-021: a group is created for the active branch (facilities were removed on 2026-12-10).
-test('a group is created for the active branch', async ({
-  page,
-  request,
-}) => {
+test('a group is created for the active branch', async ({ page, request }) => {
   const group = code('GR');
   // Its own planned year: the first year listed may already be closed in Riyadh by an earlier run.
   const start = 2100 + (Date.now() % 50);

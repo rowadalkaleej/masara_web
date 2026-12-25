@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { EffectiveSettingsService } from '@core';
 import { DefinitionSummary, definitionRoutes } from '@shared';
 import {
   MAINTAINER,
@@ -415,11 +417,7 @@ describe('objective screens', () => {
     expect(rows).toEqual([
       ['catalog.fields.performanceAr', 'يحكي', 'يروي'],
       ['catalog.fields.target', '10', '8'],
-      [
-        'catalog.fields.masteryRule',
-        '—',
-        'catalog.objectives.masteryRule.sessions: 4 · catalog.objectives.masteryRule.consecutive',
-      ],
+      ['catalog.fields.masteryRule', '—', 'catalog.objectives.masteryRule.text'],
     ]);
   });
 
@@ -486,7 +484,7 @@ describe('the objectives of a skill item', () => {
       wording.criterion.ar,
       'catalog.values.measurementTypes.PercentCorrect',
       '80%',
-      'catalog.objectives.masteryRule.consecutive',
+      'catalog.objectives.masteryRule.text',
       'النمذجة',
       'اقرأ معه قصة',
       'definitions.review.notReviewed',
@@ -495,6 +493,18 @@ describe('the objectives of a skill item', () => {
     }
     expect(page.el.querySelector('a[href="/catalog/objectives/o1"]')).not.toBeNull();
     expect(page.el.querySelector('a[href="/catalog/goals/g1"]')).not.toBeNull();
+  });
+
+  it('shows no review badge where the organization turned them off', async () => {
+    const page = await openTab();
+    TestBed.inject(EffectiveSettingsService).reload();
+    page.http
+      .match('/api/v1/configuration/settings/effective')
+      .forEach((r) => r.flush({ 'catalog.showReviewBadges': false }));
+    await page.answer([objective]);
+    const text = page.el.querySelector('app-skill-item-objectives')!.textContent!;
+    expect(text).toContain('يحكي قصة');
+    expect(text).not.toContain('definitions.review');
   });
 
   it('names the Age ranges of each, or says that it fits all ages', async () => {
@@ -512,7 +522,7 @@ describe('the objectives of a skill item', () => {
     const ages = [...page.el.querySelectorAll('app-skill-item-objectives dl')].map(
       (dl) => dl.querySelector('dd:last-of-type')!.textContent,
     );
-    expect(ages).toEqual(['المبكرة، القديمة (status.inactive)', 'catalog.ageRanges.allAges']);
+    expect(ages).toEqual(['المبكرة والقديمة (status.inactive)', 'catalog.ageRanges.allAges']);
   });
 
   it('names the percent of a mastery rule that carries one', async () => {
@@ -520,7 +530,9 @@ describe('the objectives of a skill item', () => {
     await page.answer([
       { ...objective, target: 70, masteryRule: { percent: 85, sessions: 3, consecutive: true } },
     ]);
-    expect(page.el.querySelector('app-skill-item-objectives')!.textContent).toContain('85%');
+    expect(page.el.querySelector('app-skill-item-objectives')!.textContent).toContain(
+      'catalog.objectives.masteryRule.percentText',
+    );
   });
 
   it('says that none is linked, instead of offering one', async () => {

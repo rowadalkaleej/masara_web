@@ -5,6 +5,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -13,9 +14,11 @@ import {
   DefinitionScreenConfig,
   DefinitionTypes,
   EmptyState,
+  HasUnsavedChanges,
   LoadFailed,
   LocalNamePipe,
   PageHeader,
+  ReviewBadge,
   StatusBadge,
   Tag,
   inlineApiErrorKey,
@@ -24,10 +27,10 @@ import {
 import { DefinitionActions, DefinitionHistory, listAll } from '@shared/definitions-ui';
 import { catchError, combineLatest, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
 import { AgeRangeLinks, CatalogApi, StandardEntry } from '../data-access/catalog.api';
+import { P } from '../data-access/permissions';
 import { ageSpanText, ageText } from '../ui/age-text';
 import { LAST_MONTH, Span, afterMove, moveEnd, segmentsOf, toSpans } from './ruler';
 
-const AUDIT_VIEW = 'audit.view';
 const TEMPLATE = 'catalog.iep_template';
 
 /** What is known about one range beyond its place on the ruler. */
@@ -55,6 +58,7 @@ interface Panel {
     PageHeader,
     EmptyState,
     LoadFailed,
+    ReviewBadge,
     StatusBadge,
     Tag,
     DefinitionHistory,
@@ -62,6 +66,7 @@ interface Panel {
     MatIcon,
     MatFormField,
     MatInput,
+    MatProgressBar,
   ],
   template: `
     <app-page-header
@@ -90,7 +95,9 @@ interface Panel {
           [message]="'catalog.ageRanges.emptyMessage' | transloco"
         />
       </div>
-    } @else if (spans()) {
+    } @else if (!spans()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+    } @else {
       <section class="card" [attr.aria-label]="'catalog.ageRanges.ruler' | transloco">
         @if (segments().length) {
           <ol class="ruler">
@@ -145,7 +152,7 @@ interface Panel {
             <span class="mono" dir="ltr">{{ r.code }}</span>
             <app-status-badge [status]="r.isActive ? 'active' : 'inactive'" />
             @if (!r.isReviewed) {
-              <app-tag tone="warning">{{ 'definitions.review.notReviewed' | transloco }}</app-tag>
+              <app-review-badge />
             }
           </div>
           @if (canManage()) {
@@ -300,9 +307,9 @@ interface Panel {
     }
     .ruler {
       display: flex;
-      gap: 2px;
+      gap: 4px;
       overflow-x: auto;
-      padding: 3px;
+      padding: 4px;
     }
     .ruler li {
       flex: 1 0 8rem;
@@ -314,7 +321,7 @@ interface Panel {
       font-size: 13px;
     }
     .gap {
-      padding: 10px;
+      padding: 8px 12px;
       border: 1px dashed var(--color-border-strong);
       border-radius: var(--radius-sm);
       color: var(--color-text-muted);
@@ -324,7 +331,7 @@ interface Panel {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      padding: 10px;
+      padding: 8px 12px;
       border: 1px solid var(--color-primary);
       border-radius: var(--radius-sm);
       background: var(--color-primary-soft);
@@ -339,7 +346,8 @@ interface Panel {
     }
     .inactive-title {
       margin: 16px 0 8px;
-      font-size: 15px;
+      font-size: 17px;
+      line-height: 24px;
     }
     .inactive {
       display: flex;
@@ -370,7 +378,7 @@ interface Panel {
     dl {
       display: grid;
       grid-template-columns: max-content 1fr;
-      gap: 6px 16px;
+      gap: 8px 16px;
       margin: 16px 0;
     }
     dt,
@@ -392,8 +400,9 @@ interface Panel {
       font-weight: 500;
     }
     h3 {
-      margin: 20px 0 8px;
-      font-size: 15px;
+      margin: 24px 0 8px;
+      font-size: 17px;
+      line-height: 24px;
     }
     h4 {
       margin: 12px 0 4px;
@@ -404,7 +413,7 @@ interface Panel {
     }
   `,
 })
-export class AgeRangesPage {
+export class AgeRangesPage implements HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly definitions = inject(DefinitionApis);
   private readonly types = inject(DefinitionTypes);
@@ -427,7 +436,7 @@ export class AgeRangesPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canViewHistory = computed(() => this.auth.hasPermission(AUDIT_VIEW));
+  protected readonly canViewHistory = computed(() => this.auth.hasPermission(P.auditView));
   protected readonly reload = signal(0);
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
@@ -504,6 +513,11 @@ export class AgeRangesPage {
         };
       }),
   );
+
+  /** For the unsaved-changes guard. */
+  hasUnsavedChanges(): boolean {
+    return this.draft() !== undefined;
+  }
 
   protected age(months: number): string {
     return ageText(months, this.language.code(), this.t);
@@ -583,8 +597,7 @@ export class AgeRangesPage {
         await firstValueFrom(api.update(range.id, input, version));
         this.notifications.success('definitions.form.saved');
       }
-      this.edit(undefined);
-      this.refresh();
+      this.settle(range);
     } catch (e) {
       const error = e as ApiError;
       const key = inlineApiErrorKey(
@@ -592,11 +605,12 @@ export class AgeRangesPage {
           ? { ...error, code: error.errors[0].code }
           : error,
       );
-      if (key) {
+      if (key && range.id === this.selectedId()) {
         this.refused.set({ key, params: error.args ?? {} });
+      } else if (key) {
+        this.notifications.error(key, error.args);
       } else if (error.code === 'common.concurrency_conflict') {
-        this.edit(undefined);
-        this.refresh();
+        this.settle(range);
       }
     } finally {
       this.saving.set(false);
@@ -640,11 +654,16 @@ export class AgeRangesPage {
 
   private async act(done: Promise<boolean>, range: Span): Promise<void> {
     if (await done) {
-      this.edit(undefined);
       // A range that was only shown for being the first stays chosen when it no longer is.
-      this.choose(range.id);
-      this.refresh();
+      if (range.id === this.selectedId()) this.choose(range.id);
+      this.settle(range);
     }
+  }
+
+  /** Reads the ruler again after a change to a range. An end being tried on another range since then stays. */
+  private settle(range: Span): void {
+    if (range.id === this.selectedId()) this.edit(undefined);
+    this.refresh();
   }
 
   private readPanel(id: string) {

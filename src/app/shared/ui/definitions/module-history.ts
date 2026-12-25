@@ -37,11 +37,17 @@ export class ModuleHistory {
   readonly configs = input([], {
     transform: (configs: readonly DefinitionScreenConfig[] | undefined) => configs ?? [],
   });
+  /** From the route data: the module's API looks up definitions of all its types at once. */
+  readonly sharedLookup = input<boolean>();
 
   protected readonly load = (page: number, pageSize: number) =>
     this.http
       .get<AuditPage>(`${this.root}/audit`, {
         params: toParams({ module: this.module(), page, pageSize }),
       })
-      .pipe(tap(({ items }) => this.reader.read(items, this.configs())));
+      .pipe(
+        tap(({ items }) =>
+          this.reader.read(items, this.configs(), this.sharedLookup() ? this.module() : null),
+        ),
+      );
 }

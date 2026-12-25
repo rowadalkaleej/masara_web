@@ -22,6 +22,8 @@ export interface DataTableColumn {
   sortable?: boolean;
   /** CSS width, e.g. '12rem'. */
   width?: string;
+  /** The width a column of names keeps when the others are wide. */
+  minWidth?: string;
   /** Counts, amounts and scores: the header and cells align to the end (design rules §3). */
   numeric?: boolean;
 }
@@ -79,6 +81,7 @@ export interface PageQuery {
                   *matHeaderCellDef
                   mat-sort-header
                   [style.inline-size]="col.width"
+                  [style.min-inline-size]="col.minWidth"
                   [class.num]="col.numeric"
                 >
                   {{ col.header }}
@@ -88,6 +91,7 @@ export interface PageQuery {
                   mat-header-cell
                   *matHeaderCellDef
                   [style.inline-size]="col.width"
+                  [style.min-inline-size]="col.minWidth"
                   [class.num]="col.numeric"
                 >
                   {{ col.header }}

@@ -7,7 +7,48 @@ import {
   Validators,
 } from '@angular/forms';
 import { ApiError } from '@core';
-import { DefinitionField, apiErrorKey } from './definition-config';
+import { DefinitionField, apiErrorKey, inlineApiErrorKey } from './definition-config';
+
+/** Codes: 2–30 of A–Z, 0–9, "_" and "-", upper-cased as typed, fixed after creation. */
+const CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
+
+export function codeControl(): FormControl<string> {
+  return new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(CODE_PATTERN)],
+  });
+}
+
+export function nameControl(): FormControl<string> {
+  return new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(200)],
+  });
+}
+
+export function descriptionControl(): FormControl<string> {
+  return new FormControl('', { nonNullable: true, validators: Validators.maxLength(2000) });
+}
+
+/** For the input event of a code's field. */
+export function upperCaseCode(code: FormControl<string>): void {
+  const upper = code.value.toUpperCase();
+  if (upper !== code.value) code.setValue(upper);
+}
+
+/** A hidden field is not sent, so it must not hold back the save either: a disabled control is not validated. */
+export function disableHidden(
+  fields: readonly DefinitionField[],
+  controlOf: (field: DefinitionField) => AbstractControl,
+  visible: (field: DefinitionField) => boolean,
+): void {
+  for (const field of fields) {
+    const control = controlOf(field);
+    if (visible(field) === control.enabled) continue;
+    if (control.enabled) control.disable({ emitEvent: false });
+    else control.enable({ emitEvent: false });
+  }
+}
 
 /**
  * Clears the API's errors before the next save. A change to another field may have fixed them (the two ends of
@@ -36,19 +77,11 @@ export function fieldControl(field: DefinitionField): AbstractControl {
       );
     case 'duration':
       return new FormGroup({
-        value: new FormControl<number | null>(null, [
-          ...required,
-          ...(field.min !== undefined ? [Validators.min(field.min)] : []),
-          ...(field.max !== undefined ? [Validators.max(field.max)] : []),
-        ]),
+        value: new FormControl<number | null>(null, [...required, ...numberValidators(field)]),
         unit: new FormControl<string | null>(field.options?.[0] ?? null),
       });
     case 'number':
-      return new FormControl<number | null>(null, [
-        ...required,
-        ...(field.min !== undefined ? [Validators.min(field.min)] : []),
-        ...(field.max !== undefined ? [Validators.max(field.max)] : []),
-      ]);
+      return new FormControl<number | null>(null, [...required, ...numberValidators(field)]);
     case 'enumSet':
       return new FormControl<string[]>([], { nonNullable: true });
     case 'links':
@@ -63,6 +96,17 @@ export function fieldControl(field: DefinitionField): AbstractControl {
     default:
       return new FormControl<unknown>(field.initial ?? null, required);
   }
+}
+
+const wholeNumber: ValidatorFn = ({ value }) =>
+  value === null || value === '' || Number.isInteger(Number(value)) ? null : { integer: true };
+
+function numberValidators({ integer, min, max }: DefinitionField): ValidatorFn[] {
+  return [
+    ...(integer ? [wholeNumber] : []),
+    ...(min !== undefined ? [Validators.min(min)] : []),
+    ...(max !== undefined ? [Validators.max(max)] : []),
+  ];
 }
 
 function maxLength(field: DefinitionField) {
@@ -135,21 +179,40 @@ export function toApiValue(field: DefinitionField, value: unknown): unknown {
 
 /**
  * Puts the API's field errors on the closest matching control (`attributes.levels[2]` lands on
- * `attributes.levels`), translating the codes; returns the translation keys of errors no control matched.
+ * `attributes.levels`), translating the codes; returns the translation keys of the errors no control can show: none
+ * matches, or it is disabled and so never at fault.
  */
 export function applyDefinitionErrors(form: FormGroup, error: ApiError): string[] {
-  const unmatched: string[] = [];
+  const unmatched = new Set<string>();
   for (const fieldError of error.errors ?? []) {
     const key = apiErrorKey(fieldError.code);
     const control = closestControl(form, fieldError.field);
-    if (control) {
+    if (control?.enabled) {
       control.setErrors({ ...(control.errors ?? {}), api: { ...fieldError, code: key } });
       control.markAsTouched();
     } else {
-      unmatched.push(key);
+      unmatched.add(key);
     }
   }
-  return unmatched;
+  return [...unmatched];
+}
+
+/**
+ * Shows why the API refused a save: its field errors on their fields, and a refusal that names no field on the one it
+ * is about. Returns the translation keys to show beside the form. What the user was told already is not said again,
+ * and a stale version is left to the page.
+ */
+export function refuseDefinition(form: FormGroup, error: ApiError): string[] {
+  if (error.code === 'validation.failed') return applyDefinitionErrors(form, error);
+  if (!inlineApiErrorKey(error)) return [];
+  const errors = [{ field: fieldOfCode(error.code), code: error.code }];
+  return applyDefinitionErrors(form, { ...error, errors });
+}
+
+function fieldOfCode(code: string): string {
+  if (code.endsWith('.code_taken') || code.endsWith('.code_invalid')) return 'code';
+  if (code.endsWith('.name_taken')) return 'nameAr';
+  return code.includes('parent') ? 'parentId' : '';
 }
 
 function closestControl(form: FormGroup, path: string): AbstractControl | null {

@@ -11,6 +11,9 @@ import {
   openCatalog,
   summary,
 } from '../testing/open-catalog';
+// The routes load these pages on their first use: loaded with this file, that is not in the time of a test.
+import './checklist-load-page';
+import '@shared/definitions-ui';
 
 const API = '/api/v1/catalog';
 const CHECKLISTS = `${API}/checklists`;
@@ -145,7 +148,7 @@ const arriveAt = (url: string) =>
   vi.waitFor(() => expect(TestBed.inject(Router).url).toBe(url), { timeout: 4000 });
 
 describe('loading a new checklist from a file', () => {
-  it('checks the file with the fields, shows it, and opens the items once it is confirmed', async () => {
+  it('checks the file with the fields, and shows it', async () => {
     const page = await openNew();
     await page.fill();
     expect(page.button('confirm').disabled).toBe(true);
@@ -171,18 +174,28 @@ describe('loading a new checklist from a file', () => {
     expect(page.text('tr[data-row="2"]')).toContain('12–24');
     expect(page.text('tr[data-row="2"]')).toContain('التحدث');
     expect(page.status()).toContain('status.ready');
+  });
+
+  it('loads what was checked once it is confirmed, and opens the items', async () => {
+    const page = await openNew();
+    await page.fill();
+    await page.choose(xlsx());
+    const preview = page.previewing();
+    const checked = sent(preview.request.body).checklist;
+    preview.flush(previewOf([row(2), row(3)]));
+    await page.answer();
 
     await page.click('confirm');
     const load = page.loading();
     expect(load.request.headers.has('If-Match')).toBe(false);
-    expect(sent(load.request.body).checklist).toEqual(body.checklist);
+    expect(sent(load.request.body).checklist).toEqual(checked);
     load.flush(checklist(), { status: 201, statusText: 'Created' });
     await page.answer();
     await arriveAt('/catalog/checklists/c1?tab=items');
     await page.answer();
     page.http.expectOne(`${CHECKLISTS}/c1`).flush(checklist());
     await page.answer();
-    expect(page.text('[role="tab"][aria-selected="true"]')).toContain('catalog.fields.items');
+    expect(page.text('[role="tab"][aria-selected="true"]')).toContain('catalog.checklists.items');
   });
 
   it('keeps a file that is chosen before the fields are complete, and says what to do', async () => {

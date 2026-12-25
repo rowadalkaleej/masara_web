@@ -80,6 +80,43 @@ describe('AuditTable', () => {
     expect(values).toEqual(['—', 'Edited', '1', '2']);
   });
 
+  it('starts another history at its first page, with one request', async () => {
+    TestBed.configureTestingModule({
+      imports: [
+        AuditTable,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideTheme()],
+    });
+    const fixture = TestBed.createComponent(AuditTable);
+    const loader = () =>
+      vi.fn((page: number, pageSize: number) =>
+        of({ items: [created], page, pageSize, totalCount: 30 }),
+      );
+    const draw = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    const [first, second] = [loader(), loader()];
+    fixture.componentRef.setInput('load', first);
+    await draw();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.mat-mdc-paginator-navigation-next')!
+      .click();
+    await draw();
+    expect(first.mock.calls).toEqual([
+      [1, 10],
+      [2, 10],
+    ]);
+    fixture.componentRef.setInput('load', second);
+    await draw();
+    expect(second.mock.calls).toEqual([[1, 10]]);
+  });
+
   it('says that the history could not be loaded instead of that nothing changed, and tries again', async () => {
     TestBed.configureTestingModule({
       imports: [

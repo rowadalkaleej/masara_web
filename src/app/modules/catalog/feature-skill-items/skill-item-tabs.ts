@@ -1,29 +1,60 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injectable,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, Tag } from '@shared';
+import { DefinitionEntryTabs, LoadFailed, LocalNamePipe, ReviewBadge } from '@shared';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
-import { CatalogApi, LocalizedText, SkillItemObjective } from '../data-access/catalog.api';
-import { ageRangeNames } from './age-text';
-import { MasteryRule, masteryRuleText } from './objective-defaults';
+import { CatalogApi, SkillItemObjective } from '../data-access/catalog.api';
+import { ageRangeNames } from '../ui/age-text';
+import { LocalTextPipe } from '../ui/local-text';
+import { MasteryRule, masteryRuleText } from '../ui/objective-defaults';
+
+/** What the page of a skill item shows beside its fields: its objectives. */
+@Injectable()
+export class SkillItemTabs implements DefinitionEntryTabs {
+  readonly component = SkillItemObjectives;
+  readonly tabs = signal([{ key: 'objectives', labelKey: 'catalog.objectives.title' }]);
+  /** Nothing is changed on this tab. */
+  readonly changes = signal(0);
+  readonly id = signal('');
+
+  read(_type: string, id: string): void {
+    this.id.set(id);
+  }
+}
 
 /** What a weak point in this skill item is offered: its active objectives, each with its goal, defaults and suggestions. */
 @Component({
   selector: 'app-skill-item-objectives',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, LocalNamePipe, LoadFailed, Tag],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    LocalNamePipe,
+    LocalTextPipe,
+    LoadFailed,
+    ReviewBadge,
+    MatProgressBar,
+  ],
   template: `
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else {
-      @for (o of objectives() ?? []; track o.id) {
+      @for (o of objectives(); track o.id) {
         <article class="card">
           <h3>
-            <a [routerLink]="['/catalog/objectives', o.id]">{{ text(o.performance) }}</a>
+            <a [routerLink]="['/catalog/objectives', o.id]">{{ o.performance | localText }}</a>
             @if (!o.isReviewed) {
-              <app-tag tone="warning">{{ 'definitions.review.notReviewed' | transloco }}</app-tag>
+              <app-review-badge />
             }
           </h3>
           <dl>
@@ -33,9 +64,9 @@ import { MasteryRule, masteryRuleText } from './objective-defaults';
               <span class="muted"> · {{ o.goal.domain | localName }}</span>
             </dd>
             <dt>{{ 'catalog.fields.condition' | transloco }}</dt>
-            <dd>{{ text(o.condition) }}</dd>
+            <dd>{{ (o.condition | localText) || '—' }}</dd>
             <dt>{{ 'catalog.fields.criterion' | transloco }}</dt>
-            <dd>{{ text(o.criterion) }}</dd>
+            <dd>{{ (o.criterion | localText) || '—' }}</dd>
             <dt>{{ 'catalog.fields.measurementType' | transloco }}</dt>
             <dd>{{ 'catalog.values.measurementTypes.' + o.measurementType | transloco }}</dd>
             <dt>{{ 'catalog.fields.target' | transloco }}</dt>
@@ -58,15 +89,18 @@ import { MasteryRule, masteryRuleText } from './objective-defaults';
             }
             @if (o.suggestedFamilyActivity; as a) {
               <dt>{{ 'catalog.fields.suggestedFamilyActivity' | transloco }}</dt>
-              <dd>{{ text(a) }}</dd>
+              <dd>{{ a | localText }}</dd>
             }
             <dt>{{ 'catalog.fields.ageRanges' | transloco }}</dt>
             <dd>{{ ages(o) }}</dd>
           </dl>
         </article>
-      }
-      @if (objectives()?.length === 0) {
-        <p class="card">{{ 'catalog.objectives.noneLinked' | transloco }}</p>
+      } @empty {
+        @if (objectives()) {
+          <p class="card">{{ 'catalog.objectives.noneLinked' | transloco }}</p>
+        } @else {
+          <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+        }
       }
     }
   `,
@@ -77,12 +111,13 @@ import { MasteryRule, masteryRuleText } from './objective-defaults';
       align-items: center;
       gap: 12px;
       margin: 0 0 12px;
-      font-size: 15px;
+      font-size: 17px;
+      line-height: 24px;
     }
     dl {
       display: grid;
       grid-template-columns: minmax(8rem, 12rem) 1fr;
-      gap: 6px 16px;
+      gap: 8px 16px;
       margin: 0;
     }
     dt {
@@ -103,15 +138,16 @@ export class SkillItemObjectives {
   private readonly api = inject(CatalogApi);
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+  private readonly page = inject(SkillItemTabs);
 
-  /** The skill item. */
-  readonly id = input.required<string>();
+  /** The key of the only tab; unused here. */
+  readonly tab = input<string>();
 
   protected readonly failed = signal(false);
   protected readonly reload = signal(0);
   /** Null until they are loaded. */
   protected readonly objectives = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
+    combineLatest([toObservable(this.page.id), toObservable(this.reload)]).pipe(
       switchMap(([id]) =>
         this.api.skillItemObjectives(id).pipe(
           tap(() => this.failed.set(false)),
@@ -125,22 +161,19 @@ export class SkillItemObjectives {
     { initialValue: null },
   );
 
-  protected text(value: LocalizedText): string {
-    const [first, second] =
-      this.language.code() === 'ar' ? [value.ar, value.en] : [value.en, value.ar];
-    return first || second || '—';
-  }
-
   protected target({ target, measurementType }: SkillItemObjective): string {
     if (target === null || target === undefined) return '—';
     return measurementType === 'PercentCorrect' ? `${target}%` : `${target}`;
   }
 
   protected ages({ ageRanges }: SkillItemObjective): string {
-    return ageRangeNames(ageRanges, this.language.code(), (key) => this.transloco.translate(key));
+    return ageRangeNames(ageRanges, this.language.code(), this.t);
   }
 
   protected rule(rule: MasteryRule): string {
-    return masteryRuleText(rule, (key) => this.transloco.translate(key));
+    return masteryRuleText(rule, this.t, this.language.code());
   }
+
+  private readonly t = (key: string, params?: Record<string, unknown>): string =>
+    this.transloco.translate(key, params);
 }

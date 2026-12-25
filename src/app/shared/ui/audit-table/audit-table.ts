@@ -1,10 +1,18 @@
 import { AppDatePipe } from '../../pipes/app-date';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Observable, catchError, combineLatest, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, of, switchMap, tap } from 'rxjs';
 import { DataTable, DataTableColumn, PageQuery } from '../data-table/data-table';
 import { EmptyState } from '../empty-state/empty-state';
 import { LoadFailed } from '../load-failed/load-failed';
@@ -51,10 +59,10 @@ export interface AuditPage {
   totalCount: number;
 }
 
-/** One changed value of an audit row, ready to show. */
+/** One changed value of an audit row, ready to show. With no value it came from, `to` says all there is. */
 export interface AuditChange {
   label: string;
-  from: string;
+  from: string | null;
   to: string;
 }
 
@@ -68,7 +76,7 @@ export interface AuditSubject {
 @Component({
   selector: 'app-audit-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, DataTable, EmptyState, LoadFailed, RouterLink, TranslocoPipe],
+  imports: [AppDatePipe, DataTable, EmptyState, LoadFailed, MatIcon, RouterLink, TranslocoPipe],
   template: `
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
@@ -105,10 +113,13 @@ export interface AuditSubject {
                 @for (c of changes(row); track $index) {
                   <li>
                     <strong>{{ c.label }}</strong>
-                    <span class="muted"
-                      ><bdi>{{ c.from }}</bdi> {{ language.dir() === 'rtl' ? '←' : '→' }}
-                      <bdi>{{ c.to }}</bdi></span
-                    >
+                    <span class="muted">
+                      @if (c.from !== null) {
+                        <bdi>{{ c.from }}</bdi>
+                        <mat-icon svgIcon="arrow_forward" />
+                      }
+                      <bdi>{{ c.to }}</bdi>
+                    </span>
                   </li>
                 }
               </ul>
@@ -127,7 +138,16 @@ export interface AuditSubject {
       margin: 0;
       padding: 0;
       list-style: none;
-      font-size: 12.5px;
+      font-size: 12px;
+      line-height: 18px;
+    }
+    .changes mat-icon {
+      inline-size: 16px;
+      block-size: 16px;
+      vertical-align: middle;
+    }
+    .changes mat-icon:dir(rtl) {
+      transform: scaleX(-1);
     }
     .changes strong {
       margin-inline-end: 8px;
@@ -137,7 +157,6 @@ export interface AuditSubject {
 export class AuditTable {
   private readonly transloco = inject(TranslocoService);
   private readonly types = inject(DefinitionTypes);
-  protected readonly language = inject(LanguageService);
 
   /** Loads one page of history. */
   readonly load = input.required<(page: number, pageSize: number) => Observable<AuditPage>>();
@@ -148,7 +167,11 @@ export class AuditTable {
 
   protected readonly failed = signal(false);
   protected readonly reload = signal(0);
-  protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 10 });
+  /** Another history starts at its first page. */
+  protected readonly paging = linkedSignal<unknown, PageQuery>({
+    source: this.load,
+    computation: (_, before) => ({ page: 1, pageSize: before?.value.pageSize ?? 10 }),
+  });
   private readonly translations = translationChanges();
 
   private readonly lang = toSignal(this.transloco.langChanges$, {
@@ -168,13 +191,15 @@ export class AuditTable {
     ];
   });
 
+  private readonly request = computed(() => ({
+    load: this.load(),
+    paging: this.paging(),
+    reload: this.reload(),
+  }));
+
   protected readonly page = toSignal(
-    combineLatest([
-      toObservable(this.load),
-      toObservable(this.paging),
-      toObservable(this.reload),
-    ]).pipe(
-      switchMap(([load, paging]) =>
+    toObservable(this.request).pipe(
+      switchMap(({ load, paging }) =>
         load(paging.page, paging.pageSize).pipe(
           tap(() => this.failed.set(false)),
           catchError(() => {

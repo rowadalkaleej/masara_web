@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { catalogRoutes } from '../catalog.routes';
 import { OwnTextItem } from '../data-access/catalog.api';
 import { MAINTAINER, READER, openCatalog, summary } from '../testing/open-catalog';
@@ -30,9 +32,13 @@ const waiting = (id: string, extra: Partial<OwnTextItem> = {}): OwnTextItem => (
 });
 
 describe('OwnTextPage', () => {
-  async function open(items: OwnTextItem[] = [waiting('w1')], totalCount = items.length) {
+  async function open(
+    items: OwnTextItem[] = [waiting('w1')],
+    totalCount = items.length,
+    query = '',
+  ) {
     const page = await openCatalog(
-      '/catalog/own-text',
+      `/catalog/own-text${query}`,
       [{ path: 'catalog', children: catalogRoutes }],
       MAINTAINER,
     );
@@ -245,6 +251,67 @@ describe('OwnTextPage', () => {
     expect(second.params.get('page')).toBe('2');
     const back = await page.flushList([waiting('w1')], 20);
     expect(back.params.get('page')).toBe('1');
+  });
+
+  it('keeps the page of the list in the address', async () => {
+    const page = await open([waiting('w1')], 120, '?page=2&pageSize=50');
+    expect(page.first.params.get('page')).toBe('2');
+    expect(page.first.params.get('pageSize')).toBe('50');
+    const turn = async (query: object) => {
+      page.harness.fixture.debugElement
+        .query(By.css('app-data-table'))
+        .triggerEventHandler('pageChange', query);
+      await page.flushList([waiting('w1')], 120);
+      return TestBed.inject(Router).url;
+    };
+    expect(await turn({ page: 3, pageSize: 20 })).toBe('/catalog/own-text?page=3');
+    expect(await turn({ page: 1, pageSize: 20 })).toBe('/catalog/own-text');
+  });
+
+  describe('left while a text is being edited', () => {
+    const at = () => TestBed.inject(Router).url;
+    const dialogs = () => [...document.querySelectorAll<HTMLElement>(DIALOG)];
+    const leave = async (page: Page) => {
+      void TestBed.inject(Router).navigateByUrl('/catalog/gaps');
+      await page.tick();
+      await page.tick();
+    };
+
+    it('asks first, and keeps the edit when the answer is no', async () => {
+      const page = await open();
+      await page.decide('editAndAdd');
+      fill(page, 'performance-en', 'Mine');
+      await leave(page);
+      expect(dialogs()).toHaveLength(2);
+      expect(dialogs()[1].textContent).toContain('common.unsavedTitle');
+      dialogs()[1].querySelector<HTMLElement>('mat-dialog-actions button')!.click();
+      await page.tick();
+      expect(at()).toBe('/catalog/own-text');
+      expect(page.dialog().querySelector<HTMLTextAreaElement>('#performance-en')!.value).toBe(
+        'Mine',
+      );
+    });
+
+    it('closes an untouched form and goes', async () => {
+      const page = await open();
+      await page.decide('editAndAdd');
+      await leave(page);
+      await page.closed();
+      expect(dialogs()).toHaveLength(0);
+      await vi.waitFor(() => expect(at()).toBe('/catalog/gaps'), { timeout: 4000 });
+    });
+
+    it('does not lose an edit to the Escape key', async () => {
+      const page = await open();
+      await page.decide('editAndAdd');
+      fill(page, 'performance-en', 'Mine');
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await page.stable();
+      expect(dialogs()).toHaveLength(1);
+    });
   });
 
   it('says that the list could not be loaded, and tries again', async () => {

@@ -5,7 +5,7 @@ import { LocalNamePipe } from '@shared';
 import { ChecklistSection } from '../data-access/checklists.api';
 import { LocalTextPipe } from '../ui/local-text';
 
-/** The items of a checklist version to read: by section, in the order of the tool. */
+/** The items of a checklist version to read: by section, in the order they are filled in. */
 @Component({
   selector: 'app-checklist-sections',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,6 +14,11 @@ import { LocalTextPipe } from '../ui/local-text';
     @if (sections().length) {
       <div class="scroll">
         <table>
+          <caption class="cdk-visually-hidden">
+            {{
+              'catalog.checklists.items' | transloco
+            }}
+          </caption>
           <thead>
             <tr>
               <th scope="col">#</th>
@@ -146,7 +151,7 @@ export class ChecklistSections {
   /** Leads to the skill items and objectives. Not for an earlier version: they may read otherwise today. */
   readonly linked = input(false);
 
-  /** With the number of each section's first item in the whole tool. */
+  /** With the number of each section's first item in the whole checklist. */
   protected readonly numbered = computed(() => {
     let next = 1;
     return this.sections().map((section) => {

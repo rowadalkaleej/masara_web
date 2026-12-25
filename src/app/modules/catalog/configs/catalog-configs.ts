@@ -25,8 +25,9 @@ import {
   attachmentsText,
   questionsText,
 } from '../ui/session-form-items';
-import { SkillItemObjectives } from '../ui/skill-item-objectives';
 import { SubtypesField, SubtypesView } from '../ui/subtypes';
+import { SkillItemTabs } from '../feature-skill-items/skill-item-tabs';
+import { CHECKLIST_VERSION, DEFAULT_TEMPLATE, STANDARD_SET_ENTRY } from './catalog-records';
 
 /** The seeded template every IEP can start on. It fits every age and is always active. */
 export function isStandardTemplate(entry: { code: string }): boolean {
@@ -171,6 +172,7 @@ const specialEducation = (
     deletable: false,
     reviewsImportsOnly: true,
     warnings: WARNINGS,
+    records: [STANDARD_SET_ENTRY],
     ...rest,
   });
 
@@ -180,12 +182,12 @@ const specialEducation = (
  * them: the form names its category or diagnosis.
  */
 const MEDICAL_LINKS: DefinitionField[] = [
-  links('requiredSpecializations', 'catalog.specialization', { onTabs: true }),
-  links('disciplines', 'catalog.discipline', { onTabs: true }),
-  links('skillItems', 'catalog.skill_item', { onTabs: true }),
-  links('tools', 'catalog.tool', { onTabs: true }),
-  links('services', 'catalog.service', { onTabs: true }),
-  links('accommodations', 'catalog.accommodation', { onTabs: true }),
+  links('requiredSpecializations', 'catalog.specialization', { onForm: false }),
+  links('disciplines', 'catalog.discipline', { onForm: false }),
+  links('skillItems', 'catalog.skill_item', { onForm: false }),
+  links('tools', 'catalog.tool', { onForm: false }),
+  links('services', 'catalog.service', { onForm: false }),
+  links('accommodations', 'catalog.accommodation', { onForm: false }),
 ];
 
 export const MEDICAL_CATEGORIES = specialEducation(
@@ -238,6 +240,9 @@ export const SKILL_AREAS = specialEducation('skill_area', 'skillAreas', 'account
 
 const isQuantity = (attributes: Record<string, unknown>) => attributes['type'] === 'Quantity';
 
+const age = (key: string) =>
+  f(key, 'number', { integer: true, min: 0, max: 1200, hintKey: T('skillItems.agesHint') });
+
 export const SKILL_ITEMS = specialEducation('skill_item', 'skillItems', 'checklist', {
   parent: {
     types: ['catalog.skill_area'],
@@ -262,10 +267,10 @@ export const SKILL_ITEMS = specialEducation('skill_item', 'skillItems', 'checkli
     }),
     f('target', 'number', { required: true, min: 0, visibleWhen: isQuantity }),
     oneOf('direction', 'directions', { required: true, visibleWhen: isQuantity }),
-    f('ageFromMonths', 'number', { min: 0, max: 1200, hintKey: T('skillItems.agesHint') }),
-    f('ageToMonths', 'number', { min: 0, max: 1200, hintKey: T('skillItems.agesHint') }),
+    age('ageFromMonths'),
+    age('ageToMonths'),
   ],
-  tabs: [{ labelKey: T('objectives.title'), component: SkillItemObjectives }],
+  entryTabs: SkillItemTabs,
 });
 
 export const GOALS = specialEducation('goal', 'goals', 'flag', {
@@ -296,6 +301,9 @@ export const GOALS = specialEducation('goal', 'goals', 'flag', {
   ],
   childCountKey: T('objectives.title'),
 });
+
+const ruleText: DefinitionField['format'] = (rule, t, language) =>
+  masteryRuleText(rule as MasteryRule, t, language);
 
 /** The API stores the performance, the first of the three parts of the wording, as the name. */
 export const OBJECTIVES = specialEducation('objective', 'objectives', 'track_changes', {
@@ -334,7 +342,7 @@ export const OBJECTIVES = specialEducation('objective', 'objectives', 'track_cha
     }),
     f('masteryRule', 'custom', {
       component: MasteryRuleField,
-      format: (rule, t) => masteryRuleText(rule as MasteryRule, t),
+      format: ruleText,
       hintKey: T('objectives.masteryRuleHint'),
       emptyKey: T('objectives.templateRule'),
     }),
@@ -362,6 +370,7 @@ export const SERVICES = specialEducation('service', 'services', 'healing', {
       max: 240,
       integer: true,
       column: true,
+      columnKey: T('services.minutesColumn'),
       hintKey: T('services.sessionMinutesHint'),
     }),
     f('sessionsPerWeek', 'number', {
@@ -370,6 +379,7 @@ export const SERVICES = specialEducation('service', 'services', 'healing', {
       max: 50,
       integer: true,
       column: true,
+      columnKey: T('services.perWeekColumn'),
       hintKey: T('services.sessionsPerWeekHint'),
     }),
     links('planTypes', 'catalog.plan_type', { sectionKey: T('sections.links') }),
@@ -464,6 +474,7 @@ export const AGE_RANGES = specialEducation('age_range', 'ageRanges', 'straighten
   deletable: true,
   noDescription: true,
   fields: [months('startMonths'), months('endMonths')],
+  records: [STANDARD_SET_ENTRY, DEFAULT_TEMPLATE],
   pages: { list: ageRangesPage, details: ageRangesPage },
 });
 
@@ -501,7 +512,7 @@ export const IEP_TEMPLATES = specialEducation('iep_template', 'iepTemplates', 'e
     f('masteryRule', 'custom', {
       required: true,
       component: MasteryRuleField,
-      format: (value, t) => masteryRuleText(value as MasteryRule, t),
+      format: ruleText,
     }),
     f('guardianSees', 'enumSet', {
       options: V.guardianParts,
@@ -525,10 +536,11 @@ export const CHECKLISTS = specialEducation('checklist', 'checklists', 'fact_chec
     f('masteryRule', 'custom', {
       required: true,
       column: true,
-      format: (rule, t) => masteryRuleText(rule as MasteryRule, t),
+      format: ruleText,
     }),
     ageRanges(),
   ],
+  records: [STANDARD_SET_ENTRY, CHECKLIST_VERSION],
   moreActions: {
     list: { labelKey: T('checklists.load.action'), icon: 'upload_file', route: 'load' },
     details: { labelKey: T('checklists.load.versionAction'), icon: 'upload_file', route: 'load' },
@@ -576,10 +588,16 @@ export const DOMAINS = specialEducation('domain', 'domains', 'psychology', {
   children: [
     { type: 'catalog.skill_area', labelKey: T('skillAreas.title') },
     { type: 'catalog.goal', labelKey: T('goals.title') },
-    { type: 'catalog.skill_category', labelKey: T('skillCategories.title'), ordered: true },
+    {
+      type: 'catalog.skill_category',
+      labelKey: T('skillCategories.title'),
+      manage: P.developmentManage,
+      ordered: true,
+    },
     {
       type: 'catalog.developmental_level',
       labelKey: T('developmentalLevels.title'),
+      manage: P.developmentManage,
       ordered: true,
     },
   ],
@@ -652,7 +670,7 @@ export const MEASUREMENT_METHODS = base(
         column: true,
         filter: true,
         hintKey: T('measurementMethods.dimensionHint'),
-        visibleWhen: () => false,
+        onForm: false,
       }),
       f('scale', 'reference', {
         targetType: 'catalog.evaluation_scale',

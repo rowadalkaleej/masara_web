@@ -1,7 +1,5 @@
-import { localName } from '@shared';
+import { Translate, listText, localName } from '@shared';
 import { LinkedAgeRange } from '../data-access/catalog.api';
-
-type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 /** A number with its unit in words. `Intl` knows the Arabic forms of two, of a few and of many. */
 export function unitText(value: number, unit: 'day' | 'month' | 'year', lang: string): string {
@@ -10,11 +8,6 @@ export function unitText(value: number, unit: 'day' | 'month' | 'year', lang: st
     unit,
     unitDisplay: 'long',
   }).format(value);
-}
-
-/** Several texts as one: "a, b and c". */
-export function listText(texts: readonly string[], lang: string): string {
-  return new Intl.ListFormat(lang, { type: 'conjunction' }).format(texts);
 }
 
 /** An age in months as people say it: "birth", "8 months", "2 years and 6 months". */
@@ -43,10 +36,11 @@ export function ageRangeNames(
   t: Translate,
 ): string {
   if (!ranges?.length) return t('catalog.ageRanges.allAges');
-  return ranges
-    .map((r) => {
+  return listText(
+    ranges.map((r) => {
       const name = localName(lang, r.nameAr, r.nameEn);
       return r.isActive ? name : `${name} (${t('status.inactive')})`;
-    })
-    .join('، ');
+    }),
+    lang,
+  );
 }

@@ -25,11 +25,13 @@ const template: TemplateItem = {
 // Here and not beside the screen, because files in a module may not reach the real translations outside it.
 describe('notification template labels, with the real translations', () => {
   it.each([
-    { key: 'message_posted', language: 'en', label: 'New message in a conversation' },
-    { key: 'message_posted', language: 'ar', label: 'رسالة جديدة في محادثة' },
-    { key: 'overdue', language: 'en', label: 'Overdue conversation' },
-    { key: 'overdue', language: 'ar', label: 'محادثة متأخرة' },
-  ])('names conversations.$key ($language)', ({ key, language, label }) => {
+    { key: 'conversations.message_posted', language: 'en', label: 'New message in a conversation' },
+    { key: 'conversations.message_posted', language: 'ar', label: 'رسالة جديدة في محادثة' },
+    { key: 'conversations.overdue', language: 'en', label: 'Overdue conversation' },
+    { key: 'conversations.overdue', language: 'ar', label: 'محادثة متأخرة' },
+    { key: 'catalog.own_text_waiting', language: 'en', label: 'Own text waiting for a decision' },
+    { key: 'catalog.own_text_waiting', language: 'ar', label: 'نص خاص بانتظار القرار' },
+  ])('names $key ($language)', ({ key, language, label }) => {
     const notifications = language === 'ar' ? ar : en;
     TestBed.configureTestingModule({
       imports: [
@@ -43,7 +45,7 @@ describe('notification template labels, with the real translations', () => {
         provideTheme(),
         {
           provide: NotificationsApi,
-          useValue: { templates: () => of([{ ...template, key: `conversations.${key}` }]) },
+          useValue: { templates: () => of([{ ...template, key }]) },
         },
         { provide: NotificationService, useValue: {} },
       ],

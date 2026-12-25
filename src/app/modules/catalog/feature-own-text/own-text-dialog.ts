@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormControl,
@@ -22,6 +23,7 @@ import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   FormField,
+  HasUnsavedChanges,
   LocalNamePipe,
   applyDefinitionErrors,
   clearApiErrors,
@@ -156,7 +158,7 @@ const pair = (text: LocalizedText, max: number) => {
     }
   `,
 })
-export class OwnTextDialog {
+export class OwnTextDialog implements HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly notifications = inject(NotificationService);
   private readonly ref = inject<MatDialogRef<OwnTextDialog, boolean>>(MatDialogRef);
@@ -182,6 +184,12 @@ export class OwnTextDialog {
       // Without fields for the wording, what the API says about it is shown above the form.
       (this.form as FormGroup).removeControl('wording');
     }
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.hold());
+  }
+
+  /** The page behind it asks before it is left. */
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
   }
 
   protected submit(): void {
@@ -227,9 +235,16 @@ export class OwnTextDialog {
       });
   }
 
-  /** Stays open while it is being saved, so that the list behind it learns of it. */
   private busy(saving: boolean): void {
     this.saving.set(saving);
-    this.ref.disableClose = saving;
+    this.hold();
+  }
+
+  /**
+   * Stays open while it is being saved, so that the list behind it learns of it. Once something was changed, only
+   * Cancel closes it: a click beside it or the Escape key would lose the edit.
+   */
+  private hold(): void {
+    this.ref.disableClose = this.saving() || this.form.dirty;
   }
 }

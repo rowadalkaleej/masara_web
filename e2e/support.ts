@@ -28,6 +28,13 @@ export function demoPassword(): string {
 /** A suffix that keeps records from one run apart from the next against the same database. */
 export const run = Date.now().toString(36);
 
+/** A code for an entry of this run, in the form the API asks for. */
+export const code = (prefix: string) =>
+  `${prefix}${run}`
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 20);
+
 type Language = 'ar' | 'en';
 
 /** Every page starts in English unless a spec asks for Arabic with `test.use({ language: 'ar' })`. */
@@ -51,6 +58,22 @@ export async function signIn(page: Page, email: string, password = demoPassword(
   await page.locator('#password').fill(password);
   await page.locator('button[type=submit]').click();
   await expect(page).not.toHaveURL(/\/auth\/sign-in/);
+}
+
+/**
+ * Signs in as a new Head Supervisor: administrators read the special education catalog and do not change it. `name` is
+ * used once in a run. Answers with the API as the same person.
+ */
+export async function asHeadSupervisor(
+  page: Page,
+  request: APIRequestContext,
+  name: string,
+): Promise<ApiAs> {
+  const email = `${name}.${run}@demo.masara.local`;
+  const password = 'Catalog#2026-pass';
+  const api = await (await ApiAs.signIn(request, AHMED)).createHeadSupervisor(email, password);
+  await signIn(page, email, password);
+  return api;
 }
 
 /** A second, separate browser session, as another person on another computer. */

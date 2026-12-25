@@ -119,6 +119,13 @@ export class DefinitionApis {
   private readonly types = inject(DefinitionTypes);
   private readonly cache = new Map<string, DefinitionApi>();
 
+  /** Definitions of any type of a module, for a module whose API has this lookup. */
+  lookupIn(module: string, ids: readonly string[]): Observable<DefinitionSummary[]> {
+    return this.http.get<DefinitionSummary[]>(`${this.root}/${module}/definitions/lookup`, {
+      params: toParams({ ids: ids.join(',') }),
+    });
+  }
+
   for(type: string): DefinitionApi {
     let api = this.cache.get(type);
     if (!api) {

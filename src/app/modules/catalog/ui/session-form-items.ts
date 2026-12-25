@@ -17,7 +17,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag } from '@shared';
+import { Tag, Translate, listText } from '@shared';
 import { errorRow } from './subtypes';
 
 /** When a question is shown, as the API names it. */
@@ -69,20 +69,20 @@ function questionsError(questions: readonly SessionQuestion[]): ValidationErrors
 const isolate = (text: string) => `\u2068${text}\u2069`;
 
 /** The questions on one line, for the history. */
-export function questionsText(value: unknown, t: (key: string) => string): string {
-  return (value as SessionQuestion[])
-    .map(({ text, timing, required }, i) => {
-      const marks = [t(`catalog.values.questionTimings.${timing}`)];
-      if (required) marks.push(t('catalog.sessionForms.required'));
-      return `${i + 1}. ${isolate(text.ar)} / ${isolate(text.en)} (${marks.join('، ')})`;
-    })
-    .join('، ');
+export function questionsText(value: unknown, t: Translate, language: string): string {
+  const questions = (value as SessionQuestion[]).map(({ text, timing, required }, i) => {
+    const marks = [t(`catalog.values.questionTimings.${timing}`)];
+    if (required) marks.push(t('catalog.sessionForms.required'));
+    return `${i + 1}. ${isolate(text.ar)} / ${isolate(text.en)} (${listText(marks, language)})`;
+  });
+  return listText(questions, language);
 }
 
-export function attachmentsText(value: unknown, t: (key: string) => string): string {
-  return (value as SessionAttachment[])
-    .map((a) => t(`catalog.values.fileKinds.${a.fileKind}`))
-    .join('، ');
+export function attachmentsText(value: unknown, t: Translate, language: string): string {
+  return listText(
+    (value as SessionAttachment[]).map((a) => t(`catalog.values.fileKinds.${a.fileKind}`)),
+    language,
+  );
 }
 
 /** The editor of a list kept inside a session form. Its control always holds the whole list, empty or not. */
@@ -258,13 +258,11 @@ abstract class ItemsField<T> implements OnInit {
   `,
   styles: `
     .question {
-      margin-block-end: 12px;
-      padding: 8px 12px 12px;
-      border: 1px solid var(--color-border-strong);
-      border-radius: 6px;
+      padding-block: 8px 12px;
+      border-block-end: 1px solid var(--color-border);
     }
-    .invalid {
-      border-color: var(--color-danger);
+    .invalid .head {
+      color: var(--color-danger);
     }
     .head {
       display: flex;

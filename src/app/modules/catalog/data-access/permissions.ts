@@ -6,6 +6,7 @@ export const P = {
   servicesManage: 'catalog.services.manage',
   specialEducationManage: 'catalog.special_education.manage',
   review: 'catalog.definitions.review',
+  auditView: 'audit.view',
   branchServicesView: 'catalog.branch_services.view',
   branchServicesManage: 'catalog.branch_services.manage',
 } as const;

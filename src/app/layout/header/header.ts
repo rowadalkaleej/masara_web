@@ -60,7 +60,13 @@ import { NotificationBell } from './notification-bell';
           @if (!user.mustChangePassword) {
             <app-notification-bell />
           }
-          <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
+          <button
+            matButton
+            type="button"
+            class="user"
+            [matMenuTriggerFor]="userMenu"
+            [attr.aria-label]="user.fullName"
+          >
             <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
             <span class="user-name">{{ user.fullName }}</span>
             <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />

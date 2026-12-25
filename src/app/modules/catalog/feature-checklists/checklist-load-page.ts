@@ -25,7 +25,7 @@ import {
   PageHeader,
   apiErrorKey,
   clearApiErrors,
-  inlineApiErrorKey,
+  refuseDefinition,
 } from '@shared';
 import { Subscription } from 'rxjs';
 import {
@@ -34,13 +34,7 @@ import {
   ChecklistsApi,
   MAX_CHECKLIST_FILE_BYTES,
 } from '../data-access/checklists.api';
-import {
-  ChecklistFields,
-  checklistForm,
-  checklistInput,
-  refuseChecklist,
-  showChecklist,
-} from './checklist-fields';
+import { ChecklistFields, checklistForm, checklistInput, showChecklist } from './checklist-fields';
 import { Message } from './checklist-file';
 import { ChecklistLoadPreviewView } from './checklist-load-preview';
 
@@ -496,10 +490,10 @@ export class ChecklistLoadPage implements OnInit, HasUnsavedChanges {
       const ofFile = errors.find((e) => e.field === 'file');
       if (ofFile) this.fileError.set(apiErrorKey(ofFile.code));
       this.formErrors.set(
-        refuseChecklist(this.form, { ...error, errors: errors.filter((e) => e !== ofFile) }),
+        refuseDefinition(this.form, { ...error, errors: errors.filter((e) => e !== ofFile) }),
       );
-    } else if (inlineApiErrorKey(error)) {
-      this.formErrors.set(refuseChecklist(this.form, error));
+    } else {
+      this.formErrors.set(refuseDefinition(this.form, error));
     }
   }
 }

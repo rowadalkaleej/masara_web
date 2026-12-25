@@ -14,11 +14,12 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIcon } from '@angular/material/icon';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
 import {
   DefinitionChildren,
@@ -28,6 +29,7 @@ import {
   showsReview,
   unreviewedKey,
 } from '../../definitions/definition-config';
+import { formatAttribute, linkedNames } from '../../definitions/definition-text';
 import {
   DefinitionDetails,
   DefinitionListItem,
@@ -38,12 +40,13 @@ import {
 import { DefinitionTypes, usageKindKey } from '../../definitions/definition-types';
 import { AppDatePipe } from '../../pipes/app-date';
 import { LocalNamePipe } from '../../pipes/local-name';
+import { LoadFailed } from '../load-failed/load-failed';
 import { PageHeader } from '../page-header/page-header';
+import { ReviewBadge } from '../review-badge/review-badge';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionHistory } from './definition-history';
-import { formatAttribute, linkedNames } from './definition-list-page';
 import { listAll } from './list-all';
 
 const AUDIT_VIEW = 'audit.view';
@@ -63,7 +66,9 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     NgComponentOutlet,
     JsonPipe,
     TranslocoPipe,
+    LoadFailed,
     PageHeader,
+    ReviewBadge,
     StatusBadge,
     Tag,
     DefinitionHistory,
@@ -71,6 +76,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     LocalNamePipe,
     MatButton,
     MatIcon,
+    MatProgressBar,
     MatTabGroup,
     MatTab,
     MatTabContent,
@@ -90,8 +96,8 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
               <mat-icon [svgIcon]="action.icon" /> {{ action.labelKey | transloco }}
             </a>
           }
-          @if (canManage()) {
-            <button matButton="outlined" type="button" (click)="toggle(d)">
+          @if (canManage() && !(d.isActive && config().alwaysActive?.(d))) {
+            <button matButton="outlined" type="button" class="toggle" (click)="toggle(d)">
               {{
                 (d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
                   | transloco
@@ -122,7 +128,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
               · {{ d.reviewedAt | appDate }}</app-tag
             >
           } @else {
-            <app-tag tone="warning">{{ unreviewedKey(config()) | transloco }}</app-tag>
+            <app-review-badge [unreviewedKey]="unreviewedKey(config())" />
           }
         }
         @if (config().revisioned) {
@@ -243,7 +249,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
             <ng-template matTabContent>
               <div class="card">
                 <div class="child-actions">
-                  @if (canManage()) {
+                  @if (mayAdd().has(child.type)) {
                     <a
                       matButton="filled"
                       [routerLink]="[childRoute(child.type), 'new']"
@@ -299,14 +305,6 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
               </ng-template>
             </mat-tab>
           }
-        }
-
-        @for (tab of config().tabs ?? []; track tab.labelKey) {
-          <mat-tab [label]="tab.labelKey | transloco">
-            <ng-template matTabContent>
-              <ng-container *ngComponentOutlet="tab.component; inputs: { id: d.id }" />
-            </ng-template>
-          </mat-tab>
         }
 
         <mat-tab [label]="'definitions.tabs.usage' | transloco">
@@ -392,6 +390,10 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
           </mat-tab>
         }
       </mat-tab-group>
+    } @else if (failed()) {
+      <app-load-failed (retry)="reload.set(reload() + 1)" />
+    } @else {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
     }
   `,
   styles: `
@@ -512,13 +514,21 @@ export class DefinitionDetailsPage {
     () => this.reload() + (this.entryTabs()?.source.changes() ?? 0),
   );
 
+  protected readonly failed = signal(false);
+  /** Null until it is read. */
   protected readonly details = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.version)]).pipe(
       switchMap(([id]) =>
         this.apis
           .for(this.config().type)
           .get(id)
-          .pipe(catchError(() => of(null))),
+          .pipe(
+            tap(() => this.failed.set(false)),
+            catchError(() => {
+              this.failed.set(true);
+              return of(null);
+            }),
+          ),
       ),
     ),
     { initialValue: null },
@@ -580,6 +590,17 @@ export class DefinitionDetailsPage {
   protected readonly canDelete = computed(
     () => this.canManage() && this.config().deletable !== false,
   );
+  /** The child types this user may add and order. A type of this module may ask for another permission than this one. */
+  protected readonly mayAdd = computed(
+    () =>
+      new Set(
+        (this.config().children ?? [])
+          .filter((child) =>
+            this.auth.hasPermission(child.manage ?? this.config().permissions.manage),
+          )
+          .map((child) => child.type),
+      ),
+  );
   protected readonly nameKeys = nameKeys;
   protected readonly showsReview = showsReview;
   protected readonly unreviewedKey = unreviewedKey;
@@ -636,7 +657,7 @@ export class DefinitionDetailsPage {
   }
 
   protected hasValue(d: DefinitionDetails, f: DefinitionField): boolean {
-    if (f.kind === 'links') return !f.onTabs && (d.links?.[f.key] ?? []).length > 0;
+    if (f.kind === 'links') return f.onForm !== false && (d.links?.[f.key] ?? []).length > 0;
     if (f.kind === 'reference') return (d.references?.[f.key] ?? []).length > 0;
     const v = d.attributes?.[f.key];
     return v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0);
@@ -653,14 +674,17 @@ export class DefinitionDetailsPage {
   }
 
   protected linkedText(child: Child, links: { key: string; emptyKey: string }): string {
-    const t = (key: string) => this.transloco.translate(key);
-    return linkedNames(child.links?.[links.key] ?? [], t, this.lang()) || t(links.emptyKey);
+    const names = linkedNames(child.links?.[links.key] ?? [], this.t, this.lang());
+    return names || this.t(links.emptyKey);
   }
+
+  private readonly t = (key: string, params?: Record<string, unknown>): string =>
+    this.transloco.translate(key, params);
 
   protected text(f: DefinitionField, value: unknown): string {
     return value === undefined || value === null
       ? '—'
-      : formatAttribute(f, value, (k) => this.transloco.translate(k), this.lang());
+      : formatAttribute(f, value, this.t, this.lang());
   }
 
   protected revisionValue(r: DefinitionRevision, key: string): unknown {

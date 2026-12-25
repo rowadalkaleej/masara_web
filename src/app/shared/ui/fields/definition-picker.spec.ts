@@ -63,6 +63,45 @@ describe('DefinitionPicker', () => {
     req.flush([]);
   });
 
+  const goal = {
+    id: 'g1',
+    type: 'catalog.skill',
+    code: 'A_LONG_CODE',
+    nameAr: 'يحكي قصة',
+    nameEn: 'Tells a story',
+    parentId: null,
+    sequence: 1,
+    isActive: true,
+    isEffectivelyActive: true,
+  };
+
+  it('shows the name of what is chosen before its code', () => {
+    const { fixture } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selected.set([goal]);
+    fixture.detectChanges();
+    expect(el.querySelector('input')!.value).toBe('يحكي قصة · A_LONG_CODE');
+    fixture.componentRef.setInput('multiple', true);
+    fixture.detectChanges();
+    const chip = el.querySelector('mat-chip-row')!.textContent!;
+    expect(chip.indexOf('يحكي قصة')).toBeLessThan(chip.indexOf('A_LONG_CODE'));
+  });
+
+  it('keeps the search field out of the grid of chips, and names both', () => {
+    const { fixture } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('multiple', true);
+    fixture.componentRef.setInput('label', 'Goals');
+    fixture.detectChanges();
+    const grid = el.querySelector('mat-chip-grid')!;
+    expect(grid.hasAttribute('aria-label')).toBe(false);
+    fixture.componentInstance.selected.set([goal]);
+    fixture.detectChanges();
+    expect(grid.getAttribute('aria-label')).toBe('Goals');
+    expect(grid.querySelector('input')).toBeNull();
+    expect(el.querySelector('input')!.getAttribute('aria-label')).toBe('Goals');
+  });
+
   it('searches the list when only entries with some attributes fit, past pages it cannot offer', () => {
     const { fixture, http } = setup();
     fixture.componentRef.setInput('attributes', { discipline: 'd1' });

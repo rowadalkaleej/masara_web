@@ -496,6 +496,25 @@ describe('editing the items of a checklist', () => {
     expect(items[1].section).toEqual({ ar: text('Listening').ar, en: 'Hearing' });
   });
 
+  it('keeps the focus on a section that is moved, for the next step', async () => {
+    const page = await edit([points, names, item('Runs', { section: text('Moving') })]);
+    const press = async (way: 'up' | 'down') => {
+      const section = page.sections().find((s) => s.textContent!.includes('Moving'))!;
+      const button = section.querySelector<HTMLButtonElement>(`.section-${way}`)!;
+      button.focus();
+      await page.click(button);
+      const focused = document.activeElement!;
+      return [
+        focused.closest('.section')?.querySelector('h3')!.textContent!.trim(),
+        focused.className.match(/section-\w+/)?.[0],
+      ];
+    };
+    expect(await press('up')).toEqual(['Moving ع', 'section-up']);
+    // First now, so it can only go down again.
+    expect(await press('up')).toEqual(['Moving ع', 'section-down']);
+    expect(await press('down')).toEqual(['Moving ع', 'section-down']);
+  });
+
   it('removes an item at once, and a section with items after a question', async () => {
     const page = await edit([points, waves, names]);
     await page.menu('Waves', 'common.remove');
@@ -735,13 +754,12 @@ describe('the page and the list of checklists', () => {
     const page = await openPage();
     const overview = page.el.querySelector('dl.fields')!.textContent!;
     expect(overview).toContain('slt ar');
-    expect(overview).toContain('80%');
-    expect(overview).toContain('catalog.objectives.masteryRule.consecutive');
+    expect(overview).toContain('catalog.objectives.masteryRule.percentText');
   });
 
   it('shows the items by section, each with its skill area and ages, to a reader', async () => {
     const page = await openPage();
-    await page.tab('catalog.fields.items (3)');
+    await page.tab('catalog.checklists.items (3)');
     const [listening, speaking] = read(page);
     expect(listening.section).toContain('Listening ع');
     expect(listening.items).toHaveLength(2);
@@ -799,7 +817,7 @@ describe('the page and the list of checklists', () => {
     });
     await render(page);
     expect(page.el.querySelector('h1')!.textContent).toContain('الاسم القديم');
-    expect(page.el.textContent).toContain('70%');
+    expect(page.el.textContent).toContain('catalog.objectives.masteryRule.percentText');
     expect(page.el.textContent).toContain('catalog.checklists.earlierNote');
     expect(read(page).map((s) => s.items.length)).toEqual([1]);
     expect(page.el.querySelector('form, a[href$="/edit"]')).toBeNull();

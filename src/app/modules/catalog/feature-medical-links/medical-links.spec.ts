@@ -38,12 +38,14 @@ async function open(
   body: object | null = links(),
   segment: 'medical-diagnoses' | 'medical-categories' = 'medical-diagnoses',
   warnings: string[] = [],
+  translated?: Parameters<typeof openCatalog>[3],
 ) {
   const url = `${API}/${segment}/e1`;
   const page = await openCatalog(
     `/catalog/${segment}/e1`,
     [{ path: 'catalog', children: catalogRoutes }],
     permissions,
+    translated,
   );
   const { http, harness, el } = page;
   const render = async () => {
@@ -185,7 +187,12 @@ describe('the links of a category or diagnosis', () => {
   });
 
   it('say who a session form is already linked to, and keep it chosen', async () => {
-    const page = await open(MAINTAINER);
+    const page = await open(MAINTAINER, links(), 'medical-diagnoses', [], {
+      language: 'ar',
+      translations: {
+        'catalog.errors.medical_links.session_form_linked': 'مرتبط بـ«{{name}}» بالفعل.',
+      },
+    });
     await page.openTab(FORMS);
     await page.pick(summary('f1', 'session_form'), summary('f2', 'session_form'));
     page.add();
@@ -202,8 +209,7 @@ describe('the links of a category or diagnosis', () => {
     await page.flushEntry();
     expect(page.refused()).toHaveLength(1);
     expect(page.refused()[0]).toContain('F1');
-    expect(page.refused()[0]).toContain('catalog.errors.medical_links.session_form_linked');
-    expect(page.refused()[0]).toContain('السمع');
+    expect(page.refused()[0]).toMatch(/مرتبط بـ«السمع» بالفعل\.$/);
     expect(page.picker().componentInstance.selected()).toMatchObject([{ id: 'f1' }]);
   });
 

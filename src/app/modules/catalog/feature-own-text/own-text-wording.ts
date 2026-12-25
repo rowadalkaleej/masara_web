@@ -48,7 +48,7 @@ export function canJoinAsIs(wording: ObjectiveWording): boolean {
     dl {
       display: grid;
       grid-template-columns: max-content 1fr;
-      gap: 6px 16px;
+      gap: 8px 16px;
       margin: 0;
     }
     dt {

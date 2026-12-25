@@ -13,7 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { ApiError, AuthService, NotificationService } from '@core';
+import { ApiError, AuthService, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DataTable,
@@ -23,6 +23,7 @@ import {
   EmptyState,
   LoadFailed,
   LocalNamePipe,
+  ReviewBadge,
   StatusBadge,
   Tag,
   apiErrorKey,
@@ -188,6 +189,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
     DataTable,
     EmptyState,
     LoadFailed,
+    ReviewBadge,
     StatusBadge,
     Tag,
     DefinitionPicker,
@@ -214,12 +216,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
             <strong
               ><bdi dir="ltr">{{ r.entry.code }}</bdi> · {{ r.entry | localName }}</strong
             >:
-            {{ r.key | transloco }}
-            @if (r.linkedTo; as other) {
-              <strong
-                ><bdi dir="ltr">{{ other.code }}</bdi> · {{ other | localName }}</strong
-              >
-            }
+            {{ r.key | transloco: { name: r.linkedTo ? (r.linkedTo | localName) : '' } }}
           </span>
         </div>
       }
@@ -267,11 +264,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
               }
             }
             @case ('review') {
-              @if (row.isReviewed) {
-                <app-tag tone="success">{{ 'definitions.review.reviewed' | transloco }}</app-tag>
-              } @else {
-                <app-tag tone="warning">{{ 'definitions.review.notReviewed' | transloco }}</app-tag>
-              }
+              <app-review-badge [reviewed]="row.isReviewed" />
             }
             @case ('status') {
               @if (row.isActive && !row.isEffectivelyActive) {
@@ -311,6 +304,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
 })
 export class MedicalLinksTab {
   private readonly auth = inject(AuthService);
+  private readonly settings = inject(EffectiveSettingsService);
   private readonly types = inject(DefinitionTypes);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
@@ -346,7 +340,9 @@ export class MedicalLinksTab {
       ...(this.links.inherits()
         ? [{ field: 'source', header: t('catalog.links.source'), width: '12rem' }]
         : []),
-      { field: 'review', header: t('definitions.review.label'), width: '9rem' },
+      ...(this.settings.showReviewBadges()
+        ? [{ field: 'review', header: t('definitions.review.label'), width: '9rem' }]
+        : []),
       { field: 'status', header: t('definitions.fields.status'), width: '8rem' },
       ...(this.canManage() ? [{ field: 'actions', header: '', width: '4rem' }] : []),
     ];

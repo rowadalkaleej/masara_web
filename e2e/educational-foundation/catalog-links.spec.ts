@@ -1,11 +1,5 @@
-import { APIRequestContext, Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, run, signIn, test } from '../support';
-
-const code = (prefix: string) =>
-  `${prefix}${run}`
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 20);
+import { Page } from '@playwright/test';
+import { ApiAs, asHeadSupervisor, code, expect, test } from '../support';
 
 /** Makes a catalog entry whose names are its code, and answers with its id. */
 async function make(api: ApiAs, segment: string, entry: string, rest: object = {}) {
@@ -16,15 +10,6 @@ async function make(api: ApiAs, segment: string, entry: string, rest: object = {
     ...rest,
   });
   return id;
-}
-
-/** Signs in as a new Head Supervisor, the only maintainer of the special education catalog. */
-async function asHeadSupervisor(page: Page, request: APIRequestContext, name: string) {
-  const email = `${name}.${run}@demo.masara.local`;
-  const password = 'Catalog#2026-pass';
-  const api = await (await ApiAs.signIn(request, AHMED)).createHeadSupervisor(email, password);
-  await signIn(page, email, password);
-  return api;
 }
 
 async function addFromTab(page: Page, tab: RegExp, entry: string) {

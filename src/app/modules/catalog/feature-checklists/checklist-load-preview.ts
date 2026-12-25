@@ -82,6 +82,11 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
         </div>
         <div class="scroll">
           <table>
+            <caption class="cdk-visually-hidden">
+              {{
+                'catalog.checklists.load.preview' | transloco: { n: rows().length }
+              }}
+            </caption>
             <thead>
               <tr>
                 <th scope="col">{{ 'catalog.checklists.load.table.row' | transloco }}</th>
@@ -148,7 +153,7 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
       display: flex;
       flex-wrap: wrap;
       gap: 4px 12px;
-      padding-block: 6px;
+      padding-block: 8px;
       border-block-start: 1px solid var(--color-border);
     }
     .errors {
@@ -166,8 +171,7 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
     }
     .scroll {
       overflow-x: auto;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
+      border-block-end: 1px solid var(--color-border);
     }
     table {
       inline-size: 100%;

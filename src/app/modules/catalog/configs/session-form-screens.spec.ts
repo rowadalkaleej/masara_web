@@ -497,7 +497,7 @@ describe('the session form page and list', () => {
       [
         'catalog.fields.questions',
         '—',
-        `1. ${slept.text.ar} / ${slept.text.en} (${timing}.BeforeSession، catalog.sessionForms.required)، ` +
+        `1. ${slept.text.ar} / ${slept.text.en} (${timing}.BeforeSession وcatalog.sessionForms.required) و` +
           `2. ${helped.text.ar} / ${helped.text.en} (${timing}.DuringOrAfterSession)`,
       ],
       ['catalog.fields.requiredAttachments', '—', 'catalog.values.fileKinds.Video'],

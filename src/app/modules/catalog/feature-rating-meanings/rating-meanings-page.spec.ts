@@ -1,3 +1,6 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { catalogRoutes } from '../catalog.routes';
 import { MAINTAINER, READER, openCatalog } from '../testing/open-catalog';
 import { RatingMeaningsPage } from './rating-meanings-page';
 
@@ -163,6 +166,67 @@ describe('RatingMeaningsPage', () => {
     expect(value('full-nameEn')).toBe('theirs');
   });
 
+  it('keeps a refused text when another meaning is marked reviewed', async () => {
+    const { http, harness, el, accept, tick, type, submit, put, value } = await open(MAINTAINER);
+    type('full-nameEn', 'refused');
+    submit();
+    put('full').flush(
+      { code: 'validation.failed', errors: [{ field: 'nameEn', code: 'validation.too_long' }] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    http.expectOne(`${API}/rating-scale`).flush(scale());
+    harness.detectChanges();
+    button(el, 'definitions.actions.review')[0].click();
+    await accept();
+    http.expectOne({ method: 'POST', url: `${API}/rating-meanings/none/review` }).flush({});
+    await tick();
+    http.expectOne(`${API}/rating-scale`).flush(scale({ isReviewed: true, version: 4 }));
+    harness.detectChanges();
+    expect(value('full-nameEn')).toBe('refused');
+  });
+
+  describe('left with changes', () => {
+    async function openRouted() {
+      const page = await openCatalog(
+        '/catalog/rating-meanings',
+        [{ path: 'catalog', children: catalogRoutes }],
+        MAINTAINER,
+      );
+      page.http.expectOne(`${API}/rating-scale`).flush(scale());
+      await page.tick();
+      const leave = async () => {
+        void TestBed.inject(Router).navigateByUrl('/catalog/gaps');
+        await page.tick();
+        await page.tick();
+        return document.querySelector('mat-dialog-container');
+      };
+      return { ...page, leave };
+    }
+
+    it('asks first', async () => {
+      const { type, leave } = await openRouted();
+      type('full-nameEn', 'Mine');
+      expect((await leave())!.textContent).toContain('common.unsavedTitle');
+      expect(TestBed.inject(Router).url).toBe('/catalog/rating-meanings');
+    });
+
+    it('asks nothing when what was typed is what was there', async () => {
+      const { type, submit, leave } = await openRouted();
+      type('full-nameEn', 'full en ');
+      submit();
+      expect(await leave()).toBeNull();
+    });
+  });
+
+  it('shows that the scale is loading', async () => {
+    const { el } = await openCatalog(
+      '/catalog/rating-meanings',
+      [{ path: 'catalog/rating-meanings', component: RatingMeaningsPage }],
+      READER,
+    );
+    expect(el.querySelector('mat-progress-bar')).not.toBeNull();
+  });
+
   it('gives a reader no review action, and the history only with the audit permission', async () => {
     const reader = await open(READER);
     expect(button(reader.el, 'definitions.actions.review')).toHaveLength(0);
@@ -194,6 +258,9 @@ describe('RatingMeaningsPage', () => {
       totalCount: 1,
     });
     harness.detectChanges();
-    expect(el.querySelector('.changes')!.textContent!.replace(/\s+/g, ' ')).toContain('Old ← New');
+    expect([...el.querySelectorAll('.changes bdi')].map((b) => b.textContent)).toEqual([
+      'Old',
+      'New',
+    ]);
   });
 });

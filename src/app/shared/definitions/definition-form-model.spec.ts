@@ -4,9 +4,13 @@ import { DefinitionField } from './definition-config';
 import {
   applyDefinitionErrors,
   clearApiErrors,
+  codeControl,
+  disableHidden,
   fieldControl,
+  refuseDefinition,
   toApiValue,
   toFormValue,
+  upperCaseCode,
 } from './definition-form-model';
 
 const field = (
@@ -45,6 +49,22 @@ describe('definition form model', () => {
     expect(control.hasError('max')).toBe(true);
     control.setValue(7);
     expect(control.valid).toBe(true);
+  });
+
+  it('refuses a fraction where the field takes whole numbers only', () => {
+    const whole = fieldControl(field('number', { integer: true, min: 0 }));
+    whole.setValue(12.5);
+    expect(whole.errors).toEqual({ integer: true });
+    whole.setValue(12);
+    expect(whole.valid).toBe(true);
+    whole.setValue(null);
+    expect(whole.valid).toBe(true);
+    const any = fieldControl(field('number'));
+    any.setValue(12.5);
+    expect(any.valid).toBe(true);
+    const length = fieldControl(field('duration', { integer: true, options: ['Weeks'] }));
+    length.get('value')!.setValue(1.5);
+    expect(length.get('value')!.errors).toEqual({ integer: true });
   });
 
   it('needs a required text in one language, and reports a text that is too long', () => {
@@ -109,5 +129,61 @@ describe('definition form model', () => {
       'catalog.errors.evaluation_scales.levels_order',
     );
     expect(unmatched).toEqual(['validation.invalid']);
+  });
+
+  it('says beside the form what is wrong with a field that is disabled, and so never at fault', () => {
+    const form = new FormGroup({ code: new FormControl({ value: 'A', disabled: true }) });
+    const error = {
+      status: 400,
+      code: 'validation.failed',
+      errors: [{ field: 'code', code: 'validation.invalid' }],
+    } as unknown as ApiError;
+    expect(applyDefinitionErrors(form, error)).toEqual(['validation.invalid']);
+  });
+
+  it('puts a refusal that names no field on the field it is about', () => {
+    const refused = (code: string, status = 409) => {
+      const form = new FormGroup({
+        code: new FormControl(''),
+        nameAr: new FormControl(''),
+        parentId: new FormControl(''),
+      });
+      const rest = refuseDefinition(form, { code, status } as ApiError);
+      const at = Object.entries(form.controls).filter(([, c]) => c.errors?.['api']);
+      return { at: at.map(([key]) => key), rest };
+    };
+    expect(refused('catalog.goals.code_taken')).toEqual({ at: ['code'], rest: [] });
+    expect(refused('catalog.goals.name_taken')).toEqual({ at: ['nameAr'], rest: [] });
+    expect(refused('catalog.goals.parent_inactive')).toEqual({ at: ['parentId'], rest: [] });
+    expect(refused('catalog.goals.other')).toEqual({
+      at: [],
+      rest: ['catalog.errors.goals.other'],
+    });
+    // The user was told already.
+    expect(refused('common.unavailable', 503)).toEqual({ at: [], rest: [] });
+    expect(refused('common.concurrency_conflict', 412)).toEqual({ at: [], rest: [] });
+  });
+
+  it('takes a code in capitals, and leaves hidden fields out of the check', () => {
+    const code = codeControl();
+    code.setValue('early_1');
+    expect(code.valid).toBe(false);
+    upperCaseCode(code);
+    expect(code.value).toBe('EARLY_1');
+    expect(code.valid).toBe(true);
+
+    const x = fieldControl(field('text', { required: true }));
+    disableHidden(
+      [field('text')],
+      () => x,
+      () => false,
+    );
+    expect(x.disabled).toBe(true);
+    disableHidden(
+      [field('text')],
+      () => x,
+      () => true,
+    );
+    expect(x.enabled).toBe(true);
   });
 });

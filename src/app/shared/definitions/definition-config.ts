@@ -2,7 +2,10 @@ import { Signal, Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core';
 import { unsavedChangesGuard } from '../guards/unsaved-changes.guard';
+import type { AuditChange } from '../ui/audit-table/audit-table';
 import { DefinitionDetails, DefinitionSummary } from './definition.models';
+
+export type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 export type DefinitionFieldKind =
   | 'text'
@@ -49,7 +52,7 @@ export interface DefinitionField {
   /** The read view of a `custom` field on the details page: a component with input `value`. */
   view?: Type<unknown>;
   /** A `custom` field's value as text: in the history, and on the details page when it has no `view`. */
-  format?: (value: unknown, translate: (key: string) => string) => string;
+  format?: (value: unknown, translate: Translate, language: string) => string;
   /** Shown in the list and on the details page when there is no value: what applies then (translation key). */
   emptyKey?: string;
   /** Shown only when the condition holds for the current attribute values. */
@@ -62,15 +65,17 @@ export interface DefinitionField {
   hiddenFor?: (entry: DefinitionDetails) => boolean;
   /** Shown in the list as a column. */
   column?: boolean;
+  /** Translation key of the column's header, where the label is too long for one. */
+  columnKey?: string;
   /** Offered as a list filter (the API filters this attribute). */
   filter?: boolean;
   /** Form section heading (translation key) that starts before this field. */
   sectionKey?: string;
   /**
-   * `links`: kept on the tabs of the entry's page (`entryTabs`). The form neither asks for it nor sends it, and
-   * the overview leaves it out. The history still names it.
+   * False when the form neither asks for it nor sends it: the API sets the attribute, or the tabs of the entry's
+   * page (`entryTabs`) keep the links, which its overview then leaves out. The history still names it.
    */
-  onTabs?: boolean;
+  onForm?: false;
 }
 
 /**
@@ -96,10 +101,40 @@ export interface DefinitionWarnings {
   fixes?: Readonly<Record<string, { type: string; field: string; labelKey: string }>>;
 }
 
+/** What a history has to put a change in words. */
+export interface HistoryWords {
+  t: Translate;
+  language: string;
+  /** The name behind the id of a definition, once it is looked up. */
+  nameOf(id: string): string;
+  date(value: string): string;
+}
+
+/** A column of the audit told in words of its own. */
+export interface HistoryColumn {
+  /** The definitions its words name, by type. */
+  names?: { type: string; ids(from: unknown, to: unknown): readonly string[] };
+  describe(from: unknown, to: unknown, words: HistoryWords): AuditChange[];
+}
+
+/**
+ * A record the module keeps about an entry in a table of its own (its place in a set, its versions). It is audited
+ * under a key that starts with the entry's id, and is part of the entry's history.
+ */
+export interface DefinitionRecord {
+  /** Its entity name in the audit. */
+  entity: string;
+  /** Columns that tell a reader nothing: who and when, which the row has already, and the entry itself. */
+  hidden: readonly string[];
+  columns?: Readonly<Record<string, HistoryColumn>>;
+}
+
 /** A child type listed on the details page. */
 export interface DefinitionChildren {
   type: string;
   labelKey: string;
+  /** The permission to add and order these children, where it is not the parent's own. */
+  manage?: string;
   ordered?: boolean;
   /** A link set shown with each child, and what is shown for a child without any (translation key). */
   links?: { key: string; emptyKey: string };
@@ -140,19 +175,19 @@ export interface DefinitionScreenConfig {
   noDescription?: boolean;
   /** Child types listed on the details page (a domain's categories and levels, a stage's grades). */
   children?: readonly DefinitionChildren[];
-  /** Further tabs of the details page: each a component with input `id`. */
-  tabs?: readonly { labelKey: string; component: Type<unknown> }[];
-  /** Tabs that depend on the entry. */
+  /** Further tabs of the details page. */
   entryTabs?: Type<DefinitionEntryTabs>;
   warnings?: DefinitionWarnings;
   /** A note shown on the list and form (translation key). */
   noteKey?: string;
   /** Show the children count column with this header key. */
   childCountKey?: string;
-  /** An entry the API never lets go inactive: its row does not offer it. */
+  /** An entry the API never lets go inactive: neither its row nor its page offers it. */
   alwaysActive?: (entry: { code: string }) => boolean;
   /** Shown beside "new" on the list and beside "edit" on the entry's page, to those who may manage. */
   moreActions?: Partial<Record<'list' | 'details', DefinitionAction>>;
+  /** What the module keeps about an entry outside it, for the history. */
+  records?: readonly DefinitionRecord[];
   /** Own pages in place of the shared ones. */
   pages?: Partial<Record<'list' | 'form' | 'details', () => Promise<Type<unknown>>>>;
 }
@@ -195,6 +230,9 @@ export const loadDefinitionOverview = () =>
 export const loadModuleHistory = () =>
   import('../ui/definitions/module-history').then((c) => c.ModuleHistory);
 
+/** A page of the config's own may be where the entry is edited, so leaving it asks too. */
+const guardOf = (own: unknown) => (own ? { canDeactivate: [unsavedChangesGuard] } : {});
+
 /** The list, create, details and edit routes of a config-driven definition type. */
 export function definitionRoutes(config: DefinitionScreenConfig): Routes {
   const { list = listPage, form = formPage, details = detailsPage } = config.pages ?? {};
@@ -210,10 +248,21 @@ export function definitionRoutes(config: DefinitionScreenConfig): Routes {
       canMatch: [permissionGuard(config.permissions.view)],
       data: { config },
       children: [
-        { path: '', pathMatch: 'full', loadComponent: list, data: { config } },
+        {
+          path: '',
+          pathMatch: 'full',
+          ...guardOf(config.pages?.list),
+          loadComponent: list,
+          data: { config },
+        },
         { path: 'new', ...formRoute },
         { path: ':id/edit', ...formRoute },
-        { path: ':id', loadComponent: details, data: { config } },
+        {
+          path: ':id',
+          ...guardOf(config.pages?.details),
+          loadComponent: details,
+          data: { config },
+        },
       ],
     },
   ];

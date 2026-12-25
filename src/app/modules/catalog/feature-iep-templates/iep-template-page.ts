@@ -16,19 +16,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatChipListbox, MatChipOption } from '@angular/material/chips';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
@@ -40,27 +34,32 @@ import {
   DefinitionInput,
   DefinitionScreenConfig,
   FormField,
+  HasUnsavedChanges,
   LoadFailed,
   PageHeader,
+  ReviewBadge,
   StatusBadge,
   Tag,
-  applyDefinitionErrors,
   clearApiErrors,
+  codeControl,
+  disableHidden,
   fieldControl,
   localName,
+  nameControl,
+  refuseDefinition,
   toApiValue,
   toFormValue,
   translationChanges,
+  upperCaseCode,
 } from '@shared';
 import { DefinitionActions, DefinitionHistory, DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { CatalogApi, OfferedTemplate } from '../data-access/catalog.api';
+import { P } from '../data-access/permissions';
 import { ageRangeNames } from '../ui/age-text';
 import { MasteryRuleField } from '../ui/objective-defaults';
 import { GROUPS, partsOf, valueText } from './template-sentences';
 
-const AUDIT_VIEW = 'audit.view';
-const CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
 const LIST = '/catalog/iep-templates';
 
 /** The name of an Age range, as the sentence of the ages needs it. */
@@ -87,6 +86,7 @@ interface RangeName {
     PageHeader,
     FormField,
     LoadFailed,
+    ReviewBadge,
     StatusBadge,
     Tag,
     DefinitionHistory,
@@ -98,19 +98,28 @@ interface RangeName {
     MatChipOption,
     MatFormField,
     MatInput,
+    MatProgressBar,
     MatRadioButton,
     MatRadioGroup,
   ],
   template: `
     @if (failed()) {
       <app-load-failed (retry)="load()" />
-    } @else if (ready()) {
+    } @else if (!ready()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+    } @else {
       <app-page-header [title]="title()">
         <div actions>
           @if (entry(); as d) {
             @if (canManage()) {
               @if (!isStandard()) {
-                <button matButton="outlined" type="button" [disabled]="dirty()" (click)="toggle(d)">
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="dirty()"
+                  [attr.aria-describedby]="dirty() ? 'save-first' : null"
+                  (click)="toggle(d)"
+                >
                   {{
                     (d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
                       | transloco
@@ -122,6 +131,7 @@ interface RangeName {
                   matButton="outlined"
                   type="button"
                   [disabled]="dirty()"
+                  [attr.aria-describedby]="dirty() ? 'save-first' : null"
                   (click)="markReviewed(d)"
                 >
                   <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
@@ -131,6 +141,11 @@ interface RangeName {
           }
         </div>
       </app-page-header>
+      @if (canManage() && dirty() && entry(); as d) {
+        @if (!isStandard() || !d.reviewedAt) {
+          <p class="muted" id="save-first">{{ 'catalog.iepTemplates.saveFirst' | transloco }}</p>
+        }
+      }
       <div class="alert alert-info">{{ 'catalog.iepTemplates.note' | transloco }}</div>
       @if (!canManage()) {
         <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>
@@ -141,7 +156,7 @@ interface RangeName {
           <span class="mono" dir="ltr">{{ d.code }}</span>
           <app-status-badge [status]="d.isActive ? 'active' : 'inactive'" />
           @if (!d.reviewedAt) {
-            <app-tag tone="warning">{{ 'definitions.review.notReviewed' | transloco }}</app-tag>
+            <app-review-badge />
           }
           @if (isStandard()) {
             <app-tag tone="primary">{{ 'catalog.iepTemplates.standard' | transloco }}</app-tag>
@@ -150,10 +165,12 @@ interface RangeName {
           @if (defaultOf().length) {
             <span>
               {{ 'catalog.iepTemplates.defaultOf' | transloco }}
-              @for (r of defaultOf(); track r.id) {
-                <a [routerLink]="['/catalog/age-ranges', r.id]">{{ r.name }}</a>{{
-                  $last ? '' : '، '
-                }}
+              @for (part of defaultOf(); track $index) {
+                @if (part.id) {
+                  <a [routerLink]="['/catalog/age-ranges', part.id]">{{ part.text }}</a>
+                } @else {
+                  {{ part.text }}
+                }
               }
             </span>
           }
@@ -163,6 +180,14 @@ interface RangeName {
       <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
         @for (e of formErrors(); track e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco: errorArgs() }}</div>
+        }
+        @if (conflict()) {
+          <div class="alert alert-danger" role="alert">
+            {{ 'definitions.form.conflict' | transloco }}
+            <button type="button" class="reload link-button" (click)="load()">
+              {{ 'definitions.form.reload' | transloco }}
+            </button>
+          </div>
         }
         @if (canManage()) {
           <p class="muted">{{ 'catalog.iepTemplates.tapHint' | transloco }}</p>
@@ -254,7 +279,7 @@ interface RangeName {
                   [formControl]="form.controls.code"
                   dir="ltr"
                   autocomplete="off"
-                  (input)="upperCaseCode()"
+                  (input)="upperCaseCode(form.controls.code)"
                 />
               </mat-form-field>
             </app-form-field>
@@ -390,19 +415,18 @@ interface RangeName {
       margin-block-end: 16px;
     }
     h2 {
-      margin: 20px 0 4px;
-      font-size: 15px;
+      margin: 24px 0 4px;
+      font-size: 17px;
+      line-height: 24px;
       color: var(--color-primary-ink);
     }
     .sentence {
       margin: 0;
-      padding-block: 6px;
-      font-size: 16px;
-      line-height: 2;
+      padding-block: 8px;
       overflow-wrap: anywhere;
     }
     .value {
-      padding: 2px 8px;
+      padding: 4px 8px;
       border: 0;
       border-block-end: 2px solid var(--color-primary);
       border-radius: 4px 4px 0 0;
@@ -410,7 +434,6 @@ interface RangeName {
       color: var(--color-primary-ink);
       font: inherit;
       font-weight: 600;
-      line-height: 1.5;
       text-align: start;
       cursor: pointer;
     }
@@ -425,10 +448,8 @@ interface RangeName {
       align-items: flex-start;
       gap: 12px;
       margin-block: 4px 12px;
-      padding: 12px;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-sm);
-      background: var(--color-surface-muted);
+      padding-block: 12px;
+      border-block: 1px solid var(--color-border);
     }
     .editor > app-form-field,
     .editor > .form-grid {
@@ -439,7 +460,7 @@ interface RangeName {
     }
   `,
 })
-export class IepTemplatePage implements OnInit {
+export class IepTemplatePage implements OnInit, HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly definitions = inject(DefinitionApis);
   private readonly actions = inject(DefinitionActions);
@@ -457,10 +478,7 @@ export class IepTemplatePage implements OnInit {
   readonly id = input<string>();
 
   protected readonly form = new FormGroup({
-    code: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(CODE_PATTERN)],
-    }),
+    code: codeControl(),
     nameAr: nameControl(),
     nameEn: nameControl(),
     attributes: new FormGroup<Record<string, AbstractControl>>({}),
@@ -474,6 +492,8 @@ export class IepTemplatePage implements OnInit {
   protected readonly ready = signal(false);
   protected readonly failed = signal(false);
   protected readonly saving = signal(false);
+  /** Someone else saved the template since it was read. */
+  protected readonly conflict = signal(false);
   protected readonly formErrors = signal<string[]>([]);
   protected readonly errorArgs = signal<Record<string, unknown>>({});
   protected readonly showHistory = signal(false);
@@ -482,11 +502,12 @@ export class IepTemplatePage implements OnInit {
   private readonly offered = signal<OfferedTemplate[]>([]);
   private readonly rangeNames = signal<ReadonlyMap<string, RangeName>>(new Map());
   private readonly picker = viewChild<DefinitionPicker>('ranges');
+  protected readonly upperCaseCode = upperCaseCode;
 
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canViewHistory = computed(() => this.auth.hasPermission(AUDIT_VIEW));
+  protected readonly canViewHistory = computed(() => this.auth.hasPermission(P.auditView));
   protected readonly isStandard = computed(() => {
     const entry = this.entry();
     return !!entry && !!this.config().alwaysActive?.(entry);
@@ -502,12 +523,19 @@ export class IepTemplatePage implements OnInit {
       ? localName(this.language.code(), entry.nameAr, entry.nameEn)
       : this.t('catalog.iepTemplates.new');
   });
-  /** The Age ranges whose new IEPs start on this template. */
+  /** The Age ranges whose new IEPs start on this template: their names, and the words between them. */
   protected readonly defaultOf = computed(() => {
-    const offer = this.offered().find((o) => o.id === this.entry()?.id);
-    return (offer?.ageRanges ?? [])
-      .filter((r) => offer!.defaultOf.includes(r.id))
-      .map((r) => ({ id: r.id, name: localName(this.language.code(), r.nameAr, r.nameEn) }));
+    const entry = this.entry();
+    const defaults = this.offered().find((o) => o.id === entry?.id)?.defaultOf ?? [];
+    const ranges = (entry?.links['ageRanges'] ?? []).filter((r) => defaults.includes(r.id));
+    const lang = this.language.code();
+    let next = 0;
+    return new Intl.ListFormat(lang)
+      .formatToParts(ranges.map((r) => localName(lang, r.nameAr, r.nameEn)))
+      .map(({ type, value }) => ({
+        text: value,
+        id: type === 'element' ? ranges[next++].id : null,
+      }));
   });
 
   protected readonly groups = computed(() => {
@@ -544,11 +572,9 @@ export class IepTemplatePage implements OnInit {
 
   ngOnInit(): void {
     for (const field of this.config().fields) {
-      const control = fieldControl(field);
-      if (field.kind === 'number') control.setValidators(wholeNumber(field));
       const group =
         field.kind === 'links' ? this.form.controls.links : this.form.controls.attributes;
-      group.addControl(field.key, control);
+      group.addControl(field.key, fieldControl(field));
     }
     this.disableHidden();
     this.form.controls.attributes.valueChanges
@@ -571,7 +597,6 @@ export class IepTemplatePage implements OnInit {
           this.offered.set(offered);
           if (entry) {
             this.form.controls.code.disable();
-            this.entry.set(entry);
             this.show(entry);
           } else {
             this.startNew(offered.find((o) => o.isStandard));
@@ -614,21 +639,15 @@ export class IepTemplatePage implements OnInit {
     this.focus(`#value-${key}`);
   }
 
-  protected upperCaseCode(): void {
-    const { code } = this.form.controls;
-    const upper = code.value.toUpperCase();
-    if (upper !== code.value) code.setValue(upper);
-  }
-
   protected cancel(): void {
     const entry = this.entry();
-    if (!entry) {
-      void this.router.navigate([LIST]);
-      return;
-    }
-    this.open.set(null);
-    this.formErrors.set([]);
-    this.show(entry);
+    if (entry) this.show(entry);
+    else void this.router.navigate([LIST]);
+  }
+
+  /** For the unsaved-changes guard. */
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
   }
 
   protected save(): void {
@@ -644,6 +663,7 @@ export class IepTemplatePage implements OnInit {
     const api = this.definitions.for(this.config().type);
     const input = this.input(entry);
     this.saving.set(true);
+    this.conflict.set(false);
     (entry
       ? api.update(entry.id, input, entry.version)
       : api.create({ ...input, code: this.form.controls.code.value })
@@ -651,10 +671,10 @@ export class IepTemplatePage implements OnInit {
       next: (saved) => {
         this.saving.set(false);
         this.notifications.success('definitions.form.saved');
-        this.open.set(null);
         if (entry) {
-          this.load();
+          this.show(saved);
         } else {
+          this.form.markAsPristine();
           void this.router.navigate([LIST, saved.id]);
         }
       },
@@ -662,15 +682,9 @@ export class IepTemplatePage implements OnInit {
         this.saving.set(false);
         this.errorArgs.set(error.args ?? {});
         if (error.code === 'common.concurrency_conflict') {
-          this.open.set(null);
-          this.load();
-        } else if (error.status !== 0 && error.status !== 403 && error.status < 500) {
-          const errors =
-            error.code === 'validation.failed'
-              ? error.errors
-              : [{ field: fieldOfCode(error.code), code: error.code }];
-          const refuse = () =>
-            this.formErrors.set(applyDefinitionErrors(this.form, { ...error, errors }));
+          this.conflict.set(true);
+        } else {
+          const refuse = () => this.formErrors.set(refuseDefinition(this.form, error));
           refuse();
           this.openInvalid();
           // An editor that opens checks its value again, which takes the API's error away.
@@ -709,7 +723,12 @@ export class IepTemplatePage implements OnInit {
     };
   }
 
+  /** Shows the template as it is saved, in place of anything typed. */
   private show(entry: DefinitionDetails): void {
+    this.entry.set(entry);
+    this.open.set(null);
+    this.conflict.set(false);
+    this.formErrors.set([]);
     const ranges = entry.links['ageRanges'] ?? [];
     this.remember(ranges);
     this.fill(entry.attributes, entry);
@@ -739,16 +758,13 @@ export class IepTemplatePage implements OnInit {
     );
   }
 
-  /** A hidden value is neither checked nor sent. */
   private disableHidden(): void {
     const values = this.form.controls.attributes.getRawValue() as Record<string, unknown>;
-    for (const field of this.config().fields) {
-      if (!field.visibleWhen) continue;
-      const control = this.control(field.key);
-      const visible = field.visibleWhen(values);
-      if (visible && control.disabled) control.enable({ emitEvent: false });
-      else if (!visible && control.enabled) control.disable({ emitEvent: false });
-    }
+    disableHidden(
+      this.config().fields,
+      (field) => this.control(field.key),
+      (field) => field.visibleWhen?.(values) ?? true,
+    );
   }
 
   private openInvalid(): void {
@@ -802,27 +818,4 @@ export class IepTemplatePage implements OnInit {
 
   private readonly t = (key: string, params?: Record<string, unknown>): string =>
     this.transloco.translate(key, params);
-}
-
-function nameControl(): FormControl<string> {
-  return new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(200)],
-  });
-}
-
-/** A whole number in the field's range; an empty one is missing only where the field is needed. */
-function wholeNumber({ required, min = 0, max = Infinity }: DefinitionField): ValidatorFn {
-  return ({ value }) => {
-    if (value === null || value === '') return required ? { required: true } : null;
-    return Number.isInteger(value) && value >= min && value <= max
-      ? null
-      : { api: { code: 'validation.out_of_range' } };
-  };
-}
-
-/** The field a refusal that is not about a field belongs to. */
-function fieldOfCode(code: string): string {
-  if (code.endsWith('.code_taken') || code.endsWith('.code_invalid')) return 'code';
-  return code.endsWith('.name_taken') ? 'nameAr' : '';
 }

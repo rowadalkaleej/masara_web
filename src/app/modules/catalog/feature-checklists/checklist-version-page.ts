@@ -3,6 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AppDatePipe,
@@ -123,7 +124,7 @@ export class ChecklistVersionPage {
   private readonly api = inject(ChecklistsApi);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
-  private readonly lang = toSignal(this.transloco.langChanges$);
+  private readonly language = inject(LanguageService);
 
   /** From the route: the checklist, and the number of its version. */
   readonly id = input.required<string>();
@@ -151,9 +152,10 @@ export class ChecklistVersionPage {
   );
 
   protected readonly rule = computed(() => {
-    this.lang();
     this.translations();
     const version = this.version();
-    return version && masteryRuleText(version.masteryRule, (key) => this.transloco.translate(key));
+    const t = (key: string, params?: Record<string, unknown>) =>
+      this.transloco.translate<string>(key, params);
+    return version && masteryRuleText(version.masteryRule, t, this.language.code());
   });
 }

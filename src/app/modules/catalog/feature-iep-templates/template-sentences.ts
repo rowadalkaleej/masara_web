@@ -1,8 +1,7 @@
+import { Translate, listText, localText } from '@shared';
 import { LocalizedText } from '../data-access/catalog.api';
-import { listText, unitText } from '../ui/age-text';
-import { MasteryRule } from '../ui/objective-defaults';
-
-type Translate = (key: string, params?: Record<string, unknown>) => string;
+import { unitText } from '../ui/age-text';
+import { MasteryRule, masteryRuleText, sessionsText } from '../ui/objective-defaults';
 
 /**
  * The template as sentences, by heading. A sentence is the text `catalog.iepTemplates.sentences.<key>`, with the place
@@ -86,15 +85,10 @@ export function valueText(
     case 'followUpCheckDays':
       return isNumber(value) ? unitText(value, 'day', lang) : t('catalog.iepTemplates.off');
     case 'sessionsWithoutImprovement':
-      return isNumber(value) ? sessionsText(value, lang, t) : t('catalog.iepTemplates.off');
+      return isNumber(value) ? sessionsText(value, t, lang) : t('catalog.iepTemplates.off');
     case 'masteryRule': {
       const rule = value as MasteryRule | null;
-      return isNumber(rule?.sessions)
-        ? t('catalog.iepTemplates.masteryValue', {
-            count: sessionsText(rule.sessions, lang, t),
-            order: t(`catalog.objectives.masteryRule.${rule.consecutive ? 'consecutive' : 'any'}`),
-          })
-        : choose;
+      return isNumber(rule?.sessions) ? masteryRuleText(rule, t, lang) : choose;
     }
     case 'guardianSees': {
       const parts = (value ?? []) as string[];
@@ -105,18 +99,11 @@ export function valueText(
           )
         : t('catalog.iepTemplates.guardianSeesNothing');
     }
-    case 'whenToUse': {
-      const { ar, en } = (value ?? {}) as LocalizedText;
-      const [first, second] = lang === 'ar' ? [ar, en] : [en, ar];
-      return first?.trim() || second?.trim() || t('catalog.iepTemplates.noNote');
-    }
+    case 'whenToUse':
+      return localText(lang, value as LocalizedText | null) || t('catalog.iepTemplates.noNote');
     default:
       return value ? t(`catalog.values.sectionStates.${value}`) : choose;
   }
-}
-
-function sessionsText(n: number, lang: string, t: Translate): string {
-  return t(`catalog.iepTemplates.sessionCount.${new Intl.PluralRules(lang).select(n)}`, { n });
 }
 
 function isNumber(value: unknown): value is number {

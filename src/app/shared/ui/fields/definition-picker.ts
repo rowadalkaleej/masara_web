@@ -70,33 +70,40 @@ import { LocalNamePipe } from '../../pipes/local-name';
   template: `
     <mat-form-field class="picker">
       @if (multiple()) {
-        <mat-chip-grid #grid [disabled]="disabled()" [attr.aria-label]="label()">
+        <mat-chip-grid
+          #grid
+          [disabled]="disabled()"
+          [attr.aria-label]="selected().length ? label() : null"
+        >
           @for (item of selected(); track item.id) {
             <mat-chip-row
               (removed)="remove(item.id)"
               [class.inactive]="!item.isEffectivelyActive"
               [attr.data-code]="item.code"
             >
-              <span dir="ltr" class="code">{{ item.code }}</span> {{ item | localName }}
+              {{ item | localName }}
               @if (!item.isEffectivelyActive) {
                 <span class="badge">{{ 'status.inactive' | transloco }}</span>
               }
+              <span dir="ltr" class="code">{{ item.code }}</span>
               <button matChipRemove type="button" [attr.aria-label]="'common.remove' | transloco">
                 <mat-icon svgIcon="cancel" />
               </button>
             </mat-chip-row>
           }
-          <input
-            #search
-            [id]="inputId()"
-            [placeholder]="'definitions.picker.search' | transloco"
-            [matChipInputFor]="grid"
-            [matAutocomplete]="auto"
-            (input)="term.set(search.value)"
-            (blur)="touched()"
-            autocomplete="off"
-          />
         </mat-chip-grid>
+        <!-- Beside the grid, not in it: a grid has rows only. -->
+        <input
+          #search
+          [id]="inputId()"
+          [placeholder]="'definitions.picker.search' | transloco"
+          [matChipInputFor]="grid"
+          [matAutocomplete]="auto"
+          [attr.aria-label]="label()"
+          (input)="term.set(search.value)"
+          (blur)="touched()"
+          autocomplete="off"
+        />
       } @else {
         <input
           #search
@@ -201,7 +208,7 @@ export class DefinitionPicker implements ControlValueAccessor {
 
   protected readonly singleText = computed(() => {
     const one = this.selected()[0];
-    return one ? `${one.code} · ${this.name(one)}` : '';
+    return one ? this.display(one) : '';
   });
 
   private readonly found = toSignal(
@@ -322,8 +329,9 @@ export class DefinitionPicker implements ControlValueAccessor {
     this.touched();
   }
 
+  /** The name first: a long code is what a narrow field may cut. */
   protected readonly display = (d: DefinitionSummary | string | null): string =>
-    d && typeof d === 'object' ? `${d.code} · ${this.name(d)}` : (d ?? '');
+    d && typeof d === 'object' ? `${this.name(d)} · ${d.code}` : (d ?? '');
 
   private name(d: DefinitionSummary): string {
     return this.language.code() === 'ar' ? d.nameAr : d.nameEn;

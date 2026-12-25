@@ -100,6 +100,7 @@
     "invalid": "The value is not valid.",
     "failed": "Some fields need attention.",
     "both_languages": "Write it in Arabic and in English.",
+    "integer": "Enter a whole number.",
     "not_allowed": "This value is not allowed.",
     "out_of_range": "The value is out of the allowed range.",
     "reference_inactive": "The selected item is inactive.",
@@ -391,6 +392,10 @@
         "Create": "Default template of the range chosen",
         "Update": "Default template of the range changed",
         "Delete": "Default template of the range removed"
+      },
+      "ChecklistVersion": {
+        "Create": "New version of the checklist's items",
+        "Update": "Version of the checklist's items changed"
       }
     },
     "fields": {
@@ -535,6 +540,8 @@
       "saved": "Saved.",
       "codeHint": "2–30 capital letters, digits, - or _. It cannot change later.",
       "codeFixed": "The code cannot change.",
+      "conflict": "Someone else changed this entry, so nothing was saved. What you wrote is still here.",
+      "reload": "Discard my changes and show the latest version",
       "parentType": "Parent type",
       "changeNote": "Change note",
       "changeNoteHint": "Why this revision? Shown in the revisions tab."

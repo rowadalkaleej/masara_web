@@ -1,5 +1,6 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { LanguageService } from '@core';
+import { localText } from '@shared';
 import { LocalizedText } from '../data-access/catalog.api';
 
 /**
@@ -11,8 +12,6 @@ export class LocalTextPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
 
   transform(value: LocalizedText | null | undefined): string {
-    const [first, second] =
-      this.language.code() === 'ar' ? [value?.ar, value?.en] : [value?.en, value?.ar];
-    return first || second || '';
+    return localText(this.language.code(), value);
   }
 }

@@ -20,6 +20,7 @@ import { MatFormField, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Translate } from '@shared';
 
 /** The highest rating, and so the target of a rated objective until the maintainer sets another. */
 export const HIGHEST_RATING = 10;
@@ -69,10 +70,23 @@ export function masteryRuleError(
     : OUT_OF_RANGE;
 }
 
-export function masteryRuleText(rule: MasteryRule, t: (key: string) => string): string {
-  const order = rule.consecutive ? 'consecutive' : 'any';
-  const percent = rule.percent === undefined ? '' : `${rule.percent}% · `;
-  return `${percent}${t('catalog.objectives.masteryRule.sessions')}: ${rule.sessions} · ${t(`catalog.objectives.masteryRule.${order}`)}`;
+/** The rule in words: "80% in 3 sessions in a row". */
+export function masteryRuleText(rule: MasteryRule, t: Translate, language: string): string {
+  const { percent, sessions, consecutive } = rule;
+  const values = {
+    percent,
+    count: sessionsText(sessions, t, language),
+    order: t(`catalog.objectives.masteryRule.${consecutive ? 'consecutive' : 'any'}`),
+  };
+  return t(
+    `catalog.objectives.masteryRule.${percent === undefined ? 'text' : 'percentText'}`,
+    values,
+  );
+}
+
+/** A number of sessions in words, in the plural form of the language. */
+export function sessionsText(n: number, t: Translate, language: string): string {
+  return t(`catalog.objectives.sessionCount.${new Intl.PluralRules(language).select(n)}`, { n });
 }
 
 /**

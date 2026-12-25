@@ -1,4 +1,6 @@
+import { loadModuleHistory } from '@shared';
 import { catalogRoutes } from './catalog.routes';
+import { DISCIPLINES, GOALS } from './configs/catalog-configs';
 import { READER, openCatalog, summary } from './testing/open-catalog';
 
 const change = (id: string, extra: object) => ({
@@ -48,17 +50,15 @@ describe('the change history of the catalog', () => {
         pageSize: 10,
         totalCount: 4,
       });
-    for (const request of http.match((r) => r.url.endsWith('/lookup'))) {
-      const ids = request.request.params.get('ids')!.split(',');
-      const found = { 'medical-diagnoses': 'd1', disciplines: 'slt', 'rating-meanings': 'm1' };
-      const segment = request.request.url.split('/').at(-2)!;
-      const id = found[segment as keyof typeof found];
-      request.flush(
-        ids.includes(id)
-          ? [summary(id, { d1: 'medical_diagnosis', slt: 'discipline', m1: 'rating_meaning' }[id]!)]
-          : [],
-      );
-    }
+    // One request for all of them, whatever their types are.
+    const lookup = http.expectOne((r) => r.url.endsWith('/lookup'));
+    expect(lookup.request.url).toBe('/api/v1/catalog/definitions/lookup');
+    expect(lookup.request.params.get('ids')!.split(',')).toEqual(['d1', 'slt', 'm1', 'gone']);
+    lookup.flush([
+      summary('d1', 'medical_diagnosis'),
+      summary('slt', 'discipline'),
+      summary('m1', 'rating_meaning'),
+    ]);
     harness.detectChanges();
 
     const rows = [...el.querySelectorAll('app-audit-table tbody tr')];
@@ -73,6 +73,63 @@ describe('the change history of the catalog', () => {
     expect(rows[3].textContent).toContain('محذوف');
     // Adding to the standard set says so, without ids.
     expect(rows[1].querySelector('.changes')!.textContent!.trim()).toBe('');
+  });
+
+  /** A module's history over two configs, with this route data. */
+  async function openHistory(data: object) {
+    const page = await openCatalog(
+      '/history',
+      [
+        {
+          path: 'history',
+          loadComponent: loadModuleHistory,
+          data: { module: 'catalog', configs: [GOALS, DISCIPLINES], ...data },
+        },
+      ],
+      [...READER, 'audit.view'],
+    );
+    const flush = (items: object[]) => {
+      page.harness.detectChanges();
+      page.http
+        .expectOne((r) => r.url === '/api/v1/audit')
+        .flush({ items, page: 1, pageSize: 10, totalCount: 30 });
+      page.harness.detectChanges();
+    };
+    const lookups = () => page.http.match((r) => r.url.endsWith('/lookup'));
+    return { ...page, flush, lookups };
+  }
+
+  it('asks type by type where the module has no lookup of all its types', async () => {
+    const page = await openHistory({});
+    page.flush([change('g1', {})]);
+    const asked = page.lookups();
+    expect(asked.map((r) => r.request.url)).toEqual([
+      '/api/v1/catalog/goals/lookup',
+      '/api/v1/catalog/disciplines/lookup',
+    ]);
+    asked[0].flush([summary('g1', 'goal')]);
+    asked[1].flush([]);
+    page.harness.detectChanges();
+    expect(page.el.querySelector('tbody a')!.getAttribute('href')).toBe('/catalog/goals/g1');
+  });
+
+  it('asks for an entry once, on every page of the history', async () => {
+    const page = await openHistory({ sharedLookup: true });
+    page.flush([change('g1', {}), change('g1', { id: 'again' })]);
+    const [first] = page.lookups();
+    expect(first.request.params.get('ids')).toBe('g1');
+    first.flush([summary('g1', 'goal')]);
+    page.harness.detectChanges();
+    page.el.querySelector<HTMLElement>('.mat-mdc-paginator-navigation-next')!.click();
+    page.flush([change('g1', {}), change('slt', {})]);
+    expect(page.lookups().map((r) => r.request.params.get('ids'))).toEqual(['slt']);
+  });
+
+  it('asks for a hundred entries at a time', async () => {
+    const page = await openHistory({ sharedLookup: true });
+    page.flush(Array.from({ length: 101 }, (_, i) => change(`g${i}`, {})));
+    const sizes = page.lookups().map((r) => r.request.params.get('ids')!.split(',').length);
+    expect(sizes).toEqual([100, 1]);
   });
 
   it('opens the rating meanings from the link of one meaning', async () => {

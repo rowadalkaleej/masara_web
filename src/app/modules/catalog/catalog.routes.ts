@@ -12,8 +12,6 @@ import { ModuleNavGroup } from '@shared/definitions-ui';
 import * as C from './configs/catalog-configs';
 import { P } from './data-access/permissions';
 
-const AUDIT_VIEW = 'audit.view';
-
 const NAV: ModuleNavGroup[] = [
   { links: [{ labelKey: 'catalog.nav.overview', route: '/catalog', exact: true }] },
   {
@@ -86,7 +84,7 @@ const NAV: ModuleNavGroup[] = [
   },
   {
     links: [
-      { labelKey: 'definitions.history.title', route: '/catalog/history', anyOf: [AUDIT_VIEW] },
+      { labelKey: 'definitions.history.title', route: '/catalog/history', anyOf: [P.auditView] },
     ],
   },
 ];
@@ -225,6 +223,7 @@ export const catalogRoutes: Routes = [
       },
       {
         path: 'rating-meanings',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./feature-rating-meanings/rating-meanings-page').then(
             (c) => c.RatingMeaningsPage,
@@ -245,6 +244,7 @@ export const catalogRoutes: Routes = [
       {
         path: 'own-text',
         canMatch: [permissionGuard(P.specialEducationManage)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./feature-own-text/own-text-page').then((c) => c.OwnTextPage),
       },
       {
@@ -257,9 +257,13 @@ export const catalogRoutes: Routes = [
       },
       {
         path: 'history',
-        canMatch: [permissionGuard(AUDIT_VIEW)],
+        canMatch: [permissionGuard(P.auditView)],
         loadComponent: loadModuleHistory,
-        data: { module: 'catalog', configs: [...CONFIGS, C.RATING_MEANINGS] },
+        data: {
+          module: 'catalog',
+          configs: [...CONFIGS, C.RATING_MEANINGS],
+          sharedLookup: true,
+        },
       },
     ],
   },

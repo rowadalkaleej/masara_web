@@ -1,3 +1,6 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { NotificationService } from '@core';
 import { DefinitionListItem, definitionRoutes } from '@shared';
 import { AGE_RANGES } from '../configs/catalog-configs';
 import { MAINTAINER, READER, detailsOf, listItem, openCatalog } from '../testing/open-catalog';
@@ -240,6 +243,75 @@ describe('the Age ranges page', () => {
     page.http.expectNone({ method: 'PUT', url: `${API}/r1` });
     await page.flush([range('r1', 0, 30), range('r2', 30, 72)]);
     expect(page.segments()).toEqual(['r1 ar 30', 'r2 ar 42']);
+  });
+
+  describe('while an end is being saved', () => {
+    /** Sends the end of r1, then chooses r2 and tries an end there. */
+    async function chooseAnother() {
+      const page = await open('/catalog/age-ranges', MAINTAINER);
+      await page.flushPanel('r1');
+      page.type('end', '40');
+      page.submit();
+      page.http
+        .expectOne(`${API}/r1`)
+        .flush(detailsOf('r1', 'age_range', { attributes: { startMonths: 0, endMonths: 36 } }));
+      await page.tick();
+      page.el.querySelector<HTMLElement>('#range-r2')!.click();
+      await page.tick();
+      await page.flushPanel('r2');
+      page.type('end', '100');
+      return page;
+    }
+    const end = (el: HTMLElement) => el.querySelector<HTMLInputElement>('#end')!.value;
+
+    it('leaves the range chosen since, and its end, alone', async () => {
+      const page = await chooseAnother();
+      page.http.expectOne({ method: 'PUT', url: `${API}/r1` }).flush({});
+      await page.flush([range('r1', 0, 40), range('r2', 40, 72), teens]);
+      expect(page.pressed()).toEqual(['r2 ar']);
+      expect(end(page.el)).toBe('100');
+    });
+
+    it('tells a refusal without blaming the range chosen since', async () => {
+      const page = await chooseAnother();
+      const told = vi.spyOn(TestBed.inject(NotificationService), 'error');
+      page.http
+        .expectOne({ method: 'PUT', url: `${API}/r1` })
+        .flush({ code: 'catalog.age_ranges.overlap' }, { status: 409, statusText: 'Conflict' });
+      await page.tick();
+      expect(told.mock.calls[0][0]).toBe('catalog.errors.age_ranges.overlap');
+      expect(page.el.querySelector('.error')).toBeNull();
+      expect(end(page.el)).toBe('100');
+    });
+
+    it('stays on the range chosen since when another one is deactivated', async () => {
+      const page = await open('/catalog/age-ranges', MAINTAINER);
+      await page.flushPanel('r1');
+      await page.click('definitions.actions.deactivate');
+      await page.accept();
+      page.el.querySelector<HTMLElement>('#range-r2')!.click();
+      await page.tick();
+      page.http.expectOne({ method: 'POST', url: `${API}/r1/deactivate` }).flush({});
+      await page.flush([{ ...infants, isActive: false, isEffectivelyActive: false }, children]);
+      expect(page.pressed()).toEqual(['r2 ar']);
+    });
+  });
+
+  it('asks before an end that was not saved is lost', async () => {
+    const page = await open('/catalog/age-ranges', MAINTAINER);
+    await page.flushPanel('r1');
+    page.type('end', '40');
+    void TestBed.inject(Router).navigateByUrl('/catalog/age-ranges/new');
+    await page.tick();
+    expect(document.querySelector('mat-dialog-container')!.textContent).toContain(
+      'common.unsavedTitle',
+    );
+    expect(TestBed.inject(Router).url).toBe('/catalog/age-ranges');
+  });
+
+  it('shows that it is loading', async () => {
+    const page = await openCatalog('/catalog/age-ranges', ROUTES, READER);
+    expect(page.el.querySelector('mat-progress-bar')).not.toBeNull();
   });
 
   it('marks the default template, and makes another active one the default', async () => {

@@ -49,7 +49,7 @@ import { ChecklistItemForm, ITEM_FIELDS } from './checklist-item-form';
 const NONE: readonly Problem[] = [];
 
 /**
- * The items of a checklist by section, in tool order. A tool can have hundreds of items, so each is one light row,
+ * The items of a checklist by section, in order. A checklist can have hundreds of items, so each is one light row,
  * and only the one that is open has fields.
  */
 @Component({
@@ -79,7 +79,7 @@ const NONE: readonly Problem[] = [];
   host: { '(keydown.enter)': 'keepOpen($event)' },
   template: `
     <div class="head">
-      <h2 class="card-title">{{ 'catalog.fields.items' | transloco }} ({{ count() }})</h2>
+      <h2 class="card-title">{{ 'catalog.checklists.items' | transloco }} ({{ count() }})</h2>
       @if (draft().length) {
         <button matButton type="button" class="toggle-all" (click)="toggleAll()">
           <mat-icon [svgIcon]="allCollapsed() ? 'unfold_more' : 'unfold_less'" />
@@ -127,7 +127,8 @@ const NONE: readonly Problem[] = [];
               type="button"
               [disabled]="i === 0"
               [attr.aria-label]="('definitions.order.up' | transloco) + ' · ' + name"
-              (click)="draft.set(moveSection(draft(), i, -1))"
+              class="section-up"
+              (click)="shiftSection(section.key, i, -1)"
             >
               <mat-icon svgIcon="arrow_upward" />
             </button>
@@ -136,7 +137,8 @@ const NONE: readonly Problem[] = [];
               type="button"
               [disabled]="last"
               [attr.aria-label]="('definitions.order.down' | transloco) + ' · ' + name"
-              (click)="draft.set(moveSection(draft(), i, 1))"
+              class="section-down"
+              (click)="shiftSection(section.key, i, 1)"
             >
               <mat-icon svgIcon="arrow_downward" />
             </button>
@@ -355,8 +357,7 @@ const NONE: readonly Problem[] = [];
     }
     .section {
       margin-block-end: 16px;
-      border: 1px solid var(--color-border-strong);
-      border-radius: var(--radius-md);
+      border-block-start: 1px solid var(--color-border-strong);
     }
     .section-head {
       padding-inline: 4px;
@@ -364,7 +365,8 @@ const NONE: readonly Problem[] = [];
     }
     h3 {
       margin: 0;
-      font-size: 15px;
+      font-size: 17px;
+      line-height: 24px;
       color: var(--color-primary-ink);
     }
     .names,
@@ -462,7 +464,6 @@ export class ChecklistItemsEditor {
   protected readonly langs = ['ar', 'en'] as const;
   protected readonly labels: Readonly<Record<string, string>> = ITEM_FIELDS;
   protected readonly changeItem = changeItem;
-  protected readonly moveSection = moveSection;
   protected readonly placeItem = placeItem;
   protected readonly removeItem = removeItem;
 
@@ -471,7 +472,7 @@ export class ChecklistItemsEditor {
   protected readonly allCollapsed = computed(() =>
     this.draft().every((section) => this.collapsed().has(section.key)),
   );
-  /** With the number of each section's first item in the whole tool. */
+  /** With the number of each section's first item in the whole checklist. */
   protected readonly numbered = computed(() => {
     let next = 1;
     return this.draft().map((section) => {
@@ -553,6 +554,13 @@ export class ChecklistItemsEditor {
     this.draft.update((draft) => changeSection(draft, section.key, { name }));
   }
 
+  /** The button keeps the focus for the next step. At the end of the list it is disabled, so the other one takes it. */
+  protected shiftSection(key: number, index: number, delta: 1 | -1): void {
+    this.draft.update((draft) => moveSection(draft, index, delta));
+    const [up, down] = ['up', 'down'].map((way) => `[data-key="${key}"] .section-${way}:enabled`);
+    this.focusAfterRender(...(delta < 0 ? [up, down] : [down, up]));
+  }
+
   protected async removeSection(section: SectionDraft, name: string): Promise<void> {
     const sure =
       !section.items.length ||
@@ -620,9 +628,18 @@ export class ChecklistItemsEditor {
     if (event.target instanceof HTMLInputElement) event.preventDefault();
   }
 
-  private focusAfterRender(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+  /** The first selector that finds something. */
+  private focusAfterRender(...selectors: string[]): void {
+    const find = (selector: string) => this.host.nativeElement.querySelector<HTMLElement>(selector);
+    afterNextRender(
+      () =>
+        selectors
+          .map(find)
+          .find((found) => !!found)
+          ?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
   }
 }

@@ -21,7 +21,7 @@ import {
 
 const early = summary('r1', 'age_range');
 const old = { ...summary('r2', 'age_range'), isActive: false, isEffectivelyActive: false };
-const NAMES = 'r1 en، r2 en (status.inactive)';
+const NAMES = 'r1 en and r2 en (status.inactive)';
 
 const LINKABLE = [GOALS, OBJECTIVES, SERVICES, ACCOMMODATIONS, SESSION_FORMS, CHECKLISTS].map(
   (config) => ({

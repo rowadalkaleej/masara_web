@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
-import { ApiError, AuthService, NotificationService } from '@core';
+import { ApiError, AuthService, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DataTable,
@@ -19,6 +20,7 @@ import {
   LoadFailed,
   LocalNamePipe,
   PageHeader,
+  ReviewBadge,
   StatusBadge,
   Tag,
   inlineApiErrorKey,
@@ -48,6 +50,7 @@ const SKILL_ITEM = 'catalog.skill_item';
     DataTable,
     EmptyState,
     LoadFailed,
+    ReviewBadge,
     StatusBadge,
     Tag,
     DefinitionPicker,
@@ -55,6 +58,7 @@ const SKILL_ITEM = 'catalog.skill_item';
     MatIconButton,
     MatIcon,
     MatFormField,
+    MatProgressBar,
     MatSelect,
     MatOption,
     MatTabGroup,
@@ -71,8 +75,10 @@ const SKILL_ITEM = 'catalog.skill_item';
     }
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
+    } @else if (!data()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
     } @else {
-      <mat-tab-group animationDuration="0ms" (selectedIndexChange)="chosen.set([])">
+      <mat-tab-group animationDuration="0ms">
         @for (k of kinds(); track k.type) {
           <mat-tab [label]="(k.labelKey | transloco) + ' (' + k.total + ')'">
             <ng-template matTabContent>
@@ -87,8 +93,8 @@ const SKILL_ITEM = 'catalog.skill_item';
                       [multiple]="true"
                       [exclude]="k.ids"
                       [limit]="500"
-                      [ngModel]="chosen()"
-                      (ngModelChange)="chosen.set($event)"
+                      [ngModel]="chosen()[k.type] ?? []"
+                      (ngModelChange)="choose(k.type, $event)"
                       [label]="'catalog.standardSet.pick' | transloco"
                     />
                   </div>
@@ -96,8 +102,8 @@ const SKILL_ITEM = 'catalog.skill_item';
                     matButton="filled"
                     type="button"
                     class="add"
-                    [disabled]="saving() || !chosen().length"
-                    (click)="add()"
+                    [disabled]="saving() || !chosen()[k.type]?.length"
+                    (click)="add(k.type)"
                   >
                     <mat-icon svgIcon="add" /> {{ 'catalog.standardSet.add' | transloco }}
                   </button>
@@ -142,15 +148,7 @@ const SKILL_ITEM = 'catalog.skill_item';
                       }
                     }
                     @case ('review') {
-                      @if (row.isReviewed) {
-                        <app-tag tone="success">{{
-                          'definitions.review.reviewed' | transloco
-                        }}</app-tag>
-                      } @else {
-                        <app-tag tone="warning">{{
-                          'definitions.review.notReviewed' | transloco
-                        }}</app-tag>
-                      }
+                      <app-review-badge [reviewed]="row.isReviewed" />
                     }
                     @case ('status') {
                       @if (row.isActive && !row.isEffectivelyActive) {
@@ -191,6 +189,7 @@ export class StandardSetPage {
   private readonly apis = inject(DefinitionApis);
   private readonly types = inject(DefinitionTypes);
   private readonly auth = inject(AuthService);
+  private readonly settings = inject(EffectiveSettingsService);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
@@ -201,8 +200,8 @@ export class StandardSetPage {
   protected readonly skillItem = SKILL_ITEM;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.specialEducationManage));
   protected readonly saving = signal(false);
-  /** The entries picked to be added, of the open tab's kind. */
-  protected readonly chosen = signal<string[]>([]);
+  /** The entries picked to be added, by their kind. */
+  protected readonly chosen = signal<Readonly<Record<string, string[]>>>({});
   protected readonly discipline = signal<string | null>(null);
   protected readonly reload = signal(0);
   protected readonly failed = signal(false);
@@ -215,7 +214,8 @@ export class StandardSetPage {
     { initialValue: [] as DefinitionSummary[] },
   );
 
-  private readonly data = toSignal(
+  /** Null until it is loaded. */
+  protected readonly data = toSignal(
     toObservable(this.reload).pipe(
       switchMap(() =>
         this.api.standardSet().pipe(
@@ -223,17 +223,17 @@ export class StandardSetPage {
           tap(() => this.failed.set(false)),
           catchError(() => {
             this.failed.set(true);
-            return of([]);
+            return of(null);
           }),
         ),
       ),
     ),
-    { initialValue: [] },
+    { initialValue: null },
   );
 
   protected readonly kinds = computed(() => {
     const discipline = this.discipline();
-    return this.data().map((k) => {
+    return (this.data() ?? []).map((k) => {
       const info = this.types.find(k.type);
       return {
         type: k.type,
@@ -254,10 +254,14 @@ export class StandardSetPage {
     return this.disciplines().find((d) => d.id === entry.attributes['discipline']);
   }
 
-  protected add(): void {
+  protected choose(kind: string, ids: string[]): void {
+    this.chosen.update((chosen) => ({ ...chosen, [kind]: ids }));
+  }
+
+  protected add(kind: string): void {
     this.saving.set(true);
     forkJoin(
-      this.chosen().map((id) =>
+      this.chosen()[kind].map((id) =>
         this.api.addToStandardSet(id).pipe(
           map(() => null),
           catchError((error: ApiError) => of({ id, error })),
@@ -266,7 +270,10 @@ export class StandardSetPage {
     ).subscribe((results) => {
       const failures = results.filter((r) => r !== null);
       this.saving.set(false);
-      this.chosen.set(failures.map((f) => f.id));
+      this.choose(
+        kind,
+        failures.map((f) => f.id),
+      );
       // An entry of another discipline must not seem lost.
       this.discipline.set(null);
       if (failures.length) {
@@ -311,7 +318,9 @@ export class StandardSetPage {
       ...(type === SKILL_ITEM
         ? [{ field: 'discipline', header: t('catalog.fields.discipline') }]
         : []),
-      { field: 'review', header: t('definitions.review.label'), width: '9rem' },
+      ...(this.settings.showReviewBadges()
+        ? [{ field: 'review', header: t('definitions.review.label'), width: '9rem' }]
+        : []),
       { field: 'status', header: t('definitions.fields.status'), width: '8rem' },
       ...(this.canManage() ? [{ field: 'actions', header: '', width: '4rem' }] : []),
     ];

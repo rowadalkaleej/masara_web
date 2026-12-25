@@ -3,34 +3,26 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ApiError } from '@core';
-import { DefinitionInput, FormField, apiErrorKey, applyDefinitionErrors } from '@shared';
+import {
+  DefinitionInput,
+  FormField,
+  codeControl,
+  descriptionControl,
+  nameControl,
+  upperCaseCode,
+} from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { ChecklistDetails, ChecklistMasteryRule } from '../data-access/checklists.api';
 import { MasteryRuleField } from '../ui/objective-defaults';
 
-/** Codes: 2–30 of A–Z, 0–9, "_" and "-", as every definition has. */
-const CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
-
-const name = () =>
-  new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required, Validators.maxLength(200)],
-  });
-const description = () =>
-  new FormControl('', { nonNullable: true, validators: Validators.maxLength(2000) });
-
 /** Everything of a checklist but its items. Named as the API names it, so that an error finds its field. */
 export function checklistForm() {
   return new FormGroup({
-    code: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(CODE_PATTERN)],
-    }),
-    nameAr: name(),
-    nameEn: name(),
-    descriptionAr: description(),
-    descriptionEn: description(),
+    code: codeControl(),
+    nameAr: nameControl(),
+    nameEn: nameControl(),
+    descriptionAr: descriptionControl(),
+    descriptionEn: descriptionControl(),
     attributes: new FormGroup({
       discipline: new FormControl<string | null>(null, Validators.required),
       masteryRule: new FormControl<ChecklistMasteryRule | null>(null, Validators.required),
@@ -72,25 +64,6 @@ export function checklistInput(form: ChecklistForm, isNew: boolean): DefinitionI
   };
 }
 
-/**
- * Puts what the API refused on the field it is about. Returns the translation keys of what no field can show: it is
- * about none, or its field is disabled and so never at fault.
- */
-export function refuseChecklist(form: ChecklistForm, error: ApiError): string[] {
-  if (error.code === 'validation.failed') {
-    const hidden = (error.errors ?? [])
-      .filter((e) => form.get(e.field)?.disabled)
-      .map((e) => apiErrorKey(e.code));
-    return [...new Set([...applyDefinitionErrors(form, error), ...hidden])];
-  }
-  const field = /\.code_(taken|invalid)$/.test(error.code)
-    ? 'code'
-    : error.code.endsWith('.name_taken')
-      ? 'nameAr'
-      : '';
-  return applyDefinitionErrors(form, { ...error, errors: [{ field, code: error.code }] });
-}
-
 /** The fields of a checklist beside its items, the same whether the items are typed or loaded from a file. */
 @Component({
   selector: 'app-checklist-fields',
@@ -122,7 +95,7 @@ export function refuseChecklist(form: ChecklistForm, error: ApiError): string[] 
             formControlName="code"
             dir="ltr"
             autocomplete="off"
-            (input)="upperCaseCode()"
+            (input)="upperCaseCode(form().controls.code)"
           />
         </mat-form-field>
       </app-form-field>
@@ -239,10 +212,5 @@ export class ChecklistFields {
   readonly checklist = input<ChecklistDetails | null>(null);
 
   protected readonly attributes = computed(() => this.form().controls.attributes.controls);
-
-  protected upperCaseCode(): void {
-    const control = this.form().controls.code;
-    const upper = control.value.toUpperCase();
-    if (upper !== control.value) control.setValue(upper, { emitEvent: false });
-  }
+  protected readonly upperCaseCode = upperCaseCode;
 }

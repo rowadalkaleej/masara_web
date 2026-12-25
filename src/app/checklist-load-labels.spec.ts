@@ -30,6 +30,7 @@ const ERRORS = [
   [2, 'skillArea', 'catalog.checklist_file.academic_goal'],
   [2, 'skillArea', 'validation.reference_not_found'],
   [2, 'goalAr', 'validation.not_allowed'],
+  [2, 'goalEn', 'catalog.checklist_file.goal_english_differs'],
   [2, 'strategy', 'catalog.checklist_file.strategy_unknown'],
   [2, 'strategy', 'validation.reference_inactive'],
   [2, 'homeActivityAr', 'validation.too_long'],
@@ -52,7 +53,9 @@ describe('Loading a checklist from a file, with the real translations', () => {
       translations: { ...arRoot, catalog: arCatalog },
       texts: [
         'ينشئ الاستيراد الإصدار 3. تبقى الإصدارات السابقة كما هي، ومنها الإصدار 2.',
-        'لا يوجد في الدليل مجال مهارة بهذا الاسم أو الرمز.',
+        'لا يوجد في الدليل محور مهارات بهذا الاسم أو الرمز.',
+        'الهدف العام (إنجليزي)',
+        'يعطي صف سابق هذا الهدف العام نصًا إنجليزيًا مختلفًا.',
         'النشاط المنزلي (عربي)',
         'استخدم 200 حرفًا على الأكثر.',
         'استخدم 2000 حرفًا على الأكثر.',
@@ -65,6 +68,7 @@ describe('Loading a checklist from a file, with the real translations', () => {
       texts: [
         'Loading a file creates version 3. Earlier versions stay as they are, version 2 among them.',
         'The catalog has no skill area with this name or code.',
+        'A row above gives this goal another English text.',
         'Home activity (Arabic)',
         `Errors: ${ERRORS.length}.`,
       ],

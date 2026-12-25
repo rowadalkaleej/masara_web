@@ -184,7 +184,8 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
     harness.detectChanges();
     const row = el.querySelector('app-audit-table tbody tr')!.textContent!;
     expect(row).toContain('layla@example.test');
-    expect(row.replace(/\s+/g, '')).toContain('status.active←status.inactive');
+    const change = [...el.querySelectorAll('app-audit-table .changes bdi')];
+    expect(change.map((part) => part.textContent)).toEqual(['status.active', 'status.inactive']);
   });
 
   it('reads the open history again after an action', async () => {
@@ -332,10 +333,10 @@ describe('the special education kinds', () => {
       [...c.querySelectorAll('strong, bdi')].map((part) => part.textContent),
     );
     expect(rows).toEqual([
-      ['catalog.fields.requiredSpecializations', 's1 ar', 's1 ar، s2 ar'],
+      ['catalog.fields.requiredSpecializations', 's1 ar', 's1 ar وs2 ar'],
       ['catalog.medicalCategories.singular', 'c1 ar', 'c2 ar'],
       ['catalog.fields.usesSeverity', 'definitions.no', 'definitions.yes'],
-      ['catalog.fields.subtypes', 'A · أ', 'A · أ، B · ب'],
+      ['catalog.fields.subtypes', 'A · أ', 'A · أ وB · ب'],
     ]);
   });
 });

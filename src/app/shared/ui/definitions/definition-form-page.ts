@@ -36,26 +36,29 @@ import {
   nameKeys,
 } from '../../definitions/definition-config';
 import {
-  applyDefinitionErrors,
   clearApiErrors,
+  codeControl,
+  descriptionControl,
+  disableHidden,
   fieldControl,
+  nameControl,
+  refuseDefinition,
   toApiValue,
   toFormValue,
+  upperCaseCode,
 } from '../../definitions/definition-form-model';
 import { DefinitionDetails, DefinitionInput } from '../../definitions/definition.models';
 import { DefinitionTypes } from '../../definitions/definition-types';
+import { HasUnsavedChanges } from '../../guards/unsaved-changes.guard';
 import { FormField } from '../form-field/form-field';
 import { PageHeader } from '../page-header/page-header';
 import { DefinitionPicker } from '../fields/definition-picker';
 
-/** Codes: 2–30 of A–Z, 0–9, "_" and "-", upper-cased as typed, fixed after creation (D2). */
-export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
-
 /**
  * Create or edit a definition of any config-driven type: code, names in both languages, parent, descriptions,
  * then the type's attributes and link sets in the config's order. Editing sends the loaded version
- * (`If-Match`); server field errors land on their fields. A new entry starts with the definitions given by query
- * parameters named after its reference and link fields.
+ * (`If-Match`); server field errors land on their fields, and what was typed stays when someone else saved first. A
+ * new entry starts with the definitions given by query parameters named after its reference and link fields.
  */
 @Component({
   selector: 'app-definition-form-page',
@@ -92,6 +95,14 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
       @for (e of formErrors(); track e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco: errorArgs() }}</div>
       }
+      @if (conflict()) {
+        <div class="alert alert-danger" role="alert">
+          {{ 'definitions.form.conflict' | transloco }}
+          <button type="button" class="reload link-button" (click)="load()">
+            {{ 'definitions.form.reload' | transloco }}
+          </button>
+        </div>
+      }
       <div class="form-grid">
         <app-form-field
           [label]="'definitions.fields.code' | transloco"
@@ -107,7 +118,7 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
               formControlName="code"
               dir="ltr"
               autocomplete="off"
-              (input)="upperCaseCode()"
+              (input)="upperCaseCode(form.controls.code)"
             />
           </mat-form-field>
         </app-form-field>
@@ -428,12 +439,13 @@ export const DEFINITION_CODE_PATTERN = /^[A-Z0-9_-]{2,30}$/;
     }
     .section {
       grid-column: 1 / -1;
-      margin: 12px 0 0;
-      font-size: 15px;
+      margin: 8px 0 0;
+      font-size: 17px;
+      line-height: 24px;
     }
   `,
 })
-export class DefinitionFormPage implements OnInit {
+export class DefinitionFormPage implements OnInit, HasUnsavedChanges {
   private readonly apis = inject(DefinitionApis);
   private readonly types = inject(DefinitionTypes);
   private readonly router = inject(Router);
@@ -448,6 +460,8 @@ export class DefinitionFormPage implements OnInit {
   readonly parentId = input<string>();
 
   protected readonly saving = signal(false);
+  /** Someone else saved the entry since it was read. */
+  protected readonly conflict = signal(false);
   protected readonly formErrors = signal<string[]>([]);
   /** What the messages of the form's errors name. */
   protected readonly errorArgs = signal<Record<string, unknown>>({});
@@ -457,38 +471,22 @@ export class DefinitionFormPage implements OnInit {
   private readonly entry = signal<DefinitionDetails | null>(null);
 
   protected readonly form = new FormGroup({
-    code: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(DEFINITION_CODE_PATTERN)],
-    }),
-    nameAr: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(200)],
-    }),
-    nameEn: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(200)],
-    }),
-    descriptionAr: new FormControl('', {
-      nonNullable: true,
-      validators: Validators.maxLength(2000),
-    }),
-    descriptionEn: new FormControl('', {
-      nonNullable: true,
-      validators: Validators.maxLength(2000),
-    }),
+    code: codeControl(),
+    nameAr: nameControl(),
+    nameEn: nameControl(),
+    descriptionAr: descriptionControl(),
+    descriptionEn: descriptionControl(),
     parentId: new FormControl<string | null>(null),
     attributes: new FormGroup<Record<string, AbstractControl>>({}),
     links: new FormGroup<Record<string, AbstractControl>>({}),
     changeNote: new FormControl('', { nonNullable: true, validators: Validators.maxLength(500) }),
   });
 
+  private readonly fields = computed(() => this.config().fields.filter((f) => f.onForm !== false));
   protected readonly attributeFields = computed(() =>
-    this.config().fields.filter((f) => f.kind !== 'links'),
+    this.fields().filter((f) => f.kind !== 'links'),
   );
-  protected readonly linkFields = computed(() =>
-    this.config().fields.filter((f) => f.kind === 'links' && !f.onTabs),
-  );
+  protected readonly linkFields = computed(() => this.fields().filter((f) => f.kind === 'links'));
 
   private readonly attributeValues = toSignal(
     this.form.controls.attributes.valueChanges.pipe(
@@ -499,6 +497,7 @@ export class DefinitionFormPage implements OnInit {
   );
 
   protected readonly nameKeys = nameKeys;
+  protected readonly upperCaseCode = upperCaseCode;
   private readonly parentPicker = viewChild<DefinitionPicker>('parentPicker');
   /** The chosen parent, once its names are known. */
   protected readonly parent = computed(() => this.parentPicker()?.selected()[0] ?? null);
@@ -532,19 +531,27 @@ export class DefinitionFormPage implements OnInit {
         this.form.controls.parentId.addValidators(Validators.required);
       }
     }
-    const id = this.id();
-    if (id) {
+    if (this.id()) {
       this.form.controls.code.disable();
-      this.apis
-        .for(config.type)
-        .get(id)
-        .subscribe((d) => this.show(d));
+      this.load();
     } else {
       if (this.parentId()) {
         this.form.controls.parentId.setValue(this.parentId()!);
       }
       this.startWithGiven();
     }
+  }
+
+  /** For the unsaved-changes guard. */
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
+  protected load(): void {
+    this.apis
+      .for(this.config().type)
+      .get(this.id()!)
+      .subscribe((d) => this.show(d));
   }
 
   private startWithGiven(): void {
@@ -588,18 +595,13 @@ export class DefinitionFormPage implements OnInit {
     );
   }
 
-  /** A hidden field is not sent, so it must not hold back the save either: a disabled control is not validated. */
   private disableHidden(): void {
     const values = this.form.controls.attributes.getRawValue() as Record<string, unknown>;
-    for (const field of this.attributeFields()) {
-      const control = this.attribute(field.key);
-      const visible = this.shown(field, values);
-      if (visible && control.disabled) {
-        control.enable({ emitEvent: false });
-      } else if (!visible && control.enabled) {
-        control.disable({ emitEvent: false });
-      }
-    }
+    disableHidden(
+      this.attributeFields(),
+      (field) => this.attribute(field.key),
+      (field) => this.shown(field, values),
+    );
   }
 
   protected wide(field: DefinitionField): boolean {
@@ -618,14 +620,7 @@ export class DefinitionFormPage implements OnInit {
   protected changeParentType(type: string): void {
     this.parentType.set(type);
     this.form.controls.parentId.setValue(null);
-  }
-
-  protected upperCaseCode(): void {
-    const control = this.form.controls.code;
-    const upper = control.value.toUpperCase();
-    if (upper !== control.value) {
-      control.setValue(upper, { emitEvent: false });
-    }
+    this.form.controls.parentId.markAsDirty();
   }
 
   protected save(): void {
@@ -665,32 +660,26 @@ export class DefinitionFormPage implements OnInit {
     const api = this.apis.for(config.type);
     this.saving.set(true);
     this.formErrors.set([]);
+    this.conflict.set(false);
     (id ? api.update(id, input, this.version) : api.create({ ...input, code: v.code })).subscribe({
       next: (saved) => {
         this.notifications.success('definitions.form.saved');
+        this.form.markAsPristine();
         void this.router.navigate([this.types.get(config.type).route, saved.id]);
       },
       error: (error: ApiError) => {
         this.saving.set(false);
         this.errorArgs.set(error.args ?? {});
-        if (error.code === 'validation.failed') {
-          this.formErrors.set(applyDefinitionErrors(this.form, error));
-        } else if (error.code === 'common.concurrency_conflict' && id) {
-          api.get(id).subscribe((d) => this.show(d));
-        } else if (error.status !== 403 && error.status < 500 && error.status !== 0) {
-          this.formErrors.set(
-            applyDefinitionErrors(this.form, {
-              ...error,
-              errors: [{ field: codeField(error.code), code: error.code }],
-            }),
-          );
-        }
+        this.conflict.set(error.code === 'common.concurrency_conflict');
+        this.formErrors.set(refuseDefinition(this.form, error));
       },
     });
   }
 
   private show(d: DefinitionDetails): void {
     this.version = d.version;
+    this.conflict.set(false);
+    this.formErrors.set([]);
     this.entry.set(d);
     const config = this.config();
     if (config.parent && d.ancestors.length) {
@@ -719,12 +708,4 @@ export class DefinitionFormPage implements OnInit {
       changeNote: '',
     });
   }
-}
-
-/** The field a non-validation error belongs to, so it shows next to it. */
-function codeField(code: string): string {
-  if (code.endsWith('.code_taken') || code.endsWith('.code_invalid')) return 'code';
-  if (code.endsWith('.name_taken')) return 'nameAr';
-  if (code.includes('parent')) return 'parentId';
-  return '';
 }

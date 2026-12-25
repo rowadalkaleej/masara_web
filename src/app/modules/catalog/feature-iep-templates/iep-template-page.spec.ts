@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { DefinitionDetails, definitionRoutes } from '@shared';
 import { IEP_TEMPLATES } from '../configs/catalog-configs';
 import {
@@ -40,6 +42,9 @@ const STANDARD = {
   defaultOf: [],
 };
 const early = summary('r1', 'age_range');
+/** The answer of a save. */
+const savedAs = (attributes: Record<string, unknown>, version = 8) =>
+  detailsOf('t1', 'iep_template', { attributes, links: { ageRanges: [early] }, version });
 const OFFERED = {
   ...STANDARD,
   id: 't1',
@@ -157,11 +162,68 @@ describe('the IEP template page', () => {
       attributes: { ...SETTINGS, familyRole: 'Required', length: 'Months', lengthMonths: 6 },
       links: { ageRanges: ['r1'] },
     });
-    put.flush(detailsOf('t1', 'iep_template'));
-    await page.flush();
+    put.flush(savedAs({ ...SETTINGS, familyRole: 'Required' }));
+    await page.tick();
     expect(page.button('common.save')).toBeUndefined();
     expect(page.el.querySelector('.editor')).toBeNull();
+    expect(page.value('familyRole').textContent).toContain('sectionStates.Required');
   });
+
+  it('saves again from the answer of the save, without reading the template again', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    await page.tap('graceDays');
+    page.type('attr-graceDays', '9');
+    page.submit();
+    page.put().flush(savedAs({ ...SETTINGS, graceDays: 9 }));
+    await page.tick();
+    page.http.expectNone((r) => r.method === 'GET' && r.url.startsWith(API));
+    await page.tap('graceDays');
+    page.type('attr-graceDays', '10');
+    page.submit();
+    const second = page.put();
+    expect(second.request.headers.get('If-Match')).toBe('"8"');
+    expect(second.request.body.attributes.graceDays).toBe(10);
+  });
+
+  it('keeps what was typed when someone else saved first, and reads theirs on request', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    await page.tap('graceDays');
+    page.type('attr-graceDays', '9');
+    page.submit();
+    page
+      .put()
+      .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+    await page.tick();
+    page.http.expectNone((r) => r.method === 'GET' && r.url.startsWith(API));
+    expect(page.value('graceDays').textContent).toContain('9 أيام');
+    expect(page.el.querySelector('form [role="alert"]')!.textContent).toContain(
+      'definitions.form.conflict',
+    );
+    page.el.querySelector<HTMLElement>('.reload')!.click();
+    await page.flush({ attributes: { ...SETTINGS, graceDays: 5 }, version: 8 });
+    expect(page.value('graceDays').textContent).toContain('5 أيام');
+    expect(page.el.querySelector('form [role="alert"]')).toBeNull();
+    expect(page.button('common.save')).toBeUndefined();
+  });
+
+  it.each(['behaviourPlan', 'transitionPlan', 'consultation'])(
+    'sets %s to hidden, shown or required',
+    async (key) => {
+      const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+      let version = 7;
+      for (const state of ['Shown', 'Required', 'Hidden']) {
+        await page.tap(key);
+        expect(page.el.querySelectorAll('.editor mat-radio-button')).toHaveLength(3);
+        await page.pick(`sectionStates.${state}`);
+        expect(page.value(key).textContent).toContain(`sectionStates.${state}`);
+        page.submit();
+        const put = page.put();
+        expect(put.request.body.attributes).toEqual({ ...SETTINGS, [key]: state });
+        put.flush(savedAs({ ...SETTINGS, [key]: state }, ++version));
+        await page.tick();
+      }
+    },
+  );
 
   it('turns a rule off when its number is cleared', async () => {
     const page = await open('/catalog/iep-templates/t1', MAINTAINER);
@@ -174,7 +236,7 @@ describe('the IEP template page', () => {
 
   it.each([
     ['noticeDays', '366', 'validation.out_of_range'],
-    ['noticeDays', '1.5', 'validation.out_of_range'],
+    ['noticeDays', '1.5', 'validation.integer'],
     ['noticeDays', '', 'validation.required'],
     ['followUpCheckDays', '0', 'validation.out_of_range'],
     ['masteryRule', '', 'validation.required'],
@@ -285,7 +347,62 @@ describe('the IEP template page', () => {
     await page.tap('graceDays');
     page.type('attr-graceDays', '9');
     await page.tick();
-    expect(page.button('definitions.actions.activate')!.disabled).toBe(true);
+    const activate = page.button('definitions.actions.activate')!;
+    const review = page.button('definitions.actions.review')!;
+    for (const action of [activate, review]) {
+      expect(action.disabled).toBe(true);
+      const reason = page.el.querySelector(`[id="${action.getAttribute('aria-describedby')}"]`)!;
+      expect(reason.textContent).toContain('catalog.iepTemplates.saveFirst');
+    }
+    page.button('common.cancel')!.click();
+    await page.tick();
+    expect(page.button('definitions.actions.activate')!.disabled).toBe(false);
+    expect(page.el.textContent).not.toContain('catalog.iepTemplates.saveFirst');
+  });
+
+  describe('left with changes', () => {
+    const at = () => TestBed.inject(Router).url;
+    const dialog = () => document.querySelector('mat-dialog-container');
+    const leave = async (page: Awaited<ReturnType<typeof open>>) => {
+      void TestBed.inject(Router).navigateByUrl('/catalog/iep-templates');
+      await page.tick();
+    };
+
+    it.each(['t1', 'new'])('asks first: %s', async (id) => {
+      const page = await open(`/catalog/iep-templates/${id}`, MAINTAINER);
+      if (id === 't1') await page.tap('name');
+      page.type('nameEn', 'Mine');
+      await leave(page);
+      expect(dialog()!.textContent).toContain('common.unsavedTitle');
+      expect(at()).toBe(`/catalog/iep-templates/${id}`);
+    });
+
+    it('asks nothing when nothing was changed', async () => {
+      const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+      await page.tap('name');
+      await leave(page);
+      expect(dialog()).toBeNull();
+      await vi.waitFor(() => expect(at()).toBe('/catalog/iep-templates'), { timeout: 4000 });
+    });
+
+    it('asks nothing after a new template is created', async () => {
+      const page = await open('/catalog/iep-templates/new', MAINTAINER);
+      page.type('code', 'early');
+      page.type('nameAr', 'المبكر');
+      page.type('nameEn', 'Early');
+      page.submit();
+      page.http
+        .expectOne({ method: 'POST', url: API })
+        .flush(detailsOf('t1', 'iep_template', { attributes: SETTINGS }));
+      await page.tick();
+      expect(dialog()).toBeNull();
+      expect(at()).toBe('/catalog/iep-templates/t1');
+    });
+  });
+
+  it('shows that it is loading', async () => {
+    const page = await openCatalog('/catalog/iep-templates/t1', ROUTES, READER);
+    expect(page.el.querySelector('mat-progress-bar')).not.toBeNull();
   });
 
   it('is there without the offered templates', async () => {

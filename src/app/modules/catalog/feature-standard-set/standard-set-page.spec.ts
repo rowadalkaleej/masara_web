@@ -168,6 +168,47 @@ describe('StandardSetPage', () => {
     expect(harness.fixture.nativeElement.querySelector('[data-code="GONE"]')).not.toBeNull();
   });
 
+  it('keeps what could not be added on its own tab when another one was opened meanwhile', async () => {
+    const page = await open(MAINTAINER);
+    const picked = () =>
+      page.harness.fixture.debugElement
+        .query(By.css('app-definition-picker'))
+        .componentInstance.selected()
+        .map((s: { id: string }) => s.id);
+    page.pick(['gone']);
+    await page.tick();
+    page.add();
+    await page.openSkillItems();
+    page.http
+      .expectOne((r) => r.method === 'PUT' && r.url === `${API}/standard-set/gone`)
+      .flush(
+        { code: 'catalog.standard_set.entry_not_found' },
+        { status: 404, statusText: 'Not Found' },
+      );
+    await page.flushSet();
+    await page.tick();
+    page.http.expectNone((r) => r.url === `${API}/skill-items/lookup` && r.params.has('ids'));
+    expect(page.el.querySelector<HTMLButtonElement>('button.add')!.disabled).toBe(true);
+
+    page.el.querySelectorAll<HTMLElement>('[role="tab"]')[0].click();
+    await page.tick();
+    page.http
+      .match((r) => r.url === `${API}/disciplines/lookup` && r.params.get('ids') === 'gone')
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush([summary('gone', 'discipline')]));
+    await page.tick();
+    expect(picked()).toEqual(['gone']);
+  });
+
+  it('shows that it is loading', async () => {
+    const { el } = await openCatalog(
+      '/catalog/standard-set',
+      [{ path: 'catalog/standard-set', component: StandardSetPage }],
+      READER,
+    );
+    expect(el.querySelector('mat-progress-bar')).not.toBeNull();
+  });
+
   it('says that the set could not be loaded instead of showing an empty one, and tries again', async () => {
     const { http, harness, el, codes, flushSet } = await open(MAINTAINER);
     el.querySelector<HTMLButtonElement>('button[aria-label="common.remove SLT"]')!.click();

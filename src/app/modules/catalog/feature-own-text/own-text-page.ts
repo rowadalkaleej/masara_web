@@ -1,8 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { RouterLink } from '@angular/router';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -11,6 +19,7 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  HasUnsavedChanges,
   LoadFailed,
   LocalNamePipe,
   PageHeader,
@@ -62,7 +71,7 @@ import { OwnTextWording, canJoinAsIs } from './own-text-wording';
         [page]="paging().page"
         [pageSize]="paging().pageSize"
         [loading]="loading()"
-        (pageChange)="paging.set($event)"
+        (pageChange)="turnTo($event)"
       >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
@@ -140,16 +149,29 @@ import { OwnTextWording, canJoinAsIs } from './own-text-wording';
     }
   `,
 })
-export class OwnTextPage {
+export class OwnTextPage implements HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  private readonly router = inject(Router);
+  private readonly activated = inject(ActivatedRoute);
   private readonly translations = translationChanges();
 
+  /** Query parameters: the list keeps its place in the address. */
+  readonly page = input(1, { transform: (page: string | undefined) => atLeastOne(page, 1) });
+  readonly pageSize = input(PAGE_SIZE, {
+    transform: (size: string | undefined) => atLeastOne(size, PAGE_SIZE),
+  });
+
   protected readonly canJoinAsIs = canJoinAsIs;
-  protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
+  protected readonly paging = computed((): PageQuery => ({
+    page: this.page(),
+    pageSize: this.pageSize(),
+  }));
+  /** The form in which a text is being added. */
+  private form?: MatDialogRef<OwnTextDialog, boolean>;
   protected readonly reload = signal(0);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
@@ -176,7 +198,7 @@ export class OwnTextPage {
             this.failed.set(false);
             // The last text of the last page was decided: show the page before it.
             if (!items.length && page > 1) {
-              this.paging.set({ page: Math.max(1, Math.ceil(totalCount / pageSize)), pageSize });
+              this.turnTo({ page: Math.max(1, Math.ceil(totalCount / pageSize)), pageSize }, true);
             }
           }),
           catchError(() => {
@@ -190,13 +212,38 @@ export class OwnTextPage {
     { initialValue: NONE },
   );
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.form?.close());
+  }
+
+  /** For the unsaved-changes guard. */
+  hasUnsavedChanges(): boolean {
+    return this.form?.componentInstance?.hasUnsavedChanges() ?? false;
+  }
+
+  protected turnTo({ page, pageSize }: PageQuery, replaceUrl = false): void {
+    void this.router.navigate([], {
+      relativeTo: this.activated,
+      queryParams: {
+        page: page > 1 ? page : null,
+        pageSize: pageSize === PAGE_SIZE ? null : pageSize,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
+  }
+
   protected async add(item: OwnTextItem, edit: boolean): Promise<void> {
-    const ref = this.dialog.open<OwnTextDialog, OwnTextDialogData, boolean>(OwnTextDialog, {
+    this.form = this.dialog.open<OwnTextDialog, OwnTextDialogData, boolean>(OwnTextDialog, {
       width: '48rem',
       maxWidth: 'calc(100vw - 32px)',
+      // The guard of the page asks first when something was changed in it.
+      closeOnNavigation: false,
       data: { item, edit },
     });
-    if (await firstValueFrom(ref.afterClosed())) {
+    const done = await firstValueFrom(this.form.afterClosed());
+    this.form = undefined;
+    if (done) {
       this.reload.update((n) => n + 1);
     }
   }
@@ -225,4 +272,10 @@ export class OwnTextPage {
   }
 }
 
-const NONE: OwnTextPageResponse = { items: [], page: 1, pageSize: 20, totalCount: 0 };
+const PAGE_SIZE = 20;
+const NONE: OwnTextPageResponse = { items: [], page: 1, pageSize: PAGE_SIZE, totalCount: 0 };
+
+function atLeastOne(text: string | undefined, otherwise: number): number {
+  const value = Number(text);
+  return Number.isInteger(value) && value > 0 ? value : otherwise;
+}
