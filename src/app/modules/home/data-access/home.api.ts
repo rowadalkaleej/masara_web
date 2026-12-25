@@ -4,9 +4,11 @@ import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { APP_CONFIG, AuthService, BranchContextService, silentErrors } from '@core';
 import {
   AssignedStudent,
+  CareTeamStudents,
   EducationHome,
   HomeData,
   MyChild,
+  MySection,
   OrganizationOverview,
   StudentsHome,
   UncoveredCareTeam,
@@ -15,6 +17,11 @@ import { HP } from './permissions';
 
 /** The care teams to complete are for the Branch Manager only, and no permission is theirs alone. */
 const BRANCH_MANAGER = ['branch_manager'];
+
+/** Who can be on a care team, and so be given a diagnosis section. No permission says it. */
+const CARE_TEAM = ['teacher', 'specialist'];
+
+const NO_STUDENTS: CareTeamStudents = { items: [], totalCount: 0 };
 
 /**
  * Reads the parts of the home page (role dashboards W0). Every part is asked only when the user holds a permission
@@ -36,6 +43,7 @@ export class HomeApi {
   /** Staff home: the module parts, the organization overview and the caller's students. */
   staff(): Observable<HomeData> {
     const has = (p: string) => this.auth.hasPermission(p);
+    const onCareTeams = this.branch.holdsRole(CARE_TEAM);
     return forkJoin({
       students: this.get<StudentsHome | null>('/students/home', null),
       education: this.get<EducationHome | null>('/education/home', null),
@@ -56,6 +64,14 @@ export class HomeApi {
       uncoveredCareTeams: this.branch.holdsRole(BRANCH_MANAGER)
         ? this.get<UncoveredCareTeam[]>('/diagnosis/care-team/uncovered', [])
         : of([]),
+      mySections: onCareTeams ? this.get<MySection[]>('/diagnosis/sections/mine', []) : of([]),
+      careTeamStudents: onCareTeams
+        ? this.get<CareTeamStudents>(
+            '/diagnosis/care-team/my-students',
+            NO_STUDENTS,
+            new HttpParams().set('page', 1).set('pageSize', 5),
+          )
+        : of(NO_STUDENTS),
     }).pipe(map((parts) => ({ ...parts, children: [] })));
   }
 
@@ -68,6 +84,8 @@ export class HomeApi {
         overview: null,
         myStudents: [],
         uncoveredCareTeams: [],
+        mySections: [],
+        careTeamStudents: NO_STUDENTS,
         children,
       })),
     );

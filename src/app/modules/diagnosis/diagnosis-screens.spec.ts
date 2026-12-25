@@ -67,6 +67,11 @@ const diagnosis: EducationalDiagnosis = {
   tellGuardian: null,
   tellGuardianBy: null,
   tellGuardianAt: null,
+  submittedAt: null,
+  cancelledBy: null,
+  cancelledAt: null,
+  cancelReason: null,
+  sections: [],
   canEdit: true,
   version: 7,
 };
@@ -195,7 +200,10 @@ describe('diagnosis screens', () => {
     expect(el().querySelectorAll('.toolbar mat-select').length).toBe(2);
     expect(el().querySelector('td a')!.getAttribute('href')).toBe('/diagnosis/referrals/r1');
     // Not a sender: no "My referrals" in the module menu.
-    expect(el().querySelectorAll('#module-nav a').length).toBe(1);
+    expect([...el().querySelectorAll('#module-nav a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/diagnosis/referrals/to-decide',
+      '/diagnosis/sections/to-reassign',
+    ]);
   });
 
   it('has no branch filter for one branch', async () => {

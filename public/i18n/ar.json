@@ -207,7 +207,8 @@
         "deliveries": "سجل الإرسال"
       },
       "diagnosis": {
-        "referrals": "الإحالات"
+        "referrals": "الإحالات",
+        "items": "بنود أقسام التشخيص"
       },
       "iep": {
         "rooms": "الغرف",
@@ -358,6 +359,9 @@
     "diagnosis": {
       "referrals": {
         "send": "إرسال إحالات لطلاب الفرع"
+      },
+      "items": {
+        "edit": "إضافة بنود المهارات إلى أقسام التشخيص التي يعبئها وإزالتها"
       }
     },
     "iep": {
@@ -630,6 +634,7 @@
       "catalog_own_text": "نصوص خاصة",
       "catalog_used_versions": "إصدارات استخدمها تشخيص",
       "diagnosis_medical_diagnoses": "التشخيصات الطبية للطلاب",
+      "diagnosis_sections": "أقسام التشخيص",
       "education_grade_subjects": "مواد الصفوف",
       "education_groups": "المجموعات"
     },

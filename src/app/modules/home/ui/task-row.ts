@@ -8,6 +8,8 @@ import { AppDatePipe } from '@shared';
 import { HomeTask, TaskKind } from '../data-access/tasks';
 
 const ICONS: Record<TaskKind, string> = {
+  returnedSection: 'undo',
+  fillSection: 'edit_note',
   enterMarks: 'edit_note',
   approveSheets: 'grading',
   approveYearResults: 'grading',
@@ -45,6 +47,9 @@ const ICONS: Record<TaskKind, string> = {
           <span class="due-inline"> · {{ t.due | appDate }}</span>
         }
       </span>
+      @if (t.reason) {
+        <span class="reason" dir="auto">{{ t.reason }}</span>
+      }
     </span>
     @if (compact()) {
       <span class="count" [class.plain]="t.tone === 'plain'">{{ t.count }}</span>
@@ -110,6 +115,16 @@ const ICONS: Record<TaskKind, string> = {
     .detail {
       font-size: 12px;
       color: var(--color-text-secondary);
+    }
+    /* A reason can be long: the page of the task has all of it. */
+    .reason {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow-wrap: anywhere;
+      font-size: 13px;
     }
     .due {
       inline-size: 6.5rem;

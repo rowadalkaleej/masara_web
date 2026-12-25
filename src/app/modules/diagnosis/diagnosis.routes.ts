@@ -9,7 +9,7 @@ import {
   supervisorGuard,
   whenSupervisorKnown,
 } from '@core';
-import { loadModuleLayout } from '@shared';
+import { loadModuleLayout, unsavedChangesGuard } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import { CARE_TEAM_ROLES, DP } from './data-access/permissions';
 
@@ -26,6 +26,16 @@ const NAV: ModuleNavGroup[] = [
         labelKey: 'diagnosis.referrals.mine.title',
         route: '/diagnosis/referrals/mine',
         anyOf: [DP.referralsSend],
+      },
+    ],
+  },
+  {
+    labelKey: 'diagnosis.sections.title',
+    links: [
+      {
+        labelKey: 'diagnosis.sections.toReassign.title',
+        route: '/diagnosis/sections/to-reassign',
+        supervisors: true,
       },
     ],
   },
@@ -89,6 +99,19 @@ export const diagnosisRoutes: Routes = [
           import('./feature-educational-diagnosis/educational-diagnosis-page').then(
             (c) => c.EducationalDiagnosisPage,
           ),
+      },
+      {
+        path: 'sections/to-reassign',
+        canMatch: [supervisorGuard],
+        loadComponent: () =>
+          import('./feature-section/sections-to-reassign').then((c) => c.SectionsToReassign),
+      },
+      {
+        // Notification links. No guard to open it: every reader of the student's diagnosis may, and the API refuses
+        // everyone else.
+        path: 'sections/:id',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./feature-section/section-page').then((c) => c.SectionPage),
       },
       {
         // No guard: the list is the caller's own, and empty for who is on no care team.

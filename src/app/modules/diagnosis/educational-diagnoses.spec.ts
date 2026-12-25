@@ -115,6 +115,11 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
     tellGuardian: null,
     tellGuardianBy: null,
     tellGuardianAt: null,
+    submittedAt: null,
+    cancelledBy: null,
+    cancelledAt: null,
+    cancelReason: null,
+    sections: [],
     canEdit: false,
     version: 7,
   };

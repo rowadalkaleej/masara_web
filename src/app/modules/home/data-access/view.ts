@@ -12,7 +12,7 @@ export function shownBranches(d: HomeData): Set<string> {
   ]);
 }
 
-/** Counts for the menu, keyed by route: score entry and results. */
+/** Counts for the menu, keyed by route: score entry, results, and the diagnosis sections to fill. */
 export function badgeCounts(d: HomeData): Record<string, number> {
   const sum = (values: (number | null | undefined)[]) =>
     values.reduce<number>((n, v) => n + (v ?? 0), 0);
@@ -21,5 +21,6 @@ export function badgeCounts(d: HomeData): Record<string, number> {
       (d.students?.teaching ?? []).filter((t) => t.entered < t.students).length +
       sum((d.students?.branches ?? []).map((b) => b.sheetsToApprove)),
     '/students/results': sum((d.students?.branches ?? []).map((b) => b.yearResultsToApprove)),
+    '/diagnosis': d.mySections.length,
   };
 }

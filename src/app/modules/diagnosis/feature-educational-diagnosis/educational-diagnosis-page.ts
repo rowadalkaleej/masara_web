@@ -1,18 +1,23 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, PageHeader, Tag } from '@shared';
+import { AppDatePipe, ConfirmService, PageHeader } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
+import { SectionsApi } from '../data-access/sections.api';
 import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { ReasonDialog, ReasonDialogResult, reasonDialog } from '../ui/reason-dialog';
+import { EducationalStateTag } from '../ui/section-ui';
 import { ConsentCard } from './consent-card';
+import { SectionsCard } from './sections-card';
 
 /**
- * An educational diagnosis: what it is and where it came from, the optional consent on file, and
+ * An educational diagnosis: what it is and where it came from, its sections, the optional consent on file, and
  * whether the guardian is told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the
  * student's diagnosis sees it; only Supervisors, as `canEdit` says, get the forms and buttons.
  */
@@ -26,18 +31,36 @@ import { ConsentCard } from './consent-card';
     AppDatePipe,
     DxNamePipe,
     ConsentCard,
-    Tag,
+    EducationalStateTag,
+    SectionsCard,
     MatButton,
   ],
   template: `
     <app-page-header
       [title]="'diagnosis.educational.title' | transloco"
       [subtitle]="diagnosis() ? (diagnosis()!.student | dxName) : ''"
-    />
+    >
+      <div actions>
+        @if (diagnosis()?.canEdit) {
+          <button matButton="outlined" type="button" [disabled]="busy()" (click)="cancel()">
+            {{ 'diagnosis.educational.cancel.action' | transloco }}
+          </button>
+        }
+      </div>
+    </app-page-header>
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
     @if (diagnosis(); as d) {
+      @if (d.state === 'Submitted') {
+        <p class="alert alert-info state-note">
+          {{ 'diagnosis.educational.submittedNote' | transloco }}
+        </p>
+      } @else if (d.state === 'Cancelled') {
+        <p class="alert alert-warning state-note">
+          {{ 'diagnosis.educational.cancelledNote' | transloco }}
+        </p>
+      }
       <section class="card">
         <dl class="fields">
           <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
@@ -48,14 +71,24 @@ import { ConsentCard } from './consent-card';
           <dd>{{ 'diagnosis.educational.purposes.' + d.purpose | transloco }}</dd>
           <dt>{{ 'diagnosis.educational.state' | transloco }}</dt>
           <dd>
-            <app-tag tone="primary">{{
-              'diagnosis.educational.states.' + d.state | transloco
-            }}</app-tag>
+            <app-educational-state [state]="d.state" />
           </dd>
           <dt>{{ 'diagnosis.educational.startedBy' | transloco }}</dt>
           <dd>{{ d.startedBy | dxName }}</dd>
           <dt>{{ 'diagnosis.educational.startedAt' | transloco }}</dt>
           <dd>{{ d.startedAt | appDate: 'datetime' }}</dd>
+          @if (d.submittedAt) {
+            <dt>{{ 'diagnosis.educational.submittedAt' | transloco }}</dt>
+            <dd>{{ d.submittedAt | appDate: 'datetime' }}</dd>
+          }
+          @if (d.cancelledAt) {
+            <dt>{{ 'diagnosis.educational.cancel.by' | transloco }}</dt>
+            <dd>{{ d.cancelledBy | dxName }}</dd>
+            <dt>{{ 'diagnosis.educational.cancel.at' | transloco }}</dt>
+            <dd>{{ d.cancelledAt | appDate: 'datetime' }}</dd>
+            <dt>{{ 'diagnosis.educational.cancel.reason' | transloco }}</dt>
+            <dd class="text" dir="auto">{{ d.cancelReason || '—' }}</dd>
+          }
           <!-- A reader who is not a Supervisor cannot open a referral someone else sent. -->
           @if (d.canEdit && d.referralId; as referralId) {
             <dt>{{ 'diagnosis.referrals.title' | transloco }}</dt>
@@ -67,6 +100,13 @@ import { ConsentCard } from './consent-card';
           }
         </dl>
       </section>
+
+      <app-sections-card
+        class="block"
+        [diagnosis]="d"
+        (changed)="changed($event)"
+        (outdated)="outdated(d.id, $event)"
+      />
 
       <app-consent-card
         class="block"
@@ -113,6 +153,9 @@ import { ConsentCard } from './consent-card';
         display: block;
         margin-block-start: 16px;
       }
+      .state-note {
+        margin-block-start: 0;
+      }
       .chosen {
         margin: 8px 0 0;
       }
@@ -121,7 +164,9 @@ import { ConsentCard } from './consent-card';
 })
 export class EducationalDiagnosisPage {
   private readonly api = inject(DiagnosisApi);
+  private readonly sections = inject(SectionsApi);
   private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
 
   readonly id = input.required<string>();
@@ -189,6 +234,46 @@ export class EducationalDiagnosisPage {
         if (isOutdated(e)) this.reload(diagnosis.id);
       },
     });
+  }
+
+  /** Asks for the optional reason first. The diagnosis stays as history. */
+  protected cancel(): void {
+    const diagnosis = this.diagnosis();
+    if (!diagnosis) return;
+    this.dialog
+      .open<ReasonDialog<EducationalDiagnosis>, unknown, ReasonDialogResult<EducationalDiagnosis>>(
+        ReasonDialog,
+        reasonDialog({
+          titleKey: 'diagnosis.educational.cancel.title',
+          introKey: 'diagnosis.educational.cancel.intro',
+          labelKey: 'diagnosis.educational.cancel.reason',
+          actionKey: 'diagnosis.educational.cancel.action',
+          required: false,
+          danger: true,
+          send: (reason) => this.sections.cancelDiagnosis(diagnosis, reason),
+        }),
+      )
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) return;
+        if ('error' in result) {
+          this.outdated(diagnosis.id, result.error);
+          return;
+        }
+        this.changed(result.done);
+        this.notifications.success('diagnosis.educational.cancel.done');
+      });
+  }
+
+  protected changed(diagnosis: EducationalDiagnosis): void {
+    this.error.set(null);
+    if (diagnosis.id === this.id()) this.diagnosis.set(diagnosis);
+  }
+
+  /** Loads the diagnosis again, and says why it was out of date when there is a reason. */
+  protected outdated(id: string, error: ApiError | null): void {
+    this.error.set(error && diagnosisErrorKey(error));
+    this.reload(id);
   }
 
   /** Another Supervisor changed it meanwhile: show it as it is now. */

@@ -227,11 +227,143 @@
     },
     "state": "State",
     "states": {
-      "InProgress": "In progress"
+      "InProgress": "In progress",
+      "Submitted": "Submitted",
+      "Cancelled": "Cancelled"
     },
     "startedBy": "Started by",
     "startedAt": "Started on",
-    "openReferral": "Open the referral"
+    "openReferral": "Open the referral",
+    "submittedAt": "Submitted on",
+    "submittedNote": "Every section of this educational diagnosis is signed. It waits for a Supervisor to approve it.",
+    "cancelledNote": "This educational diagnosis is cancelled. It stays on file, and nothing in it can be changed.",
+    "cancel": {
+      "action": "Cancel the diagnosis",
+      "title": "Cancel the educational diagnosis?",
+      "intro": "It stays on file as cancelled, with its sections, and nobody can change it any more. This cannot be undone.",
+      "reason": "Reason for cancelling",
+      "by": "Cancelled by",
+      "at": "Cancelled on",
+      "done": "The educational diagnosis is cancelled."
+    }
+  },
+  "sections": {
+    "title": "Sections",
+    "one": "Diagnosis section",
+    "empty": "No section picked yet.",
+    "discipline": "Discipline",
+    "state": "State",
+    "states": {
+      "Open": "Open",
+      "Returned": "Returned",
+      "Signed": "Signed"
+    },
+    "filledBy": "Filled by",
+    "supervisors": "The Supervisors",
+    "answered": "Items answered",
+    "signedBy": "Signed by",
+    "returnReason": "Reason for returning",
+    "needsReassign": "Needs reassigning",
+    "summary": "Observations, strengths and needs",
+    "observations": "Observations",
+    "strengths": "Strengths",
+    "needs": "Needs",
+    "conflict": "Someone else saved this section meanwhile. What you typed is kept and is not saved yet. Check it, then save again.",
+    "stranded": "What you typed was not saved, and you can no longer save it here. Copy what you need.",
+    "showLatest": "Show the section as it is now",
+    "pick": {
+      "action": "Pick a section",
+      "title": "Pick a section",
+      "hint": "Suggested disciplines are linked to the student's medical diagnoses.",
+      "suggested": "Suggested",
+      "referral": "Read the referral (opens in a new tab)",
+      "none": "Every discipline the catalog offers is already picked.",
+      "done": "Section picked."
+    },
+    "give": {
+      "title": "Who fills it",
+      "joins": "Whoever you give it to joins the care team of the student, if they are not on it yet.",
+      "keep": "Keep it for the Supervisors",
+      "one": "Give",
+      "reassign": "Reassign",
+      "member": "On the care team",
+      "done": "The section is reassigned."
+    },
+    "toReassign": {
+      "title": "Sections to reassign",
+      "subtitle": "Sections not signed yet whose assignee left the care team.",
+      "former": "Was with",
+      "action": "Give to someone else",
+      "empty": "No section waits for reassigning."
+    },
+    "tools": {
+      "title": "Tools applied",
+      "empty": "No tool recorded.",
+      "addTool": "Add a tool",
+      "removeTool": "Remove the tool",
+      "tool": "Tool",
+      "appliedOn": "Date applied",
+      "scoreName": "Score name",
+      "scoreValue": "Score",
+      "addScore": "Add a score",
+      "removeScore": "Remove the score"
+    },
+    "items": {
+      "title": "Skill items",
+      "empty": "This section has no skill items.",
+      "scale": "What the ratings mean",
+      "noAnswer": "No answer",
+      "clear": "Clear the answer",
+      "value": "Value",
+      "target": "Target",
+      "directions": {
+        "HigherIsBetter": "Higher is better",
+        "LowerIsBetter": "Lower is better"
+      },
+      "yesNo": "A yes or no item. It cannot be answered here yet; a note can be written.",
+      "add": "Add items",
+      "addHint": "Skill items the catalog offers for this section and that are not on it.",
+      "addChosen": "Add the chosen items",
+      "noneToAdd": "There are no more skill items to add.",
+      "remove": "Remove the item",
+      "removeTitle": "Remove the item from this section?",
+      "removeMessage": "\"{{name}}\" leaves this section, together with its answer and its note."
+    },
+    "note": {
+      "label": "Note",
+      "add": "Write a note",
+      "internal": "Internal",
+      "internalHint": "The guardian never sees an internal note.",
+      "internalTag": "Internal: the guardian never sees it"
+    },
+    "sign": {
+      "action": "Sign",
+      "title": "Sign this section?",
+      "unanswered": "Items without an answer: {{count}} of {{total}}. You can sign all the same.",
+      "allAnswered": "No item is without an answer.",
+      "final": "Nothing in the section can be edited after it is signed, unless a Supervisor returns it.",
+      "done": "Section signed."
+    },
+    "return": {
+      "action": "Return",
+      "title": "Return this section",
+      "intro": "The section opens again for whoever fills it. They read this reason at the top of it.",
+      "by": "Returned by",
+      "done": "Section returned."
+    },
+    "outside": {
+      "mark": "Outside centre's report",
+      "title": "Report of an outside licensed centre",
+      "intro": "Completes this section from the centre's report. The section is still signed here.",
+      "none": "No report of an outside centre.",
+      "complete": "Complete from an outside report",
+      "change": "Change the report",
+      "centre": "Name of the centre",
+      "file": "Report file",
+      "keepsFile": "The file on record stays unless you choose another.",
+      "addedBy": "Added by"
+    },
+    "back": "Go back"
   },
   "consent": {
     "title": "Consent on file",
@@ -295,7 +427,28 @@
     "educational_diagnoses": {
       "not_found": "This educational diagnosis was not found, or you cannot see it.",
       "already_open": "This student already has an educational diagnosis in progress, so the referral cannot be accepted now.",
-      "guardian_already_told": "The guardian has already been told. This choice is final."
+      "guardian_already_told": "The guardian has already been told. This choice is final.",
+      "not_open": "This educational diagnosis is no longer open, so nothing in it can be changed."
+    },
+    "sections": {
+      "not_found": "This diagnosis section was not found, or you cannot see it.",
+      "discipline_not_offered": "The catalog no longer offers this discipline. Choose another one.",
+      "already_picked": "This educational diagnosis already has a section of this discipline.",
+      "assignee_not_staff_of_branch": "This person is not an active teacher or specialist of the student's branch.",
+      "signed": "This section is signed, so it can no longer be changed.",
+      "not_signed": "This section is not signed, so there is nothing to return.",
+      "not_yours": "You can read this section, but not fill it.",
+      "supervisor_only": "Only a Supervisor can do this.",
+      "items_permission": "You cannot add or remove the items of this section.",
+      "item_not_offered": "The catalog no longer offers one of these items for this section.",
+      "item_not_on_section": "This item is no longer on the section.",
+      "item_already_on_section": "One of these items is already on the section.",
+      "tool_not_offered": "The catalog no longer offers one of these tools for this section. Choose another one.",
+      "rating_out_of_range": "A rating is a whole number from 0 to 10.",
+      "answer_does_not_fit": "One of the answers does not fit its item.",
+      "return_reason_required": "Write why you return the section.",
+      "outside_centre_required": "Write the name of the centre.",
+      "outside_report_required": "Choose the file of the centre's report."
     },
     "consent": {
       "not_found": "The consent file was not found.",

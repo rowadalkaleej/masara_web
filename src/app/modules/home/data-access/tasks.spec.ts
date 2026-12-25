@@ -8,6 +8,8 @@ const empty = (): HomeData => ({
   children: [],
   myStudents: [],
   uncoveredCareTeams: [],
+  mySections: [],
+  careTeamStudents: { items: [], totalCount: 0 },
 });
 
 const names = new Map([['b1', { ar: 'الرياض', en: 'Riyadh' }]]);
@@ -150,6 +152,52 @@ describe('home tasks', () => {
         link: ['/diagnosis/students', '2'],
       },
     ]);
+  });
+
+  it('gives each section to fill its own line, a returned one first with its reason', () => {
+    const waiting = (
+      sectionId: string,
+      state: 'Open' | 'Returned',
+      returnReason: string | null,
+    ) => ({
+      sectionId,
+      educationalDiagnosisId: 'e1',
+      discipline: { id: 'd1', code: 'SPEECH', nameAr: 'النطق', nameEn: 'Speech' },
+      student: {
+        id: 's1',
+        studentNumber: 'RA-1',
+        fullNameAr: 'طالب',
+        fullNameEn: 'Student',
+        status: 'Active',
+        branchId: 'b1',
+      },
+      state,
+      returnReason,
+      since: '2026-03-05T08:00:00Z',
+    });
+    const data = empty();
+    data.uncoveredCareTeams = [{ student: waiting('x', 'Open', null).student, missingCount: 1 }];
+    data.mySections = [
+      waiting('sec1', 'Returned', 'Add the hearing level'),
+      waiting('sec2', 'Open', null),
+      waiting('sec3', 'Open', null),
+    ];
+    const lines = summarizeTasks(buildTasks(data, names));
+    expect(lines.map((l) => [l.kind, l.link, l.reason])).toEqual([
+      ['returnedSection', ['/diagnosis/sections', 'sec1'], 'Add the hearing level'],
+      ['fillSection', ['/diagnosis/sections', 'sec2'], undefined],
+      ['fillSection', ['/diagnosis/sections', 'sec3'], undefined],
+      ['uncoveredCareTeam', ['/diagnosis/students', 's1'], undefined],
+    ]);
+    expect(lines[0]).toMatchObject({
+      about: { ar: 'النطق', en: 'Speech' },
+      detail: { ar: 'طالب', en: 'Student' },
+      due: null,
+      tone: 'red',
+    });
+    expect(groupTasks(buildTasks(data, names), new Date())[0].tasks[0].kind).toBe(
+      'returnedSection',
+    );
   });
 
   it('groups by late, today, this week and later, and marks late ones red', () => {
