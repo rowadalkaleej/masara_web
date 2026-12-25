@@ -1,4 +1,4 @@
-import { AHMED, ApiAs, expect, newSession, run, signIn, test } from './support';
+import { AHMED, ApiAs, code, expect, newSession, run, signIn, test } from './support';
 
 // AC-009: administrators can activate and deactivate branches; deactivation deletes nothing.
 test('a deactivated branch signs out its only users, and reactivation restores them', async ({
@@ -7,9 +7,8 @@ test('a deactivated branch signs out its only users, and reactivation restores t
   request,
 }) => {
   const ahmedApi = await ApiAs.signIn(request, AHMED);
-  const code = `T${run}`.toUpperCase().slice(0, 20);
   const branch = await ahmedApi.post<{ id: string }>('/api/v1/organization/branches', {
-    code,
+    code: code('T'),
     nameAr: `فرع الطائف ${run}`,
     nameEn: `Taif ${run}`,
     city: 'Taif',

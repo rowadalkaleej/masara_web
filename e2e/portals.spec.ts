@@ -1,5 +1,15 @@
 import { APIRequestContext, Browser, Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, expectNoViolations, newSession, run, signIn, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  code,
+  expect,
+  expectNoViolations,
+  newSession,
+  run,
+  signIn,
+  test,
+} from './support';
 
 /**
  * Staff who are guardians too (issue 129): one account, two portals. Noura teaches in a branch of her own and her child
@@ -60,7 +70,7 @@ test.beforeAll(async ({ playwright }) => {
   });
   const ahmed = await ApiAs.signIn(request, AHMED);
   const work = await ahmed.post<{ id: string }>('/api/v1/organization/branches', {
-    code: `P${run}`.toUpperCase().slice(0, 20),
+    code: code('P'),
     nameAr: `فرع البوابات ${run}`,
     nameEn: `Portals ${run}`,
     city: 'Riyadh',
