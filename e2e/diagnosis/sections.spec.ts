@@ -18,7 +18,8 @@ import {
 /**
  * Diagnosis sections (masara_docs#72). A new Head Supervisor picks the sections: they may act for a student of any
  * branch. Mohamed, a Specialist in Riyadh, refers the student and fills the section. Ahmed, the Organization
- * Administrator, registers the student. Every name and number here is made up. The checklist is of masara_docs#73.
+ * Administrator, registers the student. Every name and number here is made up. The checklist is of masara_docs#73,
+ * and the weak points with their proposed decisions of masara_docs#74.
  */
 
 /** A discipline with a skill area, a rating item, a quantity item and a tool, linked to a diagnosis of the student. */
@@ -220,7 +221,7 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
   await theirs.context().close();
 });
 
-test('a checklist is added to a section, filled with the keyboard, and signed', async ({
+test('a checklist is added to a section, filled with the keyboard, and signed with a decision for each weak point', async ({
   page,
   request,
   browser,
@@ -228,12 +229,13 @@ test('a checklist is added to a section, filled with the keyboard, and signed', 
   test.setTimeout(180_000);
   const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Checklist');
   const head = await asHeadSupervisor(page, request, 'sections-checklist');
-  const { picked, area } = await discipline(head, studentId, 'CK');
+  const { picked, area, rating } = await discipline(head, studentId, 'CK');
   const name = await checklist(head, picked.id, area);
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
   await switchBranch(theirs, /Riyadh/);
   await startDiagnosis(page, theirs, studentId);
+  const diagnosisPath = new URL(page.url()).pathname;
   await page.getByRole('button', { name: 'Pick a section' }).click();
   let dialog = page.getByRole('dialog');
   await dialog.locator('#section-discipline').click();
@@ -241,7 +243,8 @@ test('a checklist is added to a section, filled with the keyboard, and signed', 
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
   const row = page.locator('app-sections-card .section');
-  await theirs.goto((await row.getByRole('link').getAttribute('href'))!);
+  const sectionPath = (await row.getByRole('link').getAttribute('href'))!;
+  await theirs.goto(sectionPath);
 
   // Whoever fills the section adds the checklist. Single items need a permission that Mohamed does not have.
   await expect(theirs.getByRole('button', { name: 'Add items' })).toHaveCount(0);
@@ -272,6 +275,8 @@ test('a checklist is added to a section, filled with the keyboard, and signed', 
   await expect(item(theirs, `Argues ${run}`)).toHaveCount(0);
   await theirs.getByRole('button', { name: "Items above the student's age" }).click();
   await radio('Argues', 'Yes').check();
+  const rated = item(theirs, rating.nameEn);
+  await rated.getByRole('radio', { name: '6', exact: true }).check();
   await expect(theirs.getByText('The percentages are of the last save.')).toBeVisible();
   await expectNoViolations(theirs, 'section form with a checklist');
   await theirs.getByRole('button', { name: 'Save', exact: true }).click();
@@ -279,12 +284,63 @@ test('a checklist is added to a section, filled with the keyboard, and signed', 
   await expect(theirs.locator('.skill-areas dd')).toHaveText(['50%']);
   await expect(theirs.getByText('The percentages are of the last save.')).toHaveCount(0);
 
-  // An item that is not assessed does not hold up the signing.
+  // A 6 is below the school's line of 7, and a "no" is a weak point. What was not assessed is none.
+  await expect(theirs.locator('.weak-point-line')).toContainText('Weak-point line: 7');
+  await expect(rated).toContainText('Weak point');
+  await expect(item(theirs, `Names ${run}`)).toContainText('Weak point');
+  await expect(waves).not.toContainText('Weak point');
+
+  // The weak point of the checklist comes first and filled in; the other one needs a decision before signing.
   await theirs.getByRole('button', { name: 'Sign', exact: true }).click();
-  await theirs.getByRole('dialog').getByRole('button', { name: 'Sign', exact: true }).click();
+  dialog = theirs.getByRole('dialog');
+  const weak = dialog.locator('.weak-point');
+  await expect(weak).toHaveCount(2);
+  await expect(weak.nth(0)).toContainText(`Names ${run}`);
+  await expect(weak.nth(0).getByRole('radio', { name: 'Add to IEP' })).toBeChecked();
+  await expect(weak.nth(0).getByLabel('Priority')).toHaveValue('1');
+  await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(weak.nth(1)).toContainText('Choose the proposed decision.');
+  await expectNoViolations(theirs, 'review before signing', 'app-sign-section-dialog');
+  await weak.nth(1).getByRole('radio', { name: 'Monitor' }).check();
+  await weak.nth(1).getByLabel('Priority').fill('2');
+  await dialog
+    .locator('.strength')
+    .filter({ hasText: `Points ${run}` })
+    .getByRole('checkbox')
+    .check();
+  // An item that is not assessed does not hold up the signing.
+  await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
   await expect(theirs.getByText('Signed by')).toBeVisible();
   await expect(waves).toContainText('Not assessed');
   await expect(waves).toContainText('Was ill');
+  const proposed = theirs.locator('app-section-proposals .proposal');
+  await expect(proposed).toHaveCount(3);
+  await expect(proposed.nth(0)).toContainText('Add to IEP');
+  await expect(proposed.nth(1)).toContainText('Monitor');
+  await expect(proposed.nth(2)).toContainText('Strength');
+  await expect(proposed.nth(0)).toContainText('Mohamed');
+  await expectNoViolations(theirs, 'signed section with proposed decisions');
+
+  // A Supervisor changes the line for this diagnosis only, and goes back to the school's.
+  await page.goto(diagnosisPath);
+  const line = page.locator('app-weak-point-line-card');
+  await expect(line).toContainText("The school's line");
+  await line.getByRole('spinbutton').fill('5');
+  await line.getByRole('button', { name: 'Save the line' }).click();
+  await expect(line).toContainText('Changed for this diagnosis');
+  await expectNoViolations(page, 'educational diagnosis with a changed weak-point line');
+  await theirs.goto(diagnosisPath);
+  await expect(theirs.locator('app-weak-point-line-card')).toContainText(
+    'Changed for this diagnosis',
+  );
+  await expect(theirs.locator('app-weak-point-line-card').getByRole('button')).toHaveCount(0);
+  await theirs.goto(sectionPath);
+  await expect(theirs.locator('.weak-point-line')).toContainText('Weak-point line: 5');
+  await expect(rated).not.toContainText('Weak point');
+  await line.getByRole('button', { name: "Go back to the school's line" }).click();
+  await expect(line).toContainText("The school's line");
+  await theirs.reload();
+  await expect(rated).toContainText('Weak point');
   await theirs.context().close();
 });
 
