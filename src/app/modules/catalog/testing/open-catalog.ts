@@ -76,10 +76,24 @@ export async function openCatalog(
   await TestBed.inject(Router).navigateByUrl(url);
   harness.detectChanges();
   const el = harness.fixture.nativeElement as HTMLElement;
+  const http = TestBed.inject(HttpTestingController);
   return {
     harness,
     el,
-    http: TestBed.inject(HttpTestingController),
+    http,
+    /** The one request to this address, once it goes out: a busy machine takes longer than the page's debounce. */
+    requestTo: async (url: string) => {
+      for (let i = 0; i < 300; i++) {
+        const found = http.match((r) => r.url === url);
+        if (found.length) {
+          expect(found.length).toBe(1);
+          return found[0];
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        harness.detectChanges();
+      }
+      return http.expectOne((r) => r.url === url);
+    },
     type: (id: string, value: string) => {
       const input = el.querySelector<HTMLInputElement>(`[id="${id}"]`)!;
       input.value = value;

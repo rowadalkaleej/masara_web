@@ -34,8 +34,7 @@ describe.each(KINDS)('the life of an entry: $key', ({ config, key, route }) => {
   async function openList(permissions: string[], extra = {}) {
     const page = await open(route, permissions);
     const flush = async (change = extra) => {
-      await page.settle();
-      const request = page.http.expectOne((r) => r.url === api);
+      const request = await page.requestTo(api);
       request.flush({
         items: [listItem('e1', key, change)],
         page: 1,
