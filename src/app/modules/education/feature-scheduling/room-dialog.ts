@@ -66,7 +66,7 @@ export type RoomDialogResult = RoomItem | 'activated';
             <input matInput id="room-name" formControlName="name" dir="auto" autocomplete="off" />
           </mat-form-field>
         </app-form-field>
-        @if (inactive(); as found) {
+        @if (inactiveRoom(); as found) {
           <div class="offer" role="alert">
             {{ 'education.scheduling.rooms.activateInstead' | transloco }}
             <button
@@ -75,7 +75,10 @@ export type RoomDialogResult = RoomItem | 'activated';
               [disabled]="saving()"
               (click)="activate(found.id)"
             >
-              {{ 'education.scheduling.rooms.activateNamed' | transloco: { name: found.name } }}
+              {{
+                'education.scheduling.rooms.activateNamed'
+                  | transloco: { name: isolate(found.name) }
+              }}
             </button>
           </div>
         }
@@ -96,7 +99,8 @@ export type RoomDialogResult = RoomItem | 'activated';
     }
     .offer {
       margin-block-start: 8px;
-      font-size: 13px;
+      font-size: 12px;
+      line-height: 18px;
       overflow-wrap: anywhere;
     }
   `,
@@ -109,8 +113,9 @@ export class RoomDialog {
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** The deactivated Room that has the name to add; its name ready for a sentence. */
-  protected readonly inactive = signal<{ id: string; name: string } | null>(null);
+  /** The deactivated Room that has the name to add. */
+  protected readonly inactiveRoom = signal<{ id: string; name: string } | null>(null);
+  protected readonly isolate = isolate;
   protected readonly form = new FormGroup({
     name: new FormControl(this.data.room?.name ?? '', {
       nonNullable: true,
@@ -122,7 +127,7 @@ export class RoomDialog {
     // The offer is about the name that was refused, not about another one.
     this.form.controls.name.valueChanges
       .pipe(takeUntilDestroyed())
-      .subscribe(() => this.inactive.set(null));
+      .subscribe(() => this.inactiveRoom.set(null));
   }
 
   protected submit(): void {
@@ -145,13 +150,13 @@ export class RoomDialog {
           return;
         }
         this.busy(false);
-        if (e.code === 'iep.rooms.name_taken') {
+        if (e.code === 'iep.rooms.name_taken' || e.code === 'iep.rooms.name_taken_inactive') {
           control.setErrors(messageError(schedulingErrorKey(e)!));
-        } else if (e.code === 'iep.rooms.name_taken_inactive') {
-          control.setErrors(messageError(schedulingErrorKey(e)!));
-          const { roomId, roomName } = e.args ?? {};
-          if (!room && typeof roomId === 'string' && typeof roomName === 'string') {
-            this.inactive.set({ id: roomId, name: isolate(roomName) });
+          if (!room && e.code === 'iep.rooms.name_taken_inactive') {
+            const { roomId, roomName } = e.args ?? {};
+            if (typeof roomId === 'string' && typeof roomName === 'string') {
+              this.inactiveRoom.set({ id: roomId, name: roomName });
+            }
           }
         } else if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);

@@ -224,6 +224,34 @@ describe('SchedulingSettings', () => {
       expect(api.rooms).toHaveBeenCalledTimes(2);
     });
 
+    it.each([
+      ['activateRoom', 'success', 'activateNamed'],
+      ['activateRoom', 'failure', 'activateNamed'],
+      ['deactivateRoom', 'success', 'deactivateNamed'],
+      ['deactivateRoom', 'failure', 'deactivateNamed'],
+    ])('%s is sent once, until its %s', async (call, outcome, label) => {
+      const answer = new Subject<void>();
+      const send = vi.fn().mockReturnValueOnce(answer).mockReturnValue(of(undefined));
+      const { el, press, settle, toasts } = await open({ ...rooms, api: { [call]: send } });
+      const button = (name: string) => buttonIn(el, `education.scheduling.rooms.${name}`)!;
+      // A double click: the second one comes before the button is shown disabled.
+      button(label).click();
+      button(label).click();
+      await settle();
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(button('activateNamed').disabled).toBe(true);
+      expect(button('deactivateNamed').disabled).toBe(true);
+
+      if (outcome === 'success') answer.next();
+      else answer.error(refusal('organization.branch.inactive'));
+      await settle();
+      expect(toasts()).toHaveLength(1);
+      expect(button('activateNamed').disabled).toBe(false);
+      expect(button('deactivateNamed').disabled).toBe(false);
+      await press(`education.scheduling.rooms.${label}`);
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
     it('says that a room was activated, not added, when the add dialog did that', async () => {
       const { api, press, toasts } = await open({ ...rooms, dialogResult: 'activated' });
       await press('education.scheduling.rooms.add');
