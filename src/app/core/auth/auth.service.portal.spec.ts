@@ -185,6 +185,16 @@ describe('AuthService portals', () => {
     });
   });
 
+  it('stays in the Guardian portal when a staff role is given meanwhile, and can switch then', async () => {
+    localStorage.setItem(CHOICE, 'staff');
+    await restore('guardian', ['guardian']);
+    const refreshed = refreshPermissions();
+    await answerSwitch('guardian');
+    await refreshed;
+    expectPortal('guardian');
+    expect(auth.hasBothPortals()).toBe(true);
+  });
+
   it('knows no portals from an older API', async () => {
     const restored = auth.restore();
     controller.expectOne('/api/v1/identity/auth/refresh').flush(session());

@@ -18,7 +18,7 @@ export const routes: Routes = [
     path: '',
     // Lazy, so the sign-in page does not download the shell (sidebar, header, menus).
     loadComponent: () => import('@layout').then((m) => m.Shell),
-    canActivate: [authGuard],
+    canMatch: [authGuard],
     canActivateChild: [passwordChangeGuard, branchAvailableGuard],
     children: [
       // Every signed-in user lands on their own home (role dashboards).

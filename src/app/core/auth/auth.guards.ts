@@ -1,15 +1,21 @@
 import { inject } from '@angular/core';
-import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { BranchContextService } from '../branch/branch-context.service';
 import { AuthService, SIGN_IN_PATH } from './auth.service';
 
-/** The app shell: signed-in users only. Others go to sign-in and come back to the page they asked for. */
-export const authGuard: CanActivateFn = (_route, state) => {
+/**
+ * The app shell: signed-in users only. Others go to sign-in and come back to the page they asked for. A `canMatch`, so
+ * that it answers before the permission guards of the pages, which would send a signed-out user to "forbidden" and lose
+ * the address.
+ */
+export const authGuard: CanMatchFn = () => {
   if (inject(AuthService).isAuthenticated()) {
     return true;
   }
-  const returnUrl = state.url && state.url !== '/' ? { returnUrl: state.url } : undefined;
-  return inject(Router).createUrlTree([SIGN_IN_PATH], { queryParams: returnUrl });
+  const router = inject(Router);
+  const url = router.currentNavigation()?.extractedUrl.toString();
+  const returnUrl = url && url !== '/' ? { returnUrl: url } : undefined;
+  return router.createUrlTree([SIGN_IN_PATH], { queryParams: returnUrl });
 };
 
 /** Sign-in and the other auth pages: a signed-in user goes to the app instead. */

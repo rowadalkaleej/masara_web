@@ -323,8 +323,15 @@ export class AuthService {
     this.heldPortals.set(access.portals ?? []);
   }
 
-  /** The portal to ask for: the user's last choice on this device, until this tab has its own. */
+  /**
+   * The portal to ask for: the active one, so that a role given meanwhile moves nobody, and at first the user's last
+   * choice on this device.
+   */
   private wantedPortal(userId: string): Portal {
+    const active = this.activePortal();
+    if (active) {
+      return active;
+    }
     if (this.chosenPortal?.userId !== userId) {
       this.chosenPortal = { userId, portal: readPortal(userId) ?? 'staff' };
     }
