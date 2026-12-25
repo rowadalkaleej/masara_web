@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
-import { BranchContextService, permissionGuard } from '@core';
+import { BranchContextService, moduleTexts, permissionGuard } from '@core';
 import { P } from './data-access/permissions';
 
 const settingsPage = () => import('./feature-settings/settings-page').then((c) => c.SettingsPage);
@@ -10,7 +9,7 @@ const settingsPage = () => import('./feature-settings/settings-page').then((c) =
 export const configurationRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('configuration')],
+    ...moduleTexts('configuration'),
     children: [
       {
         path: '',

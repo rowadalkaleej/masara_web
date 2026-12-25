@@ -30,7 +30,7 @@ export interface StudentActionTarget {
 
 /**
  * A button another module adds to the header of the student file, so Students never imports that module. It opens
- * a lazily loaded dialog, which does the work itself and provides its own Transloco scope.
+ * a lazily loaded dialog, which does the work itself and provides the Transloco scope named here.
  */
 export interface StudentAction {
   key: string;
@@ -41,6 +41,8 @@ export interface StudentAction {
   anyOf: readonly string[];
   /** The student statuses the action applies to. */
   statuses: readonly string[];
+  /** The module whose texts the dialog shows (`public/i18n/<scope>`). They are loaded before it opens. */
+  scope: string;
   load: () => Promise<Type<unknown>>;
 }
 

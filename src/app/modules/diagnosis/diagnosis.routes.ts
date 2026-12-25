@@ -1,9 +1,9 @@
 import { inject } from '@angular/core';
 import { RedirectFunction, Routes } from '@angular/router';
-import { provideTranslocoScope } from '@jsverse/transloco';
 import {
   AuthService,
   FORBIDDEN_PATH,
+  moduleTexts,
   permissionGuard,
   supervisorGuard,
   whenSupervisorKnown,
@@ -43,7 +43,7 @@ const start: RedirectFunction = () => {
 export const diagnosisRoutes: Routes = [
   {
     path: '',
-    providers: [provideTranslocoScope('diagnosis')],
+    ...moduleTexts('diagnosis'),
     loadComponent: loadModuleLayout,
     data: { nav: NAV, titleKey: 'diagnosis.title' },
     children: [

@@ -23,10 +23,11 @@ import {
   STUDENT_FILE_TABS,
   StudentAction,
   StudentActionTarget,
+  loadTexts,
 } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, AuditTable, LocalNamePipe, PageHeader, applyDefinitionErrors } from '@shared';
-import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import { catchError, combineLatest, firstValueFrom, map, of, switchMap } from 'rxjs';
 import {
   EnrolmentItem,
   GuardianItem,
@@ -347,6 +348,7 @@ export class StudentFile {
   private readonly api = inject(StudentsApi);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly transloco = inject(TranslocoService);
   private readonly notifications = inject(NotificationService);
 
   readonly id = input.required<string>();
@@ -449,7 +451,10 @@ export class StudentFile {
   }
 
   protected async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
-    const component = await action.load();
+    const [component] = await Promise.all([
+      action.load(),
+      firstValueFrom(loadTexts(this.transloco, action.scope)),
+    ]);
     const data: StudentActionTarget = {
       id: s.id,
       studentNumber: s.studentNumber,

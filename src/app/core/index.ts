@@ -1,6 +1,7 @@
 export * from './config/app-config';
 export * from './i18n/languages';
 export * from './i18n/language.service';
+export * from './i18n/module-texts';
 export * from './i18n/provide-i18n';
 export * from './http/api-error';
 export * from './http/provide-http';

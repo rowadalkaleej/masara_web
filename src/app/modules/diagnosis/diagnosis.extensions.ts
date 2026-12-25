@@ -9,6 +9,7 @@ export const DIAGNOSIS_STUDENT_ACTIONS: StudentAction[] = [
     icon: 'assignment_add',
     anyOf: [DP.referralsSend],
     statuses: ['Applicant', 'Active'],
+    scope: 'diagnosis',
     load: () => import('./feature-referrals/refer-dialog').then((c) => c.ReferDialog),
   },
 ];
