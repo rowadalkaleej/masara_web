@@ -192,6 +192,16 @@ export interface TeacherSpecializationInput {
   specializationIds: string[];
 }
 
+/** An active user with the Specialist role in the branch. Someone who is a teacher too is on both lists. */
+export interface SpecialistItem {
+  userId: string;
+  fullName: string;
+  fullNameEn: string | null;
+  email: string;
+  employeeCode: string | null;
+  specializations: TeacherRef[];
+}
+
 export interface TeacherPersonInput {
   fullName: string;
   email: string;
