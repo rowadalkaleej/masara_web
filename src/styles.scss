@@ -400,6 +400,12 @@ app-page-header [actions] {
   gap: 8px;
 }
 
+/* The label is inside Material's button, out of reach of the switcher's own styles. Without this it stays as wide as the
+   branch name, and the top bar runs off a phone. */
+app-branch-switcher .mdc-button__label {
+  min-inline-size: 0;
+}
+
 /* Design rules §3: numbers align to the end with their header, header text never wraps, digits line up. */
 .mat-mdc-table {
   font-variant-numeric: tabular-nums;
