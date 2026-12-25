@@ -28,6 +28,7 @@ import {
   GroupStatus,
   Page,
   Requirement,
+  SpecialistItem,
   TermInput,
   TermItem,
 } from './models';
@@ -235,6 +236,28 @@ export class EducationApi {
     return this.http.put<TeacherDetails>(
       `${this.base}/branches/${branchId}/teachers/${userId}/specialization`,
       input,
+    );
+  }
+
+  // Specialists: who can be on a care team without teaching
+  specialists(
+    branchId: string,
+    query: { search?: string; page: number; pageSize: number },
+  ): Observable<Page<SpecialistItem>> {
+    return this.http.get<Page<SpecialistItem>>(`${this.base}/branches/${branchId}/specialists`, {
+      params: toParams(query),
+    });
+  }
+
+  /** Replaces every specialization of the person; none is allowed. */
+  setSpecialistSpecializations(
+    branchId: string,
+    userId: string,
+    specializationIds: string[],
+  ): Observable<SpecialistItem> {
+    return this.http.put<SpecialistItem>(
+      `${this.base}/branches/${branchId}/specialists/${userId}/specializations`,
+      { specializationIds },
     );
   }
 
