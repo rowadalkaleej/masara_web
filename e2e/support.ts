@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { APIRequestContext, Browser, Locator, Page, expect, test as base } from '@playwright/test';
 
 /** Demo users seeded by the API (BRD fixture). */
@@ -83,6 +84,20 @@ export async function newSession(browser: Browser, language: Language = 'en'): P
   return context.newPage();
 }
 
+/** No WCAG A or AA violation on the page, or in the part of it that `include` selects. */
+export async function expectNoViolations(
+  page: Page,
+  where: string,
+  include?: string,
+): Promise<void> {
+  const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  const results = await (include ? axe.include(include) : axe).analyze();
+  const found = results.violations.map(
+    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
+  );
+  expect(found, found.join('\n')).toEqual([]);
+}
+
 /** A setting's row on a settings screen, opening its category tab first. */
 export async function settingRow(page: Page, category: string, key: string) {
   await page.getByRole('tab', { name: category, exact: true }).click();
@@ -128,6 +143,20 @@ export class ApiAs {
     expect(response.ok(), await response.text()).toBeTruthy();
     const body = (await response.json()) as { accessToken: string };
     return new ApiAs(request, body.accessToken);
+  }
+
+  /** What a new user does first: without it they reach nothing. */
+  static async replaceTemporaryPassword(
+    request: APIRequestContext,
+    email: string,
+    temporaryPassword: string,
+    password: string,
+  ): Promise<void> {
+    const self = await ApiAs.signIn(request, email, temporaryPassword);
+    await self.send('post', '/api/v1/identity/auth/change-password', {
+      currentPassword: temporaryPassword,
+      newPassword: password,
+    });
   }
 
   async get<T>(path: string): Promise<T> {
@@ -206,11 +235,7 @@ export class ApiAs {
     const { temporaryPassword } = await this.createUser(`Head Supervisor ${run}`, email, [
       { roleId: await this.roleId('special_education_supervisor'), branchId: null },
     ]);
-    const first = await ApiAs.signIn(this.request, email, temporaryPassword);
-    await first.send('post', '/api/v1/identity/auth/change-password', {
-      currentPassword: temporaryPassword,
-      newPassword: password,
-    });
+    await ApiAs.replaceTemporaryPassword(this.request, email, temporaryPassword, password);
     return ApiAs.signIn(this.request, email, password);
   }
 

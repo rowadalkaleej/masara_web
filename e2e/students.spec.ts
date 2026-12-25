@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, run, signIn, test } from './support';
+import { AHMED, ApiAs, expect, expectNoViolations, run, signIn, test } from './support';
 
 /**
  * Students plan (frontend.md "Tests"): registering a student through the screens, the file's tabs, score entry,
@@ -14,16 +13,6 @@ import { AHMED, ApiAs, expect, run, signIn, test } from './support';
 
 const STUDENTS = '/api/v1/students';
 const EDU = '/api/v1/education';
-
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const found = results.violations.map(
-    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
-  );
-  expect(found, found.join('\n')).toEqual([]);
-}
 
 /** Ten digits of this run, so ID numbers and phones stay unique against the same database. */
 function digits(offset: number): string {

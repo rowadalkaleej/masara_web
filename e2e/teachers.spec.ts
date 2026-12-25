@@ -1,18 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, run, signIn, test } from './support';
+import { AHMED, ApiAs, expect, expectNoViolations, run, signIn, test } from './support';
 
 const API = '/api/v1/education';
-
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const found = results.violations.map(
-    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
-  );
-  expect(found, found.join('\n')).toEqual([]);
-}
 
 /** A year of its own with one term, Grade + Math and one group of that grade in Ahmed's first branch. */
 async function teachingWorld(api: ApiAs) {

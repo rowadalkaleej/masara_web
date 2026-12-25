@@ -1,6 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { APIRequestContext, Browser, Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, newSession, run, signIn, test } from './support';
+import { AHMED, ApiAs, expect, expectNoViolations, newSession, run, signIn, test } from './support';
 
 /**
  * Staff who are guardians too (issue 129): one account, two portals. Noura teaches in a branch of her own and her child
@@ -55,18 +54,6 @@ async function signInByPhone(page: Page, phone: string): Promise<void> {
   await expect(page).not.toHaveURL(/\/auth\/sign-in/);
 }
 
-/** The switch only: the rest of the page has its own checks. */
-async function expectNoViolations(page: Page, where: string): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .include('app-portal-switcher')
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const found = results.violations.map(
-    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
-  );
-  expect(found, found.join('\n')).toEqual([]);
-}
-
 test.beforeAll(async ({ playwright }) => {
   const request = await playwright.request.newContext({
     baseURL: process.env['E2E_BASE_URL'] ?? 'http://localhost:4200',
@@ -99,11 +86,7 @@ test.beforeAll(async ({ playwright }) => {
       },
     );
     people[email] = made.user.id;
-    const self = await ApiAs.signIn(request, email, made.temporaryPassword);
-    await self.send('post', '/api/v1/identity/auth/change-password', {
-      currentPassword: made.temporaryPassword,
-      newPassword: PASSWORD,
-    });
+    await ApiAs.replaceTemporaryPassword(request, email, made.temporaryPassword, PASSWORD);
   }
 
   const nationalities = await ahmed.get<{ id: string; code: string }[]>(
@@ -251,11 +234,12 @@ async function guardianOnly(browser: Browser, request: APIRequestContext): Promi
     `/api/v1/identity/users/${father.userId}/reset-password`,
     { sendLink: false },
   );
-  const self = await ApiAs.signIn(request, `khaled.${run}@parents.test`, reset.temporaryPassword);
-  await self.send('post', '/api/v1/identity/auth/change-password', {
-    currentPassword: reset.temporaryPassword,
-    newPassword: PASSWORD,
-  });
+  await ApiAs.replaceTemporaryPassword(
+    request,
+    `khaled.${run}@parents.test`,
+    reset.temporaryPassword,
+    PASSWORD,
+  );
   const page = await newSession(browser);
   await signInByPhone(page, phone);
   return page;
@@ -269,11 +253,11 @@ test.describe('in Arabic, on a phone', () => {
   }) => {
     await signIn(page, NOURA, PASSWORD);
     await expect(switcher(page)).toHaveAccessibleName('بوابة الكوادر, تبديل البوابة');
-    await expectNoViolations(page, 'ar staff home');
+    await expectNoViolations(page, 'ar staff home', 'app-portal-switcher');
     await switcher(page).click();
     await page.getByRole('menuitem', { name: 'بوابة ولي الأمر' }).click();
     await expect(switcher(page)).toHaveAccessibleName('بوابة ولي الأمر, تبديل البوابة');
-    await expectNoViolations(page, 'ar guardian home');
+    await expectNoViolations(page, 'ar guardian home', 'app-portal-switcher');
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

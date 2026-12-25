@@ -19,11 +19,7 @@ test('a deactivated branch signs out its only users, and reactivation restores t
   const layla = await ahmedApi.createUser(`Layla ${run}`, email, [
     { roleId: await ahmedApi.roleId('teacher'), branchId: branch.id },
   ]);
-  const laylaApi = await ApiAs.signIn(request, email, layla.temporaryPassword);
-  await laylaApi.send('post', '/api/v1/identity/auth/change-password', {
-    currentPassword: layla.temporaryPassword,
-    newPassword: password,
-  });
+  await ApiAs.replaceTemporaryPassword(request, email, layla.temporaryPassword, password);
 
   const laylaPage = await newSession(browser);
   await signIn(laylaPage, email, password);
