@@ -156,7 +156,7 @@ export interface DefinitionScreenConfig {
   icon: string;
   /** `delete` when not everyone who may manage an entry may delete it. */
   permissions: { view: string; manage: string; review?: string; delete?: string };
-  /** False when the API never deletes an entry of this type: it is only deactivated. */
+  /** False when entries of this type are never deleted. */
   deletable?: boolean;
   /**
    * Only seeded and loaded entries wait for a review, and nothing waits for it: an unreviewed entry is called

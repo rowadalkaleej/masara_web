@@ -400,7 +400,8 @@
       },
       "ChecklistVersion": {
         "Create": "New version of the checklist's items",
-        "Update": "Version of the checklist's items changed"
+        "Update": "Version of the checklist's items changed",
+        "Delete": "Version of the checklist's items deleted"
       }
     },
     "fields": {

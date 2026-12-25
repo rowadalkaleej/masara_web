@@ -106,6 +106,33 @@ describe('service screens', () => {
   });
 
   it.each([
+    ['sessionMinutes', 'sessionsPerWeek'],
+    ['sessionsPerWeek', 'sessionMinutes'],
+  ])('asks at its field for the default that is missing beside %s', async (given, missing) => {
+    const page = await create('services');
+    await choose(page, 'attr-mode', 'serviceModes.Individual');
+    page.type(`attr-${given}`, '5');
+    page.submit();
+    const post = () => page.http.expectOne((r) => r.method === 'POST');
+    post().flush(
+      {
+        code: 'validation.failed',
+        errors: [{ field: `attributes.${missing}`, code: 'validation.required' }],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await render(page);
+    const field = page.el.querySelector(`[id="attr-${missing}"]`)!.closest('app-form-field')!;
+    expect(field.querySelector('.error')!.textContent!.trim()).toBe('validation.required');
+    expect(errorsIn(page)).toHaveLength(1);
+
+    // Neither is right too: the error does not hold back the next save.
+    page.type(`attr-${given}`, '');
+    page.submit();
+    expect(post().request.body.attributes).toEqual({ mode: 'Individual' });
+  });
+
+  it.each([
     ['attr-sessionMinutes', '4'],
     ['attr-sessionMinutes', '241'],
     ['attr-sessionsPerWeek', '0'],

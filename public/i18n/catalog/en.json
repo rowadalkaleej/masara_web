@@ -170,8 +170,8 @@
     "singular": "Service",
     "new": "New service",
     "subtitle": "The services an IEP can include, each with the defaults that pre-fill it.",
-    "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP. Leave it empty for a service without sessions.",
-    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP. Leave it empty for a service without sessions.",
+    "sessionMinutesHint": "From 5 to 240 minutes. It can be changed in each IEP. Fill in both the length and the sessions per week, or leave both empty for a service without sessions.",
+    "sessionsPerWeekHint": "From 1 to 50. It can be changed in each IEP. Fill in both the length and the sessions per week, or leave both empty for a service without sessions.",
     "minutesColumn": "Minutes",
     "perWeekColumn": "Per week"
   },
@@ -771,7 +771,7 @@
       "reserved_level": "This code is reserved for \"Not assessed\"."
     },
     "skill_categories": {
-      "in_use": "This category still has skills or subcategories."
+      "in_use": "This category, or a skill in it, is in use."
     },
     "branch_services": {
       "definition_inactive": "An inactive item cannot be made available.",

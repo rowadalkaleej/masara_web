@@ -23,6 +23,7 @@ import {
   Tag,
   inlineApiErrorKey,
   localName,
+  mayDelete,
 } from '@shared';
 import { DefinitionActions, DefinitionHistory, listAll } from '@shared/definitions-ui';
 import { catchError, combineLatest, firstValueFrom, map, of, switchMap, tap } from 'rxjs';
@@ -155,23 +156,25 @@ interface Panel {
               <app-review-badge />
             }
           </div>
-          @if (canManage()) {
+          @if (canManage() || canDelete(r)) {
             <div class="actions">
-              <a matButton="outlined" [routerLink]="['/catalog/age-ranges', r.id, 'edit']">
-                <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
-              </a>
-              <button matButton="outlined" type="button" (click)="toggle(r)">
-                {{
-                  (r.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
-                    | transloco
-                }}
-              </button>
-              @if (!r.isReviewed) {
-                <button matButton="outlined" type="button" (click)="markReviewed(r)">
-                  <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
+              @if (canManage()) {
+                <a matButton="outlined" [routerLink]="['/catalog/age-ranges', r.id, 'edit']">
+                  <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
+                </a>
+                <button matButton="outlined" type="button" (click)="toggle(r)">
+                  {{
+                    (r.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
+                      | transloco
+                  }}
                 </button>
+                @if (!r.isReviewed) {
+                  <button matButton="outlined" type="button" (click)="markReviewed(r)">
+                    <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
+                  </button>
+                }
               }
-              @if (panel()?.unused) {
+              @if (canDelete(r) && panel()?.unused) {
                 <button matButton="outlined" type="button" class="danger" (click)="remove(r)">
                   <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
                 </button>
@@ -519,6 +522,10 @@ export class AgeRangesPage implements HasUnsavedChanges {
     return this.draft() !== undefined;
   }
 
+  protected canDelete(range: Span): boolean {
+    return mayDelete(this.config(), range, (p) => this.auth.hasPermission(p));
+  }
+
   protected age(months: number): string {
     return ageText(months, this.language.code(), this.t);
   }
@@ -668,15 +675,17 @@ export class AgeRangesPage implements HasUnsavedChanges {
 
   private readPanel(id: string) {
     const links = this.api.ageRangeLinks(id).pipe(catchError(() => of(null)));
-    const unused = this.canManage()
-      ? this.definitions
-          .for(this.config().type)
-          .usage(id)
-          .pipe(
-            map((usage) => usage.every((u) => u.count === 0)),
-            catchError(() => of(false)),
-          )
-      : of(false);
+    const range = this.selected();
+    const unused =
+      range && this.canDelete(range)
+        ? this.definitions
+            .for(this.config().type)
+            .usage(id)
+            .pipe(
+              map((usage) => usage.every((u) => u.count === 0)),
+              catchError(() => of(false)),
+            )
+        : of(false);
     return combineLatest([links, unused]).pipe(
       map(([links, unused]): Panel => ({ id, links, unused })),
     );

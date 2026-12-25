@@ -358,6 +358,56 @@ describe('the special education kinds', () => {
   });
 });
 
+describe('the usage of an entry', () => {
+  const url = '/api/v1/catalog/disciplines/d1';
+
+  /** The Usage tab of an entry that is there, while its usage is still being read. */
+  async function openUsage() {
+    const page = await openCatalog(
+      '/catalog/disciplines/d1',
+      [{ path: 'catalog/disciplines', children: definitionRoutes(configs.DISCIPLINES) }],
+      MAINTAINER,
+    );
+    page.http.expectOne(url).flush(detailsOf('d1', 'discipline'));
+    await page.tick();
+    [...page.el.querySelectorAll<HTMLElement>('[role="tab"]')]
+      .find((t) => t.textContent!.includes('definitions.tabs.usage'))!
+      .click();
+    await page.tick();
+    await page.tick();
+    const usage = () => page.http.expectOne(`${url}/usage`);
+    return { ...page, usage };
+  }
+  const expectUnknown = (el: HTMLElement) => {
+    expect(el.textContent).not.toContain('definitions.usage.none');
+    expect(el.textContent).not.toContain('definitions.usage.cannotDelete');
+    expect(el.textContent).not.toContain('definitions.actions.delete');
+  };
+
+  it('is not called none, and offers no delete, before it is read', async () => {
+    const page = await openUsage();
+    expectUnknown(page.el);
+    page.usage().flush([]);
+    await page.tick();
+    expect(page.el.textContent).toContain('definitions.usage.none');
+    expect(page.el.textContent).toContain('definitions.actions.delete');
+  });
+
+  it('says that it could not be read, and reads it again', async () => {
+    const page = await openUsage();
+    page.usage().flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.tick();
+    expectUnknown(page.el);
+    page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
+    await page.tick();
+    page.http.expectOne(url).flush(detailsOf('d1', 'discipline'));
+    page.usage().flush([{ kind: 'catalog.standard_set', count: 1 }]);
+    await page.tick();
+    expect(page.el.querySelector('app-load-failed')).toBeNull();
+    expect(page.el.textContent).toContain('definitions.usage.cannotDelete');
+  });
+});
+
 describe('who deletes an entry', () => {
   const holds =
     (...permissions: string[]) =>
