@@ -1,8 +1,26 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { MyBranch } from '../branch/branch-context.service';
+import { AuthResponse } from './auth.models';
 import { Portal } from './portal';
 
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** What a sign-in or a refresh answers, for fifteen minutes. Test helper only. */
+export function authResponse(accessToken: string): AuthResponse {
+  return {
+    accessToken,
+    expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+    user: {
+      id: 'u1',
+      fullName: 'Sara',
+      email: 'sara@rais.sa',
+      phoneNumber: null,
+      preferredLanguage: null,
+      hasProfileImage: false,
+      mustChangePassword: false,
+    },
+  };
+}
 
 /**
  * Answers the two calls made after sign-in or restore: `me/branches`, then `me/permissions` for the branch

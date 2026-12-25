@@ -11,7 +11,8 @@ import { isApiRequest } from './is-api-request';
  * Attaches the bearer token to API calls and sends cookies only to `auth/*` (the refresh cookie's path).
  * On a 401 from any other call made with a token, refreshes once (shared by concurrent failures) and
  * retries the call once with the new token. If the refresh fails, the session has ended. A call that outlives
- * its session (the user signed out meanwhile) only fails: it neither brings a session back nor ends the next one.
+ * its session (the user signed out meanwhile) only fails: it neither brings a session back nor ends the next one,
+ * and it is not sent again as whoever signed in after them.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const config = inject(APP_CONFIG);
@@ -31,9 +32,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     return send(token);
   }
 
+  const session = auth.sessionNumber;
   return send(token).pipe(
     catchError((error: unknown) => {
-      if (statusOf(error) !== 401 || !auth.accessToken()) {
+      if (statusOf(error) !== 401 || auth.sessionNumber !== session) {
         return throwError(() => error);
       }
       return auth.refresh().pipe(

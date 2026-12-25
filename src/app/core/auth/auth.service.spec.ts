@@ -8,10 +8,10 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { APP_CONFIG } from '../config/app-config';
 import { authInterceptor } from '../http/auth.interceptor';
 import { errorInterceptor } from '../http/error.interceptor';
-import { AuthService } from './auth.service';
+import { AuthService, RefreshDroppedError } from './auth.service';
 import { BranchContextService } from '../branch/branch-context.service';
 import { NotificationService } from '../notifications/notification.service';
-import { flushAccess } from './testing';
+import { authResponse, flushAccess } from './testing';
 
 const LOGIN = '/api/v1/identity/auth/login';
 const LOGOUT = '/api/v1/identity/auth/logout';
@@ -330,62 +330,64 @@ describe('AuthService, a refresh that outlives its session', () => {
   it.each([
     ['the person signed out', signOut],
     ['the server ended the session', async () => auth.endSession()],
-  ])('changes nothing after %s, and plans no other', async (_, end) => {
+  ])('is cancelled when %s, and none is planned', async (_, end) => {
     const answer = firstValueFrom(auth.refresh()).catch((e: unknown) => e);
-    const late = controller.expectOne(REFRESH);
+    const running = controller.expectOne(REFRESH);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     await end();
-    vi.useFakeTimers();
-    late.flush(authResponse('late'));
 
+    // The browser then takes no cookie from its answer either.
+    expect(running.cancelled).toBe(true);
+    expect(await answer).toBeInstanceOf(RefreshDroppedError);
     expect(auth.status()).toBe('anonymous');
-    expect(auth.user()).toBeNull();
     expect(auth.accessToken()).toBeNull();
-    expect(await answer).toBeInstanceOf(Error);
     vi.advanceTimersByTime(3_600_000);
     controller.expectNone(REFRESH);
   });
 
-  it.each(['answered', 'refused'])(
-    'leaves the next sign-in alone when the timer sent it and it is %s',
-    async (how) => {
-      await signOut();
-      vi.useFakeTimers();
-      const signedIn = firstValueFrom(auth.signIn('a@b.c', 'x'));
-      controller.expectOne(LOGIN).flush(authResponse('old'));
-      vi.advanceTimersByTime(841_000);
-      const late = controller.expectOne(REFRESH);
-      vi.useRealTimers();
-      await flushAccess(controller);
-      await signedIn;
-      await signOut();
-      await signIn('new');
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+  it('is cancelled by a sign-out that the API refuses', async () => {
+    const answer = firstValueFrom(auth.refresh()).catch((e: unknown) => e);
+    const running = controller.expectOne(REFRESH);
+    const signedOut = auth.signOut();
+    controller.expectOne(LOGOUT).flush(expired, refused);
+    await signedOut;
 
-      if (how === 'answered') {
-        late.flush(authResponse('late'));
-      } else {
-        late.flush(expired, refused);
-      }
-      // Nothing is asked for the menu and the guards either (`verify`).
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(running.cancelled).toBe(true);
+    expect(await answer).toBeInstanceOf(RefreshDroppedError);
+    expect(auth.status()).toBe('anonymous');
+  });
 
-      expect(auth.status()).toBe('authenticated');
-      expect(auth.accessToken()).toBe('new');
-      expect(warn).not.toHaveBeenCalled();
-      expect(navigate).not.toHaveBeenCalled();
-    },
-  );
+  it('leaves the next sign-in alone when the timer sent it', async () => {
+    await signOut();
+    vi.useFakeTimers();
+    const signedIn = firstValueFrom(auth.signIn('a@b.c', 'x'));
+    controller.expectOne(LOGIN).flush(authResponse('old'));
+    vi.advanceTimersByTime(841_000);
+    const running = controller.expectOne(REFRESH);
+    vi.useRealTimers();
+    await flushAccess(controller);
+    await signedIn;
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    await signOut();
+    expect(running.cancelled).toBe(true);
+    await signIn('new');
+    // Nothing is asked for the menu and the guards either (`verify`).
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(auth.status()).toBe('authenticated');
+    expect(auth.accessToken()).toBe('new');
+    expect(warn).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
 
   it('is not shared with who asks after the next sign-in', async () => {
     firstValueFrom(auth.refresh()).catch(() => null);
-    const late = controller.expectOne(REFRESH);
+    controller.expectOne(REFRESH);
     await signOut();
     await signIn('new');
 
     const first = firstValueFrom(auth.refresh());
     const own = controller.expectOne(REFRESH);
-    late.flush(authResponse('late'));
-    // The end of the old one does not make room for another.
     const second = firstValueFrom(auth.refresh());
     own.flush(authResponse('newer'));
     expect(await Promise.all([first, second])).toEqual(['newer', 'newer']);
@@ -412,22 +414,14 @@ describe('AuthService, a refresh that outlives its session', () => {
   it('does not sign the next person out when it was the one of the start-up', async () => {
     await signOut();
     const restored = auth.restore();
-    const late = controller.expectOne(REFRESH);
+    const running = controller.expectOne(REFRESH);
     await auth.signOut();
+    expect(running.cancelled).toBe(true);
     await signIn('new');
-    late.flush(expired, refused);
     await restored;
     expect(auth.accessToken()).toBe('new');
   });
 });
-
-function authResponse(accessToken: string) {
-  return {
-    accessToken,
-    expiresAt: new Date(Date.now() + 900_000).toISOString(),
-    user: { id: 'u1', fullName: 'Sara', email: 'sara@rais.sa', mustChangePassword: false },
-  };
-}
 
 function branch(id: string, code: string) {
   return { id, code, nameAr: code, nameEn: code, isActive: true, roles: [] };
