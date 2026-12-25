@@ -13,8 +13,7 @@ import {
 /**
  * Referral (masara_docs#70), the sender's side. Mohamed, a Specialist in Riyadh, may send a referral, but is not a
  * Supervisor and so cannot decide it. Ahmed, an administrator, registers the student and may not refer: that permission
- * is not for administrators. The helpers know no Supervisor who can sign in; the unit tests cover the Supervisor's
- * screens. Every name and number here is made up.
+ * is not for administrators. The unit tests cover the Supervisor's screens. Every name and number here is made up.
  */
 
 test('a referral is sent from the student file and followed in "My referrals"', async ({
