@@ -22,7 +22,10 @@ export function provideGuardianPresence(
   return provideEnvironmentInitializer(() => {
     const auth = inject(AuthService);
     const injector = inject(Injector);
-    const isGuardian = computed(() => !!auth.user() && auth.hasPermission(CP.myChildrenView));
+    // By the role too: the permission is missing in the Staff portal, where a guardian stays online all the same.
+    const isGuardian = computed(
+      () => !!auth.user() && (auth.isGuardian() || auth.hasPermission(CP.myChildrenView)),
+    );
 
     effect((onCleanup) => {
       if (!isGuardian()) return;

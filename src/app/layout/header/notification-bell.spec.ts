@@ -1,0 +1,62 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { MatIconRegistry } from '@angular/material/icon';
+import { FakeMatIconRegistry } from '@angular/material/icon/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { APP_CONFIG, Portal, PortalLinks } from '@core';
+import { NotificationBell } from './notification-bell';
+
+describe('NotificationBell', () => {
+  async function openItem(item: { link: string | null; portal?: Portal | null }) {
+    const open = vi.fn(() => Promise.resolve());
+    TestBed.configureTestingModule({
+      imports: [
+        NotificationBell,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+        { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
+        { provide: PortalLinks, useValue: { open } },
+      ],
+    });
+    const controller = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(NotificationBell);
+    const answer = () =>
+      controller
+        .match((r) => r.url === '/api/v1/notifications/me')
+        .forEach((r) =>
+          r.flush({
+            unreadCount: 1,
+            page: { items: [{ id: 'n1', titleAr: 'New', titleEn: 'New', ...item }] },
+          }),
+        );
+    answer();
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement).querySelector('button')!.click();
+    answer();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    document.querySelector<HTMLButtonElement>('button[mat-menu-item]')!.click();
+    controller.expectOne('/api/v1/notifications/me/n1/read').flush(null);
+    return open;
+  }
+
+  it('marks the notification as read and opens its link in the portal it belongs to', async () => {
+    const open = await openItem({ link: '/my-children/s1', portal: 'guardian' });
+    expect(open).toHaveBeenCalledExactlyOnceWith('/my-children/s1', 'guardian');
+  });
+
+  it('only marks a notification without a link as read', async () => {
+    const open = await openItem({ link: null, portal: 'guardian' });
+    expect(open).not.toHaveBeenCalled();
+  });
+});

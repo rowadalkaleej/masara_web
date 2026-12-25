@@ -9,6 +9,7 @@ describe('provideGuardianPresence', () => {
   const user = signal<{ id: string } | null>(null);
   const accessToken = signal<string | null>(null);
   const permissions = signal<ReadonlySet<string>>(new Set());
+  const isGuardian = signal(false);
   const refresh = vi.fn(() => of('fresh'));
   const endSession = vi.fn();
 
@@ -28,6 +29,7 @@ describe('provideGuardianPresence', () => {
     user.set(null);
     accessToken.set(null);
     permissions.set(new Set());
+    isGuardian.set(false);
   };
   const wait = async (ms = 0) => {
     TestBed.tick();
@@ -44,6 +46,7 @@ describe('provideGuardianPresence', () => {
             accessToken,
             refresh,
             endSession,
+            isGuardian,
             hasPermission: (p: string) => permissions().has(p),
           },
         },
@@ -107,6 +110,21 @@ describe('provideGuardianPresence', () => {
     permissions.set(new Set([CP.studentsView]));
     await wait();
     expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open for a guardian who is staff too when they switch portal, either way', async () => {
+    start(load);
+    isGuardian.set(true);
+    signIn('u1', CP.studentsView);
+    await wait();
+    expect(keepOpen).toHaveBeenCalledTimes(1);
+
+    permissions.set(new Set([CP.myChildrenView]));
+    await wait();
+    permissions.set(new Set([CP.studentsView]));
+    await wait();
+    expect(keepOpen).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
   });
 
   it('opens nothing when they signed out before the code was there', async () => {

@@ -5,6 +5,7 @@ export const EDUCATION_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.education',
     route: '/education',
+    portal: 'staff',
     icon: 'school',
     permissions: ['education.structure.view'],
   },

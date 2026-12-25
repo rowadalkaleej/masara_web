@@ -1,9 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard, branchAvailableGuard, passwordChangeGuard } from '@core';
+import { authGuard, branchAvailableGuard, passwordChangeGuard, portalGuard } from '@core';
 
 /**
  * Composition root for routing. Each business module is lazy-loaded from its own
  * `<module>.routes.ts`, so it ships as a separate bundle.
+ *
+ * A module whose pages all belong to one portal says so here: Angular waits for the guard of a route before it runs those
+ * of the routes below, so they see the permissions of that portal. A module with pages of both decides page by page.
  */
 export const routes: Routes = [
   {
@@ -26,6 +29,7 @@ export const routes: Routes = [
       },
       {
         path: 'identity',
+        canMatch: [portalGuard('staff')],
         loadChildren: () =>
           import('@modules/identity/identity.routes').then((m) => m.identityRoutes),
       },
@@ -48,31 +52,37 @@ export const routes: Routes = [
       },
       {
         path: 'organization',
+        canMatch: [portalGuard('staff')],
         loadChildren: () =>
           import('@modules/organization/organization.routes').then((m) => m.organizationRoutes),
       },
       {
         path: 'configuration',
+        canMatch: [portalGuard('staff')],
         loadChildren: () =>
           import('@modules/configuration/configuration.routes').then((m) => m.configurationRoutes),
       },
       {
         path: 'education',
+        canMatch: [portalGuard('staff')],
         loadChildren: () =>
           import('@modules/education/education.routes').then((m) => m.educationRoutes),
       },
       {
         path: 'students',
+        canMatch: [portalGuard('staff')],
         loadChildren: () =>
           import('@modules/students/students.routes').then((m) => m.studentsRoutes),
       },
       {
         path: 'my-children',
+        canMatch: [portalGuard('guardian')],
         loadChildren: () =>
           import('@modules/students/students.routes').then((m) => m.myChildrenRoutes),
       },
       {
         path: 'diagnosis',
+        canMatch: [portalGuard('staff')],
         loadChildren: () =>
           import('@modules/diagnosis/diagnosis.routes').then((m) => m.diagnosisRoutes),
       },
@@ -88,6 +98,7 @@ export const routes: Routes = [
       },
       {
         path: 'catalog',
+        canMatch: [portalGuard('staff')],
         loadChildren: () => import('@modules/catalog/catalog.routes').then((m) => m.catalogRoutes),
       },
       {

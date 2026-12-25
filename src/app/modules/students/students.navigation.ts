@@ -5,12 +5,14 @@ export const STUDENTS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.students',
     route: '/students',
+    portal: 'staff',
     icon: 'backpack',
     anyOf: ['students.students.view', 'students.students.view_assigned'],
   },
   {
     labelKey: 'nav.scores',
     route: '/students/scores',
+    portal: 'staff',
     icon: 'edit_note',
     anyOf: [
       'students.scores.view',
@@ -22,12 +24,14 @@ export const STUDENTS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.myChildren',
     route: '/my-children',
+    portal: 'guardian',
     icon: 'family_restroom',
     permissions: ['students.my_children.view'],
   },
   {
     labelKey: 'nav.myContact',
     route: '/my-children/contact',
+    portal: 'guardian',
     icon: 'contact_phone',
     permissions: ['identity.my_contact.update'],
   },
