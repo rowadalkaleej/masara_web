@@ -1,9 +1,13 @@
 import {
   ASSISTIVE_TOOLS,
+  DISCIPLINES,
   IEP_TEMPLATES,
   MEASUREMENT_METHODS,
   MEDICAL_CATEGORIES,
   MEDICAL_DIAGNOSES,
+  SKILL_AREAS,
+  SKILL_ITEMS,
+  TOOLS,
 } from '@modules/catalog/configs/catalog-configs';
 import { MAINTAINER, detailsOf, openCatalog } from '@modules/catalog/testing/open-catalog';
 import { definitionRoutes } from '@shared';
@@ -77,6 +81,15 @@ describe('what uses an entry, with the real translations', () => {
       kind: 'diagnosis.medical_diagnoses',
       label: "Students' medical diagnoses · 2",
     },
+    ...[
+      { segment: 'disciplines', config: DISCIPLINES },
+      { segment: 'tools', config: TOOLS },
+      { segment: 'skill-areas', config: SKILL_AREAS },
+      { segment: 'skill-items', config: SKILL_ITEMS },
+    ].flatMap((used) => [
+      { ...arabic, ...used, kind: 'diagnosis.sections', label: 'أقسام التشخيص · 2' },
+      { ...english, ...used, kind: 'diagnosis.sections', label: 'Diagnosis sections · 2' },
+    ]),
   ])('names $kind on the page of the entry, $segment ($language)', async (given) => {
     const { segment, config, kind, label, ...translated } = given;
     const page = await openCatalog(

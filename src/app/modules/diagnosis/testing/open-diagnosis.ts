@@ -1,4 +1,5 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -14,6 +15,9 @@ import {
 } from '@core';
 import { ConfirmOptions, ConfirmService } from '@shared';
 import { diagnosisRoutes } from '../diagnosis.routes';
+
+@Component({ template: 'forbidden' })
+class Forbidden {}
 
 /** A branch where the user holds these system roles. */
 export const branchWith = (id: string, ...systemKeys: string[]): MyBranch => ({
@@ -46,7 +50,10 @@ export async function openDiagnosis(
     ],
     providers: [
       provideRouter(
-        [{ path: 'diagnosis', children: diagnosisRoutes }],
+        [
+          { path: 'diagnosis', children: diagnosisRoutes },
+          { path: 'forbidden', component: Forbidden },
+        ],
         withComponentInputBinding(),
       ),
       provideHttp(),

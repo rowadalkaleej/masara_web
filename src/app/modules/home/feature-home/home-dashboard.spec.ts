@@ -44,6 +44,8 @@ describe("the Branch Manager's dashboard", () => {
       children: [],
       myStudents: [],
       uncoveredCareTeams: [uncovered('1'), uncovered('2')],
+      mySections: [],
+      careTeamStudents: { items: [], totalCount: 0 },
     };
     const fixture = TestBed.createComponent(HomeDashboard);
     fixture.componentRef.setInput('data', data);

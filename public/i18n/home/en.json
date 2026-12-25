@@ -10,6 +10,7 @@
   "searchHint": "Name, student number or ID",
   "quickLook": "At a glance",
   "myChildren": "My children",
+  "careTeamStudents": "My students",
   "kpi": {
     "students": "Students",
     "inBranches": "In {{n}} branches",
@@ -25,7 +26,8 @@
   },
   "links": {
     "allBranches": "All branches",
-    "allStudents": "All students"
+    "allStudents": "All students",
+    "allCareTeamStudents": "All my students"
   },
   "columns": {
     "code": "Code",
@@ -49,14 +51,18 @@
     "approveSheets": "Approve score sheets",
     "approveYearResults": "Approve year results",
     "branchWithoutManager": "Branch without a manager",
-    "uncoveredCareTeam": "Care team misses a required specialization"
+    "uncoveredCareTeam": "Care team misses a required specialization",
+    "returnedSection": "Correct a returned diagnosis section",
+    "fillSection": "Fill a diagnosis section"
   },
   "actions": {
     "enterMarks": "Enter",
     "approveSheets": "Approve",
     "approveYearResults": "Approve",
     "branchWithoutManager": "Assign manager",
-    "uncoveredCareTeam": "Open care team"
+    "uncoveredCareTeam": "Open care team",
+    "returnedSection": "Correct",
+    "fillSection": "Fill"
   },
   "notes": {
     "left": "{{left}} of {{total}} left",

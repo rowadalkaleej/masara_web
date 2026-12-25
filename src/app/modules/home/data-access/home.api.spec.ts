@@ -6,6 +6,8 @@ import { HomeApi } from './home.api';
 import { HomeData } from './models';
 
 const UNCOVERED = '/api/v1/diagnosis/care-team/uncovered';
+const SECTIONS = '/api/v1/diagnosis/sections/mine';
+const STUDENTS = '/api/v1/diagnosis/care-team/my-students?page=1&pageSize=5';
 const line = {
   student: {
     id: 's1',
@@ -66,6 +68,8 @@ describe('the parts of the staff home', () => {
   it('do not ask for the care teams for anyone else', () => {
     const { http, data } = setUp('teacher');
     http.expectNone(UNCOVERED);
+    http.expectOne(SECTIONS).flush([]);
+    http.expectOne(STUDENTS).flush({ items: [], page: 1, pageSize: 5, totalCount: 0 });
     expect(data()!.uncoveredCareTeams).toEqual([]);
   });
 
@@ -73,5 +77,44 @@ describe('the parts of the staff home', () => {
     const { http, data } = setUp('branch_manager');
     http.expectOne(UNCOVERED).flush(null, { status: 503, statusText: 'Unavailable' });
     expect(data()!.uncoveredCareTeams).toEqual([]);
+  });
+
+  it.each(['teacher', 'specialist'])(
+    'have the sections to fill and the care team students of a %s',
+    (role) => {
+      const { http, data } = setUp(role);
+      const section = {
+        sectionId: 'sec1',
+        educationalDiagnosisId: 'e1',
+        discipline: { id: 'd1', code: 'SPEECH', nameAr: 'النطق', nameEn: 'Speech' },
+        student: line.student,
+        state: 'Open',
+        returnReason: null,
+        since: '2026-03-05T08:00:00Z',
+      };
+      const member = { student: line.student, addedAt: '2026-03-05T08:00:00Z' };
+      http.expectOne(SECTIONS).flush([section]);
+      http.expectOne(STUDENTS).flush({ items: [member], page: 1, pageSize: 5, totalCount: 7 });
+      expect(data()!.mySections).toEqual([section]);
+      expect(data()!.careTeamStudents).toMatchObject({ items: [member], totalCount: 7 });
+    },
+  );
+
+  it('do not ask for sections or care team students for who can be on no care team', () => {
+    const { http, data } = setUp('branch_manager');
+    http.expectNone(SECTIONS);
+    http.expectNone(STUDENTS);
+    http.expectOne(UNCOVERED).flush([]);
+    expect(data()!.mySections).toEqual([]);
+    expect(data()!.careTeamStudents).toEqual({ items: [], totalCount: 0 });
+  });
+
+  it('show without the sections and the care team students when those could not be read', () => {
+    const { http, data } = setUp('specialist');
+    for (const url of [SECTIONS, STUDENTS]) {
+      http.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
+    }
+    expect(data()!.mySections).toEqual([]);
+    expect(data()!.careTeamStudents).toEqual({ items: [], totalCount: 0 });
   });
 });

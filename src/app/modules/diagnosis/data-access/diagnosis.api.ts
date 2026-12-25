@@ -24,7 +24,7 @@ import {
   WaitingUpload,
 } from './models';
 
-const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
+export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
 /** HTTP calls of the Diagnosis module. */
 @Injectable({ providedIn: 'root' })

@@ -3,6 +3,8 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { HomeData } from '../data-access/models';
+import { buildTasks } from '../data-access/tasks';
 import { HomeQueue } from './home-queue';
 
 describe('HomeQueue', () => {
@@ -28,10 +30,111 @@ describe('HomeQueue', () => {
       overview: null,
       children: [],
       myStudents: [],
+      careTeamStudents: { items: [], totalCount: 0 },
     });
     fixture.componentRef.setInput('tasks', []);
     await fixture.whenStable();
     const button = (fixture.nativeElement as HTMLElement).querySelector('.search button')!;
     expect(button.getAttribute('aria-label')).toBe(name);
+  });
+
+  describe('of a care team member', () => {
+    const student = {
+      id: 's1',
+      studentNumber: 'RA-1',
+      fullNameAr: 'طالب',
+      fullNameEn: 'Student',
+      status: 'Active',
+      branchId: 'b1',
+    };
+    const data: HomeData = {
+      students: {
+        branches: [],
+        grades: [],
+        myStudents: null,
+        teaching: [
+          {
+            branchId: 'b1',
+            groupId: 'g1',
+            groupNameAr: 'أ',
+            groupNameEn: 'A',
+            gradeId: 'gr',
+            gradeSubjectId: 'm',
+            subjectNameAr: 'رياضيات',
+            subjectNameEn: 'Math',
+            termId: 't',
+            termEndDate: '2999-01-20',
+            students: 7,
+            entered: 3,
+          },
+        ],
+      },
+      education: null,
+      overview: null,
+      children: [],
+      myStudents: [],
+      uncoveredCareTeams: [],
+      mySections: [
+        {
+          sectionId: 'sec1',
+          educationalDiagnosisId: 'e1',
+          discipline: { id: 'd1', code: 'SPEECH', nameAr: 'النطق', nameEn: 'Speech' },
+          student,
+          state: 'Returned',
+          returnReason: 'Add the hearing level',
+          since: '2026-03-05T08:00:00Z',
+        },
+      ],
+      careTeamStudents: {
+        items: [{ student, addedAt: '2026-03-05T08:00:00Z' }],
+        totalCount: 7,
+      },
+    };
+
+    async function open(shown: HomeData) {
+      TestBed.configureTestingModule({
+        imports: [
+          HomeQueue,
+          TranslocoTestingModule.forRoot({
+            langs: { en: {} },
+            translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          }),
+        ],
+        providers: [provideRouter([]), { provide: MatIconRegistry, useClass: FakeMatIconRegistry }],
+      });
+      const fixture = TestBed.createComponent(HomeQueue);
+      fixture.componentRef.setInput('data', shown);
+      fixture.componentRef.setInput('tasks', buildTasks(shown, new Map()));
+      await fixture.whenStable();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('has the section to fill beside the school tasks, the returned one first with its reason', async () => {
+      const el = await open(data);
+      const lines = [...el.querySelectorAll('app-task-row')];
+      expect(lines.map((l) => l.querySelector('a')!.getAttribute('href'))).toEqual([
+        '/diagnosis/sections/sec1',
+        '/students/scores',
+      ]);
+      expect(lines[0].textContent).toContain('النطق');
+      expect(lines[0].textContent).toContain('طالب');
+      expect(lines[0].textContent).toContain('Add the hearing level');
+    });
+
+    it('has the students whose care team they are on, and a link to all of them', async () => {
+      const el = await open(data);
+      const links = [...el.querySelectorAll('.care-team a')];
+      expect(links.map((a) => a.getAttribute('href'))).toEqual([
+        '/diagnosis/students/s1',
+        '/diagnosis/my-students',
+      ]);
+      expect(links[0].textContent).toContain('طالب');
+      expect(links[0].textContent).toContain('RA-1');
+    });
+
+    it('has no such list for who is on no care team', async () => {
+      const el = await open({ ...data, careTeamStudents: { items: [], totalCount: 0 } });
+      expect(el.querySelector('.care-team')).toBeNull();
+    });
   });
 });

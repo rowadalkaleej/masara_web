@@ -83,6 +83,34 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
             }
           </section>
         } @else {
+          @if (data().careTeamStudents.items.length) {
+            <section class="card flush people care-team">
+              <header class="hd">
+                <h2>{{ 'home.careTeamStudents' | transloco }}</h2>
+              </header>
+              @for (s of data().careTeamStudents.items; track s.student.id) {
+                <a [routerLink]="['/diagnosis/students', s.student.id]">
+                  <mat-icon svgIcon="person" aria-hidden="true" />
+                  <span>
+                    <span class="name">{{
+                      lang() === 'ar'
+                        ? s.student.fullNameAr
+                        : (s.student.fullNameEn ?? s.student.fullNameAr)
+                    }}</span>
+                    <span class="sub"
+                      ><bdi dir="ltr">{{ s.student.studentNumber }}</bdi></span
+                    >
+                  </span>
+                </a>
+              }
+              @if (data().careTeamStudents.totalCount > data().careTeamStudents.items.length) {
+                <a routerLink="/diagnosis/my-students">
+                  {{ 'home.links.allCareTeamStudents' | transloco }}
+                  <bdi dir="ltr">({{ data().careTeamStudents.totalCount }})</bdi>
+                </a>
+              }
+            </section>
+          }
           <section class="card flush people">
             <header class="hd">
               <h2>{{ 'home.searchStudent' | transloco }}</h2>

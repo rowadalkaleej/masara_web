@@ -2,17 +2,18 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, Tag } from '@shared';
+import { AppDatePipe, LoadFailed } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosisSummary } from '../data-access/models';
 import { DxNamePipe } from '../ui/diagnosis-ui';
+import { EducationalStateTag } from '../ui/section-ui';
 
 /** The student's educational diagnoses, the newest first, each linking to its own page. */
 @Component({
   selector: 'app-educational-diagnoses-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, AppDatePipe, DxNamePipe, LoadFailed, Tag],
+  imports: [RouterLink, TranslocoPipe, AppDatePipe, DxNamePipe, EducationalStateTag, LoadFailed],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'diagnosis.educational.listTitle' | transloco }}</h2>
@@ -23,9 +24,7 @@ import { DxNamePipe } from '../ui/diagnosis-ui';
               <a [routerLink]="['/diagnosis/educational-diagnoses', d.id]">{{
                 'diagnosis.educational.purposes.' + d.purpose | transloco
               }}</a>
-              <app-tag tone="primary">{{
-                'diagnosis.educational.states.' + d.state | transloco
-              }}</app-tag>
+              <app-educational-state [state]="d.state" />
               <span class="muted started">
                 {{ 'diagnosis.educational.startedBy' | transloco }} {{ d.startedBy | dxName }} ·
                 <bdi>{{ d.startedAt | appDate }}</bdi>

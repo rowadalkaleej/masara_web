@@ -55,8 +55,8 @@ export function disableHidden(
  * a range), and only the API can tell.
  */
 export function clearApiErrors(control: AbstractControl): void {
-  if (control instanceof FormGroup) {
-    Object.values(control.controls).forEach(clearApiErrors);
+  if (control instanceof FormGroup || control instanceof FormArray) {
+    Object.values<AbstractControl>(control.controls).forEach(clearApiErrors);
   }
   if (control.errors?.['api']) {
     control.updateValueAndValidity();

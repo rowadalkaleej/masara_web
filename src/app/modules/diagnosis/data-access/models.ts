@@ -1,3 +1,5 @@
+import type { EducationalDiagnosisState, SectionSummary } from './section-models';
+
 /** DTOs of the Diagnosis API (`/api/v1/diagnosis/...`). */
 
 export interface Page<T> {
@@ -62,7 +64,7 @@ export interface EducationalDiagnosis {
   id: string;
   student: StudentRef;
   purpose: 'FirstDiagnosis';
-  state: 'InProgress';
+  state: EducationalDiagnosisState;
   referralId: string | null;
   startedBy: PersonRef;
   startedAt: string;
@@ -71,7 +73,14 @@ export interface EducationalDiagnosis {
   tellGuardian: boolean | null;
   tellGuardianBy: PersonRef | null;
   tellGuardianAt: string | null;
-  /** Whether the reader may change it: Supervisors only. */
+  /** When the last section was signed; null while one is not. */
+  submittedAt: string | null;
+  cancelledBy: PersonRef | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  /** In the order they were picked. */
+  sections: SectionSummary[];
+  /** Whether the reader may change it: Supervisors only, and nobody once it is cancelled. */
   canEdit: boolean;
   /** Sent back as `If-Match` with every change. */
   version: number;
