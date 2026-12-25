@@ -1,11 +1,11 @@
-import { AHMED, SARA, expect, run, signIn, test } from './support';
+import { AHMED, SARA, code as codeOf, expect, run, signIn, test } from './support';
 
 // AC-001: administrators can create, edit and list branches; a code is unique and never changes.
 test('Ahmed creates, edits and finds a branch; Sara cannot create one', async ({
   page,
   browser,
 }) => {
-  const code = `M${run}`.toUpperCase().slice(0, 20);
+  const code = codeOf('M');
   await signIn(page, AHMED);
 
   await page.goto('/organization/branches');
