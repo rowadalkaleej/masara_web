@@ -61,7 +61,10 @@ describe('AuthService portals', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'auth/sign-in', children: [] }]),
+        provideRouter([
+          { path: 'auth/sign-in', children: [] },
+          { path: 'students', children: [] },
+        ]),
         provideHttpClient(
           withInterceptors([authInterceptor, contextInterceptor, errorInterceptor]),
         ),
@@ -202,7 +205,7 @@ describe('AuthService portals', () => {
     await restored;
     expect(auth.portal()).toBeNull();
     expect(auth.portals()).toEqual([]);
-    expect(await auth.switchPortal('guardian')).toBe(false);
+    expect(await auth.switchPortal('guardian')).toBe('failed');
   });
 
   it('forgets the portals on sign-out and keeps the stored choice', async () => {
@@ -230,7 +233,7 @@ describe('AuthService portals', () => {
       expect(permissions.request.headers.get('X-Branch-Id')).toBe('dmm');
       permissions.flush(answer('guardian'));
 
-      expect(await switched).toBe(true);
+      expect(await switched).toBe('switched');
       expectPortal('guardian');
       expect(context.activeBranchId()).toBe('dmm');
       expect(localStorage.getItem(CHOICE)).toBe('guardian');
@@ -245,7 +248,7 @@ describe('AuthService portals', () => {
       const permissions = asked(PERMISSIONS);
       expect(permissions.request.headers.has('X-Branch-Id')).toBe(false);
       permissions.flush(answer('guardian'));
-      expect(await switched).toBe(true);
+      expect(await switched).toBe('switched');
       expect(context.activeBranchId()).toBeNull();
     });
 
@@ -257,14 +260,14 @@ describe('AuthService portals', () => {
       await there;
       const back = auth.switchPortal('staff');
       await answerSwitch('staff');
-      expect(await back).toBe(true);
+      expect(await back).toBe('switched');
       expect(context.activeBranchId()).toBe('jed');
     });
 
     it('asks nothing for the active portal, or for one not held', async () => {
       await restore('staff', ['staff']);
-      expect(await auth.switchPortal('staff')).toBe(true);
-      expect(await auth.switchPortal('guardian')).toBe(false);
+      expect(await auth.switchPortal('staff')).toBe('switched');
+      expect(await auth.switchPortal('guardian')).toBe('failed');
       expect(localStorage.getItem(CHOICE)).toBeNull();
     });
 
@@ -278,21 +281,22 @@ describe('AuthService portals', () => {
         await tick();
       }
       asked(failing).flush(null, { status: 503, statusText: 'x' });
-      expect(await switched).toBe(false);
+      expect(await switched).toBe('failed');
       expectPortal('staff');
       expect(context.activeBranchId()).toBe('ruh');
       expect(localStorage.getItem(CHOICE)).toBeNull();
       expect(badges.counts().size).toBe(1);
     });
 
-    it('changes nothing when the API answers for the other portal', async () => {
+    it('leaves one portal when the API answers for the other one: the role is gone', async () => {
       await restore();
       const switched = auth.switchPortal('guardian');
       asked(BRANCHES).flush(STAFF);
       await tick();
       asked(PERMISSIONS).flush(answer('staff', 'staff.view', ['staff']));
-      expect(await switched).toBe(false);
+      expect(await switched).toBe('failed');
       expectPortal('staff');
+      expect(auth.hasBothPortals()).toBe(false);
     });
 
     it('does not recover the current branch when the API refuses the one of the new portal', async () => {
@@ -304,7 +308,7 @@ describe('AuthService portals', () => {
         { code: 'identity.scope.branch_not_accessible' },
         { status: 403, statusText: 'x' },
       );
-      expect(await switched).toBe(false);
+      expect(await switched).toBe('failed');
       expectPortal('staff');
       expect(context.activeBranchId()).toBe('ruh');
     });
@@ -315,7 +319,7 @@ describe('AuthService portals', () => {
     async function switchMeanwhile(): Promise<void> {
       const switched = auth.switchPortal('guardian');
       await answerSwitch('guardian');
-      expect(await switched).toBe(true);
+      expect(await switched).toBe('switched');
     }
 
     it('a timed refresh does not bring the old portal back, whichever request was waiting', async () => {
@@ -336,7 +340,7 @@ describe('AuthService portals', () => {
       first.flush(STAFF);
       await tick();
       controller.expectOne(`${PERMISSIONS}?portal=staff`).flush(answer('staff'));
-      expect(await back).toBe(true);
+      expect(await back).toBe('switched');
       permissions.flush(answer('guardian'));
       await old;
       expectPortal('staff');
@@ -383,23 +387,44 @@ describe('AuthService portals', () => {
       await restore();
       const away = auth.switchPortal('guardian');
       const branches = asked(BRANCHES);
-      expect(await auth.switchPortal('staff')).toBe(true);
+      expect(await auth.switchPortal('staff')).toBe('switched');
       const again = auth.switchPortal('guardian');
       const secondBranches = asked(BRANCHES);
-      expect(await auth.switchPortal('staff')).toBe(true);
+      expect(await auth.switchPortal('staff')).toBe('switched');
       secondBranches.flush(CHILDREN);
       branches.flush(CHILDREN);
-      expect(await away).toBe(false);
-      expect(await again).toBe(false);
+      expect(await away).toBe('dropped');
+      expect(await again).toBe('dropped');
       expectPortal('staff');
       expect(localStorage.getItem(CHOICE)).toBeNull();
     });
+
+    it.each(['another page', 'the page already open'])(
+      'going to %s gives a switch up, and the same switch can start again',
+      async (where) => {
+        await restore();
+        const router = TestBed.inject(Router);
+        if (where === 'the page already open') {
+          await router.navigateByUrl('/students');
+        }
+        const away = auth.switchPortal('guardian');
+        const branches = asked(BRANCHES);
+        await router.navigateByUrl('/students');
+        const again = auth.switchPortal('guardian');
+        branches.flush(CHILDREN);
+        expect(await away).toBe('dropped');
+        expectPortal('staff');
+        await answerSwitch('guardian');
+        expect(await again).toBe('switched');
+        expectPortal('guardian');
+      },
+    );
 
     it('shares one load between callers asking for the same portal', async () => {
       await restore();
       const both = Promise.all([auth.switchPortal('guardian'), auth.switchPortal('guardian')]);
       await answerSwitch('guardian');
-      expect(await both).toEqual([true, true]);
+      expect(await both).toEqual(['switched', 'switched']);
     });
 
     it.each(['a reload', 'a portal switch'])(

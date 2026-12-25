@@ -15,7 +15,7 @@ export interface NotificationItem {
   studentId: string | null;
   createdAt: string;
   readAt: string | null;
-  /** The portal its link belongs to; null when it is the same in both. */
+  /** The portal its link belongs to; null without a link. */
   portal: Portal | null;
 }
 

@@ -49,7 +49,7 @@ import { PortalSwitcher } from './portal-switcher';
         </button>
       }
       <span class="top-sp"></span>
-      <div class="top-end" [class.both-portals]="auth.hasBothPortals()">
+      <div class="top-end">
         <app-portal-switcher />
         <app-branch-switcher />
         <button
@@ -169,11 +169,6 @@ import { PortalSwitcher } from './portal-switcher';
       }
       .top-end {
         gap: 4px;
-      }
-      /* One more button than others have: next to a long branch name it does not fit a phone. */
-      .both-portals {
-        flex-wrap: wrap;
-        justify-content: flex-end;
       }
     }
     .skip {

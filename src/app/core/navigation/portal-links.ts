@@ -17,7 +17,12 @@ export class PortalLinks {
   /** Without a `portal` (or from an older API, which does not send it) the link opens where the person is. */
   async open(link: string, portal: Portal | null | undefined): Promise<void> {
     const moves = !!portal && this.auth.hasBothPortals() && portal !== this.auth.portal();
-    if (moves && !(await this.auth.switchPortal(portal))) {
+    const result = moves ? await this.auth.switchPortal(portal) : 'switched';
+    if (result === 'dropped') {
+      return;
+    }
+    // Someone left with one portal opens the link there, like anyone who has one.
+    if (result === 'failed' && this.auth.hasBothPortals()) {
       this.notifications.error('errors.unavailable');
       return;
     }

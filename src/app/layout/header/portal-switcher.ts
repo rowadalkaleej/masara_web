@@ -58,7 +58,7 @@ const HOME_PATH = '/home';
     @media (max-width: 560px) {
       .switch {
         min-inline-size: 0;
-        padding-inline: 10px;
+        padding-inline: 12px;
       }
       .switch mat-icon {
         margin-inline: 0;
@@ -86,14 +86,13 @@ export class PortalSwitcher {
     const choice = ++this.lastChoice;
     const isCurrent = portal === this.auth.portal();
     // Asked for the current portal too: that gives up a switch still loading.
-    const switched = await this.auth.switchPortal(portal);
+    const result = await this.auth.switchPortal(portal);
     if (isCurrent || choice !== this.lastChoice) {
       return;
     }
-    if (switched) {
+    if (result === 'switched') {
       await this.openHome();
-    } else if (this.auth.hasBothPortals()) {
-      // Not after the session ended, which says so itself.
+    } else if (result === 'failed') {
       this.notifications.error('errors.unavailable');
     }
   }

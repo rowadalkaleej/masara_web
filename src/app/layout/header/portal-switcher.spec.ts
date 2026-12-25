@@ -10,6 +10,7 @@ import {
   MyBranch,
   NotificationService,
   Portal,
+  PortalSwitch,
   branchAvailableGuard,
 } from '@core';
 import { PortalSwitcher } from './portal-switcher';
@@ -39,7 +40,7 @@ class Frame {}
 
 describe('PortalSwitcher', () => {
   const error = vi.fn();
-  const switchPortal = vi.fn<(portal: Portal) => Promise<boolean>>();
+  const switchPortal = vi.fn<(portal: Portal) => Promise<PortalSwitch>>();
   let router: Router;
   let host: HTMLElement;
 
@@ -50,7 +51,7 @@ describe('PortalSwitcher', () => {
     switchPortal.mockImplementation(async (to) => {
       portal.set(to);
       permissions.set(new Set(to === 'guardian' ? ['my'] : staff));
-      return true;
+      return 'switched';
     });
     const fixture = TestBed.createComponent(Frame);
     host = fixture.nativeElement as HTMLElement;
@@ -173,7 +174,7 @@ describe('PortalSwitcher', () => {
 
   it('says so and stays when the switch fails', async () => {
     await open('/students', 'staff');
-    switchPortal.mockImplementation(async () => false);
+    switchPortal.mockImplementation(async () => 'failed');
     await choose('Guardian portal');
     expect(error).toHaveBeenCalledWith('errors.unavailable');
     expect(router.url).toBe('/students');
@@ -181,24 +182,21 @@ describe('PortalSwitcher', () => {
 
   it('says nothing about a switch that a later choice replaced', async () => {
     await open('/students', 'staff');
-    let answer!: (switched: boolean) => void;
+    let answer!: (result: PortalSwitch) => void;
     switchPortal.mockImplementation((to) =>
-      to === 'staff' ? Promise.resolve(true) : new Promise((resolve) => (answer = resolve)),
+      to === 'staff' ? Promise.resolve('switched') : new Promise((resolve) => (answer = resolve)),
     );
     await choose('Guardian portal');
     await choose('Staff portal');
-    answer(false);
+    answer('dropped');
     await settle();
     expect(error).not.toHaveBeenCalled();
     expect(router.url).toBe('/students');
   });
 
-  it('says nothing when the session ended meanwhile', async () => {
+  it('says nothing when the user left or the session ended meanwhile', async () => {
     await open('/students', 'staff');
-    switchPortal.mockImplementation(async () => {
-      portals.set([]);
-      return false;
-    });
+    switchPortal.mockImplementation(async () => 'dropped');
     await choose('Guardian portal');
     expect(error).not.toHaveBeenCalled();
   });

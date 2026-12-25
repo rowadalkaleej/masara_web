@@ -2,13 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CanMatchFn, Route, Router, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import {
-  AuthService,
-  Portal,
-  SpecialEducationScopeService,
-  permissionGuard,
-  portalGuard,
-} from '@core';
+import { AuthService, Portal, SpecialEducationScopeService, permissionGuard } from '@core';
 import { routes } from './app.routes';
 
 @Component({ selector: 'app-stub', template: '' })
@@ -50,7 +44,7 @@ function someoneIn(start: Portal) {
     switchPortal: vi.fn(async (to: Portal) => {
       await new Promise((resolve) => setTimeout(resolve, 5));
       portal.set(to);
-      return true;
+      return 'switched' as const;
     }),
     hasPermission: (p: string | readonly string[]) => [p].flat().every(holds),
     hasPermissionAny: (p: readonly string[]) => p.some(holds),
@@ -85,7 +79,6 @@ describe('the portal of each route', () => {
     expect(route.canMatch?.length ?? 0).toBe(isOnePortal ? 1 : 0);
   });
 
-  // These need the real `portalGuard`; they start to run by themselves once it moves people between the portals.
   describe('for someone with both', () => {
     async function open(url: string, start: Portal) {
       const auth = someoneIn(start);
@@ -101,16 +94,9 @@ describe('the portal of each route', () => {
           },
         ],
       });
-      const moves = await TestBed.runInInjectionContext(async () => {
-        const probe = portalGuard(other(start)) as (...args: unknown[]) => unknown;
-        await probe({}, [], {});
-        return auth.switchPortal.mock.calls.length > 0;
-      });
-      auth.portal.set(start);
-      auth.switchPortal.mockClear();
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl(url);
-      return { moves, portal: auth.portal(), url: TestBed.inject(Router).url };
+      return { portal: auth.portal(), url: TestBed.inject(Router).url };
     }
 
     it.for<[Portal, string]>([
@@ -134,10 +120,8 @@ describe('the portal of each route', () => {
       ['staff', '/conversations/c1/audit'],
       ['staff', '/notifications/templates'],
       ['staff', '/notifications/deliveries'],
-    ])('moves to the %s portal, then opens %s', async ([portal, url], { skip }) => {
-      const opened = await open(url, other(portal));
-      skip(!opened.moves, 'portalGuard is still a stub');
-      expect(opened).toMatchObject({ portal, url });
+    ])('moves to the %s portal, then opens %s', async ([portal, url]) => {
+      expect(await open(url, other(portal))).toEqual({ portal, url });
     });
 
     it.for(
@@ -148,7 +132,7 @@ describe('the portal of each route', () => {
           [url, 'guardian'],
         ]),
     )('opens %s in the %s portal', async ([url, portal]) => {
-      expect(await open(url, portal)).toMatchObject({ portal, url });
+      expect(await open(url, portal)).toEqual({ portal, url });
     });
   });
 });
@@ -156,7 +140,7 @@ describe('the portal of each route', () => {
 describe('an async guard that changes the permissions', () => {
   async function open(build: (moves: CanMatchFn, permitted: CanMatchFn) => Route) {
     const auth = someoneIn('staff');
-    const moves: CanMatchFn = () => auth.switchPortal('guardian');
+    const moves: CanMatchFn = async () => (await auth.switchPortal('guardian')) === 'switched';
     TestBed.configureTestingModule({
       providers: [
         provideRouter([

@@ -28,7 +28,7 @@ describe('BranchSwitcher', () => {
         }),
       ],
       providers: [
-        { provide: AuthService, useValue: {} },
+        { provide: AuthService, useValue: { hasBothPortals: signal(false) } },
         { provide: LanguageService, useValue: { code: signal('en') } },
         {
           provide: BranchContextService,

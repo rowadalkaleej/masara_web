@@ -1,9 +1,10 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import {
   Observable,
   catchError,
+  filter,
   finalize,
   firstValueFrom,
   from,
@@ -16,11 +17,10 @@ import {
 import { BranchContextService } from '../branch/branch-context.service';
 import { NavBadgesService } from '../navigation/nav-badges';
 import { APP_CONFIG } from '../config/app-config';
-import { REQUEST_BRANCH_ID } from '../http/context.interceptor';
-import { silentErrors, skipAuthRetry } from '../http/http-context';
+import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
 import { AuthResponse, AuthUser } from './auth.models';
-import { Portal } from './portal';
+import { Portal, PortalSwitch } from './portal';
 
 /** `unknown` until the start-up restore has answered. */
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
@@ -80,7 +80,7 @@ export class AuthService {
   private recoveringBranch = false;
   /** The portal the user chose, as this tab knows it: another tab may store another one meanwhile. */
   private chosenPortal: { userId: string; portal: Portal } | null = null;
-  private switchingPortal: { portal: Portal; result: Promise<boolean> } | null = null;
+  private switchingPortal: { portal: Portal; result: Promise<PortalSwitch> } | null = null;
   /** Goes up when another portal opens or access is cleared: answers to earlier questions are then dropped. */
   private accessVersion = 0;
 
@@ -187,25 +187,33 @@ export class AuthService {
 
   /**
    * Works in the other portal: its branches and permissions replace the current ones, and it is remembered on this
-   * device. Does not navigate. True when `portal` is the active one afterwards; false, with nothing changed, when the
-   * user does not have it or it could not be loaded.
+   * device. Does not navigate. Going to another page before it is done gives it up: that page is of the current portal.
    */
-  async switchPortal(portal: Portal): Promise<boolean> {
+  async switchPortal(portal: Portal): Promise<PortalSwitch> {
     if (this.switchingPortal?.portal === portal) {
       return this.switchingPortal.result;
     }
     const user = this.user();
     if (!user || !this.portals().includes(portal)) {
-      return false;
+      return 'failed';
     }
     if (this.portal() === portal) {
       // The last choice counts: a switch away that is still loading is given up.
       this.switchingPortal = null;
-      return true;
+      return 'switched';
     }
-    const switching = { portal, result: Promise.resolve(false) };
+    const switching = { portal, result: Promise.resolve<PortalSwitch>('dropped') };
     this.switchingPortal = switching;
-    switching.result = this.openPortal(user.id, portal, () => this.switchingPortal === switching);
+    const wanted = () => this.switchingPortal === switching;
+    // Skipped: a link to the page already open. It too ends the navigation that asked for the switch.
+    const leaves = this.router.events
+      .pipe(filter((e) => e instanceof NavigationStart || e instanceof NavigationSkipped))
+      .subscribe(() => {
+        if (wanted()) {
+          this.switchingPortal = null;
+        }
+      });
+    switching.result = this.openPortal(user.id, portal, wanted).finally(() => leaves.unsubscribe());
     return switching.result;
   }
 
@@ -214,27 +222,31 @@ export class AuthService {
     userId: string,
     portal: Portal,
     wanted: () => boolean,
-  ): Promise<boolean> {
+  ): Promise<PortalSwitch> {
     // The active branch belongs to the portal being left, so it is not sent.
     const context = (branchId: string | null) => silentErrors().set(REQUEST_BRANCH_ID, branchId);
     try {
       const branches = await this.branchContext.fetch(userId, portal, context(null));
       if (!wanted()) {
-        return false;
+        return 'dropped';
       }
       const access = await this.fetchAccess(portal, context(branches.activeBranchId));
-      // The API answers for the other portal when the role was removed meanwhile.
-      if (!wanted() || access.portal !== portal) {
-        return false;
+      if (!wanted()) {
+        return 'dropped';
+      }
+      // The API answers for the other portal when the role was removed meanwhile: there is no longer a switch.
+      if (access.portal !== portal) {
+        this.heldPortals.set(access.portals ?? []);
+        return 'failed';
       }
       this.accessVersion++;
       this.branchContext.replace(branches);
       this.useAccess(access);
       this.choosePortal(userId, portal);
       this.badges.clear();
-      return true;
+      return 'switched';
     } catch {
-      return false;
+      return wanted() ? 'failed' : 'dropped';
     } finally {
       if (wanted()) {
         this.switchingPortal = null;
