@@ -80,6 +80,10 @@ export class SchedulingApi {
     return this.http.post<void>(`${this.iep(branchId)}/rooms/${id}/deactivate`, null);
   }
 
+  activateRoom(branchId: string, id: string): Observable<void> {
+    return this.http.post<void>(`${this.iep(branchId)}/rooms/${id}/activate`, null);
+  }
+
   absences(branchId: string): Observable<AbsenceItem[]> {
     return this.http.get<AbsenceItem[]>(`${this.iep(branchId)}/absences`);
   }

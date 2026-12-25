@@ -6,8 +6,13 @@ import { inlineApiErrorKey } from '@shared';
 const OWN_MESSAGES: Readonly<Record<string, string>> = {
   'organization.branch.inactive': 'branch_inactive',
   'iep.rooms.name_taken': 'room_name_taken',
+  'iep.rooms.name_taken_inactive': 'room_name_taken_inactive',
   'iep.absences.not_teacher': 'not_teacher',
+  'iep.absences.overlap': 'absence_overlap',
 };
+
+/** Keeps a text of either direction whole inside a sentence of the other direction. */
+export const isolate = (text: string) => `\u2068${text}\u2069`;
 
 /** The message for a refused change, or null when the error interceptor has already told the user. */
 export function schedulingErrorKey(error: ApiError): string | null {

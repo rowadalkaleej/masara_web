@@ -69,13 +69,24 @@ export const pageOf = <T>(...items: T[]): Page<T> => ({
   totalCount: items.length,
 });
 
-/** What the API answers when it refuses, for one field when it names it. */
-export const refusal = (code: string, status = 409, field?: string, fieldCode = '') => ({
+/** What the API answers when it refuses, for one field when it names it, with the other members of the answer. */
+export const refusal = (
+  code: string,
+  status = 409,
+  field?: string,
+  fieldCode = '',
+  args?: Record<string, unknown>,
+) => ({
   status,
   code,
   title: '',
   errors: field ? [{ field, code: fieldCode }] : undefined,
+  args,
 });
+
+/** The refusal of a name that a deactivated Room has. */
+export const takenByInactive = ({ id, name }: RoomItem) =>
+  refusal('iep.rooms.name_taken_inactive', 409, undefined, '', { roomId: id, roomName: name });
 
 /** The API service with an answer for every read and write; a test replaces those it is about. */
 function fakeApi(own: Partial<Record<keyof SchedulingApi, unknown>> = {}) {
@@ -88,6 +99,7 @@ function fakeApi(own: Partial<Record<keyof SchedulingApi, unknown>> = {}) {
     addRoom: vi.fn(() => of(speech)),
     renameRoom: vi.fn(() => of(speech)),
     deactivateRoom: vi.fn(() => of(undefined)),
+    activateRoom: vi.fn(() => of(undefined)),
     daysOff: vi.fn(() => of([nationalDay])),
     removeDayOff: vi.fn(() => of(undefined)),
     absences: vi.fn(() => of([absence])),

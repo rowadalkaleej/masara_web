@@ -143,7 +143,7 @@ describe('SchedulingSettings', () => {
   describe('rooms', () => {
     const rooms = { permissions: [P.roomsManage] };
 
-    it('lists all of them with their state; only an active one can be deactivated', async () => {
+    it('lists all of them with their state; an active one can be deactivated, another activated', async () => {
       const { el } = await open(rooms);
       const rows = [...el.querySelectorAll('tr.mat-mdc-row')];
       expect(rows.map((r) => r.querySelector('bdi')!.textContent)).toEqual([
@@ -154,7 +154,12 @@ describe('SchedulingSettings', () => {
         'status.active',
         'status.inactive',
       ]);
-      expect(rows.map((r) => r.querySelectorAll('button').length)).toEqual([2, 1]);
+      const names = (row: Element) =>
+        [...row.querySelectorAll('button')].map((b) => b.getAttribute('aria-label'));
+      expect(rows.map(names)).toEqual([
+        ['education.scheduling.rooms.renameNamed', 'education.scheduling.rooms.deactivateNamed'],
+        ['education.scheduling.rooms.renameNamed', 'education.scheduling.rooms.activateNamed'],
+      ]);
     });
 
     it('adds one, renames one, and reads the list again', async () => {
@@ -198,6 +203,32 @@ describe('SchedulingSettings', () => {
       });
       await press('education.scheduling.rooms.deactivateNamed');
       expect(toasts()).toEqual(['education.scheduling.errors.branch_inactive']);
+    });
+
+    it('activates one without asking', async () => {
+      const { api, ask, press, toasts } = await open(rooms);
+      await press('education.scheduling.rooms.activateNamed');
+      expect(ask).not.toHaveBeenCalled();
+      expect(api.activateRoom).toHaveBeenCalledExactlyOnceWith('ruh', oldRoom.id);
+      expect(toasts()).toEqual(['education.scheduling.rooms.activated']);
+      expect(api.rooms).toHaveBeenCalledTimes(2);
+    });
+
+    it('says why a room was not activated, and reads the list again', async () => {
+      const { api, press, toasts } = await open({
+        ...rooms,
+        api: { activateRoom: () => throwError(() => refusal('organization.branch.inactive')) },
+      });
+      await press('education.scheduling.rooms.activateNamed');
+      expect(toasts()).toEqual(['education.scheduling.errors.branch_inactive']);
+      expect(api.rooms).toHaveBeenCalledTimes(2);
+    });
+
+    it('says that a room was activated, not added, when the add dialog did that', async () => {
+      const { api, press, toasts } = await open({ ...rooms, dialogResult: 'activated' });
+      await press('education.scheduling.rooms.add');
+      expect(toasts()).toEqual(['education.scheduling.rooms.activated']);
+      expect(api.rooms).toHaveBeenCalledTimes(2);
     });
 
     it('says that there are none', async () => {

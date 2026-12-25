@@ -12,15 +12,15 @@ import {
   StatusBadge,
   translationChanges,
 } from '@shared';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { Loaded } from '../data-access/loaded';
 import { RoomItem } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { schedulingErrorKey } from '../ui/scheduling-forms';
 import { SettingsCard } from '../ui/settings-card';
-import { RoomDialog, RoomDialogData } from './room-dialog';
+import { RoomDialog, RoomDialogData, RoomDialogResult } from './room-dialog';
 
-/** The Rooms of a branch. A Room is deactivated, never deleted, and does not become active again. */
+/** The Rooms of a branch. A Room is deactivated, never deleted, and can be activated again. */
 @Component({
   selector: 'app-rooms-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +80,17 @@ import { RoomDialog, RoomDialogData } from './room-dialog';
                 >
                   <mat-icon svgIcon="block" />
                 </button>
+              } @else {
+                <button
+                  matIconButton
+                  type="button"
+                  [attr.aria-label]="
+                    'education.scheduling.rooms.activateNamed' | transloco: { name: row.name }
+                  "
+                  (click)="activate(row)"
+                >
+                  <mat-icon svgIcon="check_circle" />
+                </button>
               }
             }
           }
@@ -115,13 +126,15 @@ export class RoomsCard implements OnInit {
   }
 
   protected async edit(room?: RoomItem): Promise<void> {
-    const ref = this.dialog.open<RoomDialog, RoomDialogData, RoomItem>(RoomDialog, {
+    const ref = this.dialog.open<RoomDialog, RoomDialogData, RoomDialogResult>(RoomDialog, {
       data: { branchId: this.branchId(), room },
       width: '28rem',
       maxWidth: 'calc(100vw - 32px)',
     });
     const saved = await firstValueFrom(ref.afterClosed());
-    if (saved) {
+    if (saved === 'activated') {
+      this.notifications.success('education.scheduling.rooms.activated');
+    } else if (saved) {
       this.notifications.success(
         room ? 'education.scheduling.rooms.renamed' : 'education.scheduling.rooms.added',
       );
@@ -140,9 +153,24 @@ export class RoomsCard implements OnInit {
       danger: true,
     });
     if (!ok) return;
-    this.api.deactivateRoom(branchId, room.id).subscribe({
+    this.change(
+      this.api.deactivateRoom(branchId, room.id),
+      'education.scheduling.rooms.deactivated',
+    );
+  }
+
+  /** Not confirmed first: nothing is lost by it. */
+  protected activate(room: RoomItem): void {
+    this.change(
+      this.api.activateRoom(this.branchId(), room.id),
+      'education.scheduling.rooms.activated',
+    );
+  }
+
+  private change(request: Observable<void>, doneKey: string): void {
+    request.subscribe({
       next: () => {
-        this.notifications.success('education.scheduling.rooms.deactivated');
+        this.notifications.success(doneKey);
         this.rooms.reload();
       },
       error: (e: ApiError) => {

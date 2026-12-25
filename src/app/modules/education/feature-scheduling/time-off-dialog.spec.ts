@@ -194,6 +194,19 @@ describe('TimeOffDialog', () => {
     expect(ref.disableClose).toBe(false);
   });
 
+  it('says that the person is already absent on one of the days', async () => {
+    const { el, chooseFirst, type, submit, ref } = await open(
+      { addTimeOff: () => throwError(() => refusal('iep.absences.overlap')) },
+      ['absences'],
+    );
+    await chooseFirst();
+    type(START, '2027-01-10');
+    await submit();
+    expect(alertsIn(el)).toEqual(['education.scheduling.errors.absence_overlap']);
+    expect(el.querySelector('.alert')).not.toBeNull();
+    expect(ref.close).not.toHaveBeenCalled();
+  });
+
   it('shows at the person that they are not of this branch', async () => {
     const { el, chooseFirst, type, submit } = await open(
       { addTimeOff: () => throwError(() => refusal('iep.absences.not_teacher', 400)) },
