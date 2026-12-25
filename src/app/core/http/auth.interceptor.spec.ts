@@ -87,6 +87,21 @@ describe('authInterceptor', () => {
     expect(auth.status()).toBe('anonymous');
   });
 
+  it('ends the session when somebody else has signed in in another tab, and repeats nothing as them', async () => {
+    const warn = vi.spyOn(TestBed.inject(NotificationService), 'warn');
+    const call = firstValueFrom(http.post('/api/v1/a', { of: 'the first' })).catch((e) => e);
+    controller
+      .expectOne('/api/v1/a')
+      .flush({ code: 'x.expired' }, { status: 401, statusText: 'Unauthorized' });
+    // The tabs share the cookie, so the refresh answers for whoever signed in last.
+    controller.expectOne(REFRESH).flush(authResponse('theirs', 'u2'));
+
+    controller.expectNone('/api/v1/a');
+    expect(await call).toMatchObject({ status: 401, code: 'x.expired' });
+    expect(auth.status()).toBe('anonymous');
+    expect(warn).toHaveBeenCalledExactlyOnceWith('auth.sessionEnded');
+  });
+
   it('does not refresh on a 401 from sign-in itself', async () => {
     const attempt = firstValueFrom(auth.signIn('a@b.c', 'wrong')).catch((e) => e);
     controller

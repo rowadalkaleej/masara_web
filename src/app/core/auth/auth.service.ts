@@ -390,6 +390,9 @@ export class AuthService {
    * A new access token from the refresh cookie. Concurrent callers share one request. When the session ends before the
    * answer, the request is cancelled and they get a `RefreshDroppedError`. Ignoring the answer would not do: the
    * browser would still store the cookie that comes with it, over that of the next person.
+   *
+   * The tabs of a browser share the cookie. When somebody else signed in in another tab, the answer is for them: the
+   * session of this tab has ended.
    */
   refresh(): Observable<string> {
     this.refreshInFlight ??= this.sendRefresh();
@@ -409,7 +412,14 @@ export class AuthService {
       dropped,
     ).pipe(
       take(1),
-      map((response) => this.apply(response).accessToken),
+      map((response) => {
+        const user = this.user();
+        if (user && user.id !== response.user.id) {
+          this.endSession();
+          throw new RefreshDroppedError();
+        }
+        return this.apply(response).accessToken;
+      }),
       finalize(() => {
         // The next session may have sent its own meanwhile.
         if (this.refreshInFlight === sent) {

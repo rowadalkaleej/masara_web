@@ -6,12 +6,12 @@ import { Portal } from './portal';
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** What a sign-in or a refresh answers, for fifteen minutes. Test helper only. */
-export function authResponse(accessToken: string): AuthResponse {
+export function authResponse(accessToken: string, userId = 'u1'): AuthResponse {
   return {
     accessToken,
     expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
     user: {
-      id: 'u1',
+      id: userId,
       fullName: 'Sara',
       email: 'sara@rais.sa',
       phoneNumber: null,
