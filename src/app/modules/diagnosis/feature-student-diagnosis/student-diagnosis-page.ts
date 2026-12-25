@@ -11,6 +11,7 @@ import { CareTeamCard } from '../feature-care-team/care-team-card';
 import { EducationalDiagnosesCard } from './educational-diagnoses-card';
 import { MedicalDiagnosesCard } from './medical-diagnoses-card';
 import { StudentFactsCard } from './student-facts-card';
+import { WaitingUploadsCard } from './waiting-uploads-card';
 
 /**
  * A student's diagnosis page: the student-level facts once, then one card per part of the diagnosis. The API decides
@@ -26,6 +27,7 @@ import { StudentFactsCard } from './student-facts-card';
     DxNamePipe,
     StudentFactsCard,
     CareTeamCard,
+    WaitingUploadsCard,
     MedicalDiagnosesCard,
     EducationalDiagnosesCard,
   ],
@@ -51,6 +53,14 @@ import { StudentFactsCard } from './student-facts-card';
         [medicalDiagnoses]="p.medicalDiagnoses"
         (outdated)="outdated($event)"
       />
+      @if (p.canAcceptUploads) {
+        <app-waiting-uploads-card
+          [studentId]="p.student.id"
+          [records]="p.medicalDiagnoses"
+          (accepted)="uploadAccepted($event)"
+          (outdated)="outdated($event)"
+        />
+      }
       <app-medical-diagnoses-card
         class="block"
         [studentId]="p.student.id"
@@ -130,6 +140,12 @@ export class StudentDiagnosisPageView {
   protected added(item: MedicalDiagnosisItem): void {
     this.error.set(null);
     this.page.update((p) => p && { ...p, medicalDiagnoses: [item, ...p.medicalDiagnoses] });
+  }
+
+  /** The file went to a record of the page, or to a new one. */
+  protected uploadAccepted(item: MedicalDiagnosisItem): void {
+    if (this.page()?.medicalDiagnoses.some((d) => d.id === item.id)) this.changed(item);
+    else this.added(item);
   }
 
   protected changed(item: MedicalDiagnosisItem): void {

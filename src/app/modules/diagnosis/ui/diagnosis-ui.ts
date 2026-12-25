@@ -104,6 +104,7 @@ const OUTDATED = new Set([
   'diagnosis.sections.item_already_on_section',
   'diagnosis.medical_diagnoses.already_no_longer_applies',
   'diagnosis.medical_diagnoses.report_on_file',
+  'diagnosis.report_uploads.already_accepted',
   'common.concurrency_conflict',
   'common.duplicate',
 ]);
@@ -118,6 +119,7 @@ const OUT_OF_REACH = new Set([
   'diagnosis.students.not_found',
   'diagnosis.medical_diagnoses.not_found',
   'diagnosis.medical_diagnoses.supervisor_only',
+  'diagnosis.report_uploads.not_found',
 ]);
 
 /** Whether trying again is of no use: the page has to load again, with the buttons the user still has. */
@@ -208,6 +210,24 @@ export function medicalFileError(
 export function consentFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
   if (!isScan(file)) return 'diagnosis.errors.consent.file_type';
   return file.size > CONSENT_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
+}
+
+const UPLOAD_FILE_TYPE = 'diagnosis.errors.report_uploads.file_type';
+
+/** Why a guardian cannot send this file as a report, as a message key, or null when they can. The API checks again. */
+export function reportUploadError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
+  if (!isScan(file)) return UPLOAD_FILE_TYPE;
+  return file.size > MEDICAL_FILE_MAX_BYTES
+    ? 'diagnosis.errors.medical_files.file_too_large'
+    : null;
+}
+
+/** As `diagnosisErrorKey`, for a guardian: not a word about staff, branches or the Excel files that staff may attach. */
+export function guardianErrorKey(error: { status: number; code: string }): string | null {
+  if (error.status === 404) return 'diagnosis.errors.report_uploads.not_your_child';
+  return error.code === 'diagnosis.medical_files.file_type'
+    ? UPLOAD_FILE_TYPE
+    : diagnosisErrorKey(error);
 }
 
 /** Saves a file read through the API under its name: a plain link could not send the user's token. */

@@ -49,10 +49,26 @@ import { FileOpeningsDialog } from './file-openings-dialog';
               } @else {
                 <bdi>{{ f.fileName }}</bdi>
               }
-              <div class="muted">
-                {{ 'diagnosis.files.kinds.' + f.kind | transloco }} · {{ f.attachedBy | dxName }} ·
-                <bdi>{{ f.attachedAt | appDate: 'datetime' }}</bdi>
-              </div>
+              @if (f.guardianUpload; as g) {
+                <div class="muted">
+                  {{ 'diagnosis.files.kinds.' + f.kind | transloco }} ·
+                  {{ 'diagnosis.files.fromGuardian' | transloco }}
+                </div>
+                <div class="muted">
+                  {{ 'diagnosis.uploads.sentBy' | transloco }} {{ g.uploadedBy | dxName }} ·
+                  <bdi>{{ g.uploadedAt | appDate: 'datetime' }}</bdi>
+                </div>
+                <div class="muted">
+                  {{ 'diagnosis.uploads.acceptedBy' | transloco }} {{ g.acceptedBy | dxName }} ·
+                  <bdi>{{ g.acceptedAt | appDate: 'datetime' }}</bdi>
+                </div>
+              } @else {
+                <div class="muted">
+                  {{ 'diagnosis.files.kinds.' + f.kind | transloco }} ·
+                  {{ f.attachedBy | dxName }} ·
+                  <bdi>{{ f.attachedAt | appDate: 'datetime' }}</bdi>
+                </div>
+              }
             </div>
             @if (canSeeOpenings()) {
               <button matButton type="button" (click)="showOpenings(f)">

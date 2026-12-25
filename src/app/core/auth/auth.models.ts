@@ -15,6 +15,10 @@ export interface AuthResponse {
   accessToken: string;
   expiresAt: string;
   user: AuthUser;
+  /** Until the session ends when the user does nothing. An older API leaves this and the next one out. */
+  sessionEndsInSeconds?: number;
+  /** False when it ends then whatever the user does. */
+  activityExtendsSession?: boolean;
 }
 
 /** Error codes the Identity API returns from sign-in and refresh. */

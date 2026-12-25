@@ -184,6 +184,8 @@ export interface StudentDiagnosisPage {
   /** Add a medical diagnosis and attach files. */
   canAdd: boolean;
   canOpenFiles: boolean;
+  /** See the uploads of a guardian that wait, open them and accept them. */
+  canAcceptUploads: boolean;
   facts: StudentFacts;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
@@ -219,6 +221,8 @@ export interface MedicalFile {
   sizeBytes: number;
   attachedBy: PersonRef;
   attachedAt: string;
+  /** Where the file comes from when a guardian sent it. `attachedBy` is then who accepted it. */
+  guardianUpload: AcceptedUpload | null;
 }
 
 /** `OnFile` once a file of kind `Report` is attached. A mark beside the state of the record, not a state. */
@@ -277,3 +281,40 @@ export interface MyStudent {
   student: StudentRef;
   addedAt: string;
 }
+
+/** A medical report as the guardian who sent it sees it. It names nobody and no medical diagnosis. */
+export interface GuardianUpload {
+  id: string;
+  fileName: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  state: 'Waiting' | 'Accepted';
+  acceptedAt: string | null;
+}
+
+/** With the types too: a phone goes by them when it offers its camera and photos. */
+export const REPORT_UPLOAD_ACCEPT = 'application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png';
+
+/** A guardian's upload that waits for a Supervisor. It does not count yet. */
+export interface WaitingUpload {
+  id: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes: number;
+  uploadedBy: PersonRef;
+  uploadedAt: string;
+  version: number;
+}
+
+export interface AcceptedUpload {
+  uploadedBy: PersonRef;
+  uploadedAt: string;
+  acceptedBy: PersonRef;
+  acceptedAt: string;
+}
+
+/** Accepting makes the upload a file of one medical diagnosis: one the student has, or a new one. */
+export type UploadAcceptance = { kind: MedicalFileKind } & (
+  | { medicalDiagnosisId: string; newMedicalDiagnosis: null }
+  | { medicalDiagnosisId: null; newMedicalDiagnosis: MedicalDiagnosisInput }
+);

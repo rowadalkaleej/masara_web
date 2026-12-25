@@ -7,6 +7,7 @@ import {
   CareTeamPage,
   EducationalDiagnosis,
   EducationalDiagnosisSummary,
+  GuardianUpload,
   MedicalDiagnosisInput,
   MedicalDiagnosisItem,
   MedicalFileKind,
@@ -19,6 +20,8 @@ import {
   StudentDiagnosisPage,
   StudentFacts,
   StudentFactsInput,
+  UploadAcceptance,
+  WaitingUpload,
 } from './models';
 
 export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
@@ -221,6 +224,40 @@ export class DiagnosisApi {
     return this.http.get<Page<MyStudent>>(`${this.base}/care-team/my-students`, {
       params: toParams(query),
     });
+  }
+
+  /** What the caller, a guardian, sent for their child, the newest first. */
+  myReportUploads(studentId: string): Observable<GuardianUpload[]> {
+    return this.http.get<GuardianUpload[]>(this.myReportUploadsUrl(studentId));
+  }
+
+  sendReportUpload(studentId: string, file: File): Observable<GuardianUpload> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<GuardianUpload>(this.myReportUploadsUrl(studentId), form);
+  }
+
+  /** The uploads of the student's guardians that wait, the oldest first. For Supervisors only. */
+  waitingUploads(studentId: string): Observable<WaitingUpload[]> {
+    return this.http.get<WaitingUpload[]>(`${this.base}/students/${studentId}/report-uploads`);
+  }
+
+  /** The file itself. The API logs each opening, so ask only when the user does. */
+  waitingUploadFile(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/report-uploads/${id}/file`, { responseType: 'blob' });
+  }
+
+  /** Answers with the medical diagnosis the file is on now. */
+  acceptUpload(u: WaitingUpload, acceptance: UploadAcceptance): Observable<MedicalDiagnosisItem> {
+    return this.http.post<MedicalDiagnosisItem>(
+      `${this.base}/report-uploads/${u.id}/accept`,
+      acceptance,
+      { headers: ifMatch(u.version) },
+    );
+  }
+
+  private myReportUploadsUrl(studentId: string): string {
+    return `${this.base}/my-children/${studentId}/report-uploads`;
   }
 
   private careTeamUrl(studentId: string): string {

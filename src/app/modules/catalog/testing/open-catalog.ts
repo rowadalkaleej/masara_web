@@ -64,6 +64,7 @@ export async function openCatalog(
         provide: AuthService,
         useValue: {
           accessToken: () => null,
+          isAuthenticated: () => true,
           permissions: () => granted,
           hasPermission: (p: string | string[]) => [p].flat().every((code) => granted.has(code)),
           hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
