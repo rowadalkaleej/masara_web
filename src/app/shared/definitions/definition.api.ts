@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, toParams } from '@core';
 import { Observable } from 'rxjs';
 import { AuditPage } from '../ui/audit-table/audit-table';
 import {
@@ -127,16 +127,4 @@ export class DefinitionApis {
     }
     return api;
   }
-}
-
-/** Query parameters without empty values; booleans and numbers as text. */
-export function toParams(query: object): HttpParams {
-  let params = new HttpParams();
-  for (const [key, value] of Object.entries(query)) {
-    if (value === null || value === undefined || value === '') {
-      continue;
-    }
-    params = params.set(key, String(value));
-  }
-  return params;
 }

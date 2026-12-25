@@ -1,9 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, toParams } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tap } from 'rxjs';
-import { toParams } from '../../definitions/definition.api';
 import { DefinitionScreenConfig } from '../../definitions/definition-config';
 import { AuditPage, AuditTable } from '../audit-table/audit-table';
 import { PageHeader } from '../page-header/page-header';

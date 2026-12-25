@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, silentErrors } from '@core';
-import { PageQuery, toParams } from '@shared';
+import { APP_CONFIG, silentErrors, toParams } from '@core';
+// Loaded at start-up: only types from '@shared', whose barrel would bring every shared widget along.
+import type { PageQuery } from '@shared';
 import { Observable } from 'rxjs';
 import {
   ConversationAuditEntry,
