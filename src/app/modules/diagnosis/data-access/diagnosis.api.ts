@@ -14,6 +14,8 @@ import {
   MedicalFileOpening,
   MyStudent,
   Page,
+  ReDiagnosis,
+  ReDiagnosisOptions,
   Referral,
   ReferralQuery,
   ReportExpectation,
@@ -209,6 +211,36 @@ export class DiagnosisApi {
   educationalDiagnoses(studentId: string): Observable<EducationalDiagnosisSummary[]> {
     return this.http.get<EducationalDiagnosisSummary[]>(
       `${this.base}/students/${studentId}/educational-diagnoses`,
+    );
+  }
+
+  /** What a re-diagnosis of the student would copy. For Supervisors only. */
+  reDiagnosisOptions(studentId: string): Observable<ReDiagnosisOptions> {
+    return this.http.get<ReDiagnosisOptions>(
+      `${this.base}/students/${studentId}/re-diagnosis-options`,
+    );
+  }
+
+  /** A checklist keeps its version of last time unless its id is in `useNewVersionOf`. */
+  startReDiagnosis(studentId: string, useNewVersionOf: string[]): Observable<EducationalDiagnosis> {
+    return this.http.post<EducationalDiagnosis>(`${this.base}/students/${studentId}/re-diagnoses`, {
+      useNewVersionOf,
+    });
+  }
+
+  /**
+   * The day to be reminded of a re-diagnosis (`yyyy-MM-dd`); null clears it. `version` is null while none was ever set:
+   * there is none to match then.
+   */
+  setReDiagnosisDueDate(
+    studentId: string,
+    dueOn: string | null,
+    version: number | null,
+  ): Observable<ReDiagnosis> {
+    return this.http.put<ReDiagnosis>(
+      `${this.base}/students/${studentId}/re-diagnosis-due-date`,
+      { dueOn },
+      { headers: version === null ? {} : ifMatch(version) },
     );
   }
 

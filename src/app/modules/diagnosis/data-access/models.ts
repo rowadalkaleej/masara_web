@@ -1,4 +1,10 @@
-import type { EducationalDiagnosisState, SectionSummary } from './section-models';
+import type {
+  BilingualText,
+  EducationalDiagnosisState,
+  ItemOption,
+  SectionState,
+  SectionSummary,
+} from './section-models';
 
 /** DTOs of the Diagnosis API (`/api/v1/diagnosis/...`). */
 
@@ -63,7 +69,7 @@ export interface Consent {
 export interface EducationalDiagnosis {
   id: string;
   student: StudentRef;
-  purpose: 'FirstDiagnosis';
+  purpose: 'FirstDiagnosis' | 'ReDiagnosis';
   state: EducationalDiagnosisState;
   referralId: string | null;
   startedBy: PersonRef;
@@ -90,6 +96,10 @@ export interface EducationalDiagnosis {
   canApprove: boolean;
   /** Set at approval, and final. */
   result: DiagnosisResult | null;
+  /** The approved diagnosis that a re-diagnosis was copied from. */
+  previousDiagnosisId: string | null;
+  /** For Supervisors while it is open. Null when there is nothing. */
+  newlyLinked: NewlyLinked | null;
   /** Sent back as `If-Match` with every change. */
   version: number;
 }
@@ -99,6 +109,22 @@ export type EducationalDiagnosisSummary = Pick<
   EducationalDiagnosis,
   'id' | 'purpose' | 'state' | 'startedAt' | 'startedBy'
 >;
+
+/** What the Current medical diagnoses added after an educational diagnosis started link to and it does not have yet. */
+export interface NewlyLinked {
+  medicalDiagnoses: { id: string; diagnosis: CatalogName; enteredAt: string }[];
+  /** Not picked yet. */
+  disciplines: CatalogName[];
+  sections: NewlyLinkedSection[];
+}
+
+/** A section, with the linked skill items that are not on it. */
+export interface NewlyLinkedSection {
+  sectionId: string;
+  discipline: CatalogName;
+  state: SectionState;
+  items: ItemOption[];
+}
 
 /** The degree the Supervisor records at approval. It is not the "severity as written" of an outside report. */
 export const DEGREES = ['Mild', 'Moderate', 'Severe', 'Profound'] as const;
@@ -220,6 +246,37 @@ export interface StudentDiagnosisPage {
   current: CurrentCategory | null;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
+  /** Null while the student has no approved educational diagnosis. */
+  reDiagnosis: ReDiagnosis | null;
+}
+
+/** Whether a re-diagnosis can start, and the day the Supervisors asked to be reminded of one. */
+export interface ReDiagnosis {
+  /** For Supervisors only, and not while an educational diagnosis is open. */
+  canStart: boolean;
+  /** `yyyy-MM-dd` */
+  dueOn: string | null;
+  setBy: PersonRef | null;
+  setAt: string | null;
+  /** Null while no date was ever set. */
+  version: number | null;
+}
+
+/** What a re-diagnosis copies: the last approved diagnosis, with the checklists it used. */
+export interface ReDiagnosisOptions {
+  fromDiagnosisId: string;
+  approvedAt: string;
+  checklists: UsedChecklist[];
+  /** One that is still open: no other can start before it is approved or cancelled. */
+  openDiagnosisId: string | null;
+}
+
+export interface UsedChecklist {
+  checklistId: string;
+  name: BilingualText;
+  usedVersion: number;
+  /** Null when the catalog has none that is newer. */
+  newerVersion: number | null;
 }
 
 /** The student's category and degree now. */

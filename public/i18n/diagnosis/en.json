@@ -254,9 +254,12 @@
     "title": "Educational diagnosis",
     "listTitle": "Educational diagnoses",
     "empty": "No educational diagnosis yet.",
+    "latestApproved": "Latest approved",
+    "earlierApproved": "Earlier diagnosis",
     "purpose": "Purpose",
     "purposes": {
-      "FirstDiagnosis": "First diagnosis"
+      "FirstDiagnosis": "First diagnosis",
+      "ReDiagnosis": "Re-diagnosis"
     },
     "state": "State",
     "states": {
@@ -268,6 +271,8 @@
     "startedBy": "Started by",
     "startedAt": "Started on",
     "openReferral": "Open the referral",
+    "previous": "Earlier diagnosis",
+    "openPrevious": "Open the diagnosis it was copied from",
     "submittedAt": "Submitted on",
     "submittedNote": "Every section of this educational diagnosis is signed. It waits for a Supervisor to approve it.",
     "approvedNote": "This educational diagnosis is approved. Nothing in it can be changed any more.",
@@ -281,6 +286,43 @@
       "at": "Cancelled on",
       "done": "The educational diagnosis is cancelled."
     }
+  },
+  "reDiagnosis": {
+    "title": "Re-diagnosis",
+    "openFirst": "An educational diagnosis of this student is still open. A re-diagnosis can start once it is approved or cancelled.",
+    "dueOn": "Due date of the re-diagnosis",
+    "dueHint": "The Supervisors are reminded on this day. A re-diagnosis never starts by itself.",
+    "noDueDate": "No due date is set for a re-diagnosis.",
+    "setBy": "Set by",
+    "setDate": "Set a due date",
+    "changeDate": "Change the due date",
+    "clearDate": "Clear the due date",
+    "start": {
+      "action": "Start a re-diagnosis",
+      "title": "Start a re-diagnosis",
+      "from": "Copied from:",
+      "newTab": "(opens in a new tab)",
+      "copies": "The new diagnosis has the same sections, skill items and checklists, without answers. Each item shows its earlier result with the new one.",
+      "assignees": "A section stays with whoever it was given to while they are on the care team. The Supervisors fill the others.",
+      "clearsDate": "Starting it clears the due date that is set.",
+      "versions": "Checklists with a newer version",
+      "versionsHint": "The version of last time compares the same items. With the new version, items that are no longer in it are not copied, and the items in both keep their earlier result.",
+      "sameVersion": "Version {{n}}, as last time",
+      "newVersion": "Version {{n}}, the new one",
+      "confirm": "Start the re-diagnosis",
+      "done": "The re-diagnosis has started."
+    }
+  },
+  "newlyLinked": {
+    "title": "Linked to a later medical diagnosis",
+    "addedOn": "Added on",
+    "hint": "Added after this educational diagnosis started. The catalog links it to the following, which this diagnosis does not have yet. Choose what to add: nothing is added by itself.",
+    "disciplines": "Disciplines without a section yet",
+    "addSection": "Add a section",
+    "itemsFor": "Skill items for the section",
+    "returnFirst": "This section is signed. Open it and return it first, then add these items here.",
+    "addItems": "Add the chosen items",
+    "itemsAdded": "Items added to the section."
   },
   "current": {
     "title": "Current category and degree",
@@ -404,6 +446,9 @@
       "scale": "What the ratings mean",
       "noAnswer": "No answer",
       "clear": "Clear the answer",
+      "earlier": "Earlier result",
+      "earlierWeakPoint": "Was a weak point",
+      "now": "New result",
       "value": "Value",
       "target": "Target",
       "directions": {
@@ -569,11 +614,14 @@
     },
     "educational_diagnoses": {
       "not_found": "This educational diagnosis was not found, or you cannot see it.",
-      "already_open": "This student already has an educational diagnosis in progress, so the referral cannot be accepted now.",
+      "already_open": "This student already has an open educational diagnosis, so another one cannot start now.",
+      "no_approved_diagnosis": "A re-diagnosis needs an approved educational diagnosis, and this student has none.",
+      "due_date_in_past": "Choose today or a later date.",
+      "checklist_not_used": "One of these checklists is not in the last approved diagnosis. Start again and choose the versions.",
       "guardian_already_told": "The guardian has already been told. This choice is final.",
       "not_open": "This educational diagnosis is no longer open, so nothing in it can be changed.",
       "line_out_of_range": "The weak-point line is a whole number from 0 to 10.",
-      "supervisor_only": "Only a Supervisor can review and approve an educational diagnosis.",
+      "supervisor_only": "Only a Supervisor can do this.",
       "not_submitted": "This educational diagnosis cannot be approved now. It can be approved only while it is Submitted, with every section signed.",
       "category_required": "Choose the category.",
       "category_not_offered": "The catalog no longer offers this category. Choose another one.",

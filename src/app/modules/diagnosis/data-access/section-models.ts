@@ -81,6 +81,16 @@ export interface SectionItem {
   proposal: Proposal | null;
   /** What a Supervisor made of the proposal at approval. Null until then. */
   decision: ConfirmedDecision | null;
+  /** In a re-diagnosis, the result in the diagnosis it was copied from. It never changes. */
+  earlier: EarlierResult | null;
+}
+
+export interface EarlierResult extends Pick<
+  SectionItem,
+  'rating' | 'value' | 'answer' | 'isWeakPoint'
+> {
+  /** `yyyy-MM-dd` */
+  date: string;
 }
 
 /** What can be decided for a weak point. A strength can only be added to the IEP. */

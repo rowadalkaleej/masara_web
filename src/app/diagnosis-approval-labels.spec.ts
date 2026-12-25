@@ -236,9 +236,13 @@ describe('the approval of an educational diagnosis, with the real translations',
       updatedAt: null,
       version: null,
     };
-    http
-      .expectOne(`${API}/students/s1/medical-diagnoses`)
-      .flush({ student: diagnosis.student, facts, current, medicalDiagnoses: [] });
+    http.expectOne(`${API}/students/s1/medical-diagnoses`).flush({
+      student: diagnosis.student,
+      facts,
+      current,
+      reDiagnosis: null,
+      medicalDiagnoses: [],
+    });
     await tick();
     const card = el.querySelector('app-current-category-card')!.textContent!;
     expect(card).toContain(given.from);

@@ -8,7 +8,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
 import { EducationalDiagnosis } from '../data-access/models';
 import { SectionSummary } from '../data-access/section-models';
-import { PickSectionDialog, PickSectionResult } from '../feature-section/pick-section-dialog';
+import { openPickSection } from '../feature-section/pick-section-dialog';
 import { openReassign } from '../feature-section/reassign-section-dialog';
 import { DxNamePipe } from '../ui/diagnosis-ui';
 import { SectionStateTag } from '../ui/section-ui';
@@ -153,22 +153,14 @@ export class SectionsCard {
   readonly outdated = output<ApiError | null>();
 
   protected pick(): void {
-    this.dialog
-      .open<PickSectionDialog, EducationalDiagnosis, PickSectionResult>(PickSectionDialog, {
-        width: '40rem',
-        maxWidth: 'calc(100vw - 32px)',
-        data: this.diagnosis(),
-      })
-      .afterClosed()
-      .subscribe((result) => {
-        if (!result) return;
-        if ('error' in result) {
-          this.outdated.emit(result.error);
-          return;
-        }
-        this.changed.emit(result.diagnosis);
-        this.notifications.success('diagnosis.sections.pick.done');
-      });
+    openPickSection(this.dialog, { diagnosis: this.diagnosis() }).subscribe((result) => {
+      if ('error' in result) {
+        this.outdated.emit(result.error);
+        return;
+      }
+      this.changed.emit(result.diagnosis);
+      this.notifications.success('diagnosis.sections.pick.done');
+    });
   }
 
   protected reassign(section: SectionSummary): void {

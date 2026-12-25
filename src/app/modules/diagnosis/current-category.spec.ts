@@ -47,6 +47,7 @@ const page: StudentDiagnosisPage = {
     educationalDiagnosisId: 'e1',
     approvedAt: '2026-03-12T08:00:00Z',
   },
+  reDiagnosis: null,
   medicalDiagnoses: [medical],
 };
 

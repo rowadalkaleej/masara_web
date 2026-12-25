@@ -77,6 +77,8 @@ const diagnosis: EducationalDiagnosis = {
   canEdit: true,
   canApprove: false,
   result: null,
+  previousDiagnosisId: null,
+  newlyLinked: null,
   version: 7,
 };
 
