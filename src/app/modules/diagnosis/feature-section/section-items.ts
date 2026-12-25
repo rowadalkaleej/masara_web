@@ -115,6 +115,15 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
           }
         </ul>
       }
+      @if (section().items.length) {
+        <p class="weak-point-line">
+          <strong>
+            {{ 'diagnosis.weakPointLine.title' | transloco }}:
+            <bdi dir="ltr">{{ section().weakPointLine }}</bdi>
+          </strong>
+          <span class="muted">{{ 'diagnosis.sections.weakPoints.rule' | transloco }}</span>
+        </p>
+      }
       @if (section().skillAreas.length) {
         <h3>{{ 'diagnosis.sections.checklists.skillAreas' | transloco }}</h3>
         @if (unsaved()) {
@@ -257,6 +266,9 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
     }
     p {
       margin: 4px 0;
+    }
+    .weak-point-line {
+      margin-block: 0 16px;
     }
     .skill-areas {
       display: grid;

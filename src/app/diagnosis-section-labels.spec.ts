@@ -267,6 +267,88 @@ describe('the diagnosis section screens, with the real translations', () => {
     expect(add.textContent).not.toMatch(RAW);
   });
 
+  it.each([
+    {
+      ...arabic,
+      texts: ['نقطة ضعف', 'حد نقاط الضعف'],
+      decisions: ['إضافة إلى الخطة التربوية الفردية', 'متابعة', 'دون إجراء'],
+      others: ['نقاط الضعف', 'نقاط القوة', 'الأولوية', 'اختر القرار المقترح.'],
+      signed: ['القرارات المقترحة', 'اقترحه', 'نقطة قوة', 'أصبح هذا البند نقطة ضعف بعد توقيع'],
+    },
+    {
+      ...english,
+      texts: ['Weak point', 'Weak-point line'],
+      decisions: ['Add to IEP', 'Monitor', 'No action'],
+      others: ['Weak points', 'Strengths', 'Priority', 'Choose the proposed decision.'],
+      signed: ['Proposed decisions', 'Proposed by', 'Strength', 'became a weak point after'],
+    },
+  ])('have every text on the weak points and their review ($language)', async (given) => {
+    const { el, http, tick, openDialog } = await open('/diagnosis/sections/sec1', given);
+    const t = given.translations.diagnosis.sections;
+    const proposal = {
+      decision: 'Monitor' as const,
+      priority: 1,
+      note: 'Ask the family',
+      isNoteInternal: true,
+      proposedBy: mona,
+      proposedAt: '2026-03-09T08:00:00Z',
+    };
+    const weak: SectionDetails = {
+      ...section,
+      items: [
+        { ...section.items[0], rating: 6, isWeakPoint: true },
+        { ...quantityItem, value: 9.5, isWeakPoint: true, proposal },
+        { ...yesNoItem, answer: 'Yes', proposal: { ...proposal, decision: 'AddToIep' } },
+      ],
+    };
+    http.expectOne(`${API}/sections/sec1`).flush(weak);
+    await tick();
+    http.expectOne(`${API}/sections/sec1/tool-options`).flush([]);
+    await tick();
+    for (const text of given.texts) expect(el.textContent).toContain(text);
+
+    const review = await openDialog(t.sign.action);
+    expect(
+      [...review.querySelectorAll('.weak-point')[0].querySelectorAll('.decisions label')].map(
+        (label) => label.textContent!.trim(),
+      ),
+    ).toEqual(given.decisions);
+    const buttons = [...review.querySelectorAll('button')];
+    buttons.find((b) => b.textContent!.trim() === t.sign.action)!.click();
+    await tick();
+    for (const text of given.others) expect(review.textContent).toContain(text);
+    expect(review.textContent).not.toMatch(RAW);
+
+    [...review.querySelectorAll<HTMLInputElement>('input[type=radio]')][0].click();
+    const priority = review.querySelector<HTMLInputElement>('input[type=number]')!;
+    priority.value = '2';
+    priority.dispatchEvent(new Event('input'));
+    buttons.find((b) => b.textContent!.trim() === t.sign.action)!.click();
+    http.expectOne(`${API}/sections/sec1/sign`).flush({ ...weak, ...readOnly, state: 'Signed' });
+    await vi.waitFor(async () => {
+      await tick();
+      expect(el.querySelector('app-section-proposals')).toBeTruthy();
+    });
+    for (const text of given.signed) expect(el.textContent).toContain(text);
+    expect(el.textContent).not.toMatch(RAW);
+  });
+
+  it.each([
+    { ...arabic, texts: ['حد نقاط الضعف', 'غُيّر لهذا التشخيص', 'الرجوع إلى حد المدرسة'] },
+    {
+      ...english,
+      texts: ['Weak-point line', 'Changed for this diagnosis', "Go back to the school's line"],
+    },
+  ])('have every text on a changed weak-point line ($language)', async (given) => {
+    const { el, http, tick } = await open('/diagnosis/educational-diagnoses/e1', given);
+    http
+      .expectOne(`${API}/educational-diagnoses/e1`)
+      .flush({ ...diagnosis, weakPointLine: 5, isLineOverridden: true });
+    await tick();
+    for (const text of given.texts) expect(el.textContent).toContain(text);
+    expect(el.textContent).not.toMatch(RAW);
+  });
+
   it.each([arabic, english])(
     'have every text on a section only read, and on its return ($language)',
     async (given) => {

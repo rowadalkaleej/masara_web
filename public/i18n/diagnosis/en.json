@@ -280,6 +280,16 @@
       "done": "The educational diagnosis is cancelled."
     }
   },
+  "weakPointLine": {
+    "title": "Weak-point line",
+    "ofSchool": "The school's line",
+    "changed": "Changed for this diagnosis",
+    "hint": "A rating item is a weak point when its rating is below this line.",
+    "signedHint": "A change also counts for signed sections. A new weak point in one of them has no proposed decision: a Supervisor decides it at approval.",
+    "field": "Line for this diagnosis, from 0 to 10",
+    "useSchool": "Go back to the school's line",
+    "save": "Save the line"
+  },
   "sections": {
     "title": "Sections",
     "one": "Diagnosis section",
@@ -382,6 +392,24 @@
       "ofLastSave": "of the last save",
       "lastSaveNote": "The percentages are of the last save. They change when you save."
     },
+    "weakPoints": {
+      "title": "Weak points",
+      "one": "Weak point",
+      "rule": "A weak point is a rating below the line, a quantity that misses its target, or a \"no\"."
+    },
+    "proposals": {
+      "title": "Proposed decisions",
+      "decisions": {
+        "AddToIep": "Add to IEP",
+        "Monitor": "Monitor",
+        "NoAction": "No action"
+      },
+      "priority": "Priority",
+      "strength": "Strength",
+      "by": "Proposed by",
+      "none": "No proposed decision: this item became a weak point after the section was signed. A Supervisor decides it at approval.",
+      "empty": "No decision is proposed."
+    },
     "note": {
       "label": "Note",
       "add": "Write a note",
@@ -391,10 +419,15 @@
     },
     "sign": {
       "action": "Sign",
-      "title": "Sign this section?",
+      "title": "Review and sign this section",
       "unanswered": "Items without an answer: {{count}} of {{total}}. You can sign all the same.",
       "allAnswered": "No item is without an answer.",
       "final": "Nothing in the section can be edited after it is signed, unless a Supervisor returns it.",
+      "weakPointsHint": "Propose a decision and a priority for each weak point. Priority 1 is the most urgent.",
+      "noWeakPoints": "This section has no weak points.",
+      "noDecision": "Choose the proposed decision.",
+      "strengthsHint": "You can propose any strength for the IEP. Its priority is optional.",
+      "conflict": "Someone else changed this section meanwhile. The decisions you chose are kept and are not signed yet. Check the section, then sign again.",
       "done": "Section signed."
     },
     "return": {
@@ -488,7 +521,8 @@
       "not_found": "This educational diagnosis was not found, or you cannot see it.",
       "already_open": "This student already has an educational diagnosis in progress, so the referral cannot be accepted now.",
       "guardian_already_told": "The guardian has already been told. This choice is final.",
-      "not_open": "This educational diagnosis is no longer open, so nothing in it can be changed."
+      "not_open": "This educational diagnosis is no longer open, so nothing in it can be changed.",
+      "line_out_of_range": "The weak-point line is a whole number from 0 to 10."
     },
     "sections": {
       "not_found": "This diagnosis section was not found, or you cannot see it.",
@@ -509,6 +543,9 @@
       "not_assessed_needs_note": "Write in the note why the item was not assessed.",
       "checklist_not_offered": "The catalog no longer offers this checklist for this section.",
       "checklist_already_added": "This checklist is already on the section.",
+      "weak_points_undecided": "A weak point has no proposed decision. Choose one for every weak point, then sign.",
+      "proposal_not_allowed": "One of the proposed decisions no longer fits its item. Check the decisions, then sign again.",
+      "priority_required": "Write a priority from 1 to 999 for every weak point.",
       "return_reason_required": "Write why you return the section.",
       "outside_centre_required": "Write the name of the centre.",
       "outside_report_required": "Choose the file of the centre's report."

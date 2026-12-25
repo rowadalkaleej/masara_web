@@ -98,7 +98,8 @@ export function fieldControl(field: DefinitionField): AbstractControl {
   }
 }
 
-const wholeNumber: ValidatorFn = ({ value }) =>
+/** For a number field that may stay empty. */
+export const wholeNumber: ValidatorFn = ({ value }) =>
   value === null || value === '' || Number.isInteger(Number(value)) ? null : { integer: true };
 
 function numberValidators({ integer, min, max }: DefinitionField): ValidatorFn[] {

@@ -54,6 +54,8 @@ export const diagnosis: EducationalDiagnosis = {
   cancelledBy: null,
   cancelledAt: null,
   cancelReason: null,
+  weakPointLine: 7,
+  isLineOverridden: false,
   sections: [openSection],
   canEdit: true,
   version: 7,
@@ -95,6 +97,8 @@ const item: SectionItem = {
   isAboveAge: false,
   checklistId: null,
   checklistSection: null,
+  isWeakPoint: false,
+  proposal: null,
 };
 export const ratingItem: SectionItem = { ...item, rating: 7 };
 export const quantityItem: SectionItem = {
@@ -154,6 +158,8 @@ export const section: SectionDetails = {
   ],
   checklists: [],
   skillAreas: [],
+  weakPointLine: 7,
+  defaultProposals: [],
   canFill: true,
   canEditItems: false,
   canReturn: false,

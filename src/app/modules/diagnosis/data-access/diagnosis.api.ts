@@ -77,6 +77,15 @@ export class DiagnosisApi {
     );
   }
 
+  /** Changes the weak-point line for this diagnosis only. Null goes back to the school's line. */
+  setWeakPointLine(d: EducationalDiagnosis, line: number | null): Observable<EducationalDiagnosis> {
+    return this.http.put<EducationalDiagnosis>(
+      `${this.diagnosesUrl}/${d.id}/weak-point-line`,
+      { line },
+      { headers: ifMatch(d.version) },
+    );
+  }
+
   /** Saves the consent record; an earlier one is replaced. `consentDate` is `yyyy-MM-dd`. */
   saveConsent(
     d: EducationalDiagnosis,

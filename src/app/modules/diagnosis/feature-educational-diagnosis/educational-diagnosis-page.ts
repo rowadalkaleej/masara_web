@@ -15,10 +15,11 @@ import { ReasonDialog, ReasonDialogResult, reasonDialog } from '../ui/reason-dia
 import { EducationalStateTag } from '../ui/section-ui';
 import { ConsentCard } from './consent-card';
 import { SectionsCard } from './sections-card';
+import { WeakPointLineCard } from './weak-point-line-card';
 
 /**
- * An educational diagnosis: what it is and where it came from, its sections, the optional consent on file, and
- * whether the guardian is told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the
+ * An educational diagnosis: what it is and where it came from, its sections, its weak-point line, the optional consent on
+ * file, and whether the guardian is told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the
  * student's diagnosis sees it; only Supervisors, as `canEdit` says, get the forms and buttons.
  */
 @Component({
@@ -33,6 +34,7 @@ import { SectionsCard } from './sections-card';
     ConsentCard,
     EducationalStateTag,
     SectionsCard,
+    WeakPointLineCard,
     MatButton,
   ],
   template: `
@@ -102,6 +104,13 @@ import { SectionsCard } from './sections-card';
       </section>
 
       <app-sections-card
+        class="block"
+        [diagnosis]="d"
+        (changed)="changed($event)"
+        (outdated)="outdated(d.id, $event)"
+      />
+
+      <app-weak-point-line-card
         class="block"
         [diagnosis]="d"
         (changed)="changed($event)"
