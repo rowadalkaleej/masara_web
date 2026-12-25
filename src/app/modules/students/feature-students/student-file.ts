@@ -21,6 +21,7 @@ import {
   NotificationService,
   STUDENT_ACTIONS,
   STUDENT_FILE_TABS,
+  STUDENT_LINKS,
   StudentAction,
   StudentActionTarget,
 } from '@core';
@@ -110,6 +111,11 @@ import {
     @if (student(); as s) {
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber">
         <div actions class="actions">
+          @for (l of extraLinks(); track l.key) {
+            <a matButton="outlined" [routerLink]="l.route(s.id)">
+              <mat-icon [svgIcon]="l.icon" /> {{ l.labelKey | transloco }}
+            </a>
+          }
           @for (a of extraActions(); track a.key) {
             <button matButton="outlined" type="button" (click)="openAction(a, s)">
               <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
@@ -374,6 +380,16 @@ export class StudentFile {
     return this.contributedActions.filter(
       (a) => !!status && a.statuses.includes(status) && this.auth.hasPermissionAny(a.anyOf),
     );
+  });
+  /** Header links other modules contribute, shown to whoever may open them for the student's branch. */
+  private readonly contributedLinks = (inject(STUDENT_LINKS, { optional: true }) ?? [])
+    .flat()
+    .map((link) => ({ link, visible: link.visible() }));
+  protected readonly extraLinks = computed(() => {
+    const branchId = this.student()?.branchId;
+    return this.contributedLinks
+      .filter(({ visible }) => !!branchId && visible(branchId))
+      .map(({ link }) => link);
   });
   private readonly loaded = computed(() => !!this.student());
   /** `?tab=<key>` opens a contributed tab (a notification's link). */

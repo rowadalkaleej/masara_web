@@ -60,6 +60,9 @@
   "studentActions": {
     "refer": "إحالة"
   },
+  "studentLinks": {
+    "diagnosis": "صفحة التشخيص"
+  },
   "notFound": {
     "title": "الصفحة غير موجودة",
     "backHome": "العودة للرئيسية"
