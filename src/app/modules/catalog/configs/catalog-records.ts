@@ -33,8 +33,9 @@ export const CHECKLIST_VERSION: DefinitionRecord = {
   hidden: ['ChecklistId', 'Content', 'CreatedAt', 'CreatedBy', 'Version'],
   columns: {
     Number: {
-      describe: (_, to, { t }) => [
-        { label: t('catalog.checklists.versionLabel'), from: null, to: String(to) },
+      // A deleted version only has the number it had.
+      describe: (from, to, { t }) => [
+        { label: t('catalog.checklists.versionLabel'), from: null, to: String(to ?? from) },
       ],
     },
     Items: {

@@ -15,7 +15,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatChipListbox, MatChipOption } from '@angular/material/chips';
@@ -33,6 +33,7 @@ import {
   DefinitionField,
   DefinitionInput,
   DefinitionScreenConfig,
+  DefinitionTypes,
   FormField,
   HasUnsavedChanges,
   LoadFailed,
@@ -45,15 +46,17 @@ import {
   disableHidden,
   fieldControl,
   localName,
+  mayDelete,
   nameControl,
   refuseDefinition,
   toApiValue,
   toFormValue,
   translationChanges,
   upperCaseCode,
+  usageLabel,
 } from '@shared';
 import { DefinitionActions, DefinitionHistory, DefinitionPicker } from '@shared/definitions-ui';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, combineLatest, forkJoin, map, of, startWith, switchMap, tap } from 'rxjs';
 import { CatalogApi, OfferedTemplate } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
 import { ageRangeNames } from '../ui/age-text';
@@ -138,6 +141,11 @@ interface RangeName {
                 </button>
               }
             }
+            @if (canDelete(d) && usageTotal() === 0) {
+              <button matButton="outlined" type="button" class="danger" (click)="remove(d)">
+                <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
+              </button>
+            }
           }
         </div>
       </app-page-header>
@@ -175,6 +183,25 @@ interface RangeName {
             </span>
           }
         </div>
+        @if (usageFailed()) {
+          <div class="card uses">
+            <app-load-failed (retry)="usageReload.set(usageReload() + 1)" />
+          </div>
+        } @else if (usageTotal()) {
+          <section class="card uses" aria-labelledby="uses">
+            <h2 id="uses">{{ 'definitions.tabs.usage' | transloco }}</h2>
+            <ul class="usage">
+              @for (u of usage(); track u.kind) {
+                <li>
+                  <span>{{ usageLabel(u.kind) }}</span> · <strong>{{ u.count }}</strong>
+                </li>
+              }
+            </ul>
+            @if (canDelete(d)) {
+              <p class="muted">{{ 'definitions.usage.cannotDelete' | transloco }}</p>
+            }
+          </section>
+        }
       }
 
       <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -414,6 +441,15 @@ interface RangeName {
       gap: 8px 12px;
       margin-block-end: 16px;
     }
+    .uses {
+      margin-block-end: 16px;
+    }
+    .uses h2 {
+      margin-block-start: 0;
+    }
+    .usage {
+      margin: 0;
+    }
     h2 {
       margin: 24px 0 4px;
       font-size: 17px;
@@ -458,11 +494,15 @@ interface RangeName {
     .number {
       inline-size: 10rem;
     }
+    .danger {
+      color: var(--color-danger);
+    }
   `,
 })
 export class IepTemplatePage implements OnInit, HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly definitions = inject(DefinitionApis);
+  private readonly types = inject(DefinitionTypes);
   private readonly actions = inject(DefinitionActions);
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
@@ -512,6 +552,35 @@ export class IepTemplatePage implements OnInit, HasUnsavedChanges {
     const entry = this.entry();
     return !!entry && !!this.config().alwaysActive?.(entry);
   });
+  protected readonly usageReload = signal(0);
+  protected readonly usageFailed = signal(false);
+  /**
+   * What uses the template, for who may act on it: read again with each answer that shows it, because a save can take
+   * a use away. Null until it is read, and when it could not be.
+   */
+  protected readonly usage = toSignal(
+    combineLatest([toObservable(this.entry), toObservable(this.usageReload)]).pipe(
+      switchMap(([entry]) =>
+        entry && (this.canManage() || this.canDelete(entry))
+          ? this.definitions
+              .for(this.config().type)
+              .usage(entry.id)
+              .pipe(
+                tap(() => this.usageFailed.set(false)),
+                catchError(() => {
+                  this.usageFailed.set(true);
+                  return of(null);
+                }),
+                startWith(null),
+              )
+          : of(null),
+      ),
+    ),
+    { initialValue: null },
+  );
+  protected readonly usageTotal = computed(
+    () => this.usage()?.reduce((sum, u) => sum + u.count, 0) ?? null,
+  );
   protected readonly dirty = computed(() => {
     this.changed();
     return this.form.dirty;
@@ -608,6 +677,14 @@ export class IepTemplatePage implements OnInit, HasUnsavedChanges {
       });
   }
 
+  protected canDelete(entry: DefinitionDetails): boolean {
+    return mayDelete(this.config(), entry, (p) => this.auth.hasPermission(p));
+  }
+
+  protected usageLabel(kind: string): string {
+    return usageLabel(kind, this.types, this.t);
+  }
+
   protected fieldOf(key: string): DefinitionField {
     return this.config().fields.find((f) => f.key === key)!;
   }
@@ -700,6 +777,14 @@ export class IepTemplatePage implements OnInit, HasUnsavedChanges {
 
   protected async markReviewed(entry: DefinitionDetails): Promise<void> {
     if (await this.actions.review(this.config().type, entry)) this.load();
+  }
+
+  /** The API refuses a template that came into use since, and the message says so. */
+  protected async remove(entry: DefinitionDetails): Promise<void> {
+    if (await this.actions.delete(this.config().type, entry)) {
+      this.form.markAsPristine();
+      void this.router.navigate([LIST]);
+    }
   }
 
   private input(entry: DefinitionDetails | null): DefinitionInput {

@@ -8,8 +8,9 @@ import enRoot from '../../public/i18n/en.json';
 
 const arabic = { language: 'ar' as const, translations: { ...arRoot, catalog: arCatalog } };
 const english = { language: 'en' as const, translations: { ...enRoot, catalog: enCatalog } };
-/** A key without a translation, a mark without its value, and a raw property of the API. */
-const RAW = /(catalog|definitions|common|status|audit)\.\w|[{}]|skillItem|ChecklistId|Content/;
+/** A key without a translation, a mark without its value, a missing value, and a raw name of the API. */
+const RAW =
+  /(catalog|definitions|common|status|audit)\.\w|[{}]|undefined|skillItem|ChecklistId|ChecklistVersion|Content/;
 const API = '/api/v1/catalog';
 
 const item = (skillItem: string, en: 'Listening' | 'Speaking') => ({
@@ -72,6 +73,20 @@ const ROWS = [
     newValues: { Content: '{"nameAr":"قديم"}' },
     changedColumns: ['Content'],
   }),
+  change('r4', {
+    action: 'Delete',
+    entityId: 'c1,1',
+    oldValues: {
+      ChecklistId: 'c1',
+      Number: 1,
+      Items: JSON.stringify([item('i1', 'Listening'), item('i2', 'Listening')]),
+      Content: null,
+      UsedAt: null,
+      CreatedAt: '2026-12-25T10:00:00Z',
+      CreatedBy: 'u1',
+      Version: 1,
+    },
+  }),
 ];
 const PAGE = { items: ROWS, page: 1, pageSize: 10, totalCount: ROWS.length };
 const ITEMS = ['i1', 'i2', 'i3', 'i4', 'i5', 'i6', 'i7'].map((id) => summary(id, 'skill_item'));
@@ -82,11 +97,15 @@ describe.each([
     ...arabic,
     made: ['الإصدار: 3', 'البنود: i1 ar وi2 ar وi3 ar وi4 ar وi5 ar و2 غيرها'],
     edited: ['بنود أُضيفت: i4 ar', 'بنود نُقلت إلى القسم «التحدث»: i2 ar'],
+    deleted: ['الإصدار: 1', 'بنود أُزيلت: i1 ar وi2 ar'],
+    deletion: 'حذف إصدار من بنود القائمة',
   },
   {
     ...english,
     made: ['Version: 3', 'Items: i1 en, i2 en, i3 en, i4 en, i5 en, and 2 more'],
     edited: ['Items added: i4 en', 'Items moved to the section "Speaking": i2 en'],
+    deleted: ['Version: 1', 'Items removed: i1 en and i2 en'],
+    deletion: "Version of the checklist's items deleted",
   },
 ])('the history of the items of a checklist ($language)', ({ language, translations, ...told }) => {
   afterEach(() => localStorage.removeItem('masara.lang'));
@@ -104,6 +123,9 @@ describe.each([
       ),
     );
 
+  const lastRow = (page: Page) =>
+    [...page.el.querySelectorAll('app-audit-table tbody tr')].at(-1)!.textContent!;
+
   it('tells it in words in the history of the module, with a link to the checklist', async () => {
     const page = await open('/catalog/history');
     await page.tick();
@@ -113,10 +135,11 @@ describe.each([
       .flush([summary('c1', 'checklist')]);
     page.http.expectOne((r) => r.url === `${API}/definitions/lookup`).flush(ITEMS);
     await page.tick();
-    expect(lines(page)).toEqual([told.made, told.edited, []]);
+    expect(lines(page)).toEqual([told.made, told.edited, [], told.deleted]);
+    expect(lastRow(page)).toContain(told.deletion);
     const links = [...page.el.querySelectorAll('app-audit-table tbody a')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual(
-      Array(3).fill('/catalog/checklists/c1'),
+      Array(4).fill('/catalog/checklists/c1'),
     );
     expect(page.el.querySelector('app-audit-table')!.textContent).not.toMatch(RAW);
   });
@@ -140,7 +163,8 @@ describe.each([
       .flush(PAGE);
     page.http.expectOne((r) => r.url === `${API}/skill-items/lookup`).flush(ITEMS);
     await page.tick();
-    expect(lines(page)).toEqual([told.made, told.edited, []]);
+    expect(lines(page)).toEqual([told.made, told.edited, [], told.deleted]);
+    expect(lastRow(page)).toContain(told.deletion);
     expect(page.el.querySelector('app-audit-table')!.textContent).not.toMatch(RAW);
   });
 });

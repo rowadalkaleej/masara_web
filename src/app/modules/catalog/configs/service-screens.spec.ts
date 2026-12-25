@@ -88,15 +88,48 @@ describe('service screens', () => {
     ]);
   });
 
-  it('asks for the mode and both defaults', async () => {
+  it('asks for the mode', async () => {
     const page = await create('services');
     page.submit();
-    expect(errorsIn(page)).toEqual([
-      'validation.required',
-      'validation.required',
-      'validation.required',
-    ]);
+    expect(errorsIn(page)).toEqual(['validation.required']);
     page.refused();
+  });
+
+  it('saves a support service that is given without sessions', async () => {
+    const page = await create('services');
+    await choose(page, 'attr-mode', 'serviceModes.Individual');
+    page.submit();
+    const { attributes } = page.post() as { attributes: Record<string, unknown> };
+    expect(attributes['mode']).toBe('Individual');
+    expect(attributes['sessionMinutes'] ?? null).toBeNull();
+    expect(attributes['sessionsPerWeek'] ?? null).toBeNull();
+  });
+
+  it.each([
+    ['sessionMinutes', 'sessionsPerWeek'],
+    ['sessionsPerWeek', 'sessionMinutes'],
+  ])('asks at its field for the default that is missing beside %s', async (given, missing) => {
+    const page = await create('services');
+    await choose(page, 'attr-mode', 'serviceModes.Individual');
+    page.type(`attr-${given}`, '5');
+    page.submit();
+    const post = () => page.http.expectOne((r) => r.method === 'POST');
+    post().flush(
+      {
+        code: 'validation.failed',
+        errors: [{ field: `attributes.${missing}`, code: 'validation.required' }],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await render(page);
+    const field = page.el.querySelector(`[id="attr-${missing}"]`)!.closest('app-form-field')!;
+    expect(field.querySelector('.error')!.textContent!.trim()).toBe('validation.required');
+    expect(errorsIn(page)).toHaveLength(1);
+
+    // Neither is right too: the error does not hold back the next save.
+    page.type(`attr-${given}`, '');
+    page.submit();
+    expect(post().request.body.attributes).toEqual({ mode: 'Individual' });
   });
 
   it.each([

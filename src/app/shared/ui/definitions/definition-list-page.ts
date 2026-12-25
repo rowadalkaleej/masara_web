@@ -14,6 +14,7 @@ import { catchError, debounceTime, firstValueFrom, map, of, startWith, switchMap
 import { DefinitionApis } from '../../definitions/definition.api';
 import {
   DefinitionScreenConfig,
+  mayDelete,
   nameKeys,
   showsReview,
   unreviewedKey,
@@ -278,7 +279,7 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
                   <span>{{ 'definitions.actions.review' | transloco }}</span>
                 </button>
               }
-              @if (canDelete()) {
+              @if (canDelete(row)) {
                 <button mat-menu-item type="button" (click)="remove(row)">
                   <mat-icon svgIcon="delete" />
                   <span>{{ 'definitions.actions.delete' | transloco }}</span>
@@ -340,9 +341,9 @@ export class DefinitionListPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canDelete = computed(
-    () => this.canManage() && this.config().deletable !== false,
-  );
+  protected canDelete(row: DefinitionListItem): boolean {
+    return mayDelete(this.config(), row, (p) => this.auth.hasPermission(p));
+  }
   protected readonly unreviewedKey = unreviewedKey;
   protected readonly canReview = computed(() => {
     const review = this.config().permissions.review;
