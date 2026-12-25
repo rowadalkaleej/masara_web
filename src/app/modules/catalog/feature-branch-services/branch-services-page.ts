@@ -19,14 +19,14 @@ import { CatalogApi, ServiceKind, ServiceMatrix } from '../data-access/catalog.a
 const KINDS: { kind: ServiceKind; type: string }[] = [
   { kind: 'AssessmentType', type: 'catalog.assessment_type' },
   { kind: 'PlanType', type: 'catalog.plan_type' },
-  { kind: 'InterventionType', type: 'catalog.intervention_type' },
+  { kind: 'Service', type: 'catalog.service' },
   { kind: 'Specialization', type: 'catalog.specialization' },
   { kind: 'AssistiveToolCategory', type: 'catalog.assistive_tool_category' },
   { kind: 'AssistiveTool', type: 'catalog.assistive_tool' },
 ];
 
 /**
- * Branch specialized services (FR-SEC-150…153): which assessments, plans, interventions, specializations and tools
+ * Branch specialized services (FR-SEC-150…153): which assessments, plans, services, specializations and tools
  * each branch offers. The branch view shows the active branch; the all-branches view every branch the user may see.
  */
 @Component({

@@ -63,7 +63,10 @@ interface Card {
               }}</span>
               @if (c.needsReview) {
                 <app-tag tone="warning">{{
-                  'definitions.overview.needsReview' | transloco: { n: c.needsReview }
+                  (c.config.reviewsImportsOnly
+                    ? 'definitions.overview.notReviewed'
+                    : 'definitions.overview.needsReview'
+                  ) | transloco: { n: c.needsReview }
                 }}</app-tag>
               }
             </span>

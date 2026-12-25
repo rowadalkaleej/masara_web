@@ -1,20 +1,27 @@
 import { Page } from '@playwright/test';
-import { AHMED, ApiAs, SARA, expect, run, signIn, switchBranch, test } from '../support';
+import {
+  AHMED,
+  ApiAs,
+  SARA,
+  asHeadSupervisor,
+  code,
+  expect,
+  run,
+  signIn,
+  switchBranch,
+  test,
+} from '../support';
 
 const confirm = (page: Page) =>
   page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click();
-const code = (prefix: string) =>
-  `${prefix}${run}`
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 20);
 
 // v2:AC-001/002: a catalog definition is created, shown, deactivated and stays listed.
 test('a developmental domain is created, then deactivated without being deleted', async ({
   page,
+  request,
 }) => {
   const domain = code('DOM');
-  await signIn(page, AHMED);
+  await asHeadSupervisor(page, request, 'domains');
   await page.goto('/catalog/domains/new');
   await page.locator('#code').fill(domain);
   await page.locator('#nameAr').fill(`مجال ${run}`);
@@ -32,21 +39,21 @@ test('a developmental domain is created, then deactivated without being deleted'
   await expect(page.getByRole('link', { name: domain })).toBeVisible();
 });
 
-// Special education catalog: a diagnosis is added under a category and opens on its own page.
-test('a medical diagnosis is created under a category with a code and a sub-type', async ({
+// Special education catalog: a diagnosis is added under a category and opens on its own page, where it is
+// deactivated, reactivated and never deleted, with every change in its history.
+test('a medical diagnosis is created under a category, deactivated and reactivated', async ({
   page,
   request,
 }) => {
   const category = code('CAT');
   const diagnosis = code('DX');
-  const api = await ApiAs.signIn(request, AHMED);
+  const api = await asHeadSupervisor(page, request, 'diagnoses');
   const { id } = await api.post<{ id: string }>('/api/v1/catalog/medical-categories', {
     code: category,
     nameAr: `فئة ${run}`,
     nameEn: `Category ${run}`,
   });
 
-  await signIn(page, AHMED);
   await page.goto(`/catalog/medical-diagnoses/new?parentId=${id}`);
   await page.locator('#code').fill(diagnosis);
   await page.locator('#nameAr').fill(`تشخيص ${run}`);
@@ -62,7 +69,29 @@ test('a medical diagnosis is created under a category with a code and a sub-type
   await expect(page.getByText('F84.0')).toBeVisible();
   await expect(page.getByText('WITH_ID')).toBeVisible();
   await expect(page.getByRole('link', { name: `Category ${run}` })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Deactivate' })).toHaveCount(0);
+
+  // Made by hand, so it does not wait for a review.
+  await expect(page.getByText('Not reviewed')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mark reviewed' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Deactivate' }).click();
+  await confirm(page);
+  await expect(page.getByText('Deactivated.')).toBeVisible();
+  await page.getByRole('button', { name: 'Activate', exact: true }).click();
+  await confirm(page);
+  await expect(page.getByText('Activated.', { exact: true })).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Usage' }).click();
+  await expect(page.getByText('Nothing uses this item.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+
+  await page.getByRole('tab', { name: 'History' }).click();
+  const rows = page.locator('app-audit-table tbody tr');
+  await expect(rows).toHaveCount(3);
+  // From and to, with an arrow (an icon) between them.
+  await expect(rows.nth(0).locator('bdi')).toHaveText(['Inactive', 'Active']);
+  await expect(rows.nth(1).locator('bdi')).toHaveText(['Active', 'Inactive']);
+  await expect(rows.nth(2)).toContainText('Created');
 });
 
 // v2:AC-010…012 (one calendar): a year is activated once for every branch; only one year is active.
@@ -87,7 +116,9 @@ test('an academic year is activated for the whole organization', async ({ page, 
       await page.goto(`/education/academic-years/${year.id}`);
       await page.getByRole('button', { name: 'Activate', exact: true }).click();
       await confirm(page);
-      await expect(page.getByText('Another academic year is active. Complete it first.')).toBeVisible();
+      await expect(
+        page.getByText('Another academic year is active. Complete it first.'),
+      ).toBeVisible();
       await api.post(`/api/v1/education/academic-years/${active.id}/complete`, null);
     }
 
@@ -105,10 +136,7 @@ test('an academic year is activated for the whole organization', async ({ page, 
 });
 
 // v2:AC-021: a group is created for the active branch (facilities were removed on 2026-12-10).
-test('a group is created for the active branch', async ({
-  page,
-  request,
-}) => {
+test('a group is created for the active branch', async ({ page, request }) => {
   const group = code('GR');
   // Its own planned year: the first year listed may already be closed in Riyadh by an earlier run.
   const start = 2100 + (Date.now() % 50);

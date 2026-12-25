@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { ToastHost } from '@shared';
+// Not from '@shared': the barrel would put every shared widget into the initial bundle.
+import { ToastHost } from './shared/ui/toast-host/toast-host';
 
 /** Root: the routed page plus the toast host, so toasts show on the sign-in page as well as in the shell. */
 @Component({

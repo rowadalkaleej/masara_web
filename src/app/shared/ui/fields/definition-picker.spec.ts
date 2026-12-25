@@ -62,4 +62,68 @@ describe('DefinitionPicker', () => {
     expect(req.request.params.get('includeInactive')).toBe('true');
     req.flush([]);
   });
+
+  const goal = {
+    id: 'g1',
+    type: 'catalog.skill',
+    code: 'A_LONG_CODE',
+    nameAr: 'يحكي قصة',
+    nameEn: 'Tells a story',
+    parentId: null,
+    sequence: 1,
+    isActive: true,
+    isEffectivelyActive: true,
+  };
+
+  it('shows the name of what is chosen before its code', () => {
+    const { fixture } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selected.set([goal]);
+    fixture.detectChanges();
+    expect(el.querySelector('input')!.value).toBe('يحكي قصة · A_LONG_CODE');
+    fixture.componentRef.setInput('multiple', true);
+    fixture.detectChanges();
+    const chip = el.querySelector('mat-chip-row')!.textContent!;
+    expect(chip.indexOf('يحكي قصة')).toBeLessThan(chip.indexOf('A_LONG_CODE'));
+  });
+
+  it('keeps the search field out of the grid of chips, and names both', () => {
+    const { fixture } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentRef.setInput('multiple', true);
+    fixture.componentRef.setInput('label', 'Goals');
+    fixture.detectChanges();
+    const grid = el.querySelector('mat-chip-grid')!;
+    expect(grid.hasAttribute('aria-label')).toBe(false);
+    fixture.componentInstance.selected.set([goal]);
+    fixture.detectChanges();
+    expect(grid.getAttribute('aria-label')).toBe('Goals');
+    expect(grid.querySelector('input')).toBeNull();
+    expect(el.querySelector('input')!.getAttribute('aria-label')).toBe('Goals');
+  });
+
+  it('searches the list when only entries with some attributes fit, past pages it cannot offer', () => {
+    const { fixture, http } = setup();
+    fixture.componentRef.setInput('attributes', { discipline: 'd1' });
+    fixture.componentRef.setInput('exclude', ['s1']);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(250);
+    const page = (n: number, id: string) => {
+      const request = http.expectOne((r) => r.url === '/api/v1/catalog/skills');
+      expect(request.request.params.get('discipline')).toBe('d1');
+      expect(request.request.params.get('status')).toBe('active');
+      expect(request.request.params.get('page')).toBe(`${n}`);
+      request.flush({
+        items: [{ id, code: id, nameAr: id, nameEn: id, isEffectivelyActive: true }],
+        page: n,
+        pageSize: 1,
+        totalCount: 3,
+      });
+    };
+    page(1, 's1');
+    page(2, 's2');
+    http.expectNone((r) => r.url === '/api/v1/catalog/skills');
+    const picker = fixture.componentInstance as unknown as { options(): { id: string }[] };
+    expect(picker.options().map((o) => o.id)).toEqual(['s2']);
+  });
 });

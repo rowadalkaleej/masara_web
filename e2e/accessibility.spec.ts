@@ -1,6 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { Page } from '@playwright/test';
-import { AHMED, ApiAs, admin, expect, newSession, signIn, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  admin,
+  asHeadSupervisor,
+  code,
+  expect,
+  newSession,
+  signIn,
+  test,
+} from './support';
 
 async function expectNoViolations(page: Page, where: string): Promise<void> {
   const results = await new AxeBuilder({ page })
@@ -10,6 +20,16 @@ async function expectNoViolations(page: Page, where: string): Promise<void> {
     (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
   );
   expect(found, found.join('\n')).toEqual([]);
+}
+
+/** Opens a page and scans it. Someone without its permission is sent to /forbidden, which would be scanned instead. */
+async function scan(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await page.locator('main h1').first().waitFor();
+  await expect(page.locator('main mat-progress-bar')).toHaveCount(0);
+  await page.waitForTimeout(300);
+  await expect(page).toHaveURL((url) => url.pathname === path);
+  await expectNoViolations(page, path);
 }
 
 // W6 and WO4 accessibility passes: no WCAG 2.1 A/AA violations on the Identity and Organization screens,
@@ -35,11 +55,7 @@ for (const language of ['en', 'ar'] as const) {
 
     test('Identity and Organization screens have no WCAG A/AA violations', async ({ page }) => {
       await signIn(page, AHMED);
-      for (const path of screens) {
-        await page.goto(path);
-        await page.locator('main h1').first().waitFor();
-        await expectNoViolations(page, path);
-      }
+      for (const path of screens) await scan(page, path);
 
       // Details pages, reached the way a person would.
       await page.goto('/identity/users?search=sara');
@@ -90,10 +106,7 @@ for (const language of ['en', 'ar'] as const) {
         `/configuration/settings/branches/${riyadh}`,
         '/configuration/history',
       ]) {
-        await page.goto(path);
-        await page.locator('main h1').first().waitFor();
-        await page.waitForTimeout(300);
-        await expectNoViolations(page, path);
+        await scan(page, path);
       }
 
       await page.goto('/configuration/settings/global');
@@ -118,7 +131,7 @@ for (const language of ['en', 'ar'] as const) {
 
 // Educational Foundation: the definition list, form and details screens shared by every Education and Catalog
 // type, and each module's own screens, in both directions.
-const foundationScreens = [
+const educationScreens = [
   '/education',
   '/education/stages',
   '/education/stages/new',
@@ -128,8 +141,38 @@ const foundationScreens = [
   '/education/groups',
   '/education/groups/new',
   '/education/history',
+];
+
+/** Scanned as a Head Supervisor: nobody else opens the forms, the load and the own text. */
+const catalogScreens = [
   '/catalog',
+  '/catalog/medical-categories',
+  '/catalog/medical-categories/new',
+  '/catalog/medical-diagnoses',
+  '/catalog/medical-diagnoses/new',
+  '/catalog/disciplines',
+  '/catalog/disciplines/new',
   '/catalog/domains',
+  '/catalog/skill-areas',
+  '/catalog/skill-areas/new',
+  '/catalog/skill-items',
+  '/catalog/skill-items/new',
+  '/catalog/rating-meanings',
+  '/catalog/standard-set',
+  '/catalog/gaps',
+  '/catalog/goals',
+  '/catalog/objectives',
+  '/catalog/services',
+  '/catalog/accommodations',
+  '/catalog/tools',
+  '/catalog/session-forms',
+  '/catalog/session-forms/new',
+  '/catalog/age-ranges',
+  '/catalog/iep-templates',
+  '/catalog/checklists',
+  '/catalog/checklists/new',
+  '/catalog/checklists/load',
+  '/catalog/own-text',
   '/catalog/skills',
   '/catalog/skills/new',
   '/catalog/evaluation-scales/new',
@@ -137,25 +180,60 @@ const foundationScreens = [
   '/catalog/branch-services',
 ];
 
+/** One entry of each kind whose own page is scanned. Answers with the paths of those pages. */
+async function detailsPages(api: ApiAs, language: string): Promise<string[]> {
+  const make = async (segment: string, prefix: string, rest: object = {}) => {
+    const entry = code(`${prefix}${language}`);
+    const body = { code: entry, nameAr: `ع ${entry}`, nameEn: `N ${entry}`, ...rest };
+    return (await api.post<{ id: string }>(`/api/v1/catalog/${segment}`, body)).id;
+  };
+  const first = async (segment: string) =>
+    (await api.get<{ id: string }[]>(`/api/v1/catalog/${segment}/lookup`))[0].id;
+
+  const domain = await first('domains');
+  const discipline = await make('disciplines', 'AXD');
+  const area = await make('skill-areas', 'AXA', { parentId: domain });
+  const category = await make('medical-categories', 'AXC', {
+    links: { disciplines: [discipline] },
+  });
+  const diagnosis = await make('medical-diagnoses', 'AXG', { parentId: category });
+  const checklist = await make('checklists', 'AXL', {
+    attributes: { discipline, masteryRule: { percent: 80, sessions: 3, consecutive: true } },
+    items: [
+      {
+        section: { ar: 'الاستماع', en: 'Listening' },
+        name: { ar: `بند ${code(language)}`, en: `Item ${code(language)}` },
+        type: 'YesNo',
+        skillArea: area,
+      },
+    ],
+  });
+  return [
+    `/catalog/domains/${domain}`,
+    `/catalog/disciplines/${discipline}`,
+    `/catalog/skill-areas/${area}`,
+    `/catalog/medical-categories/${category}`,
+    `/catalog/medical-diagnoses/${diagnosis}`,
+    `/catalog/iep-templates/${await first('iep-templates')}`,
+    `/catalog/checklists/${checklist}`,
+  ];
+}
+
 for (const language of ['en', 'ar'] as const) {
   test.describe(`educational foundation accessibility (${language})`, () => {
     test.use({ language });
 
-    test('Education and Catalog screens have no WCAG A/AA violations', async ({ page }) => {
-      test.setTimeout(180_000);
+    test('Education screens have no WCAG A/AA violations', async ({ page }) => {
+      test.setTimeout(120_000);
       await signIn(page, AHMED);
-      for (const path of foundationScreens) {
-        await page.goto(path);
-        await page.locator('main h1').first().waitFor();
-        await page.waitForTimeout(300);
-        await expectNoViolations(page, path);
-      }
+      for (const path of educationScreens) await scan(page, path);
+    });
 
-      await page.goto('/catalog/domains');
-      await page.getByRole('row').nth(1).getByRole('link').first().click();
-      await expect(page.locator('main h1')).toBeVisible();
-      await page.waitForTimeout(300);
-      await expectNoViolations(page, 'domain details');
+    test('Catalog screens have no WCAG A/AA violations', async ({ page, request }) => {
+      test.setTimeout(240_000);
+      const api = await asHeadSupervisor(page, request, `axe-${language}`);
+      for (const path of catalogScreens) await scan(page, path);
+      for (const path of await detailsPages(api, language)) await scan(page, path);
     });
   });
 }
@@ -164,4 +242,14 @@ test('the sign-in page has no WCAG A/AA violations', async ({ page }) => {
   await page.goto('/auth/sign-in');
   await page.locator('#email').waitFor();
   await expectNoViolations(page, 'sign-in');
+});
+
+test.describe('accessibility on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the header has no WCAG A/AA violations, and names the user', async ({ page }) => {
+    await signIn(page, AHMED);
+    await scan(page, '/home');
+    await expect(page.locator('header button.user')).toHaveAccessibleName(/\S/);
+  });
 });

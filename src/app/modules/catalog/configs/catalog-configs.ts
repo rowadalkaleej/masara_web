@@ -1,8 +1,38 @@
-import { DefinitionField, DefinitionScreenConfig } from '@shared';
+import {
+  DefinitionDetails,
+  DefinitionField,
+  DefinitionScreenConfig,
+  DefinitionWarnings,
+} from '@shared';
+import { ACADEMIC } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
+import { ChecklistTabs } from '../feature-checklists/checklist-tabs';
+import { MedicalLinks } from '../feature-medical-links/medical-links';
 import { MasteryField, MasteryView } from '../ui/mastery';
+import {
+  HIGHEST_RATING,
+  MasteryRule,
+  MasteryRuleField,
+  ObjectiveTargetField,
+  masteryRuleText,
+} from '../ui/objective-defaults';
 import { ScaleLevelsField, ScaleLevelsView } from '../ui/scale-levels';
+import {
+  SessionAttachmentsField,
+  SessionAttachmentsView,
+  SessionQuestionsField,
+  SessionQuestionsView,
+  attachmentsText,
+  questionsText,
+} from '../ui/session-form-items';
 import { SubtypesField, SubtypesView } from '../ui/subtypes';
+import { SkillItemTabs } from '../feature-skill-items/skill-item-tabs';
+import { CHECKLIST_VERSION, DEFAULT_TEMPLATE, STANDARD_SET_ENTRY } from './catalog-records';
+
+/** The seeded template every IEP can start on. It fits every age and is always active. */
+export function isStandardTemplate(entry: { code: string }): boolean {
+  return entry.code === 'STANDARD';
+}
 
 /** Value lists of the Catalog's attributes, as the API defines them (Catalog.Contracts). */
 export const V = {
@@ -34,8 +64,35 @@ export const V = {
   ],
   assessmentNatures: ['FormalDiagnostic', 'Educational'],
   planRoles: ['Overarching', 'Component'],
-  deliveryMethods: ['Individual', 'Group', 'Both'],
+  serviceModes: ['Individual', 'Group', 'Both'],
+  accommodationTypes: [
+    'Curriculum',
+    'TeachingMethod',
+    'ClassroomEnvironment',
+    'Homework',
+    'Tests',
+    'AssistiveTechnology',
+  ],
   periodUnits: ['Weeks', 'Months', 'Years'],
+  skillItemTypes: ['Rating', 'Quantity', 'YesNo'],
+  directions: ['HigherIsBetter', 'LowerIsBetter'],
+  measurementTypes: ['Rating', 'Quantity', 'PercentCorrect'],
+  templateLengths: ['EndOfAcademicYear', 'Months'],
+  sectionStates: ['Hidden', 'Shown', 'Required'],
+  guardianParts: [
+    'GoalsAndObjectives',
+    'Services',
+    'Accommodations',
+    'Progress',
+    'Placement',
+    'SupportServices',
+    'TransitionPlan',
+    'FamilyRole',
+    'SessionDetailsAndNotes',
+    'PhotosVideosAndFiles',
+    'BehaviourPlan',
+    'MedicalInformation',
+  ],
 } as const;
 
 const T = (key: string) => `catalog.${key}`;
@@ -54,6 +111,16 @@ const oneOf = (key: string, list: keyof typeof V, extra: Partial<DefinitionField
 const links = (key: string, targetType: string, extra: Partial<DefinitionField> = {}) =>
   f(key, 'links', { targetType, ...extra });
 
+const ALL_AGES = T('ageRanges.allAges');
+/** The Age ranges an entry fits. Every kind that can be linked to them shows them in its list, page and form. */
+const ageRanges = (extra: Partial<DefinitionField> = {}) =>
+  links('ageRanges', 'catalog.age_range', {
+    column: true,
+    emptyKey: ALL_AGES,
+    hintKey: T('ageRanges.linkHint'),
+    ...extra,
+  });
+
 const base = (
   type: string,
   i18n: string,
@@ -69,9 +136,26 @@ const base = (
   ...rest,
 });
 
+/** The gaps of an entry, as in the catalog gaps list. One that another entry closes opens the form of a new one. */
+const WARNINGS: DefinitionWarnings = {
+  i18n: T('warnings'),
+  fixes: {
+    NoObjective: {
+      type: 'catalog.objective',
+      field: 'skillItems',
+      labelKey: T('objectives.new'),
+    },
+    NoSessionForm: {
+      type: 'catalog.session_form',
+      field: 'discipline',
+      labelKey: T('sessionForms.new'),
+    },
+  },
+};
+
 /**
- * An entry of the special education catalog: its own manage permission, and only a "not reviewed" badge, since
- * the API cannot activate, deactivate, delete or review these entries yet.
+ * An entry kind of the special education catalog. Every kind made here has the same life: a maintainer
+ * deactivates and reactivates an entry, never deletes it, and marks a seeded or loaded one reviewed.
  */
 const specialEducation = (
   type: string,
@@ -80,18 +164,40 @@ const specialEducation = (
   rest: Partial<DefinitionScreenConfig>,
 ): DefinitionScreenConfig =>
   base(type, i18n, icon, P.specialEducationManage, {
-    permissions: { view: P.view, manage: P.specialEducationManage },
-    lifecycleActions: false,
-    reviewBadge: true,
+    permissions: {
+      view: P.view,
+      manage: P.specialEducationManage,
+      review: P.specialEducationManage,
+    },
+    deletable: false,
+    reviewsImportsOnly: true,
+    warnings: WARNINGS,
+    records: [STANDARD_SET_ENTRY],
     ...rest,
   });
+
+/**
+ * What a medical category or diagnosis needs of its care team, and what it offers to its students. The tabs of its
+ * page are the one place that shows and changes them; here they are for its history. Its session forms are not among
+ * them: the form names its category or diagnosis.
+ */
+const MEDICAL_LINKS: DefinitionField[] = [
+  links('requiredSpecializations', 'catalog.specialization', { onForm: false }),
+  links('disciplines', 'catalog.discipline', { onForm: false }),
+  links('skillItems', 'catalog.skill_item', { onForm: false }),
+  links('tools', 'catalog.tool', { onForm: false }),
+  links('services', 'catalog.service', { onForm: false }),
+  links('accommodations', 'catalog.accommodation', { onForm: false }),
+];
 
 export const MEDICAL_CATEGORIES = specialEducation(
   'medical_category',
   'medicalCategories',
   'category',
   {
-    fields: [links('requiredSpecializations', 'catalog.specialization')],
+    noteKey: T('medicalCategories.note'),
+    fields: MEDICAL_LINKS,
+    entryTabs: MedicalLinks,
     children: [{ type: 'catalog.medical_diagnosis', labelKey: T('medicalDiagnoses.title') }],
     childCountKey: T('medicalDiagnoses.title'),
   },
@@ -107,6 +213,8 @@ export const MEDICAL_DIAGNOSES = specialEducation(
       required: true,
       labelKey: T('medicalCategories.singular'),
     },
+    noteKey: T('medicalDiagnoses.note'),
+    entryTabs: MedicalLinks,
     fields: [
       f('icd10', 'text', { ltr: true, maxLength: 200 }),
       f('icd11', 'text', { ltr: true, maxLength: 200 }),
@@ -117,9 +225,339 @@ export const MEDICAL_DIAGNOSES = specialEducation(
         view: SubtypesView,
         hintKey: T('medicalDiagnoses.subtypesHint'),
       }),
-      links('requiredSpecializations', 'catalog.specialization'),
+      ...MEDICAL_LINKS,
     ],
   },
+);
+
+export const DISCIPLINES = specialEducation('discipline', 'disciplines', 'workspaces', {});
+
+export const SKILL_AREAS = specialEducation('skill_area', 'skillAreas', 'account_tree', {
+  parent: { types: ['catalog.domain'], required: true, labelKey: T('fields.domain') },
+  children: [{ type: 'catalog.skill_item', labelKey: T('skillItems.title') }],
+  childCountKey: T('skillItems.title'),
+});
+
+const isQuantity = (attributes: Record<string, unknown>) => attributes['type'] === 'Quantity';
+
+const age = (key: string) =>
+  f(key, 'number', { integer: true, min: 0, max: 1200, hintKey: T('skillItems.agesHint') });
+
+export const SKILL_ITEMS = specialEducation('skill_item', 'skillItems', 'checklist', {
+  parent: {
+    types: ['catalog.skill_area'],
+    required: true,
+    labelKey: T('skillAreas.singular'),
+  },
+  fields: [
+    oneOf('type', 'skillItemTypes', { required: true, column: true, filter: true }),
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+      hintKey: T('skillItems.disciplineHint'),
+    }),
+    f('unit', 'localizedText', {
+      required: true,
+      maxLength: 50,
+      rows: 1,
+      hintKey: T('skillItems.unitHint'),
+      visibleWhen: isQuantity,
+    }),
+    f('target', 'number', { required: true, min: 0, visibleWhen: isQuantity }),
+    oneOf('direction', 'directions', { required: true, visibleWhen: isQuantity }),
+    age('ageFromMonths'),
+    age('ageToMonths'),
+  ],
+  entryTabs: SkillItemTabs,
+});
+
+export const GOALS = specialEducation('goal', 'goals', 'flag', {
+  parent: { types: ['catalog.domain'], required: true, labelKey: T('fields.domain') },
+  fields: [
+    f('subject', 'reference', {
+      targetType: 'education.subject',
+      required: true,
+      column: true,
+      filter: true,
+      hintKey: T('goals.subjectHint'),
+      visibleUnder: (domain) => domain.code === ACADEMIC,
+    }),
+    f('skillArea', 'reference', {
+      targetType: 'catalog.skill_area',
+      ofParent: true,
+      filter: true,
+      hintKey: T('goals.skillAreaHint'),
+    }),
+    ageRanges({ sectionKey: T('sections.links') }),
+  ],
+  children: [
+    {
+      type: 'catalog.objective',
+      labelKey: T('objectives.title'),
+      links: { key: 'ageRanges', emptyKey: ALL_AGES },
+    },
+  ],
+  childCountKey: T('objectives.title'),
+});
+
+const ruleText: DefinitionField['format'] = (rule, t, language) =>
+  masteryRuleText(rule as MasteryRule, t, language);
+
+/** The API stores the performance, the first of the three parts of the wording, as the name. */
+export const OBJECTIVES = specialEducation('objective', 'objectives', 'track_changes', {
+  parent: { types: ['catalog.goal'], required: true, labelKey: T('goals.singular') },
+  nameKeys: {
+    name: T('fields.performance'),
+    ar: T('fields.performanceAr'),
+    en: T('fields.performanceEn'),
+  },
+  noDescription: true,
+  fields: [
+    f('condition', 'localizedText', {
+      required: true,
+      bothLanguages: true,
+      maxLength: 2000,
+      hintKey: T('objectives.conditionHint'),
+    }),
+    f('criterion', 'localizedText', {
+      required: true,
+      bothLanguages: true,
+      maxLength: 2000,
+      hintKey: T('objectives.criterionHint'),
+    }),
+    oneOf('measurementType', 'measurementTypes', {
+      required: true,
+      initial: 'Rating',
+      column: true,
+      filter: true,
+      sectionKey: T('sections.defaults'),
+    }),
+    f('target', 'custom', {
+      component: ObjectiveTargetField,
+      initial: HIGHEST_RATING,
+      format: String,
+      emptyKey: T('objectives.ownTarget'),
+    }),
+    f('masteryRule', 'custom', {
+      component: MasteryRuleField,
+      format: ruleText,
+      hintKey: T('objectives.masteryRuleHint'),
+      emptyKey: T('objectives.templateRule'),
+    }),
+    f('suggestedStrategy', 'reference', {
+      targetType: 'catalog.teaching_strategy',
+      sectionKey: T('sections.suggestions'),
+    }),
+    f('suggestedFamilyActivity', 'localizedText', { rows: 3, maxLength: 2000 }),
+    links('skillItems', 'catalog.skill_item', {
+      required: true,
+      sectionKey: T('sections.links'),
+      hintKey: T('objectives.skillItemsHint'),
+    }),
+    ageRanges(),
+  ],
+});
+
+/** The defaults pre-fill the service in an IEP. "Group" only says that it can be given to a group. */
+export const SERVICES = specialEducation('service', 'services', 'healing', {
+  fields: [
+    oneOf('mode', 'serviceModes', { required: true, column: true, filter: true }),
+    f('sessionMinutes', 'number', {
+      required: true,
+      min: 5,
+      max: 240,
+      integer: true,
+      column: true,
+      columnKey: T('services.minutesColumn'),
+      hintKey: T('services.sessionMinutesHint'),
+    }),
+    f('sessionsPerWeek', 'number', {
+      required: true,
+      min: 1,
+      max: 50,
+      integer: true,
+      column: true,
+      columnKey: T('services.perWeekColumn'),
+      hintKey: T('services.sessionsPerWeekHint'),
+    }),
+    links('planTypes', 'catalog.plan_type', { sectionKey: T('sections.links') }),
+    links('assistiveTools', 'catalog.assistive_tool'),
+    ageRanges(),
+  ],
+});
+
+export const ACCOMMODATIONS = specialEducation('accommodation', 'accommodations', 'tune', {
+  fields: [
+    oneOf('type', 'accommodationTypes', { required: true, column: true, filter: true }),
+    ageRanges({ sectionKey: T('sections.links') }),
+  ],
+});
+
+/** Standardised tests. Their scores are evidence only, so a tool has no skill items. */
+export const TOOLS = specialEducation('tool', 'assessmentTools', 'quiz', {
+  fields: [
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+      hintKey: T('assessmentTools.disciplineHint'),
+    }),
+  ],
+});
+
+/** The one form without a discipline. It is for everyone, so the API never lets it have any of the three links. */
+const isSharedDefault = (form: DefinitionDetails) => !form.attributes['discipline'];
+
+export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'dynamic_form', {
+  fields: [
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+      hiddenFor: isSharedDefault,
+      emptyKey: T('sessionForms.sharedDefault'),
+    }),
+    f('category', 'reference', {
+      labelKey: T('medicalCategories.singular'),
+      targetType: 'catalog.medical_category',
+      column: true,
+      filter: true,
+      hintKey: T('sessionForms.linkHint'),
+      visibleWhen: (a) => !a['diagnosis'],
+      hiddenFor: isSharedDefault,
+    }),
+    f('diagnosis', 'reference', {
+      targetType: 'catalog.medical_diagnosis',
+      column: true,
+      filter: true,
+      hintKey: T('sessionForms.linkHint'),
+      visibleWhen: (a) => !a['category'],
+      hiddenFor: isSharedDefault,
+    }),
+    f('questions', 'custom', {
+      component: SessionQuestionsField,
+      view: SessionQuestionsView,
+      format: questionsText,
+      initial: [],
+      emptyKey: T('sessionForms.noQuestions'),
+      hintKey: T('sessionForms.questionsHint'),
+    }),
+    f('requiredAttachments', 'custom', {
+      component: SessionAttachmentsField,
+      view: SessionAttachmentsView,
+      format: attachmentsText,
+      initial: [],
+      emptyKey: T('sessionForms.noAttachments'),
+      hintKey: T('sessionForms.attachmentsHint'),
+    }),
+    ageRanges({ sectionKey: T('sections.links'), hiddenFor: isSharedDefault }),
+  ],
+});
+
+const ageRangesPage = () =>
+  import('../feature-age-ranges/age-ranges-page').then((c) => c.AgeRangesPage);
+const months = (key: string) =>
+  f(key, 'number', {
+    required: true,
+    integer: true,
+    min: 0,
+    max: 1200,
+    hintKey: T(`ageRanges.${key}Hint`),
+  });
+
+/** One ruler shows all the ranges and what is linked to the chosen one. A range that nothing uses can be deleted. */
+export const AGE_RANGES = specialEducation('age_range', 'ageRanges', 'straighten', {
+  deletable: true,
+  noDescription: true,
+  fields: [months('startMonths'), months('endMonths')],
+  records: [STANDARD_SET_ENTRY, DEFAULT_TEMPLATE],
+  pages: { list: ageRangesPage, details: ageRangesPage },
+});
+
+const iepTemplatePage = () =>
+  import('../feature-iep-templates/iep-template-page').then((c) => c.IepTemplatePage);
+const days = (key: string) => f(key, 'number', { required: true, integer: true, min: 0, max: 365 });
+/** A rule that is off without its number. */
+const rule = (key: string, max: number) =>
+  f(key, 'number', { integer: true, min: 1, max, emptyKey: T('iepTemplates.off') });
+const section = (key: string) => oneOf(key, 'sectionStates', { required: true });
+
+/** The settings a new IEP starts with, never its content. Its page reads as sentences and is its form too. */
+export const IEP_TEMPLATES = specialEducation('iep_template', 'iepTemplates', 'edit_document', {
+  noDescription: true,
+  noteKey: T('iepTemplates.note'),
+  alwaysActive: isStandardTemplate,
+  fields: [
+    oneOf('length', 'templateLengths', { required: true, column: true }),
+    f('lengthMonths', 'number', {
+      required: true,
+      integer: true,
+      min: 1,
+      max: 60,
+      visibleWhen: (a) => a['length'] === 'Months',
+    }),
+    days('noticeDays'),
+    days('graceDays'),
+    section('behaviourPlan'),
+    section('transitionPlan'),
+    section('familyRole'),
+    section('consultation'),
+    rule('sessionsWithoutImprovement', 100),
+    rule('daysWithoutSession', 365),
+    rule('followUpCheckDays', 365),
+    f('masteryRule', 'custom', {
+      required: true,
+      component: MasteryRuleField,
+      format: ruleText,
+    }),
+    f('guardianSees', 'enumSet', {
+      options: V.guardianParts,
+      optionsKey: T('values.guardianParts'),
+    }),
+    f('whenToUse', 'localizedText', { maxLength: 500, rows: 3 }),
+    ageRanges(),
+  ],
+  pages: { form: iepTemplatePage, details: iepTemplatePage },
+});
+
+/** Its items are saved with it, so it has its own form. Each is an ordinary skill item, put in a section. */
+export const CHECKLISTS = specialEducation('checklist', 'checklists', 'fact_check', {
+  fields: [
+    f('discipline', 'reference', {
+      targetType: 'catalog.discipline',
+      required: true,
+      column: true,
+      filter: true,
+    }),
+    f('masteryRule', 'custom', {
+      required: true,
+      column: true,
+      format: ruleText,
+    }),
+    ageRanges(),
+  ],
+  records: [STANDARD_SET_ENTRY, CHECKLIST_VERSION],
+  moreActions: {
+    list: { labelKey: T('checklists.load.action'), icon: 'upload_file', route: 'load' },
+    details: { labelKey: T('checklists.load.versionAction'), icon: 'upload_file', route: 'load' },
+  },
+  pages: {
+    form: () =>
+      import('../feature-checklists/checklist-form-page').then((c) => c.ChecklistFormPage),
+  },
+  entryTabs: ChecklistTabs,
+});
+
+/** Only for the history: the meanings have their own page, and the scale has no missing part, so no states. */
+export const RATING_MEANINGS = specialEducation(
+  'rating_meaning',
+  'ratingMeanings',
+  'format_list_numbered',
+  { fields: [f('from', 'number'), f('to', 'number')] },
 );
 
 export const SUPPORT_LEVELS = base(
@@ -143,14 +581,23 @@ export const SPECIALIZATIONS = base(
   },
 );
 
-export const DOMAINS = base('domain', 'domains', 'psychology', P.developmentManage, {
+/** Skill areas and goals sit under the domains, so the special education catalog's maintainer keeps them. */
+export const DOMAINS = specialEducation('domain', 'domains', 'psychology', {
   ordered: true,
   fields: [f('scope', 'localizedText', { rows: 3 })],
   children: [
-    { type: 'catalog.skill_category', labelKey: T('skillCategories.title'), ordered: true },
+    { type: 'catalog.skill_area', labelKey: T('skillAreas.title') },
+    { type: 'catalog.goal', labelKey: T('goals.title') },
+    {
+      type: 'catalog.skill_category',
+      labelKey: T('skillCategories.title'),
+      manage: P.developmentManage,
+      ordered: true,
+    },
     {
       type: 'catalog.developmental_level',
       labelKey: T('developmentalLevels.title'),
+      manage: P.developmentManage,
       ordered: true,
     },
   ],
@@ -223,7 +670,7 @@ export const MEASUREMENT_METHODS = base(
         column: true,
         filter: true,
         hintKey: T('measurementMethods.dimensionHint'),
-        visibleWhen: () => false,
+        onForm: false,
       }),
       f('scale', 'reference', {
         targetType: 'catalog.evaluation_scale',
@@ -305,29 +752,11 @@ export const PLAN_TYPES = base('plan_type', 'planTypes', 'description', P.servic
     links('skillCategories', 'catalog.skill_category'),
     links('specializations', 'catalog.specialization'),
     links('methods', 'catalog.measurement_method'),
-    links('interventions', 'catalog.intervention_type'),
+    links('interventions', 'catalog.service'),
     links('strategies', 'catalog.teaching_strategy'),
     links('assistiveTools', 'catalog.assistive_tool'),
   ],
 });
-
-export const INTERVENTION_TYPES = base(
-  'intervention_type',
-  'interventionTypes',
-  'healing',
-  P.servicesManage,
-  {
-    fields: [
-      f('objectives', 'localizedText', { rows: 3, maxLength: 4000 }),
-      oneOf('deliveryMethod', 'deliveryMethods', { required: true, column: true, filter: true }),
-      f('sessionMinutes', 'number', { min: 5, max: 240, integer: true }),
-      links('domains', 'catalog.domain', { sectionKey: T('sections.links') }),
-      links('specializations', 'catalog.specialization'),
-      links('planTypes', 'catalog.plan_type'),
-      links('assistiveTools', 'catalog.assistive_tool'),
-    ],
-  },
-);
 
 export const TEACHING_STRATEGIES = base(
   'teaching_strategy',
@@ -369,7 +798,7 @@ export const ASSISTIVE_TOOLS = base('assistive_tool', 'tools', 'accessible', P.s
     f('purpose', 'localizedText', { rows: 2 }),
     f('guidance', 'localizedText', { rows: 3, maxLength: 4000 }),
     links('domains', 'catalog.domain', { sectionKey: T('sections.links') }),
-    links('interventionTypes', 'catalog.intervention_type'),
+    links('interventionTypes', 'catalog.service'),
     links('planTypes', 'catalog.plan_type'),
   ],
 });

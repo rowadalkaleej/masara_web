@@ -19,8 +19,15 @@ export function controlErrorKey(errors: ValidationErrors | null): ErrorKey | nul
       return { key: value.code, params: value.args ?? {} };
     case 'required':
       return { key: 'validation.required', params: {} };
+    case 'bothLanguages':
+      return { key: 'validation.both_languages', params: {} };
     case 'email':
       return { key: 'validation.email', params: {} };
+    case 'integer':
+      return { key: 'validation.integer', params: {} };
+    case 'min':
+    case 'max':
+      return { key: 'validation.out_of_range', params: {} };
     case 'maxlength':
       return { key: 'validation.max_length', params: { max: value.requiredLength } };
     case 'minlength':

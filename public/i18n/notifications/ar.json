@@ -64,7 +64,8 @@
     "diagnosis_referral_declined": "رفض إحالة",
     "diagnosis_educational_diagnosis_started": "بدء التشخيص التربوي",
     "conversations_message_posted": "رسالة جديدة في محادثة",
-    "conversations_overdue": "محادثة متأخرة"
+    "conversations_overdue": "محادثة متأخرة",
+    "catalog_own_text_waiting": "نص خاص بانتظار القرار"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",

@@ -1,6 +1,11 @@
-import { Type } from '@angular/core';
+import { Signal, Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core';
+import { unsavedChangesGuard } from '../guards/unsaved-changes.guard';
+import type { AuditChange } from '../ui/audit-table/audit-table';
+import { DefinitionDetails, DefinitionSummary } from './definition.models';
+
+export type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 export type DefinitionFieldKind =
   | 'text'
@@ -25,6 +30,10 @@ export interface DefinitionField {
   labelKey: string;
   hintKey?: string;
   required?: boolean;
+  /** `localizedText`: written in Arabic and in English. Without it one language is enough. */
+  bothLanguages?: boolean;
+  /** `enum`, `reference` and `custom`: the value a new entry starts with. */
+  initial?: unknown;
   /** `enum`, `enumSet` and `duration` units: the allowed values. */
   options?: readonly string[];
   /** Translation prefix of the values: `${optionsKey}.${value}`. */
@@ -42,14 +51,101 @@ export interface DefinitionField {
   component?: Type<unknown>;
   /** The read view of a `custom` field on the details page: a component with input `value`. */
   view?: Type<unknown>;
+  /** A `custom` field's value as text: in the history, and on the details page when it has no `view`. */
+  format?: (value: unknown, translate: Translate, language: string) => string;
+  /** Shown in the list and on the details page when there is no value: what applies then (translation key). */
+  emptyKey?: string;
   /** Shown only when the condition holds for the current attribute values. */
   visibleWhen?: (attributes: Record<string, unknown>) => boolean;
+  /** Shown only under a parent the condition holds for. */
+  visibleUnder?: (parent: DefinitionSummary) => boolean;
+  /** `reference`: only children of the entry's own parent are offered (a skill area of the goal's domain). */
+  ofParent?: boolean;
+  /** An entry that can never have this field. Its form does not ask for it, and shows the `emptyKey` instead. */
+  hiddenFor?: (entry: DefinitionDetails) => boolean;
   /** Shown in the list as a column. */
   column?: boolean;
+  /** Translation key of the column's header, where the label is too long for one. */
+  columnKey?: string;
   /** Offered as a list filter (the API filters this attribute). */
   filter?: boolean;
   /** Form section heading (translation key) that starts before this field. */
   sectionKey?: string;
+  /**
+   * False when the form neither asks for it nor sends it: the API sets the attribute, or the tabs of the entry's
+   * page (`entryTabs`) keep the links, which its overview then leaves out. The history still names it.
+   */
+  onForm?: false;
+}
+
+/**
+ * Tabs of a details page that are only known once the entry is read. The page makes one instance for itself and
+ * gives it to the tabs' component.
+ */
+export interface DefinitionEntryTabs {
+  readonly tabs: Signal<readonly { key: string; labelKey: string; count?: number }[]>;
+  /** The content of every tab: a component with input `tab`, the tab's key. */
+  readonly component: Type<unknown>;
+  /** Grows with every change made on the tabs, for the page to read the entry again. */
+  readonly changes: Signal<number>;
+  read(type: string, id: string): void;
+  /** The entry, each time the page has read it, for tabs that show more of it. */
+  show?(entry: DefinitionDetails): void;
+}
+
+/** What the API may find missing on an entry, shown on its page as a warning. */
+export interface DefinitionWarnings {
+  /** Translation prefix of the texts: `${i18n}.${code}`. */
+  i18n: string;
+  /** By code, the new entry that adds what is missing: its type, and its field that names this entry. */
+  fixes?: Readonly<Record<string, { type: string; field: string; labelKey: string }>>;
+}
+
+/** What a history has to put a change in words. */
+export interface HistoryWords {
+  t: Translate;
+  language: string;
+  /** The name behind the id of a definition, once it is looked up. */
+  nameOf(id: string): string;
+  date(value: string): string;
+}
+
+/** A column of the audit told in words of its own. */
+export interface HistoryColumn {
+  /** The definitions its words name, by type. */
+  names?: { type: string; ids(from: unknown, to: unknown): readonly string[] };
+  describe(from: unknown, to: unknown, words: HistoryWords): AuditChange[];
+}
+
+/**
+ * A record the module keeps about an entry in a table of its own (its place in a set, its versions). It is audited
+ * under a key that starts with the entry's id, and is part of the entry's history.
+ */
+export interface DefinitionRecord {
+  /** Its entity name in the audit. */
+  entity: string;
+  /** Columns that tell a reader nothing: who and when, which the row has already, and the entry itself. */
+  hidden: readonly string[];
+  columns?: Readonly<Record<string, HistoryColumn>>;
+}
+
+/** A child type listed on the details page. */
+export interface DefinitionChildren {
+  type: string;
+  labelKey: string;
+  /** The permission to add and order these children, where it is not the parent's own. */
+  manage?: string;
+  ordered?: boolean;
+  /** A link set shown with each child, and what is shown for a child without any (translation key). */
+  links?: { key: string; emptyKey: string };
+}
+
+/** A page that adds or changes an entry in another way than the form. */
+export interface DefinitionAction {
+  labelKey: string;
+  icon: string;
+  /** Relative to the list, or to the entry's page. */
+  route: string;
 }
 
 export interface DefinitionScreenConfig {
@@ -59,13 +155,13 @@ export interface DefinitionScreenConfig {
   i18n: string;
   icon: string;
   permissions: { view: string; manage: string; review?: string };
-  /** False when the API has no activate, deactivate and delete for this type: none of them is offered. */
-  lifecycleActions?: boolean;
+  /** False when the API never deletes an entry of this type: it is only deactivated. */
+  deletable?: boolean;
   /**
-   * Show the reviewed or "not reviewed" badge without the review filter and action, for a type whose API has
-   * neither. A type with `permissions.review` always shows its badge.
+   * Only seeded and loaded entries wait for a review, and nothing waits for it: an unreviewed entry is called
+   * "not reviewed" instead of "needs review".
    */
-  reviewBadge?: boolean;
+  reviewsImportsOnly?: boolean;
   /** Siblings are ordered by hand (sequence). */
   ordered?: boolean;
   /** Content changes create numbered revisions with a change note. */
@@ -73,24 +169,50 @@ export interface DefinitionScreenConfig {
   /** Parent: allowed types (the first is offered by default), whether one is required. */
   parent?: { types: readonly string[]; required: boolean; labelKey: string };
   fields: readonly DefinitionField[];
+  /** What the name is called when it is more than a name: the column, and its field in each language. */
+  nameKeys?: { name: string; ar: string; en: string };
+  /** The form does not ask for a description. One that is there is kept. */
+  noDescription?: boolean;
   /** Child types listed on the details page (a domain's categories and levels, a stage's grades). */
-  children?: readonly { type: string; labelKey: string; ordered?: boolean }[];
+  children?: readonly DefinitionChildren[];
+  /** Further tabs of the details page. */
+  entryTabs?: Type<DefinitionEntryTabs>;
+  warnings?: DefinitionWarnings;
   /** A note shown on the list and form (translation key). */
   noteKey?: string;
   /** Show the children count column with this header key. */
   childCountKey?: string;
+  /** An entry the API never lets go inactive: neither its row nor its page offers it. */
+  alwaysActive?: (entry: { code: string }) => boolean;
+  /** Shown beside "new" on the list and beside "edit" on the entry's page, to those who may manage. */
+  moreActions?: Partial<Record<'list' | 'details', DefinitionAction>>;
+  /** What the module keeps about an entry outside it, for the history. */
+  records?: readonly DefinitionRecord[];
+  /** Own pages in place of the shared ones. */
+  pages?: Partial<Record<'list' | 'form' | 'details', () => Promise<Type<unknown>>>>;
 }
 
 /** Whether the type's screens show the review badge. */
 export function showsReview(config: DefinitionScreenConfig): boolean {
-  return !!config.permissions.review || !!config.reviewBadge;
+  return !!config.permissions.review;
 }
 
-/** The badge of an unreviewed entry: a call to act where it can be reviewed, else a plain state. */
+/** The labels of an entry's name: the column, and its field in each language. */
+export function nameKeys(config: DefinitionScreenConfig): { name: string; ar: string; en: string } {
+  return (
+    config.nameKeys ?? {
+      name: 'definitions.fields.name',
+      ar: 'definitions.fields.nameAr',
+      en: 'definitions.fields.nameEn',
+    }
+  );
+}
+
+/** The badge of an unreviewed entry: a call to act, or a plain mark that blocks nothing. */
 export function unreviewedKey(config: DefinitionScreenConfig): string {
-  return config.permissions.review
-    ? 'definitions.review.needsReview'
-    : 'definitions.review.notReviewed';
+  return config.reviewsImportsOnly
+    ? 'definitions.review.notReviewed'
+    : 'definitions.review.needsReview';
 }
 
 const listPage = () =>
@@ -108,28 +230,39 @@ export const loadDefinitionOverview = () =>
 export const loadModuleHistory = () =>
   import('../ui/definitions/module-history').then((c) => c.ModuleHistory);
 
+/** A page of the config's own may be where the entry is edited, so leaving it asks too. */
+const guardOf = (own: unknown) => (own ? { canDeactivate: [unsavedChangesGuard] } : {});
+
 /** The list, create, details and edit routes of a config-driven definition type. */
 export function definitionRoutes(config: DefinitionScreenConfig): Routes {
+  const { list = listPage, form = formPage, details = detailsPage } = config.pages ?? {};
+  const formRoute = {
+    canMatch: [permissionGuard(config.permissions.manage)],
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: form,
+    data: { config },
+  };
   return [
     {
       path: '',
       canMatch: [permissionGuard(config.permissions.view)],
       data: { config },
       children: [
-        { path: '', pathMatch: 'full', loadComponent: listPage, data: { config } },
         {
-          path: 'new',
-          canMatch: [permissionGuard(config.permissions.manage)],
-          loadComponent: formPage,
+          path: '',
+          pathMatch: 'full',
+          ...guardOf(config.pages?.list),
+          loadComponent: list,
           data: { config },
         },
+        { path: 'new', ...formRoute },
+        { path: ':id/edit', ...formRoute },
         {
-          path: ':id/edit',
-          canMatch: [permissionGuard(config.permissions.manage)],
-          loadComponent: formPage,
+          path: ':id',
+          ...guardOf(config.pages?.details),
+          loadComponent: details,
           data: { config },
         },
-        { path: ':id', loadComponent: detailsPage, data: { config } },
       ],
     },
   ];

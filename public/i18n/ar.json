@@ -68,7 +68,12 @@
     "close": "إغلاق",
     "loading": "جارٍ التحميل",
     "remove": "إزالة",
-    "clear": "مسح"
+    "clear": "مسح",
+    "loadFailed": "تعذّر التحميل.",
+    "retry": "إعادة المحاولة",
+    "unsavedTitle": "المغادرة دون حفظ؟",
+    "unsavedMessage": "ستفقد التغييرات في هذه الصفحة.",
+    "leave": "مغادرة"
   },
   "status": {
     "active": "نشط",
@@ -94,6 +99,8 @@
     "range": "القيمة خارج النطاق المسموح.",
     "invalid": "القيمة غير صحيحة.",
     "failed": "بعض الحقول تحتاج إلى مراجعة.",
+    "both_languages": "اكتب النص بالعربية والإنجليزية.",
+    "integer": "اكتب عددًا بلا كسور.",
     "not_allowed": "هذه القيمة غير مسموح بها.",
     "out_of_range": "القيمة خارج النطاق المسموح.",
     "reference_inactive": "العنصر المختار غير نشط.",
@@ -364,12 +371,32 @@
     "when": "الوقت",
     "who": "بواسطة",
     "what": "التغيير",
+    "subject": "العنصر",
     "changes": "التفاصيل",
     "empty": "لا توجد تغييرات مسجلة.",
     "actions": {
       "Create": "إنشاء",
       "Update": "تعديل",
       "Delete": "حذف"
+    },
+    "entityActions": {
+      "OwnTextObjective": {
+        "Create": "نص خاص ينتظر القرار",
+        "Update": "قرار بشأن نص خاص"
+      },
+      "StandardSetEntry": {
+        "Create": "إضافة إلى المجموعة الأساسية",
+        "Delete": "إزالة من المجموعة الأساسية"
+      },
+      "DefaultTemplate": {
+        "Create": "اختيار القالب الافتراضي للفئة",
+        "Update": "تغيير القالب الافتراضي للفئة",
+        "Delete": "إزالة القالب الافتراضي للفئة"
+      },
+      "ChecklistVersion": {
+        "Create": "إصدار جديد من بنود القائمة",
+        "Update": "تعديل إصدار من بنود القائمة"
+      }
     },
     "fields": {
       "Code": "الرمز",
@@ -443,9 +470,33 @@
       "DurationUnit": "وحدة المدة",
       "Links": "الروابط",
       "GradeSubjectId": "مادة الصف",
-      "Domains": "المجالات"
+      "Decision": "القرار",
+      "DecidedAt": "تاريخ القرار",
+      "DecidedBy": "صاحب القرار",
+      "ObjectiveId": "الهدف التدريسي",
+      "IepId": "الخطة",
+      "SkillItemId": "بند المهارة",
+      "ApprovedAt": "تاريخ الاعتماد",
+      "PerformanceAr": "الأداء (عربي)",
+      "PerformanceEn": "الأداء (إنجليزي)",
+      "ConditionAr": "الشرط (عربي)",
+      "ConditionEn": "الشرط (إنجليزي)",
+      "CriterionAr": "المعيار (عربي)",
+      "CriterionEn": "المعيار (إنجليزي)",
+      "Domains": "المجالات",
+      "TemplateId": "القالب الافتراضي"
+    },
+    "values": {
+      "OwnTextObjective": {
+        "Decision": {
+          "0": "إضافة كما هو",
+          "1": "تعديل وإضافة",
+          "2": "إبقاء في الخطة فقط"
+        }
+      }
     },
     "entities": {
+      "OwnTextObjective": "نص خاص",
       "ApplicationUser": "مستخدم",
       "Branch": "فرع",
       "Role": "دور",
@@ -489,6 +540,8 @@
       "saved": "تم الحفظ.",
       "codeHint": "من 2 إلى 30 حرفًا لاتينيًا كبيرًا أو رقمًا أو - أو _. لا يمكن تغييره لاحقًا.",
       "codeFixed": "لا يمكن تغيير الرمز.",
+      "conflict": "عدّل شخص آخر هذا العنصر، لذلك لم يُحفظ شيء. ما كتبته ما زال هنا.",
+      "reload": "تجاهل تعديلاتي وعرض أحدث نسخة",
       "parentType": "نوع الأصل",
       "changeNote": "ملاحظة التغيير",
       "changeNoteHint": "سبب هذا الإصدار؟ يظهر في تبويب الإصدارات."
@@ -520,7 +573,6 @@
     "review": {
       "label": "المراجعة",
       "all": "الكل",
-      "needed": "بحاجة إلى مراجعة",
       "done": "تمت مراجعته",
       "needsReview": "بحاجة إلى مراجعة",
       "notReviewed": "غير مراجَع",
@@ -580,7 +632,8 @@
     "overview": {
       "lists": "القوائم",
       "count": "{{n}} عنصر",
-      "needsReview": "{{n}} بحاجة إلى مراجعة"
+      "needsReview": "{{n}} بحاجة إلى مراجعة",
+      "notReviewed": "{{n}} غير مراجَع"
     },
     "history": {
       "title": "السجل",
@@ -626,6 +679,19 @@
     "types": {
       "catalog_medical_category": "الفئات الطبية",
       "catalog_medical_diagnosis": "التشخيصات الطبية",
+      "catalog_discipline": "تخصصات التشخيص",
+      "catalog_skill_area": "محاور المهارات",
+      "catalog_skill_item": "بنود المهارات",
+      "catalog_rating_meaning": "معاني التقدير",
+      "catalog_goal": "الأهداف العامة",
+      "catalog_objective": "الأهداف التدريسية",
+      "catalog_service": "الخدمات",
+      "catalog_accommodation": "التسهيلات",
+      "catalog_tool": "أدوات التقييم",
+      "catalog_session_form": "نماذج الجلسات",
+      "catalog_checklist": "قوائم الرصد",
+      "catalog_age_range": "الفئات العمرية",
+      "catalog_iep_template": "قوالب الخطط",
       "catalog_support_level": "مستويات الدعم",
       "catalog_specialization": "التخصصات",
       "catalog_domain": "المجالات النمائية",
@@ -636,7 +702,6 @@
       "catalog_skill": "المهارات",
       "catalog_assessment_type": "أنواع التقييم",
       "catalog_plan_type": "أنواع الخطط",
-      "catalog_intervention_type": "أنواع التدخل",
       "catalog_teaching_strategy": "استراتيجيات التدريس",
       "catalog_assistive_tool_category": "فئات الأدوات المساعدة",
       "catalog_assistive_tool": "الأدوات المساعدة",
