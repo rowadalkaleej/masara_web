@@ -3,6 +3,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
   MAT_DIALOG_DATA,
+  MatDialog,
   MatDialogActions,
   MatDialogClose,
   MatDialogContent,
@@ -15,14 +16,36 @@ import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, LoadFailed, LocalNamePipe } from '@shared';
+import { EMPTY, Observable, of, switchMap } from 'rxjs';
 import { EducationalDiagnosis } from '../data-access/models';
 import { SectionOption } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { StaffPicker } from '../feature-care-team/staff-picker';
 import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
 
+export interface PickSectionData {
+  diagnosis: EducationalDiagnosis;
+  /** Chosen from the start, while the catalog still offers it. */
+  disciplineId?: string;
+}
+
 /** Closes with the changed diagnosis, or with the error when the page behind is out of date. */
 export type PickSectionResult = { diagnosis: EducationalDiagnosis } | { error: ApiError };
+
+/** Opens the dialog. Nothing comes out when it is closed without a choice. */
+export function openPickSection(
+  dialog: MatDialog,
+  data: PickSectionData,
+): Observable<PickSectionResult> {
+  return dialog
+    .open<PickSectionDialog, PickSectionData, PickSectionResult>(PickSectionDialog, {
+      width: '40rem',
+      maxWidth: 'calc(100vw - 32px)',
+      data,
+    })
+    .afterClosed()
+    .pipe(switchMap((result) => (result ? of(result) : EMPTY)));
+}
 
 /**
  * Picks a diagnosis section by its discipline, and gives it to a staff member or keeps it for the Supervisors. The
@@ -140,7 +163,8 @@ export type PickSectionResult = { diagnosis: EducationalDiagnosis } | { error: A
 export class PickSectionDialog {
   private readonly api = inject(SectionsApi);
   private readonly ref = inject<MatDialogRef<PickSectionDialog, PickSectionResult>>(MatDialogRef);
-  protected readonly diagnosis = inject<EducationalDiagnosis>(MAT_DIALOG_DATA);
+  private readonly data = inject<PickSectionData>(MAT_DIALOG_DATA);
+  protected readonly diagnosis = this.data.diagnosis;
 
   protected readonly options = signal<SectionOption[] | null>(null);
   protected readonly failed = signal(false);
@@ -156,7 +180,13 @@ export class PickSectionDialog {
   protected load(): void {
     this.failed.set(false);
     this.api.options(this.diagnosis.id).subscribe({
-      next: (options) => this.options.set(options),
+      next: (options) => {
+        this.options.set(options);
+        const { disciplineId } = this.data;
+        if (disciplineId && options.some((o) => o.discipline.id === disciplineId)) {
+          this.discipline.setValue(disciplineId);
+        }
+      },
       error: () => this.failed.set(true),
     });
   }

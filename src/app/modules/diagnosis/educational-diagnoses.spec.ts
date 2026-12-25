@@ -35,6 +35,7 @@ const page: StudentDiagnosisPage = {
     version: null,
   },
   current: null,
+  reDiagnosis: null,
   medicalDiagnoses: [],
 };
 const team: CareTeamPage = {
@@ -130,6 +131,8 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
     canEdit: false,
     canApprove: false,
     result: null,
+    previousDiagnosisId: null,
+    newlyLinked: null,
     version: 7,
   };
 

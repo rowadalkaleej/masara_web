@@ -79,6 +79,7 @@ const page = {
     version: 5,
   },
   current: null,
+  reDiagnosis: null,
   medicalDiagnoses: [
     {
       ...record,

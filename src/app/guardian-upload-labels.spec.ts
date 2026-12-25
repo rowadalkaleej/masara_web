@@ -203,6 +203,7 @@ describe('the medical reports of a guardian, with the real translations', () => 
         updatedAt: null,
         version: null,
       },
+      reDiagnosis: null,
       medicalDiagnoses: [
         {
           id: 'm1',

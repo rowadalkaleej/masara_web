@@ -68,6 +68,7 @@ const page: StudentDiagnosisPage = {
   },
   current: null,
   medicalDiagnoses: [autism],
+  reDiagnosis: null,
 };
 /** Who reads the page and may change nothing on it. */
 const reader = { canEdit: false, canAdd: false, canHide: false };

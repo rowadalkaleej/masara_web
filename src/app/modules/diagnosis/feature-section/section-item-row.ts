@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
@@ -15,7 +16,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LocalNamePipe, Tag, localText } from '@shared';
+import { AppDatePipe, FormField, LocalNamePipe, Tag, localText } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import { RatingRange, SectionItem, YesNoAnswer } from '../data-access/section-models';
 import { ParentAnswerText } from '../feature-parent-items/parent-answer';
@@ -33,7 +34,8 @@ const ANSWER_KEYS = [
 ];
 
 /**
- * One skill item with its answer and its note. Without a form it shows them. The content is the item's own actions.
+ * One skill item with its answer and its note. Without a form it shows them. In a re-diagnosis the earlier result stands
+ * above the new one, and never fills it in. The content is the item's own actions.
  */
 @Component({
   selector: 'app-section-item-row',
@@ -41,6 +43,7 @@ const ANSWER_KEYS = [
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    AppDatePipe,
     LocalNamePipe,
     FormField,
     ItemAnswer,
@@ -71,11 +74,25 @@ const ANSWER_KEYS = [
     @if (i.type === 'Quantity') {
       <p class="muted"><app-item-target [item]="i" /></p>
     }
+    @if (earlier(); as e) {
+      <p class="earlier" [id]="'earlier-' + i.id">
+        {{ 'diagnosis.sections.items.earlier' | transloco }} (<bdi>{{ e.date | appDate }}</bdi
+        >): <app-item-answer [item]="e" [meanings]="meanings()" />
+        @if (e.isWeakPoint) {
+          · {{ 'diagnosis.sections.items.earlierWeakPoint' | transloco }}
+        }
+      </p>
+    }
     @if (form(); as f) {
       <div [formGroup]="f" [class.one-line]="i.type === 'YesNo'">
         @switch (i.type) {
           @case ('Rating') {
-            <div class="choices" role="radiogroup" [attr.aria-labelledby]="'item-' + i.id">
+            <div
+              class="choices"
+              role="radiogroup"
+              [attr.aria-labelledby]="'item-' + i.id"
+              [attr.aria-describedby]="earlierId()"
+            >
               @for (n of ratings; track n) {
                 <label>
                   <input
@@ -116,13 +133,20 @@ const ANSWER_KEYS = [
                   dir="ltr"
                   formControlName="value"
                   [id]="'value-' + i.id"
-                  [attr.aria-describedby]="'item-' + i.id"
+                  [attr.aria-describedby]="
+                    earlierId() ? 'item-' + i.id + ' ' + earlierId() : 'item-' + i.id
+                  "
                 />
               </mat-form-field>
             </app-form-field>
           }
           @case ('YesNo') {
-            <div class="choices yes-no" role="radiogroup" [attr.aria-labelledby]="'item-' + i.id">
+            <div
+              class="choices yes-no"
+              role="radiogroup"
+              [attr.aria-labelledby]="'item-' + i.id"
+              [attr.aria-describedby]="earlierId()"
+            >
               @for (a of answers; track a) {
                 <label>
                   <input
@@ -161,7 +185,12 @@ const ANSWER_KEYS = [
         }
       </div>
     } @else {
-      <p class="answer"><app-item-answer [item]="i" [meanings]="meanings()" /></p>
+      <p class="answer">
+        @if (i.earlier) {
+          {{ 'diagnosis.sections.items.now' | transloco }}:
+        }
+        <app-item-answer [item]="i" [meanings]="meanings()" />
+      </p>
       @if (i.note) {
         <app-note-text [note]="i.note" [isInternal]="i.isNoteInternal" />
       }
@@ -195,6 +224,9 @@ const ANSWER_KEYS = [
       }
       p {
         margin: 4px 0;
+      }
+      .earlier {
+        color: var(--color-text-secondary);
       }
       /* Wide enough for a thumb, and three in a line on a phone. */
       .yes-no label {
@@ -248,6 +280,15 @@ export class SectionItemRow {
   /** Answered by a key that leads on to the next item. */
   readonly answered = output<void>();
 
+  /** The result it had in the diagnosis that this one was copied from. */
+  protected readonly earlier = computed(() => {
+    const { earlier, unit } = this.item();
+    return earlier && { ...earlier, unit };
+  });
+  /** Read out with the field of the new answer. */
+  protected readonly earlierId = computed(() =>
+    this.item().earlier ? `earlier-${this.item().id}` : null,
+  );
   protected readonly answers = ANSWERS;
   protected readonly ratings = Array.from({ length: 11 }, (_, n) => n);
   /** The user asked for the note's field. One with a note is open anyway. */

@@ -63,6 +63,8 @@ export const diagnosis: EducationalDiagnosis = {
   canEdit: true,
   canApprove: false,
   result: null,
+  previousDiagnosisId: null,
+  newlyLinked: null,
   version: 7,
 };
 
@@ -105,6 +107,7 @@ const item: SectionItem = {
   isWeakPoint: false,
   proposal: null,
   decision: null,
+  earlier: null,
 };
 export const ratingItem: SectionItem = { ...item, rating: 7 };
 export const quantityItem: SectionItem = {

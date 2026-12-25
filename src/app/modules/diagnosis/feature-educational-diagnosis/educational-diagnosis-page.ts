@@ -17,14 +17,15 @@ import { EducationalStateTag } from '../ui/section-ui';
 import { ConsentCard } from './consent-card';
 import { DiagnosisResultCard } from './diagnosis-result-card';
 import { GuardianViewCard } from './guardian-view-card';
+import { NewlyLinkedCard } from './newly-linked-card';
 import { SectionsCard } from './sections-card';
 import { WeakPointLineCard } from './weak-point-line-card';
 
 /**
- * An educational diagnosis: what it is and where it came from, its result once it is approved, its sections, its
- * weak-point line, the optional consent on file, what the guardian sees of it, and whether they are told that it has
- * started. "Yes" is final, so it is confirmed first. Whoever reads the student's diagnosis sees it; only Supervisors, as
- * the `can…` answers say, get the forms and buttons.
+ * An educational diagnosis: what it is and where it came from, its result once it is approved, what a later medical
+ * diagnosis links to, its sections, its weak-point line, the optional consent on file, what the guardian sees of it, and
+ * whether they are told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the student's
+ * diagnosis sees it; only Supervisors, as the `can…` answers say, get the forms and buttons.
  */
 @Component({
   selector: 'app-educational-diagnosis-page',
@@ -40,6 +41,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     EducationalStateTag,
     GuardianViewCard,
     ParentItemsCard,
+    NewlyLinkedCard,
     SectionsCard,
     WeakPointLineCard,
     MatButton,
@@ -107,6 +109,14 @@ import { WeakPointLineCard } from './weak-point-line-card';
             <dt>{{ 'diagnosis.educational.cancel.reason' | transloco }}</dt>
             <dd class="text" dir="auto">{{ d.cancelReason || '—' }}</dd>
           }
+          @if (d.previousDiagnosisId; as previousId) {
+            <dt>{{ 'diagnosis.educational.previous' | transloco }}</dt>
+            <dd>
+              <a [routerLink]="['/diagnosis/educational-diagnoses', previousId]">{{
+                'diagnosis.educational.openPrevious' | transloco
+              }}</a>
+            </dd>
+          }
           <!-- A reader who is not a Supervisor cannot open a referral someone else sent. -->
           @if (d.canEdit && d.referralId; as referralId) {
             <dt>{{ 'diagnosis.referrals.title' | transloco }}</dt>
@@ -121,6 +131,16 @@ import { WeakPointLineCard } from './weak-point-line-card';
 
       @if (d.result; as result) {
         <app-diagnosis-result-card class="block" [result]="result" />
+      }
+
+      @if (d.newlyLinked; as linked) {
+        <app-newly-linked-card
+          class="block"
+          [diagnosis]="d"
+          [linked]="linked"
+          (changed)="changed($event)"
+          (outdated)="outdated(d.id, $event)"
+        />
       }
 
       <app-sections-card

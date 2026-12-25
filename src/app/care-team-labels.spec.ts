@@ -47,6 +47,7 @@ const page = {
     version: null,
   },
   current: null,
+  reDiagnosis: null,
   medicalDiagnoses: [],
 };
 const team = {
