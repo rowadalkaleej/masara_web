@@ -5,6 +5,8 @@ import { APIRequestContext, Browser, Locator, Page, expect, test as base } from 
 export const AHMED = 'ahmed@demo.masara.local';
 export const SARA = 'sara@demo.masara.local';
 export const MOHAMED = 'mohamed@demo.masara.local';
+/** Also seeded by the API, but not from the BRD: a Supervisor of the Riyadh branch only. */
+export const HESSA = 'hessa@demo.masara.local';
 
 /** The Platform Administrator the API seeds from MASARA_SEED_ADMIN_EMAIL and MASARA_SEED_ADMIN_PASSWORD. */
 export function admin(): { email: string; password: string } {
