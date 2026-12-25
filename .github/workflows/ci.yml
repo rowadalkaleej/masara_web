@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
 
+# A newer push to a pull request replaces the run of the older one. On main every run finishes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # The end-to-end suite is not run here: it needs a running API with the demo seed.
 jobs:
   check:
@@ -19,6 +24,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Formatting
+        run: npm run format:check
 
       - name: Translations
         run: npm run i18n:check

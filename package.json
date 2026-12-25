@@ -8,6 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "i18n:check": "node scripts/check-i18n.mjs",
     "e2e": "playwright test",
     "e2e:typecheck": "tsc -p e2e"
