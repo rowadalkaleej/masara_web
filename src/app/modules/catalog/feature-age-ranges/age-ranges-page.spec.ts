@@ -53,8 +53,14 @@ const LINKS = {
   ],
 };
 
-async function open(url: string, permissions: string[], items = ALL, links: object = NO_LINKS) {
-  const page = await openCatalog(url, ROUTES, permissions);
+async function open(
+  url: string,
+  permissions: string[],
+  items = ALL,
+  links: object = NO_LINKS,
+  routes = ROUTES,
+) {
+  const page = await openCatalog(url, routes, permissions);
   const flush = async (rows = items) => {
     await page.tick();
     page.http
@@ -341,6 +347,26 @@ describe('the Age ranges page', () => {
     page.http.expectOne({ method: 'DELETE', url: `${API}/r2` }).flush(null);
     await page.flush([infants]);
     expect(page.segments()).toEqual(['r1 ar 36']);
+  });
+
+  it('offers delete by the permission to delete, not by the one to manage', async () => {
+    const config = {
+      ...AGE_RANGES,
+      permissions: { ...AGE_RANGES.permissions, delete: 'catalog.delete' },
+    };
+    const routes = [{ path: 'catalog/age-ranges', children: definitionRoutes(config) }];
+    const as = async (permissions: string[]) => {
+      const page = await open('/catalog/age-ranges', permissions, ALL, NO_LINKS, routes);
+      await page.flushPanel('r1');
+      const shown = [
+        page.button('definitions.actions.deactivate'),
+        page.button('definitions.actions.delete'),
+      ].map((b) => !!b);
+      TestBed.resetTestingModule();
+      return shown;
+    };
+    expect(await as(MAINTAINER)).toEqual([true, false]);
+    expect(await as([...READER, 'catalog.delete'])).toEqual([false, true]);
   });
 
   it('keeps a range chosen when it is deactivated, without an end to move', async () => {

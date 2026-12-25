@@ -1,6 +1,7 @@
 import { listText } from '../i18n/list-text';
 import { localName, localText } from '../pipes/local-name';
 import { DefinitionField, Translate } from './definition-config';
+import { DefinitionTypes, usageKindKey } from './definition-types';
 import { DefinitionSummary } from './definition.models';
 
 /** The names of linked definitions as text, an inactive one marked. */
@@ -16,6 +17,23 @@ export function linkedNames(
     }),
     lang,
   );
+}
+
+/** What a kind of use is called: its own text, else its type and link by their names. */
+export function usageLabel(kind: string, types: DefinitionTypes, t: Translate): string {
+  const key = usageKindKey(kind);
+  const translated = t(key);
+  if (translated !== key) return translated;
+  // A child type ("catalog.skill") or a link ("catalog.skill.prerequisites"): name the type, then the link.
+  const parts = kind.split('.');
+  const info = types.find(parts.slice(0, 2).join('.'));
+  if (!info) return kind;
+  const label = t(info.labelKey);
+  if (parts.length < 3) return label;
+  const link = parts.slice(2).join('.');
+  const fieldKey = `${parts[0]}.fields.${link}`;
+  const field = t(fieldKey);
+  return `${label} · ${field === fieldKey ? link : field}`;
 }
 
 /** An attribute value as text in lists, on the details page and in the history. */

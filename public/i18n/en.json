@@ -400,7 +400,8 @@
       },
       "ChecklistVersion": {
         "Create": "New version of the checklist's items",
-        "Update": "Version of the checklist's items changed"
+        "Update": "Version of the checklist's items changed",
+        "Delete": "Version of the checklist's items deleted"
       }
     },
     "fields": {
@@ -618,6 +619,10 @@
       "none": "Nothing uses this item.",
       "cannotDelete": "Items in use cannot be deleted. Deactivate it instead.",
       "catalog_branch_services": "Branch services",
+      "catalog_standard_set": "Standard set",
+      "catalog_default_template": "Age ranges with this default template",
+      "catalog_own_text": "Own texts",
+      "catalog_used_versions": "Versions a diagnosis used",
       "education_grade_subjects": "Grade subjects",
       "education_groups": "Groups"
     },

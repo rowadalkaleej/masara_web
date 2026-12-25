@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { DefinitionDetails, definitionRoutes } from '@shared';
+import { DefinitionDetails, DefinitionScreenConfig, definitionRoutes } from '@shared';
 import { IEP_TEMPLATES } from '../configs/catalog-configs';
 import {
   MAINTAINER,
@@ -14,7 +14,10 @@ import {
 import { partsOf } from './template-sentences';
 
 const API = '/api/v1/catalog/iep-templates';
-const ROUTES = [{ path: 'catalog/iep-templates', children: definitionRoutes(IEP_TEMPLATES) }];
+const routesOf = (config: DefinitionScreenConfig) => [
+  { path: 'catalog/iep-templates', children: definitionRoutes(config) },
+];
+const ROUTES = routesOf(IEP_TEMPLATES);
 
 const SETTINGS = {
   length: 'EndOfAcademicYear',
@@ -62,8 +65,9 @@ async function open(
   permissions: string[],
   extra: Partial<DefinitionDetails> = {},
   offered: object[] = [STANDARD, OFFERED],
+  config = IEP_TEMPLATES,
 ) {
-  const page = await openCatalog(url, ROUTES, permissions);
+  const page = await openCatalog(url, routesOf(config), permissions);
   const flush = async (change = extra) => {
     await page.tick();
     page.http.expectOne(`${API}/offered`).flush(offered);
@@ -96,8 +100,19 @@ async function open(
     await page.tick();
   };
   const put = () => page.http.expectOne({ method: 'PUT', url: `${API}/t1` });
-  return { ...page, flush, value, tap, button, pick, put };
+  /** Answers what uses the template, if the page asks. */
+  const flushUsage = async (usage: object[] = []) => {
+    page.http
+      .match(`${API}/t1/usage`)
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush(usage));
+    await page.tick();
+  };
+  return { ...page, flush, flushUsage, value, tap, button, pick, put };
 }
+/** Reads of the template itself. What uses it is read on its own. */
+const readsTemplate = (r: { method: string; url: string }) =>
+  r.method === 'GET' && r.url.startsWith(API) && !r.url.endsWith('/usage');
 
 describe('the sentences of a template', () => {
   it('are cut at their values, and lose none the translation leaves out', () => {
@@ -176,7 +191,7 @@ describe('the IEP template page', () => {
     page.submit();
     page.put().flush(savedAs({ ...SETTINGS, graceDays: 9 }));
     await page.tick();
-    page.http.expectNone((r) => r.method === 'GET' && r.url.startsWith(API));
+    page.http.expectNone(readsTemplate);
     await page.tap('graceDays');
     page.type('attr-graceDays', '10');
     page.submit();
@@ -194,7 +209,7 @@ describe('the IEP template page', () => {
       .put()
       .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
     await page.tick();
-    page.http.expectNone((r) => r.method === 'GET' && r.url.startsWith(API));
+    page.http.expectNone(readsTemplate);
     expect(page.value('graceDays').textContent).toContain('9 أيام');
     expect(page.el.querySelector('form [role="alert"]')!.textContent).toContain(
       'definitions.form.conflict',
@@ -331,6 +346,8 @@ describe('the IEP template page', () => {
     expect(page.value('ageRanges')).toBeNull();
     expect(page.el.textContent).toContain('catalog.iepTemplates.standardNote');
     expect(page.button('definitions.actions.deactivate')).toBeUndefined();
+    await page.flushUsage();
+    expect(page.button('definitions.actions.delete')).toBeUndefined();
     await page.tap('graceDays');
     page.type('attr-graceDays', '9');
     page.submit();
@@ -416,8 +433,101 @@ describe('the IEP template page', () => {
   });
 });
 
+describe('deleting an IEP template', () => {
+  const remove = async (page: Awaited<ReturnType<typeof open>>) => {
+    page.button('definitions.actions.delete')!.click();
+    await page.accept();
+    return page.http.expectOne({ method: 'DELETE', url: `${API}/t1` });
+  };
+
+  it('goes back to the list once it is deleted', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    await page.flushUsage();
+    (await remove(page)).flush(null);
+    await page.tick();
+    expect(TestBed.inject(Router).url).toBe('/catalog/iep-templates');
+  });
+
+  it('stays on a template that came into use meanwhile', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    await page.flushUsage();
+    (await remove(page)).flush(
+      { code: 'catalog.iep_templates.in_use' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await page.tick();
+    expect(TestBed.inject(Router).url).toBe('/catalog/iep-templates/t1');
+    expect(page.button('definitions.actions.delete')).toBeDefined();
+  });
+
+  it('is not offered to a reader, whose page does not ask what uses the template', async () => {
+    const page = await open('/catalog/iep-templates/t1', READER);
+    page.http.expectNone(`${API}/t1/usage`);
+    expect(page.button('definitions.actions.delete')).toBeUndefined();
+  });
+
+  it('is not offered while something uses the template, and the page says what', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER, { isActive: false }, []);
+    expect(page.button('definitions.actions.delete')).toBeUndefined();
+    await page.flushUsage([{ kind: 'catalog.default_template', count: 2 }]);
+    const uses = page.el.querySelector('.usage')!.textContent!;
+    expect(uses).toContain('catalog.default_template');
+    expect(uses).toContain('2');
+    expect(page.el.textContent).toContain('definitions.usage.cannotDelete');
+    expect(page.button('definitions.actions.delete')).toBeUndefined();
+  });
+
+  it('is offered once a save took the last use away', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    await page.flushUsage([{ kind: 'catalog.default_template', count: 1 }]);
+    await page.tap('graceDays');
+    page.type('attr-graceDays', '9');
+    page.submit();
+    page.put().flush(savedAs({ ...SETTINGS, graceDays: 9 }));
+    await page.tick();
+    page.http.expectOne(`${API}/t1/usage`).flush([]);
+    await page.tick();
+    expect(page.el.querySelector('.usage')).toBeNull();
+    expect(page.button('definitions.actions.delete')).toBeDefined();
+  });
+
+  it('waits until it is known what uses the template, and says when that cannot be read', async () => {
+    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    page.http.expectOne(`${API}/t1/usage`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.tick();
+    expect(page.el.querySelector('form')!.textContent).toContain('t1 ar');
+    expect(page.button('definitions.actions.delete')).toBeUndefined();
+    page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
+    await page.tick();
+    page.http.expectNone(readsTemplate);
+    page.http.expectOne(`${API}/t1/usage`).flush([]);
+    await page.tick();
+    expect(page.el.querySelector('app-load-failed')).toBeNull();
+    expect(page.button('definitions.actions.delete')).toBeDefined();
+  });
+
+  it('goes by the permission to delete, not by the one to manage', async () => {
+    const config = {
+      ...IEP_TEMPLATES,
+      permissions: { ...IEP_TEMPLATES.permissions, delete: 'catalog.delete' },
+    };
+    const as = async (permissions: string[]) => {
+      const page = await open('/catalog/iep-templates/t1', permissions, {}, [], config);
+      await page.flushUsage();
+      const shown = [
+        page.button('definitions.actions.deactivate'),
+        page.button('definitions.actions.delete'),
+      ].map((b) => !!b);
+      TestBed.resetTestingModule();
+      return shown;
+    };
+    expect(await as(MAINTAINER)).toEqual([true, false]);
+    expect(await as([...READER, 'catalog.delete'])).toEqual([false, true]);
+  });
+});
+
 describe('the list of IEP templates', () => {
-  it('offers to deactivate every template but the standard one', async () => {
+  it('offers to deactivate and delete every template but the standard one', async () => {
     const page = await openCatalog('/catalog/iep-templates', ROUTES, MAINTAINER);
     await page.settle();
     page.http
@@ -441,7 +551,11 @@ describe('the list of IEP templates', () => {
       const items = [...document.querySelectorAll('.mat-mdc-menu-panel')].at(-1)!;
       return items.textContent!;
     };
-    expect(actions('STANDARD')).not.toContain('definitions.actions.deactivate');
-    expect(actions('T1')).toContain('definitions.actions.deactivate');
+    const standard = actions('STANDARD');
+    expect(standard).not.toContain('definitions.actions.deactivate');
+    expect(standard).not.toContain('definitions.actions.delete');
+    const other = actions('T1');
+    expect(other).toContain('definitions.actions.deactivate');
+    expect(other).toContain('definitions.actions.delete');
   });
 });

@@ -19,25 +19,25 @@ import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { Observable, catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, combineLatest, map, of, startWith, switchMap, tap } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
 import {
   DefinitionChildren,
   DefinitionField,
   DefinitionScreenConfig,
+  mayDelete,
   nameKeys,
   showsReview,
   unreviewedKey,
 } from '../../definitions/definition-config';
-import { formatAttribute, linkedNames } from '../../definitions/definition-text';
+import { formatAttribute, linkedNames, usageLabel } from '../../definitions/definition-text';
 import {
   DefinitionDetails,
   DefinitionListItem,
   DefinitionRevision,
   DefinitionSummary,
-  UsageCount,
 } from '../../definitions/definition.models';
-import { DefinitionTypes, usageKindKey } from '../../definitions/definition-types';
+import { DefinitionTypes } from '../../definitions/definition-types';
 import { AppDatePipe } from '../../pipes/app-date';
 import { LocalNamePipe } from '../../pipes/local-name';
 import { LoadFailed } from '../load-failed/load-failed';
@@ -310,9 +310,16 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         <mat-tab [label]="'definitions.tabs.usage' | transloco">
           <ng-template matTabContent>
             <div class="card">
-              @if (usageTotal() === 0) {
+              @if (usageFailed()) {
+                <app-load-failed (retry)="reload.set(reload() + 1)" />
+              } @else if (usageTotal() === null) {
+                <mat-progress-bar
+                  mode="indeterminate"
+                  [attr.aria-label]="'common.loading' | transloco"
+                />
+              } @else if (usageTotal() === 0) {
                 <p>{{ 'definitions.usage.none' | transloco }}</p>
-                @if (canDelete()) {
+                @if (canDelete(d)) {
                   <button matButton="outlined" type="button" class="danger" (click)="remove(d)">
                     <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
                   </button>
@@ -534,18 +541,29 @@ export class DefinitionDetailsPage {
     { initialValue: null },
   );
 
+  protected readonly usageFailed = signal(false);
+  /** Null until it is read, and when it could not be: not known is not the same as unused. */
   protected readonly usage = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.version)]).pipe(
       switchMap(([id]) =>
         this.apis
           .for(this.config().type)
           .usage(id)
-          .pipe(catchError(() => of<UsageCount[]>([]))),
+          .pipe(
+            tap(() => this.usageFailed.set(false)),
+            catchError(() => {
+              this.usageFailed.set(true);
+              return of(null);
+            }),
+            startWith(null),
+          ),
       ),
     ),
-    { initialValue: [] as UsageCount[] },
+    { initialValue: null },
   );
-  protected readonly usageTotal = computed(() => this.usage().reduce((sum, u) => sum + u.count, 0));
+  protected readonly usageTotal = computed(
+    () => this.usage()?.reduce((sum, u) => sum + u.count, 0) ?? null,
+  );
 
   protected readonly revisions = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
@@ -587,9 +605,9 @@ export class DefinitionDetailsPage {
   protected readonly canManage = computed(() =>
     this.auth.hasPermission(this.config().permissions.manage),
   );
-  protected readonly canDelete = computed(
-    () => this.canManage() && this.config().deletable !== false,
-  );
+  protected canDelete(d: DefinitionDetails): boolean {
+    return mayDelete(this.config(), d, (p) => this.auth.hasPermission(p));
+  }
   /** The child types this user may add and order. A type of this module may ask for another permission than this one. */
   protected readonly mayAdd = computed(
     () =>
@@ -642,18 +660,7 @@ export class DefinitionDetailsPage {
   }
 
   protected usageLabel(kind: string): string {
-    const key = usageKindKey(kind);
-    const translated = this.transloco.translate(key);
-    if (translated !== key) return translated;
-    // A child type ("catalog.skill") or a link ("catalog.skill.prerequisites"): name the type, then the link.
-    const parts = kind.split('.');
-    const info = this.types.find(parts.slice(0, 2).join('.'));
-    if (!info) return kind;
-    const label = this.transloco.translate(info.labelKey);
-    if (parts.length < 3) return label;
-    const fieldKey = `${parts[0]}.fields.${parts.slice(2).join('.')}`;
-    const field = this.transloco.translate(fieldKey);
-    return `${label} · ${field === fieldKey ? parts.slice(2).join('.') : field}`;
+    return usageLabel(kind, this.types, this.t);
   }
 
   protected hasValue(d: DefinitionDetails, f: DefinitionField): boolean {

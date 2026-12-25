@@ -1,9 +1,4 @@
-import {
-  DefinitionDetails,
-  DefinitionField,
-  DefinitionScreenConfig,
-  DefinitionWarnings,
-} from '@shared';
+import { DefinitionField, DefinitionScreenConfig, DefinitionWarnings } from '@shared';
 import { ACADEMIC } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
 import { ChecklistTabs } from '../feature-checklists/checklist-tabs';
@@ -29,7 +24,7 @@ import { SubtypesField, SubtypesView } from '../ui/subtypes';
 import { SkillItemTabs } from '../feature-skill-items/skill-item-tabs';
 import { CHECKLIST_VERSION, DEFAULT_TEMPLATE, STANDARD_SET_ENTRY } from './catalog-records';
 
-/** The seeded template every IEP can start on. It fits every age and is always active. */
+/** The seeded template every IEP can start on. It fits every age, is always active and is never deleted. */
 export function isStandardTemplate(entry: { code: string }): boolean {
   return entry.code === 'STANDARD';
 }
@@ -121,6 +116,7 @@ const ageRanges = (extra: Partial<DefinitionField> = {}) =>
     ...extra,
   });
 
+/** A list that administrators maintain too. Only the Head Supervisor deletes from it. */
 const base = (
   type: string,
   i18n: string,
@@ -131,7 +127,7 @@ const base = (
   type: `catalog.${type}`,
   i18n: T(i18n),
   icon,
-  permissions: { view: P.view, manage, review: P.review },
+  permissions: { view: P.view, manage, review: P.review, delete: P.specialEducationManage },
   fields: [],
   ...rest,
 });
@@ -155,7 +151,7 @@ const WARNINGS: DefinitionWarnings = {
 
 /**
  * An entry kind of the special education catalog. Every kind made here has the same life: a maintainer
- * deactivates and reactivates an entry, never deletes it, and marks a seeded or loaded one reviewed.
+ * deactivates and reactivates an entry, deletes one that nothing uses, and marks a seeded or loaded one reviewed.
  */
 const specialEducation = (
   type: string,
@@ -169,7 +165,6 @@ const specialEducation = (
       manage: P.specialEducationManage,
       review: P.specialEducationManage,
     },
-    deletable: false,
     reviewsImportsOnly: true,
     warnings: WARNINGS,
     records: [STANDARD_SET_ENTRY],
@@ -360,12 +355,14 @@ export const OBJECTIVES = specialEducation('objective', 'objectives', 'track_cha
   ],
 });
 
-/** The defaults pre-fill the service in an IEP. "Group" only says that it can be given to a group. */
+/**
+ * The defaults pre-fill the service in an IEP. A support service given without sessions has none. "Group" only says
+ * that it can be given to a group.
+ */
 export const SERVICES = specialEducation('service', 'services', 'healing', {
   fields: [
     oneOf('mode', 'serviceModes', { required: true, column: true, filter: true }),
     f('sessionMinutes', 'number', {
-      required: true,
       min: 5,
       max: 240,
       integer: true,
@@ -374,7 +371,6 @@ export const SERVICES = specialEducation('service', 'services', 'healing', {
       hintKey: T('services.sessionMinutesHint'),
     }),
     f('sessionsPerWeek', 'number', {
-      required: true,
       min: 1,
       max: 50,
       integer: true,
@@ -409,9 +405,11 @@ export const TOOLS = specialEducation('tool', 'assessmentTools', 'quiz', {
 });
 
 /** The one form without a discipline. It is for everyone, so the API never lets it have any of the three links. */
-const isSharedDefault = (form: DefinitionDetails) => !form.attributes['discipline'];
+const isSharedDefault = (form: { attributes?: Record<string, unknown> | null }) =>
+  !form.attributes?.['discipline'];
 
 export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'dynamic_form', {
+  neverDeleted: isSharedDefault,
   fields: [
     f('discipline', 'reference', {
       targetType: 'catalog.discipline',
@@ -471,7 +469,6 @@ const months = (key: string) =>
 
 /** One ruler shows all the ranges and what is linked to the chosen one. A range that nothing uses can be deleted. */
 export const AGE_RANGES = specialEducation('age_range', 'ageRanges', 'straighten', {
-  deletable: true,
   noDescription: true,
   fields: [months('startMonths'), months('endMonths')],
   records: [STANDARD_SET_ENTRY, DEFAULT_TEMPLATE],
@@ -491,6 +488,7 @@ export const IEP_TEMPLATES = specialEducation('iep_template', 'iepTemplates', 'e
   noDescription: true,
   noteKey: T('iepTemplates.note'),
   alwaysActive: isStandardTemplate,
+  neverDeleted: isStandardTemplate,
   fields: [
     oneOf('length', 'templateLengths', { required: true, column: true }),
     f('lengthMonths', 'number', {
@@ -557,7 +555,7 @@ export const RATING_MEANINGS = specialEducation(
   'rating_meaning',
   'ratingMeanings',
   'format_list_numbered',
-  { fields: [f('from', 'number'), f('to', 'number')] },
+  { deletable: false, fields: [f('from', 'number'), f('to', 'number')] },
 );
 
 export const SUPPORT_LEVELS = base(

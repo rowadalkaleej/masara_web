@@ -40,7 +40,7 @@ test('a developmental domain is created, then deactivated without being deleted'
 });
 
 // Special education catalog: a diagnosis is added under a category and opens on its own page, where it is
-// deactivated, reactivated and never deleted, with every change in its history.
+// deactivated and reactivated, with every change in its history. It can be deleted while nothing uses it.
 test('a medical diagnosis is created under a category, deactivated and reactivated', async ({
   page,
   request,
@@ -83,7 +83,7 @@ test('a medical diagnosis is created under a category, deactivated and reactivat
 
   await page.getByRole('tab', { name: 'Usage' }).click();
   await expect(page.getByText('Nothing uses this item.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(1);
 
   await page.getByRole('tab', { name: 'History' }).click();
   const rows = page.locator('app-audit-table tbody tr');
