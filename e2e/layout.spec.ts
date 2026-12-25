@@ -47,6 +47,7 @@ test.describe('on a phone', () => {
 // Issue 140: a teacher (one portal) of two branches with long names. The names are made up.
 test.describe('on a small phone, in a branch with a long name', () => {
   const email = `long.names.${run}@demo.masara.local`;
+  const both = `long.names.both.${run}@demo.masara.local`;
   const password = 'Layout#2026-pass';
   const names = {
     en: `North Riyadh Special Education Centre ${run}`,
@@ -72,6 +73,30 @@ test.describe('on a small phone, in a branch with a long name', () => {
     }
     const { temporaryPassword } = await ahmed.createUser(`Huda ${run}`, email, assignments);
     await ApiAs.replaceTemporaryPassword(request, email, temporaryPassword, password);
+
+    const noura = await ahmed.createUser(`Noura ${run}`, both, assignments);
+    await ApiAs.replaceTemporaryPassword(request, both, noura.temporaryPassword, password);
+    const students = '/api/v1/students';
+    const nationalities = await ahmed.get<{ id: string; code: string }[]>(
+      `${students}/lists/nationalities`,
+    );
+    const child = await ahmed.post<{ id: string }>(students, {
+      branchId: await ahmed.branchId('JED'),
+      student: {
+        nameAr: { first: 'ريم', father: 'خالد', grandfather: 'محمد', family: `الشريط ${run}` },
+        nameEn: { first: 'Reem', father: 'Khaled', grandfather: 'Mohammed', family: `Bar ${run}` },
+        gender: 'Female',
+        nationalityId: nationalities.find((n) => n.code === 'SA')!.id,
+        idType: 'NationalId',
+        idNumber: `2${String((Date.now() + 44) % 1_000_000_000).padStart(9, '0')}`,
+        dateOfBirth: '2016-03-10',
+        primaryLanguage: 'Arabic',
+      },
+    });
+    await ahmed.post(`${students}/${child.id}/parents`, {
+      userId: noura.id,
+      link: { relation: 'Mother', hasAccess: true },
+    });
     await request.dispose();
   });
 
@@ -111,6 +136,49 @@ test.describe('on a small phone, in a branch with a long name', () => {
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         );
         expect(overflow).toBe(0);
+      });
+    });
+  }
+
+  // Issue 144: Noura is a teacher in both branches and a guardian of a child.
+  for (const language of ['en', 'ar'] as const) {
+    test.describe(`with both portals, in ${language === 'en' ? 'English' : 'Arabic'}`, () => {
+      test.use({ language });
+
+      test('nothing runs off the screen at any width', async ({ page }) => {
+        await signIn(page, both, password);
+        const branch = page.locator('app-branch-switcher button');
+        const portal = page.locator('app-portal-switcher button');
+        await expect(page.locator('app-notification-bell button')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+
+        // 560 px is the last width of the phone layout. From 1024 px the sidebar takes its part.
+        for (const width of [320, 360, 560, 561, 600, 714, 760, 1023, 1024]) {
+          await page.setViewportSize({ width, height: 740 });
+          await expect(page.locator('#nav-toggle')).toHaveCount(width < 1024 ? 1 : 0);
+          await expect(branch).toHaveAccessibleName(new RegExp(`^${names[language]} [LM], `));
+          await expect(portal).toHaveAccessibleName(
+            language === 'en' ? /^Staff portal, / : /^بوابة الكوادر, /,
+          );
+          const over = await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          );
+          expect.soft(over, `the page at ${width} px`).toBe(0);
+          const buttons = page.locator('app-header button');
+          await expect(buttons).toHaveCount(width < 1024 ? 6 : 5);
+          for (const button of await buttons.all()) {
+            const box = (await button.boundingBox())!;
+            const label = `${(await button.getAttribute('class'))!} at ${width} px`;
+            expect.soft(box.x, label).toBeGreaterThanOrEqual(0);
+            expect.soft(box.x + box.width, label).toBeLessThanOrEqual(width);
+          }
+          const avatar = await page.locator('app-header .avatar').boundingBox();
+          expect.soft(avatar!.width, `the avatar at ${width} px`).toBe(36);
+          if (width > 560) {
+            const room = await branch.locator('.name').evaluate((e) => e.clientWidth);
+            expect.soft(room, `the branch name at ${width} px`).toBeGreaterThan(30);
+          }
+        }
       });
     });
   }

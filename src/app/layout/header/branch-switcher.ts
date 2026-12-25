@@ -72,6 +72,12 @@ import {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .beside-portals {
+      min-inline-size: 0;
+    }
+    .beside-portals .name {
+      display: block;
+    }
     @media (max-width: 560px) {
       /* The name is cut to the room the header leaves. The label around it shrinks too: see styles.scss. */
       .switch {

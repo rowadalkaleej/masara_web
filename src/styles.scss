@@ -406,6 +406,13 @@ app-branch-switcher .mdc-button__label {
   min-inline-size: 0;
 }
 
+/* The same for the user's name beside both switches. */
+app-header .both-portals .user .mdc-button__label {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
 /* Design rules §3: numbers align to the end with their header, header text never wraps, digits line up. */
 .mat-mdc-table {
   font-variant-numeric: tabular-nums;

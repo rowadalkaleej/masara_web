@@ -49,7 +49,11 @@ import { PortalSwitcher } from './portal-switcher';
         </button>
       }
       <span class="top-sp"></span>
-      <div class="top-end" [class.one-portal]="!auth.hasBothPortals()">
+      <div
+        class="top-end"
+        [class.one-portal]="!auth.hasBothPortals()"
+        [class.both-portals]="auth.hasBothPortals()"
+      >
         <app-portal-switcher />
         <app-branch-switcher />
         <button
@@ -68,7 +72,7 @@ import { PortalSwitcher } from './portal-switcher';
           }
           <button matButton type="button" class="user" [matMenuTriggerFor]="userMenu">
             <span class="avatar" aria-hidden="true">{{ initials(user.fullName) }}</span>
-            <span class="user-name">{{ user.fullName }}</span>
+            <span class="user-name" dir="auto">{{ user.fullName }}</span>
             <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
@@ -157,6 +161,41 @@ import { PortalSwitcher } from './portal-switcher';
       color: var(--color-text-muted);
       font-size: 12px;
     }
+    /* With both portals the bar is wider than a small tablet: the branch and user names are cut to the room left. */
+    .both-portals,
+    .both-portals app-branch-switcher {
+      display: flex;
+      min-inline-size: 0;
+    }
+    .both-portals > :not(app-branch-switcher, .user) {
+      flex-shrink: 0;
+    }
+    .both-portals .user {
+      min-inline-size: 0;
+    }
+    .both-portals .avatar {
+      flex-shrink: 0;
+    }
+    .both-portals .user-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+      .both-portals .user {
+        flex-shrink: 0;
+      }
+      .both-portals .avatar {
+        margin-inline-end: 0;
+      }
+      /* Too little room for two names: the branch keeps its own. Out of sight only: it is the name of the button. */
+      .both-portals .user-name {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        clip-path: inset(50%);
+      }
+    }
     @media (max-width: 560px) {
       .top {
         flex-wrap: nowrap;
@@ -187,13 +226,16 @@ import { PortalSwitcher } from './portal-switcher';
       .one-portal > :not(app-branch-switcher) {
         flex-shrink: 0;
       }
-      /* Only its icon is left here: Material's smallest width would take room from the name. */
-      .one-portal .lang {
+      /* Only its icon is left here: Material's smallest width would take room from the rest. */
+      .lang {
         min-inline-size: 0;
         padding-inline: 12px;
       }
-      .one-portal .lang mat-icon {
+      .lang mat-icon {
         margin-inline: 0;
+      }
+      .both-portals .user {
+        padding-inline: 8px;
       }
     }
     .skip {
