@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import {
   Observable,
   catchError,
+  filter,
   finalize,
   firstValueFrom,
   from,
@@ -16,9 +17,10 @@ import {
 import { BranchContextService } from '../branch/branch-context.service';
 import { NavBadgesService } from '../navigation/nav-badges';
 import { APP_CONFIG } from '../config/app-config';
-import { silentErrors, skipAuthRetry } from '../http/http-context';
+import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
 import { AuthResponse, AuthUser } from './auth.models';
+import { Portal, PortalSwitch } from './portal';
 
 /** `unknown` until the start-up restore has answered. */
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
@@ -28,6 +30,17 @@ interface Session {
   expiresAt: number;
   user: AuthUser;
 }
+
+/** What `me/permissions` answers. An older API leaves out `isGuardian`, `portal` and `portals`. */
+interface Access {
+  branchId: string | null;
+  permissions: string[];
+  isGuardian?: boolean;
+  portal?: Portal | null;
+  portals?: Portal[];
+}
+
+const PORTAL_STORAGE_PREFIX = 'masara.portal.';
 
 /** Refresh this long before the access token expires. */
 const REFRESH_LEAD_MS = 60_000;
@@ -43,6 +56,9 @@ export const SIGN_IN_PATH = '/auth/sign-in';
  * single-flight so concurrent 401s share one refresh. After sign-in or restore, the user's branches and the
  * permissions of the active branch are loaded (`me/branches`, `me/permissions`); switching branch reloads
  * the permissions. A user holding a temporary password gets none until they change it.
+ *
+ * Both are asked for one portal: the one the user chose (the sign-in tab, then the switch), remembered per user on
+ * this device. The API answers for another when they do not hold it; that is not remembered as their choice.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -57,9 +73,16 @@ export class AuthService {
   private readonly statusState = signal<AuthStatus>('unknown');
   private readonly grantedPermissions = signal<ReadonlySet<string>>(new Set());
   private readonly guardian = signal(false);
+  private readonly activePortal = signal<Portal | null>(null);
+  private readonly heldPortals = signal<readonly Portal[]>([]);
   private refreshInFlight: Observable<string> | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
   private recoveringBranch = false;
+  /** The portal the user chose, as this tab knows it: another tab may store another one meanwhile. */
+  private chosenPortal: { userId: string; portal: Portal } | null = null;
+  private switchingPortal: { portal: Portal; result: Promise<PortalSwitch> } | null = null;
+  /** Goes up when another portal opens or access is cleared: answers to earlier questions are then dropped. */
+  private accessVersion = 0;
 
   readonly status = this.statusState.asReadonly();
   readonly isAuthenticated = computed(() => this.session() !== null);
@@ -68,6 +91,12 @@ export class AuthService {
   readonly permissions = this.grantedPermissions.asReadonly();
   /** Holds the Parent role, whatever else they hold. No permission says so: administrators hold every one. */
   readonly isGuardian = this.guardian.asReadonly();
+  /** The portal the user works in: the branches and permissions are those of it. Null while not known. */
+  readonly portal = this.activePortal.asReadonly();
+  /** The portals the user's roles give them. */
+  readonly portals = this.heldPortals.asReadonly();
+  /** Only someone who is both staff and a guardian can switch. */
+  readonly hasBothPortals = computed(() => this.heldPortals().length > 1);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
@@ -78,6 +107,7 @@ export class AuthService {
       .post<AuthResponse>(this.url('login'), { email, password }, { context: skipAuthRetry() })
       .pipe(
         map((response) => this.apply(response).user),
+        tap((user) => this.choosePortal(user.id, 'staff')),
         switchMap((user) => from(this.loadAccess()).pipe(map(() => user))),
       );
   }
@@ -105,6 +135,7 @@ export class AuthService {
   ): Observable<AuthUser> {
     return this.http.post<AuthResponse>(this.url(action), body, { context: skipAuthRetry() }).pipe(
       map((response) => this.apply(response).user),
+      tap((user) => this.choosePortal(user.id, 'guardian')),
       switchMap((user) => from(this.loadAccess()).pipe(map(() => user))),
     );
   }
@@ -129,40 +160,117 @@ export class AuthService {
   async loadAccess(): Promise<void> {
     const user = this.user();
     if (!user || user.mustChangePassword) {
-      this.branchContext.clear();
-      this.clearPermissions();
+      this.clearAccess();
       return;
     }
+    const version = this.accessVersion;
     try {
-      await this.branchContext.load(user.id);
-      await this.loadPermissions();
+      await this.reloadAccess(user.id);
     } catch {
-      this.clearPermissions();
+      if (version === this.accessVersion) {
+        this.clearPermissions();
+      }
     }
   }
 
-  /** Works in another of the user's branches: its permissions replace the current ones. */
+  /**
+   * Works in another of the user's branches: its permissions replace the current ones. False when it is not
+   * theirs, or when another portal opened meanwhile.
+   */
   async switchBranch(branchId: string): Promise<boolean> {
-    if (!this.branchContext.select(branchId)) {
+    const user = this.user();
+    if (!user || !this.branchContext.select(branchId)) {
       return false;
     }
-    await this.loadPermissions();
-    return true;
+    return this.loadPermissions(user.id);
+  }
+
+  /**
+   * Works in the other portal: its branches and permissions replace the current ones, and it is remembered on this
+   * device. Does not navigate. Going to another page before it is done gives it up: that page is of the current portal.
+   */
+  async switchPortal(portal: Portal): Promise<PortalSwitch> {
+    if (this.switchingPortal?.portal === portal) {
+      return this.switchingPortal.result;
+    }
+    const user = this.user();
+    if (!user || !this.portals().includes(portal)) {
+      return 'failed';
+    }
+    if (this.portal() === portal) {
+      // The last choice counts: a switch away that is still loading is given up.
+      this.switchingPortal = null;
+      return 'switched';
+    }
+    const switching = { portal, result: Promise.resolve<PortalSwitch>('dropped') };
+    this.switchingPortal = switching;
+    const wanted = () => this.switchingPortal === switching;
+    // Skipped: a link to the page already open. It too ends the navigation that asked for the switch.
+    const leaves = this.router.events
+      .pipe(filter((e) => e instanceof NavigationStart || e instanceof NavigationSkipped))
+      .subscribe(() => {
+        if (wanted()) {
+          this.switchingPortal = null;
+        }
+      });
+    switching.result = this.openPortal(user.id, portal, wanted).finally(() => leaves.unsubscribe());
+    return switching.result;
+  }
+
+  /** Loads everything of `portal` before anything changes. `wanted` says whether the user still wants it. */
+  private async openPortal(
+    userId: string,
+    portal: Portal,
+    wanted: () => boolean,
+  ): Promise<PortalSwitch> {
+    // The active branch belongs to the portal being left, so it is not sent.
+    const context = (branchId: string | null) => silentErrors().set(REQUEST_BRANCH_ID, branchId);
+    try {
+      const branches = await this.branchContext.fetch(userId, portal, context(null));
+      if (!wanted()) {
+        return 'dropped';
+      }
+      const access = await this.fetchAccess(portal, context(branches.activeBranchId));
+      if (!wanted()) {
+        return 'dropped';
+      }
+      // The API answers for the other portal when the role was removed meanwhile: there is no longer a switch.
+      if (access.portal !== portal) {
+        this.heldPortals.set(access.portals ?? []);
+        return 'failed';
+      }
+      this.accessVersion++;
+      this.branchContext.replace(branches);
+      this.useAccess(access);
+      this.choosePortal(userId, portal);
+      this.badges.clear();
+      return 'switched';
+    } catch {
+      return wanted() ? 'failed' : 'dropped';
+    } finally {
+      if (wanted()) {
+        this.switchingPortal = null;
+      }
+    }
   }
 
   /**
    * The API refused the active branch (the user's role there was removed, or the branch was closed): reload
    * their branches and permissions, pick another branch, and open the current page again. Several requests
-   * failing together recover once.
+   * failing together recover once. A portal switch brings its own branches, so nothing is recovered during one.
    */
   async recoverBranch(): Promise<void> {
-    if (this.recoveringBranch || !this.session()) {
+    if (this.recoveringBranch || this.switchingPortal || !this.session()) {
       return;
     }
     this.recoveringBranch = true;
+    const version = this.accessVersion;
     try {
       this.branchContext.setActiveBranch(null);
       await this.loadAccess();
+      if (version !== this.accessVersion) {
+        return;
+      }
       this.notifications.warn('layout.branchChanged');
       const url = this.router.url;
       await this.router.navigateByUrl('/', { skipLocationChange: true });
@@ -185,22 +293,76 @@ export class AuthService {
     }
     try {
       // A branch assigned or closed meanwhile appears in or leaves the switcher; the last choice is kept.
-      await this.branchContext.load(user.id);
-      await this.loadPermissions();
+      await this.reloadAccess(user.id);
     } catch {
       // Keep the current set; the server still checks every request.
     }
   }
 
-  private async loadPermissions(): Promise<void> {
-    const response = await firstValueFrom(
-      this.http.get<{ branchId: string | null; permissions: string[]; isGuardian?: boolean }>(
-        `${this.config.apiBaseUrl}/v1/identity/me/permissions`,
-        { context: silentErrors() },
-      ),
+  /** The branches, then the permissions of the active one, unless they came too late to be used. */
+  private async reloadAccess(userId: string): Promise<void> {
+    const version = this.accessVersion;
+    await this.branchContext.load(userId, this.wantedPortal(userId));
+    if (version === this.accessVersion) {
+      await this.loadPermissions(userId);
+    }
+  }
+
+  /** False when the answer came too late to be used. */
+  private async loadPermissions(userId: string): Promise<boolean> {
+    const version = this.accessVersion;
+    const access = await this.fetchAccess(this.wantedPortal(userId), silentErrors());
+    if (version !== this.accessVersion) {
+      return false;
+    }
+    this.useAccess(access);
+    return true;
+  }
+
+  private fetchAccess(portal: Portal, context: HttpContext): Promise<Access> {
+    return firstValueFrom(
+      this.http.get<Access>(`${this.config.apiBaseUrl}/v1/identity/me/permissions`, {
+        params: { portal },
+        context,
+      }),
     );
-    this.grantedPermissions.set(new Set(response.permissions));
-    this.guardian.set(response.isGuardian ?? false);
+  }
+
+  private useAccess(access: Access): void {
+    this.grantedPermissions.set(new Set(access.permissions));
+    this.guardian.set(access.isGuardian ?? false);
+    this.activePortal.set(access.portal ?? null);
+    this.heldPortals.set(access.portals ?? []);
+  }
+
+  /**
+   * The portal to ask for: the active one, so that a role given meanwhile moves nobody, and at first the user's last
+   * choice on this device.
+   */
+  private wantedPortal(userId: string): Portal {
+    const active = this.activePortal();
+    if (active) {
+      return active;
+    }
+    if (this.chosenPortal?.userId !== userId) {
+      this.chosenPortal = { userId, portal: readPortal(userId) ?? 'staff' };
+    }
+    return this.chosenPortal.portal;
+  }
+
+  private choosePortal(userId: string, portal: Portal): void {
+    this.chosenPortal = { userId, portal };
+    writePortal(userId, portal);
+  }
+
+  /** No branches, permissions or portals, whatever is still loading. */
+  private clearAccess(): void {
+    this.accessVersion++;
+    this.switchingPortal = null;
+    this.branchContext.clear();
+    this.clearPermissions();
+    this.activePortal.set(null);
+    this.heldPortals.set([]);
   }
 
   private clearPermissions(): void {
@@ -276,8 +438,8 @@ export class AuthService {
   private clear(): void {
     clearTimeout(this.refreshTimer);
     this.session.set(null);
-    this.clearPermissions();
-    this.branchContext.clear();
+    this.clearAccess();
+    this.chosenPortal = null;
     this.badges.clear();
     this.statusState.set('anonymous');
   }
@@ -302,5 +464,22 @@ export class AuthService {
       'login' | 'refresh' | 'logout' | 'login/phone' | 'login/phone/code' | 'login/phone/verify',
   ): string {
     return `${this.config.apiBaseUrl}/v1/identity/auth/${action}`;
+  }
+}
+
+function readPortal(userId: string): Portal | null {
+  try {
+    const stored = localStorage.getItem(PORTAL_STORAGE_PREFIX + userId);
+    return stored === 'staff' || stored === 'guardian' ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePortal(userId: string, portal: Portal): void {
+  try {
+    localStorage.setItem(PORTAL_STORAGE_PREFIX + userId, portal);
+  } catch {
+    // Storage unavailable (private mode): the choice lasts until the page is reloaded.
   }
 }

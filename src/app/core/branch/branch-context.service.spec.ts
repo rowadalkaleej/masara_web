@@ -32,8 +32,10 @@ describe('BranchContextService.load', () => {
 
   async function load(branches: MyBranch[], stored?: string): Promise<string | null> {
     if (stored) localStorage.setItem('masara.branch.u1', stored);
-    const loaded = context.load('u1');
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/identity/me/branches').flush(branches);
+    const loaded = context.load('u1', 'staff');
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/identity/me/branches?portal=staff')
+      .flush(branches);
     await loaded;
     return context.activeBranchId();
   }

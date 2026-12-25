@@ -5,9 +5,9 @@ import { MatIconButton, MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatDivider } from '@angular/material/divider';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { APP_CONFIG, LanguageService } from '@core';
+import { APP_CONFIG, LanguageService, Portal, PortalLinks } from '@core';
 import { catchError, finalize, of } from 'rxjs';
 
 interface BellItem {
@@ -17,6 +17,7 @@ interface BellItem {
   link: string | null;
   createdAt: string;
   readAt: string | null;
+  portal: Portal | null;
 }
 
 interface BellPage {
@@ -117,7 +118,7 @@ const REFRESH_MS = 60_000;
 })
 export class NotificationBell {
   private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
+  private readonly links = inject(PortalLinks);
   private readonly url = `${inject(APP_CONFIG).apiBaseUrl}/v1/notifications/me`;
   protected readonly language = inject(LanguageService);
 
@@ -164,6 +165,6 @@ export class NotificationBell {
       .post(`${this.url}/${item.id}/read`, null)
       .pipe(catchError(() => of(null)))
       .subscribe(() => this.load());
-    if (item.link) void this.router.navigateByUrl(item.link);
+    if (item.link) void this.links.open(item.link, item.portal);
   }
 }

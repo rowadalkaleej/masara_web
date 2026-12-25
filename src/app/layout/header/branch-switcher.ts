@@ -28,12 +28,13 @@ import {
         matButton="outlined"
         type="button"
         class="switch"
+        [class.beside-portals]="auth.hasBothPortals()"
         [matMenuTriggerFor]="menu"
         [attr.aria-label]="activeName() + ', ' + ('layout.switchBranch' | transloco)"
       >
         <mat-icon svgIcon="apartment" />
         <span class="name">{{ activeName() }}</span>
-        <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
+        <mat-icon class="arrow" svgIcon="arrow_drop_down" iconPositionEnd />
       </button>
       <mat-menu #menu="matMenu" xPosition="before">
         @for (branch of context.branches(); track branch.id) {
@@ -74,6 +75,18 @@ import {
       .name {
         max-inline-size: 7.5rem;
       }
+      /* The portal switch needs the room: only the icon, and the name stays in the label. */
+      .beside-portals {
+        min-inline-size: 0;
+        padding-inline: 12px;
+      }
+      .beside-portals mat-icon {
+        margin-inline: 0;
+      }
+      .beside-portals .name,
+      .beside-portals .arrow {
+        display: none;
+      }
     }
     .item {
       display: flex;
@@ -100,7 +113,7 @@ import {
 })
 export class BranchSwitcher {
   protected readonly context = inject(BranchContextService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
 

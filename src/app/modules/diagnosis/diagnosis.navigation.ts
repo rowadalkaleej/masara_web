@@ -6,6 +6,7 @@ export const DIAGNOSIS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.diagnosis',
     route: '/diagnosis',
+    portal: 'staff',
     icon: 'stethoscope',
     anyOf: [DP.referralsSend],
     supervisors: true,

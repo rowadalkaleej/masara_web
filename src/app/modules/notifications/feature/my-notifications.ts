@@ -2,8 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
-import { Router } from '@angular/router';
-import { LanguageService } from '@core';
+import { LanguageService, PortalLinks } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, EmptyState, PageHeader } from '@shared';
 import { catchError, combineLatest, of, switchMap } from 'rxjs';
@@ -108,7 +107,7 @@ const EMPTY: MyNotifications = {
 export class MyNotificationsPage {
   private readonly api = inject(NotificationsApi);
   private readonly language = inject(LanguageService);
-  private readonly router = inject(Router);
+  private readonly links = inject(PortalLinks);
   protected readonly unreadOnly = signal(false);
   protected readonly page = signal(1);
   private readonly reload = signal(0);
@@ -140,7 +139,7 @@ export class MyNotificationsPage {
   protected open(n: NotificationItem): void {
     const go = () =>
       n.link?.startsWith('/')
-        ? void this.router.navigateByUrl(n.link)
+        ? void this.links.open(n.link, n.portal)
         : this.reload.update((x) => x + 1);
     if (n.readAt) {
       go();

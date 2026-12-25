@@ -8,8 +8,12 @@ import { RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
 import { BranchSwitcher } from './branch-switcher';
 import { NotificationBell } from './notification-bell';
+import { PortalSwitcher } from './portal-switcher';
 
-/** White top bar: branch switcher, language toggle and the user menu (profile, sessions, password, sign out). */
+/**
+ * White top bar: portal and branch switchers, language toggle and the user menu (profile, sessions, password, sign
+ * out).
+ */
 @Component({
   selector: 'app-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +22,7 @@ import { NotificationBell } from './notification-bell';
     RouterLink,
     BranchSwitcher,
     NotificationBell,
+    PortalSwitcher,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -45,6 +50,7 @@ import { NotificationBell } from './notification-bell';
       }
       <span class="top-sp"></span>
       <div class="top-end">
+        <app-portal-switcher />
         <app-branch-switcher />
         <button
           matButton

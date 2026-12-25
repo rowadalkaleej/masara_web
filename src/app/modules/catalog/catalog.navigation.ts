@@ -5,6 +5,7 @@ export const CATALOG_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.catalog',
     route: '/catalog',
+    portal: 'staff',
     icon: 'library_books',
     permissions: ['catalog.view'],
   },

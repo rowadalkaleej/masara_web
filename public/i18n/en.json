@@ -20,6 +20,11 @@
     "skipToContent": "Skip to content",
     "signOut": "Sign out",
     "switchBranch": "Switch branch",
+    "switchPortal": "Switch portal",
+    "portals": {
+      "staff": "Staff portal",
+      "guardian": "Guardian portal"
+    },
     "myProfile": "My profile",
     "mySessions": "My sessions",
     "changePassword": "Change password",

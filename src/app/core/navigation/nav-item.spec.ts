@@ -30,4 +30,20 @@ describe('isNavVisible', () => {
     expect(isNavVisible({ supervisors: true }, viewer(['send']))).toBe(false);
     expect(isNavVisible({ supervisors: true }, viewer([], true))).toBe(true);
   });
+
+  it('hides an entry of the other portal, whatever else would show it', () => {
+    const inGuardian = { ...viewer(['a'], true), portal: () => 'guardian' as const };
+    expect(isNavVisible({ portal: 'staff' }, inGuardian)).toBe(false);
+    expect(isNavVisible({ portal: 'staff', permissions: ['a'] }, inGuardian)).toBe(false);
+    expect(isNavVisible({ portal: 'staff', supervisors: true }, inGuardian)).toBe(false);
+    expect(isNavVisible({ portal: 'guardian', permissions: ['a'] }, inGuardian)).toBe(true);
+    expect(isNavVisible({ portal: 'guardian', permissions: ['b'] }, inGuardian)).toBe(false);
+    expect(isNavVisible({ permissions: ['a'] }, inGuardian)).toBe(true);
+  });
+
+  it('hides nothing by portal from someone who does not switch', () => {
+    const item = { portal: 'guardian' as const, permissions: ['a'] };
+    expect(isNavVisible(item, viewer(['a']))).toBe(true);
+    expect(isNavVisible(item, { ...viewer(['a']), portal: () => null })).toBe(true);
+  });
 });

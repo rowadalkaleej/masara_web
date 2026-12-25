@@ -12,6 +12,12 @@ export const SKIP_AUTH_RETRY = new HttpContextToken<boolean>(() => false);
  */
 export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
 
+/**
+ * The branch to send instead of the active one, or null for none: for questions about a portal that is not
+ * open yet.
+ */
+export const REQUEST_BRANCH_ID = new HttpContextToken<string | null | undefined>(() => undefined);
+
 export function skipAuthRetry(options: { silent?: boolean } = {}): HttpContext {
   return new HttpContext()
     .set(SKIP_AUTH_RETRY, true)

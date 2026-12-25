@@ -309,9 +309,9 @@ export class ConversationPage {
   /** Changes told during a request, whose answer may be from before them. */
   private toldMeanwhile: ((c: ConversationDetails) => ConversationDetails)[] = [];
 
-  /** Null until known. */
+  /** Null until known. Asked for by the role too: the permission is missing in the Staff portal. */
   private readonly myChildren = signal<readonly MyChild[] | null>(
-    this.auth.hasPermission(CP.myChildrenView) ? null : [],
+    this.auth.isGuardian() || this.auth.hasPermission(CP.myChildrenView) ? null : [],
   );
   private myChildrenRequest: Subscription | null = null;
 
