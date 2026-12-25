@@ -10,6 +10,7 @@ import {
   LanguageService,
   MyBranch,
   isOnlyGuardian,
+  openAgain,
 } from '@core';
 
 /**
@@ -140,8 +141,6 @@ export class BranchSwitcher {
     if (branch.id === this.context.activeBranchId() || !(await this.auth.switchBranch(branch.id))) {
       return;
     }
-    const url = this.router.url;
-    await this.router.navigateByUrl('/', { skipLocationChange: true });
-    await this.router.navigateByUrl(url);
+    await openAgain(this.router);
   }
 }

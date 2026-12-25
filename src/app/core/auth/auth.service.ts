@@ -16,6 +16,7 @@ import {
 } from 'rxjs';
 import { BranchContextService } from '../branch/branch-context.service';
 import { NavBadgesService } from '../navigation/nav-badges';
+import { openAgain } from '../navigation/open-again';
 import { APP_CONFIG } from '../config/app-config';
 import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
@@ -272,9 +273,7 @@ export class AuthService {
         return;
       }
       this.notifications.warn('layout.branchChanged');
-      const url = this.router.url;
-      await this.router.navigateByUrl('/', { skipLocationChange: true });
-      await this.router.navigateByUrl(url);
+      await openAgain(this.router);
     } finally {
       this.recoveringBranch = false;
     }

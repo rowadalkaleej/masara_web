@@ -1,14 +1,18 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { APP_CONFIG } from '../config/app-config';
 import { authInterceptor } from '../http/auth.interceptor';
 import { errorInterceptor } from '../http/error.interceptor';
 import { AuthService } from './auth.service';
 import { BranchContextService } from '../branch/branch-context.service';
 import { flushAccess } from './testing';
+
+const REFRESH = '/api/v1/identity/auth/refresh';
 
 describe('AuthService.restore', () => {
   let controller: HttpTestingController;
@@ -71,7 +75,11 @@ describe('AuthService branch context', () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'auth/sign-in', children: [] }]),
+        provideRouter([
+          { path: 'auth/sign-in', children: [] },
+          // On the way when the page is opened again.
+          { path: 'unavailable', children: [] },
+        ]),
         provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
         provideHttpClientTesting(),
         { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
@@ -228,6 +236,59 @@ describe('AuthService branch context', () => {
     });
   });
 });
+
+/** The branches a page was made in, in order. */
+let madeIn: (string | null)[] = [];
+
+@Component({ template: '' })
+class Page {
+  constructor() {
+    madeIn.push(inject(BranchContextService).activeBranchId());
+  }
+}
+
+describe('AuthService.recoverBranch', () => {
+  it.each(['/home', '/students?page=2'])('makes %s anew in the branch it picks', async (url) => {
+    localStorage.clear();
+    madeIn = [];
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', pathMatch: 'full', redirectTo: 'home' },
+          { path: 'home', component: Page },
+          { path: 'students', component: Page },
+          { path: 'unavailable', children: [] },
+        ]),
+        provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+        provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+      ],
+    });
+    const controller = TestBed.inject(HttpTestingController);
+    const auth = TestBed.inject(AuthService);
+    const restored = auth.restore();
+    controller.expectOne(REFRESH).flush(authResponse('t'));
+    await flushAccess(controller, [branch('jed', 'JED'), branch('ruh', 'RUH')]);
+    await restored;
+    await RouterTestingHarness.create(url);
+    expect(madeIn).toEqual(['jed']);
+
+    const recovered = auth.recoverBranch();
+    await flushAccess(controller, [branch('ruh', 'RUH')]);
+    await recovered;
+
+    expect(madeIn.at(-1)).toBe('ruh');
+    expect(TestBed.inject(Router).url).toBe(url);
+  });
+});
+
+function authResponse(accessToken: string) {
+  return {
+    accessToken,
+    expiresAt: new Date(Date.now() + 900_000).toISOString(),
+    user: { id: 'u1', fullName: 'Sara', email: 'sara@rais.sa', mustChangePassword: false },
+  };
+}
 
 function branch(id: string, code: string) {
   return { id, code, nameAr: code, nameEn: code, isActive: true, roles: [] };
