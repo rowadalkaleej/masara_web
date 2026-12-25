@@ -23,19 +23,9 @@ const ROUTES = [
   { path: 'catalog/iep-templates', children: definitionRoutes(IEP_TEMPLATES) },
 ];
 
-function keysOf(value: object, prefix = ''): string[] {
-  return Object.entries(value).flatMap(([key, v]) =>
-    typeof v === 'object' ? keysOf(v, `${prefix}${key}.`) : `${prefix}${key}`,
-  );
-}
-
 // Here and not beside the screens, because files in a module may not reach the real translations outside it.
 describe('Age ranges and IEP templates, with the real translations', () => {
   afterEach(() => localStorage.removeItem('masara.lang'));
-
-  it('have the same texts in both languages', () => {
-    expect(keysOf(arCatalog).sort()).toEqual(keysOf(enCatalog).sort());
-  });
 
   it.each([
     {

@@ -15,9 +15,9 @@ describe('lockReason', () => {
   });
 
   it('locks a platform permission on a branch role', () => {
-    expect(
-      lockReason(item('identity.roles.manage', 'platform'), 'branch', holdsAll, true),
-    ).toBe('identity.matrix.aboveLevel');
+    expect(lockReason(item('identity.roles.manage', 'platform'), 'branch', holdsAll, true)).toBe(
+      'identity.matrix.aboveLevel',
+    );
     expect(
       lockReason(item('identity.roles.manage', 'platform'), 'platform', holdsAll, true),
     ).toBeNull();

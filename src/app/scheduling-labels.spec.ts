@@ -23,19 +23,8 @@ const english = { language: 'en' as const, translations: { ...enRoot, education:
 /** A key without a translation would show as itself. */
 const KEY = /(education|definitions|common|validation|status|permissions)\.\w/;
 
-function keysOf(value: object, prefix = ''): string[] {
-  return Object.entries(value).flatMap(([key, v]) =>
-    typeof v === 'object' ? keysOf(v, `${prefix}${key}.`) : `${prefix}${key}`,
-  );
-}
-
 // Here and not beside the screens, because files in a module may not reach the real translations outside it.
 describe('branch scheduling settings, with the real translations', () => {
-  it('has the same texts in both languages', () => {
-    expect(keysOf(arEducation).sort()).toEqual(keysOf(enEducation).sort());
-    expect(keysOf(arRoot).sort()).toEqual(keysOf(enRoot).sort());
-  });
-
   it.each([
     {
       ...arabic,

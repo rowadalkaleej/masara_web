@@ -87,9 +87,7 @@ describe('SettingEditorDialog', () => {
     component.control.setValue('12');
     component.save();
 
-    const req = http.expectOne(
-      '/api/v1/configuration/settings/security.password.minLength/global',
-    );
+    const req = http.expectOne('/api/v1/configuration/settings/security.password.minLength/global');
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({ value: 12 });
     expect(req.request.headers.get('If-Match')).toBe('"4"');

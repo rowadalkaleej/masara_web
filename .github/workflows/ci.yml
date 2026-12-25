@@ -5,6 +5,12 @@ on:
   push:
     branches: [main]
 
+# A newer push to a pull request replaces the run of the older one. On main each run has a group of its own, because a
+# group keeps only one run waiting and would cancel the others.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 # The end-to-end suite is not run here: it needs a running API with the demo seed.
 jobs:
   check:
@@ -19,6 +25,9 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Formatting
+        run: npm run format:check
 
       - name: Translations
         run: npm run i18n:check
