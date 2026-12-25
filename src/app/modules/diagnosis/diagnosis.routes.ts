@@ -101,6 +101,13 @@ export const diagnosisRoutes: Routes = [
           ),
       },
       {
+        path: 'educational-diagnoses/:id/review',
+        canMatch: [supervisorGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./feature-review/diagnosis-review-page').then((c) => c.DiagnosisReviewPage),
+      },
+      {
         path: 'sections/to-reassign',
         canMatch: [supervisorGuard],
         loadComponent: () =>

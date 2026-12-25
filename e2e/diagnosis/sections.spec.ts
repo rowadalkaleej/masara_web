@@ -1,4 +1,3 @@
-import { Page } from '@playwright/test';
 import {
   AHMED,
   ApiAs,
@@ -14,6 +13,7 @@ import {
   switchBranch,
   test,
 } from '../support';
+import { discipline, item, startDiagnosis } from './sections-support';
 
 /**
  * Diagnosis sections (masara_docs#72). A new Head Supervisor picks the sections: they may act for a student of any
@@ -21,44 +21,6 @@ import {
  * Administrator, registers the student. Every name and number here is made up. The checklist is of masara_docs#73,
  * and the weak points with their proposed decisions of masara_docs#74.
  */
-
-/** A discipline with a skill area, a rating item, a quantity item and a tool, linked to a diagnosis of the student. */
-async function discipline(head: ApiAs, studentId: string, prefix: string) {
-  const make = async (segment: string, key: string, rest: object = {}) => {
-    const nameEn = `${key} ${prefix} ${run}`;
-    const { id } = await head.post<{ id: string }>(`/api/v1/catalog/${segment}`, {
-      code: code(`${prefix}${key.slice(0, 2).toUpperCase()}`),
-      nameAr: `${prefix} ${run}`,
-      nameEn,
-      ...rest,
-    });
-    return { id, nameEn };
-  };
-  const picked = await make('disciplines', 'Discipline');
-  const domains = await head.get<{ id: string; code: string }[]>('/api/v1/catalog/domains/lookup');
-  const { id: area } = await make('skill-areas', 'Area', {
-    parentId: domains.find((d) => d.code !== 'ACD')!.id,
-  });
-  const item = (key: string, attributes: object) =>
-    make('skill-items', key, {
-      parentId: area,
-      attributes: { discipline: picked.id, ...attributes },
-    });
-  const rating = await item('Rating', { type: 'Rating' });
-  const quantity = await item('Quantity', {
-    type: 'Quantity',
-    unit: { ar: 'دقائق', en: 'minutes' },
-    target: 15,
-    direction: 'HigherIsBetter',
-  });
-  const tool = await make('tools', 'Tool', { attributes: { discipline: picked.id } });
-  const { id: parentId } = await make('medical-categories', 'Category', {
-    links: { disciplines: [picked.id] },
-  });
-  const { id: diagnosisId } = await make('medical-diagnoses', 'Medical', { parentId });
-  await head.post(`/api/v1/diagnosis/students/${studentId}/medical-diagnoses`, { diagnosisId });
-  return { picked, area, rating, quantity, tool };
-}
 
 /** A checklist of two sections. The student is 10 years old or more, and its last item is for the age of 20. */
 async function checklist(head: ApiAs, disciplineId: string, skillArea: string) {
@@ -96,25 +58,6 @@ async function checklist(head: ApiAs, disciplineId: string, skillArea: string) {
   });
   return nameEn;
 }
-
-/** Mohamed refers the student, and the Head Supervisor accepts: that starts the educational diagnosis. */
-async function startDiagnosis(supervisor: Page, specialist: Page, studentId: string) {
-  await specialist.goto(`/students/${studentId}`);
-  await specialist.getByRole('button', { name: 'Refer', exact: true }).click();
-  const dialog = specialist.getByRole('dialog');
-  await dialog.locator('#referral-report').fill(`Observed in class ${run}`);
-  await dialog.getByRole('button', { name: 'Send referral' }).click();
-  await expect(specialist).toHaveURL(/\/diagnosis\/referrals\/[^/]+$/);
-
-  await supervisor.goto(new URL(specialist.url()).pathname);
-  await supervisor.getByRole('button', { name: 'Accept', exact: true }).click();
-  await supervisor.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
-  await supervisor.getByRole('link', { name: 'Open the educational diagnosis' }).click();
-  await expect(supervisor.locator('app-sections-card')).toBeVisible();
-}
-
-const item = (page: Page, name: string) =>
-  page.locator('app-section-item-row').filter({ hasText: name });
 
 test('a section is picked, filled, signed, returned, and reassigned when its assignee leaves', async ({
   page,

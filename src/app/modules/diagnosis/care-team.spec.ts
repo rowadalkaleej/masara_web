@@ -34,6 +34,7 @@ const page: StudentDiagnosisPage = {
     updatedAt: null,
     version: null,
   },
+  current: null,
   medicalDiagnoses: [],
 };
 const speech = { id: 'p1', code: 'SPEECH', nameAr: 'نطق', nameEn: 'Speech' };

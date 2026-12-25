@@ -262,6 +262,7 @@
     "states": {
       "InProgress": "In progress",
       "Submitted": "Submitted",
+      "Approved": "Approved",
       "Cancelled": "Cancelled"
     },
     "startedBy": "Started by",
@@ -269,6 +270,7 @@
     "openReferral": "Open the referral",
     "submittedAt": "Submitted on",
     "submittedNote": "Every section of this educational diagnosis is signed. It waits for a Supervisor to approve it.",
+    "approvedNote": "This educational diagnosis is approved. Nothing in it can be changed any more.",
     "cancelledNote": "This educational diagnosis is cancelled. It stays on file, and nothing in it can be changed.",
     "cancel": {
       "action": "Cancel the diagnosis",
@@ -279,6 +281,51 @@
       "at": "Cancelled on",
       "done": "The educational diagnosis is cancelled."
     }
+  },
+  "current": {
+    "title": "Current category and degree",
+    "from": "From",
+    "approvedOn": "The educational diagnosis approved on",
+    "none": "Not set yet. An approved educational diagnosis sets the category and the degree. A medical diagnosis never sets them."
+  },
+  "approval": {
+    "open": "Review and approve",
+    "title": "Review and approve the educational diagnosis",
+    "nothingSaved": "Nothing on this page is saved until you approve. If you leave before that, what you chose is lost.",
+    "readStudent": "Open the student's diagnosis page (opens in a new tab)",
+    "readSection": "Read the section (opens in a new tab)",
+    "nothingToDecide": "There is no decision to confirm in this section.",
+    "noProposal": "No proposed decision: this item became a weak point after the section was signed. Choose the decision.",
+    "noLongerFits": "This item is no longer a weak point, so it cannot be monitored as proposed. Choose the decision.",
+    "decision": "Decision",
+    "result": "Result",
+    "category": "Category",
+    "medicalCategories": "Categories of the current medical diagnoses",
+    "noMedicalCategories": "The student has no current medical diagnosis.",
+    "categoryHint": "The category is the team's decision.",
+    "degree": "Degree",
+    "degrees": {
+      "Mild": "Mild",
+      "Moderate": "Moderate",
+      "Severe": "Severe",
+      "Profound": "Profound"
+    },
+    "recommendations": "Recommendations",
+    "outcome": "Eligibility outcome",
+    "outcomes": {
+      "Eligible": "Eligible",
+      "NotEligible": "Not eligible",
+      "UnderObservation": "Under observation"
+    },
+    "reviewDate": "Review date",
+    "optional": "Optional",
+    "approve": "Approve the diagnosis",
+    "confirmTitle": "Approve the educational diagnosis?",
+    "confirmMessage": "After approval nothing can be changed: not the sections, not the decisions and not the result. This cannot be undone.",
+    "conflict": "Someone else changed this educational diagnosis meanwhile. What you chose is kept and is not approved yet. Check the review, then approve again.",
+    "done": "The educational diagnosis is approved.",
+    "approvedBy": "Approved by",
+    "decisionsHint": "Each section shows its confirmed decisions, with who proposed and who confirmed them."
   },
   "weakPointLine": {
     "title": "Weak-point line",
@@ -399,6 +446,7 @@
     },
     "proposals": {
       "title": "Proposed decisions",
+      "decided": "Decisions",
       "decisions": {
         "AddToIep": "Add to IEP",
         "Monitor": "Monitor",
@@ -407,7 +455,9 @@
       "priority": "Priority",
       "strength": "Strength",
       "by": "Proposed by",
+      "confirmedBy": "Confirmed by",
       "none": "No proposed decision: this item became a weak point after the section was signed. A Supervisor decides it at approval.",
+      "noneProposed": "No decision was proposed for this item.",
       "empty": "No decision is proposed."
     },
     "note": {
@@ -522,7 +572,17 @@
       "already_open": "This student already has an educational diagnosis in progress, so the referral cannot be accepted now.",
       "guardian_already_told": "The guardian has already been told. This choice is final.",
       "not_open": "This educational diagnosis is no longer open, so nothing in it can be changed.",
-      "line_out_of_range": "The weak-point line is a whole number from 0 to 10."
+      "line_out_of_range": "The weak-point line is a whole number from 0 to 10.",
+      "supervisor_only": "Only a Supervisor can review and approve an educational diagnosis.",
+      "not_submitted": "This educational diagnosis cannot be approved now. It can be approved only while it is Submitted, with every section signed.",
+      "category_required": "Choose the category.",
+      "category_not_offered": "The catalog no longer offers this category. Choose another one.",
+      "outcome_required": "Choose the eligibility outcome.",
+      "review_date_not_allowed": "A review date is only for Under observation.",
+      "review_date_in_past": "Choose today or a later date.",
+      "decisions_incomplete": "The items to decide have changed. What you chose is kept. Check every decision, then approve again.",
+      "decision_not_allowed": "One of the decisions no longer fits its item. Check the decisions, then approve again.",
+      "priority_required": "Write a priority from 1 to 999 for every weak point that is not \"No action\"."
     },
     "sections": {
       "not_found": "This diagnosis section was not found, or you cannot see it.",

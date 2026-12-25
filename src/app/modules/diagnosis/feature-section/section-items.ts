@@ -119,8 +119,8 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
         <p class="weak-point-line">
           <strong>
             {{ 'diagnosis.weakPointLine.title' | transloco }}:
-            <bdi dir="ltr">{{ section().weakPointLine }}</bdi>
-          </strong>
+            <bdi dir="ltr">{{ section().weakPointLine }}</bdi> </strong
+          >&ngsp;
           <span class="muted">{{ 'diagnosis.sections.weakPoints.rule' | transloco }}</span>
         </p>
       }

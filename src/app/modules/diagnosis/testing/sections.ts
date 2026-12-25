@@ -58,6 +58,8 @@ export const diagnosis: EducationalDiagnosis = {
   isLineOverridden: false,
   sections: [openSection],
   canEdit: true,
+  canApprove: false,
+  result: null,
   version: 7,
 };
 
@@ -99,6 +101,7 @@ const item: SectionItem = {
   checklistSection: null,
   isWeakPoint: false,
   proposal: null,
+  decision: null,
 };
 export const ratingItem: SectionItem = { ...item, rating: 7 };
 export const quantityItem: SectionItem = {

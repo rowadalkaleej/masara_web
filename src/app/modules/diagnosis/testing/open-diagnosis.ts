@@ -8,11 +8,13 @@ import {
   APP_CONFIG,
   AuthService,
   BranchContextService,
+  DEFINITION_TYPES,
   MyBranch,
   SpecialEducationScope,
   provideHttp,
   provideTheme,
 } from '@core';
+import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { ConfirmOptions, ConfirmService } from '@shared';
 import { diagnosisRoutes } from '../diagnosis.routes';
 
@@ -60,6 +62,7 @@ export async function openDiagnosis(
       provideHttpClientTesting(),
       provideTheme(),
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+      { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
       {
         provide: AuthService,
         useValue: {
