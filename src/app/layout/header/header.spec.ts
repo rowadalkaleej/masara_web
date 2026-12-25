@@ -35,6 +35,7 @@ describe('Header', () => {
           // Without the bell, which has requests of its own.
           useValue: {
             user: signal({ fullName: 'Sara Ali', email: 's@x.test', mustChangePassword: true }),
+            hasBothPortals: signal(false),
           },
         },
       ],
