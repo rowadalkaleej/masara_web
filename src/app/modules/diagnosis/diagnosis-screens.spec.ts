@@ -73,6 +73,8 @@ const diagnosis: EducationalDiagnosis = {
   cancelReason: null,
   weakPointLine: 7,
   isLineOverridden: false,
+  isHiddenFromGuardian: false,
+  canHide: false,
   sections: [],
   canEdit: true,
   canApprove: false,

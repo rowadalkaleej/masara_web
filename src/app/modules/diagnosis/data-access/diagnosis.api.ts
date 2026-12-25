@@ -8,6 +8,7 @@ import {
   EducationalDiagnosis,
   EducationalDiagnosisSummary,
   GuardianUpload,
+  HideableKind,
   MedicalDiagnosisInput,
   MedicalDiagnosisItem,
   MedicalFileKind,
@@ -24,6 +25,13 @@ import {
   WaitingUpload,
 } from './models';
 import { ApprovalInput, DiagnosisReview } from './review-models';
+
+const HIDEABLE_URLS: Record<HideableKind, string> = {
+  record: 'medical-diagnoses',
+  file: 'medical-files',
+  diagnosis: 'educational-diagnoses',
+  section: 'sections',
+};
 
 export const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
@@ -203,6 +211,16 @@ export class DiagnosisApi {
         context: silentErrors(),
       })
       .pipe(map((mark) => mark.medicalReportMissing));
+  }
+
+  /**
+   * Hides a part of the diagnosis from the guardian, or shows it again. It goes without a version, so it never makes
+   * someone else's open form out of date.
+   */
+  setGuardianVisibility(kind: HideableKind, id: string, isHidden: boolean): Observable<void> {
+    return this.http.put<void>(`${this.base}/${HIDEABLE_URLS[kind]}/${id}/guardian-visibility`, {
+      isHidden,
+    });
   }
 
   /** The educational diagnoses of a student, the newest first. */

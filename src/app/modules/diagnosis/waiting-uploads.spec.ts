@@ -44,6 +44,7 @@ const autism: MedicalDiagnosisItem = {
   report: 'Missing',
   reportExpectedOn: null,
   files: [],
+  isHiddenFromGuardian: false,
 };
 const hearing: MedicalDiagnosisItem = {
   ...autism,
@@ -67,6 +68,7 @@ const page: StudentDiagnosisPage = {
   canAdd: true,
   canOpenFiles: true,
   canAcceptUploads: true,
+  canHide: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -109,6 +111,7 @@ const report: MedicalFile = {
     acceptedBy: sara,
     acceptedAt: '2026-03-05T09:30:00Z',
   },
+  isHiddenFromGuardian: false,
 };
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));

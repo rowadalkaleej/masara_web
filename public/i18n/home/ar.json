@@ -10,6 +10,7 @@
   "searchHint": "الاسم أو رقم الطالب أو الهوية",
   "quickLook": "نظرة سريعة",
   "myChildren": "أبنائي",
+  "askedOfYou": "مطلوب منك",
   "careTeamStudents": "طلابي",
   "kpi": {
     "students": "الطلاب",
@@ -53,7 +54,8 @@
     "branchWithoutManager": "فرع بلا مدير",
     "uncoveredCareTeam": "فريق رعاية ينقصه تخصص مطلوب",
     "returnedSection": "تصحيح قسم تشخيص معاد",
-    "fillSection": "تعبئة قسم تشخيص"
+    "fillSection": "تعبئة قسم تشخيص",
+    "answerQuestions": "الإجابة عن أسئلة المدرسة"
   },
   "actions": {
     "enterMarks": "إدخال",
@@ -62,13 +64,15 @@
     "branchWithoutManager": "تعيين مدير",
     "uncoveredCareTeam": "فتح فريق الرعاية",
     "returnedSection": "تصحيح",
-    "fillSection": "تعبئة"
+    "fillSection": "تعبئة",
+    "answerQuestions": "إجابة"
   },
   "notes": {
     "left": "بقي {{left}} من {{total}}",
     "sheets": "{{n}} كشف",
     "yearResults": "{{n}} نتيجة",
-    "uncovered": "غير مغطى: {{n}}"
+    "uncovered": "غير مغطى: {{n}}",
+    "questions": "عدد الأسئلة: {{n}}"
   },
   "numbers": {
     "myStudents": "طلابي",

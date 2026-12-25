@@ -25,6 +25,7 @@ const page: StudentDiagnosisPage = {
   canAdd: false,
   canOpenFiles: false,
   canAcceptUploads: false,
+  canHide: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -123,6 +124,8 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
     cancelReason: null,
     weakPointLine: 7,
     isLineOverridden: false,
+    isHiddenFromGuardian: false,
+    canHide: false,
     sections: [],
     canEdit: false,
     canApprove: false,

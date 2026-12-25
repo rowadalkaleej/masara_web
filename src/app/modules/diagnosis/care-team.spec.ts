@@ -26,6 +26,7 @@ const page: StudentDiagnosisPage = {
   canAdd: true,
   canOpenFiles: true,
   canAcceptUploads: false,
+  canHide: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -92,6 +93,7 @@ const medical: MedicalDiagnosisItem = {
   report: 'Missing',
   reportExpectedOn: null,
   files: [],
+  isHiddenFromGuardian: false,
 };
 const READER = { canAddAnyone: false, canAddMatching: false, canRemove: false };
 

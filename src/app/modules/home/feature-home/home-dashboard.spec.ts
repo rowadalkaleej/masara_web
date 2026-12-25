@@ -42,6 +42,7 @@ describe("the Branch Manager's dashboard", () => {
       education: null,
       overview: null,
       children: [],
+      parentItemsToAnswer: [],
       myStudents: [],
       uncoveredCareTeams: [uncovered('1'), uncovered('2')],
       mySections: [],

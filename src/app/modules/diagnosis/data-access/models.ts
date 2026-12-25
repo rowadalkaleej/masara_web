@@ -86,6 +86,10 @@ export interface EducationalDiagnosis {
   isLineOverridden: boolean;
   /** Whether the reader may change it: Supervisors only, and nobody once it is approved or cancelled. */
   canEdit: boolean;
+  /** Held back from the guardian, with its sections. Possible before approval too. */
+  isHiddenFromGuardian: boolean;
+  /** Hide it and its sections from the guardian, and show them again: Supervisors only. */
+  canHide: boolean;
   /** Whether the reader may review and approve it now: Supervisors only, once every section is signed. */
   canApprove: boolean;
   /** Set at approval, and final. */
@@ -189,6 +193,8 @@ export interface MedicalDiagnosisItem extends ReportDetails {
   reportExpectedOn: string | null;
   /** The oldest first. Null for someone who may not list them. */
   files: MedicalFile[] | null;
+  /** Held back from the guardian, with its files. */
+  isHiddenFromGuardian: boolean;
 }
 
 export interface StudentFactsInput {
@@ -215,12 +221,17 @@ export interface StudentDiagnosisPage {
   canOpenFiles: boolean;
   /** See the uploads of a guardian that wait, open them and accept them. */
   canAcceptUploads: boolean;
+  /** Hide a record or a file from the guardian, and show it again. */
+  canHide: boolean;
   facts: StudentFacts;
   /** From the latest approved educational diagnosis. A medical diagnosis never sets it. */
   current: CurrentCategory | null;
   /** The newest entered first. */
   medicalDiagnoses: MedicalDiagnosisItem[];
 }
+
+/** What a Supervisor can hide from the guardian. Hiding the outer one hides what is in it. */
+export type HideableKind = 'record' | 'file' | 'diagnosis' | 'section';
 
 /** The student's category and degree now. */
 export interface CurrentCategory {
@@ -262,6 +273,8 @@ export interface MedicalFile {
   attachedAt: string;
   /** Where the file comes from when a guardian sent it. `attachedBy` is then who accepted it. */
   guardianUpload: AcceptedUpload | null;
+  /** Held back by itself. A file of a hidden record is not seen either. */
+  isHiddenFromGuardian: boolean;
 }
 
 /** `OnFile` once a file of kind `Report` is attached. A mark beside the state of the record, not a state. */

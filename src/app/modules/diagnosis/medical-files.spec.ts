@@ -20,6 +20,7 @@ const scan: MedicalFile = {
   attachedBy: sara,
   attachedAt: '2026-02-03T08:00:00Z',
   guardianUpload: null,
+  isHiddenFromGuardian: false,
 };
 const report: MedicalFile = { ...scan, id: 'f2', kind: 'Report', fileName: 'report.pdf' };
 const autism: MedicalDiagnosisItem = {
@@ -46,6 +47,7 @@ const autism: MedicalDiagnosisItem = {
   report: 'Missing',
   reportExpectedOn: null,
   files: [],
+  isHiddenFromGuardian: false,
 };
 const page: StudentDiagnosisPage = {
   student: {
@@ -60,6 +62,7 @@ const page: StudentDiagnosisPage = {
   canAdd: true,
   canOpenFiles: true,
   canAcceptUploads: false,
+  canHide: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,

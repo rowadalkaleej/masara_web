@@ -15,6 +15,7 @@ const ICONS: Record<TaskKind, string> = {
   approveYearResults: 'grading',
   branchWithoutManager: 'apartment',
   uncoveredCareTeam: 'diversity_3',
+  answerQuestions: 'edit_note',
 };
 
 /**
@@ -56,6 +57,7 @@ const ICONS: Record<TaskKind, string> = {
       <a
         class="go"
         [routerLink]="t.link"
+        [fragment]="t.fragment"
         [attr.aria-label]="('home.tasks.' + t.kind | transloco) + ' ' + about()"
       >
         <mat-icon svgIcon="chevron_left" class="flip" />
@@ -66,6 +68,7 @@ const ICONS: Record<TaskKind, string> = {
         [matButton]="primary() ? 'filled' : 'outlined'"
         [class.gold]="primary()"
         [routerLink]="t.link"
+        [fragment]="t.fragment"
         >{{ 'home.actions.' + t.kind | transloco }}</a
       >
     }

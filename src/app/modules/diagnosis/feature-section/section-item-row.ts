@@ -16,7 +16,9 @@ import { MatInput } from '@angular/material/input';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, LocalNamePipe, Tag, localText } from '@shared';
+import { ParentAnswer } from '../data-access/parent-item-models';
 import { RatingRange, SectionItem, YesNoAnswer } from '../data-access/section-models';
+import { ParentAnswerText } from '../feature-parent-items/parent-answer';
 import { NoteFields, NoteText } from '../ui/note-fields';
 import { CHOICE_STYLES } from '../ui/section-ui';
 import { ItemAnswer, ItemTarget, meaningOf } from './item-answer';
@@ -45,6 +47,7 @@ const ANSWER_KEYS = [
     ItemTarget,
     NoteFields,
     NoteText,
+    ParentAnswerText,
     Tag,
     MatFormField,
     MatInput,
@@ -163,6 +166,9 @@ const ANSWER_KEYS = [
         <app-note-text [note]="i.note" [isInternal]="i.isNoteInternal" />
       }
     }
+    @if (parentAnswer(); as a) {
+      <app-parent-answer [answer]="a" [unit]="i.unit" [meanings]="meanings()" />
+    }
   `,
   styles: [
     CHOICE_STYLES,
@@ -237,6 +243,8 @@ export class SectionItemRow {
   readonly meanings = input.required<readonly RatingRange[]>();
   /** Null for a reader. */
   readonly form = input.required<AnswerForm | null>();
+  /** What the guardian answered, when they were asked. */
+  readonly parentAnswer = input<ParentAnswer | null>(null);
   /** Answered by a key that leads on to the next item. */
   readonly answered = output<void>();
 

@@ -10,18 +10,21 @@ import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
 import { SectionsApi } from '../data-access/sections.api';
+import { ParentItemsCard } from '../feature-parent-items/parent-items-card';
 import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
 import { ReasonDialog, ReasonDialogResult, reasonDialog } from '../ui/reason-dialog';
 import { EducationalStateTag } from '../ui/section-ui';
 import { ConsentCard } from './consent-card';
 import { DiagnosisResultCard } from './diagnosis-result-card';
+import { GuardianViewCard } from './guardian-view-card';
 import { SectionsCard } from './sections-card';
 import { WeakPointLineCard } from './weak-point-line-card';
 
 /**
  * An educational diagnosis: what it is and where it came from, its result once it is approved, its sections, its
- * weak-point line, the optional consent on file, and whether the guardian is told that it has started. "Yes" is final, so it is confirmed first. Whoever reads the
- * student's diagnosis sees it; only Supervisors, as `canEdit` says, get the forms and buttons.
+ * weak-point line, the optional consent on file, what the guardian sees of it, and whether they are told that it has
+ * started. "Yes" is final, so it is confirmed first. Whoever reads the student's diagnosis sees it; only Supervisors, as
+ * the `can…` answers say, get the forms and buttons.
  */
 @Component({
   selector: 'app-educational-diagnosis-page',
@@ -35,6 +38,8 @@ import { WeakPointLineCard } from './weak-point-line-card';
     ConsentCard,
     DiagnosisResultCard,
     EducationalStateTag,
+    GuardianViewCard,
+    ParentItemsCard,
     SectionsCard,
     WeakPointLineCard,
     MatButton,
@@ -137,6 +142,15 @@ import { WeakPointLineCard } from './weak-point-line-card';
         [diagnosis]="d"
         (saved)="diagnosis.set($event)"
         (outdated)="reload(d.id)"
+      />
+
+      <app-parent-items-card class="block" [diagnosis]="d" />
+
+      <app-guardian-view-card
+        class="block"
+        [diagnosis]="d"
+        (changed)="changed({ ...d, isHiddenFromGuardian: $event })"
+        (outdated)="outdated(d.id, $event)"
       />
 
       <section class="card block">

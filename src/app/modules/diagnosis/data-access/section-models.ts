@@ -21,6 +21,7 @@ export interface SectionSummary {
   signedBy: PersonRef | null;
   signedAt: string | null;
   canFill: boolean;
+  isHiddenFromGuardian: boolean;
 }
 
 /** A discipline that can still be picked. A suggested one is linked to a current medical diagnosis of the student. */
@@ -190,6 +191,7 @@ export interface SectionDetails {
   canAssign: boolean;
   canCompleteFromOutsideReport: boolean;
   canOpenOutsideReport: boolean;
+  isHiddenFromGuardian: boolean;
   /** Sent back as `If-Match` with every change. */
   version: number;
 }

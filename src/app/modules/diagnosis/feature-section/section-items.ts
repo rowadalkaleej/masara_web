@@ -18,6 +18,7 @@ import { MatIcon } from '@angular/material/icon';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ConfirmService, LocalNamePipe, localName, localText } from '@shared';
+import { ParentAnswer } from '../data-access/parent-item-models';
 import {
   BilingualText,
   RatingRange,
@@ -27,6 +28,7 @@ import {
 } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { wholePercent } from '../ui/section-ui';
 import { AddChecklistDialog } from './add-checklist-dialog';
 import { AddItemsDialog, AddItemsResult } from './add-items-dialog';
 import { AnswerForm } from './section-form';
@@ -209,6 +211,7 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
           [item]="item"
           [meanings]="section().ratingMeanings"
           [form]="answers()?.controls?.[item.id] ?? null"
+          [parentAnswer]="parentAnswers().get(item.id) ?? null"
           (answered)="focusNext()"
         >
           @if (section().canEditItems) {
@@ -338,12 +341,15 @@ export class SectionItems {
   readonly section = input.required<SectionDetails>();
   /** Null for a reader. */
   readonly answers = input.required<FormRecord<AnswerForm> | null>();
+  /** The guardian's answers, by the id of their item. */
+  readonly parentAnswers = input.required<ReadonlyMap<string, ParentAnswer>>();
   /** Shared with the page: only one change can go with a version. */
   readonly busy = model.required<boolean>();
   readonly changed = output<SectionDetails>();
   /** The API refused because the page is out of date: it has to load again and say why. */
   readonly outdated = output<ApiError>();
 
+  protected readonly whole = wholePercent;
   protected readonly error = signal<string | null>(null);
   /** The areas whose items above the student's age are shown. */
   protected readonly opened = signal<ReadonlySet<string>>(new Set());
@@ -382,10 +388,6 @@ export class SectionItems {
 
   protected text(name: BilingualText): string {
     return localText(this.language.code(), name);
-  }
-
-  protected whole(percentage: number): string {
-    return `${Math.round(percentage)}%`;
   }
 
   protected range({ from, to }: RatingRange): string {

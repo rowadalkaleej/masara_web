@@ -35,6 +35,7 @@ export const openSection: SectionSummary = {
   signedBy: null,
   signedAt: null,
   canFill: true,
+  isHiddenFromGuardian: false,
 };
 
 /** As a Supervisor reads it. */
@@ -56,6 +57,8 @@ export const diagnosis: EducationalDiagnosis = {
   cancelReason: null,
   weakPointLine: 7,
   isLineOverridden: false,
+  isHiddenFromGuardian: false,
+  canHide: false,
   sections: [openSection],
   canEdit: true,
   canApprove: false,
@@ -169,6 +172,7 @@ export const section: SectionDetails = {
   canAssign: false,
   canCompleteFromOutsideReport: false,
   canOpenOutsideReport: true,
+  isHiddenFromGuardian: false,
   version: 4,
 };
 

@@ -10,6 +10,7 @@ import {
   MyChild,
   MySection,
   OrganizationOverview,
+  ParentItemsToAnswer,
   StudentsHome,
   UncoveredCareTeam,
 } from './models';
@@ -72,13 +73,20 @@ export class HomeApi {
             new HttpParams().set('page', 1).set('pageSize', 5),
           )
         : of(NO_STUDENTS),
-    }).pipe(map((parts) => ({ ...parts, children: [] })));
+    }).pipe(map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [] })));
   }
 
-  /** Parent home: the children. */
+  /** Parent home: the children, and what the school asked about them. */
   parent(): Observable<HomeData> {
-    return this.get<MyChild[]>('/students/my-children', []).pipe(
-      map((children) => ({
+    return forkJoin({
+      children: this.get<MyChild[]>('/students/my-children', []),
+      parentItemsToAnswer: this.get<ParentItemsToAnswer[]>(
+        '/diagnosis/my-children/parent-items-to-answer',
+        [],
+      ),
+    }).pipe(
+      map((parts) => ({
+        ...parts,
         students: null,
         education: null,
         overview: null,
@@ -86,7 +94,6 @@ export class HomeApi {
         uncoveredCareTeams: [],
         mySections: [],
         careTeamStudents: NO_STUDENTS,
-        children,
       })),
     );
   }

@@ -118,3 +118,42 @@ describe('the parts of the staff home', () => {
     expect(data()!.careTeamStudents).toEqual({ items: [], totalCount: 0 });
   });
 });
+
+describe('the parts of the parent home', () => {
+  const CHILDREN = '/api/v1/students/my-children';
+  const TO_ANSWER = '/api/v1/diagnosis/my-children/parent-items-to-answer';
+  const child = { studentId: 's1', fullNameAr: 'هدى', studentNumber: 'RA-1' };
+
+  function setUp() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+        { provide: AuthService, useValue: { hasPermission: () => false } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    let data: HomeData | undefined;
+    TestBed.inject(HomeApi)
+      .parent()
+      .subscribe((d) => (data = d));
+    return { http, data: () => data! };
+  }
+
+  it('are the children, and those with items to answer', () => {
+    const { http, data } = setUp();
+    http.expectOne(CHILDREN).flush([child]);
+    http.expectOne(TO_ANSWER).flush([{ studentId: 's1', itemCount: 3 }]);
+    expect(data().children).toEqual([child]);
+    expect(data().parentItemsToAnswer).toEqual([{ studentId: 's1', itemCount: 3 }]);
+  });
+
+  it('show the children also when the items to answer could not be read', () => {
+    const { http, data } = setUp();
+    http.expectOne(CHILDREN).flush([child]);
+    http.expectOne(TO_ANSWER).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data().children).toEqual([child]);
+    expect(data().parentItemsToAnswer).toEqual([]);
+  });
+});

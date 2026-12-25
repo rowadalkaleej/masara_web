@@ -72,6 +72,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
         [canEdit]="p.canEdit"
         [canAdd]="p.canAdd"
         [canOpenFiles]="p.canOpenFiles"
+        [canHide]="p.canHide"
         (added)="added($event)"
         (changed)="changed($event)"
         (outdated)="outdated($event)"

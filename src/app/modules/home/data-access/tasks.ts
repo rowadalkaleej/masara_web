@@ -13,7 +13,8 @@ export type TaskKind =
   | 'approveSheets'
   | 'approveYearResults'
   | 'branchWithoutManager'
-  | 'uncoveredCareTeam';
+  | 'uncoveredCareTeam'
+  | 'answerQuestions';
 
 /** One thing the signed-in user has to do, built from the home parts (role dashboards W2). */
 export interface HomeTask {
@@ -33,7 +34,12 @@ export interface HomeTask {
   /** Red when overdue or missing, gold when waiting for the user, plain otherwise. */
   tone: 'red' | 'gold' | 'plain';
   link: unknown[];
+  /** The part of that page it is about. */
+  fragment?: string;
 }
+
+/** The questions of the school on a child's page. */
+export const QUESTIONS_FRAGMENT = 'questions';
 
 export type TaskGroupKey = 'late' | 'today' | 'week' | 'later';
 
@@ -139,6 +145,23 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
       count: missingCount,
       tone: 'gold',
       link: ['/diagnosis/students', s.id],
+    });
+  }
+
+  for (const child of data.children) {
+    const toAnswer = data.parentItemsToAnswer.find((p) => p.studentId === child.studentId);
+    if (!toAnswer?.itemCount) continue;
+    // Names no diagnosis either.
+    tasks.push({
+      kind: 'answerQuestions',
+      about: both(child.fullNameAr, child.fullNameEn),
+      detail: both('', ''),
+      note: { key: 'home.notes.questions', params: { n: toAnswer.itemCount } },
+      due: null,
+      count: toAnswer.itemCount,
+      tone: 'gold',
+      link: ['/my-children', child.studentId],
+      fragment: QUESTIONS_FRAGMENT,
     });
   }
 
