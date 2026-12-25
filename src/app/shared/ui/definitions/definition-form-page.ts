@@ -134,7 +134,7 @@ import { DefinitionPicker } from '../fields/definition-picker';
                 <mat-select
                   [value]="parentType()"
                   (selectionChange)="changeParentType($event.value)"
-                  [attr.aria-label]="'definitions.form.parentType' | transloco"
+                  [aria-label]="'definitions.form.parentType' | transloco"
                 >
                   @for (t of parent.types; track t) {
                     <mat-option [value]="t">{{ typeLabel(t) | transloco }}</mat-option>
@@ -335,7 +335,7 @@ import { DefinitionPicker } from '../fields/definition-picker';
                       <mat-form-field>
                         <mat-select
                           formControlName="unit"
-                          [attr.aria-label]="'definitions.fields.unit' | transloco"
+                          [aria-label]="'definitions.fields.unit' | transloco"
                         >
                           @for (o of field.options ?? []; track o) {
                             <mat-option [value]="o">{{

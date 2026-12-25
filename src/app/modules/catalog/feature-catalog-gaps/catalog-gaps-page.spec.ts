@@ -57,6 +57,13 @@ describe('CatalogGapsPage', () => {
     expect(rows().map((r) => r.href)).toEqual(['/catalog/skill-items/i1']);
   });
 
+  it('names its filter when its texts are there before the page', async () => {
+    const { el } = await open();
+    expect(el.querySelector('mat-select')?.getAttribute('aria-label')).toBe(
+      'catalog.gaps.missingLabel',
+    );
+  });
+
   it('opens on the kind of gap in the address', async () => {
     const { http, harness, rows } = await open('/catalog/gaps?gap=NoSkillItem');
     http.expectOne(URL).flush(GAPS);

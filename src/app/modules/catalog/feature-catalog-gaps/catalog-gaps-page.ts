@@ -56,7 +56,7 @@ import { CatalogApi, CatalogGap } from '../data-access/catalog.api';
             <mat-select
               [ngModel]="gap() ?? null"
               (ngModelChange)="show($event)"
-              [attr.aria-label]="'catalog.gaps.missingLabel' | transloco"
+              [aria-label]="'catalog.gaps.missingLabel' | transloco"
             >
               <mat-option [value]="null"
                 >{{ 'definitions.list.any' | transloco }} ({{ gaps()?.length ?? 0 }})</mat-option

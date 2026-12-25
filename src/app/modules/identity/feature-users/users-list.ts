@@ -94,7 +94,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             [ngModel]="filters().status"
             (ngModelChange)="update({ status: $event })"
             [placeholder]="'identity.common.status' | transloco"
-            [attr.aria-label]="'identity.common.status' | transloco"
+            [aria-label]="'identity.common.status' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
             <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
@@ -109,7 +109,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             [ngModel]="filters().roleId"
             (ngModelChange)="update({ roleId: $event })"
             [placeholder]="'identity.users.role' | transloco"
-            [attr.aria-label]="'identity.users.role' | transloco"
+            [aria-label]="'identity.users.role' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.users.allRoles' | transloco }}</mat-option>
             @for (role of roles(); track role.id) {
@@ -127,7 +127,7 @@ type StatusFilter = 'active' | 'inactive' | null;
             [ngModel]="filters().branchId"
             (ngModelChange)="update({ branchId: $event })"
             [placeholder]="'identity.users.branch' | transloco"
-            [attr.aria-label]="'identity.users.branch' | transloco"
+            [aria-label]="'identity.users.branch' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
             @for (branch of branches(); track branch.id) {

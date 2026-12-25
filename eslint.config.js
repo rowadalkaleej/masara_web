@@ -112,6 +112,16 @@ module.exports = defineConfig([
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
-    rules: {},
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Element[name="mat-select"] > BoundAttribute[name=/^aria-label(ledby)?$/][keySpan.details=/^attr\\./]',
+          message:
+            'mat-select writes these attributes itself, and erases an [attr.] binding. Use [aria-label] or [aria-labelledby].',
+        },
+      ],
+    },
   },
 ]);
