@@ -43,6 +43,7 @@
     "photo": "Change photo",
     "photoAlt": "Photo of {{name}}",
     "status": "Change status",
+    "leftOn": "Left on",
     "readOnly": "You can view this file but not change it."
   },
   "tabs": {

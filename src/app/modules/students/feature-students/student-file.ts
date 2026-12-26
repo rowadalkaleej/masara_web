@@ -182,6 +182,12 @@ import {
           </div>
           <div class="meta">
             <app-status-tag [status]="s.status" />
+            @if (s.leftAt) {
+              <span
+                >{{ 'students.file.leftOn' | transloco }}
+                <bdi dir="ltr">{{ s.leftAt | appDate }}</bdi></span
+              >
+            }
             @for (m of extraMarks(); track m.key) {
               <app-tag tone="warning">{{ m.labelKey | transloco }}</app-tag>
             }
