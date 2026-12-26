@@ -105,13 +105,14 @@ export async function newSession(browser: Browser, language: Language = 'en'): P
   return context.newPage();
 }
 
-/** No WCAG A or AA violation on the page, or in the part of it that `include` selects. */
-export async function expectNoViolations(
-  page: Page,
-  where: string,
-  include?: string,
-): Promise<void> {
-  // What still fades in has too little contrast for a moment.
+/**
+ * Waits for what is on the page only for a moment. A message (snack bar) that has just opened holds its Close button in an
+ * `aria-hidden` element until Material announces it, and what still fades has too little contrast.
+ */
+async function settle(page: Page): Promise<void> {
+  await expect(
+    page.locator('mat-snack-bar-container .mat-mdc-snack-bar-label > [aria-hidden="true"]'),
+  ).toHaveCount(0);
   await page.evaluate(() =>
     Promise.allSettled(
       document
@@ -120,12 +121,26 @@ export async function expectNoViolations(
         .map((a) => a.finished),
     ).then(() => undefined),
   );
-  const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
-  const results = await (include ? axe.include(include) : axe).analyze();
-  const found = results.violations.map(
-    (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
-  );
-  expect(found, found.join('\n')).toEqual([]);
+}
+
+/**
+ * No WCAG A or AA violation on the page, or in the part of it that `include` selects. A message can open or fade while axe
+ * looks, so a violation counts only when it is still there in the next looks.
+ */
+export async function expectNoViolations(
+  page: Page,
+  where: string,
+  include?: string,
+): Promise<void> {
+  await expect(async () => {
+    await settle(page);
+    const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+    const results = await (include ? axe.include(include) : axe).analyze();
+    const found = results.violations.map(
+      (v) => `${where}: ${v.id} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`,
+    );
+    expect(found, found.join('\n')).toEqual([]);
+  }).toPass({ timeout: 10_000 });
 }
 
 /** A setting's row on a settings screen, opening its category tab first. */

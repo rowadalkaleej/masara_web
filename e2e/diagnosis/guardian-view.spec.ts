@@ -170,8 +170,6 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   await theirs.reload();
   await expect(theirs.locator('.result')).toContainText(category.nameEn);
   await expect(theirs.locator('app-my-section-card')).toHaveCount(0);
-  // The messages of the last three clicks come one after the other, 4 seconds each. One that fades has too little contrast.
-  await expect(page.locator('mat-snack-bar-container')).toHaveCount(0, { timeout: 20_000 });
   await expectNoViolations(page, 'approved diagnosis with a hidden section');
   await specialist.context().close();
   await theirs.context().close();
