@@ -112,13 +112,13 @@ test('a member reads the diagnosis of the student until they leave the care team
   const outside = await teacher(request, ahmed, 'O', other);
 
   await page.goto(`/diagnosis/students/${studentId}`);
-  await expect(team(page).getByText('Not covered')).toBeVisible();
+  await expect(team(page).getByText('Not covered', { exact: true })).toBeVisible();
 
   let dialog = await search(page, matching.name);
   await expect(dialog.locator('.matching')).toContainText(matching.name);
   await expectNoViolations(page, 'care team form', 'app-add-care-team-member-dialog');
   await dialog.locator('.matching').getByRole('button', { name: matching.name }).click();
-  await expect(team(page).getByText(matching.name)).toBeVisible();
+  await expect(team(page).locator('.name', { hasText: matching.name })).toBeVisible();
   await expect(team(page).getByText('Not covered')).toHaveCount(0);
 
   // Someone who does not match can be added too, and is marked.
@@ -184,7 +184,7 @@ test('a Branch Manager completes a care team from the home page, with matching s
 
   dialog = await search(page, matching.name);
   await dialog.getByRole('button', { name: matching.name }).click();
-  await expect(team(page).getByText(matching.name)).toBeVisible();
+  await expect(team(page).locator('.name', { hasText: matching.name })).toBeVisible();
   await expect(team(page).getByRole('button', { name: 'Remove' })).toHaveCount(0);
 
   await page.goto('/home');

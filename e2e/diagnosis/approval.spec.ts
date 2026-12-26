@@ -13,7 +13,7 @@ import {
   switchBranch,
   test,
 } from '../support';
-import { discipline, item, startDiagnosis } from './sections-support';
+import { discipline, inStandardSet, item, startDiagnosis } from './sections-support';
 
 /**
  * The Supervisor's single review (masara_docs#75). Mohamed, a Specialist in Riyadh, fills and signs the only section.
@@ -30,13 +30,14 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   const head = await asHeadSupervisor(page, request, 'approval');
   const { picked, area, rating, quantity, category } = await discipline(head, studentId, 'AP');
   const onTheLine = `On the line ${run}`;
-  await head.post('/api/v1/catalog/skill-items', {
+  const { id: onTheLineId } = await head.post<{ id: string }>('/api/v1/catalog/skill-items', {
     code: code('APOL'),
     nameAr: onTheLine,
     nameEn: onTheLine,
     parentId: area,
     attributes: { discipline: picked.id, type: 'Rating' },
   });
+  await inStandardSet(head, onTheLineId);
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
   await switchBranch(theirs, /Riyadh/);

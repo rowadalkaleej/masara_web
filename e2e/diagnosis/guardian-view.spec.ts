@@ -234,7 +234,7 @@ test('a Supervisor hides a file or a whole medical diagnosis from the guardian, 
   await theirs.reload();
   await expect(file).toBeVisible();
 
-  const whole = record.locator('.head');
+  const whole = record.locator('.head').first();
   await whole.getByRole('button', { name: 'Hide from the guardian' }).click();
   await expect(whole).toContainText('Hidden from the guardian, with its files');
   await expectNoViolations(page, 'diagnosis page with a hidden medical diagnosis');
