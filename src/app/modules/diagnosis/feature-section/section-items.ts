@@ -213,6 +213,7 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
           class="item"
           [item]="item"
           [meanings]="section().ratingMeanings"
+          [earlierMeanings]="section().earlierRatingMeanings"
           [form]="answers()?.controls?.[item.id] ?? null"
           [parentAnswer]="parentAnswers().get(item.id) ?? null"
           (answered)="focusNext()"

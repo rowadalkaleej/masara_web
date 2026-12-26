@@ -22,6 +22,7 @@ const earlier = (
 /** A section of a re-diagnosis: two items have a new answer, and one was not in the first diagnosis. */
 const again: SectionDetails = {
   ...section,
+  earlierRatingMeanings: section.ratingMeanings,
   items: [
     { ...ratingItem, rating: 8, earlier: earlier(ratingItem, { rating: 4, isWeakPoint: true }) },
     { ...yesNoItem, earlier: earlier(yesNoItem, { answer: 'Yes' }) },
@@ -55,6 +56,18 @@ describe('the earlier results in a re-diagnosis', () => {
     expect(text(added.querySelector('.answer'))).toBe(`${T}.noAnswer`);
   });
 
+  it('keep the wording that the rating scale had then', async () => {
+    const { items } = await open({
+      ...again,
+      ...readOnly,
+      earlierRatingMeanings: [{ from: 1, to: 5, nameAr: 'بمساعدة', nameEn: 'With help' }],
+    });
+    expect(text(items()[0].querySelector('.earlier'))).toBe(
+      `${T}.earlier (12/03/2026): 4 · بمساعدة · ${T}.earlierWeakPoint`,
+    );
+    expect(text(items()[0].querySelector('.answer'))).toBe(`${T}.now: 8 · مع التذكير`);
+  });
+
   /** `quantityItem` asks for 15 minutes or more. */
   it.each<[string, Partial<EarlierResult>, string]>([
     ['another target', { value: 9.5, target: 20 }, `9.5 ${T}.of 20 دقائق`],
@@ -86,7 +99,7 @@ describe('the earlier results in a re-diagnosis', () => {
     ['another target, without an answer', { target: 20 }, `${T}.noAnswer`],
   ])('say what they were measured against when that was %s', async (_, then, shown) => {
     const item = { ...quantityItem, value: 16, earlier: earlier(quantityItem, then) };
-    const { items } = await open({ ...section, items: [item] });
+    const { items } = await open({ ...again, items: [item] });
     expect(text(items()[0].querySelector('.earlier'))).toBe(`${T}.earlier (12/03/2026): ${shown}`);
   });
 

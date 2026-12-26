@@ -17,13 +17,16 @@ import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { ReDiagnosis, StudentRef } from '../data-access/models';
-import { DxNamePipe, diagnosisErrorKey, mustReload, notBefore, todayIn } from '../ui/diagnosis-ui';
+import { EducationalDiagnosis, ReDiagnosis, StudentRef } from '../data-access/models';
 import {
-  StartReDiagnosisData,
-  StartReDiagnosisDialog,
-  StartReDiagnosisResult,
-} from './start-re-diagnosis-dialog';
+  DialogResult,
+  DxNamePipe,
+  diagnosisErrorKey,
+  mustReload,
+  notBefore,
+  todayIn,
+} from '../ui/diagnosis-ui';
+import { StartReDiagnosisData, StartReDiagnosisDialog } from './start-re-diagnosis-dialog';
 
 /**
  * The next re-diagnosis of a student who has an approved diagnosis: a Supervisor starts it, and sets the day to be
@@ -188,15 +191,23 @@ export class ReDiagnosisCard {
 
   /** Goes on to the new diagnosis. */
   protected start(): void {
+    const { id: studentId } = this.student();
     this.dialog
-      .open<StartReDiagnosisDialog, StartReDiagnosisData, StartReDiagnosisResult>(
-        StartReDiagnosisDialog,
-        {
-          width: '40rem',
-          maxWidth: 'calc(100vw - 32px)',
-          data: { studentId: this.student().id, hasDueDate: !!this.reDiagnosis().dueOn },
+      .open<
+        StartReDiagnosisDialog<EducationalDiagnosis>,
+        StartReDiagnosisData<EducationalDiagnosis>,
+        DialogResult<EducationalDiagnosis>
+      >(StartReDiagnosisDialog, {
+        width: '40rem',
+        maxWidth: 'calc(100vw - 32px)',
+        data: {
+          studentId,
+          hasDueDate: !!this.reDiagnosis().dueOn,
+          titleKey: 'diagnosis.reDiagnosis.start.title',
+          actionKey: 'diagnosis.reDiagnosis.start.confirm',
+          send: (useNewVersionOf) => this.api.startReDiagnosis(studentId, useNewVersionOf),
         },
-      )
+      })
       .afterClosed()
       .subscribe((result) => {
         if (!result) return;
@@ -205,7 +216,7 @@ export class ReDiagnosisCard {
           return;
         }
         this.notifications.success('diagnosis.reDiagnosis.start.done');
-        void this.router.navigate(['/diagnosis/educational-diagnoses', result.diagnosis.id]);
+        void this.router.navigate(['/diagnosis/educational-diagnoses', result.done.id]);
       });
   }
 

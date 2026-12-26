@@ -71,7 +71,7 @@ const ANSWER_KEYS = [
     }
     @if (i.earlier) {
       <p class="earlier" [id]="'earlier-' + i.id">
-        <app-earlier-result [item]="i" [meanings]="meanings()" />
+        <app-earlier-result [item]="i" [meanings]="earlierMeanings()" />
       </p>
     }
     @if (form(); as f) {
@@ -190,6 +190,7 @@ export class SectionItemRow {
 
   readonly item = input.required<SectionItem>();
   readonly meanings = input.required<readonly RatingRange[]>();
+  readonly earlierMeanings = input.required<readonly RatingRange[] | null>();
   /** Null for a reader. */
   readonly form = input.required<AnswerForm | null>();
   /** What the guardian answered, when they were asked. */

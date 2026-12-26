@@ -197,6 +197,8 @@ export interface SectionDetails {
   tools: ToolResult[];
   items: SectionItem[];
   ratingMeanings: RatingRange[];
+  /** The wording of the scale for the `earlier` results. Null when no item has one. */
+  earlierRatingMeanings: RatingRange[] | null;
   checklists: SectionChecklist[];
   skillAreas: SkillAreaPercentage[];
   /** The one in force for the diagnosis: a rating below it is a weak point. */

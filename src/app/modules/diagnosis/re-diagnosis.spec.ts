@@ -184,6 +184,21 @@ describe('earlier diagnoses', () => {
       el.querySelector('a[href="/diagnosis/educational-diagnoses/e1"]')!.textContent,
     ).toContain('diagnosis.educational.openPrevious');
   });
+
+  it('are linked to beside the referral that started the re-diagnosis', async () => {
+    const { http, el, render } = await openDiagnosis('/diagnosis/educational-diagnoses/e2');
+    http.expectOne(`${API}/educational-diagnoses/e2`).flush({
+      ...diagnosis,
+      id: 'e2',
+      purpose: 'ReDiagnosis',
+      referralId: 'r1',
+      previousDiagnosisId: 'e1',
+    });
+    await render();
+    expect(el.textContent).toContain('diagnosis.educational.purposes.ReDiagnosis');
+    expect(el.querySelector('a[href="/diagnosis/referrals/r1"]')).toBeTruthy();
+    expect(el.querySelector('a[href="/diagnosis/educational-diagnoses/e1"]')).toBeTruthy();
+  });
 });
 
 describe('starting a re-diagnosis', () => {
@@ -206,6 +221,7 @@ describe('starting a re-diagnosis', () => {
     approvedAt: '2026-03-12T08:00:00Z',
     checklists: [hearing, speaking],
     openDiagnosisId: null,
+    hasHiddenSections: false,
   };
 
   async function openDialog(answer: Partial<ReDiagnosisOptions> = {}) {
@@ -231,6 +247,14 @@ describe('starting a re-diagnosis', () => {
       '/diagnosis/educational-diagnoses/e1',
     );
   });
+
+  it.each([true, false])(
+    'says that sections hidden from the guardian stay hidden only when there are some: %s',
+    async (hasHiddenSections) => {
+      const { dialog } = await openDialog({ hasHiddenSections });
+      expect(dialog.textContent!.includes(`${T}.start.hiddenStay`)).toBe(hasHiddenSections);
+    },
+  );
 
   it('asks for the version only where the catalog has a newer one, with that of last time chosen', async () => {
     const { dialog, radios } = await openDialog();
@@ -409,6 +433,28 @@ describe('the due date of a re-diagnosis', () => {
     request.flush({ ...ready, setBy: sara, setAt: '2026-04-02T08:00:00Z', version: 4 });
     await render();
     expect(card()!.textContent).toContain(`${T}.noDueDate`);
+  });
+
+  it('is shown when it lies in the past, and can be changed', async () => {
+    const { http, card, button, render } = await open({
+      reDiagnosis: { ...due, dueOn: '2020-05-06' },
+    });
+    expect(card()!.textContent).toContain('06/05/2020');
+    button(`${T}.changeDate`)!.click();
+    await render();
+    type(card()!.querySelector('input')!, '2999-06-07');
+    button('common.save', card()!)!.click();
+    const request = http.expectOne(DUE);
+    expect(request.request.body).toEqual({ dueOn: '2999-06-07' });
+    request.flush({ ...due, dueOn: '2999-06-07', version: 4 });
+    await render();
+    expect(card()!.textContent).toContain('07/06/2999');
+  });
+
+  it('is cleared when it lies in the past', async () => {
+    const { http, button } = await open({ reDiagnosis: { ...due, dueOn: '2020-05-06' } });
+    button(`${T}.clearDate`)!.click();
+    expect(http.expectOne(DUE).request.body).toEqual({ dueOn: null });
   });
 
   it('cannot be empty or in the past', async () => {

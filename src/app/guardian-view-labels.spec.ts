@@ -179,7 +179,10 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
       },
     );
 
-    it.each([arabic, english])('the parent items are chosen ($language)', async (given) => {
+    it.each([
+      { ...arabic, told: 'تصل إلى أولياء الأمر رسالة عن الأسئلة الجديدة.' },
+      { ...english, told: 'The guardians get a message about new questions.' },
+    ])('the parent items are chosen ($language)', async (given) => {
       const { el, http, tick } = await open('/diagnosis/educational-diagnoses/e1', given);
       const t = given.translations.diagnosis.parentItems;
       http.expectOne(`${API}/educational-diagnoses/e1`).flush(diagnosis);
@@ -193,6 +196,7 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
       await tick();
       const dialog = text(document.querySelector('app-choose-parent-items-dialog')!);
       expect(dialog).toContain(t.chooseHint);
+      expect(dialog).toContain(given.told);
       expect(dialog).toContain(t.save);
       expect(dialog).not.toMatch(RAW);
     });

@@ -165,6 +165,7 @@ export const section: SectionDetails = {
     { from: 7, to: 9, nameAr: 'مع التذكير', nameEn: 'With reminders' },
     { from: 10, to: 10, nameAr: 'مستقل', nameEn: 'Independent' },
   ],
+  earlierRatingMeanings: null,
   checklists: [],
   skillAreas: [],
   weakPointLine: 7,

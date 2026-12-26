@@ -101,6 +101,26 @@ describe('notification template labels, with the real translations', () => {
       label: 'Part of the diagnosis shown to the guardian',
     },
     { key: 'diagnosis.part_shown', language: 'ar', label: 'إظهار جزء من التشخيص لولي الأمر' },
+    {
+      key: 'diagnosis.questions_from_school',
+      language: 'en',
+      label: 'Questions from the school, to the guardian',
+    },
+    {
+      key: 'diagnosis.questions_from_school',
+      language: 'ar',
+      label: 'أسئلة من المدرسة، لولي الأمر',
+    },
+    {
+      key: 'diagnosis.section_signed_again',
+      language: 'en',
+      label: 'Diagnosis section signed again',
+    },
+    {
+      key: 'diagnosis.section_signed_again',
+      language: 'ar',
+      label: 'توقيع قسم التشخيص مرة أخرى',
+    },
   ])('names $key ($language)', ({ key, language, label }) => {
     const notifications = language === 'ar' ? ar : en;
     TestBed.configureTestingModule({

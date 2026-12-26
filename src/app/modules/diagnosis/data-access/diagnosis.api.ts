@@ -57,8 +57,12 @@ export class DiagnosisApi {
     return this.http.get<Referral>(`${this.referralsUrl}/${id}`);
   }
 
-  acceptReferral(id: string): Observable<Referral> {
-    return this.http.post<Referral>(`${this.referralsUrl}/${id}/accept`, null);
+  /** `useNewVersionOf` is for a referral that starts a re-diagnosis, and means the same as in `startReDiagnosis`. */
+  acceptReferral(id: string, useNewVersionOf?: string[]): Observable<Referral> {
+    return this.http.post<Referral>(
+      `${this.referralsUrl}/${id}/accept`,
+      useNewVersionOf ? { useNewVersionOf } : null,
+    );
   }
 
   declineReferral(id: string, reason: string): Observable<Referral> {

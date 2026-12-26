@@ -76,6 +76,8 @@
     "diagnosis_medical_diagnosis_added": "Medical diagnosis added after the approval",
     "diagnosis_educational_diagnosis_to_read": "Educational diagnosis approved, to the guardian",
     "diagnosis_part_shown": "Part of the diagnosis shown to the guardian",
+    "diagnosis_questions_from_school": "Questions from the school, to the guardian",
+    "diagnosis_section_signed_again": "Diagnosis section signed again",
     "conversations_message_posted": "New message in a conversation",
     "conversations_overdue": "Overdue conversation",
     "catalog_own_text_waiting": "Own text waiting for a decision"

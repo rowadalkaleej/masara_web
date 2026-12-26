@@ -46,6 +46,8 @@ export interface Referral {
   /** Also null for a sender who does not read the student's diagnosis. */
   educationalDiagnosisId: string | null;
   canDecide: boolean;
+  /** The student has an approved diagnosis, so accepting starts a re-diagnosis from it. False once it is decided. */
+  startsReDiagnosis: boolean;
 }
 
 export interface ReferralQuery {
@@ -277,6 +279,8 @@ export interface ReDiagnosisOptions {
   checklists: UsedChecklist[];
   /** One that is still open: no other can start before it is approved or cancelled. */
   openDiagnosisId: string | null;
+  /** A section is hidden from the guardian. It stays hidden in the new diagnosis. */
+  hasHiddenSections: boolean;
 }
 
 export interface UsedChecklist {

@@ -184,6 +184,31 @@ describe('the review of a section before it is signed', () => {
     ]);
   });
 
+  it('shows an earlier rating in the wording that the scale had then', async () => {
+    const earlier = {
+      type: 'Rating' as const,
+      unit: null,
+      target: null,
+      direction: null,
+      rating: 4,
+      value: null,
+      answer: null,
+      isWeakPoint: true,
+      date: '2026-03-12',
+    };
+    const { weakPoints, strengths } = await open({
+      ...section,
+      earlierRatingMeanings: [{ from: 1, to: 5, nameAr: 'بمساعدة', nameEn: 'With help' }],
+      items: [
+        { ...quantityItem, value: 9, isWeakPoint: true, earlier },
+        { ...quantityItem, id: 'i7', value: 16, earlier },
+      ],
+    });
+    for (const row of [...weakPoints(), ...strengths()]) {
+      expect(row.querySelector('.earlier')!.textContent).toContain('بمساعدة');
+    }
+  });
+
   it('signs nothing while a weak point has no decision, and leads to it', async () => {
     const { http, dialog, weakPoints, decide, prioritize, sign } = await open();
     await decide(weakPoints()[0], 'Monitor');

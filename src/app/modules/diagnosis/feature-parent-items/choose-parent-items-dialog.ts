@@ -65,6 +65,7 @@ export function bySection(items: readonly ParentItem[]) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
       <p class="muted">{{ 'diagnosis.parentItems.chooseHint' | transloco }}</p>
+      <p class="muted">{{ 'diagnosis.parentItems.guardiansTold' | transloco }}</p>
       @for (s of sections(); track s.id) {
         <section [attr.aria-labelledby]="'parent-items-' + s.id">
           <h3 [id]="'parent-items-' + s.id">{{ s.discipline | localName }}</h3>

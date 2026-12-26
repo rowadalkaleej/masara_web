@@ -13,22 +13,27 @@ import { RouterLink } from '@angular/router';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, localText } from '@shared';
+import { Observable } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { EducationalDiagnosis, ReDiagnosisOptions, UsedChecklist } from '../data-access/models';
-import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
+import { ReDiagnosisOptions, UsedChecklist } from '../data-access/models';
+import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 
-export interface StartReDiagnosisData {
+export interface StartReDiagnosisData<T> {
   studentId: string;
-  /** Starting clears the date the Supervisors set. */
-  hasDueDate: boolean;
+  /** Starting clears the date the Supervisors set. Null when the page does not know whether there is one. */
+  hasDueDate: boolean | null;
+  /** Translation keys. The intro says why a re-diagnosis starts, when the action has another name. */
+  titleKey: string;
+  introKey?: string;
+  actionKey: string;
+  /** Does the action, with the ids of the checklists that take their new version. */
+  send: (useNewVersionOf: string[]) => Observable<T>;
 }
-
-/** Closes with the new diagnosis, or with the error when the page behind is out of date. */
-export type StartReDiagnosisResult = { diagnosis: EducationalDiagnosis } | { error: ApiError };
 
 /**
  * Starts a re-diagnosis from the last approved diagnosis. A checklist keeps its version of last time, so that then and
- * now compare; where the catalog has a newer version, the Supervisor can choose that one.
+ * now compare; where the catalog has a newer version, the Supervisor can choose that one. Accepting a referral of a
+ * student who has an approved diagnosis starts one too.
  */
 @Component({
   selector: 'app-start-re-diagnosis-dialog',
@@ -47,12 +52,15 @@ export type StartReDiagnosisResult = { diagnosis: EducationalDiagnosis } | { err
     MatButton,
   ],
   template: `
-    <h2 mat-dialog-title>{{ 'diagnosis.reDiagnosis.start.title' | transloco }}</h2>
+    <h2 mat-dialog-title>{{ data.titleKey | transloco }}</h2>
     <mat-dialog-content>
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
       @if (options(); as o) {
+        @if (data.introKey; as intro) {
+          <p>{{ intro | transloco }}</p>
+        }
         <!-- New tabs: what was chosen here stays. -->
         <p>
           {{ 'diagnosis.reDiagnosis.start.from' | transloco }}
@@ -75,8 +83,13 @@ export type StartReDiagnosisResult = { diagnosis: EducationalDiagnosis } | { err
         } @else {
           <p>{{ 'diagnosis.reDiagnosis.start.copies' | transloco }}</p>
           <p>{{ 'diagnosis.reDiagnosis.start.assignees' | transloco }}</p>
+          @if (o.hasHiddenSections) {
+            <p>{{ 'diagnosis.reDiagnosis.start.hiddenStay' | transloco }}</p>
+          }
           @if (data.hasDueDate) {
             <p>{{ 'diagnosis.reDiagnosis.start.clearsDate' | transloco }}</p>
+          } @else if (data.hasDueDate === null) {
+            <p>{{ 'diagnosis.reDiagnosis.start.clearsAnyDate' | transloco }}</p>
           }
           @if (newer().length) {
             <h3>{{ 'diagnosis.reDiagnosis.start.versions' | transloco }}</h3>
@@ -113,7 +126,7 @@ export type StartReDiagnosisResult = { diagnosis: EducationalDiagnosis } | { err
       </button>
       @if (options()?.openDiagnosisId === null) {
         <button matButton="filled" type="button" [disabled]="busy()" (click)="start()">
-          {{ 'diagnosis.reDiagnosis.start.confirm' | transloco }}
+          {{ data.actionKey | transloco }}
         </button>
       }
     </mat-dialog-actions>
@@ -141,12 +154,12 @@ export type StartReDiagnosisResult = { diagnosis: EducationalDiagnosis } | { err
     }
   `,
 })
-export class StartReDiagnosisDialog {
+export class StartReDiagnosisDialog<T> {
   private readonly api = inject(DiagnosisApi);
   private readonly language = inject(LanguageService);
   private readonly ref =
-    inject<MatDialogRef<StartReDiagnosisDialog, StartReDiagnosisResult>>(MatDialogRef);
-  protected readonly data = inject<StartReDiagnosisData>(MAT_DIALOG_DATA);
+    inject<MatDialogRef<StartReDiagnosisDialog<T>, DialogResult<T>>>(MatDialogRef);
+  protected readonly data = inject<StartReDiagnosisData<T>>(MAT_DIALOG_DATA);
 
   protected readonly options = signal<ReDiagnosisOptions | null>(null);
   protected readonly failed = signal(false);
@@ -191,8 +204,8 @@ export class StartReDiagnosisDialog {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    this.api.startReDiagnosis(this.data.studentId, [...this.useNew()]).subscribe({
-      next: (diagnosis) => this.ref.close({ diagnosis }),
+    this.data.send([...this.useNew()]).subscribe({
+      next: (done) => this.ref.close({ done }),
       error: (e: ApiError) => {
         this.busy.set(false);
         if (mustReload(e)) this.ref.close({ error: e });

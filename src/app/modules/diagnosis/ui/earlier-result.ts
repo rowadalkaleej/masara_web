@@ -26,7 +26,7 @@ export function isMeasuredDifferently({ earlier: e, ...i }: SectionItem): boolea
   template: `
     @if (item().earlier; as e) {
       {{ 'diagnosis.sections.items.earlier' | transloco }} (<bdi>{{ e.date | appDate }}</bdi
-      >): <app-item-answer [item]="e" [meanings]="meanings()" [outOf]="outOf()" />
+      >): <app-item-answer [item]="e" [meanings]="meanings() ?? []" [outOf]="outOf()" />
       @if (e.value !== null && e.direction && e.direction !== item().direction) {
         · {{ 'diagnosis.sections.items.directions.' + e.direction | transloco }}
       }
@@ -38,7 +38,8 @@ export function isMeasuredDifferently({ earlier: e, ...i }: SectionItem): boolea
 })
 export class EarlierResultText {
   readonly item = input.required<SectionItem>();
-  readonly meanings = input.required<readonly RatingRange[]>();
+  /** The wording of the scale at that time, not the section's own. */
+  readonly meanings = input.required<readonly RatingRange[] | null>();
   protected readonly outOf = computed(() => {
     const { earlier } = this.item();
     if (!earlier || !isMeasuredDifferently(this.item())) return null;

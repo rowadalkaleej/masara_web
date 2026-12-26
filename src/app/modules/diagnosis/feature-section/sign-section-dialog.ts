@@ -98,7 +98,7 @@ export interface SignSectionData {
           </p>
           @if (isMeasuredDifferently(i)) {
             <p class="muted earlier">
-              <app-earlier-result [item]="i" [meanings]="section.ratingMeanings" />
+              <app-earlier-result [item]="i" [meanings]="section.earlierRatingMeanings" />
             </p>
           }
           <div
@@ -145,7 +145,7 @@ export interface SignSectionData {
             </p>
             @if (isMeasuredDifferently(i)) {
               <p class="muted earlier">
-                <app-earlier-result [item]="i" [meanings]="section.ratingMeanings" />
+                <app-earlier-result [item]="i" [meanings]="section.earlierRatingMeanings" />
               </p>
             }
             <mat-checkbox [checked]="isProposed" (change)="propose(f, $event.checked)">

@@ -63,6 +63,20 @@ const page = {
   },
   medicalDiagnoses: [],
 };
+const options = {
+  fromDiagnosisId: 'e2',
+  approvedAt: '2027-03-12T08:00:00Z',
+  checklists: [
+    {
+      checklistId: 'cl1',
+      name: { ar: 'تقييم النطق', en: 'Speech assessment' },
+      usedVersion: 2,
+      newerVersion: 3,
+    },
+  ],
+  openDiagnosisId: null,
+  hasHiddenSections: true,
+};
 const approved = {
   id: 'e1',
   purpose: 'FirstDiagnosis',
@@ -108,12 +122,20 @@ describe('the re-diagnosis screens, with the real translations', () => {
       list: ['إعادة التشخيص · 05/03/2027', 'آخر تشخيص معتمد', 'تشخيص سابق'],
       due: 'موعد إعادة التشخيص: 06/05/2999',
       versions: ['الإصدار 2، كالمرة السابقة', 'الإصدار 3، وهو الجديد'],
+      notes: [
+        'تبقى الأقسام المخفية عن ولي الأمر مخفية في التشخيص الجديد.',
+        'يُمسح الموعد المحدد لإعادة التشخيص عند بدئها، ويعود إن أُلغيت ولم يُحدد موعد آخر.',
+      ],
     },
     {
       ...english,
       list: ['Re-diagnosis · 05/03/2027', 'Latest approved', 'Earlier diagnosis'],
       due: 'Due date of the re-diagnosis: 06/05/2999',
       versions: ['Version 2, as last time', 'Version 3, the new one'],
+      notes: [
+        'In the new diagnosis, sections hidden from the guardian stay hidden.',
+        'Starting it clears the due date that is set. The date comes back if the new diagnosis is cancelled and no other date was set.',
+      ],
     },
   ])('have every text on the diagnosis page and in the dialog ($language)', async (given) => {
     const { el, http, tick, text, click } = await open('/diagnosis/students/s1', given);
@@ -144,26 +166,58 @@ describe('the re-diagnosis screens, with the real translations', () => {
     expect(text()).not.toMatch(RAW);
 
     await click(t.start.action);
-    http.expectOne(`${API}/students/s1/re-diagnosis-options`).flush({
-      fromDiagnosisId: 'e2',
-      approvedAt: '2027-03-12T08:00:00Z',
-      checklists: [
-        {
-          checklistId: 'cl1',
-          name: { ar: 'تقييم النطق', en: 'Speech assessment' },
-          usedVersion: 2,
-          newerVersion: 3,
-        },
-      ],
-      openDiagnosisId: null,
-    });
+    http.expectOne(`${API}/students/s1/re-diagnosis-options`).flush(options);
     await tick();
     const dialog = document.querySelector('app-start-re-diagnosis-dialog')!;
-    for (const expected of [...given.versions, t.start.copies, t.start.clearsDate]) {
+    for (const expected of [...given.versions, t.start.copies, ...given.notes]) {
       expect(text(dialog)).toContain(expected);
     }
     expect(text(dialog)).not.toMatch(RAW);
     expect(el.querySelector('app-re-diagnosis-card')).toBeTruthy();
+  });
+
+  it.each([
+    {
+      ...arabic,
+      texts: [
+        'قبول الإحالة',
+        'لهذا الطالب تشخيص تربوي معتمد، لذلك فإن قبول الإحالة يبدأ إعادة تشخيص انطلاقًا منه. ولا يمكن تغيير القرار لاحقًا.',
+        'إن كان لإعادة التشخيص موعد محدد فسيُمسح، ويعود إن أُلغيت ولم يُحدد موعد آخر.',
+        'الإصدار 3، وهو الجديد',
+      ],
+    },
+    {
+      ...english,
+      texts: [
+        'Accept the referral',
+        'This student has an approved educational diagnosis, so accepting starts a re-diagnosis from it. The decision cannot be changed later.',
+        'If a due date is set for a re-diagnosis, it is cleared. It comes back if the new diagnosis is cancelled and no other date was set.',
+        'Version 3, the new one',
+      ],
+    },
+  ])('have every text when a referral starts one ($language)', async (given) => {
+    const { http, tick, text, click } = await open('/diagnosis/referrals/r1', given);
+    http.expectOne(`${API}/referrals/r1`).flush({
+      id: 'r1',
+      student,
+      report: 'Observed',
+      state: 'Submitted',
+      sentBy: sara,
+      sentAt: '2028-01-01T08:00:00Z',
+      decidedBy: null,
+      decidedAt: null,
+      declineReason: null,
+      educationalDiagnosisId: null,
+      canDecide: true,
+      startsReDiagnosis: true,
+    });
+    await tick();
+    await click(given.translations.diagnosis.referrals.accept.action);
+    http.expectOne(`${API}/students/s1/re-diagnosis-options`).flush(options);
+    await tick();
+    const dialog = document.querySelector('app-start-re-diagnosis-dialog')!;
+    for (const expected of given.texts) expect(text(dialog)).toContain(expected);
+    expect(text(dialog)).not.toMatch(RAW);
   });
 
   it.each([
@@ -238,6 +292,7 @@ describe('the re-diagnosis screens, with the real translations', () => {
     http.expectOne(`${API}/sections/sec1`).flush({
       ...section,
       ...readOnly,
+      earlierRatingMeanings: section.ratingMeanings,
       items: [
         { ...ratingItem, rating: 8, earlier },
         {

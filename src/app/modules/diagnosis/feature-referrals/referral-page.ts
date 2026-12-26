@@ -10,11 +10,17 @@ import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { Referral } from '../data-access/models';
 import {
+  StartReDiagnosisData,
+  StartReDiagnosisDialog,
+} from '../feature-student-diagnosis/start-re-diagnosis-dialog';
+import {
   DX_STYLES,
+  DialogResult,
   DxNamePipe,
   DxStudentStatusTag,
   ReferralStateTag,
   diagnosisErrorKey,
+  isOutOfReach,
   isOutdated,
 } from '../ui/diagnosis-ui';
 import { DeclineDialog, DeclineResult } from './decline-dialog';
@@ -134,6 +140,10 @@ export class ReferralPage {
   protected async accept(): Promise<void> {
     const referral = this.referral();
     if (!referral) return;
+    if (referral.startsReDiagnosis) {
+      this.acceptWithReDiagnosis(referral);
+      return;
+    }
     const ok = await this.confirm.ask({
       titleKey: 'diagnosis.referrals.accept.title',
       messageKey: 'diagnosis.referrals.accept.message',
@@ -146,16 +156,48 @@ export class ReferralPage {
       next: (r) => {
         this.decided(r, 'diagnosis.referrals.accept.done');
       },
-      error: (e: ApiError) =>
-        this.failed(
-          referral.id,
-          e,
-          // The referral stays Submitted: it can still be declined, and the message says so.
-          e.code === 'diagnosis.referrals.student_left'
-            ? 'diagnosis.referrals.accept.studentLeft'
-            : diagnosisErrorKey(e),
-        ),
+      error: (e: ApiError) => this.notAccepted(referral.id, e),
     });
+  }
+
+  /** Accepting then starts a re-diagnosis, with the same choices as any other. */
+  private acceptWithReDiagnosis({ id, student }: Referral): void {
+    this.error.set(null);
+    this.dialog
+      .open<
+        StartReDiagnosisDialog<Referral>,
+        StartReDiagnosisData<Referral>,
+        DialogResult<Referral>
+      >(StartReDiagnosisDialog, {
+        width: '40rem',
+        maxWidth: 'calc(100vw - 32px)',
+        disableClose: true,
+        data: {
+          studentId: student.id,
+          hasDueDate: null,
+          titleKey: 'diagnosis.referrals.accept.title',
+          introKey: 'diagnosis.referrals.accept.reDiagnosis',
+          actionKey: 'diagnosis.referrals.accept.action',
+          send: (useNewVersionOf) => this.api.acceptReferral(id, useNewVersionOf),
+        },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) return;
+        if ('error' in result) this.notAccepted(id, result.error);
+        else this.decided(result.done, 'diagnosis.referrals.accept.done');
+      });
+  }
+
+  private notAccepted(id: string, e: ApiError): void {
+    this.failed(
+      id,
+      e,
+      // The referral stays Submitted: it can still be declined, and the message says so.
+      e.code === 'diagnosis.referrals.student_left'
+        ? 'diagnosis.referrals.accept.studentLeft'
+        : diagnosisErrorKey(e),
+    );
   }
 
   protected decline(): void {
@@ -202,7 +244,7 @@ export class ReferralPage {
     this.busy.set(false);
     if (id !== this.id()) return;
     this.error.set(messageKey);
-    if (!isOutdated(e)) return;
+    if (!isOutdated(e) && !isOutOfReach(e)) return;
     this.api.referral(id).subscribe({
       next: (r) => {
         if (r.id === this.id()) this.referral.set(r);
