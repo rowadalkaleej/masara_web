@@ -23,7 +23,8 @@
   },
   "roles": {
     "Guardian": "Guardian",
-    "Supervisor": "Supervisor"
+    "Supervisor": "Supervisor",
+    "CareTeamMember": "Care team member"
   },
   "failed": "The conversations could not be loaded.",
   "retry": "Try again",
@@ -35,6 +36,11 @@
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {{page}} of {{pages}}"
+  },
+  "added": {
+    "title": "Conversations I was added to",
+    "subtitle": "A Supervisor added you to these conversations about students of your care teams",
+    "empty": "You are not in any conversation now"
   },
   "ask": {
     "title": "Ask a question",
@@ -62,6 +68,42 @@
     "title": "Close this conversation?",
     "message": "It will wait for nobody. It stays in the branch inbox, and opens again if the guardian writes in it.",
     "done": "The conversation was closed."
+  },
+  "members": {
+    "title": "Care team members",
+    "empty": "No care team member is in this conversation",
+    "addedBy": "Added by {{name}}",
+    "permission": "Permission",
+    "permissions": {
+      "Read": "Read only",
+      "ReadAndWrite": "Read and write"
+    },
+    "change": {
+      "Read": "Make read only",
+      "ReadAndWrite": "Allow writing"
+    },
+    "changed": {
+      "Read": "{{name}} can now only read the conversation.",
+      "ReadAndWrite": "{{name}} can now write in the conversation."
+    },
+    "add": {
+      "action": "Add member",
+      "title": "Add a care team member",
+      "intro": "Everyone in the conversation, the guardians included, will see a line that says who was added. The new member can read all earlier messages.",
+      "person": "Care team member",
+      "none": "Nobody else on the care team can be added",
+      "submit": "Add",
+      "done": "{{name}} was added to the conversation."
+    },
+    "remove": {
+      "title": "Remove {{name}}?",
+      "message": "{{name}} will no longer be able to open this conversation. Messages already written stay, and everyone will see a line about the removal.",
+      "done": "{{name}} was removed from the conversation."
+    },
+    "lines": {
+      "MemberAdded": "{{by}} added {{person}} (care team) to the conversation",
+      "MemberRemoved": "{{by}} removed {{person}} (care team) from the conversation"
+    }
   },
   "live": {
     "down": "New messages may not appear right away.",
@@ -178,6 +220,12 @@
       "cannot_be_hidden": "This message cannot be hidden.",
       "gone": "The message was already deleted or hidden.",
       "not_found": "The message was not found."
+    },
+    "members": {
+      "not_allowed": "You cannot change who is in this conversation.",
+      "not_on_care_team": "This person is no longer on the student's care team.",
+      "already_added": "This person is already in the conversation.",
+      "not_found": "This person is no longer in the conversation."
     }
   }
 }

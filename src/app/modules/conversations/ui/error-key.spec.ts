@@ -23,15 +23,16 @@ describe('ownErrorKey', () => {
     });
   });
 
-  it.each(['conversations.closing_not_allowed', 'response_time.not_allowed'])(
-    'has its own message for %s',
-    (code) => {
-      expect(ownErrorKey(`conversations.${code}`)).toEqual({
-        key: `conversations.errors.${code}`,
-        params: {},
-      });
-    },
-  );
+  it.each([
+    'conversations.closing_not_allowed',
+    'response_time.not_allowed',
+    'members.not_on_care_team',
+  ])('has its own message for %s', (code) => {
+    expect(ownErrorKey(`conversations.${code}`)).toEqual({
+      key: `conversations.errors.${code}`,
+      params: {},
+    });
+  });
 
   it('leaves the codes of others alone', () => {
     expect(ownErrorKey('conversations.conversations.not_found')).toBeNull();

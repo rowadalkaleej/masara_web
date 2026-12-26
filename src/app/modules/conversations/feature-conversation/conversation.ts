@@ -30,6 +30,8 @@ import { LiveEvent, LiveMessagesRead } from '../data-access/live-events';
 import { liveProblem } from '../data-access/live-problem';
 import {
   ConversationDetails,
+  ConversationLine,
+  ConversationMember,
   ConversationMessage,
   ConversationReader,
   GuardianPresence,
@@ -47,8 +49,11 @@ import { showNotFoundOn404 } from '../ui/not-found';
 import { pageVisible } from '../ui/page-visible';
 import { messageControls } from '../ui/text-control';
 import { isBelowScreen, placeKeeper } from './keep-place';
+import { MemberLine, memberLineText } from './member-line';
+import { MemberList } from './member-list';
 import { Message } from './message';
 import { PresenceList } from './presence-list';
+import { timelineOf } from './timeline';
 import { Typists, TypingLine } from './typing-line';
 
 /** How often the other side is told that the person still writes. */
@@ -78,6 +83,8 @@ const SHOWN_PART = 0.5;
     MatButton,
     AttachmentPicker,
     LiveNotice,
+    MemberLine,
+    MemberList,
     Message,
     PresenceList,
     TypingLine,
@@ -116,6 +123,15 @@ const SHOWN_PART = 0.5;
       @if (closeError(); as e) {
         <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
       }
+      @if (c.canManageMembers) {
+        <app-member-list
+          [conversationId]="c.id"
+          [members]="c.members ?? []"
+          [asked]="asked()"
+          (changed)="membersChanged($event)"
+          (outdated)="refresh()"
+        />
+      }
       <section class="card" aria-labelledby="messages-title">
         <div class="head">
           <h2 id="messages-title" class="card-title">
@@ -129,19 +145,23 @@ const SHOWN_PART = 0.5;
           <app-presence-list [people]="c.presence!" />
         }
         <ol>
-          @for (m of c.messages; track m.id) {
-            <li #item [attr.data-id]="m.id">
-              <app-conversation-message
-                [conversationId]="c.id"
-                [message]="m"
-                [own]="c.canWrite && m.author.userId === userId()"
-                [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
-                [showReaders]="reader() === 'staff'"
-                [asked]="asked()"
-                (changed)="messageChanged($event)"
-                (outdated)="refresh()"
-              />
-            </li>
+          @for (entry of timeline(); track entry.id) {
+            @if (entry.message; as m) {
+              <li #item #entryItem [attr.data-id]="m.id">
+                <app-conversation-message
+                  [conversationId]="c.id"
+                  [message]="m"
+                  [own]="c.canWrite && m.author.userId === userId()"
+                  [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
+                  [showReaders]="reader() === 'staff'"
+                  [asked]="asked()"
+                  (changed)="messageChanged($event)"
+                  (outdated)="refresh()"
+                />
+              </li>
+            } @else if (entry.line) {
+              <li #entryItem><app-member-line [line]="entry.line" /></li>
+            }
           }
         </ol>
         @if (unseen(); as firstId) {
@@ -326,12 +346,19 @@ export class ConversationPage {
     return children.some((c) => c.studentId === studentId) ? 'guardian' : 'staff';
   });
 
+  /** The messages, with the lines about members among them. */
+  protected readonly timeline = computed(() => {
+    const conversation = this.conversation();
+    return conversation ? timelineOf(conversation) : [];
+  });
+  /** The messages only: a line is not read or answered. */
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item');
+  private readonly entryItems = viewChildren<ElementRef<HTMLElement>>('entryItem');
   private readonly afterMessages = viewChild<string, ElementRef<HTMLElement>>('reply', {
     read: ElementRef,
   });
   private readonly keepPlace = placeKeeper(
-    () => this.items().map((item) => item.nativeElement),
+    () => this.entryItems().map((item) => item.nativeElement),
     () => this.afterMessages()?.nativeElement,
   );
 
@@ -464,19 +491,29 @@ export class ConversationPage {
       () => this.conversation.set(next),
       () => this.noticeUnseen(fromOthers),
     );
-    this.announce(fromOthers);
+    const knownLines = new Set(before.lines?.map((l) => l.id));
+    const lines = (next.lines ?? []).filter(
+      (l) => !knownLines.has(l.id) && l.by.userId !== this.userId(),
+    );
+    const news = [...this.newsOf(fromOthers), ...lines.map((l) => this.newsOfLine(l))];
+    if (news.length) void this.announcer.announce(news.join('. '), 'polite');
   }
 
-  private announce(messages: readonly ConversationMessage[]): void {
-    if (!messages.length) return;
+  private newsOfLine(line: ConversationLine): string {
+    const { key, params } = memberLineText(line, this.language.code());
+    return this.transloco.translate(key, params);
+  }
+
+  private newsOf(messages: readonly ConversationMessage[]): string[] {
+    if (!messages.length) return [];
     const { fullName, fullNameEn } = messages[0].author;
-    const text =
+    return [
       messages.length > 1
         ? this.transloco.translate('conversations.conversation.newMessages')
         : this.transloco.translate('conversations.conversation.newMessageFrom', {
             name: isolated(personName(this.language.code(), fullName, fullNameEn)),
-          });
-    void this.announcer.announce(text, 'polite');
+          }),
+    ];
   }
 
   private noticeUnseen(messages: readonly ConversationMessage[]): void {
@@ -654,6 +691,12 @@ export class ConversationPage {
     this.conversation.update(
       (c) => c && { ...c, messages: c.messages.map((m) => (m.id === message.id ? message : m)) },
     );
+    this.refresh();
+  }
+
+  /** Shows the change of the members at once; its line comes with the reload. */
+  protected membersChanged(members: ConversationMember[]): void {
+    this.conversation.update((c) => c && { ...c, members });
     this.refresh();
   }
 

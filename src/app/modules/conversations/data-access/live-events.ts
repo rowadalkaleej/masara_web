@@ -35,6 +35,8 @@ export type LiveEvent =
   /** It has waited for a Supervisor longer than the response time. The Supervisors and the Organization Administrator are
    * told, a guardian is not. */
   | { name: 'conversationOverdue'; data: { conversationId: string } }
+  /** A care team member was added or removed, or got another permission. */
+  | { name: 'membersChanged'; data: { conversationId: string } }
   | { name: 'typing'; data: LiveTyping }
   | { name: 'presence'; data: GuardianPresence }
   | { name: 'messagesRead'; data: LiveMessagesRead };
@@ -68,6 +70,7 @@ const NAMES: Record<LiveEvent['name'], true> = {
   conversationOpened: true,
   statusChanged: true,
   conversationOverdue: true,
+  membersChanged: true,
   typing: true,
   presence: true,
   messagesRead: true,
@@ -85,6 +88,8 @@ export function changesLists(event: LiveEvent): boolean {
     event.name === 'messagePosted' ||
     event.name === 'conversationOpened' ||
     event.name === 'statusChanged' ||
-    event.name === 'conversationOverdue'
+    event.name === 'conversationOverdue' ||
+    // The person may be the one who was added or removed.
+    event.name === 'membersChanged'
   );
 }

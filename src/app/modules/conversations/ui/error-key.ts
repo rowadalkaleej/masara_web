@@ -5,7 +5,7 @@ import { MAX_FILES_PER_MESSAGE, MB } from '../data-access/models';
 
 /** The refusals this module has its own message for. */
 const OWN_CODE =
-  /^conversations\.((?:attachments|messages)\..+|conversations\.(?:read_only|closing_not_allowed)|response_time\.not_allowed)$/;
+  /^conversations\.((?:attachments|messages|members)\..+|conversations\.(?:read_only|closing_not_allowed)|response_time\.not_allowed)$/;
 
 /** This module's own message for a refusal, or null for a code that it leaves to others. */
 export function ownErrorKey(code: string, args?: Record<string, unknown>): ErrorKey | null {

@@ -23,6 +23,8 @@ import {
   ConversationAuditEntry,
   ConversationDetails,
   ConversationItem,
+  ConversationLine,
+  ConversationMember,
   Page,
 } from './data-access/models';
 
@@ -70,6 +72,27 @@ export const conversation: ConversationDetails = {
   canWrite: true,
   canHideMessages: false,
   canReadAudit: false,
+};
+
+/** A care team member who may only read, added by the Supervisor between the two messages. */
+export const omar: ConversationMember = {
+  user: { userId: 'u5', fullName: 'عمر علي', fullNameEn: 'Omar Ali' },
+  permission: 'Read',
+  addedBy: { userId: 'u2', fullName: 'سارة خالد', fullNameEn: 'Sara Khaled' },
+  addedAt: '2026-12-20T09:00:00Z',
+};
+export const omarAdded: ConversationLine = {
+  id: 'l1',
+  kind: 'MemberAdded',
+  person: omar.user,
+  by: omar.addedBy,
+  at: omar.addedAt,
+};
+export const omarRemoved: ConversationLine = {
+  ...omarAdded,
+  id: 'l2',
+  kind: 'MemberRemoved',
+  at: '2026-12-22T09:00:00Z',
 };
 
 export const photo: ConversationAttachment = {

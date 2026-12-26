@@ -1,8 +1,10 @@
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
 import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/response-time-dialog';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
+import { AddMemberDialog } from '@modules/conversations/feature-conversation/add-member-dialog';
+import { AddedConversations } from '@modules/conversations/feature-added-conversations/added-conversations';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import {
   auditEntries,
@@ -10,6 +12,9 @@ import {
   conversation,
   fileOf,
   item,
+  omar,
+  omarAdded,
+  omarRemoved,
   pageOf,
   photo,
   render,
@@ -368,5 +373,71 @@ describe('conversations screens in English, with the real translations', () => {
       'Someone else changed the response time. The latest value is shown. You can change it again and save.',
     );
     expectEnglish(el);
+  });
+
+  it('shows the care team members, the lines about them and their messages', async () => {
+    const { el } = await render(ConversationPage, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () =>
+          of({
+            ...conversation,
+            canManageMembers: true,
+            members: [omar],
+            lines: [omarAdded, omarRemoved],
+            messages: [
+              ...conversation.messages,
+              {
+                ...conversation.messages[1],
+                id: 'm3',
+                author: omar.user,
+                authorRole: 'CareTeamMember',
+              },
+            ],
+          }),
+      },
+    });
+    expectEnglish(el);
+    const members = el.querySelector<HTMLElement>('app-member-list')!;
+    expect(members.textContent).toMatch(/Added by .Sara Khaled./);
+    expect(members.textContent).toContain('Read only');
+    expect(buttonIn(members, 'Allow writing')).toBeDefined();
+    const lines = [...el.querySelectorAll('app-member-line')].map((line) => line.textContent);
+    expect(lines[0]).toMatch(/.Sara Khaled. added .Omar Ali. \(care team\) to the conversation/);
+    expect(lines[1]).toMatch(/.Sara Khaled. removed .Omar Ali./);
+    expect(el.querySelectorAll('ol .by')[2].textContent).toContain('Care team member');
+
+    buttonIn(members, 'Remove')!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toMatch(/Remove .Omar Ali.\?/);
+      return found!;
+    });
+    expectEnglish(dialog);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('shows how to add a care team member, and that nobody is left to add', async () => {
+    const { el, submit } = await render(AddMemberDialog, {
+      ...english,
+      api: { memberCandidates: () => of([]) },
+      providers: [
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+        { provide: MAT_DIALOG_DATA, useValue: 'c1' },
+      ],
+    });
+    expect(el.textContent).toContain('Nobody else on the care team can be added');
+    await submit();
+    expectEnglish(el);
+  });
+
+  it('shows a care team member the conversations they were added to', async () => {
+    const { el } = await render(AddedConversations, {
+      ...english,
+      api: { added: () => of(pageOf(item)) },
+    });
+    expectEnglish(el);
+    expect(el.querySelector('h1')!.textContent).toBe('Conversations I was added to');
   });
 });

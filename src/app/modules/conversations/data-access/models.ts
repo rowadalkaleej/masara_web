@@ -10,7 +10,7 @@ export const EMPTY_PAGE: Page<never> = { items: [], page: 1, pageSize: 20, total
 export type ConversationKind = 'Question';
 export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian' | 'Closed';
 /** What a message's author wrote it as; the Head Supervisor writes as a Supervisor. */
-export type AuthorRole = 'Guardian' | 'Supervisor';
+export type AuthorRole = 'Guardian' | 'Supervisor' | 'CareTeamMember';
 /** The side a conversation is read from, which words its status. */
 export type ConversationReader = 'guardian' | 'staff';
 
@@ -110,6 +110,26 @@ export interface ConversationAuditEntry {
   reason: string | null;
 }
 
+/** What an added care team member may do in the conversation. */
+export type MemberPermission = 'Read' | 'ReadAndWrite';
+
+/** A care team member who was added to the conversation and is in it now. */
+export interface ConversationMember {
+  user: ConversationPerson;
+  permission: MemberPermission;
+  addedBy: ConversationPerson;
+  addedAt: string;
+}
+
+/** A line among the messages: a care team member was added or removed. */
+export interface ConversationLine {
+  id: string;
+  kind: 'MemberAdded' | 'MemberRemoved';
+  person: ConversationPerson;
+  by: ConversationPerson;
+  at: string;
+}
+
 /** A conversation with all its messages, oldest first. */
 export interface ConversationDetails {
   id: string;
@@ -128,6 +148,12 @@ export interface ConversationDetails {
   canReadAudit: boolean;
   /** True while it is open. Only for the Supervisors. */
   canClose?: boolean;
+  /** May add and remove care team members and change their permission. */
+  canManageMembers?: boolean;
+  /** The care team members in it now. Only for whoever may manage them. */
+  members?: ConversationMember[] | null;
+  /** Oldest first, for everyone who reads the conversation. */
+  lines?: ConversationLine[];
   /** Every guardian with access. Only for the Supervisors. */
   presence?: GuardianPresence[];
 }

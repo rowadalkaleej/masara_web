@@ -52,6 +52,15 @@ export const conversationsRoutes: Routes = [
         ],
       },
       {
+        // No permission: the list is the caller's own, and empty for who was added to no conversation.
+        path: 'added',
+        canMatch: [portalGuard('staff')],
+        loadComponent: () =>
+          import('./feature-added-conversations/added-conversations').then(
+            (c) => c.AddedConversations,
+          ),
+      },
+      {
         // No permission says who may read it: the API refuses the others.
         path: ':id/audit',
         canMatch: [portalGuard('staff')],
