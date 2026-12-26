@@ -112,6 +112,7 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
     startedBy: sara,
     startedAt: '2026-03-05T08:00:00Z',
     consent: {
+      id: 'c2',
       consentDate: '2026-03-04',
       fileName: 'consent.pdf',
       contentType: 'application/pdf',
@@ -119,6 +120,7 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
       recordedBy: sara,
       recordedAt: '2026-03-05T09:00:00Z',
     },
+    earlierConsents: null,
     tellGuardian: null,
     tellGuardianBy: null,
     tellGuardianAt: null,
@@ -157,7 +159,69 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
     expect(el.querySelector('a[href="/diagnosis/referrals/r1"]')).toBeTruthy();
 
     button('consent.pdf')!.click();
-    expect(http.expectOne(`${DIAGNOSIS}/consent/file`).request.method).toBe('GET');
+    expect(http.expectOne(`${DIAGNOSIS}/consents/c2/file`).request.method).toBe('GET');
+  });
+
+  describe('its consents, for a Supervisor', () => {
+    const SHOW = 'diagnosis.files.openings.show';
+    /** Closed, so that no other button of a Supervisor is left on the page. */
+    const replaced: EducationalDiagnosis = {
+      ...diagnosis,
+      state: 'Cancelled',
+      earlierConsents: [
+        {
+          consent: {
+            ...diagnosis.consent!,
+            id: 'c1',
+            consentDate: '2026-03-01',
+            fileName: 'first.pdf',
+          },
+          replacedAt: '2026-03-05T09:00:00Z',
+        },
+      ],
+    };
+
+    it('show the earlier ones with when they were replaced, each to download', async () => {
+      const { http, el, button, render } = await open(replaced);
+      const earlier = el.querySelector<HTMLElement>('.earlier')!;
+      expect(earlier.textContent).toContain('diagnosis.consent.earlier');
+      expect(earlier.textContent).toContain('01/03/2026');
+      expect(earlier.textContent).toContain('05/03/2026 12:00');
+      expect(earlier.textContent).not.toContain('consent.pdf');
+
+      button('first.pdf')!.click();
+      http
+        .expectOne({ method: 'GET', url: `${DIAGNOSIS}/consents/c1/file` })
+        .flush(null, { status: 404, statusText: 'Not Found' });
+      await render();
+      expect(earlier.querySelector('[role=alert]')!.textContent).toContain(
+        'diagnosis.errors.consent.not_found',
+      );
+    });
+
+    it('say who opened each file', async () => {
+      const { http, el, button, render } = await open(replaced);
+      const earlier = el.querySelector<HTMLElement>('.earlier')!;
+      button(SHOW, earlier)!.click();
+      await render();
+      http
+        .expectOne({ method: 'GET', url: `${DIAGNOSIS}/consents/c1/openings` })
+        .flush([{ openedBy: sara, openedAt: '2026-03-02T08:00:00Z' }]);
+      await render();
+      const dialog = document.querySelector('app-file-openings-dialog')!;
+      expect(dialog.textContent).toContain('first.pdf');
+      expect(dialog.querySelector('li')!.textContent).toContain('02/03/2026 11:00');
+
+      button(SHOW)!.click();
+      await render();
+      http.expectOne({ method: 'GET', url: `${DIAGNOSIS}/consents/c2/openings` }).flush([]);
+    });
+
+    it('have no list of earlier ones while none was replaced', async () => {
+      const { el, button } = await open({ ...diagnosis, earlierConsents: [] });
+      expect(el.querySelector('.earlier')).toBeNull();
+      expect(button(SHOW)).toBeTruthy();
+    });
   });
 
   it("leads from the student's name to their diagnosis page", async () => {
