@@ -5,6 +5,7 @@ import {
   MOHAMED,
   applicant,
   asHeadSupervisor,
+  choose,
   expect,
   expectNoViolations,
   newSession,
@@ -56,8 +57,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
 
   await page.getByRole('button', { name: 'Pick a section' }).click();
   let dialog = page.getByRole('dialog');
-  await dialog.locator('#section-discipline').click();
-  await page.getByRole('option', { name: picked.nameEn }).click();
+  await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
   const section = page.locator('app-sections-card .section');
@@ -198,8 +198,7 @@ test('a Supervisor hides a file or a whole medical diagnosis from the guardian, 
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
   });
-  await dialog.locator('#attach-kind').click();
-  await page.getByRole('option', { name: 'Report', exact: true }).click();
+  await choose(dialog.locator('#attach-kind'), 'Report', { exact: true });
   await dialog.getByRole('button', { name: 'Attach a file' }).click();
   await expect(dialog).toHaveCount(0);
 

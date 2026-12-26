@@ -4,6 +4,7 @@ import {
   MOHAMED,
   applicant,
   asHeadSupervisor,
+  choose,
   code,
   expect,
   expectNoViolations,
@@ -77,8 +78,7 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
   // The discipline linked to the student's medical diagnosis is suggested.
   await page.getByRole('button', { name: 'Pick a section' }).click();
   let dialog = page.getByRole('dialog');
-  await dialog.locator('#section-discipline').click();
-  await page.getByRole('option', { name: `${picked.nameEn} · Suggested` }).click();
+  await choose(dialog.locator('#section-discipline'), `${picked.nameEn} · Suggested`);
   await expect(dialog).toContainText('joins the care team');
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await expectNoViolations(page, 'pick a section', 'app-pick-section-dialog');
@@ -97,8 +97,7 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
   await item(theirs, rating.nameEn).getByRole('radio', { name: '7', exact: true }).check();
   await expect(item(theirs, quantity.nameEn)).toContainText('Higher is better');
   await theirs.getByRole('button', { name: 'Add a tool' }).click();
-  await theirs.locator('#tool-0').click();
-  await theirs.getByRole('option', { name: tool.nameEn }).click();
+  await choose(theirs.locator('#tool-0'), tool.nameEn);
   await theirs.locator('#tool-date-0').fill('2026-01-15');
   await theirs.locator('#score-name-0-0').fill('Total');
   await theirs.locator('#score-value-0-0').fill('85');
@@ -181,8 +180,7 @@ test('a checklist is added to a section, filled with the keyboard, and signed wi
   const diagnosisPath = new URL(page.url()).pathname;
   await page.getByRole('button', { name: 'Pick a section' }).click();
   let dialog = page.getByRole('dialog');
-  await dialog.locator('#section-discipline').click();
-  await page.getByRole('option', { name: picked.nameEn }).click();
+  await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
   const row = page.locator('app-sections-card .section');

@@ -5,6 +5,7 @@ import {
   MOHAMED,
   applicant,
   asHeadSupervisor,
+  choose,
   code,
   expect,
   expectNoViolations,
@@ -60,8 +61,7 @@ async function checklist(head: ApiAs, disciplineId: string, skillArea: string) {
 async function pickForMohamed(page: Page, disciplineName: string) {
   await page.getByRole('button', { name: 'Pick a section' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('#section-discipline').click();
-  await page.getByRole('option', { name: disciplineName }).click();
+  await choose(dialog.locator('#section-discipline'), disciplineName);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
   const row = page.locator('app-sections-card .section');

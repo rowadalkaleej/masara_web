@@ -4,6 +4,7 @@ import {
   MOHAMED,
   applicant,
   asHeadSupervisor,
+  choose,
   code,
   expect,
   expectNoViolations,
@@ -48,8 +49,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
 
   await page.getByRole('button', { name: 'Pick a section' }).click();
   let dialog = page.getByRole('dialog');
-  await dialog.locator('#section-discipline').click();
-  await page.getByRole('option', { name: picked.nameEn }).click();
+  await choose(dialog.locator('#section-discipline'), picked.nameEn);
   await dialog.locator('#section-staff-search').fill('Mohamed');
   await dialog.getByRole('button', { name: /Mohamed/ }).click();
   const section = page.locator('app-sections-card .section');
@@ -113,8 +113,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   await rows.nth(2).getByRole('radio', { name: 'No action' }).check();
   await page.locator('#approval-category').fill(category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
-  await page.locator('#approval-degree').click();
-  await page.getByRole('option', { name: 'Moderate' }).click();
+  await choose(page.locator('#approval-degree'), 'Moderate');
   await page.locator('#approval-recommendations').fill('Small groups');
   await page.getByRole('radio', { name: 'Under observation' }).check();
   await expect(page.getByLabel('Review date')).toBeVisible();

@@ -57,8 +57,7 @@ async function attach(page: Page, name: string, kind: string) {
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
   });
-  await dialog.locator('#attach-kind').click();
-  await page.getByRole('option', { name: kind, exact: true }).click();
+  await choose(dialog.locator('#attach-kind'), kind, { exact: true });
   await dialog.getByRole('button', { name: 'Attach a file' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(records(page).first().getByRole('button', { name })).not.toHaveCount(0);

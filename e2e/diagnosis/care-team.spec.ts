@@ -13,6 +13,7 @@ import {
   signIn,
   switchBranch,
   test,
+  uniqueEmail,
 } from '../support';
 
 /**
@@ -69,7 +70,7 @@ async function teacher(request: APIRequestContext, ahmed: ApiAs, key: string, he
   const grade = await entry('grades', 'CG', { parentId: await entry('stages', 'CS') });
   const subject = await entry('subjects', 'CM');
   const name = `Teacher ${tag}`;
-  const email = `care-${tag}@demo.masara.local`.toLowerCase();
+  const email = uniqueEmail(`care-${key}`.toLowerCase());
   const { temporaryPassword } = await ahmed.post<{ temporaryPassword: string }>(
     `/api/v1/education/branches/${await ahmed.branchId('RUH')}/teachers`,
     {

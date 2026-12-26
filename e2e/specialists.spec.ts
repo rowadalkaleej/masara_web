@@ -7,6 +7,7 @@ import {
   signIn,
   switchBranch,
   test,
+  uniqueEmail,
 } from './support';
 
 test('a specialist without a specialization is given one, and it can be taken away again', async ({
@@ -15,7 +16,7 @@ test('a specialist without a specialization is given one, and it can be taken aw
 }) => {
   const api = await ApiAs.signIn(request, AHMED);
   const name = `Specialist ${run}`;
-  await api.createUser(name, `specialist-${run}@demo.masara.local`, [
+  await api.createUser(name, uniqueEmail('specialist'), [
     { roleId: await api.roleId('specialist'), branchId: await api.branchId('RUH') },
   ]);
   const [held] = await api.get<{ nameEn: string }[]>('/api/v1/catalog/specializations/lookup');

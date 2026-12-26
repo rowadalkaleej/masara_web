@@ -1,5 +1,5 @@
 import { APIRequestContext, Page } from '@playwright/test';
-import { ApiAs, expect, run } from '../support';
+import { ApiAs, expect, run, uniqueEmail } from '../support';
 
 /** What the specs of a guardian in the diagnosis start from. */
 
@@ -24,7 +24,7 @@ export async function guardianOf(
   offset: number,
 ): Promise<Guardian> {
   const phone = `05${digits(offset).slice(1)}`;
-  const email = `${key}.${run}@parents.test`;
+  const email = uniqueEmail(key, 'parents.test');
   const { userId } = await ahmed.post<{ userId: string }>(`/api/v1/students/${studentId}/parents`, {
     parent: {
       email,
