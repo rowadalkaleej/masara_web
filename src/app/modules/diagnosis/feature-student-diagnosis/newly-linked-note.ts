@@ -8,8 +8,8 @@ import { EducationalDiagnosisSummary, MedicalDiagnosisItem } from '../data-acces
 
 /**
  * One line for a Supervisor: a medical diagnosis that was added since the open educational diagnosis started, or for a
- * re-diagnosis since the last approval, links to sections or items it does not have yet. Nothing shows until the API
- * says so.
+ * re-diagnosis since the one before it started, links to sections or items it does not have yet. Nothing shows until
+ * the API says so.
  */
 @Component({
   selector: 'app-newly-linked-note',
@@ -37,10 +37,8 @@ export class NewlyLinkedNote {
   private readonly api = inject(DiagnosisApi);
 
   readonly records = input.required<readonly MedicalDiagnosisItem[]>();
-  /** Null until they are loaded. */
+  /** Newest first, null until they are loaded. */
   readonly diagnoses = input.required<readonly EducationalDiagnosisSummary[] | null>();
-  /** When the latest approved diagnosis was approved, null when there is none. */
-  readonly approvedAt = input.required<string | null>();
 
   /** The open diagnosis and the medical ones that came too late for it, null when there are none. */
   private readonly toAsk = computed(
@@ -49,7 +47,10 @@ export class NewlyLinkedNote {
         (d) => d.state === 'InProgress' || d.state === 'Submitted',
       );
       if (!open) return null;
-      const since = (open.purpose === 'ReDiagnosis' && this.approvedAt()) || open.startedAt;
+      // What came while the one before was open may not be in it.
+      const before =
+        open.purpose === 'ReDiagnosis' && this.diagnoses()!.find((d) => d.state === 'Approved');
+      const since = (before || open).startedAt;
       const later = this.records().filter(
         (r) => r.state === 'Current' && Date.parse(r.enteredAt) >= Date.parse(since),
       );

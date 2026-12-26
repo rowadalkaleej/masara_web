@@ -263,18 +263,11 @@ describe("on the student's diagnosis page, what a later medical diagnosis links 
     expect(note().querySelector(LINK)).toBeTruthy();
   });
 
-  it('is also said of one that was added between the last approval and the re-diagnosis', async () => {
-    const { http, note, render } = await openStudent(
-      {
-        current: {
-          category: hearing.category,
-          degree: null,
-          educationalDiagnosisId: 'e0',
-          approvedAt: '2026-03-18T08:00:00Z',
-        },
-      },
-      [{ ...started, purpose: 'ReDiagnosis', startedAt: '2026-03-25T08:00:00Z' }],
-    );
+  it('is also said of one that was added while the diagnosis before the re-diagnosis was open', async () => {
+    const { http, note, render } = await openStudent({}, [
+      { ...started, purpose: 'ReDiagnosis', startedAt: '2026-03-25T08:00:00Z' },
+      { ...started, id: 'e0', state: 'Approved' },
+    ]);
     http.expectOne(DIAGNOSIS).flush({ ...diagnosis, newlyLinked: linked });
     await render();
     expect(note().textContent).toContain(`${T}.note`);
