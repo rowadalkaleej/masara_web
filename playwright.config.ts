@@ -13,6 +13,8 @@ const baseURL = givenURL ?? 'http://localhost:4200';
 
 export default defineConfig({
   testDir: './e2e',
+  // Playwright empties this folder at the start, and `npm run e2e:stack` keeps its results beside it.
+  outputDir: './test-results/e2e',
   fullyParallel: false,
   workers: 1,
   retries: process.env['CI'] ? 1 : 0,

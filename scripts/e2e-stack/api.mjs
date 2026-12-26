@@ -26,7 +26,8 @@ export function apiBuild(folder, artifacts, program) {
   };
 }
 
-export function apiEnvironment({ connection, secrets, files }) {
+/** `folder` is a folder of the run for the files of this API, `web` the address at which its users open the app. */
+export function apiEnvironment({ connection, secrets, folder, web }) {
   return {
     ASPNETCORE_ENVIRONMENT: 'Development',
     ConnectionStrings__DefaultConnection: connection,
@@ -35,7 +36,12 @@ export function apiEnvironment({ connection, secrets, files }) {
     MASARA_SEED_ADMIN_EMAIL: secrets.adminEmail,
     MASARA_SEED_ADMIN_PASSWORD: secrets.adminPassword,
     MASARA_SEED_DEMO_PASSWORD: secrets.demoPassword,
-    Files__Local__Root: files,
+    Files__Local__Root: join(folder, 'files'),
+    // .NET looks here for the developer's user secrets, which would change the run.
+    APPDATA: join(folder, 'appdata'),
+    // The links in its messages open the app of this stack.
+    App__WebBaseUrl: web,
+    Cors__AllowedOrigins__0: web,
     // Without a mail server the API writes an email to its log and does not send it.
     Email__Smtp__Host: '',
   };

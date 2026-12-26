@@ -40,15 +40,16 @@ Options come after `--`:
 Every stack has its own database, API and browser, so each one above the first needs its own memory.
 
 The first run builds the whole API, later runs only what changed. For that, the files of the build stay in
-`masara-e2e-api-<hash>` in the temp folder of the system. You can delete that folder when no run is going.
+`masara-e2e-api-<hash>` in the temp folder of the system. You can delete that folder when no run is going. The PostgreSQL
+image also stays on the computer.
 
 With `--keep`, the command prints the address of the app and the path of a file with the passwords of the run. A script of
-your own reads them with `node --env-file=<path> my-script.mjs`.
+your own reads them with `node --env-file=<path> my-script.mjs`. A kept stack and `npm start` share the cookies of
+`localhost`, so signing in to one signs you out of the other: use a private window for one of them.
 
 When a test fails, its trace stays in `test-results/<run id>/`, and the command prints the folder. Open it with
-`npx playwright show-trace <trace.zip>`.
-
-`npm run e2e` empties `test-results/`, so do not start it while a stack runs its tests.
+`npx playwright show-trace <trace.zip>`. A trace holds the passwords of its run, which are worth nothing once the run has
+ended.
 
 Each test run creates its own users and roles with a unique suffix, so `npm run e2e` can run again against the same
 database. The comment in `playwright.config.ts` says what an API of your own needs for it.

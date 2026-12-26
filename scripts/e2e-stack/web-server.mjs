@@ -20,16 +20,21 @@ const CONTENT_TYPES = {
 };
 
 /**
- * Serves the built web app in `folder` on a free port, and forwards /api to `api`, so that the browser talks to one
- * origin. Answers with the address and a function that closes it.
+ * Serves the built web app in `folder` on a free port, and forwards /api to the API, so that the browser talks to one
+ * origin. The API has to know this address when it starts, so its own is given later, with `forwardTo`.
  */
-export async function serveWeb(folder, api) {
-  const listener = (req, res) =>
-    /^\/api(?=[/?]|$)/.test(req.url) ? forward(api, req, res) : sendFile(folder, req, res);
+export async function serveWeb(folder) {
+  let api;
+  const listener = (req, res) => {
+    if (!/^\/api(?=[/?]|$)/.test(req.url)) return sendFile(folder, req, res);
+    if (!api) return res.writeHead(502).end();
+    forward(api, req, res);
+  };
 
   const servers = await listenOnLocalhost(listener);
   return {
     address: `http://localhost:${servers[0].address().port}`,
+    forwardTo: (address) => (api = address),
     close: () => {
       for (const server of servers) {
         server.close();

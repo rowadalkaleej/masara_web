@@ -1,5 +1,6 @@
 // Runs the browser tests from nothing: a database, the API and the web app are made for the run and removed after it.
 import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { closeSync, existsSync, openSync, realpathSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { constants, tmpdir } from 'node:os';
@@ -11,9 +12,9 @@ import {
   artifactsFolder,
   artifactsName,
   emptyArtifacts,
+  isUnfinished,
   markBuild,
   unmarkBuild,
-  wasCutShort,
 } from './artifacts.mjs';
 import { createCleanup } from './cleanup.mjs';
 import { IMAGE, createDatabase, hasImage } from './database.mjs';
@@ -43,11 +44,13 @@ const secrets = {
 
 const cleanup = createCleanup();
 const processes = [];
-const guard = start(process.execPath, [join(import.meta.dirname, 'guard.mjs')], {
+const guardStarter = start(process.execPath, [join(import.meta.dirname, 'start-guard.mjs')], {
   detached: true,
-  stdio: ['pipe', 'ignore', 'ignore'],
+  stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
 });
-const tellGuard = (note) => guard.stdin.write(`${JSON.stringify(note)}\n`);
+const guardStarted = once(guardStarter, 'exit');
+const guardPipe = guardStarter.stdio[3];
+const tellGuard = (note) => guardPipe.write(`${JSON.stringify(note)}\n`);
 
 let testsFailed = false;
 let interrupted = false;
@@ -118,13 +121,10 @@ async function lastLines(log) {
   return lines.slice(-40).join('\n');
 }
 
-/** `onEnd` is called with the process when it ended, before its exit code counts. */
-async function build(what, command, args, options, onEnd = () => {}) {
+async function build(what, command, args, options) {
   const log = join(temp, `${what}.log`);
   const startedAt = Date.now();
-  const child = launch(command, args, { ...options, log });
-  const code = await child.ended;
-  await onEnd(child);
+  const code = await launch(command, args, { ...options, log }).ended;
   if (code !== 0) throw new Error(`The ${what} build failed:\n${await lastLines(log)}`);
   say(`Built the ${what} in ${seconds(startedAt)}.`);
 }
@@ -157,21 +157,19 @@ async function buildApi(program) {
   const release = await acquireLock(artifactsName(options.api), {
     onWait: () => say('Waiting for another run that builds the API.'),
   });
-  // From here on, an interrupted run keeps the lock until it ends, after its processes.
+  // A run whose build fails or is interrupted keeps the lock until it ends, after its processes.
   cleanup.assertNotBegun();
-  if (wasCutShort(artifacts)) {
-    say('The last build of the API was cut short, so this one starts from an empty folder.');
+  if (isUnfinished(artifacts)) {
+    say('The last build of the API did not finish, so this one starts from an empty folder.');
     await emptyArtifacts(artifacts);
     cleanup.assertNotBegun();
   }
   await markBuild(artifacts, temp);
 
   const { command, args, options: spawnOptions } = apiBuild(options.api, artifacts, program);
-  await build('API', command, args, spawnOptions, async ({ signalCode }) => {
-    if (cleanup.begun) return;
-    if (signalCode === null) await unmarkBuild(artifacts);
-    await release();
-  });
+  await build('API', command, args, spawnOptions);
+  await unmarkBuild(artifacts);
+  await release();
 }
 
 async function prepare() {
@@ -191,9 +189,10 @@ async function prepare() {
     await image;
     cleanup.assertNotBegun();
     const [connection] = await Promise.all([database.start(), apiBuilt]);
-    const { address, log } = await startApi(number, connection, program);
+    const server = await serveWeb(join(web, 'browser'));
+    const { address, log } = await startApi(number, connection, program, server.address);
+    server.forwardTo(address);
     await webBuilt;
-    const server = await serveWeb(join(web, 'browser'), address);
     await applySettings(server.address, options.settings, secrets.demoPassword);
     say(`Stack ${number} is ready at ${server.address}.`);
     return {
@@ -211,14 +210,14 @@ async function prepare() {
   return stacks;
 }
 
-async function startApi(number, connection, program) {
+async function startApi(number, connection, program, web) {
   const log = join(temp, `api-${number}.log`);
   const child = launch('dotnet', ['Api.dll', '--urls', 'http://127.0.0.1:0'], {
     cwd: program,
     log,
     env: {
       ...childEnvironment(),
-      ...apiEnvironment({ connection, secrets, files: join(temp, `files-${number}`) }),
+      ...apiEnvironment({ connection, secrets, folder: join(temp, `api-${number}`), web }),
     },
   });
   let address;
@@ -307,7 +306,7 @@ function end(code) {
     if (failures.length) {
       complain('A process in the background tries it once more.');
     } else {
-      await new Promise((resolve) => guard.stdin.end('{"done":true}\n', resolve));
+      await new Promise((resolve) => guardPipe.end('{"done":true}\n', resolve));
     }
     for (const stream of [process.stdout, process.stderr]) {
       await new Promise((resolve) => stream.write('', resolve));
@@ -317,7 +316,7 @@ function end(code) {
 }
 
 // A closed terminal or a guard that is gone must not end the runner before its cleanup.
-for (const stream of [process.stdout, process.stderr, guard.stdin]) stream.on('error', () => {});
+for (const stream of [process.stdout, process.stderr, guardPipe]) stream.on('error', () => {});
 
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
   process.on(signal, () => {
@@ -341,14 +340,24 @@ cleanup.add(temp, () => removeFolder(temp));
 cleanup.add(results, removeResults);
 const databases = Array.from({ length: options.stacks }, (_, index) => {
   const name = `masara-e2e-${run}-${index + 1}`;
-  const database = createDatabase({ name, run, password: secrets.databasePassword });
-  tellGuard({ container: name });
+  const database = createDatabase({
+    name,
+    run,
+    password: secrets.databasePassword,
+    onStart: () => tellGuard({ container: name }),
+    onCreated: () => tellGuard({ container: name, created: true }),
+  });
   cleanup.add(`the container ${name}`, database.remove);
   return { number: index + 1, database };
 });
 cleanup.add('the processes', () => endTrees(processes));
 
 try {
+  // Until its starter has ended, the guard is still a descendant of this process.
+  const [starterCode] = await guardStarted;
+  if (starterCode !== 0) {
+    throw new Error('The process that cleans up after a killed run did not start.');
+  }
   await mkdir(join(temp, 'tmp'), { recursive: true, mode: 0o700 });
   if (options.stacks > 1) await assertTestsMatch();
   const stacks = await prepare();

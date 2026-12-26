@@ -6,6 +6,9 @@ const WINDOWS = process.platform === 'win32';
 /** `ps` knows the second in which a process started, Windows much more. */
 const CLOCK_SLACK_MS = WINDOWS ? 100 : 2000;
 
+/** No short command takes longer, also `docker run` on a busy computer. */
+export const COMMAND_LIMIT_MS = 120_000;
+
 /**
  * Starts a process with a console (Windows) or session of its own. Ctrl+C then reaches the runner alone, which ends the
  * others in order, and a second one does not reach a `docker rm`.
@@ -19,7 +22,7 @@ export function output(command, args, options) {
   return new Promise((resolve, reject) => {
     const child = start(command, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
-      timeout: 120_000,
+      timeout: COMMAND_LIMIT_MS,
       ...options,
     });
     let out = '';
@@ -64,7 +67,9 @@ function signal(pid, name) {
 
 /**
  * The id of a process that ended is soon given to a new one, so an id counts only together with the time: a process is
- * ours when it started when ours did, and a child is ours when its parent's id was still ours at its start.
+ * ours when it started when ours did, and a child is ours when its parent's id was still ours at its start. Outside
+ * Windows a child whose parent ended gets another one, but stays in the group that `start` made for its root. A group's id
+ * is not given to a new process while the group has members.
  */
 function findTrees(known, running) {
   const found = new Map();
@@ -79,11 +84,13 @@ function findTrees(known, running) {
     if (isOurs) found.set(pid, { pid, startedFrom, startedTo });
 
     const oursUntil = isOurs ? Infinity : (endedAt ?? holder?.startedAt ?? Infinity);
-    for (const { pid: child, parent, startedAt } of running) {
-      if (parent !== pid || startedAt < startedFrom - CLOCK_SLACK_MS || startedAt >= oursUntil) {
-        continue;
+    for (const { pid: child, parent, group, startedAt } of running) {
+      if (startedAt < startedFrom - CLOCK_SLACK_MS) continue;
+      const isChild = parent === pid && startedAt < oursUntil;
+      const isInGroup = group === pid && (isOurs || !holder);
+      if (isChild || isInGroup) {
+        visit({ pid: child, startedFrom: startedAt, startedTo: startedAt });
       }
-      visit({ pid: child, startedFrom: startedAt, startedTo: startedAt });
     }
   };
   known.forEach(visit);
@@ -100,23 +107,25 @@ async function listProcesses() {
           "$($_.ProcessId) $($_.ParentProcessId) $(([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds())"
         }`,
     ]);
-    return parse(lines, /^(\d+) (\d+) (\d+)$/, Number);
+    return parse(lines, /^(?<pid>\d+) (?<parent>\d+) (?<time>\d+)$/, Number);
   }
-  const lines = await output('ps', ['-A', '-o', 'pid=,ppid=,stat=,lstart='], {
+  const lines = await output('ps', ['-A', '-o', 'pid=,ppid=,pgid=,stat=,lstart='], {
     env: { ...process.env, LC_ALL: 'C' },
   });
   // A process in state Z has ended and only waits for its parent to ask for the exit code.
-  return parse(lines, /^\s*(\d+)\s+(\d+)\s+[^Z\s]\S*\s+(.+?)\s*$/, Date.parse);
+  const line = /^\s*(?<pid>\d+)\s+(?<parent>\d+)\s+(?<group>\d+)\s+[^Z\s]\S*\s+(?<time>.+?)\s*$/;
+  return parse(lines, line, Date.parse);
 }
 
 function parse(lines, pattern, readTime) {
   return lines
     .split(/\r?\n/)
-    .map((line) => pattern.exec(line))
+    .map((line) => pattern.exec(line)?.groups)
     .filter(Boolean)
-    .map(([, pid, parent, time]) => ({
+    .map(({ pid, parent, group, time }) => ({
       pid: Number(pid),
       parent: Number(parent),
+      group: Number(group),
       startedAt: readTime(time),
     }));
 }

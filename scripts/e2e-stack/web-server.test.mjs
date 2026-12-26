@@ -24,7 +24,8 @@ before(async () => {
 
   api = createServer((req, res) => answer(req, res));
   await new Promise((resolve) => api.listen(0, '127.0.0.1', resolve));
-  web = await serveWeb(join(temp, 'web'), `http://127.0.0.1:${api.address().port}`);
+  web = await serveWeb(join(temp, 'web'));
+  web.forwardTo(`http://127.0.0.1:${api.address().port}`);
 });
 
 after(async () => {
@@ -201,13 +202,12 @@ test('without an API the answer is 502', async () => {
   const { port } = unused.address();
   await new Promise((resolve) => unused.close(resolve));
 
-  const alone = await serveWeb(join(temp, 'web'), `http://127.0.0.1:${port}`);
+  const alone = await serveWeb(join(temp, 'web'));
+  const ask = () => fetch(`${alone.address}/api/v1/students`, { method: 'POST', body: '{}' });
   try {
-    const response = await fetch(`${alone.address}/api/v1/students`, {
-      method: 'POST',
-      body: '{}',
-    });
-    assert.equal(response.status, 502);
+    assert.equal((await ask()).status, 502, 'before it knows the API');
+    alone.forwardTo(`http://127.0.0.1:${port}`);
+    assert.equal((await ask()).status, 502, 'when the API is down');
   } finally {
     alone.close();
   }

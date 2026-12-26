@@ -4,20 +4,20 @@
 import { createInterface } from 'node:readline';
 import { removeContainer } from './database.mjs';
 import { holdsTrace, removeFolder } from './folders.mjs';
-import { endTrees } from './processes.mjs';
+import { COMMAND_LIMIT_MS, endTrees } from './processes.mjs';
 
 const folders = new Set();
 const testResults = new Set();
-const containers = new Set();
+const containers = new Map();
 const processes = new Map();
 let goodbye = false;
 
 function note(line) {
-  const { folder, results, container, process, done } = JSON.parse(line);
+  const { folder, results, container, created, process, done } = JSON.parse(line);
   if (folder) folders.add(folder);
   if (results) testResults.add(results);
-  if (container) containers.add(container);
-  // Told again with its end, a process replaces what was known of it.
+  // Told again, a container now exists, and a process has ended.
+  if (container) containers.set(container, created);
   if (process) processes.set(`${process.pid} ${process.startedFrom}`, process);
   if (done) goodbye = true;
 }
@@ -39,11 +39,17 @@ await attempt(async () => {
 
 if (!goodbye) {
   await attempt(() => endTrees([...processes.values()]));
-  for (const name of containers) await attempt(() => removeContainer(name, 10_000));
+  for (const [name, created] of containers) {
+    if (created) await attempt(() => removeContainer(name));
+  }
   for (const folder of folders) await attempt(() => removeFolder(folder));
   for (const results of testResults) {
     await attempt(async () => {
       if (!(await holdsTrace(results))) await removeFolder(results);
     });
+  }
+  // Last, for it can take as long as the `docker run` that was cut off, and the next run waits for the temp folder.
+  for (const [name, created] of containers) {
+    if (!created) await attempt(() => removeContainer(name, COMMAND_LIMIT_MS));
   }
 }

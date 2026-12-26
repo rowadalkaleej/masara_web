@@ -1,5 +1,6 @@
 // The files of the API build stay between runs, because a build from nothing takes minutes. A build that was cut short may
-// leave a half-written file which looks up to date, so a marker is in the folder for as long as a build works there.
+// leave a half-written file which looks up to date, so a marker is in the folder from the start of a build until it
+// succeeded.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -16,10 +17,10 @@ export const artifactsName = (api) =>
 
 export const artifactsFolder = (api) => join(tmpdir(), artifactsName(api));
 
-/** Whether the last build in the folder was cut short. */
-export const wasCutShort = (folder) => existsSync(join(folder, MARKER));
+/** Whether the last build in the folder failed or was cut short. */
+export const isUnfinished = (folder) => existsSync(join(folder, MARKER));
 
-/** Empties the folder after a build that was cut short. The marker stays, for this may be cut short too. */
+/** Empties the folder after such a build. The marker stays, for this may be cut short too. */
 export async function emptyArtifacts(folder) {
   // The system frees the lock of a killed run before the guard has ended its processes, which may still write here. The
   // guard removes the temp folder of that run after them.
@@ -37,5 +38,7 @@ export async function markBuild(folder, temp) {
   await writeFile(join(folder, MARKER), temp);
 }
 
-/** Call it when the build ended by itself, with any exit code. */
+/**
+ * Call it only when the build succeeded: on Windows, one that was killed ends with the same exit code as one that failed.
+ */
 export const unmarkBuild = (folder) => rm(join(folder, MARKER));

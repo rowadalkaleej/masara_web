@@ -17,12 +17,13 @@ export async function hasImage() {
 }
 
 /** A PostgreSQL container that keeps its data in memory. */
-export function createDatabase({ name, run, password }) {
+export function createDatabase({ name, run, password, onStart, onCreated }) {
   let creation;
 
   return {
     /** Answers with the connection string, once the server accepts connections. */
     async start() {
+      onStart();
       creation = docker(
         [
           ...['run', '--detach', '--name', name, '--label', `masara.e2e.run=${run}`],
@@ -33,6 +34,7 @@ export function createDatabase({ name, run, password }) {
         { env: { ...process.env, POSTGRES_PASSWORD: password } },
       );
       await creation;
+      onCreated();
       await waitUntilReady(name);
       const port = (await docker(['port', name, '5432/tcp'])).trim().split(':').at(-1);
       return `Host=127.0.0.1;Port=${port};Database=masara;Username=postgres;Password=${password}`;
@@ -66,17 +68,21 @@ async function waitUntilReady(name) {
   }
 }
 
-/** Removes the container, and waits up to `patienceMs` for one that Docker may still be making. */
+/** Removes the container, and tries for `patienceMs` when there is none yet: Docker may still be making it. */
 export async function removeContainer(name, patienceMs = 0) {
   const deadline = Date.now() + patienceMs;
   for (;;) {
+    let failure;
     try {
       // For a container that does not exist, `rm --force` succeeds in some versions, but does not print its name.
       if ((await docker(['rm', '--force', '--volumes', name])).trim() === name) return;
     } catch (error) {
-      if (!/no such container/i.test(error.message)) throw error;
+      if (!/no such container/i.test(error.message)) failure = error;
     }
-    if (Date.now() >= deadline) return;
+    if (Date.now() >= deadline) {
+      if (failure) throw failure;
+      return;
+    }
     await sleep(500);
   }
 }
