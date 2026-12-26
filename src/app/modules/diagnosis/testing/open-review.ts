@@ -38,6 +38,7 @@ export const naming: ReviewItem = {
   value: null,
   answer: null,
   isWeakPoint: true,
+  isStrength: false,
   proposal,
 };
 const attention: ReviewItem = {
@@ -72,6 +73,7 @@ export const strength: ReviewItem = {
   rating: null,
   answer: 'Yes',
   isWeakPoint: false,
+  isStrength: true,
   proposal: { ...proposal, priority: null, note: null, isNoteInternal: false },
 };
 

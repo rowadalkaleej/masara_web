@@ -9,7 +9,7 @@ import { ProposalFields } from '../ui/proposal-fields';
 import { ProposalForm } from '../ui/item-forms';
 import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
 import { CHOICE_STYLES } from '../ui/section-ui';
-import { confirmable, decisionsFor, needsPriority } from './review-form';
+import { confirmable, decisionsFor, needsPriority, reasonToChoose } from './review-form';
 
 /** One section in the review: who signed it, and its proposed decisions to confirm or change. */
 @Component({
@@ -64,7 +64,12 @@ import { confirmable, decisionsFor, needsPriority } from './review-form';
                 'diagnosis.sections.weakPoints.one' | transloco
               }}</app-tag>
             } @else {
-              <app-tag>{{ 'diagnosis.sections.proposals.strength' | transloco }}</app-tag>
+              <app-tag>{{
+                (i.isStrength
+                  ? 'diagnosis.sections.proposals.strength'
+                  : 'diagnosis.sections.items.aboveAge'
+                ) | transloco
+              }}</app-tag>
             }
           </div>
           <p class="muted">
@@ -88,7 +93,7 @@ import { confirmable, decisionsFor, needsPriority } from './review-form';
           }
           @if (!confirmable(i)) {
             <p class="alert alert-warning mark">
-              {{ 'diagnosis.approval.' + (i.proposal ? 'noLongerFits' : 'noProposal') | transloco }}
+              {{ 'diagnosis.approval.' + reasonToChoose(i) | transloco }}
             </p>
           }
           <app-form-field
@@ -184,6 +189,7 @@ export class ReviewSectionCard {
   readonly decisions = input.required<FormRecord<ProposalForm>>();
 
   protected readonly confirmable = confirmable;
+  protected readonly reasonToChoose = reasonToChoose;
   protected readonly decisionsFor = decisionsFor;
   protected readonly needsPriority = needsPriority;
 }

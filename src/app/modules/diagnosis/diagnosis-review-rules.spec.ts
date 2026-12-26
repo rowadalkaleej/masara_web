@@ -123,6 +123,7 @@ describe('what can be decided', () => {
       withItems({
         ...naming,
         isWeakPoint: false,
+        isStrength: true,
         proposal: { ...naming.proposal!, decision: 'Monitor' },
       }),
     );
@@ -131,6 +132,19 @@ describe('what can be decided', () => {
     expect(row('i1').textContent).not.toContain(`${T}.noProposal`);
     // What was proposed stays in sight.
     expect(row('i1').textContent).toContain('diagnosis.sections.proposals.decisions.Monitor');
+  });
+
+  it('is only no action for an item above the age the student has now', async () => {
+    const {
+      row,
+      options,
+      decided: chosen,
+    } = await openReview(withItems({ ...naming, isWeakPoint: false }));
+    expect(options('i1')).toEqual(['NoAction']);
+    expect(chosen('i1')).toBeNull();
+    expect(row('i1').textContent).toContain(`${T}.aboveAge`);
+    expect(row('i1').textContent).toContain('diagnosis.sections.items.aboveAge');
+    expect(row('i1').textContent).not.toContain('diagnosis.sections.proposals.strength');
   });
 
   it('is nothing in a section without weak points', async () => {
@@ -247,7 +261,7 @@ describe('a review that is out of date', () => {
     await opened.decide('i1', 'Monitor');
     await approve();
     http.expectOne(APPROVE).flush({ code: 'common.concurrency_conflict' }, conflict);
-    http.expectOne(REVIEW).flush(withItems({ ...naming, isWeakPoint: false }));
+    http.expectOne(REVIEW).flush(withItems({ ...naming, isWeakPoint: false, isStrength: true }));
     await render();
     expect(opened.decided('i1')).toBeNull();
     await approve();

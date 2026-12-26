@@ -381,6 +381,7 @@
     "nothingToDecide": "There is no decision to confirm in this section.",
     "noProposal": "No proposed decision: this item became a weak point after the section was signed. Choose the decision.",
     "noLongerFits": "This item is no longer a weak point, so it cannot be monitored as proposed. Choose the decision.",
+    "aboveAge": "This item is above the student's age now, so no action is taken on it. Choose “No action”.",
     "decision": "Decision",
     "result": "Result",
     "category": "Category",

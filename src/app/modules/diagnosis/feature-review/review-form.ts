@@ -47,15 +47,25 @@ export function reviewForm(today: () => string): ReviewForm {
   });
 }
 
-/** What can be decided for an item. A strength is added to the IEP or left alone; there is nothing to monitor. */
-export function decisionsFor({ isWeakPoint }: ReviewItem): readonly ProposedDecision[] {
-  return isWeakPoint ? PROPOSED_DECISIONS : PROPOSED_DECISIONS.filter((d) => d !== 'Monitor');
+/**
+ * What can be decided for an item. A strength is added to the IEP or left alone; there is nothing to monitor. An item that
+ * is neither a weak point nor a strength is left alone.
+ */
+export function decisionsFor({ isWeakPoint, isStrength }: ReviewItem): readonly ProposedDecision[] {
+  if (isWeakPoint) return PROPOSED_DECISIONS;
+  return isStrength ? PROPOSED_DECISIONS.filter((d) => d !== 'Monitor') : ['NoAction'];
 }
 
 /** The proposed decision when it can be confirmed as it is. A weak point that is one no longer may not be monitored. */
 export function confirmable(item: ReviewItem): ProposedDecision | null {
   const proposed = item.proposal?.decision;
   return proposed && decisionsFor(item).includes(proposed) ? proposed : null;
+}
+
+/** Why the Supervisor chooses the decision of an item that has none to confirm. The key of a text. */
+export function reasonToChoose({ isWeakPoint, isStrength, proposal }: ReviewItem): string {
+  if (!isWeakPoint && !isStrength) return 'aboveAge';
+  return proposal ? 'noLongerFits' : 'noProposal';
 }
 
 /** A weak point that something is done about needs a priority. */

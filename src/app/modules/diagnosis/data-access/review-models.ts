@@ -19,6 +19,8 @@ export interface ReviewItem extends Pick<
   | 'isWeakPoint'
 > {
   itemId: string;
+  /** Neither this nor a weak point: it is above the student's age since the birth date was corrected. */
+  isStrength: boolean;
   /** Null when it became a weak point after its section was signed. */
   proposal: Proposal | null;
 }

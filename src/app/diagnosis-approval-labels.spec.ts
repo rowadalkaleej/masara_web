@@ -93,8 +93,10 @@ describe('the approval of an educational diagnosis, with the real translations',
               ...naming,
               itemId: 'i9',
               isWeakPoint: false,
+              isStrength: true,
               proposal: { ...proposal, decision: 'Monitor' },
             },
+            { ...naming, itemId: 'i10', isWeakPoint: false },
           ],
         },
         { ...review.sections[0], sectionId: 'sec4', items: [] },
@@ -107,6 +109,7 @@ describe('the approval of an educational diagnosis, with the real translations',
     expect(text()).toContain(given.hint);
     expect(text()).toContain(t.noProposal);
     expect(text()).toContain(t.noLongerFits);
+    expect(text()).toContain(t.aboveAge);
     expect(text()).toContain(t.nothingToDecide);
 
     [...el.querySelectorAll<HTMLInputElement>('#approval-outcome input')].at(-1)!.click();
