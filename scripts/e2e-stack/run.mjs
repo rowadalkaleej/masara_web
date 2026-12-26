@@ -19,7 +19,7 @@ import {
 import { createCleanup } from './cleanup.mjs';
 import { IMAGE, createDatabase, hasImage } from './database.mjs';
 import { holdsTrace, removeFolder } from './folders.mjs';
-import { acquireLock } from './lock.mjs';
+import { acquireLock, takeTurn } from './lock.mjs';
 import { endTrees, output, start } from './processes.mjs';
 import { serveWeb } from './web-server.mjs';
 
@@ -333,7 +333,6 @@ process.on('uncaughtException', (error) => {
   end(1);
 });
 
-const startedAt = Date.now();
 say(`Run ${run} with the API in ${options.api}`);
 
 tellGuard({ folder: temp });
@@ -360,11 +359,17 @@ try {
   if (starterCode !== 0) {
     throw new Error('The process that cleans up after a killed run did not start.');
   }
+  // One turn for the whole run, whatever the number of its stacks. It ends with this process.
+  const endTurn = await takeTurn({ say });
+  cleanup.assertNotBegun();
+  const startedAt = Date.now();
   await mkdir(join(temp, 'tmp'), { recursive: true, mode: 0o700 });
   if (options.stacks > 1) await assertTestsMatch();
   const stacks = await prepare();
   if (options.keep) {
     kept = true;
+    // It may stay for hours, and does little while nobody uses it.
+    await endTurn();
     await keepOpen(stacks[0]);
   }
   const codes = await Promise.all(stacks.map(runTests));

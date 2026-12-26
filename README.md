@@ -38,6 +38,10 @@ Options come after `--`:
 | `--set <key>=<value>` | Sets the Global value of a setting before the tests. It can be given again. | `npm run e2e:stack -- --set security.session.idleTimeoutMinutes=5` |
 | `--keep`              | Runs no tests and keeps the stack until Ctrl+C, to try something by hand.   | `npm run e2e:stack -- --keep`                                      |
 
+A run waits while another heavy run is going on, in any session on the computer, and while less than 3 GB of memory is free.
+It says so and does not give up. The integration tests of `masara_api` in parts take turns with it
+(`scripts/test-parts/run.mjs` there). A run with several stacks takes one turn, and a kept stack ends its turn once it is ready.
+
 Every stack has its own database, API and browser, so each one above the first needs its own memory.
 
 The first run builds the whole API, later runs only what changed. For that, the files of the build stay in

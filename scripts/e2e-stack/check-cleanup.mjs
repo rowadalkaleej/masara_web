@@ -13,6 +13,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { IMAGE, removeContainer } from './database.mjs';
 import { removeFolder } from './folders.mjs';
+import { takeTurn } from './lock.mjs';
 import { COMMAND_LIMIT_MS, endTrees, output, start } from './processes.mjs';
 import { isSame, listProcesses, processesOfRun } from './run-processes.mjs';
 
@@ -63,6 +64,10 @@ async function interrupt() {
   await removeContainer(bystander).catch(() => {});
   process.exit(1);
 }
+
+// One turn for all runs. Each of them is part of it, and does not wait within the time it has to start.
+const endTurn = await takeTurn({ say: console.log });
+after(endTurn);
 
 const ONE_TEST = ['e2e/home.spec.ts', '--', '--grep', 'Ahmed lands on the dashboard'];
 
