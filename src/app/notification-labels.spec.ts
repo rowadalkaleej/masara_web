@@ -31,6 +31,96 @@ describe('notification template labels, with the real translations', () => {
     { key: 'conversations.overdue', language: 'ar', label: 'محادثة متأخرة' },
     { key: 'catalog.own_text_waiting', language: 'en', label: 'Own text waiting for a decision' },
     { key: 'catalog.own_text_waiting', language: 'ar', label: 'نص خاص بانتظار القرار' },
+    { key: 'diagnosis.report_expected', language: 'en', label: 'Medical report due' },
+    { key: 'diagnosis.report_expected', language: 'ar', label: 'حلول موعد التقرير الطبي' },
+    { key: 'diagnosis.report_uploaded', language: 'en', label: 'Report sent by a guardian' },
+    { key: 'diagnosis.report_uploaded', language: 'ar', label: 'تقرير من ولي الأمر' },
+    {
+      key: 'diagnosis.report_upload_accepted',
+      language: 'en',
+      label: "Guardian's report accepted",
+    },
+    { key: 'diagnosis.report_upload_accepted', language: 'ar', label: 'قبول تقرير ولي الأمر' },
+    {
+      key: 'diagnosis.section_to_fill',
+      language: 'en',
+      label: 'Diagnosis section given to someone',
+    },
+    { key: 'diagnosis.section_to_fill', language: 'ar', label: 'إسناد قسم التشخيص' },
+    { key: 'diagnosis.section_sent_back', language: 'en', label: 'Diagnosis section returned' },
+    { key: 'diagnosis.section_sent_back', language: 'ar', label: 'إعادة قسم التشخيص' },
+    {
+      key: 'diagnosis.educational_diagnosis_submitted',
+      language: 'en',
+      label: 'Every diagnosis section signed',
+    },
+    {
+      key: 'diagnosis.educational_diagnosis_submitted',
+      language: 'ar',
+      label: 'اكتمال توقيع أقسام التشخيص',
+    },
+    { key: 'diagnosis.sections_to_reassign', language: 'en', label: 'Sections to reassign' },
+    { key: 'diagnosis.sections_to_reassign', language: 'ar', label: 'أقسام تحتاج إلى إعادة إسناد' },
+    {
+      key: 'diagnosis.educational_diagnosis_approved',
+      language: 'en',
+      label: 'Educational diagnosis approved, to the care team',
+    },
+    {
+      key: 'diagnosis.educational_diagnosis_approved',
+      language: 'ar',
+      label: 'اعتماد التشخيص التربوي، لفريق الرعاية',
+    },
+    { key: 'diagnosis.review_date_reached', language: 'en', label: 'Review date reached' },
+    { key: 'diagnosis.review_date_reached', language: 'ar', label: 'حلول تاريخ المراجعة' },
+    { key: 'diagnosis.re_diagnosis_due', language: 'en', label: 'Re-diagnosis due' },
+    { key: 'diagnosis.re_diagnosis_due', language: 'ar', label: 'حلول موعد إعادة التشخيص' },
+    {
+      key: 'diagnosis.medical_diagnosis_added',
+      language: 'en',
+      label: 'Medical diagnosis added after the approval',
+    },
+    {
+      key: 'diagnosis.medical_diagnosis_added',
+      language: 'ar',
+      label: 'إضافة تشخيص طبي بعد الاعتماد',
+    },
+    {
+      key: 'diagnosis.educational_diagnosis_to_read',
+      language: 'en',
+      label: 'Educational diagnosis approved, to the guardian',
+    },
+    {
+      key: 'diagnosis.educational_diagnosis_to_read',
+      language: 'ar',
+      label: 'اعتماد التشخيص التربوي، لولي الأمر',
+    },
+    {
+      key: 'diagnosis.part_shown',
+      language: 'en',
+      label: 'Part of the diagnosis shown to the guardian',
+    },
+    { key: 'diagnosis.part_shown', language: 'ar', label: 'إظهار جزء من التشخيص لولي الأمر' },
+    {
+      key: 'diagnosis.questions_from_school',
+      language: 'en',
+      label: 'Questions from the school, to the guardian',
+    },
+    {
+      key: 'diagnosis.questions_from_school',
+      language: 'ar',
+      label: 'أسئلة من المدرسة، لولي الأمر',
+    },
+    {
+      key: 'diagnosis.section_signed_again',
+      language: 'en',
+      label: 'Diagnosis section signed again',
+    },
+    {
+      key: 'diagnosis.section_signed_again',
+      language: 'ar',
+      label: 'توقيع قسم التشخيص من جديد',
+    },
   ])('names $key ($language)', ({ key, language, label }) => {
     const notifications = language === 'ar' ? ar : en;
     TestBed.configureTestingModule({

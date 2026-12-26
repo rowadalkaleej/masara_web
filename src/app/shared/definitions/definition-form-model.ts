@@ -55,8 +55,8 @@ export function disableHidden(
  * a range), and only the API can tell.
  */
 export function clearApiErrors(control: AbstractControl): void {
-  if (control instanceof FormGroup) {
-    Object.values(control.controls).forEach(clearApiErrors);
+  if (control instanceof FormGroup || control instanceof FormArray) {
+    Object.values<AbstractControl>(control.controls).forEach(clearApiErrors);
   }
   if (control.errors?.['api']) {
     control.updateValueAndValidity();
@@ -98,7 +98,8 @@ export function fieldControl(field: DefinitionField): AbstractControl {
   }
 }
 
-const wholeNumber: ValidatorFn = ({ value }) =>
+/** For a number field that may stay empty. */
+export const wholeNumber: ValidatorFn = ({ value }) =>
   value === null || value === '' || Number.isInteger(Number(value)) ? null : { integer: true };
 
 function numberValidators({ integer, min, max }: DefinitionField): ValidatorFn[] {

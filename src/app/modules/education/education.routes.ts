@@ -59,6 +59,11 @@ const NAV: ModuleNavGroup[] = [
         anyOf: [P.teachersView],
       },
       {
+        labelKey: 'education.specialists.title',
+        route: '/education/specialists',
+        anyOf: [P.teachersView],
+      },
+      {
         labelKey: 'education.assignments.title',
         route: '/education/assignments',
         anyOf: [P.assignmentsView],
@@ -157,6 +162,13 @@ export const educationRoutes: Routes = [
               anyOf: [P.teachersView],
             },
             {
+              labelKey: 'education.specialists.title',
+              textKey: 'education.specialists.subtitle',
+              route: '/education/specialists',
+              icon: 'psychology',
+              anyOf: [P.teachersView],
+            },
+            {
               labelKey: 'education.assignments.title',
               textKey: 'education.assignments.subtitle',
               route: '/education/assignments',
@@ -239,6 +251,12 @@ export const educationRoutes: Routes = [
               import('./feature-teachers/teachers').then((c) => c.TeacherDetailsPage),
           },
         ],
+      },
+      {
+        path: 'specialists',
+        canMatch: [permissionGuard(P.teachersView)],
+        loadComponent: () =>
+          import('./feature-teachers/specialists').then((c) => c.SpecialistsList),
       },
       {
         path: 'assignments',

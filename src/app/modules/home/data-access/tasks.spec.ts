@@ -6,7 +6,11 @@ const empty = (): HomeData => ({
   education: null,
   overview: null,
   children: [],
+  parentItemsToAnswer: [],
   myStudents: [],
+  uncoveredCareTeams: [],
+  mySections: [],
+  careTeamStudents: { items: [], totalCount: 0 },
 });
 
 const names = new Map([['b1', { ar: 'الرياض', en: 'Riyadh' }]]);
@@ -109,6 +113,121 @@ describe('home tasks', () => {
     expect(kinds).toEqual([
       ['approveSheets', 'gold'],
       ['branchWithoutManager', 'red'],
+    ]);
+  });
+
+  it('gives each care team that misses a required specialization its own line, with no diagnosis named', () => {
+    const missing = (id: string, name: string, missingCount: number) => ({
+      student: {
+        id,
+        studentNumber: `RA-${id}`,
+        fullNameAr: `${name} ar`,
+        fullNameEn: name,
+        status: 'Active',
+        branchId: 'b1',
+      },
+      missingCount,
+    });
+    const data = empty();
+    data.uncoveredCareTeams = [missing('1', 'Huda', 2), missing('2', 'Ali', 1)];
+    const lines = summarizeTasks(buildTasks(data, names));
+    expect(lines).toEqual([
+      {
+        kind: 'uncoveredCareTeam',
+        about: { ar: 'Huda ar', en: 'Huda' },
+        detail: { ar: 'RA-1', en: 'RA-1' },
+        note: { key: 'home.notes.uncovered', params: { n: 2 } },
+        due: null,
+        count: 2,
+        tone: 'gold',
+        link: ['/diagnosis/students', '1'],
+      },
+      {
+        kind: 'uncoveredCareTeam',
+        about: { ar: 'Ali ar', en: 'Ali' },
+        detail: { ar: 'RA-2', en: 'RA-2' },
+        note: { key: 'home.notes.uncovered', params: { n: 1 } },
+        due: null,
+        count: 1,
+        tone: 'gold',
+        link: ['/diagnosis/students', '2'],
+      },
+    ]);
+  });
+
+  it('gives each section to fill its own line, a returned one first with its reason', () => {
+    const waiting = (
+      sectionId: string,
+      state: 'Open' | 'Returned',
+      returnReason: string | null,
+    ) => ({
+      sectionId,
+      educationalDiagnosisId: 'e1',
+      discipline: { id: 'd1', code: 'SPEECH', nameAr: 'النطق', nameEn: 'Speech' },
+      student: {
+        id: 's1',
+        studentNumber: 'RA-1',
+        fullNameAr: 'طالب',
+        fullNameEn: 'Student',
+        status: 'Active',
+        branchId: 'b1',
+      },
+      state,
+      returnReason,
+      since: '2026-03-05T08:00:00Z',
+    });
+    const data = empty();
+    data.uncoveredCareTeams = [{ student: waiting('x', 'Open', null).student, missingCount: 1 }];
+    data.mySections = [
+      waiting('sec1', 'Returned', 'Add the hearing level'),
+      waiting('sec2', 'Open', null),
+      waiting('sec3', 'Open', null),
+    ];
+    const lines = summarizeTasks(buildTasks(data, names));
+    expect(lines.map((l) => [l.kind, l.link, l.reason])).toEqual([
+      ['returnedSection', ['/diagnosis/sections', 'sec1'], 'Add the hearing level'],
+      ['fillSection', ['/diagnosis/sections', 'sec2'], undefined],
+      ['fillSection', ['/diagnosis/sections', 'sec3'], undefined],
+      ['uncoveredCareTeam', ['/diagnosis/students', 's1'], undefined],
+    ]);
+    expect(lines[0]).toMatchObject({
+      about: { ar: 'النطق', en: 'Speech' },
+      detail: { ar: 'طالب', en: 'Student' },
+      due: null,
+      tone: 'red',
+    });
+    expect(groupTasks(buildTasks(data, names), new Date())[0].tasks[0].kind).toBe(
+      'returnedSection',
+    );
+  });
+
+  it('asks a guardian to answer the questions of the school, per child, with no diagnosis named', () => {
+    const child = (studentId: string, name: string) => ({
+      studentId,
+      fullNameAr: `${name} ar`,
+      fullNameEn: name,
+      studentNumber: `RA-${studentId}`,
+      branchName: null,
+      gradeNameAr: null,
+      gradeNameEn: null,
+      groupNameAr: null,
+      groupNameEn: null,
+    });
+    const data = empty();
+    data.children = [child('s1', 'Huda'), child('s2', 'Ali')];
+    data.parentItemsToAnswer = [{ studentId: 's2', itemCount: 3 }];
+    expect(buildTasks(data, names)).toEqual([
+      {
+        kind: 'answerQuestions',
+        about: { ar: 'Ali ar', en: 'Ali' },
+        detail: { ar: '', en: '' },
+        note: { key: 'home.notes.questions', params: { n: 3 } },
+        due: null,
+        count: 3,
+        tone: 'gold',
+        link: ['/my-children', 's2'],
+        fragment: 'questions',
+      },
     ]);
   });
 

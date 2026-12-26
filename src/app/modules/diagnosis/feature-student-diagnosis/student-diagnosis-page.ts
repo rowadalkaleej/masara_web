@@ -5,14 +5,25 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadFailed, PageHeader } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from '../data-access/models';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import {
+  MedicalDiagnosisItem,
+  ReDiagnosis,
+  StudentDiagnosisPage,
+  StudentFacts,
+} from '../data-access/models';
+import { DX_STYLES, DxStudentLinePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { CareTeamCard } from '../feature-care-team/care-team-card';
+import { CurrentCategoryCard } from './current-category-card';
+import { EducationalDiagnosesCard } from './educational-diagnoses-card';
 import { MedicalDiagnosesCard } from './medical-diagnoses-card';
+import { NewlyLinkedNote } from './newly-linked-note';
+import { ReDiagnosisCard } from './re-diagnosis-card';
 import { StudentFactsCard } from './student-facts-card';
+import { WaitingUploadsCard } from './waiting-uploads-card';
 
 /**
- * A student's diagnosis page: the student-level facts once, then one card per part of the diagnosis. The API decides
- * who reads it, and its `canEdit` who gets the buttons.
+ * A student's diagnosis page: the current category and degree, the student-level facts, then one card per part of the
+ * diagnosis. The API decides who reads it, and its `can…` answers who gets the buttons.
  */
 @Component({
   selector: 'app-student-diagnosis-page',
@@ -21,34 +32,78 @@ import { StudentFactsCard } from './student-facts-card';
     TranslocoPipe,
     PageHeader,
     LoadFailed,
-    DxNamePipe,
+    DxStudentLinePipe,
+    CurrentCategoryCard,
     StudentFactsCard,
+    CareTeamCard,
+    WaitingUploadsCard,
     MedicalDiagnosesCard,
+    NewlyLinkedNote,
+    ReDiagnosisCard,
+    EducationalDiagnosesCard,
   ],
   template: `
     <app-page-header
       [title]="'diagnosis.studentPage.title' | transloco"
-      [subtitle]="page() ? (page()!.student | dxName) + ' · ' + page()!.student.studentNumber : ''"
+      [subtitle]="page()?.student | dxStudentLine"
     />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
     @if (page(); as p) {
+      <app-current-category-card [current]="p.current" />
       <app-student-facts-card
+        class="block"
         [studentId]="p.student.id"
         [facts]="p.facts"
         [canEdit]="p.canEdit"
         (saved)="factsSaved($event)"
         (outdated)="outdated($event)"
       />
+      <app-care-team-card
+        class="block"
+        [studentId]="p.student.id"
+        [medicalDiagnoses]="p.medicalDiagnoses"
+        (outdated)="outdated($event)"
+      />
+      @if (p.canAcceptUploads) {
+        <app-waiting-uploads-card
+          [studentId]="p.student.id"
+          [records]="p.medicalDiagnoses"
+          (accepted)="uploadAccepted($event)"
+          (outdated)="outdated($event)"
+        />
+      }
       <app-medical-diagnoses-card
         class="block"
         [studentId]="p.student.id"
         [records]="p.medicalDiagnoses"
         [canEdit]="p.canEdit"
+        [canAdd]="p.canAdd"
+        [canOpenFiles]="p.canOpenFiles"
+        [canHide]="p.canHide"
         (added)="added($event)"
         (changed)="changed($event)"
         (outdated)="outdated($event)"
+      />
+      @if (p.canEdit) {
+        <app-newly-linked-note [records]="p.medicalDiagnoses" [diagnoses]="list.diagnoses()" />
+      }
+      @if (p.reDiagnosis; as r) {
+        <app-re-diagnosis-card
+          class="block"
+          [student]="p.student"
+          [reDiagnosis]="r"
+          [canEdit]="p.canEdit"
+          (saved)="dueDateSaved($event)"
+          (outdated)="outdated($event); list.reload()"
+        />
+      }
+      <app-educational-diagnoses-card
+        #list
+        class="block"
+        [studentId]="p.student.id"
+        [latestApprovedId]="p.current?.educationalDiagnosisId ?? null"
       />
     } @else if (loading()) {
       <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
@@ -114,9 +169,20 @@ export class StudentDiagnosisPageView {
     this.page.update((p) => p && { ...p, facts });
   }
 
+  protected dueDateSaved(reDiagnosis: ReDiagnosis): void {
+    this.error.set(null);
+    this.page.update((p) => p && { ...p, reDiagnosis });
+  }
+
   protected added(item: MedicalDiagnosisItem): void {
     this.error.set(null);
     this.page.update((p) => p && { ...p, medicalDiagnoses: [item, ...p.medicalDiagnoses] });
+  }
+
+  /** The file went to a record of the page, or to a new one. */
+  protected uploadAccepted(item: MedicalDiagnosisItem): void {
+    if (this.page()?.medicalDiagnoses.some((d) => d.id === item.id)) this.changed(item);
+    else this.added(item);
   }
 
   protected changed(item: MedicalDiagnosisItem): void {

@@ -1,0 +1,117 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogActions,
+  MatDialogClose,
+  MatDialogContent,
+  MatDialogTitle,
+} from '@angular/material/dialog';
+import { ApiError } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { AppDatePipe } from '@shared';
+import { Observable } from 'rxjs';
+import { MedicalFileOpening } from '../data-access/models';
+import { DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+
+export interface FileOpeningsData {
+  fileName: string;
+  /** What to know about the list, as a translation key. */
+  hintKey?: string;
+  load: () => Observable<MedicalFileOpening[]>;
+}
+
+/** Who opened a file and when, the newest first. For Supervisors. */
+@Component({
+  selector: 'app-file-openings-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    DxNamePipe,
+    MatDialogTitle,
+    MatDialogContent,
+    MatDialogActions,
+    MatDialogClose,
+    MatButton,
+  ],
+  template: `
+    <h2 mat-dialog-title>{{ 'diagnosis.files.openings.title' | transloco }}</h2>
+    <mat-dialog-content>
+      <p class="name">
+        <bdi>{{ data.fileName }}</bdi>
+      </p>
+      @if (data.hintKey; as hint) {
+        <p class="muted">{{ hint | transloco }}</p>
+      }
+      <div aria-live="polite">
+        @if (openings(); as list) {
+          <ul>
+            @for (o of list; track $index) {
+              <li>
+                <span>{{ o.openedBy | dxName }}</span>
+                <bdi class="muted">{{ o.openedAt | appDate: 'datetime' }}</bdi>
+              </li>
+            }
+          </ul>
+          @if (!list.length) {
+            <p class="muted">{{ 'diagnosis.files.openings.none' | transloco }}</p>
+          }
+        } @else if (failed(); as key) {
+          <p>
+            {{ key | transloco }}
+            <button type="button" class="link-button" (click)="load()">
+              {{ 'common.retry' | transloco }}
+            </button>
+          </p>
+        } @else {
+          <p class="muted">{{ 'common.loading' | transloco }}</p>
+        }
+      </div>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" mat-dialog-close>{{ 'common.close' | transloco }}</button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    p {
+      margin: 0;
+    }
+    .name {
+      margin-block-end: 8px;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding-block: 8px;
+      border-block-start: 1px solid var(--color-border);
+    }
+  `,
+})
+export class FileOpeningsDialog {
+  protected readonly data = inject<FileOpeningsData>(MAT_DIALOG_DATA);
+  protected readonly openings = signal<MedicalFileOpening[] | null>(null);
+  /** A translation key. */
+  protected readonly failed = signal<string | null>(null);
+
+  constructor() {
+    this.load();
+  }
+
+  protected load(): void {
+    this.failed.set(null);
+    this.data.load().subscribe({
+      next: (openings) => this.openings.set(openings),
+      error: (e: ApiError) => this.failed.set(diagnosisErrorKey(e) ?? 'common.loadFailed'),
+    });
+  }
+}

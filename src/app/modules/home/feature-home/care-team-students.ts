@@ -1,0 +1,47 @@
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
+import { LanguageService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { CareTeamStudents } from '../data-access/models';
+
+/** "My students" on either layout: the students whose care team the user is on. */
+@Component({
+  selector: 'app-care-team-students',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, TranslocoPipe, MatIcon],
+  template: `
+    @let page = students();
+    <section class="card flush people care-team">
+      <header class="hd">
+        <h2>{{ 'home.careTeamStudents' | transloco }}</h2>
+      </header>
+      @for (s of page.items; track s.student.id) {
+        <a [routerLink]="['/diagnosis/students', s.student.id]">
+          <mat-icon svgIcon="person" aria-hidden="true" />
+          <span>
+            <span class="name">{{
+              lang() === 'ar'
+                ? s.student.fullNameAr
+                : (s.student.fullNameEn ?? s.student.fullNameAr)
+            }}</span>
+            <span class="sub"
+              ><bdi dir="ltr">{{ s.student.studentNumber }}</bdi></span
+            >
+          </span>
+        </a>
+      }
+      @if (page.totalCount > page.items.length) {
+        <a routerLink="/diagnosis/my-students">
+          {{ 'home.links.allCareTeamStudents' | transloco }}
+          <bdi dir="ltr">({{ page.totalCount }})</bdi>
+        </a>
+      }
+    </section>
+  `,
+  styleUrl: './home.css',
+})
+export class CareTeamStudentsCard {
+  protected readonly lang = inject(LanguageService).code;
+  readonly students = input.required<CareTeamStudents>();
+}

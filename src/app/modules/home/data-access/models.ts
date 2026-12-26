@@ -73,6 +73,12 @@ export interface MyChild {
   groupNameEn: string | null;
 }
 
+/** `GET diagnosis/my-children/parent-items-to-answer`: a child with items of the school that have no answer yet. */
+export interface ParentItemsToAnswer {
+  studentId: string;
+  itemCount: number;
+}
+
 /** `GET students/assigned`: a page of the teacher's students (only what the home needs). */
 export interface AssignedStudent {
   id: string;
@@ -85,11 +91,49 @@ export interface AssignedStudent {
   groupNameEn?: string | null;
 }
 
+/** A student as the Diagnosis module names them. */
+export interface DiagnosisStudent {
+  id: string;
+  studentNumber: string;
+  fullNameAr: string;
+  fullNameEn: string | null;
+  status: string;
+  branchId: string;
+}
+
+/** `GET diagnosis/care-team/uncovered`: a student whose care team misses a required specialization. */
+export interface UncoveredCareTeam {
+  student: DiagnosisStudent;
+  /** How many required specializations nobody covers. */
+  missingCount: number;
+}
+
+/** `GET diagnosis/sections/mine`: a section the caller has to fill. Returned ones come first, then the oldest. */
+export interface MySection {
+  sectionId: string;
+  educationalDiagnosisId: string;
+  discipline: { id: string; code: string; nameAr: string; nameEn: string };
+  student: DiagnosisStudent;
+  state: 'Open' | 'Returned';
+  returnReason: string | null;
+  since: string;
+}
+
+/** `GET diagnosis/care-team/my-students`: a page of the students whose care team the caller is on. */
+export interface CareTeamStudents {
+  items: { student: DiagnosisStudent; addedAt: string }[];
+  totalCount: number;
+}
+
 /** Everything the home page shows, each part null when the user has no permission for it or it failed. */
 export interface HomeData {
   students: StudentsHome | null;
   education: EducationHome | null;
   overview: OrganizationOverview | null;
   children: MyChild[];
+  parentItemsToAnswer: ParentItemsToAnswer[];
   myStudents: AssignedStudent[];
+  uncoveredCareTeams: UncoveredCareTeam[];
+  mySections: MySection[];
+  careTeamStudents: CareTeamStudents;
 }

@@ -312,6 +312,9 @@
       "primary_subject_invalid": "The main subject must be one of the teacher's subjects.",
       "specialization_in_use": "Running teaching assignments use a subject or grade you removed."
     },
+    "specialists": {
+      "not_found": "This person is no longer a specialist of this branch."
+    },
     "teaching": {
       "not_teacher": "This user is not a teacher in this branch.",
       "invalid": "Check the teacher, role and slot.",
@@ -366,6 +369,15 @@
       "role_inactive": "The Teacher role is inactive.",
       "already_assigned": "The user already has this role."
     }
+  },
+  "specialists": {
+    "title": "Specialists",
+    "subtitle": "Specialists of the active branch and their specializations.",
+    "empty": "No specialists were found.",
+    "noSpecialization": "No specialization recorded",
+    "edit": "Edit specializations",
+    "editNamed": "Edit the specializations of {{name}}",
+    "saved": "Specializations saved."
   },
   "assignments": {
     "title": "Teaching assignments",

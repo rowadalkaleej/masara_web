@@ -1,5 +1,5 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { Component, signal } from '@angular/core';
+import { Component, Provider, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Translation, TranslocoTestingModule, provideTransloco } from '@jsverse/transloco';
@@ -9,8 +9,10 @@ import {
   EffectiveSettingsService,
   STUDENT_ACTIONS,
   STUDENT_LINKS,
+  STUDENT_MARKS,
   StudentAction,
   StudentLink,
+  StudentMark,
   provideHttp,
   provideTheme,
 } from '@core';
@@ -39,15 +41,8 @@ const student = {
 } as unknown as StudentDetails;
 
 describe('the student file', () => {
-  it('links to the pages of other modules that the user may open for the branch of the student', async () => {
-    const seesBranch = signal('b2');
-    const link: StudentLink = {
-      key: 'page',
-      labelKey: 'studentLinks.page',
-      icon: 'stethoscope',
-      route: (id) => `/other/${id}`,
-      visible: () => (branchId) => branchId === seesBranch(),
-    };
+  /** Opens the file of student s1, of branch b1, with what other modules contribute to it. */
+  async function open(...contributed: Provider[]) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -77,19 +72,99 @@ describe('the student file', () => {
             nationalities: () => of([]),
           },
         },
-        { provide: STUDENT_LINKS, multi: true, useValue: [link] },
+        contributed,
       ],
     });
     const fixture = TestBed.createComponent(StudentFile);
     fixture.componentRef.setInput('id', 's1');
     await fixture.whenStable();
-    const shown = () => (fixture.nativeElement as HTMLElement).querySelector('a[href="/other/s1"]');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('RA-1');
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('RA-1');
+    return { fixture, el };
+  }
+
+  it('links to the pages of other modules that the user may open for the branch of the student', async () => {
+    const seesBranch = signal('b2');
+    const link: StudentLink = {
+      key: 'page',
+      labelKey: 'studentLinks.page',
+      icon: 'stethoscope',
+      route: (id) => `/other/${id}`,
+      visible: (student) => computed(() => student()?.branchId === seesBranch()),
+    };
+    const { fixture, el } = await open({ provide: STUDENT_LINKS, multi: true, useValue: [link] });
+    const shown = () => el.querySelector('a[href="/other/s1"]');
     expect(shown()).toBeNull();
 
     seesBranch.set('b1');
     await fixture.whenStable();
     expect(shown()!.textContent).toContain('studentLinks.page');
+  });
+
+  describe('a mark of another module', () => {
+    const LABEL = 'studentMarks.missing';
+
+    /** A mark that the readers of `seesBranch` may know. The test gives its answer. */
+    async function openWithMark(branch: string) {
+      const seesBranch = signal(branch);
+      const answer = new Subject<boolean>();
+      const asked: string[] = [];
+      const mark: StudentMark = {
+        key: 'missing',
+        labelKey: LABEL,
+        visible: (student) => computed(() => student()?.branchId === seesBranch()),
+        carriedBy: () => (studentId) => (asked.push(studentId), answer),
+      };
+      const file = await open({ provide: STUDENT_MARKS, multi: true, useValue: [mark] });
+      return { ...file, seesBranch, answer, asked };
+    }
+
+    it('shows beside the status when the student carries it', async () => {
+      const { fixture, el, answer, asked } = await openWithMark('b1');
+      expect(asked).toEqual(['s1']);
+      expect(el.textContent).not.toContain(LABEL);
+      answer.next(true);
+      await fixture.whenStable();
+      expect(el.querySelector('.meta')!.textContent).toContain(LABEL);
+    });
+
+    it('blocks nothing: what can be done on the file stays the same', async () => {
+      const { fixture, el, answer } = await openWithMark('b1');
+      const offered = () =>
+        [...el.querySelectorAll('a, button, input, [role=tab]')].map(
+          (c) => `${c.textContent!.trim()} ${c.matches(':disabled, [aria-disabled=true]')}`,
+        );
+      const before = offered();
+      answer.next(true);
+      await fixture.whenStable();
+      expect(el.textContent).toContain(LABEL);
+      expect(before.length).toBeGreaterThan(0);
+      expect(offered()).toEqual(before);
+    });
+
+    it('does not show when the student does not carry it', async () => {
+      const { fixture, el, answer } = await openWithMark('b1');
+      answer.next(false);
+      await fixture.whenStable();
+      expect(el.textContent).not.toContain(LABEL);
+    });
+
+    it('is asked for only by someone who may know it', async () => {
+      const { fixture, asked, seesBranch } = await openWithMark('b2');
+      expect(asked).toEqual([]);
+      seesBranch.set('b1');
+      await fixture.whenStable();
+      expect(asked).toEqual(['s1']);
+    });
+
+    it('is left out when it could not be read, and the file still shows', async () => {
+      const { fixture, el, answer } = await openWithMark('b1');
+      answer.error({ status: 503, code: 'unexpected' });
+      await fixture.whenStable();
+      expect(el.textContent).not.toContain(LABEL);
+      expect(el.textContent).toContain('RA-1');
+      expect(el.querySelector('[role=alert]')).toBeNull();
+    });
   });
 });
 

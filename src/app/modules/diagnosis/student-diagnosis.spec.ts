@@ -8,6 +8,7 @@ import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { ConfirmOptions, ConfirmService, DefinitionDetails, DefinitionSummary } from '@shared';
 import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from './data-access/models';
 import { diagnosisRoutes } from './diagnosis.routes';
+import { diagnosis as educational, motor } from './testing/sections';
 
 const API = '/api/v1/diagnosis';
 const PAGE = `${API}/students/s1/medical-diagnoses`;
@@ -34,6 +35,10 @@ const autism: MedicalDiagnosisItem = {
   noLongerAppliesBy: null,
   noLongerAppliesAt: null,
   version: 3,
+  report: 'Missing',
+  reportExpectedOn: null,
+  files: [],
+  isHiddenFromGuardian: false,
 };
 const page: StudentDiagnosisPage = {
   student: {
@@ -45,6 +50,10 @@ const page: StudentDiagnosisPage = {
     branchId: 'b1',
   },
   canEdit: true,
+  canAdd: true,
+  canOpenFiles: true,
+  canAcceptUploads: false,
+  canHide: false,
   facts: {
     noorCategory: null,
     disabilityCardNumber: null,
@@ -53,6 +62,8 @@ const page: StudentDiagnosisPage = {
     updatedAt: null,
     version: null,
   },
+  current: null,
+  reDiagnosis: null,
   medicalDiagnoses: [autism],
 };
 
@@ -245,7 +256,7 @@ describe("a student's diagnosis page", () => {
   });
 
   it('is read only for someone who may not change it', async () => {
-    await open({ ...page, canEdit: false });
+    await open({ ...page, canEdit: false, canAdd: false });
     expect(records()).toHaveLength(1);
     expect(el().querySelectorAll('.content button')).toHaveLength(0);
   });
@@ -422,9 +433,21 @@ describe("a student's diagnosis page", () => {
       expect(button(NO_LONGER, records()[0])).toBeTruthy();
     });
 
-    it('is the only thing that can be done to a record', async () => {
+    it('is offered on a Current record only, and nothing edits or deletes a record', async () => {
       await open({ ...page, medicalDiagnoses: [autism, { ...older, id: 'm2' }] });
-      expect(records().map((r) => r.querySelectorAll('button, a').length)).toEqual([1, 0]);
+      expect(
+        records().map((r) =>
+          [...r.querySelectorAll('button, a')].map((b) => b.textContent!.trim()),
+        ),
+      ).toEqual([
+        [
+          NO_LONGER,
+          'diagnosis.report.expected.set',
+          'diagnosis.report.notRequired.action',
+          'diagnosis.files.attach',
+        ],
+        ['diagnosis.files.attach'],
+      ]);
     });
 
     it.each([
@@ -452,6 +475,25 @@ describe("a student's diagnosis page", () => {
         expect(button(NO_LONGER)).toBeUndefined();
       },
     );
+
+    it('says on the card why the API refused, until it is tried again', async () => {
+      await open();
+      const alert = () => el().querySelector('app-medical-diagnoses-card [role=alert]');
+      button(NO_LONGER)!.click();
+      await render();
+      http
+        .expectOne(MARK)
+        .flush(
+          { code: 'diagnosis.students.student_left' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await render();
+      expect(alert()!.textContent).toContain('diagnosis.errors.students.student_left');
+      http.expectNone(PAGE);
+      button(NO_LONGER)!.click();
+      await render();
+      expect(alert()).toBeNull();
+    });
 
     it('can be tried again when the API could not be reached', async () => {
       await open();
@@ -554,6 +596,42 @@ describe("a student's diagnosis page", () => {
           'التوحد',
         ]);
       });
+    });
+
+    it('says at once that it can bring new sections and items to the open educational diagnosis', async () => {
+      const DIAGNOSIS = `${API}/educational-diagnoses/e1`;
+      const note = 'diagnosis.newlyLinked.note';
+      await openForm();
+      http.expectOne(`${API}/students/s1/educational-diagnoses`).flush([
+        {
+          id: 'e1',
+          purpose: 'FirstDiagnosis',
+          state: 'InProgress',
+          startedAt: '2026-02-10T08:00:00Z',
+          startedBy: sara,
+        },
+      ]);
+      await render();
+      http.expectNone(DIAGNOSIS);
+      await pick(asthmaEntry);
+      submit();
+      http
+        .expectOne(PAGE)
+        .flush(
+          { ...autism, id: 'm9', enteredAt: '2026-02-20T08:00:00Z' },
+          { status: 201, statusText: 'Created' },
+        );
+      const request = await vi.waitFor(() => {
+        harness.detectChanges();
+        return http.expectOne(DIAGNOSIS);
+      });
+      expect(el().textContent).not.toContain(note);
+      request.flush({
+        ...educational,
+        newlyLinked: { medicalDiagnoses: [], disciplines: [motor], sections: [] },
+      });
+      await render();
+      expect(el().textContent).toContain(note);
     });
 
     it('offers the fields of the record and no others, with only the diagnosis required', async () => {
@@ -694,7 +772,7 @@ describe("a student's diagnosis page", () => {
           { status: 403, statusText: 'Forbidden' },
         );
       const again = await vi.waitFor(() => http.expectOne(PAGE));
-      again.flush({ ...page, canEdit: false });
+      again.flush({ ...page, canEdit: false, canAdd: false });
       await render();
       expect(el().querySelector('[role=alert]')!.textContent).toContain(
         'diagnosis.errors.medical_diagnoses.supervisor_only',

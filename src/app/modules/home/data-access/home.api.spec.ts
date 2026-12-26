@@ -1,0 +1,159 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { APP_CONFIG, AuthService, BranchContextService } from '@core';
+import { HomeApi } from './home.api';
+import { HomeData } from './models';
+
+const UNCOVERED = '/api/v1/diagnosis/care-team/uncovered';
+const SECTIONS = '/api/v1/diagnosis/sections/mine';
+const STUDENTS = '/api/v1/diagnosis/care-team/my-students?page=1&pageSize=5';
+const line = {
+  student: {
+    id: 's1',
+    studentNumber: 'RA-1',
+    fullNameAr: 'طالب',
+    fullNameEn: 'Student',
+    status: 'Active',
+    branchId: 'b1',
+  },
+  missingCount: 2,
+};
+
+describe('the parts of the staff home', () => {
+  function setUp(...systemKeys: string[]) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+        { provide: AuthService, useValue: { hasPermission: () => false } },
+      ],
+    });
+    TestBed.inject(BranchContextService).replace({
+      userId: 'u1',
+      branches: [
+        {
+          id: 'b1',
+          code: 'b1',
+          nameAr: '',
+          nameEn: '',
+          isActive: true,
+          roles: systemKeys.map((systemKey) => ({
+            id: systemKey,
+            nameAr: '',
+            nameEn: '',
+            systemKey,
+          })),
+        },
+      ],
+      activeBranchId: 'b1',
+    });
+    const http = TestBed.inject(HttpTestingController);
+    let data: HomeData | undefined;
+    TestBed.inject(HomeApi)
+      .staff()
+      .subscribe((d) => (data = d));
+    http.expectOne('/api/v1/students/home').flush(null);
+    http.expectOne('/api/v1/education/home').flush(null);
+    return { http, data: () => data };
+  }
+
+  it('have the care teams that miss a required specialization, for a Branch Manager', () => {
+    const { http, data } = setUp('branch_manager');
+    http.expectOne(UNCOVERED).flush([line]);
+    expect(data()!.uncoveredCareTeams).toEqual([line]);
+  });
+
+  it('do not ask for the care teams for anyone else', () => {
+    const { http, data } = setUp('teacher');
+    http.expectNone(UNCOVERED);
+    http.expectOne(SECTIONS).flush([]);
+    http.expectOne(STUDENTS).flush({ items: [], page: 1, pageSize: 5, totalCount: 0 });
+    expect(data()!.uncoveredCareTeams).toEqual([]);
+  });
+
+  it('show without the care teams when those could not be read', () => {
+    const { http, data } = setUp('branch_manager');
+    http.expectOne(UNCOVERED).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data()!.uncoveredCareTeams).toEqual([]);
+  });
+
+  it.each(['teacher', 'specialist'])(
+    'have the sections to fill and the care team students of a %s',
+    (role) => {
+      const { http, data } = setUp(role);
+      const section = {
+        sectionId: 'sec1',
+        educationalDiagnosisId: 'e1',
+        discipline: { id: 'd1', code: 'SPEECH', nameAr: 'النطق', nameEn: 'Speech' },
+        student: line.student,
+        state: 'Open',
+        returnReason: null,
+        since: '2026-03-05T08:00:00Z',
+      };
+      const member = { student: line.student, addedAt: '2026-03-05T08:00:00Z' };
+      http.expectOne(SECTIONS).flush([section]);
+      http.expectOne(STUDENTS).flush({ items: [member], page: 1, pageSize: 5, totalCount: 7 });
+      expect(data()!.mySections).toEqual([section]);
+      expect(data()!.careTeamStudents).toMatchObject({ items: [member], totalCount: 7 });
+    },
+  );
+
+  it('do not ask for sections or care team students for who can be on no care team', () => {
+    const { http, data } = setUp('branch_manager');
+    http.expectNone(SECTIONS);
+    http.expectNone(STUDENTS);
+    http.expectOne(UNCOVERED).flush([]);
+    expect(data()!.mySections).toEqual([]);
+    expect(data()!.careTeamStudents).toEqual({ items: [], totalCount: 0 });
+  });
+
+  it('show without the sections and the care team students when those could not be read', () => {
+    const { http, data } = setUp('specialist');
+    for (const url of [SECTIONS, STUDENTS]) {
+      http.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
+    }
+    expect(data()!.mySections).toEqual([]);
+    expect(data()!.careTeamStudents).toEqual({ items: [], totalCount: 0 });
+  });
+});
+
+describe('the parts of the parent home', () => {
+  const CHILDREN = '/api/v1/students/my-children';
+  const TO_ANSWER = '/api/v1/diagnosis/my-children/parent-items-to-answer';
+  const child = { studentId: 's1', fullNameAr: 'هدى', studentNumber: 'RA-1' };
+
+  function setUp() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+        { provide: AuthService, useValue: { hasPermission: () => false } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    let data: HomeData | undefined;
+    TestBed.inject(HomeApi)
+      .parent()
+      .subscribe((d) => (data = d));
+    return { http, data: () => data! };
+  }
+
+  it('are the children, and those with items to answer', () => {
+    const { http, data } = setUp();
+    http.expectOne(CHILDREN).flush([child]);
+    http.expectOne(TO_ANSWER).flush([{ studentId: 's1', itemCount: 3 }]);
+    expect(data().children).toEqual([child]);
+    expect(data().parentItemsToAnswer).toEqual([{ studentId: 's1', itemCount: 3 }]);
+  });
+
+  it('show the children also when the items to answer could not be read', () => {
+    const { http, data } = setUp();
+    http.expectOne(CHILDREN).flush([child]);
+    http.expectOne(TO_ANSWER).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data().children).toEqual([child]);
+    expect(data().parentItemsToAnswer).toEqual([]);
+  });
+});

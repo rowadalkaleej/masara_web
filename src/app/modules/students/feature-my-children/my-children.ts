@@ -1,10 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { MY_CHILD_CARDS } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, PageHeader } from '@shared';
+import { AppDatePipe, EmptyState, HasUnsavedChanges, PageHeader } from '@shared';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { FamilyDetails, MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -271,10 +278,11 @@ export class MyChildren {
     }
   `,
 })
-export class MyChild {
+export class MyChild implements HasUnsavedChanges {
   private readonly api = inject(StudentsApi);
   /** Cards other modules contribute. */
   protected readonly cards = (inject(MY_CHILD_CARDS, { optional: true }) ?? []).flat();
+  private readonly outlets = viewChildren(ExtensionOutlet);
   readonly id = input.required<string>();
   protected readonly missing = signal(false);
   protected readonly child = toSignal(
@@ -302,6 +310,10 @@ export class MyChild {
     ),
     { initialValue: [] as YearResults[] },
   );
+
+  hasUnsavedChanges(): boolean {
+    return this.outlets().some((o) => o.hasUnsavedChanges());
+  }
 
   protected line(d: MyChildDetails): string {
     return addressLine(d.student.address);

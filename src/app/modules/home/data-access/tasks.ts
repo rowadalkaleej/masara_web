@@ -1,3 +1,4 @@
+import { QUESTIONS_FRAGMENT } from '@core';
 import { HomeData } from './models';
 
 /** A name in both languages. */
@@ -7,7 +8,14 @@ export interface Bilingual {
 }
 
 export type TaskKind =
-  'enterMarks' | 'approveSheets' | 'approveYearResults' | 'branchWithoutManager';
+  | 'returnedSection'
+  | 'fillSection'
+  | 'enterMarks'
+  | 'approveSheets'
+  | 'approveYearResults'
+  | 'branchWithoutManager'
+  | 'uncoveredCareTeam'
+  | 'answerQuestions';
 
 /** One thing the signed-in user has to do, built from the home parts (role dashboards W2). */
 export interface HomeTask {
@@ -18,13 +26,17 @@ export interface HomeTask {
   detail: Bilingual;
   /** A translated note added to that line (`home.notes.*`), e.g. "4 of 7 left". */
   note?: { key: string; params: Record<string, number> };
+  /** What someone wrote about it, shown as it is: why a section was returned. */
+  reason?: string;
   /** ISO date (yyyy-mm-dd) it is due, or null for "now". */
   due: string | null;
-  /** How many items the row stands for (sheets, results); 1 for a single item. */
+  /** How many items the row stands for (sheets, results, uncovered specializations); 1 for a single item. */
   count: number;
   /** Red when overdue or missing, gold when waiting for the user, plain otherwise. */
   tone: 'red' | 'gold' | 'plain';
   link: unknown[];
+  /** The part of that page it is about. */
+  fragment?: string;
 }
 
 export type TaskGroupKey = 'late' | 'today' | 'week' | 'later';
@@ -46,6 +58,21 @@ export type BranchNames = ReadonlyMap<string, Bilingual>;
 export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
   const tasks: HomeTask[] = [];
   const branch = (id: string) => branches.get(id) ?? both('—', '—');
+
+  // First, because the API lists the returned ones first.
+  for (const s of data.mySections) {
+    const returned = s.state === 'Returned';
+    tasks.push({
+      kind: returned ? 'returnedSection' : 'fillSection',
+      about: both(s.discipline.nameAr, s.discipline.nameEn),
+      detail: both(s.student.fullNameAr, s.student.fullNameEn),
+      reason: s.returnReason ?? undefined,
+      due: null,
+      count: 1,
+      tone: returned ? 'red' : 'gold',
+      link: ['/diagnosis/sections', s.sectionId],
+    });
+  }
 
   for (const s of data.students?.teaching ?? []) {
     const left = s.students - s.entered;
@@ -105,6 +132,37 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     }
   }
 
+  // Names no diagnosis: the required specializations would tell.
+  for (const { student: s, missingCount } of data.uncoveredCareTeams) {
+    tasks.push({
+      kind: 'uncoveredCareTeam',
+      about: both(s.fullNameAr, s.fullNameEn),
+      detail: both(s.studentNumber, s.studentNumber),
+      note: { key: 'home.notes.uncovered', params: { n: missingCount } },
+      due: null,
+      count: missingCount,
+      tone: 'gold',
+      link: ['/diagnosis/students', s.id],
+    });
+  }
+
+  for (const child of data.children) {
+    const toAnswer = data.parentItemsToAnswer.find((p) => p.studentId === child.studentId);
+    if (!toAnswer?.itemCount) continue;
+    // Names no diagnosis either.
+    tasks.push({
+      kind: 'answerQuestions',
+      about: both(child.fullNameAr, child.fullNameEn),
+      detail: both('', ''),
+      note: { key: 'home.notes.questions', params: { n: toAnswer.itemCount } },
+      due: null,
+      count: toAnswer.itemCount,
+      tone: 'gold',
+      link: ['/my-children', child.studentId],
+      fragment: QUESTIONS_FRAGMENT,
+    });
+  }
+
   return tasks;
 }
 
@@ -140,15 +198,22 @@ export function groupTasks(tasks: readonly HomeTask[], today: Date): TaskGroup[]
     .filter((g) => g.tasks.length > 0);
 }
 
+/** These keep a row each: every row opens a page of its own, and no page lists them together. */
+const NEVER_SUMMARIZED: readonly TaskKind[] = [
+  'returnedSection',
+  'fillSection',
+  'uncoveredCareTeam',
+];
+
 /** The "needs my action" list of the D1 dashboard: one row per kind with the total count. */
 export function summarizeTasks(tasks: readonly HomeTask[]): HomeTask[] {
   const byKind = new Map<TaskKind, HomeTask[]>();
   for (const t of tasks) {
     byKind.set(t.kind, [...(byKind.get(t.kind) ?? []), t]);
   }
-  return [...byKind.values()].map((list) =>
-    list.length === 1
-      ? list[0]
+  return [...byKind.values()].flatMap((list) =>
+    list.length === 1 || NEVER_SUMMARIZED.includes(list[0].kind)
+      ? list
       : {
           ...list[0],
           count: list.reduce((n, t) => n + t.count, 0),

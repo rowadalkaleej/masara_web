@@ -10,6 +10,8 @@
   "searchHint": "الاسم أو رقم الطالب أو الهوية",
   "quickLook": "نظرة سريعة",
   "myChildren": "أبنائي",
+  "askedOfYou": "مطلوب منك: أسئلة المدرسة ({{n}})",
+  "careTeamStudents": "طلابي",
   "kpi": {
     "students": "الطلاب",
     "inBranches": "في {{n}} فروع",
@@ -25,7 +27,8 @@
   },
   "links": {
     "allBranches": "كل الفروع",
-    "allStudents": "كل الطلاب"
+    "allStudents": "كل الطلاب",
+    "allCareTeamStudents": "كل طلابي"
   },
   "columns": {
     "code": "الرمز",
@@ -48,18 +51,28 @@
     "enterMarks": "إدخال الدرجات",
     "approveSheets": "اعتماد كشوف الدرجات",
     "approveYearResults": "اعتماد النتائج السنوية",
-    "branchWithoutManager": "فرع بلا مدير"
+    "branchWithoutManager": "فرع بلا مدير",
+    "uncoveredCareTeam": "فريق رعاية ينقصه تخصص مطلوب",
+    "returnedSection": "تصحيح قسم تشخيص معاد",
+    "fillSection": "تعبئة قسم تشخيص",
+    "answerQuestions": "الإجابة عن أسئلة المدرسة"
   },
   "actions": {
     "enterMarks": "إدخال",
     "approveSheets": "اعتماد",
     "approveYearResults": "اعتماد",
-    "branchWithoutManager": "تعيين مدير"
+    "branchWithoutManager": "تعيين مدير",
+    "uncoveredCareTeam": "فتح فريق الرعاية",
+    "returnedSection": "تصحيح",
+    "fillSection": "تعبئة",
+    "answerQuestions": "إجابة"
   },
   "notes": {
     "left": "بقي {{left}} من {{total}}",
     "sheets": "{{n}} كشف",
-    "yearResults": "{{n}} نتيجة"
+    "yearResults": "{{n}} نتيجة",
+    "uncovered": "غير مغطى: {{n}}",
+    "questions": "عدد الأسئلة: {{n}}"
   },
   "numbers": {
     "myStudents": "طلابي",

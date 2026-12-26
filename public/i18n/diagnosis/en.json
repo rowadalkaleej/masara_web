@@ -1,6 +1,9 @@
 {
   "title": "Diagnosis",
   "saved": "Saved.",
+  "scanHint": "PDF, JPEG or PNG, up to 10 MB.",
+  "reasonHint": "Up to {{max}} characters.",
+  "chooseOne": "Choose at least one item.",
   "nav": {
     "referrals": "Referrals"
   },
@@ -77,6 +80,163 @@
       "markedBy": "Marked \"No longer applies\" by"
     }
   },
+  "careTeam": {
+    "title": "Care team",
+    "required": "Required specializations",
+    "noneRequired": "The student's medical diagnoses require no specialization.",
+    "covered": "Covered",
+    "notCovered": "Not covered",
+    "uncoveredHint": "A required specialization is not covered yet. This is a warning only: nothing waits for it.",
+    "members": "Members",
+    "empty": "Nobody is on the care team yet.",
+    "outside": "Outside specialization",
+    "noSpecialization": "No specialization recorded",
+    "addedBy": "Added by",
+    "add": {
+      "action": "Add a member",
+      "title": "Add a care team member",
+      "intro": "A member can open this student's diagnosis as soon as they are added.",
+      "search": "Search by name",
+      "matching": "Matching a required specialization",
+      "others": "Other staff of the branch",
+      "othersHint": "Their specialization does not match. They are marked \"Outside specialization\".",
+      "staff": "Staff of the branch",
+      "noMatching": "Nobody with a matching specialization was found.",
+      "none": "Nobody was found.",
+      "limit": "Only the first {{max}} are shown. Search by name to find someone else.",
+      "one": "Add",
+      "done": "{{name}} is now on the care team."
+    },
+    "remove": {
+      "action": "Remove from the care team",
+      "title": "Remove from the care team?",
+      "message": "{{name}} loses the access to this student's diagnosis that comes with the care team at once. What they entered or signed stays under their name.",
+      "done": "{{name}} is no longer on the care team."
+    }
+  },
+  "myStudents": {
+    "title": "My students",
+    "subtitle": "The students whose care team you are on.",
+    "empty": "You are not on a care team.",
+    "addedAt": "On the care team since"
+  },
+  "report": {
+    "states": {
+      "Missing": "Report missing",
+      "NotRequired": "Report not required"
+    },
+    "expected": {
+      "on": "Report expected on",
+      "date": "Expected date of the report",
+      "set": "Set an expected date",
+      "change": "Change the expected date",
+      "remove": "Remove the expected date"
+    },
+    "notRequired": {
+      "action": "Report not required",
+      "undo": "Ask for the report again"
+    }
+  },
+  "files": {
+    "title": "Files",
+    "empty": "No file attached.",
+    "optional": "Optional: files",
+    "add": "Add a file",
+    "attach": "Attach a file",
+    "attached": "File attached.",
+    "attaching": "The medical diagnosis is saved. Attaching its files…",
+    "failed": "\"{{name}}\" is saved, but these files could not be attached. Attach them again on the record.",
+    "file": "File",
+    "kind": "Kind of file",
+    "choose": "Choose a file",
+    "hint": "PDF, JPG or PNG, up to 10 MB. Excel (.xlsx) for an assessment report only.",
+    "download": "Download",
+    "kinds": {
+      "Report": "Report",
+      "AssessmentReport": "Assessment report",
+      "ScoreSheet": "Score sheet",
+      "Audiogram": "Audiogram",
+      "EyeReport": "Eye report",
+      "GeneticTest": "Genetic test",
+      "Translation": "Translation",
+      "Other": "Other"
+    },
+    "openings": {
+      "show": "Who opened it",
+      "title": "Who opened this file",
+      "none": "Nobody has opened this file yet."
+    },
+    "fromGuardian": "From the guardian"
+  },
+  "uploads": {
+    "title": "Waiting uploads",
+    "hint": "Sent by a guardian. A file counts only once it is accepted.",
+    "sentBy": "Sent by",
+    "acceptedBy": "Accepted by",
+    "accept": {
+      "action": "Accept",
+      "title": "Accept the upload",
+      "intro": "The file becomes part of the medical diagnosis you choose, and counts from then on.",
+      "record": "Medical diagnosis",
+      "new": "A new medical diagnosis",
+      "onlyNew": "The student has no medical diagnosis on file, so the file goes to a new one.",
+      "done": "Upload accepted. The file is on the medical diagnosis."
+    }
+  },
+  "myUploads": {
+    "title": "Send a medical report",
+    "intro": "The school checks the file first. It counts only once the school accepts it.",
+    "file": "Medical report",
+    "hint": "PDF, JPG or PNG, up to 10 MB.",
+    "send": "Send to the school",
+    "sending": "Sending the file…",
+    "sent": "File sent. It is waiting for the school.",
+    "listTitle": "What you sent",
+    "empty": "You have not sent anything yet.",
+    "sentOn": "Sent on",
+    "acceptedOn": "Accepted on",
+    "states": {
+      "Waiting": "Waiting for the school",
+      "Accepted": "Accepted"
+    }
+  },
+  "myDiagnosis": {
+    "linkIntro": "What the school has on file: the medical diagnoses with their files, and the results it approved.",
+    "open": "Open the diagnosis page",
+    "backToChild": "Your child's page",
+    "student": "Student information",
+    "approvedOn": "Approved on",
+    "enteredOn": "Entered on",
+    "noMedical": "There is no medical diagnosis to show.",
+    "noEducational": "There is no educational diagnosis to show.",
+    "notFound": "This page was not found, or you cannot see it.",
+    "outcomes": {
+      "Eligible": "Your child is eligible for special education services.",
+      "NotEligible": "Your child is not eligible for special education services.",
+      "UnderObservation": "Your child is under observation: the school has not made a final decision on eligibility yet."
+    },
+    "howToRead": {
+      "title": "How to read this page",
+      "rating": "A rating goes from 0 to 10. The higher it is, the less help your child needs.",
+      "percentage": "A percentage sums up the answers about the skills of your child's age.",
+      "weakPoint": "A weak point is a skill your child still needs to work on."
+    },
+    "otherSkills": "Other skills",
+    "outOfTen": "{{rating}} out of 10",
+    "decisions": {
+      "AddToIep": "The school adds it to your child's individual education plan.",
+      "Monitor": "The school monitors it for now.",
+      "NoAction": "The school plans no action for it now."
+    }
+  },
+  "myQuestions": {
+    "title": "Questions from the school",
+    "intro": "Your answers inform the team that works with your child. Answer what you know, and leave the rest empty.",
+    "untilFinished": "You can change the answers until the school finishes. All guardians of your child share the same answers.",
+    "saved": "Your answers are saved.",
+    "notKept": "What you typed for these questions was not saved, because the school no longer asks them:",
+    "conflict": "The questions or their answers changed meanwhile. What you typed is kept and is not saved yet. Check it, then save again."
+  },
   "refer": {
     "title": "Refer the student",
     "intro": "Ask for this student to be assessed. A Supervisor of the branch reads your report and accepts or declines the referral.",
@@ -119,6 +279,7 @@
       "action": "Accept",
       "title": "Accept the referral",
       "message": "Accepting starts an educational diagnosis for this student. The decision cannot be changed later.",
+      "reDiagnosis": "This student has an approved educational diagnosis, so accepting starts a re-diagnosis from it. The decision cannot be changed later.",
       "done": "Referral accepted. The educational diagnosis has started.",
       "studentLeft": "This student is no longer an applicant or enrolled, so the referral cannot be accepted. You can still decline it."
     },
@@ -126,31 +287,368 @@
       "action": "Decline",
       "title": "Decline the referral",
       "intro": "The sender reads this reason. The decision cannot be changed later.",
-      "reasonHint": "Up to {{max}} characters.",
       "done": "Referral declined."
     }
   },
   "educational": {
     "title": "Educational diagnosis",
+    "listTitle": "Educational diagnoses",
+    "empty": "No educational diagnosis yet.",
+    "latestApproved": "Latest approved",
+    "earlierApproved": "Earlier diagnosis",
     "purpose": "Purpose",
     "purposes": {
-      "FirstDiagnosis": "First diagnosis"
+      "FirstDiagnosis": "First diagnosis",
+      "ReDiagnosis": "Re-diagnosis"
     },
     "state": "State",
     "states": {
-      "InProgress": "In progress"
+      "InProgress": "In progress",
+      "Submitted": "Submitted",
+      "Approved": "Approved",
+      "Cancelled": "Cancelled"
     },
     "startedBy": "Started by",
     "startedAt": "Started on",
-    "openReferral": "Open the referral"
+    "openReferral": "Open the referral",
+    "previous": "Earlier educational diagnosis",
+    "openPrevious": "Open the educational diagnosis it was copied from",
+    "submittedAt": "Submitted on",
+    "submittedNote": "Every section of this educational diagnosis is signed. It waits for a Supervisor to approve it.",
+    "approvedNote": "This educational diagnosis is approved. Nothing in it can be changed any more.",
+    "cancelledNote": "This educational diagnosis is cancelled. It stays on file, and nothing in it can be changed.",
+    "cancel": {
+      "action": "Cancel the educational diagnosis",
+      "title": "Cancel the educational diagnosis?",
+      "intro": "It stays on file as cancelled, with its sections, and nobody can change it any more. This cannot be undone.",
+      "reason": "Reason for cancelling",
+      "by": "Cancelled by",
+      "at": "Cancelled on",
+      "done": "The educational diagnosis is cancelled."
+    }
+  },
+  "reDiagnosis": {
+    "title": "Re-diagnosis",
+    "openFirst": "An educational diagnosis of this student is still open. A re-diagnosis can start once it is approved or cancelled.",
+    "studentLeft": "This student is no longer an applicant or enrolled, so a re-diagnosis cannot start.",
+    "dueOn": "Due date of the re-diagnosis",
+    "dueHint": "The Supervisors are reminded on this day. A re-diagnosis never starts by itself.",
+    "noDueDate": "No due date is set for a re-diagnosis.",
+    "setBy": "Set by",
+    "setDate": "Set a due date",
+    "changeDate": "Change the due date",
+    "clearDate": "Clear the due date",
+    "start": {
+      "action": "Start a re-diagnosis",
+      "title": "Start a re-diagnosis",
+      "from": "Copied from:",
+      "newTab": "(opens in a new tab)",
+      "copies": "The new educational diagnosis has the same sections, skill items and checklists, without answers. Each item shows its earlier result with the new one.",
+      "assignees": "A section stays with whoever it was given to while they are on the care team. The Supervisors fill the others.",
+      "hiddenStay": "In the new diagnosis, sections hidden from the guardian stay hidden.",
+      "clearsDate": "Starting it clears the due date that is set. The date comes back if the new diagnosis is cancelled and no other date was set.",
+      "clearsAnyDate": "If a due date is set for a re-diagnosis, it is cleared. It comes back if the new diagnosis is cancelled and no other date was set.",
+      "versions": "Checklists with a newer version",
+      "versionsHint": "The version of last time compares the same items. With the new version, items that are no longer in it are not copied, and the items in both keep their earlier result.",
+      "sameVersion": "Version {{n}}, as last time",
+      "newVersion": "Version {{n}}, the new one",
+      "confirm": "Start the re-diagnosis",
+      "done": "The re-diagnosis has started."
+    }
+  },
+  "newlyLinked": {
+    "title": "Linked to a later medical diagnosis",
+    "note": "A medical diagnosis added later can bring new sections and items to the open educational diagnosis.",
+    "choose": "Choose what to add",
+    "addedOn": "Added on",
+    "hint": "The catalog links it to the following, which the educational diagnosis does not have yet. Choose what to add: nothing is added by itself.",
+    "disciplines": "Disciplines without a section yet",
+    "addSection": "Add a section",
+    "itemsFor": "Skill items for the section",
+    "returnFirst": "This section is signed. Open it and return it first, then add these items here.",
+    "addItems": "Add the chosen items",
+    "itemsAdded": "Items added to the section."
+  },
+  "current": {
+    "title": "Current category and degree",
+    "from": "From",
+    "approvedOn": "The educational diagnosis approved on",
+    "none": "Not set yet. An approved educational diagnosis sets the category and the degree. A medical diagnosis never sets them."
+  },
+  "approval": {
+    "open": "Review and approve",
+    "title": "Review and approve the educational diagnosis",
+    "nothingSaved": "Nothing on this page is saved until you approve. If you leave before that, what you chose is lost.",
+    "newTab": "(opens in a new tab)",
+    "readSection": "Read the section (opens in a new tab)",
+    "nothingToDecide": "There is no decision to confirm in this section.",
+    "noProposal": "No proposed decision: this item became a weak point after the section was signed. Choose the decision.",
+    "noLongerFits": "This item is no longer a weak point, so it cannot be monitored as proposed. Choose the decision.",
+    "aboveAge": "This item is above the student's age now, so no action is taken on it. Choose “No action”.",
+    "decision": "Decision",
+    "result": "Result",
+    "category": "Category",
+    "medicalCategories": "Categories of the current medical diagnoses",
+    "noMedicalCategories": "The student has no current medical diagnosis.",
+    "categoryHint": "The category is the team's decision.",
+    "degree": "Degree",
+    "degrees": {
+      "Mild": "Mild",
+      "Moderate": "Moderate",
+      "Severe": "Severe",
+      "Profound": "Profound"
+    },
+    "recommendations": "Recommendations",
+    "outcome": "Eligibility outcome",
+    "outcomes": {
+      "Eligible": "Eligible",
+      "NotEligible": "Not eligible",
+      "UnderObservation": "Under observation"
+    },
+    "reviewDate": "Review date",
+    "optional": "Optional",
+    "approve": "Approve the educational diagnosis",
+    "confirmTitle": "Approve the educational diagnosis?",
+    "confirmMessage": "After approval nothing can be changed: not the sections, not the decisions and not the result. This cannot be undone.",
+    "conflict": "Someone else changed this educational diagnosis meanwhile. What you chose is kept and is not approved yet. Check the review, then approve again.",
+    "done": "The educational diagnosis is approved.",
+    "approvedBy": "Approved by",
+    "decisionsHint": "Each section shows its confirmed decisions, with who proposed and who confirmed them."
+  },
+  "weakPointLine": {
+    "title": "Weak-point line",
+    "ofSchool": "The school's line",
+    "changed": "Changed for this diagnosis",
+    "hint": "A rating item is a weak point when its rating is below this line.",
+    "signedHint": "A change also counts for signed sections. A new weak point in one of them has no proposed decision: a Supervisor decides it at approval.",
+    "field": "Line for this diagnosis, from 0 to 10",
+    "useSchool": "Go back to the school's line",
+    "save": "Save the line"
+  },
+  "sections": {
+    "title": "Sections",
+    "one": "Diagnosis section",
+    "empty": "No section picked yet.",
+    "discipline": "Discipline",
+    "state": "State",
+    "states": {
+      "Open": "Open",
+      "Returned": "Returned",
+      "Signed": "Signed"
+    },
+    "filledBy": "Filled by",
+    "supervisors": "The Supervisors",
+    "answered": "Items answered",
+    "signedBy": "Signed by",
+    "returnReason": "Reason for returning",
+    "needsReassign": "Needs reassigning",
+    "summary": "Observations, strengths and needs",
+    "observations": "Observations",
+    "strengths": "Strengths",
+    "needs": "Needs",
+    "conflict": "Someone else saved this section meanwhile. What you typed is kept and is not saved yet. Check it, then save again.",
+    "notKept": "What you typed for these items was not saved, because they were taken off the section:",
+    "stranded": "What you typed was not saved, and you can no longer save it here. Copy what you need.",
+    "showLatest": "Show the section as it is now",
+    "pick": {
+      "action": "Pick a section",
+      "title": "Pick a section",
+      "hint": "Suggested disciplines are linked to the student's medical diagnoses.",
+      "suggested": "Suggested",
+      "referral": "Read the referral (opens in a new tab)",
+      "none": "Every discipline the catalog offers is already picked.",
+      "done": "Section picked."
+    },
+    "give": {
+      "title": "Who fills it",
+      "joins": "Whoever you give it to joins the care team of the student, if they are not on it yet.",
+      "keep": "Keep it for the Supervisors",
+      "one": "Give",
+      "reassign": "Reassign",
+      "member": "On the care team",
+      "done": "The section is reassigned."
+    },
+    "toReassign": {
+      "title": "Sections to reassign",
+      "subtitle": "Sections not signed yet whose assignee left the care team.",
+      "former": "Was with",
+      "action": "Give to someone else",
+      "empty": "No section waits for reassigning."
+    },
+    "tools": {
+      "title": "Tools applied",
+      "empty": "No tool recorded.",
+      "addTool": "Add a tool",
+      "removeTool": "Remove the tool",
+      "tool": "Tool",
+      "appliedOn": "Date applied",
+      "scoreName": "Score name",
+      "scoreValue": "Score",
+      "addScore": "Add a score",
+      "removeScore": "Remove the score"
+    },
+    "items": {
+      "title": "Skill items",
+      "empty": "This section has no skill items.",
+      "scale": "What the ratings mean",
+      "noAnswer": "No answer",
+      "clear": "Clear the answer",
+      "earlier": "Earlier result",
+      "of": "of",
+      "earlierWeakPoint": "Was a weak point",
+      "now": "New result",
+      "value": "Value",
+      "target": "Target",
+      "directions": {
+        "HigherIsBetter": "Higher is better",
+        "LowerIsBetter": "Lower is better"
+      },
+      "answers": {
+        "Yes": "Yes",
+        "No": "No",
+        "NotAssessed": "Not assessed"
+      },
+      "keys": "With a keyboard, at a yes or no item: 1 is yes, 2 is no, and both go on to the next item. 3 is not assessed, and goes to its note.",
+      "aboveAge": "Above the student's age",
+      "aboveAgeItems": "Items above the student's age",
+      "aboveAgeNote": "They can be answered, and no percentage counts them.",
+      "add": "Add items",
+      "addHint": "Skill items the catalog offers for this section and that are not on it.",
+      "addChosen": "Add the chosen items",
+      "noneToAdd": "There are no more skill items to add.",
+      "remove": "Remove the item",
+      "removeTitle": "Remove the item from this section?",
+      "removeMessage": "\"{{name}}\" leaves this section, together with its answer and its note."
+    },
+    "checklists": {
+      "add": "Add a checklist",
+      "addHint": "The checklists of this section's discipline that are not on it.",
+      "addOne": "Add",
+      "noneToAdd": "There are no more checklists to add.",
+      "version": "Version {{n}}",
+      "itemCount": "Number of items: {{n}}",
+      "skillAreas": "Percentage per skill area",
+      "nothingToCount": "Nothing to count",
+      "onTwo": "An item on two checklists is listed once, under the one added last, and counts in the percentages of both.",
+      "ofLastSave": "of the last save",
+      "lastSaveNote": "The percentages are of the last save. They change when you save."
+    },
+    "weakPoints": {
+      "title": "Weak points",
+      "one": "Weak point",
+      "rule": "A weak point is a rating below the line, a quantity that misses its target, or a \"no\"."
+    },
+    "proposals": {
+      "title": "Proposed decisions",
+      "decided": "Decisions",
+      "decisions": {
+        "AddToIep": "Add to IEP",
+        "Monitor": "Monitor",
+        "NoAction": "No action"
+      },
+      "priority": "Priority",
+      "strength": "Strength",
+      "by": "Proposed by",
+      "confirmedBy": "Confirmed by",
+      "none": "No proposed decision: this item became a weak point after the section was signed. A Supervisor decides it at approval.",
+      "noneProposed": "No decision was proposed for this item.",
+      "empty": "No decision is proposed."
+    },
+    "note": {
+      "label": "Note",
+      "add": "Write a note",
+      "internal": "Internal",
+      "internalHint": "The guardian never sees an internal note.",
+      "internalTag": "Internal: the guardian never sees it"
+    },
+    "sign": {
+      "action": "Sign",
+      "title": "Review and sign this section",
+      "unanswered": "Items without an answer: {{count}} of {{total}}. You can sign all the same.",
+      "allAnswered": "No item is without an answer.",
+      "final": "Nothing in the section can be edited after it is signed, unless a Supervisor returns it.",
+      "weakPointsHint": "Propose a decision and a priority for each weak point. Priority 1 is the most urgent.",
+      "noWeakPoints": "This section has no weak points.",
+      "noDecision": "Choose the proposed decision.",
+      "strengthsHint": "You can propose any strength for the IEP. Its priority is optional.",
+      "conflict": "Someone else changed this section meanwhile. The decisions you chose are kept and are not signed yet. Check the section, then sign again.",
+      "done": "Section signed."
+    },
+    "return": {
+      "action": "Return",
+      "title": "Return this section",
+      "intro": "The section opens again for whoever fills it. They read this reason at the top of it.",
+      "by": "Returned by",
+      "done": "Section returned."
+    },
+    "outside": {
+      "mark": "Outside centre's report",
+      "title": "Report of an outside licensed centre",
+      "intro": "Completes this section from the centre's report. The section is still signed here.",
+      "none": "No report of an outside centre.",
+      "complete": "Complete from an outside centre's report",
+      "change": "Change the report",
+      "centre": "Name of the centre",
+      "file": "Report file",
+      "openingsOfReplaced": "Openings of a file that was replaced are listed too.",
+      "keepsFile": "PDF, JPEG or PNG, up to 10 MB. The file on record stays unless you choose another.",
+      "addedBy": "Added by"
+    },
+    "back": "Go back"
+  },
+  "visibility": {
+    "title": "What the guardian sees",
+    "hide": "Hide from the guardian",
+    "show": "Show to the guardian",
+    "nowHidden": "It is hidden from the guardian.",
+    "nowShown": "It is no longer hidden from the guardian.",
+    "hidden": {
+      "record": "Hidden from the guardian, with its files",
+      "file": "Hidden from the guardian",
+      "diagnosis": "Hidden from the guardian, with its sections",
+      "section": "Hidden from the guardian"
+    },
+    "confirmShow": {
+      "title": "Show it to the guardian again?",
+      "message": "The guardian sees \"{{name}}\" again, and is notified of it."
+    },
+    "diagnosis": {
+      "fromApproval": "The guardian sees this educational diagnosis from approval on, unless it is hidden.",
+      "notEvenApproved": "The guardian does not see this educational diagnosis, also after approval.",
+      "seen": "The guardian sees this educational diagnosis, without the hidden sections and the internal notes.",
+      "hidden": "The guardian does not see this educational diagnosis.",
+      "never": "The guardian never sees a cancelled educational diagnosis."
+    }
+  },
+  "parentItems": {
+    "title": "Parent items",
+    "choose": "Choose the parent items",
+    "chooseHint": "The guardian is asked only what you choose here, and sees no section, target or answer of the staff. Their answers are for information only.",
+    "guardiansTold": "The guardians get a message about new questions.",
+    "save": "Ask the guardian",
+    "noItems": "The sections have no skill items yet.",
+    "on": "On: the guardian can answer these items until the educational diagnosis is approved or cancelled.",
+    "finished": "The guardian was asked these items, and can no longer answer them.",
+    "onButHidden": "On, but the guardian gets none of these items now: they are hidden from the guardian.",
+    "sectionHidden": "This section is hidden from the guardian, so they do not get its items.",
+    "off": "Off: the guardian is asked nothing.",
+    "conflict": "The items or the choice changed meanwhile. What you chose is kept, without the items that are gone, and is not saved yet. Check it, then save again.",
+    "askedBy": "Chosen by",
+    "turnOff": "Turn off",
+    "confirmOff": {
+      "title": "Turn off the parent items?",
+      "message": "The guardian can no longer answer. The answers already given stay on file."
+    },
+    "answerOf": "The guardian's answer",
+    "informationOnly": "For information only",
+    "noAnswerYet": "The guardian has not answered.",
+    "noLongerAsked": "No longer asked"
   },
   "consent": {
     "title": "Consent on file",
-    "none": "No consent recorded. It is optional and does not hold up the diagnosis.",
+    "none": "No consent recorded. It is optional and does not hold up the educational diagnosis.",
     "date": "Consent date",
     "file": "Consent file",
-    "fileHint": "PDF, JPEG or PNG, up to 10 MB.",
-    "choose": "Choose a file",
     "download": "Download",
     "recordedBy": "Recorded by",
     "replaceHint": "Saving again replaces this record.",
@@ -159,6 +657,8 @@
   },
   "guardian": {
     "title": "Tell the guardian",
+    "notChosen": "Not chosen yet.",
+    "notTold": "No. The guardian is not told.",
     "undecided": "Choose whether the guardian is told that the educational diagnosis has started.",
     "true": "Yes. The guardian is told that the educational diagnosis has started. This choice is final.",
     "false": "No. The guardian is not told. You can still change this to yes.",
@@ -170,26 +670,101 @@
   },
   "errors": {
     "future_date": "The date cannot be in the future.",
+    "past_date": "Choose today or a later date.",
     "students": {
       "not_found": "This student was not found, or is not in your branch."
     },
     "medical_diagnoses": {
       "not_found": "This medical diagnosis was not found, or you cannot see it.",
-      "supervisor_only": "Only a Supervisor can change this student's diagnosis page.",
+      "supervisor_only": "You cannot make this change to this student's diagnosis page.",
       "diagnosis_not_offered": "This diagnosis is no longer offered in the catalog. Choose another one.",
       "subtype_not_of_diagnosis": "This sub-type does not belong to the chosen diagnosis. Choose another one.",
-      "already_no_longer_applies": "This medical diagnosis has already been marked \"No longer applies\"."
+      "already_no_longer_applies": "This medical diagnosis has already been marked \"No longer applies\".",
+      "report_on_file": "The report of this medical diagnosis is already on file."
+    },
+    "medical_files": {
+      "not_found": "This file was not found, or you cannot open it.",
+      "file_type": "Choose a PDF, JPG or PNG file, or an Excel (.xlsx) file for an assessment report.",
+      "file_too_large": "The file is larger than 10 MB.",
+      "excel_only_for_assessment_report": "An Excel file is accepted only as an assessment report."
+    },
+    "report_uploads": {
+      "not_found": "This upload was not found, or you cannot see it.",
+      "already_accepted": "This upload has already been accepted.",
+      "choose_record": "Choose one medical diagnosis for the file: one on file or a new one.",
+      "file_type": "Choose a PDF, JPG or PNG file.",
+      "not_your_child": "You cannot send a report for this student."
+    },
+    "care_team": {
+      "not_staff_of_branch": "This person is not an active teacher or specialist of the student's branch.",
+      "already_member": "This person is already on the care team.",
+      "not_member": "This person is no longer on the care team.",
+      "outside_specialization": "A Branch Manager can add only staff who match a required specialization.",
+      "not_allowed": "You can see this care team, but not make this change."
     },
     "referrals": {
       "not_found": "This referral was not found, or you cannot see it.",
       "supervisor_only": "Only a Supervisor can accept or decline a referral.",
-      "student_left": "This student is no longer an applicant or enrolled, so a referral cannot be sent.",
+      "student_left": "This student is no longer an applicant or enrolled, so this cannot be done.",
       "already_decided": "This referral has already been decided."
     },
     "educational_diagnoses": {
       "not_found": "This educational diagnosis was not found, or you cannot see it.",
-      "already_open": "This student already has an educational diagnosis in progress, so the referral cannot be accepted now.",
-      "guardian_already_told": "The guardian has already been told. This choice is final."
+      "already_open": "This student already has an open educational diagnosis, so another one cannot start now.",
+      "no_approved_diagnosis": "A re-diagnosis needs an approved educational diagnosis, and this student has none.",
+      "due_date_in_past": "Choose today or a later date.",
+      "checklist_not_used": "One of these checklists is not in the last approved educational diagnosis. Start again and choose the versions.",
+      "guardian_already_told": "The guardian has already been told. This choice is final.",
+      "not_open": "This educational diagnosis is no longer open, so nothing in it can be changed.",
+      "line_out_of_range": "The weak-point line is a whole number from 0 to 10.",
+      "supervisor_only": "Only a Supervisor can do this.",
+      "not_submitted": "This educational diagnosis cannot be approved now. It can be approved only while it is Submitted, with every section signed.",
+      "category_required": "Choose the category.",
+      "category_not_offered": "The catalog no longer offers this category. Choose another one.",
+      "outcome_required": "Choose the eligibility outcome.",
+      "review_date_not_allowed": "A review date is only for Under observation.",
+      "review_date_in_past": "Choose today or a later date.",
+      "decisions_incomplete": "The items to decide have changed. What you chose is kept. Check every decision, then approve again.",
+      "decision_not_allowed": "One of the decisions no longer fits its item. Check the decisions, then approve again.",
+      "priority_required": "Write a priority from 1 to 999 for every weak point that is not \"No action\"."
+    },
+    "sections": {
+      "not_found": "This diagnosis section was not found, or you cannot see it.",
+      "discipline_not_offered": "The catalog no longer offers this discipline. Choose another one.",
+      "already_picked": "This educational diagnosis already has a section of this discipline.",
+      "assignee_not_staff_of_branch": "This person is not an active teacher or specialist of the student's branch.",
+      "signed": "This section is signed, so it can no longer be changed.",
+      "not_signed": "This section is not signed, so there is nothing to return.",
+      "not_yours": "You can read this section, but not fill it.",
+      "supervisor_only": "Only a Supervisor can do this.",
+      "items_permission": "You cannot add or remove the items of this section.",
+      "item_not_offered": "The catalog no longer offers one of these items for this section.",
+      "item_not_on_section": "This item is no longer on the section.",
+      "item_already_on_section": "One of these items is already on the section.",
+      "tool_not_offered": "The catalog no longer offers one of these tools for this section. Choose another one.",
+      "rating_out_of_range": "A rating is a whole number from 0 to 10.",
+      "answer_does_not_fit": "One of the answers does not fit its item.",
+      "not_assessed_needs_note": "Write in the note why the item was not assessed.",
+      "checklist_not_offered": "The catalog no longer offers this checklist for this section.",
+      "checklist_already_added": "This checklist is already on the section.",
+      "weak_points_undecided": "A weak point has no proposed decision. Choose one for every weak point, then sign.",
+      "proposal_not_allowed": "One of the proposed decisions no longer fits its item. Check the decisions, then sign again.",
+      "priority_required": "Write a priority from 1 to 999 for every weak point.",
+      "return_reason_required": "Write why you return the section.",
+      "outside_centre_required": "Write the name of the centre.",
+      "outside_report_required": "Choose the file of the centre's report."
+    },
+    "visibility": {
+      "supervisor_only": "Only a Supervisor can change what the guardian sees."
+    },
+    "parent_items": {
+      "off": "The school no longer asks these questions, so what you typed was not saved.",
+      "closed": "The school has finished, so your change was not saved and nothing can be changed any more.",
+      "item_not_in_diagnosis": "One of these items is no longer there. Check the rest, then save again.",
+      "item_not_asked": "The school no longer asks one of these questions. Check the rest, then save again.",
+      "answer_does_not_fit": "One of the answers does not fit its question.",
+      "rating_out_of_range": "A rating is a whole number from 0 to 10.",
+      "supervisor_only": "Only a Supervisor can choose the parent items."
     },
     "consent": {
       "not_found": "The consent file was not found.",

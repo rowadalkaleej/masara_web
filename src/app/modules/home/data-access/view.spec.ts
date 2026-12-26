@@ -23,7 +23,11 @@ const data = (): HomeData => ({
   },
   overview: null,
   children: [],
+  parentItemsToAnswer: [],
   myStudents: [],
+  uncoveredCareTeams: [],
+  mySections: [],
+  careTeamStudents: { items: [], totalCount: 0 },
 });
 
 describe('home branch view', () => {
@@ -40,5 +44,27 @@ describe('home branch view', () => {
     const counts = badgeCounts(data());
     expect(counts['/students/scores']).toBe(5);
     expect(counts['/students/results']).toBe(1);
+    expect(counts['/diagnosis']).toBe(0);
+  });
+
+  it('counts the sections assigned or returned to the user at Diagnosis', () => {
+    const waiting = (sectionId: string, state: 'Open' | 'Returned') => ({
+      sectionId,
+      educationalDiagnosisId: 'e1',
+      discipline: { id: 'd1', code: 'SPEECH', nameAr: 'النطق', nameEn: 'Speech' },
+      student: {
+        id: 's1',
+        studentNumber: 'RA-1',
+        fullNameAr: 'طالب',
+        fullNameEn: null,
+        status: 'Active',
+        branchId: 'b1',
+      },
+      state,
+      returnReason: null,
+      since: '2026-03-05T08:00:00Z',
+    });
+    const d = { ...data(), mySections: [waiting('sec1', 'Returned'), waiting('sec2', 'Open')] };
+    expect(badgeCounts(d)['/diagnosis']).toBe(2);
   });
 });

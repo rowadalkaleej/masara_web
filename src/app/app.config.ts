@@ -2,9 +2,11 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import {
   DEFINITION_TYPES,
+  MY_CHILD_CARDS,
   NAV_ITEMS,
   STUDENT_ACTIONS,
   STUDENT_LINKS,
+  STUDENT_MARKS,
   provideAuth,
   provideEffectiveSettings,
   provideHttp,
@@ -16,7 +18,12 @@ import { CATALOG_NAV_ITEMS } from '@modules/catalog/catalog.navigation';
 import { CONFIGURATION_NAV_ITEMS } from '@modules/configuration/configuration.navigation';
 import { provideGuardianPresence } from '@modules/conversations';
 import { CONVERSATIONS_NAV_ITEMS } from '@modules/conversations/conversations.navigation';
-import { DIAGNOSIS_STUDENT_ACTIONS, DIAGNOSIS_STUDENT_LINKS } from '@modules/diagnosis';
+import {
+  DIAGNOSIS_MY_CHILD_CARDS,
+  DIAGNOSIS_STUDENT_ACTIONS,
+  DIAGNOSIS_STUDENT_LINKS,
+  DIAGNOSIS_STUDENT_MARKS,
+} from '@modules/diagnosis';
 import { DIAGNOSIS_NAV_ITEMS } from '@modules/diagnosis/diagnosis.navigation';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { EDUCATION_NAV_ITEMS } from '@modules/education/education.navigation';
@@ -50,6 +57,8 @@ export const appConfig: ApplicationConfig = {
     { provide: NAV_ITEMS, multi: true, useValue: NOTIFICATIONS_NAV_ITEMS },
     { provide: STUDENT_ACTIONS, multi: true, useValue: DIAGNOSIS_STUDENT_ACTIONS },
     { provide: STUDENT_LINKS, multi: true, useValue: DIAGNOSIS_STUDENT_LINKS },
+    { provide: STUDENT_MARKS, multi: true, useValue: DIAGNOSIS_STUDENT_MARKS },
+    { provide: MY_CHILD_CARDS, multi: true, useValue: DIAGNOSIS_MY_CHILD_CARDS },
     { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
     { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
   ],

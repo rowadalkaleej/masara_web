@@ -5,7 +5,7 @@ test('Sara switches Riyadh to Jeddah and the menu follows her roles', async ({ p
   await signIn(page, SARA);
   const nav = page.locator('app-sidebar');
 
-  await switchBranch(page, /Riyadh/);
+  await switchBranch(page, /Riyadh Branch/);
   await expect(nav.getByRole('link', { name: 'Users' })).toBeVisible();
 
   await switchBranch(page, /Jeddah/);
@@ -15,7 +15,7 @@ test('Sara switches Riyadh to Jeddah and the menu follows her roles', async ({ p
   await expect(page.locator('app-branch-switcher button')).toContainText(/Jeddah/);
   await expect(nav.getByRole('link', { name: 'Users' })).toHaveCount(0);
 
-  await switchBranch(page, /Riyadh/);
+  await switchBranch(page, /Riyadh Branch/);
   await expect(nav.getByRole('link', { name: 'Users' })).toBeVisible();
 });
 

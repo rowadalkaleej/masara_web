@@ -63,6 +63,9 @@
   "studentLinks": {
     "diagnosis": "Diagnosis page"
   },
+  "studentMarks": {
+    "medicalReportMissing": "Medical report missing"
+  },
   "notFound": {
     "title": "Page not found",
     "backHome": "Back to home"
@@ -210,7 +213,8 @@
         "deliveries": "Message deliveries"
       },
       "diagnosis": {
-        "referrals": "Referrals"
+        "referrals": "Referrals",
+        "items": "Diagnosis section items"
       },
       "iep": {
         "rooms": "Rooms",
@@ -361,6 +365,9 @@
     "diagnosis": {
       "referrals": {
         "send": "Send referrals for students of the branch"
+      },
+      "items": {
+        "edit": "Add and remove skill items of the diagnosis sections they fill"
       }
     },
     "iep": {
@@ -632,6 +639,8 @@
       "catalog_default_template": "Age ranges with this default template",
       "catalog_own_text": "Own texts",
       "catalog_used_versions": "Versions a diagnosis used",
+      "diagnosis_medical_diagnoses": "Students' medical diagnoses",
+      "diagnosis_sections": "Diagnosis sections",
       "education_grade_subjects": "Grade subjects",
       "education_groups": "Groups"
     },

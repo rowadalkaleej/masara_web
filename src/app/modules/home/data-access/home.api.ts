@@ -1,20 +1,35 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
-import { APP_CONFIG, AuthService, BranchContextService, silentErrors } from '@core';
+import {
+  APP_CONFIG,
+  AuthService,
+  BranchContextService,
+  CARE_TEAM_ROLES,
+  silentErrors,
+} from '@core';
 import {
   AssignedStudent,
+  CareTeamStudents,
   EducationHome,
   HomeData,
   MyChild,
+  MySection,
   OrganizationOverview,
+  ParentItemsToAnswer,
   StudentsHome,
+  UncoveredCareTeam,
 } from './models';
 import { HP } from './permissions';
 
+/** The care teams to complete are for the Branch Manager only, and no permission is theirs alone. */
+const BRANCH_MANAGER = ['branch_manager'];
+
+const NO_STUDENTS: CareTeamStudents = { items: [], totalCount: 0 };
+
 /**
  * Reads the parts of the home page (role dashboards W0). Every part is asked only when the user holds a permission
- * that can fill it, and a part that fails comes back empty, so one module being down never blanks the page.
+ * or role that can fill it, and a part that fails comes back empty, so one module being down never blanks the page.
  */
 @Injectable({ providedIn: 'root' })
 export class HomeApi {
@@ -32,6 +47,7 @@ export class HomeApi {
   /** Staff home: the module parts, the organization overview and the caller's students. */
   staff(): Observable<HomeData> {
     const has = (p: string) => this.auth.hasPermission(p);
+    const onCareTeams = this.branch.holdsRole(CARE_TEAM_ROLES);
     return forkJoin({
       students: this.get<StudentsHome | null>('/students/home', null),
       education: this.get<EducationHome | null>('/education/home', null),
@@ -49,18 +65,38 @@ export class HomeApi {
                 .set('pageSize', 5),
             ).pipe(map((p) => p.items))
           : of([]),
-    }).pipe(map((parts) => ({ ...parts, children: [] })));
+      uncoveredCareTeams: this.branch.holdsRole(BRANCH_MANAGER)
+        ? this.get<UncoveredCareTeam[]>('/diagnosis/care-team/uncovered', [])
+        : of([]),
+      mySections: onCareTeams ? this.get<MySection[]>('/diagnosis/sections/mine', []) : of([]),
+      careTeamStudents: onCareTeams
+        ? this.get<CareTeamStudents>(
+            '/diagnosis/care-team/my-students',
+            NO_STUDENTS,
+            new HttpParams().set('page', 1).set('pageSize', 5),
+          )
+        : of(NO_STUDENTS),
+    }).pipe(map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [] })));
   }
 
-  /** Parent home: the children. */
+  /** Parent home: the children, and what the school asked about them. */
   parent(): Observable<HomeData> {
-    return this.get<MyChild[]>('/students/my-children', []).pipe(
-      map((children) => ({
+    return forkJoin({
+      children: this.get<MyChild[]>('/students/my-children', []),
+      parentItemsToAnswer: this.get<ParentItemsToAnswer[]>(
+        '/diagnosis/my-children/parent-items-to-answer',
+        [],
+      ),
+    }).pipe(
+      map((parts) => ({
+        ...parts,
         students: null,
         education: null,
         overview: null,
         myStudents: [],
-        children,
+        uncoveredCareTeams: [],
+        mySections: [],
+        careTeamStudents: NO_STUDENTS,
       })),
     );
   }

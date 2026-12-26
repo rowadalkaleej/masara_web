@@ -47,6 +47,12 @@ export interface LoadedBranches {
 const STORAGE_PREFIX = 'masara.branch.';
 
 /**
+ * The system roles whose holders can be on a student's care team, and so be given a diagnosis section. No permission
+ * says it.
+ */
+export const CARE_TEAM_ROLES = ['teacher', 'specialist'];
+
+/**
  * The branch the user is working in, sent to the API as `X-Branch-Id`. `load()` reads the user's branches
  * and restores their last choice from `localStorage` when it is still one of them (a stale or tampered value
  * is ignored); otherwise the first active branch is chosen. A user who works organization-wide and holds no
@@ -72,6 +78,13 @@ export class BranchContextService {
   readonly branches = this.list.asReadonly();
   readonly activeBranchId = this.active.asReadonly();
   readonly activeBranch = computed(() => this.list().find((b) => b.id === this.active()) ?? null);
+
+  /** Whether the user holds one of these system roles in any of their branches. */
+  holdsRole(systemKeys: readonly string[]): boolean {
+    return this.list().some((b) =>
+      b.roles.some(({ systemKey }) => !!systemKey && systemKeys.includes(systemKey)),
+    );
+  }
 
   /** Loads the user's branches in `portal` and works in them, unless others took their place meanwhile. */
   async load(userId: string, portal: Portal): Promise<void> {

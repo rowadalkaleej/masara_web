@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, StudentActionTarget, provideHttp, provideTheme } from '@core';
 import { ConfirmService } from '@shared';
-import { EducationalDiagnosis, Referral } from './data-access/models';
+import { EducationalDiagnosis, ReDiagnosisOptions, Referral } from './data-access/models';
 import { diagnosisRoutes } from './diagnosis.routes';
 import { ReferDialog } from './feature-referrals/refer-dialog';
 
@@ -46,6 +46,7 @@ const submitted: Referral = {
   declineReason: null,
   educationalDiagnosisId: null,
   canDecide: true,
+  startsReDiagnosis: false,
 };
 const accepted: Referral = {
   ...submitted,
@@ -67,6 +68,20 @@ const diagnosis: EducationalDiagnosis = {
   tellGuardian: null,
   tellGuardianBy: null,
   tellGuardianAt: null,
+  submittedAt: null,
+  cancelledBy: null,
+  cancelledAt: null,
+  cancelReason: null,
+  weakPointLine: 7,
+  isLineOverridden: false,
+  isHiddenFromGuardian: false,
+  canHide: false,
+  sections: [],
+  canEdit: true,
+  canApprove: false,
+  result: null,
+  previousDiagnosisId: null,
+  newlyLinked: null,
   version: 7,
 };
 
@@ -194,7 +209,10 @@ describe('diagnosis screens', () => {
     expect(el().querySelectorAll('.toolbar mat-select').length).toBe(2);
     expect(el().querySelector('td a')!.getAttribute('href')).toBe('/diagnosis/referrals/r1');
     // Not a sender: no "My referrals" in the module menu.
-    expect(el().querySelectorAll('#module-nav a').length).toBe(1);
+    expect([...el().querySelectorAll('#module-nav a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/diagnosis/referrals/to-decide',
+      '/diagnosis/sections/to-reassign',
+    ]);
   });
 
   it('has no branch filter for one branch', async () => {
@@ -234,7 +252,10 @@ describe('diagnosis screens', () => {
     await render();
     button('accept.action')!.click();
     await render();
-    http.expectOne(`${API}/referrals/r1/accept`).flush(accepted);
+    expect(asked).toBe(1);
+    const request = http.expectOne(`${API}/referrals/r1/accept`);
+    expect(request.request.body).toBeNull();
+    request.flush(accepted);
     await render();
     expect(el().querySelector('a[href="/diagnosis/educational-diagnoses/d1"]')).toBeTruthy();
     expect(button('accept.action')).toBeUndefined();
@@ -301,6 +322,134 @@ describe('diagnosis screens', () => {
     expect(button('accept.action')).toBeUndefined();
   });
 
+  describe('of a student who has an approved diagnosis', () => {
+    const OPTIONS = `${API}/students/s1/re-diagnosis-options`;
+    const ACCEPT = `${API}/referrals/r1/accept`;
+    const again: Referral = { ...submitted, startsReDiagnosis: true };
+    const options: ReDiagnosisOptions = {
+      fromDiagnosisId: 'd0',
+      approvedAt: '2025-03-12T08:00:00Z',
+      checklists: [
+        {
+          checklistId: 'cl2',
+          name: { ar: 'تقييم النطق', en: 'Speech assessment' },
+          usedVersion: 2,
+          newerVersion: 3,
+        },
+      ],
+      openDiagnosisId: null,
+      hasHiddenSections: false,
+    };
+    const dialog = () => document.querySelector<HTMLElement>('app-start-re-diagnosis-dialog');
+
+    /** Presses Accept on the page, which opens the dialog. */
+    async function accept() {
+      await open('/diagnosis/referrals/r1', []);
+      http.expectOne(`${API}/referrals/r1`).flush(again);
+      await render();
+      button('accept.action')!.click();
+      await render();
+    }
+
+    async function confirmInDialog() {
+      http.expectOne(OPTIONS).flush(options);
+      await render();
+      button('accept.action', dialog()!)!.click();
+    }
+
+    it('is accepted with the choices of a re-diagnosis', async () => {
+      await accept();
+      expect(asked).toBe(0);
+      http.expectOne(OPTIONS).flush(options);
+      await render();
+      const text = dialog()!.textContent;
+      expect(text).toContain('diagnosis.referrals.accept.title');
+      expect(text).toContain('diagnosis.referrals.accept.reDiagnosis');
+      expect(text).toContain('diagnosis.reDiagnosis.start.copies');
+      // The page does not know whether a due date is set.
+      expect(text).toContain('diagnosis.reDiagnosis.start.clearsAnyDate');
+      expect(
+        dialog()!.querySelector('a[href="/diagnosis/educational-diagnoses/d0"]')!.textContent,
+      ).toContain('12/03/2025');
+
+      dialog()!.querySelectorAll<HTMLInputElement>('input[type=radio]')[1].click();
+      await render();
+      http.expectNone(ACCEPT);
+      button('accept.action', dialog()!)!.click();
+      const request = http.expectOne(ACCEPT);
+      expect(request.request.body).toEqual({ useNewVersionOf: ['cl2'] });
+      request.flush(accepted);
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(el().querySelector('a[href="/diagnosis/educational-diagnoses/d1"]')).toBeTruthy();
+      });
+      expect(button('accept.action')).toBeUndefined();
+      expect(url()).toBe('/diagnosis/referrals/r1');
+    });
+
+    it('stays as it is when the dialog is cancelled', async () => {
+      await accept();
+      http.expectOne(OPTIONS).flush(options);
+      await render();
+      button('common.cancel', dialog()!)!.click();
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+      http.expectNone(ACCEPT);
+      expect(button('accept.action')).toBeTruthy();
+    });
+
+    it.each([
+      ['diagnosis.referrals.already_decided', 'diagnosis.errors.referrals.already_decided'],
+      [
+        'diagnosis.educational_diagnoses.already_open',
+        'diagnosis.errors.educational_diagnoses.already_open',
+      ],
+      ['common.concurrency_conflict', 'definitions.errors.concurrency_conflict'],
+      ['diagnosis.referrals.student_left', 'diagnosis.referrals.accept.studentLeft'],
+    ])('says why on the page and loads the referral again on %s', async (code, message) => {
+      await accept();
+      await confirmInDialog();
+      http.expectOne(ACCEPT).flush({ code }, { status: 409, statusText: 'Conflict' });
+      const reload = await vi.waitFor(() => http.expectOne(`${API}/referrals/r1`));
+      reload.flush({ ...again, canDecide: false });
+      await render();
+      expect(dialog()).toBeNull();
+      expect(el().querySelector('[role=alert]')!.textContent).toContain(message);
+      expect(button('accept.action')).toBeUndefined();
+    });
+
+    it('can be accepted again when a checklist is not in the last approved diagnosis', async () => {
+      await accept();
+      await confirmInDialog();
+      http
+        .expectOne(ACCEPT)
+        .flush(
+          { code: 'diagnosis.educational_diagnoses.checklist_not_used' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(el().querySelector('[role=alert]')!.textContent).toContain('checklist_not_used');
+      });
+      button('accept.action')!.click();
+      await render();
+      http.expectOne(OPTIONS);
+    });
+
+    it('is hidden when the student moved out of reach meanwhile', async () => {
+      await accept();
+      http
+        .expectOne(OPTIONS)
+        .flush({ code: 'diagnosis.students.not_found' }, { status: 404, statusText: 'Not Found' });
+      const reload = await vi.waitFor(() => http.expectOne(`${API}/referrals/r1`));
+      reload.flush(
+        { code: 'diagnosis.referrals.not_found' },
+        { status: 404, statusText: 'Not Found' },
+      );
+      await render();
+      expect(el().querySelector('[role=alert]')!.textContent).toContain('referrals.not_found');
+      expect(button('accept.action')).toBeUndefined();
+    });
+  });
   it.each(['diagnosis.referrals.already_decided', 'common.concurrency_conflict'])(
     'closes the decline dialog and loads the referral again when declining answers %s',
     async (code) => {
@@ -333,7 +482,7 @@ describe('diagnosis screens', () => {
     expect(el().querySelector('[role=status]')).toBeNull();
 
     TestBed.resetTestingModule();
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     expect(el().querySelector('[role=status]')!.textContent).toContain('common.loading');
     http
       .expectOne(`${API}/educational-diagnoses/d1`)
@@ -390,7 +539,7 @@ describe('diagnosis screens', () => {
   });
 
   it('confirms before telling the guardian, and offers no way back afterwards', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
 
@@ -417,7 +566,7 @@ describe('diagnosis screens', () => {
   });
 
   it('sends the version with the guardian choice, and loads the diagnosis again on a conflict', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
     expect(el().querySelector('app-tag')!.textContent).toContain('states.InProgress');
@@ -437,7 +586,7 @@ describe('diagnosis screens', () => {
   });
 
   it('keeps "yes" open after "no", which needs no confirmation', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
     button('guardian.no')!.click();
@@ -455,7 +604,7 @@ describe('diagnosis screens', () => {
   });
 
   it('saves the consent file with its date, and shows the record', async () => {
-    await open('/diagnosis/educational-diagnoses/d1', [], SUPERVISOR);
+    await open('/diagnosis/educational-diagnoses/d1', []);
     http.expectOne(`${API}/educational-diagnoses/d1`).flush(diagnosis);
     await render();
     const date = el().querySelector<HTMLInputElement>('#consent-date')!;

@@ -4,36 +4,84 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, localName } from '@shared';
+import { ConfirmService, LocalNamePipe, localName } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem } from '../data-access/models';
+import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
 import { diagnosisErrorKey, isOutOfReach, isOutdated } from '../ui/diagnosis-ui';
+import { AttachedFile } from './attach-file-dialog';
 import {
   AddMedicalDiagnosisDialog,
   AddMedicalDiagnosisResult,
+  FailedFile,
 } from './add-medical-diagnosis-dialog';
 import { MedicalDiagnosisRecord } from './medical-diagnosis-record';
+import { MedicalFiles } from './medical-files';
+import { ReportExpectationControl } from './report-expectation';
 
 /**
- * The student's medical diagnoses, in the order of the API: the newest entered first. Whoever may change them adds one
- * or marks a Current one "no longer applies". A record is never edited or deleted.
+ * The student's medical diagnoses, in the order of the API: the newest entered first. Supervisors and care team
+ * specialists add one and attach files; only Supervisors mark a Current one "no longer applies" and say what is
+ * expected of a report. A record is never edited or deleted.
  */
 @Component({
   selector: 'app-medical-diagnoses-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon, MedicalDiagnosisRecord],
+  imports: [
+    TranslocoPipe,
+    LocalNamePipe,
+    MatButton,
+    MatIcon,
+    GuardianVisibility,
+    MedicalDiagnosisRecord,
+    ReportExpectationControl,
+    MedicalFiles,
+  ],
   template: `
     <section class="card">
       <div class="title">
         <h2 class="card-title">{{ 'diagnosis.medical.title' | transloco }}</h2>
-        @if (canEdit()) {
+        @if (canAdd()) {
           <button matButton="filled" type="button" (click)="add()">
             <mat-icon svgIcon="add" /> {{ 'diagnosis.medical.add' | transloco }}
           </button>
         }
       </div>
+      @if (error(); as e) {
+        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      }
+      @if (failed(); as f) {
+        <div class="alert alert-danger" role="alert">
+          <div>
+            {{ 'diagnosis.files.failed' | transloco: { name: f.record.diagnosis | localName } }}
+            <ul>
+              @for (file of f.files; track $index) {
+                <li>
+                  <bdi>{{ file.name }}</bdi>
+                  @if (file.reason) {
+                    · {{ file.reason | transloco }}
+                  }
+                </li>
+              }
+            </ul>
+            <button type="button" class="link-button" (click)="failed.set(null)">
+              {{ 'common.close' | transloco }}
+            </button>
+          </div>
+        </div>
+      }
       @for (r of records(); track r.id) {
         <app-medical-diagnosis-record [record]="r">
+          <app-guardian-visibility
+            kind="record"
+            [partId]="r.id"
+            [name]="r.diagnosis | localName"
+            [isHidden]="r.isHiddenFromGuardian"
+            [canHide]="canHide()"
+            [isWithinSight]="true"
+            (changed)="changed.emit({ ...r, isHiddenFromGuardian: $event })"
+            (outdated)="outdated.emit($event)"
+          />
           @if (canEdit() && r.state === 'Current') {
             <button
               matButton="outlined"
@@ -44,6 +92,22 @@ import { MedicalDiagnosisRecord } from './medical-diagnosis-record';
               {{ 'diagnosis.medical.noLongerApplies.action' | transloco }}
             </button>
           }
+          <app-report-expectation
+            [record]="r"
+            [canEdit]="canEdit()"
+            (changed)="changed.emit($event)"
+            (outdated)="outdated.emit($event)"
+          />
+          <app-medical-files
+            [record]="r"
+            [canAttach]="canAdd()"
+            [canOpen]="canOpenFiles()"
+            [canSeeOpenings]="canEdit()"
+            [canHide]="canHide()"
+            (attached)="attached($event)"
+            (changed)="changed.emit($event)"
+            (outdated)="outdated.emit($event)"
+          />
         </app-medical-diagnosis-record>
       } @empty {
         <p class="muted">{{ 'diagnosis.medical.empty' | transloco }}</p>
@@ -62,6 +126,10 @@ import { MedicalDiagnosisRecord } from './medical-diagnosis-record';
     .title .card-title {
       margin: 0;
     }
+    ul {
+      margin: 4px 0;
+      padding-inline-start: 16px;
+    }
     app-medical-diagnosis-record + app-medical-diagnosis-record {
       margin-block-start: 16px;
       padding-block-start: 16px;
@@ -78,13 +146,24 @@ export class MedicalDiagnosesCard {
 
   readonly studentId = input.required<string>();
   readonly records = input.required<readonly MedicalDiagnosisItem[]>();
+  /** Mark a record "no longer applies", say what is expected of its report and see who opened a file. */
   readonly canEdit = input.required<boolean>();
+  /** Add a medical diagnosis and attach files. */
+  readonly canAdd = input.required<boolean>();
+  readonly canOpenFiles = input.required<boolean>();
+  /** Hide a record or a file from the guardian and show it again. */
+  readonly canHide = input.required<boolean>();
   readonly added = output<MedicalDiagnosisItem>();
   readonly changed = output<MedicalDiagnosisItem>();
   /** The API refused because the page is out of date: it has to load again and say why. */
   readonly outdated = output<ApiError>();
 
   protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+  /** The files of a new record that could not be attached. The record itself is saved. */
+  protected readonly failed = signal<{ record: MedicalDiagnosisItem; files: FailedFile[] } | null>(
+    null,
+  );
 
   protected add(): void {
     this.dialog
@@ -105,9 +184,24 @@ export class MedicalDiagnosesCard {
           this.outdated.emit(result.error);
         } else {
           this.notifications.success('diagnosis.medical.added');
+          this.failed.set(
+            result.failed.length ? { record: result.item, files: result.failed } : null,
+          );
           this.added.emit(result.item);
         }
       });
+  }
+
+  protected attached({ item, fileName }: AttachedFile): void {
+    this.failed.update((failed) => {
+      if (failed?.record.id !== item.id) return failed;
+      // One at a time: a phone gives several photos the same name.
+      const index = failed.files.findIndex((f) => f.name === fileName);
+      const files = failed.files.filter((_, i) => i !== index);
+      return files.length ? { ...failed, files } : null;
+    });
+    this.notifications.success('diagnosis.files.attached');
+    this.changed.emit(item);
   }
 
   protected async noLongerApplies(record: MedicalDiagnosisItem): Promise<void> {
@@ -120,6 +214,7 @@ export class MedicalDiagnosesCard {
     });
     if (!ok || this.busy()) return;
     this.busy.set(true);
+    this.error.set(null);
     this.api.markNoLongerApplies(record).subscribe({
       next: (item) => {
         this.busy.set(false);
@@ -132,8 +227,7 @@ export class MedicalDiagnosesCard {
           this.outdated.emit(e);
           return;
         }
-        const key = diagnosisErrorKey(e);
-        if (key) this.notifications.error(key);
+        this.error.set(diagnosisErrorKey(e));
       },
     });
   }

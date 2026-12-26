@@ -278,11 +278,26 @@ export class DefinitionPicker implements ControlValueAccessor {
     this.apis
       .for(this.type())
       .lookup({ ids, includeInactive: true, limit: ids.length })
-      .pipe(catchError(() => of<DefinitionSummary[]>([])))
+      // Those chosen have to stay without their names too: the next choice emits them all.
+      .pipe(catchError(() => of(ids.map((id) => known.get(id) ?? this.unnamed(id)))))
       .subscribe((rows) => {
         const byId = new Map(rows.map((r) => [r.id, r]));
         this.selected.set(ids.map((id) => byId.get(id)).filter((r) => !!r));
       });
+  }
+
+  private unnamed(id: string): DefinitionSummary {
+    return {
+      id,
+      type: this.type(),
+      code: '',
+      nameAr: '…',
+      nameEn: '…',
+      parentId: null,
+      sequence: 0,
+      isActive: true,
+      isEffectivelyActive: true,
+    };
   }
 
   registerOnChange(fn: (value: unknown) => void): void {
@@ -331,7 +346,7 @@ export class DefinitionPicker implements ControlValueAccessor {
 
   /** The name first: a long code is what a narrow field may cut. */
   protected readonly display = (d: DefinitionSummary | string | null): string =>
-    d && typeof d === 'object' ? `${this.name(d)} · ${d.code}` : (d ?? '');
+    d && typeof d === 'object' ? [this.name(d), d.code].filter(Boolean).join(' · ') : (d ?? '');
 
   private name(d: DefinitionSummary): string {
     return this.language.code() === 'ar' ? d.nameAr : d.nameEn;

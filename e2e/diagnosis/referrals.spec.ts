@@ -23,7 +23,7 @@ test('a referral is sent from the student file and followed in "My referrals"', 
   const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Referral');
   const report = `Observed in class ${run}`;
   await signIn(page, MOHAMED);
-  await switchBranch(page, /Riyadh/);
+  await switchBranch(page, /Riyadh Branch/);
   await page.goto(`/students/${studentId}`);
   await page.getByRole('button', { name: 'Refer', exact: true }).click();
 

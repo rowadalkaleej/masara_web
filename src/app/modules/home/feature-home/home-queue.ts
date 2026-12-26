@@ -4,11 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LanguageService } from '@core';
+import { LanguageService, QUESTIONS_FRAGMENT } from '@core';
 import { AppDatePipe, EmptyState } from '@shared';
 import { HomeData } from '../data-access/models';
 import { HomeTask, TaskGroupKey, groupTasks } from '../data-access/tasks';
 import { TaskRow } from '../ui/task-row';
+import { CareTeamStudentsCard } from './care-team-students';
 
 const GROUP_ICONS: Record<TaskGroupKey, string> = {
   late: 'error',
@@ -34,6 +35,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
     TaskRow,
     EmptyState,
     AppDatePipe,
+    CareTeamStudentsCard,
   ],
   template: `
     <div class="grid">
@@ -78,11 +80,26 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                   >
                 </span>
               </a>
+              @if (toAnswer().get(c.studentId); as n) {
+                <a
+                  class="asked"
+                  [routerLink]="['/my-children', c.studentId]"
+                  [fragment]="questions"
+                >
+                  {{ 'home.askedOfYou' | transloco: { n } }}
+                  <span class="cdk-visually-hidden">{{
+                    lang() === 'ar' ? c.fullNameAr : (c.fullNameEn ?? c.fullNameAr)
+                  }}</span>
+                </a>
+              }
             } @empty {
               <app-empty-state [title]="'home.empty.children' | transloco" />
             }
           </section>
         } @else {
+          @if (data().careTeamStudents.items.length) {
+            <app-care-team-students [students]="data().careTeamStudents" />
+          }
           <section class="card flush people">
             <header class="hd">
               <h2>{{ 'home.searchStudent' | transloco }}</h2>
@@ -150,6 +167,12 @@ export class HomeQueue {
   protected readonly groups = computed(() => groupTasks(this.tasks(), this.today()));
   /** The first row carries the page's one gold button. */
   protected readonly first = computed(() => this.groups()[0]?.tasks[0] ?? null);
+
+  protected readonly questions = QUESTIONS_FRAGMENT;
+  /** How many items of the school have no answer yet, by child. */
+  protected readonly toAnswer = computed(
+    () => new Map(this.data().parentItemsToAnswer.map((p) => [p.studentId, p.itemCount])),
+  );
 
   protected readonly numbers = computed(() => {
     const d = this.data();

@@ -14,11 +14,13 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { LanguageService } from '@core';
+import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone, formatAppDate, inlineApiErrorKey } from '@shared';
 import {
-  CONSENT_FILE_MAX_BYTES,
+  SCAN_FILE_MAX_BYTES,
+  MEDICAL_FILE_MAX_BYTES,
+  MedicalFileKind,
   PersonRef,
   REFERRAL_STATES,
   ReferralQuery,
@@ -42,6 +44,20 @@ export class DxNamePipe implements PipeTransform {
   private readonly language = inject(LanguageService);
   transform(value: Named | null | undefined): string {
     return displayName(this.language.code(), value);
+  }
+}
+
+/**
+ * `{{ section.student | dxStudentLine }}`: a student's name and number, for a title bar, which takes text only. The marks
+ * around the number do what `<bdi dir="ltr">` does.
+ */
+@Pipe({ name: 'dxStudentLine', pure: false })
+export class DxStudentLinePipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform(student: StudentRef | undefined): string {
+    return student
+      ? `${displayName(this.language.code(), student)} · \u2066${student.studentNumber}\u2069`
+      : '';
   }
 }
 
@@ -91,7 +107,19 @@ const OUTDATED = new Set([
   'diagnosis.referrals.student_left',
   'diagnosis.educational_diagnoses.already_open',
   'diagnosis.educational_diagnoses.guardian_already_told',
+  'diagnosis.educational_diagnoses.not_open',
+  'diagnosis.sections.not_found',
+  'diagnosis.sections.signed',
+  'diagnosis.sections.not_signed',
+  'diagnosis.sections.not_yours',
+  'diagnosis.sections.supervisor_only',
+  'diagnosis.sections.items_permission',
+  'diagnosis.sections.item_not_on_section',
+  'diagnosis.sections.item_already_on_section',
+  'diagnosis.sections.checklist_already_added',
   'diagnosis.medical_diagnoses.already_no_longer_applies',
+  'diagnosis.medical_diagnoses.report_on_file',
+  'diagnosis.report_uploads.already_accepted',
   'common.concurrency_conflict',
   'common.duplicate',
 ]);
@@ -101,11 +129,23 @@ export function isOutdated(error: { code: string }): boolean {
   return OUTDATED.has(error.code);
 }
 
+/**
+ * Whether the page has to load again after a refusal. For actions that check what the user typed before they send it: any
+ * refusal of the module then means that something changed meanwhile, or is no longer theirs to change.
+ */
+export function mustReload(error: { code: string }): boolean {
+  return error.code.startsWith('diagnosis.') || isOutdated(error);
+}
+
+/** What a dialog closes with: the API's answer, or the error when the page behind is out of date. */
+export type DialogResult<T> = { done: T } | { error: ApiError };
+
 /** Refusals that mean the user can no longer change this student's diagnosis, or see it at all. */
 const OUT_OF_REACH = new Set([
   'diagnosis.students.not_found',
   'diagnosis.medical_diagnoses.not_found',
   'diagnosis.medical_diagnoses.supervisor_only',
+  'diagnosis.report_uploads.not_found',
 ]);
 
 /** Whether trying again is of no use: the page has to load again, with the buttons the user still has. */
@@ -157,16 +197,74 @@ export function notAfter(today: () => string): ValidatorFn {
     value && value > today() ? { api: { code: 'diagnosis.errors.future_date' } } : null;
 }
 
-const CONSENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+/** For a `yyyy-MM-dd` date that cannot lie in the past. */
+export function notBefore(today: () => string): ValidatorFn {
+  return ({ value }) =>
+    value && value < today() ? { api: { code: 'diagnosis.errors.past_date' } } : null;
+}
 
-/** Why a file cannot be the consent file, as a message key, or null when it can. The API checks again. */
-export function consentFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
-  // Some systems give a file no type; its extension decides then.
-  const allowed = file.type
-    ? CONSENT_TYPES.includes(file.type)
-    : /\.(pdf|jpe?g|png)$/i.test(file.name);
-  if (!allowed) return 'diagnosis.errors.consent.file_type';
-  return file.size > CONSENT_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
+const SCAN_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+/** Whether a file is a PDF, JPEG or PNG. Some systems give a file no type; its extension decides then. */
+function isScan({ name, type }: Pick<File, 'name' | 'type'>): boolean {
+  return type ? SCAN_TYPES.includes(type) : /\.(pdf|jpe?g|png)$/i.test(name);
+}
+
+const EXCEL_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+function isExcel({ name, type }: Pick<File, 'name' | 'type'>): boolean {
+  return type ? type === EXCEL_TYPE : /\.xlsx$/i.test(name);
+}
+
+/**
+ * Why a file cannot be attached to a medical diagnosis as this kind, as a message key, or null when it can. Without a
+ * kind yet, only the file itself is judged. The API checks again.
+ */
+export function medicalFileError(
+  file: Pick<File, 'name' | 'type' | 'size'>,
+  kind: MedicalFileKind | null,
+): string | null {
+  const excel = isExcel(file);
+  if (!excel && !isScan(file)) return 'diagnosis.errors.medical_files.file_type';
+  if (file.size > MEDICAL_FILE_MAX_BYTES) return 'diagnosis.errors.medical_files.file_too_large';
+  return excel && kind && kind !== 'AssessmentReport'
+    ? 'diagnosis.errors.medical_files.excel_only_for_assessment_report'
+    : null;
+}
+
+/** Why a file cannot be a scanned paper, as a message key, or null when it can. The API checks again. */
+export function scanFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
+  if (!isScan(file)) return 'diagnosis.errors.consent.file_type';
+  return file.size > SCAN_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
+}
+
+const UPLOAD_FILE_TYPE = 'diagnosis.errors.report_uploads.file_type';
+
+/** Why a guardian cannot send this file as a report, as a message key, or null when they can. The API checks again. */
+export function reportUploadError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
+  if (!isScan(file)) return UPLOAD_FILE_TYPE;
+  return file.size > MEDICAL_FILE_MAX_BYTES
+    ? 'diagnosis.errors.medical_files.file_too_large'
+    : null;
+}
+
+/** As `diagnosisErrorKey`, for a guardian: not a word about staff, branches or the Excel files that staff may attach. */
+export function guardianErrorKey(error: { status: number; code: string }): string | null {
+  if (error.status === 404) return 'diagnosis.errors.report_uploads.not_your_child';
+  return error.code === 'diagnosis.medical_files.file_type'
+    ? UPLOAD_FILE_TYPE
+    : diagnosisErrorKey(error);
+}
+
+/** Saves a file read through the API under its name: a plain link could not send the user's token. */
+export function saveAs(document: Document, blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  // The browser reads the URL after this turn.
+  setTimeout(() => URL.revokeObjectURL(url));
 }
 
 /** The list's filters as its URL carries them. */
@@ -186,6 +284,16 @@ export function referralQuery(mine: boolean, params: ReferralListParams): Referr
   return {
     state: known ?? (mine || params.state === 'all' ? null : 'Submitted'),
     branchId: (!mine && params.branchId) || null,
+    ...pageOf(params),
+  };
+}
+
+/** The page of a list as its URL carries it, within what the API takes. */
+export function pageOf(params: { page?: string; pageSize?: string }): {
+  page: number;
+  pageSize: number;
+} {
+  return {
     page: positive(params.page, 1),
     pageSize: Math.min(positive(params.pageSize, 20), 100),
   };
