@@ -8,6 +8,7 @@ import {
   expect,
   expectNoViolations,
   newSession,
+  run,
   signIn,
   test,
 } from './support';
@@ -192,7 +193,7 @@ async function detailsPages(api: ApiAs, language: string): Promise<string[]> {
     items: [
       {
         section: { ar: 'الاستماع', en: 'Listening' },
-        name: { ar: `بند ${code(language)}`, en: `Item ${code(language)}` },
+        name: { ar: `بند ${language} ${run}`, en: `Item ${language} ${run}` },
         type: 'YesNo',
         skillArea: area,
       },
