@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   artifactsName,
   emptyArtifacts,
@@ -92,3 +95,40 @@ test('an emptied folder still says that it is unfinished and which API it is for
   assert.equal(isUnfinished(folder), true);
   assert.deepEqual((await removeOldBuilds(root)).removed, [goneApi]);
 });
+
+test('a temp folder that cannot be listed is no failure', async () => {
+  assert.deepEqual(await removeOldBuilds(join(root, 'none')), { removed: [], failures: [] });
+});
+
+// Only Windows keeps a folder in which a process works.
+test(
+  'a build that is still held fails at once, and goes with a later run',
+  { skip: process.platform !== 'win32' },
+  async () => {
+    const folder = await build(goneApi);
+    const deep = join(folder, 'obj', 'Api', 'net');
+    await mkdir(deep, { recursive: true });
+    const holder = spawn(process.execPath, ['-e', 'console.log(); setInterval(() => {}, 1000)'], {
+      cwd: deep,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    const ended = once(holder, 'exit');
+    try {
+      await once(holder.stdout, 'data');
+      const { removed, failures } = await Promise.race([
+        removeOldBuilds(root),
+        sleep(5000, { removed: 'too slow', failures: [] }, { ref: false }),
+      ]);
+      assert.deepEqual(removed, []);
+      assert.deepEqual(
+        failures.map(({ name }) => name),
+        [artifactsName(goneApi)],
+      );
+      assert.equal(isUnfinished(folder), true);
+    } finally {
+      holder.kill();
+      await ended;
+    }
+    assert.deepEqual((await removeOldBuilds(root)).removed, [goneApi]);
+  },
+);

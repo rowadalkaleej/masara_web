@@ -1,22 +1,23 @@
 // The files of the API build stay between runs, because a build from nothing takes minutes. A build that was cut short may
 // leave a half-written file which looks up to date, so a marker is in the folder from the start of a build until it
-// succeeded.
+// succeeded. The removal of an old build sets it too, for the same reason.
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { removeFolder } from './folders.mjs';
 import { tryLock } from './lock.mjs';
 
+const PREFIX = 'masara-e2e-api-';
 const MARKER = 'build-in-progress';
 /** Holds the path of the API folder, for the name of the build folder has only its hash. */
 const BUILT_FROM = 'built-from';
 
 /** The name for the API in the folder `api`, a real and absolute path. */
 export const artifactsName = (api) =>
-  `masara-e2e-api-${createHash('sha256').update(api).digest('hex').slice(0, 12)}`;
+  `${PREFIX}${createHash('sha256').update(api).digest('hex').slice(0, 12)}`;
 
 export const artifactsFolder = (api) => join(tmpdir(), artifactsName(api));
 
@@ -30,8 +31,12 @@ export async function emptyArtifacts(folder) {
   const temp = await readFile(join(folder, MARKER), 'utf8');
   for (let i = 0; i < 240 && temp && existsSync(temp); i++) await sleep(500);
 
+  await removeFiles(folder, removeFolder);
+}
+
+async function removeFiles(folder, remove) {
   for (const entry of await readdir(folder)) {
-    if (entry !== MARKER && entry !== BUILT_FROM) await removeFolder(join(folder, entry));
+    if (entry !== MARKER && entry !== BUILT_FROM) await remove(join(folder, entry));
   }
 }
 
@@ -55,10 +60,10 @@ export const unmarkBuild = (folder) => rm(join(folder, MARKER));
 export async function removeOldBuilds(root = tmpdir()) {
   const removed = [];
   const failures = [];
-  for (const name of await readdir(root)) {
-    if (!/^masara-e2e-api-[0-9a-f]{12}$/.test(name)) continue;
+  const names = await readdir(root).catch(() => []);
+  for (const name of names.filter((one) => one.startsWith(PREFIX))) {
     try {
-      const api = await removeIfOld(join(root, name), name);
+      const api = await removeIfOld(join(root, name));
       if (api) removed.push(api);
     } catch (error) {
       failures.push({ name, error });
@@ -67,36 +72,31 @@ export async function removeOldBuilds(root = tmpdir()) {
   return { removed, failures };
 }
 
-async function removeIfOld(folder, name) {
-  const isOld = async () => {
-    const api = await readIfThere(join(folder, BUILT_FROM));
-    return api && artifactsName(api) === name && !existsSync(api) && api;
-  };
-  if (!(await isOld())) return undefined;
-  const release = await tryLock(name);
+async function removeIfOld(folder) {
+  if (!(await goneApiOf(folder))) return undefined;
+  const release = await tryLock(basename(folder));
   if (!release) return undefined;
   try {
     // Another run may have built or removed it in the meantime.
-    const api = await isOld();
+    const api = await goneApiOf(folder);
     if (!api) return undefined;
     // The processes of a killed run may still write here until the guard has removed its temp folder.
-    const temp = await readIfThere(join(folder, MARKER));
+    const temp = isUnfinished(folder) && (await readFile(join(folder, MARKER), 'utf8'));
     if (temp && existsSync(temp)) return undefined;
-    // Cut short, this leaves a folder that no run takes for a finished build.
     await writeFile(join(folder, MARKER), '');
-    await emptyArtifacts(folder);
-    await removeFolder(folder);
+    await removeFiles(folder, removeAtOnce);
+    await removeAtOnce(folder);
     return api;
   } finally {
     await release();
   }
 }
 
-async function readIfThere(file) {
-  try {
-    return await readFile(file, 'utf8');
-  } catch (error) {
-    if (error.code === 'ENOENT') return undefined;
-    throw error;
-  }
+/** The API folder of a build when that is gone. A folder that cannot be read may be another user's. */
+async function goneApiOf(folder) {
+  const api = await readFile(join(folder, BUILT_FROM), 'utf8').catch(() => '');
+  return artifactsName(api) === basename(folder) && !existsSync(api) ? api : undefined;
 }
+
+/** `removeFolder` tries again at each level, so one file in use deep in a build would hold up the run without end. */
+const removeAtOnce = (path) => rm(path, { recursive: true, force: true });

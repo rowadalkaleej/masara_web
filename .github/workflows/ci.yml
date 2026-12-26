@@ -61,7 +61,7 @@ jobs:
       - name: Test the scripts
         run: npm run test:scripts
 
-  # The scripts find and end processes in another way on Windows. They need only Node, so nothing is installed.
+  # The scripts find and end processes in another way on Windows. They need no npm package, so nothing is installed.
   scripts-on-windows:
     runs-on: windows-latest
     steps:
