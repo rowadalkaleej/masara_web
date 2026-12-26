@@ -322,7 +322,7 @@ describe('conversations screens in English, with the real translations', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
   });
 
-  it('shows the branch inbox with overdue and closed conversations', async () => {
+  it('shows the branch inbox with overdue, closed and hidden conversations', async () => {
     const { el } = await render(BranchInbox, {
       ...english,
       api: {
@@ -331,6 +331,7 @@ describe('conversations screens in English, with the real translations', () => {
             pageOf(
               { ...item, isOverdue: true },
               { ...item, id: 'c2', status: 'Closed', isOverdue: false },
+              { ...item, id: 'c3', isHidden: true, isOverdue: false },
             ),
           ),
       },
@@ -340,7 +341,11 @@ describe('conversations screens in English, with the real translations', () => {
     const labels = [...el.querySelectorAll('tbody tr.mat-mdc-row')].map((row) =>
       [...row.querySelectorAll('.tag')].map((tag) => tag.textContent!.trim()),
     );
-    expect(labels).toEqual([['Waiting for a Supervisor', 'Overdue'], ['Closed']]);
+    expect(labels).toEqual([
+      ['Waiting for a Supervisor', 'Overdue'],
+      ['Closed'],
+      ['Waiting for a Supervisor', 'Hidden conversation'],
+    ]);
   });
 
   it('shows the response time, what empty means, and what is refused', async () => {

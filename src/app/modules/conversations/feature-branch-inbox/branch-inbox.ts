@@ -104,9 +104,11 @@ import { ResponseTimeDialog } from './response-time-dialog';
               <bdi>{{ row.student | studentName }}</bdi>
             }
             @case ('status') {
-              <div [class.overdue]="row.isOverdue">
+              <div [class.hidden]="row.isHidden" [class.overdue]="row.isOverdue && !row.isHidden">
                 <app-conversation-status [status]="row.status" reader="staff" />
-                @if (row.isOverdue) {
+                @if (row.isHidden) {
+                  <app-tag>{{ 'conversations.history.hidden.label' | transloco }}</app-tag>
+                } @else if (row.isOverdue) {
                   <app-tag tone="danger">{{ 'conversations.inbox.overdue' | transloco }}</app-tag>
                 }
               </div>
@@ -122,6 +124,7 @@ import { ResponseTimeDialog } from './response-time-dialog';
   `,
   styles: `
     /* Only where there are two labels: every other row keeps the height of the table. */
+    .hidden,
     .overdue {
       display: flex;
       flex-wrap: wrap;

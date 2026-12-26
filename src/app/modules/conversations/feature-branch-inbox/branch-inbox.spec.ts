@@ -64,6 +64,32 @@ describe('BranchInbox', () => {
     expect(rows.map((row) => row.querySelectorAll('.overdue').length)).toEqual([1, 0, 0]);
   });
 
+  it('marks a hidden conversation beside its status, and never as overdue', async () => {
+    const { el } = await render(BranchInbox, {
+      api: {
+        branchInbox: () =>
+          of(
+            pageOf(
+              { ...item, isHidden: true, isOverdue: true },
+              { ...item, id: 'c2', isHidden: false, isOverdue: true },
+              // Everyone but the Head Supervisor: the API does not send the field.
+              { ...item, id: 'c3' },
+            ),
+          ),
+      },
+    });
+    const rows = [...el.querySelectorAll('tbody tr.mat-mdc-row')];
+    const status = 'conversations.status.staff.WaitingForSupervisor';
+    expect(
+      rows.map((row) => [...row.querySelectorAll('.tag')].map((l) => l.textContent!.trim())),
+    ).toEqual([
+      [status, 'conversations.history.hidden.label'],
+      [status, 'conversations.inbox.overdue'],
+      [status],
+    ]);
+    expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/conversations/c1');
+  });
+
   it('keeps a closed conversation in the list', async () => {
     const { el } = await render(BranchInbox, {
       api: { branchInbox: () => of(pageOf({ ...item, status: 'Closed', isOverdue: false })) },

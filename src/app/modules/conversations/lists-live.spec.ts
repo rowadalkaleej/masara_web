@@ -235,6 +235,27 @@ it.each([
   }
 });
 
+it('marks a conversation that the Head Supervisor hid in another window', async () => {
+  let stored = pageOf<InboxItem>({ ...item, isHidden: false, isOverdue: true });
+  const { el, fixture, live } = await render(BranchInbox, {
+    api: { branchInbox: () => of(stored) },
+  });
+  const row = () => el.querySelector('tbody')!.textContent!;
+  expect(row()).not.toContain('history.hidden.label');
+  vi.useFakeTimers();
+  try {
+    stored = pageOf<InboxItem>({ ...item, isHidden: true, isOverdue: false });
+    live.send({ name: 'conversationGone', data: { conversationId: 'c1' } });
+    await vi.advanceTimersByTimeAsync(300);
+    fixture.detectChanges();
+    expect(row()).toContain(item.title);
+    expect(row()).toContain('history.hidden.label');
+    expect(row()).not.toContain('inbox.overdue');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('does not open the live connection for a branch inbox without a branch', async () => {
   const { live } = await render(BranchInbox, { api: {}, branch: null });
   expect(live.isUsed()).toBe(false);

@@ -41,6 +41,9 @@ export interface InboxItem extends ConversationItem {
   /** It has waited for a Supervisor longer than the response time: a mark beside the status. For the Supervisors and the
    * Organization Administrator. */
   isOverdue?: boolean;
+  /** The whole conversation was hidden: a mark beside the status, in place of the overdue one. Sent only to the
+   * Head Supervisor. */
+  isHidden?: boolean;
 }
 
 /** How many working days a Supervisor has to answer, for the whole school; null when nothing becomes overdue. */

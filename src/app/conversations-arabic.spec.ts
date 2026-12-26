@@ -351,7 +351,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
   });
 
-  it('shows the branch inbox with overdue and closed conversations', async () => {
+  it('shows the branch inbox with overdue, closed and hidden conversations', async () => {
     const { el } = await render(BranchInbox, {
       ...arabic,
       api: {
@@ -360,6 +360,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
             pageOf(
               { ...item, isOverdue: true },
               { ...item, id: 'c2', status: 'Closed', isOverdue: false },
+              { ...item, id: 'c3', isHidden: true, isOverdue: false },
             ),
           ),
       },
@@ -369,7 +370,11 @@ describe('conversations screens in Arabic, with the real translations', () => {
     const labels = [...el.querySelectorAll('tbody tr.mat-mdc-row')].map((row) =>
       [...row.querySelectorAll('.tag')].map((tag) => tag.textContent!.trim()),
     );
-    expect(labels).toEqual([['بانتظار رد المشرف', 'متأخرة'], ['مغلقة']]);
+    expect(labels).toEqual([
+      ['بانتظار رد المشرف', 'متأخرة'],
+      ['مغلقة'],
+      ['بانتظار رد المشرف', 'محادثة مخفية'],
+    ]);
   });
 
   it('shows the response time, what empty means, and what is refused', async () => {
