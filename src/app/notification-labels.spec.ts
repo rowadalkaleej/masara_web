@@ -119,7 +119,7 @@ describe('notification template labels, with the real translations', () => {
     {
       key: 'diagnosis.section_signed_again',
       language: 'ar',
-      label: 'توقيع قسم التشخيص مرة أخرى',
+      label: 'توقيع قسم التشخيص من جديد',
     },
   ])('names $key ($language)', ({ key, language, label }) => {
     const notifications = language === 'ar' ? ar : en;
