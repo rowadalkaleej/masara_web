@@ -1,0 +1,125 @@
+name: Nightly browser tests
+
+# The whole end-to-end suite, against the API of masara_api's main. It is not run on each pull request, which would wait
+# for it. A pull request that changes this file runs it, so that the change is tried before it is on main.
+on:
+  schedule:
+    # In UTC: 02:23 in Riyadh. GitHub starts runs late at the full hour, when most schedules are due.
+    - cron: '23 23 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/nightly-e2e.yml']
+
+# One run at a time for main, whether the night or a person started it: the second waits, and then sees that the first
+# has passed. A newer push to a pull request replaces the run of the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  API_REPO: rowadalkaleej/masara_api
+
+jobs:
+  # A run that passes leaves an artifact named after the trees of the files that it tested, of the web app and of the API.
+  # A tree names the files themselves, so the run of a pull request stands for main only when main has the same files. An
+  # artifact from a fork does not count. If the look-up fails, the suite runs. A run started by hand always runs it.
+  already-passed:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.look.outputs.api }}
+      passed: ${{ steps.look.outputs.passed }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          web_tree=$(gh api "repos/$REPO/git/commits/$GITHUB_SHA" --jq .tree.sha) || exit 0
+          api=$(gh api "repos/$API_REPO/commits/main" --jq '.sha + " " + .commit.tree.sha') || exit 0
+          echo "api=${api% *}" >> "$GITHUB_OUTPUT"
+          name="e2e-passed-$web_tree-${api#* }"
+          passed=$(gh api "repos/$REPO/actions/artifacts?name=$name" --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length > 0') || exit 0
+          echo "$name exists: $passed"
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
+  suite:
+    needs: already-passed
+    if: ${{ !cancelled() && needs.already-passed.outputs.passed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: masara_web
+          persist-credentials: false
+
+      # The commit that the look-up saw, or else the newest one of main.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.API_REPO }}
+          ref: ${{ needs.already-passed.outputs.api || 'main' }}
+          path: masara_api
+          persist-credentials: false
+
+      # Before the run, which may leave files of its own.
+      - name: Name the files under test
+        id: files
+        run: |
+          web=$(git -C masara_web rev-parse 'HEAD^{tree}')
+          api=$(git -C masara_api rev-parse 'HEAD^{tree}')
+          echo "marker=e2e-passed-$web-$api" >> "$GITHUB_OUTPUT"
+          {
+            echo "masara_web $(git -C masara_web rev-parse HEAD)"
+            echo "masara_api $(git -C masara_api rev-parse HEAD)"
+          } | tee tested.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: masara_web/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: masara_api/global.json
+
+      - name: Install
+        working-directory: masara_web
+        run: npm ci
+
+      - name: Install the browser
+        working-directory: masara_web
+        run: npx playwright install --with-deps chromium
+
+      # `list` names each test as it ends, `github` shows the failed ones on the page of the run. A step that takes too
+      # long fails, so the traces are still kept and the email is still sent. A job that does so is cancelled instead.
+      - name: Run the browser tests
+        working-directory: masara_web
+        timeout-minutes: 50
+        run: npm run e2e:stack -- --api ../masara_api -- --reporter=list,github
+
+      # A trace holds the passwords and tokens of its run. They are worth nothing once the stack is gone.
+      - name: Keep the traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces-${{ github.run_attempt }}
+          path: masara_web/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Kept for as long as GitHub allows, because without a change no other run replaces it.
+      - name: Remember that these files passed
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: ${{ steps.files.outputs.marker }}
+          path: tested.txt
+          retention-days: 90
+          overwrite: true
