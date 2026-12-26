@@ -14,11 +14,13 @@ import {
   emptyArtifacts,
   isUnfinished,
   markBuild,
+  removeOldBuilds,
   unmarkBuild,
 } from './artifacts.mjs';
 import { createCleanup } from './cleanup.mjs';
 import { IMAGE, createDatabase, hasImage } from './database.mjs';
 import { holdsTrace, removeFolder } from './folders.mjs';
+import { hideSecrets } from './hide-secrets.mjs';
 import { acquireLock } from './lock.mjs';
 import { endTrees, output, start } from './processes.mjs';
 import { serveWeb } from './web-server.mjs';
@@ -74,10 +76,10 @@ function readOptions() {
   }
 }
 
-/** Playwright shows what it typed when a step fails, and the API's log may hold any of its settings. */
+/** The API's log may hold any of its settings. */
 function withoutSecrets(text) {
   const { adminEmail, ...hidden } = secrets;
-  return Object.values(hidden).reduce((shown, secret) => shown.replaceAll(secret, '***'), text);
+  return hideSecrets(text, Object.values(hidden));
 }
 
 const say = (text) => console.log(withoutSecrets(text));
@@ -164,12 +166,21 @@ async function buildApi(program) {
     await emptyArtifacts(artifacts);
     cleanup.assertNotBegun();
   }
-  await markBuild(artifacts, temp);
+  await markBuild(artifacts, { api: options.api, temp });
 
   const { command, args, options: spawnOptions } = apiBuild(options.api, artifacts, program);
   await build('API', command, args, spawnOptions);
   await unmarkBuild(artifacts);
   await release();
+}
+
+/** A failure does not stop the run, for the next one tries again. */
+async function tidyBuilds() {
+  const { removed, failures } = await removeOldBuilds();
+  for (const api of removed) say(`Removed the kept build of ${api}, which is gone.`);
+  for (const { name, error } of failures) {
+    complain(`Could not remove the old build ${name}: ${error.message}`);
+  }
 }
 
 async function prepare() {
@@ -206,7 +217,12 @@ async function prepare() {
       },
     };
   };
-  const [, , ...stacks] = await Promise.all([apiBuilt, webBuilt, ...databases.map(startStack)]);
+  const [, , , ...stacks] = await Promise.all([
+    tidyBuilds(),
+    apiBuilt,
+    webBuilt,
+    ...databases.map(startStack),
+  ]);
   return stacks;
 }
 

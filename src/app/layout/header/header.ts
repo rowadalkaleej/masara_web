@@ -127,10 +127,11 @@ import { PortalSwitcher } from './portal-switcher';
       gap: 8px;
       min-inline-size: 0;
     }
-    /* Not below the room for a short branch name: the user's name gives way. Empty without a choice of branches. */
+    /* Not below the room for a short branch name, with some to spare: not every computer draws the letters equally wide. The
+       user's name gives way. Empty without a choice of branches. */
     .top-end app-branch-switcher:not(:empty) {
       display: flex;
-      min-inline-size: 7.75rem;
+      min-inline-size: 8rem;
     }
     .top-end > :not(app-branch-switcher, .user) {
       flex-shrink: 0;
