@@ -16,13 +16,14 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormGroup, FormGroupDirective, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
-import { ConfirmService, ErrorKey, FormField, PageHeader } from '@shared';
+import { ConfirmService, ErrorKey, FormField, PageHeader, Tag } from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection, LiveProblem } from '../data-access/live-connection';
@@ -30,6 +31,8 @@ import { LiveEvent, LiveMessagesRead } from '../data-access/live-events';
 import { liveProblem } from '../data-access/live-problem';
 import {
   ConversationDetails,
+  ConversationLine,
+  ConversationMember,
   ConversationMessage,
   ConversationReader,
   GuardianPresence,
@@ -46,9 +49,18 @@ import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
 import { pageVisible } from '../ui/page-visible';
 import { messageControls } from '../ui/text-control';
+import {
+  HistoryDialog,
+  HistoryDialogData,
+  HistoryDialogResult,
+  historyDialog,
+} from './history-dialog';
 import { isBelowScreen, placeKeeper } from './keep-place';
+import { MemberLine, memberLineText } from './member-line';
+import { MemberList } from './member-list';
 import { Message } from './message';
 import { PresenceList } from './presence-list';
+import { timelineOf } from './timeline';
 import { Typists, TypingLine } from './typing-line';
 
 /** How often the other side is told that the person still writes. */
@@ -78,8 +90,11 @@ const SHOWN_PART = 0.5;
     MatButton,
     AttachmentPicker,
     LiveNotice,
+    MemberLine,
+    MemberList,
     Message,
     PresenceList,
+    Tag,
     TypingLine,
   ],
   template: `
@@ -90,6 +105,24 @@ const SHOWN_PART = 0.5;
             <a matButton="outlined" [routerLink]="['/conversations', c.id, 'audit']">{{
               'conversations.audit.open' | transloco
             }}</a>
+          }
+          @if (c.canActOnHistory && !c.isHidden) {
+            <button
+              matButton="outlined"
+              class="move-conversation"
+              type="button"
+              (click)="actOnHistory('move', c)"
+            >
+              {{ 'conversations.history.move.action' | transloco }}
+            </button>
+            <button
+              matButton="outlined"
+              class="hide-conversation"
+              type="button"
+              (click)="actOnHistory('hide', c)"
+            >
+              {{ 'conversations.history.hide.action' | transloco }}
+            </button>
           }
           @if (c.canClose) {
             <button
@@ -113,15 +146,31 @@ const SHOWN_PART = 0.5;
           {{ 'conversations.conversation.failed' | transloco }}
         </div>
       }
-      @if (closeError(); as e) {
+      @if (actionError(); as e) {
         <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      }
+      @if (c.isHidden) {
+        <p class="card hidden">
+          <app-tag>{{ 'conversations.history.hidden.label' | transloco }}</app-tag>
+          <span>{{ 'conversations.history.hidden.note' | transloco }}</span>
+        </p>
+      }
+      @if (c.canManageMembers) {
+        <app-member-list
+          [conversationId]="c.id"
+          [members]="c.members ?? []"
+          [asked]="asked()"
+          (changed)="membersChanged($event)"
+          (outdated)="refresh()"
+        />
       }
       <section class="card" aria-labelledby="messages-title">
         <div class="head">
           <h2 id="messages-title" class="card-title">
             {{ 'conversations.conversation.messages' | transloco }}
           </h2>
-          @if (reader(); as r) {
+          <!-- A hidden one waits for nobody; its mark is above. -->
+          @if (!c.isHidden && reader(); as r) {
             <app-conversation-status [status]="c.status" [reader]="r" />
           }
         </div>
@@ -129,19 +178,23 @@ const SHOWN_PART = 0.5;
           <app-presence-list [people]="c.presence!" />
         }
         <ol>
-          @for (m of c.messages; track m.id) {
-            <li #item [attr.data-id]="m.id">
-              <app-conversation-message
-                [conversationId]="c.id"
-                [message]="m"
-                [own]="c.canWrite && m.author.userId === userId()"
-                [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
-                [showReaders]="reader() === 'staff'"
-                [asked]="asked()"
-                (changed)="messageChanged($event)"
-                (outdated)="refresh()"
-              />
-            </li>
+          @for (entry of timeline(); track entry.id) {
+            @if (entry.message; as m) {
+              <li #item #entryItem [attr.data-id]="m.id">
+                <app-conversation-message
+                  [conversationId]="c.id"
+                  [message]="m"
+                  [own]="c.canWrite && m.author.userId === userId()"
+                  [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
+                  [showReaders]="reader() === 'staff'"
+                  [asked]="asked()"
+                  (changed)="messageChanged($event)"
+                  (outdated)="refresh()"
+                />
+              </li>
+            } @else if (entry.line) {
+              <li #entryItem><app-member-line [line]="entry.line" /></li>
+            }
           }
         </ol>
         @if (unseen(); as firstId) {
@@ -193,7 +246,12 @@ const SHOWN_PART = 0.5;
         </form>
       } @else {
         <p #reply class="card muted">
-          {{ 'conversations.errors.conversations.read_only' | transloco }}
+          {{
+            (isOnlyGuardian()
+              ? 'conversations.conversation.studentLeft'
+              : 'conversations.errors.conversations.read_only'
+            ) | transloco
+          }}
         </p>
       }
     } @else if (failed()) {
@@ -217,6 +275,13 @@ const SHOWN_PART = 0.5;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+    .hidden {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-block: 0 16px;
     }
     .card-title {
       margin: 0;
@@ -267,6 +332,7 @@ export class ConversationPage {
   private readonly transloco = inject(TranslocoService);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly moveFocus = focusMover();
   private readonly destroyRef = inject(DestroyRef);
@@ -279,7 +345,8 @@ export class ConversationPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<ErrorKey | null>(null);
   protected readonly closing = signal(false);
-  protected readonly closeError = signal<ErrorKey | null>(null);
+  /** Why the conversation was not closed, hidden or moved. */
+  protected readonly actionError = signal<ErrorKey | null>(null);
   protected readonly form = new FormGroup(messageControls());
   private readonly formDirective = viewChild(FormGroupDirective);
   /** Counts the conversations opened on this page, so an answer that arrives late leaves the next one alone. */
@@ -317,21 +384,36 @@ export class ConversationPage {
 
   protected readonly userId = computed(() => this.auth.user()?.id);
 
+  /** A guardian who does not work in the school. They can only read when the student left the school. */
+  protected readonly isOnlyGuardian = computed(
+    () => this.auth.isGuardian() && !this.auth.hasBothPortals(),
+  );
+
   /** The side the reader takes part on, or null while not known, which every load asks for until it is. A Supervisor
-   * reads about their own child as a guardian, as the API has it. */
+   * reads about their own child as a guardian, as the API has it. Children who left the school are not among
+   * `myChildren`. */
   protected readonly reader = computed<ConversationReader | null>(() => {
     const children = this.myChildren();
     const studentId = this.conversation()?.student.id;
     if (!children) return null;
-    return children.some((c) => c.studentId === studentId) ? 'guardian' : 'staff';
+    return this.isOnlyGuardian() || children.some((c) => c.studentId === studentId)
+      ? 'guardian'
+      : 'staff';
   });
 
+  /** The messages, with the lines about members among them. */
+  protected readonly timeline = computed(() => {
+    const conversation = this.conversation();
+    return conversation ? timelineOf(conversation) : [];
+  });
+  /** The messages only: a line is not read or answered. */
   private readonly items = viewChildren<ElementRef<HTMLElement>>('item');
+  private readonly entryItems = viewChildren<ElementRef<HTMLElement>>('entryItem');
   private readonly afterMessages = viewChild<string, ElementRef<HTMLElement>>('reply', {
     read: ElementRef,
   });
   private readonly keepPlace = placeKeeper(
-    () => this.items().map((item) => item.nativeElement),
+    () => this.entryItems().map((item) => item.nativeElement),
     () => this.afterMessages()?.nativeElement,
   );
 
@@ -388,7 +470,7 @@ export class ConversationPage {
     this.error.set(null);
     this.busy.set(false);
     this.closing.set(false);
-    this.closeError.set(null);
+    this.actionError.set(null);
     this.visit++;
     this.clearForm();
     this.typists.clear();
@@ -401,7 +483,7 @@ export class ConversationPage {
   /** The person asks for it. */
   protected ask(): void {
     this.asked.update((n) => n + 1);
-    this.closeError.set(null);
+    this.actionError.set(null);
     this.refresh();
   }
 
@@ -464,19 +546,27 @@ export class ConversationPage {
       () => this.conversation.set(next),
       () => this.noticeUnseen(fromOthers),
     );
-    this.announce(fromOthers);
+    const knownLines = new Set(before.lines.map((l) => l.id));
+    const lines = next.lines.filter((l) => !knownLines.has(l.id) && l.by.userId !== this.userId());
+    const news = [...this.newsOf(fromOthers), ...lines.map((l) => this.newsOfLine(l))];
+    if (news.length) void this.announcer.announce(news.join('. '), 'polite');
   }
 
-  private announce(messages: readonly ConversationMessage[]): void {
-    if (!messages.length) return;
+  private newsOfLine(line: ConversationLine): string {
+    const { key, params } = memberLineText(line, this.language.code());
+    return this.transloco.translate(key, params);
+  }
+
+  private newsOf(messages: readonly ConversationMessage[]): string[] {
+    if (!messages.length) return [];
     const { fullName, fullNameEn } = messages[0].author;
-    const text =
+    return [
       messages.length > 1
         ? this.transloco.translate('conversations.conversation.newMessages')
         : this.transloco.translate('conversations.conversation.newMessageFrom', {
             name: isolated(personName(this.language.code(), fullName, fullNameEn)),
-          });
-    void this.announcer.announce(text, 'polite');
+          }),
+    ];
   }
 
   private noticeUnseen(messages: readonly ConversationMessage[]): void {
@@ -538,7 +628,8 @@ export class ConversationPage {
       const conversation = this.conversation();
       const shownIds = this.shownIds();
       if (this.reader() !== 'guardian' || !conversation || conversation.id !== this.id()) return;
-      if (!this.pageVisible()) return;
+      // Who only reads leaves no read marks.
+      if (!conversation.canWrite || !this.pageVisible()) return;
       const ids = conversation.messages.map((m) => m.id);
       const last = Math.max(...ids.map((id, i) => (shownIds.has(id) ? i : -1)));
       if (last > ids.indexOf(this.shownUpTo ?? '')) this.shownUpTo = ids[last];
@@ -591,7 +682,7 @@ export class ConversationPage {
     });
     if (!confirmed || this.closing() || visit !== this.visit || this.destroyRef.destroyed) return;
     this.closing.set(true);
-    this.closeError.set(null);
+    this.actionError.set(null);
     // Not cut off when the page is left: that would abort the request.
     this.api.close(id).subscribe({
       next: () => {
@@ -600,7 +691,7 @@ export class ConversationPage {
         if (visit === this.visit) {
           this.closing.set(false);
           // The button that had the focus goes away.
-          this.moveFocusFromClose('.refresh');
+          this.moveFocusFrom('.close', '.refresh');
         }
         if (this.id() === id) this.refresh();
       },
@@ -609,20 +700,49 @@ export class ConversationPage {
         this.closing.set(false);
         showNotFoundOn404(this.router, e);
         if (e.status === 404) return;
-        this.closeError.set(silentErrorKey(e));
+        this.actionError.set(silentErrorKey(e));
         // It lost the focus while it was disabled.
-        this.moveFocusFromClose('.close');
+        this.moveFocusFrom('.close', '.close');
       },
     });
   }
 
   /** Leaves someone alone who went on to something else on the page meanwhile, such as the reply box. */
-  private moveFocusFromClose(to: '.refresh' | '.close'): void {
+  private moveFocusFrom(button: string, to: string): void {
     this.moveFocus((host) =>
-      isFocusLeftBy(host.querySelector<HTMLElement>('.close'))
+      isFocusLeftBy(host.querySelector<HTMLElement>(button))
         ? host.querySelector<HTMLElement>(to)
         : null,
     );
+  }
+
+  // ------------------------------------------------------------------ history
+
+  /** Hides the whole conversation, or moves it to another student. */
+  protected actOnHistory(action: HistoryDialogData['action'], c: ConversationDetails): void {
+    const visit = this.visit;
+    this.actionError.set(null);
+    this.dialog
+      .open<HistoryDialog, HistoryDialogData, HistoryDialogResult>(
+        HistoryDialog,
+        historyDialog({ action, conversationId: c.id, title: c.title, student: c.student }),
+      )
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) return;
+        if (result === 'done') this.notifications.success(`conversations.history.${action}.done`);
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
+        if (result === 'done') {
+          // At once, so that it is marked even when the reload fails.
+          if (action === 'hide')
+            this.conversation.update((now) => now && { ...now, isHidden: true });
+        } else if (result.error.status !== 404) {
+          this.actionError.set(silentErrorKey(result.error));
+        }
+        // The button that opened the dialog may go away.
+        this.moveFocusFrom(`.${action}-conversation`, '.refresh');
+        this.refresh();
+      });
   }
 
   // ------------------------------------------------------------------ writing
@@ -654,6 +774,12 @@ export class ConversationPage {
     this.conversation.update(
       (c) => c && { ...c, messages: c.messages.map((m) => (m.id === message.id ? message : m)) },
     );
+    this.refresh();
+  }
+
+  /** Shows the change of the members at once; its line comes with the reload. */
+  protected membersChanged(members: ConversationMember[]): void {
+    this.conversation.update((c) => c && { ...c, members });
     this.refresh();
   }
 

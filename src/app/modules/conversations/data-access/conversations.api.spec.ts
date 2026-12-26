@@ -45,6 +45,26 @@ describe('ConversationsApi', () => {
     http.verify();
   });
 
+  it('adds, changes and removes a care team member, and lists the conversations one was added to', () => {
+    const { api, http } = setUp();
+    api.added({ page: 2, pageSize: 20 }).subscribe();
+    api.memberCandidates('c1').subscribe();
+    api.addMember('c1', 'u5', 'Read').subscribe();
+    api.setMemberPermission('c1', 'u5', 'ReadAndWrite').subscribe();
+    api.removeMember('c1', 'u5').subscribe();
+
+    http.expectOne('/api/v1/conversations/added?page=2&pageSize=20');
+    http.expectOne('/api/v1/conversations/c1/members/candidates');
+    const add = http.expectOne('/api/v1/conversations/c1/members').request;
+    expect([add.method, add.body]).toEqual(['POST', { userId: 'u5', permission: 'Read' }]);
+    const change = http.expectOne('/api/v1/conversations/c1/members/u5').request;
+    expect([change.method, change.body]).toEqual(['PUT', { permission: 'ReadAndWrite' }]);
+    expect(http.expectOne('/api/v1/conversations/c1/members/u5/remove').request.method).toBe(
+      'POST',
+    );
+    http.verify();
+  });
+
   it('posts a form only when there are files, leaving out a text that is empty', () => {
     const { api, http } = setUp();
     const photo = new File(['a'], 'photo.png', { type: 'image/png' });
@@ -128,6 +148,25 @@ describe('ConversationsApi', () => {
     expect(request.method).toBe('POST');
     expect(request.body).toBeNull();
     expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+  });
+
+  it('hides a conversation, and moves it to one of the students it can be moved to', () => {
+    const { api, http } = setUp();
+    api.moveCandidates('c1').subscribe();
+    api.hideConversation('c1', 'By mistake').subscribe();
+    api.moveConversation('c1', 's2', 'Wrong child').subscribe();
+
+    const candidates = http.expectOne('/api/v1/conversations/c1/move/candidates').request;
+    expect(candidates.method).toBe('GET');
+    const hide = http.expectOne('/api/v1/conversations/c1/hide').request;
+    expect(hide.method).toBe('POST');
+    expect(hide.body).toEqual({ reason: 'By mistake' });
+    const move = http.expectOne('/api/v1/conversations/c1/move').request;
+    expect(move.method).toBe('POST');
+    expect(move.body).toEqual({ studentId: 's2', reason: 'Wrong child' });
+    for (const request of [candidates, hide, move]) {
+      expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+    }
   });
 
   it('reads and sets the response time, where empty is sent as null', () => {

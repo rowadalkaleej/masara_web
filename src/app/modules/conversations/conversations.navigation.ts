@@ -1,5 +1,6 @@
 import { Signal, computed, inject } from '@angular/core';
 import { AuthService, BranchContextService, NavItem } from '@core';
+import { AddedScope } from './data-access/added-scope';
 import { CP } from './data-access/permissions';
 import { SupervisorScope } from './data-access/supervisor-scope';
 
@@ -23,7 +24,7 @@ function readsBranchInbox(): Signal<boolean> {
 }
 
 /** Menu entries this module contributes to the shell: one for guardians, one for Supervisors and the others who
- * read the branch inbox. */
+ * read the branch inbox, and one for the care team members who were added to a conversation. */
 export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.myConversations',
@@ -41,5 +42,12 @@ export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
     icon: 'inbox',
     permissions: [CP.studentsView],
     visible: readsBranchInbox,
+  },
+  {
+    labelKey: 'nav.addedConversations',
+    route: '/conversations/added',
+    portal: 'staff',
+    icon: 'forum',
+    visible: () => inject(AddedScope).isInAny,
   },
 ];

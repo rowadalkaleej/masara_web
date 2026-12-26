@@ -29,6 +29,16 @@ describe('notification template labels, with the real translations', () => {
     { key: 'conversations.message_posted', language: 'ar', label: 'رسالة جديدة في محادثة' },
     { key: 'conversations.overdue', language: 'en', label: 'Overdue conversation' },
     { key: 'conversations.overdue', language: 'ar', label: 'محادثة متأخرة' },
+    {
+      key: 'conversations.member_added',
+      language: 'en',
+      label: 'Care team member added to a conversation',
+    },
+    {
+      key: 'conversations.member_added',
+      language: 'ar',
+      label: 'إضافة عضو من فريق الرعاية إلى محادثة',
+    },
     { key: 'catalog.own_text_waiting', language: 'en', label: 'Own text waiting for a decision' },
     { key: 'catalog.own_text_waiting', language: 'ar', label: 'نص خاص بانتظار القرار' },
     { key: 'diagnosis.report_expected', language: 'en', label: 'Medical report due' },

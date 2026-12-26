@@ -104,12 +104,17 @@ import { ResponseTimeDialog } from './response-time-dialog';
               <bdi>{{ row.student | studentName }}</bdi>
             }
             @case ('status') {
-              <div [class.overdue]="row.isOverdue">
-                <app-conversation-status [status]="row.status" reader="staff" />
-                @if (row.isOverdue) {
-                  <app-tag tone="danger">{{ 'conversations.inbox.overdue' | transloco }}</app-tag>
-                }
-              </div>
+              @if (row.isHidden) {
+                <!-- It waits for nobody. -->
+                <app-tag>{{ 'conversations.history.hidden.label' | transloco }}</app-tag>
+              } @else {
+                <div [class.overdue]="row.isOverdue">
+                  <app-conversation-status [status]="row.status" reader="staff" />
+                  @if (row.isOverdue) {
+                    <app-tag tone="danger">{{ 'conversations.inbox.overdue' | transloco }}</app-tag>
+                  }
+                </div>
+              }
             }
             @case ('lastMessageAt') {
               <span dir="ltr">{{ row.lastMessageAt | appDate: 'datetime' }}</span>

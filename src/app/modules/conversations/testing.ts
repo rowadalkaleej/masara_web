@@ -23,6 +23,8 @@ import {
   ConversationAuditEntry,
   ConversationDetails,
   ConversationItem,
+  ConversationLine,
+  ConversationMember,
   Page,
 } from './data-access/models';
 
@@ -70,6 +72,33 @@ export const conversation: ConversationDetails = {
   canWrite: true,
   canHideMessages: false,
   canReadAudit: false,
+  canManageMembers: false,
+  canActOnHistory: false,
+  isHidden: false,
+  members: null,
+  lines: [],
+};
+
+/** A care team member who may only read, added by the Supervisor between the two messages. */
+export const omar: ConversationMember = {
+  user: { userId: 'u5', fullName: 'عمر علي', fullNameEn: 'Omar Ali' },
+  permission: 'Read',
+  addedBy: { userId: 'u2', fullName: 'سارة خالد', fullNameEn: 'Sara Khaled' },
+  addedAt: '2026-12-20T09:00:00Z',
+  hasAccess: true,
+};
+export const omarAdded: ConversationLine = {
+  id: 'l1',
+  kind: 'MemberAdded',
+  person: omar.user,
+  by: omar.addedBy,
+  at: omar.addedAt,
+};
+export const omarRemoved: ConversationLine = {
+  ...omarAdded,
+  id: 'l2',
+  kind: 'MemberRemoved',
+  at: '2026-12-22T09:00:00Z',
 };
 
 export const photo: ConversationAttachment = {
@@ -110,6 +139,29 @@ export const auditEntries: ConversationAuditEntry[] = [
     newText: null,
     fileNames: [],
     reason: null,
+  },
+];
+
+/** The Head Supervisor moved the conversation to another student, and then hid it. */
+export const otherStudent = { id: 's2', fullNameAr: 'يوسف أحمد', fullNameEn: 'Yousef Ahmed' };
+const hind = { userId: 'head', fullName: 'هند سالم', fullNameEn: 'Hind Salem' };
+const history = { messageId: null, by: hind, oldText: '', newText: null, fileNames: [] };
+export const historyEntries: ConversationAuditEntry[] = [
+  {
+    ...history,
+    id: 'e5',
+    action: 'ConversationMoved',
+    at: '2026-12-22T08:00:00Z',
+    reason: 'Opened on the wrong child',
+    fromStudent: student,
+    toStudent: otherStudent,
+  },
+  {
+    ...history,
+    id: 'e6',
+    action: 'ConversationHidden',
+    at: '2026-12-22T09:00:00Z',
+    reason: 'Written by mistake',
   },
 ];
 
@@ -198,6 +250,8 @@ export async function render<T>(
     api: Partial<Record<keyof ConversationsApi, unknown>>;
     permissions?: string[];
     isGuardian?: boolean;
+    /** Works in the school too, beside being a guardian. */
+    hasBothPortals?: boolean;
     /** The signed-in user's id. */
     userId?: string;
     inputs?: Record<string, unknown>;
@@ -235,6 +289,7 @@ export async function render<T>(
         useValue: {
           hasPermission: (p: string) => (options.permissions ?? []).includes(p),
           isGuardian: () => options.isGuardian ?? false,
+          hasBothPortals: () => options.hasBothPortals ?? false,
           user: () => (options.userId ? { id: options.userId } : null),
         },
       },

@@ -123,6 +123,7 @@ describe('the portal of each route', () => {
       ['staff', '/diagnosis/educational-diagnoses/e1'],
       ['staff', '/catalog'],
       ['staff', '/conversations/inbox'],
+      ['staff', '/conversations/added'],
       ['staff', '/conversations/c1/audit'],
       ['staff', '/notifications/templates'],
       ['staff', '/notifications/deliveries'],

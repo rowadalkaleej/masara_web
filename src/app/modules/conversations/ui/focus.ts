@@ -30,3 +30,11 @@ export function isFocusLeftBy(control: HTMLElement | null): boolean {
   const active = document.activeElement;
   return !active || active === document.body || active === control;
 }
+
+/** For `focusMover`: back to a control that lost the focus while it was disabled, unless they moved on meanwhile. */
+export function returnTo(selector: string): (host: HTMLElement) => HTMLElement | null {
+  return (host) => {
+    const control = host.querySelector<HTMLElement>(selector);
+    return isFocusLeftBy(control) ? control : null;
+  };
+}

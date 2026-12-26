@@ -15,11 +15,16 @@ import {
 } from '@shared';
 import { EMPTY, catchError, combineLatest, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { ConversationAuditEntry, ConversationPerson } from '../data-access/models';
+import {
+  ConversationAuditEntry,
+  ConversationPerson,
+  ConversationStudent,
+} from '../data-access/models';
+import { isolated } from '../ui/isolated';
 import { showNotFoundOn404 } from '../ui/not-found';
 
-/** What was edited, deleted and hidden in a conversation, oldest first, with the texts as they were. Read-only. The
- * API decides who may read it. */
+/** What was edited, deleted and hidden in a conversation, and who hid or moved the whole of it, oldest first, with the
+ * texts as they were. Read-only. The API decides who may read it. */
 @Component({
   selector: 'app-conversation-audit',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,10 +60,17 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <span dir="ltr">{{ row.at | appDate: 'datetime' }}</span>
             }
             @case ('by') {
-              {{ name(row.by) }}
+              <p>{{ name(row.by) }}</p>
             }
             @case ('action') {
-              {{ 'conversations.audit.actions.' + row.action | transloco }}
+              <!-- A move names two students. -->
+              <p [class.text]="row.fromStudent">
+                {{
+                  'conversations.audit.actions.' + row.action
+                    | transloco
+                      : { from: studentName(row.fromStudent), to: studentName(row.toStudent) }
+                }}
+              </p>
             }
             @case ('files') {
               @for (file of row.fileNames; track $index) {
@@ -79,10 +91,12 @@ import { showNotFoundOn404 } from '../ui/not-found';
     }
   `,
   styles: `
-    .text {
-      min-inline-size: 12rem;
+    p {
       margin: 0;
       padding-block: 8px;
+    }
+    .text {
+      min-inline-size: 12rem;
       overflow-wrap: anywhere;
     }
     .file {
@@ -111,10 +125,13 @@ export class ConversationAudit {
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
     const t = (field: string) => this.transloco.translate(`conversations.audit.fields.${field}`);
+    // Only an action on the whole conversation has a reason: without one the column would stay empty.
+    const isHistoryActedOn = !!this.entries()?.some((e) => e.reason);
     return [
       { field: 'at', header: t('at'), width: '10rem' },
       { field: 'by', header: t('by'), width: '12rem' },
-      { field: 'action', header: t('action'), width: '8rem' },
+      { field: 'action', header: t('action'), width: isHistoryActedOn ? '14rem' : '8rem' },
+      ...(isHistoryActedOn ? [{ field: 'reason', header: t('reason') }] : []),
       { field: 'oldText', header: t('oldText') },
       { field: 'newText', header: t('newText') },
       { field: 'files', header: t('files'), width: '12rem' },
@@ -145,6 +162,12 @@ export class ConversationAudit {
 
   protected name(person: ConversationPerson): string {
     return personName(this.language.code(), person.fullName, person.fullNameEn);
+  }
+
+  /** The student of a move, which has both; empty for the other actions. */
+  protected studentName(student?: ConversationStudent | null): string {
+    if (!student) return '';
+    return isolated(personName(this.language.code(), student.fullNameAr, student.fullNameEn));
   }
 
   protected retry(): void {

@@ -1,15 +1,22 @@
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
 import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/response-time-dialog';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
+import { AddMemberDialog } from '@modules/conversations/feature-conversation/add-member-dialog';
+import { AddedConversations } from '@modules/conversations/feature-added-conversations/added-conversations';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import {
   auditEntries,
   buttonIn,
   conversation,
+  descriptionOf,
   fileOf,
+  historyEntries,
   item,
+  omar,
+  omarAdded,
+  omarRemoved,
   pageOf,
   photo,
   render,
@@ -315,7 +322,7 @@ describe('conversations screens in English, with the real translations', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
   });
 
-  it('shows the branch inbox with overdue and closed conversations', async () => {
+  it('shows the branch inbox with overdue, closed and hidden conversations', async () => {
     const { el } = await render(BranchInbox, {
       ...english,
       api: {
@@ -324,6 +331,7 @@ describe('conversations screens in English, with the real translations', () => {
             pageOf(
               { ...item, isOverdue: true },
               { ...item, id: 'c2', status: 'Closed', isOverdue: false },
+              { ...item, id: 'c3', isHidden: true, isOverdue: false },
             ),
           ),
       },
@@ -333,7 +341,11 @@ describe('conversations screens in English, with the real translations', () => {
     const labels = [...el.querySelectorAll('tbody tr.mat-mdc-row')].map((row) =>
       [...row.querySelectorAll('.tag')].map((tag) => tag.textContent!.trim()),
     );
-    expect(labels).toEqual([['Waiting for a Supervisor', 'Overdue'], ['Closed']]);
+    expect(labels).toEqual([
+      ['Waiting for a Supervisor', 'Overdue'],
+      ['Closed'],
+      ['Hidden conversation'],
+    ]);
   });
 
   it('shows the response time, what empty means, and what is refused', async () => {
@@ -368,5 +380,145 @@ describe('conversations screens in English, with the real translations', () => {
       'Someone else changed the response time. The latest value is shown. You can change it again and save.',
     );
     expectEnglish(el);
+  });
+
+  it('shows the care team members, the lines about them and their messages', async () => {
+    const { el } = await render(ConversationPage, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () =>
+          of({
+            ...conversation,
+            canManageMembers: true,
+            members: [omar],
+            lines: [omarAdded, omarRemoved],
+            messages: [
+              ...conversation.messages,
+              {
+                ...conversation.messages[1],
+                id: 'm3',
+                author: omar.user,
+                authorRole: 'CareTeamMember',
+              },
+            ],
+          }),
+      },
+    });
+    expectEnglish(el);
+    const members = el.querySelector<HTMLElement>('app-member-list')!;
+    expect(members.textContent).toMatch(/Added by .Sara Khaled./);
+    expect(members.textContent).toContain('Read only');
+    expect(buttonIn(members, 'Allow writing')).toBeDefined();
+    const lines = [...el.querySelectorAll('app-member-line')].map((line) => line.textContent);
+    expect(lines[0]).toMatch(/.Sara Khaled. added .Omar Ali. \(care team\) to the conversation/);
+    expect(lines[1]).toMatch(/.Sara Khaled. removed .Omar Ali./);
+    expect(el.querySelectorAll('ol .by')[2].textContent).toContain('Care team member');
+
+    buttonIn(members, 'Remove')!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toMatch(/Remove .Omar Ali.\?/);
+      return found!;
+    });
+    expectEnglish(dialog);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('shows how to add a care team member, and that nobody is left to add', async () => {
+    const { el, submit } = await render(AddMemberDialog, {
+      ...english,
+      api: { memberCandidates: () => of([]) },
+      providers: [
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+        { provide: MAT_DIALOG_DATA, useValue: 'c1' },
+      ],
+    });
+    expect(el.textContent).toContain('Nobody else on the care team can be added');
+    await submit();
+    expectEnglish(el);
+  });
+
+  it('shows a care team member the conversations they were added to', async () => {
+    const { el } = await render(AddedConversations, {
+      ...english,
+      api: { added: () => of(pageOf(item)) },
+    });
+    expectEnglish(el);
+    expect(el.querySelector('h1')!.textContent).toBe('Conversations I was added to');
+  });
+
+  it('shows a hidden conversation as such, and who moved and hid it in its audit', async () => {
+    const { el } = await render(ConversationPage, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: { conversation: () => of({ ...conversation, isHidden: true, canActOnHistory: true }) },
+    });
+    expectEnglish(el);
+    expect(el.querySelector('.hidden')!.textContent).toMatch(
+      /Hidden conversation.*cannot be shown again/s,
+    );
+  });
+
+  it('shows who moved and hid a conversation, and why', async () => {
+    const { el } = await render(ConversationAudit, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: { audit: () => of(historyEntries) },
+    });
+    expectEnglish(el);
+    const [moved, hidden] = [...el.querySelectorAll('tbody tr')].map((row) => row.textContent);
+    expect(moved).toMatch(/moved from .Layan Ahmed. to .Yousef Ahmed./);
+    expect(moved).toContain('Opened on the wrong child');
+    expect(hidden).toContain('Whole conversation hidden');
+  });
+
+  it.each([
+    ['Hide conversation', /“.Homework help.” about .Layan Ahmed..*this cannot be undone/],
+    ['Move to another student', /about .Layan Ahmed.\..*can read its whole history/],
+  ])('says before "%s" what it means, and why it was refused', async (action, warning) => {
+    const refused = () =>
+      throwError(() => ({ status: 409, code: 'common.concurrency_conflict', title: '' }));
+    const { el, settle } = await render(ConversationPage, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canActOnHistory: true }),
+        moveCandidates: () => of([]),
+        hideConversation: refused,
+      },
+    });
+    buttonIn(el, action)!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toMatch(warning);
+      return found!;
+    });
+    // A screen reader says it when the dialog opens.
+    expect(descriptionOf(dialog)).toMatch(warning);
+    expectEnglish(dialog);
+    const reason = dialog.querySelector('textarea')!;
+    reason.value = 'Mistake';
+    reason.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLElement>('[type="submit"]')!.click();
+    await settle();
+    expect(dialog.querySelector('[role="alert"]')).not.toBeNull();
+    expectEnglish(dialog);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('tells a guardian why they cannot write about a student who left', async () => {
+    const { el } = await render(ConversationPage, {
+      ...english,
+      permissions: ['students.my_children.view'],
+      isGuardian: true,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canWrite: false }),
+        myChildren: () => of([]),
+      },
+    });
+    expectEnglish(el);
+    expect(el.textContent).toContain('because the student is no longer at the school.');
   });
 });

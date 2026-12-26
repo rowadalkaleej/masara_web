@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService, BranchContextService, MyBranch } from '@core';
+import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { CONVERSATIONS_NAV_ITEMS } from './conversations.navigation';
 import { ConversationsApi } from './data-access/conversations.api';
@@ -29,6 +30,8 @@ describe('conversations navigation', () => {
     /** The first of the branches unless given. */
     activeBranchId?: string | null;
     scope?: MySpecialEducationScope;
+    /** How many conversations they were added to. */
+    addedTo?: number;
   }) {
     const isGuardian = signal(options.isGuardian ?? false);
     const activeBranchId = signal(
@@ -37,9 +40,12 @@ describe('conversations navigation', () => {
     const mySpecialEducationScope = vi.fn(() =>
       of(options.scope ?? { isHeadSupervisor: false, supervisorBranches: [] }),
     );
+    const addedTo = signal(options.addedTo ?? 0);
+    const added = vi.fn(() => of({ items: [], page: 1, pageSize: 1, totalCount: addedTo() }));
     TestBed.configureTestingModule({
       providers: [
-        { provide: ConversationsApi, useValue: { mySpecialEducationScope } },
+        provideRouter([{ path: '**', children: [] }]),
+        { provide: ConversationsApi, useValue: { mySpecialEducationScope, added } },
         {
           provide: AuthService,
           useValue: { hasPermission: (p: string) => options.permissions.includes(p), isGuardian },
@@ -48,6 +54,8 @@ describe('conversations navigation', () => {
           provide: BranchContextService,
           useValue: {
             branches: signal(options.branches),
+            holdsRole: (keys: readonly string[]) =>
+              options.branches.some((b) => b.roles.some((r) => keys.includes(r.systemKey ?? ''))),
             activeBranchId,
             activeBranch: () => options.branches.find((b) => b.id === activeBranchId()) ?? null,
           },
@@ -62,10 +70,10 @@ describe('conversations navigation', () => {
       rules
         .filter(
           ({ item, visible }) =>
-            item.permissions!.every((p) => options.permissions.includes(p)) && visible(),
+            (item.permissions ?? []).every((p) => options.permissions.includes(p)) && visible(),
         )
         .map(({ item }) => item.route);
-    return { shown, isGuardian, activeBranchId, mySpecialEducationScope };
+    return { shown, isGuardian, activeBranchId, mySpecialEducationScope, added, addedTo };
   }
 
   it('shows a guardian their conversations only', () => {
@@ -138,6 +146,33 @@ describe('conversations navigation', () => {
       expect(shown()).toEqual([]);
     },
   );
+
+  it.each(['teacher', 'specialist'])(
+    'shows a %s the conversations they were added to, once there is one',
+    async (role) => {
+      const { shown, addedTo } = setUp({ branches: [branch('ruh', role)], permissions: [] });
+      expect(shown()).toEqual([]);
+
+      addedTo.set(1);
+      // As the notification that they were added leads there.
+      await TestBed.inject(Router).navigateByUrl('/conversations/c1');
+      expect(shown()).toEqual(['/conversations/added']);
+
+      addedTo.set(0);
+      await TestBed.inject(Router).navigateByUrl('/conversations/added');
+      expect(shown()).toEqual([]);
+    },
+  );
+
+  it('asks nothing for staff who cannot be on a care team', () => {
+    const { shown, added } = setUp({
+      branches: [branch('ruh', 'branch_manager')],
+      permissions: [CP.studentsView],
+      addedTo: 1,
+    });
+    expect(shown()).toEqual(['/conversations/inbox']);
+    expect(added).not.toHaveBeenCalled();
+  });
 
   it('shows neither to the Platform Administrator, who holds every permission but reads no conversation', () => {
     const { shown } = setUp({

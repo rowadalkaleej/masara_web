@@ -2,6 +2,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { LiveEvent } from './data-access/live-events';
 import { ConversationItem, InboxItem, Page } from './data-access/models';
 import { BranchInbox } from './feature-branch-inbox/branch-inbox';
+import { AddedConversations } from './feature-added-conversations/added-conversations';
 import { MyConversations } from './feature-my-conversations/my-conversations';
 import { buttonIn, item, pageOf, render, riyadh } from './testing';
 
@@ -31,6 +32,7 @@ type Load = (...args: unknown[]) => Observable<Page<ConversationItem>>;
 describe.each([
   { name: 'BranchInbox', call: 'branchInbox', rows: 'tbody tr.mat-mdc-row' },
   { name: 'MyConversations', call: 'mine', rows: 'ul.list > li' },
+  { name: 'AddedConversations', call: 'added', rows: 'ul.list > li' },
 ] as const)('$name, live', ({ name, call, rows }) => {
   async function open(first: Page<ConversationItem> = pageOf(item, second)) {
     const shown = { stored: first };
@@ -39,7 +41,9 @@ describe.each([
     const screen =
       name === 'BranchInbox'
         ? await render(BranchInbox, options)
-        : await render(MyConversations, options);
+        : name === 'MyConversations'
+          ? await render(MyConversations, options)
+          : await render(AddedConversations, options);
     vi.useFakeTimers();
     const { el, fixture } = screen;
     return {
@@ -184,6 +188,69 @@ it('shows the overdue mark in the branch inbox as soon as it is told, until the 
     });
     expect(isMarked()).toBe(false);
     expect(el.querySelector('tbody')!.textContent).toContain('status.staff.Closed');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('takes a conversation out of the list of a care team member who is removed from it', async () => {
+  let stored = pageOf(item, second);
+  const { el, fixture, live } = await render(AddedConversations, {
+    api: { added: () => of(stored) },
+  });
+  expect(el.textContent).toContain('conversations.status.staff.WaitingForSupervisor');
+  vi.useFakeTimers();
+  try {
+    stored = pageOf(second);
+    live.send({ name: 'membersChanged', data: { conversationId: 'c1' } });
+    await vi.advanceTimersByTimeAsync(300);
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain(item.title);
+    expect(el.textContent).toContain(second.title);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each([
+  { name: 'branch inbox', screen: BranchInbox, call: 'branchInbox' },
+  { name: "guardian's list", screen: MyConversations, call: 'mine' },
+  { name: "care team member's list", screen: AddedConversations, call: 'added' },
+])('takes a conversation that was hidden or moved out of the $name', async ({ screen, call }) => {
+  let stored = pageOf(item, second);
+  const { el, fixture, live } = await render<unknown>(screen, {
+    api: { [call]: () => of(stored) },
+  });
+  expect(el.textContent).toContain(item.title);
+  vi.useFakeTimers();
+  try {
+    stored = pageOf(second);
+    live.send({ name: 'conversationGone', data: { conversationId: 'c1' } });
+    await vi.advanceTimersByTimeAsync(300);
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain(item.title);
+    expect(el.textContent).toContain(second.title);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('marks a conversation that the Head Supervisor hid in another window', async () => {
+  let stored = pageOf<InboxItem>({ ...item, isHidden: false, isOverdue: true });
+  const { el, fixture, live } = await render(BranchInbox, {
+    api: { branchInbox: () => of(stored) },
+  });
+  const row = () => el.querySelector('tbody')!.textContent!;
+  expect(row()).not.toContain('history.hidden.label');
+  vi.useFakeTimers();
+  try {
+    stored = pageOf<InboxItem>({ ...item, isHidden: true, isOverdue: false });
+    live.send({ name: 'conversationGone', data: { conversationId: 'c1' } });
+    await vi.advanceTimersByTimeAsync(300);
+    fixture.detectChanges();
+    expect(row()).toContain(item.title);
+    expect(row()).toContain('history.hidden.label');
+    expect(row()).not.toContain('inbox.overdue');
   } finally {
     vi.useRealTimers();
   }

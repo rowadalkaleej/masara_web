@@ -8,8 +8,12 @@ import {
   ConversationAuditEntry,
   ConversationDetails,
   ConversationItem,
+  ConversationMember,
   ConversationMessage,
+  ConversationPerson,
+  ConversationStudent,
   InboxItem,
+  MemberPermission,
   MyChild,
   MySpecialEducationScope,
   Page,
@@ -34,6 +38,14 @@ export class ConversationsApi {
   // A quiet read is one the person did not ask for, so its failure raises no toast.
   mine(query: PageQuery, quiet = false): Observable<Page<ConversationItem>> {
     return this.http.get<Page<ConversationItem>>(`${this.base}/mine`, {
+      params: toParams(query),
+      ...(quiet && { context: silentErrors() }),
+    });
+  }
+
+  /** The conversations the person was added to as a care team member; empty for anyone else. */
+  added(query: PageQuery, quiet = false): Observable<Page<ConversationItem>> {
+    return this.http.get<Page<ConversationItem>>(`${this.base}/added`, {
       params: toParams(query),
       ...(quiet && { context: silentErrors() }),
     });
@@ -70,6 +82,64 @@ export class ConversationsApi {
   /** The page itself shows why it failed. */
   close(id: string): Observable<void> {
     return this.http.post<void>(`${this.base}/${id}/close`, null, { context: silentErrors() });
+  }
+
+  /** The student's care team without those who are in the conversation already. The dialog says when it failed. */
+  memberCandidates(id: string): Observable<ConversationPerson[]> {
+    return this.http.get<ConversationPerson[]>(`${this.base}/${id}/members/candidates`, {
+      context: silentErrors(),
+    });
+  }
+
+  // The list of members and its dialog show why one of these three failed.
+  addMember(
+    id: string,
+    userId: string,
+    permission: MemberPermission,
+  ): Observable<ConversationMember> {
+    return this.http.post<ConversationMember>(
+      `${this.base}/${id}/members`,
+      { userId, permission },
+      { context: silentErrors() },
+    );
+  }
+
+  setMemberPermission(
+    id: string,
+    userId: string,
+    permission: MemberPermission,
+  ): Observable<ConversationMember> {
+    return this.http.put<ConversationMember>(
+      `${this.base}/${id}/members/${userId}`,
+      { permission },
+      { context: silentErrors() },
+    );
+  }
+
+  removeMember(id: string, userId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/members/${userId}/remove`, null, {
+      context: silentErrors(),
+    });
+  }
+
+  // The dialog shows why one of these three failed.
+  hideConversation(id: string, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/hide`, { reason }, { context: silentErrors() });
+  }
+
+  /** The other students the conversation can be moved to. */
+  moveCandidates(id: string): Observable<ConversationStudent[]> {
+    return this.http.get<ConversationStudent[]>(`${this.base}/${id}/move/candidates`, {
+      context: silentErrors(),
+    });
+  }
+
+  moveConversation(id: string, studentId: string, reason: string): Observable<void> {
+    return this.http.post<void>(
+      `${this.base}/${id}/move`,
+      { studentId, reason },
+      { context: silentErrors() },
+    );
   }
 
   // The message itself shows why one of these three failed, so they raise no toast.

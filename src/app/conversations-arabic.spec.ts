@@ -1,15 +1,22 @@
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
 import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/response-time-dialog';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
+import { AddMemberDialog } from '@modules/conversations/feature-conversation/add-member-dialog';
+import { AddedConversations } from '@modules/conversations/feature-added-conversations/added-conversations';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import {
   auditEntries,
   buttonIn,
   conversation,
+  descriptionOf,
   fileOf,
+  historyEntries,
   item,
+  omar,
+  omarAdded,
+  omarRemoved,
   pageOf,
   photo,
   render,
@@ -344,7 +351,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
   });
 
-  it('shows the branch inbox with overdue and closed conversations', async () => {
+  it('shows the branch inbox with overdue, closed and hidden conversations', async () => {
     const { el } = await render(BranchInbox, {
       ...arabic,
       api: {
@@ -353,6 +360,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
             pageOf(
               { ...item, isOverdue: true },
               { ...item, id: 'c2', status: 'Closed', isOverdue: false },
+              { ...item, id: 'c3', isHidden: true, isOverdue: false },
             ),
           ),
       },
@@ -362,7 +370,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     const labels = [...el.querySelectorAll('tbody tr.mat-mdc-row')].map((row) =>
       [...row.querySelectorAll('.tag')].map((tag) => tag.textContent!.trim()),
     );
-    expect(labels).toEqual([['بانتظار رد المشرف', 'متأخرة'], ['مغلقة']]);
+    expect(labels).toEqual([['بانتظار رد المشرف', 'متأخرة'], ['مغلقة'], ['محادثة مخفية']]);
   });
 
   it('shows the response time, what empty means, and what is refused', async () => {
@@ -397,5 +405,147 @@ describe('conversations screens in Arabic, with the real translations', () => {
       'غيّر شخص آخر مهلة الرد. تظهر الآن أحدث قيمة، ويمكنك تغييرها مرة أخرى ثم حفظها.',
     );
     expectArabic(el);
+  });
+
+  it('shows the care team members, the lines about them and their messages', async () => {
+    const { el } = await render(ConversationPage, {
+      ...arabic,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () =>
+          of({
+            ...conversation,
+            canManageMembers: true,
+            members: [omar],
+            lines: [omarAdded, omarRemoved],
+            messages: [
+              ...conversation.messages,
+              {
+                ...conversation.messages[1],
+                id: 'm3',
+                author: omar.user,
+                authorRole: 'CareTeamMember',
+              },
+            ],
+          }),
+      },
+    });
+    expectArabic(el);
+    const members = el.querySelector<HTMLElement>('app-member-list')!;
+    expect(members.textContent).toMatch(/أُضيف بواسطة .سارة خالد./);
+    expect(members.textContent).toContain('قراءة فقط');
+    expect(buttonIn(members, 'السماح بالكتابة')).toBeDefined();
+    const lines = [...el.querySelectorAll('app-member-line')].map((line) => line.textContent);
+    expect(lines[0]).toMatch(
+      /تمت إضافة .عمر علي. \(فريق الرعاية\) إلى المحادثة بواسطة .سارة خالد./,
+    );
+    expect(lines[1]).toMatch(/تمت إزالة .عمر علي./);
+    expect(el.querySelectorAll('ol .by')[2].textContent).toContain('عضو فريق الرعاية');
+
+    buttonIn(members, 'إزالة')!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toMatch(/إزالة .عمر علي.؟/);
+      return found!;
+    });
+    expectArabic(dialog);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('shows how to add a care team member, and that nobody is left to add', async () => {
+    const { el, submit } = await render(AddMemberDialog, {
+      ...arabic,
+      api: { memberCandidates: () => of([]) },
+      providers: [
+        { provide: MatDialogRef, useValue: { close: vi.fn() } },
+        { provide: MAT_DIALOG_DATA, useValue: 'c1' },
+      ],
+    });
+    expect(el.textContent).toContain('لا يوجد عضو آخر في فريق الرعاية يمكن إضافته');
+    await submit();
+    expectArabic(el);
+  });
+
+  it('shows a care team member the conversations they were added to', async () => {
+    const { el } = await render(AddedConversations, {
+      ...arabic,
+      api: { added: () => of(pageOf(item)) },
+    });
+    expectArabic(el);
+    expect(el.querySelector('h1')!.textContent).toBe('المحادثات التي أُضفت إليها');
+  });
+
+  it('shows a hidden conversation as such, and who moved and hid it in its audit', async () => {
+    const { el } = await render(ConversationPage, {
+      ...arabic,
+      inputs: { id: 'c1' },
+      api: { conversation: () => of({ ...conversation, isHidden: true, canActOnHistory: true }) },
+    });
+    expectArabic(el);
+    expect(el.querySelector('.hidden')!.textContent).toMatch(
+      /محادثة مخفية.*ولا يمكن إظهارها من جديد/s,
+    );
+  });
+
+  it('shows who moved and hid a conversation, and why', async () => {
+    const { el } = await render(ConversationAudit, {
+      ...arabic,
+      inputs: { id: 'c1' },
+      api: { audit: () => of(historyEntries) },
+    });
+    expectArabic(el);
+    const [moved, hidden] = [...el.querySelectorAll('tbody tr')].map((row) => row.textContent);
+    expect(moved).toMatch(/نقل المحادثة من .ليان أحمد. إلى .يوسف أحمد./);
+    expect(moved).toContain('Opened on the wrong child');
+    expect(hidden).toContain('إخفاء المحادثة كاملة');
+  });
+
+  it.each([
+    ['إخفاء المحادثة', /«.Homework help.» عن .ليان.*لا يمكن التراجع عن ذلك/],
+    ['نقل إلى طالب آخر', /الآن عن .ليان أحمد.\..*قراءة سجلها كاملًا/],
+  ])('says before "%s" what it means, and why it was refused', async (action, warning) => {
+    const refused = () =>
+      throwError(() => ({ status: 409, code: 'common.concurrency_conflict', title: '' }));
+    const { el, settle } = await render(ConversationPage, {
+      ...arabic,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canActOnHistory: true }),
+        moveCandidates: () => of([]),
+        hideConversation: refused,
+      },
+    });
+    buttonIn(el, action)!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toMatch(warning);
+      return found!;
+    });
+    // A screen reader says it when the dialog opens.
+    expect(descriptionOf(dialog)).toMatch(warning);
+    expectArabic(dialog);
+    const reason = dialog.querySelector('textarea')!;
+    reason.value = 'Mistake';
+    reason.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLElement>('[type="submit"]')!.click();
+    await settle();
+    expect(dialog.querySelector('[role="alert"]')).not.toBeNull();
+    expectArabic(dialog);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('tells a guardian why they cannot write about a student who left', async () => {
+    const { el } = await render(ConversationPage, {
+      ...arabic,
+      permissions: ['students.my_children.view'],
+      isGuardian: true,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canWrite: false }),
+        myChildren: () => of([]),
+      },
+    });
+    expectArabic(el);
+    expect(el.textContent).toContain('لأن الطالب لم يعد في المدرسة.');
   });
 });

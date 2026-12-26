@@ -23,18 +23,26 @@
   },
   "roles": {
     "Guardian": "Guardian",
-    "Supervisor": "Supervisor"
+    "Supervisor": "Supervisor",
+    "CareTeamMember": "Care team member"
   },
   "failed": "The conversations could not be loaded.",
   "retry": "Try again",
   "mine": {
     "title": "My conversations",
     "subtitle": "Your conversations with the Supervisors about your children",
-    "empty": "No conversations yet",
+    "empty": "No conversations yet"
+  },
+  "list": {
     "pages": "Conversation pages",
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {{page}} of {{pages}}"
+  },
+  "added": {
+    "title": "Conversations I was added to",
+    "subtitle": "A Supervisor added you to these conversations about students of your care teams",
+    "empty": "You are not in any conversation now"
   },
   "ask": {
     "title": "Ask a question",
@@ -55,13 +63,76 @@
     "toNewMessages": "Go to new messages",
     "newMessages": "New messages in the conversation",
     "newMessageFrom": "New message from {{name}}",
-    "closedReopens": "This conversation is closed. Sending a message opens it again."
+    "closedReopens": "This conversation is closed. Sending a message opens it again.",
+    "studentLeft": "You can still read this conversation, but you can no longer write in it, because the student is no longer at the school."
   },
   "close": {
     "action": "Close conversation",
     "title": "Close this conversation?",
     "message": "It will wait for nobody. It stays in the branch inbox, and opens again if the guardian writes in it.",
     "done": "The conversation was closed."
+  },
+  "members": {
+    "title": "Care team members",
+    "empty": "No care team member is in this conversation",
+    "addedBy": "Added by {{name}}",
+    "permission": "Permission",
+    "noAccess": "No access now: they no longer work in the branch. If they return, they get this conversation back, unless you remove them.",
+    "permissions": {
+      "Read": "Read only",
+      "ReadAndWrite": "Read and write"
+    },
+    "change": {
+      "Read": "Make read only",
+      "ReadAndWrite": "Allow writing"
+    },
+    "changed": {
+      "Read": "{{name}} can now only read the conversation.",
+      "ReadAndWrite": "{{name}} can now write in the conversation."
+    },
+    "add": {
+      "action": "Add member",
+      "title": "Add a care team member",
+      "intro": "Everyone in the conversation, the guardians included, will see a line that says who was added. The new member can read all earlier messages.",
+      "person": "Care team member",
+      "none": "Nobody else on the care team can be added",
+      "submit": "Add",
+      "done": "{{name}} was added to the conversation."
+    },
+    "remove": {
+      "title": "Remove {{name}}?",
+      "message": "{{name}} will no longer be able to open this conversation. Messages already written stay, and everyone will see a line about the removal.",
+      "messageNoAccess": "{{name}} cannot open this conversation now, and will not get it back if they return to the branch. Messages already written stay, and everyone will see a line about the removal.",
+      "done": "{{name}} was removed from the conversation."
+    },
+    "lines": {
+      "MemberAdded": "{{by}} added {{person}} (care team) to the conversation",
+      "MemberRemoved": "{{by}} removed {{person}} (care team) from the conversation"
+    }
+  },
+  "history": {
+    "reason": "Reason",
+    "reasonHint": "Up to {{max}} characters. It is kept in the audit.",
+    "hidden": {
+      "label": "Hidden conversation",
+      "note": "Only the Head Supervisor can open it. It cannot be shown again."
+    },
+    "hide": {
+      "action": "Hide conversation",
+      "title": "Hide this conversation?",
+      "warning": "The conversation “{{title}}” about {{student}} will be hidden. Only the Head Supervisor will still be able to open it. The guardians, the Supervisors and everyone else lose it at once. Nothing is erased, but this cannot be undone: a hidden conversation cannot be shown again.",
+      "submit": "Hide conversation",
+      "done": "The conversation was hidden."
+    },
+    "move": {
+      "action": "Move to another student",
+      "title": "Move this conversation to another student?",
+      "warning": "The conversation is now about {{student}}. After the move, the guardians of the student you choose can read its whole history, with every message and file. Guardians who have no access to that student can no longer open it.",
+      "student": "The correct student",
+      "none": "There is no other student it can be moved to",
+      "submit": "Move conversation",
+      "done": "The conversation was moved."
+    }
   },
   "live": {
     "down": "New messages may not appear right away.",
@@ -120,14 +191,15 @@
   "audit": {
     "open": "Audit",
     "title": "Conversation audit",
-    "subtitle": "Messages that were edited, deleted or hidden, oldest first",
+    "subtitle": "What was edited, deleted, hidden or moved, oldest first",
     "back": "Back to the conversation",
-    "empty": "No message was edited, deleted or hidden",
+    "empty": "Nothing was edited, deleted, hidden or moved",
     "failed": "The audit could not be loaded.",
     "fields": {
       "at": "When",
       "by": "Who",
       "action": "What",
+      "reason": "Reason",
       "oldText": "Old text",
       "newText": "New text",
       "files": "Files"
@@ -135,7 +207,9 @@
     "actions": {
       "Edited": "Edited",
       "Deleted": "Deleted",
-      "Hidden": "Hidden"
+      "Hidden": "Hidden",
+      "ConversationHidden": "Whole conversation hidden",
+      "ConversationMoved": "Conversation moved from {{from}} to {{to}}"
     }
   },
   "inbox": {
@@ -178,6 +252,17 @@
       "cannot_be_hidden": "This message cannot be hidden.",
       "gone": "The message was already deleted or hidden.",
       "not_found": "The message was not found."
+    },
+    "members": {
+      "not_allowed": "You cannot change who is in this conversation.",
+      "not_on_care_team": "This person is no longer on the student's care team.",
+      "already_added": "This person is already in the conversation.",
+      "not_found": "This person is no longer in the conversation."
+    },
+    "history": {
+      "not_allowed": "Only the Head Supervisor can hide or move a conversation.",
+      "already_hidden": "This conversation was already hidden.",
+      "student_not_allowed": "The conversation cannot be moved to this student. Choose another one."
     }
   }
 }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { auditEntries, buttonIn, render } from '../testing';
+import { auditEntries, buttonIn, historyEntries, render } from '../testing';
 import { ConversationAudit } from './conversation-audit';
 
 describe('ConversationAudit', () => {
@@ -54,6 +54,24 @@ describe('ConversationAudit', () => {
     expect(withText.textContent).toContain('Never mind');
     const files = [...filesOnly.querySelectorAll('td:last-child bdi')].map((f) => f.textContent);
     expect(files).toEqual(['homework.png', 'report.pdf']);
+  });
+
+  it('shows who moved and hid the conversation and when, with the reason', async () => {
+    const { el } = await open(() => of([auditEntries[0], ...historyEntries]));
+    const headers = [...el.querySelectorAll('th')].map((th) => th.textContent!.trim());
+    const reasonAt = headers.indexOf('conversations.audit.fields.reason');
+    const [edited, moved, hidden] = [...el.querySelectorAll('tbody tr')].map((row) =>
+      [...row.querySelectorAll('td')].map((cell) => cell.textContent!.trim()),
+    );
+    expect(moved.slice(0, 3)).toEqual([
+      '22/12/2026 11:00',
+      'Hind Salem',
+      'conversations.audit.actions.ConversationMoved',
+    ]);
+    expect(moved[reasonAt]).toBe('Opened on the wrong child');
+    expect(hidden[2]).toBe('conversations.audit.actions.ConversationHidden');
+    expect(hidden[reasonAt]).toBe('Written by mistake');
+    expect(edited[reasonAt]).toBe('—');
   });
 
   it('says when nothing was changed', async () => {
