@@ -150,6 +150,25 @@ describe('ConversationsApi', () => {
     expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
   });
 
+  it('hides a conversation, and moves it to one of the students it can be moved to', () => {
+    const { api, http } = setUp();
+    api.moveCandidates('c1').subscribe();
+    api.hideConversation('c1', 'By mistake').subscribe();
+    api.moveConversation('c1', 's2', 'Wrong child').subscribe();
+
+    const candidates = http.expectOne('/api/v1/conversations/c1/move/candidates').request;
+    expect(candidates.method).toBe('GET');
+    const hide = http.expectOne('/api/v1/conversations/c1/hide').request;
+    expect(hide.method).toBe('POST');
+    expect(hide.body).toEqual({ reason: 'By mistake' });
+    const move = http.expectOne('/api/v1/conversations/c1/move').request;
+    expect(move.method).toBe('POST');
+    expect(move.body).toEqual({ studentId: 's2', reason: 'Wrong child' });
+    for (const request of [candidates, hide, move]) {
+      expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+    }
+  });
+
   it('reads and sets the response time, where empty is sent as null', () => {
     const { api, http } = setUp();
     api.responseTime().subscribe();

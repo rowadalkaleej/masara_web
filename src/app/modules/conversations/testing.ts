@@ -136,6 +136,29 @@ export const auditEntries: ConversationAuditEntry[] = [
   },
 ];
 
+/** The Head Supervisor moved the conversation to another student, and then hid it. */
+export const otherStudent = { id: 's2', fullNameAr: 'يوسف أحمد', fullNameEn: 'Yousef Ahmed' };
+const hind = { userId: 'head', fullName: 'هند سالم', fullNameEn: 'Hind Salem' };
+const history = { messageId: null, by: hind, oldText: '', newText: null, fileNames: [] };
+export const historyEntries: ConversationAuditEntry[] = [
+  {
+    ...history,
+    id: 'e5',
+    action: 'ConversationMoved',
+    at: '2026-12-22T08:00:00Z',
+    reason: 'Opened on the wrong child',
+    fromStudent: student,
+    toStudent: otherStudent,
+  },
+  {
+    ...history,
+    id: 'e6',
+    action: 'ConversationHidden',
+    at: '2026-12-22T09:00:00Z',
+    reason: 'Written by mistake',
+  },
+];
+
 /** A file of a given size without its bytes. */
 export function fileOf(name: string, type: string, size = 1024): File {
   const file = new File(['x'], name, { type });
@@ -221,6 +244,8 @@ export async function render<T>(
     api: Partial<Record<keyof ConversationsApi, unknown>>;
     permissions?: string[];
     isGuardian?: boolean;
+    /** Works in the school too, beside being a guardian. */
+    hasBothPortals?: boolean;
     /** The signed-in user's id. */
     userId?: string;
     inputs?: Record<string, unknown>;
@@ -258,6 +283,7 @@ export async function render<T>(
         useValue: {
           hasPermission: (p: string) => (options.permissions ?? []).includes(p),
           isGuardian: () => options.isGuardian ?? false,
+          hasBothPortals: () => options.hasBothPortals ?? false,
           user: () => (options.userId ? { id: options.userId } : null),
         },
       },

@@ -11,6 +11,7 @@ import {
   ConversationMember,
   ConversationMessage,
   ConversationPerson,
+  ConversationStudent,
   InboxItem,
   MemberPermission,
   MyChild,
@@ -119,6 +120,26 @@ export class ConversationsApi {
     return this.http.post<void>(`${this.base}/${id}/members/${userId}/remove`, null, {
       context: silentErrors(),
     });
+  }
+
+  // The dialog shows why one of these three failed.
+  hideConversation(id: string, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/hide`, { reason }, { context: silentErrors() });
+  }
+
+  /** The other students the conversation can be moved to. */
+  moveCandidates(id: string): Observable<ConversationStudent[]> {
+    return this.http.get<ConversationStudent[]>(`${this.base}/${id}/move/candidates`, {
+      context: silentErrors(),
+    });
+  }
+
+  moveConversation(id: string, studentId: string, reason: string): Observable<void> {
+    return this.http.post<void>(
+      `${this.base}/${id}/move`,
+      { studentId, reason },
+      { context: silentErrors() },
+    );
   }
 
   // The message itself shows why one of these three failed, so they raise no toast.

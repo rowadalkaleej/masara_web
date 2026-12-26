@@ -10,7 +10,9 @@ import {
   auditEntries,
   buttonIn,
   conversation,
+  descriptionOf,
   fileOf,
+  historyEntries,
   item,
   omar,
   omarAdded,
@@ -439,5 +441,79 @@ describe('conversations screens in English, with the real translations', () => {
     });
     expectEnglish(el);
     expect(el.querySelector('h1')!.textContent).toBe('Conversations I was added to');
+  });
+
+  it('shows a hidden conversation as such, and who moved and hid it in its audit', async () => {
+    const { el } = await render(ConversationPage, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: { conversation: () => of({ ...conversation, isHidden: true, canActOnHistory: true }) },
+    });
+    expectEnglish(el);
+    expect(el.querySelector('.hidden')!.textContent).toMatch(
+      /Hidden conversation.*cannot be shown again/s,
+    );
+  });
+
+  it('shows who moved and hid a conversation, and why', async () => {
+    const { el } = await render(ConversationAudit, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: { audit: () => of(historyEntries) },
+    });
+    expectEnglish(el);
+    const [moved, hidden] = [...el.querySelectorAll('tbody tr')].map((row) => row.textContent);
+    expect(moved).toMatch(/moved from .Layan Ahmed. to .Yousef Ahmed./);
+    expect(moved).toContain('Opened on the wrong child');
+    expect(hidden).toContain('Whole conversation hidden');
+  });
+
+  it.each([
+    ['Hide conversation', /this cannot be undone/],
+    ['Move to another student', /about .Layan Ahmed.\..*can read its whole history/],
+  ])('says before "%s" what it means, and why it was refused', async (action, warning) => {
+    const refused = () =>
+      throwError(() => ({ status: 409, code: 'common.concurrency_conflict', title: '' }));
+    const { el, settle } = await render(ConversationPage, {
+      ...english,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canActOnHistory: true }),
+        moveCandidates: () => of([]),
+        hideConversation: refused,
+      },
+    });
+    buttonIn(el, action)!.click();
+    const dialog = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      expect(found?.textContent).toMatch(warning);
+      return found!;
+    });
+    // A screen reader says it when the dialog opens.
+    expect(descriptionOf(dialog)).toMatch(warning);
+    expectEnglish(dialog);
+    const reason = dialog.querySelector('textarea')!;
+    reason.value = 'Mistake';
+    reason.dispatchEvent(new Event('input'));
+    dialog.querySelector<HTMLElement>('[type="submit"]')!.click();
+    await settle();
+    expect(dialog.querySelector('[role="alert"]')).not.toBeNull();
+    expectEnglish(dialog);
+    document.querySelectorAll('.cdk-overlay-container').forEach((o) => o.remove());
+  });
+
+  it('tells a guardian why they cannot write about a student who left', async () => {
+    const { el } = await render(ConversationPage, {
+      ...english,
+      permissions: ['students.my_children.view'],
+      isGuardian: true,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of({ ...conversation, canWrite: false }),
+        myChildren: () => of([]),
+      },
+    });
+    expectEnglish(el);
+    expect(el.textContent).toContain('because the student is no longer at the school.');
   });
 });

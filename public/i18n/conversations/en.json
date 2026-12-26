@@ -61,7 +61,8 @@
     "toNewMessages": "Go to new messages",
     "newMessages": "New messages in the conversation",
     "newMessageFrom": "New message from {{name}}",
-    "closedReopens": "This conversation is closed. Sending a message opens it again."
+    "closedReopens": "This conversation is closed. Sending a message opens it again.",
+    "studentLeft": "You can still read this conversation, but you can no longer write in it, because the student is no longer at the school."
   },
   "close": {
     "action": "Close conversation",
@@ -103,6 +104,30 @@
     "lines": {
       "MemberAdded": "{{by}} added {{person}} (care team) to the conversation",
       "MemberRemoved": "{{by}} removed {{person}} (care team) from the conversation"
+    }
+  },
+  "history": {
+    "reason": "Reason",
+    "reasonHint": "Up to {{max}} characters. It is kept in the audit.",
+    "hidden": {
+      "label": "Hidden conversation",
+      "note": "Only the Head Supervisor can open it. It cannot be shown again."
+    },
+    "hide": {
+      "action": "Hide conversation",
+      "title": "Hide this conversation?",
+      "warning": "Only the Head Supervisor will still be able to open it. The guardians, the Supervisors and everyone else lose it at once. Nothing is erased, but this cannot be undone: a hidden conversation cannot be shown again.",
+      "submit": "Hide conversation",
+      "done": "The conversation was hidden."
+    },
+    "move": {
+      "action": "Move to another student",
+      "title": "Move this conversation to another student?",
+      "warning": "The conversation is now about {{student}}. After the move, the guardians of the student you choose can read its whole history, with every message and file. Guardians who have no access to that student can no longer open it.",
+      "student": "The correct student",
+      "none": "There is no other student it can be moved to",
+      "submit": "Move conversation",
+      "done": "The conversation was moved."
     }
   },
   "live": {
@@ -162,14 +187,15 @@
   "audit": {
     "open": "Audit",
     "title": "Conversation audit",
-    "subtitle": "Messages that were edited, deleted or hidden, oldest first",
+    "subtitle": "What was edited, deleted, hidden or moved, oldest first",
     "back": "Back to the conversation",
-    "empty": "No message was edited, deleted or hidden",
+    "empty": "Nothing was edited, deleted, hidden or moved",
     "failed": "The audit could not be loaded.",
     "fields": {
       "at": "When",
       "by": "Who",
       "action": "What",
+      "reason": "Reason",
       "oldText": "Old text",
       "newText": "New text",
       "files": "Files"
@@ -177,7 +203,9 @@
     "actions": {
       "Edited": "Edited",
       "Deleted": "Deleted",
-      "Hidden": "Hidden"
+      "Hidden": "Hidden",
+      "ConversationHidden": "Whole conversation hidden",
+      "ConversationMoved": "Conversation moved from {{from}} to {{to}}"
     }
   },
   "inbox": {
@@ -226,6 +254,11 @@
       "not_on_care_team": "This person is no longer on the student's care team.",
       "already_added": "This person is already in the conversation.",
       "not_found": "This person is no longer in the conversation."
+    },
+    "history": {
+      "not_allowed": "Only the Head Supervisor can hide or move a conversation.",
+      "already_hidden": "This conversation was already hidden.",
+      "student_not_allowed": "The conversation cannot be moved to this student. Choose another one."
     }
   }
 }

@@ -27,6 +27,7 @@ describe('ownErrorKey', () => {
     'conversations.closing_not_allowed',
     'response_time.not_allowed',
     'members.not_on_care_team',
+    'history.student_not_allowed',
   ])('has its own message for %s', (code) => {
     expect(ownErrorKey(`conversations.${code}`)).toEqual({
       key: `conversations.errors.${code}`,

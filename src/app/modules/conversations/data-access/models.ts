@@ -96,18 +96,23 @@ export interface GuardianPresence {
   lastSeenAt: string | null;
 }
 
-/** One edit, delete or hide of a message. */
+/** One edit, delete or hide of a message, or an action of the Head Supervisor on the whole conversation. */
 export interface ConversationAuditEntry {
   id: string;
-  messageId: string;
-  action: 'Edited' | 'Deleted' | 'Hidden';
+  /** Null when it is about the whole conversation. */
+  messageId: string | null;
+  action: 'Edited' | 'Deleted' | 'Hidden' | 'ConversationHidden' | 'ConversationMoved';
   by: ConversationPerson;
   at: string;
   oldText: string;
   newText: string | null;
   /** The names of the files the message had. */
   fileNames: string[];
+  /** Given with an action on the whole conversation. */
   reason: string | null;
+  /** The student it was about before a move, and since. Only for `ConversationMoved`. */
+  fromStudent?: ConversationStudent | null;
+  toStudent?: ConversationStudent | null;
 }
 
 /** What an added care team member may do in the conversation. */
@@ -150,6 +155,10 @@ export interface ConversationDetails {
   canClose?: boolean;
   /** May add and remove care team members and change their permission. */
   canManageMembers?: boolean;
+  /** May hide the whole conversation or move it to another student: the Head Supervisor. */
+  canActOnHistory?: boolean;
+  /** The whole conversation was hidden. True only for the Head Supervisor: nobody else opens it. */
+  isHidden?: boolean;
   /** The care team members in it now. Only for whoever may manage them. */
   members?: ConversationMember[] | null;
   /** Oldest first, for everyone who reads the conversation. */
@@ -166,6 +175,8 @@ export interface QuestionInput {
 
 export const TITLE_MAX_LENGTH = 150;
 export const TEXT_MAX_LENGTH = 4000;
+/** Of an action on the history of a conversation. */
+export const REASON_MAX_LENGTH = 500;
 
 export const MB = 1024 * 1024;
 export const MAX_FILES_PER_MESSAGE = 5;

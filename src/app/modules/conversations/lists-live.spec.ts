@@ -212,6 +212,29 @@ it('takes a conversation out of the list of a care team member who is removed fr
   }
 });
 
+it.each([
+  { name: 'branch inbox', screen: BranchInbox, call: 'branchInbox' },
+  { name: "guardian's list", screen: MyConversations, call: 'mine' },
+  { name: "care team member's list", screen: AddedConversations, call: 'added' },
+])('takes a conversation that was hidden or moved out of the $name', async ({ screen, call }) => {
+  let stored = pageOf(item, second);
+  const { el, fixture, live } = await render<unknown>(screen, {
+    api: { [call]: () => of(stored) },
+  });
+  expect(el.textContent).toContain(item.title);
+  vi.useFakeTimers();
+  try {
+    stored = pageOf(second);
+    live.send({ name: 'conversationGone', data: { conversationId: 'c1' } });
+    await vi.advanceTimersByTimeAsync(300);
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain(item.title);
+    expect(el.textContent).toContain(second.title);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('does not open the live connection for a branch inbox without a branch', async () => {
   const { live } = await render(BranchInbox, { api: {}, branch: null });
   expect(live.isUsed()).toBe(false);
