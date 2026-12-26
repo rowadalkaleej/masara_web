@@ -44,7 +44,7 @@ const secrets = {
 
 const cleanup = createCleanup();
 const processes = [];
-const guardStarter = start(process.execPath, [join(import.meta.dirname, 'start-guard.mjs')], {
+const guardStarter = start(process.execPath, [join(import.meta.dirname, 'start-guard.mjs'), run], {
   detached: true,
   stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
 });
