@@ -42,7 +42,7 @@ export function apiEnvironment({ connection, secrets, folder, web }) {
     // The links in its messages open the app of this stack.
     App__WebBaseUrl: web,
     Cors__AllowedOrigins__0: web,
-    // Without a mail server the API writes an email to its log and does not send it.
+    // Without a mail server the API sends no email. It logs only the recipient and the subject.
     Email__Smtp__Host: '',
   };
 }
