@@ -19,8 +19,8 @@ import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 import { SectionStateTag } from '../ui/section-ui';
 
 /**
- * What the medical diagnoses added since this educational diagnosis started link to. A Supervisor chooses which sections
- * and skill items to add: nothing is added by itself. A signed section has to be returned first, so that a signature
+ * What the medical diagnoses link to that were added since this educational diagnosis started, or for a re-diagnosis
+ * since the last approval. A Supervisor chooses which sections and skill items to add: nothing is added by itself. A signed section has to be returned first, so that a signature
  * always covers what was assessed.
  */
 @Component({

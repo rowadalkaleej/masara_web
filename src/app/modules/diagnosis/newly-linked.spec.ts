@@ -263,6 +263,23 @@ describe("on the student's diagnosis page, what a later medical diagnosis links 
     expect(note().querySelector(LINK)).toBeTruthy();
   });
 
+  it('is also said of one that was added between the last approval and the re-diagnosis', async () => {
+    const { http, note, render } = await openStudent(
+      {
+        current: {
+          category: hearing.category,
+          degree: null,
+          educationalDiagnosisId: 'e0',
+          approvedAt: '2026-03-18T08:00:00Z',
+        },
+      },
+      [{ ...started, purpose: 'ReDiagnosis', startedAt: '2026-03-25T08:00:00Z' }],
+    );
+    http.expectOne(DIAGNOSIS).flush({ ...diagnosis, newlyLinked: linked });
+    await render();
+    expect(note().textContent).toContain(`${T}.note`);
+  });
+
   it('is not mentioned when there is nothing to choose', async () => {
     const { http, note, render } = await openStudent();
     http.expectOne(DIAGNOSIS).flush({ ...diagnosis, newlyLinked: null });

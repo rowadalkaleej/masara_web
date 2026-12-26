@@ -356,7 +356,7 @@
     "note": "A medical diagnosis added later can bring new sections and items to the open educational diagnosis.",
     "choose": "Choose what to add",
     "addedOn": "Added on",
-    "hint": "Added after this educational diagnosis started. The catalog links it to the following, which the educational diagnosis does not have yet. Choose what to add: nothing is added by itself.",
+    "hint": "The catalog links it to the following, which the educational diagnosis does not have yet. Choose what to add: nothing is added by itself.",
     "disciplines": "Disciplines without a section yet",
     "addSection": "Add a section",
     "itemsFor": "Skill items for the section",

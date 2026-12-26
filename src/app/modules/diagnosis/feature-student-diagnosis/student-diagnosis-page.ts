@@ -87,7 +87,11 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
         (outdated)="outdated($event)"
       />
       @if (p.canEdit) {
-        <app-newly-linked-note [records]="p.medicalDiagnoses" [diagnoses]="list.diagnoses()" />
+        <app-newly-linked-note
+          [records]="p.medicalDiagnoses"
+          [diagnoses]="list.diagnoses()"
+          [approvedAt]="p.current?.approvedAt ?? null"
+        />
       }
       @if (p.reDiagnosis; as r) {
         <app-re-diagnosis-card
