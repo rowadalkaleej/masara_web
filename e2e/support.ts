@@ -31,12 +31,23 @@ export function demoPassword(): string {
 /** A suffix that keeps records from one run apart from the next against the same database. */
 export const run = Date.now().toString(36);
 
-/** A code for an entry of this run, in the form the API asks for. */
-export const code = (prefix: string) =>
-  `${prefix}${run}`
+const usedCodes = new Set<string>();
+
+/**
+ * A code for an entry of this run, in the form the API asks for. The specs of a run share its suffix, so each entry needs
+ * a prefix that no other spec uses.
+ */
+export function code(prefix: string): string {
+  const value = `${prefix}${run}`
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 20);
+  if (usedCodes.has(value)) {
+    throw new Error(`code('${prefix}') is already used in this run. Choose another prefix.`);
+  }
+  usedCodes.add(value);
+  return value;
+}
 
 type Language = 'ar' | 'en';
 
