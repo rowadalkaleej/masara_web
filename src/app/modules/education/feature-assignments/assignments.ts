@@ -36,6 +36,7 @@ import {
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
+import { Loaded } from '../data-access/loaded';
 import {
   AcademicYearItem,
   AssignmentKind,
@@ -103,6 +104,7 @@ export interface AssignmentDialogData {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
         @if (!data.assignment) {
+          @let notice = noticeKey() | transloco;
           <app-form-field
             [label]="'education.assignments.teacher' | transloco"
             for="a-teacher"
@@ -110,18 +112,30 @@ export interface AssignmentDialogData {
             [control]="form.controls.userId"
           >
             <mat-form-field>
-              <mat-select id="a-teacher" aria-labelledby="a-teacher-label" formControlName="userId">
-                @for (t of teachers(); track t.userId) {
-                  <mat-option [value]="t.userId"
-                    >{{ teacherName(t) }}
-                    @if (!t.isSpecialized) {
-                      · {{ 'education.assignments.outside' | transloco }}
+              <mat-select
+                id="a-teacher"
+                aria-labelledby="a-teacher-label"
+                formControlName="userId"
+                [placeholder]="notice"
+              >
+                <!-- By index, so that the first teacher takes over the option of the notice: when the active option of
+                     an open list goes away, the arrow keys skip the first teacher. -->
+                @for (t of options(); track $index) {
+                  <mat-option [value]="t?.userId" [disabled]="!t">
+                    @if (t) {
+                      {{ teacherName(t) }}
+                      @if (!t.isSpecialized) {
+                        · {{ 'education.assignments.outside' | transloco }}
+                      }
+                    } @else {
+                      {{ notice }}
                     }
                   </mat-option>
                 }
               </mat-select>
             </mat-form-field>
           </app-form-field>
+          <span class="cdk-visually-hidden" role="status">{{ notice }}</span>
         } @else {
           <p>
             <strong>{{ data.assignment.teacherName }}</strong>
@@ -233,17 +247,26 @@ export class AssignmentDialog {
     }),
   });
 
-  protected readonly teachers = toSignal(
-    this.data.assignment
-      ? of([] as TeacherOption[])
-      : this.api
-          .teacherLookup(this.data.branchId, {
-            gradeSubjectId: this.data.slot?.gradeSubjectId,
-            gradeId: this.data.slot?.gradeSubjectId ? null : this.data.slot?.gradeId,
-          })
-          .pipe(catchError(() => of([] as TeacherOption[]))),
-    { initialValue: [] as TeacherOption[] },
+  protected readonly teachers = new Loaded(() =>
+    this.api.teacherLookup(this.data.branchId, {
+      gradeSubjectId: this.data.slot?.gradeSubjectId,
+      gradeId: this.data.slot?.gradeSubjectId ? null : this.data.slot?.gradeId,
+    }),
   );
+  /** Why there is no teacher to choose; empty when there are teachers. */
+  protected readonly noticeKey = computed(() => {
+    if (this.teachers.loading()) return 'common.loading';
+    if (this.teachers.failed()) return 'common.loadFailed';
+    return this.teachers.value()?.length ? '' : 'education.assignments.noTeachers';
+  });
+  /** The teachers, or one entry for the notice: a mat-select without options does not open. */
+  protected readonly options = computed<(TeacherOption | null)[]>(() =>
+    this.noticeKey() ? [null] : this.teachers.value()!,
+  );
+
+  constructor() {
+    if (!this.data.assignment) this.teachers.reload();
+  }
 
   protected teacherName(t: TeacherOption): string {
     const name =
