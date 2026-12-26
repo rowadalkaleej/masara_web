@@ -59,6 +59,7 @@ export interface ReferralQuery {
 
 /** The "consent on file" record. It is optional: no step checks it. */
 export interface Consent {
+  id: string;
   /** `yyyy-MM-dd` */
   consentDate: string;
   fileName: string;
@@ -66,6 +67,12 @@ export interface Consent {
   sizeBytes: number;
   recordedBy: PersonRef;
   recordedAt: string;
+}
+
+/** A consent that a later one replaced. */
+export interface EarlierConsent {
+  consent: Consent;
+  replacedAt: string;
 }
 
 export interface EducationalDiagnosis {
@@ -77,6 +84,8 @@ export interface EducationalDiagnosis {
   startedBy: PersonRef;
   startedAt: string;
   consent: Consent | null;
+  /** The newest first. Null for a reader who is not a Supervisor: they see neither these nor who opened a consent file. */
+  earlierConsents: EarlierConsent[] | null;
   /** Null until a Supervisor chooses; true is final. */
   tellGuardian: boolean | null;
   tellGuardianBy: PersonRef | null;
@@ -345,7 +354,7 @@ export type ReportStatus = 'Missing' | 'NotRequired' | 'OnFile';
 export type ReportExpectation =
   { expectedOn: string | null; notRequired: false } | { expectedOn: null; notRequired: true };
 
-/** One opening of a medical file, as the log has it. */
+/** One opening of a file, as the log has it. */
 export interface MedicalFileOpening {
   openedBy: PersonRef;
   openedAt: string;

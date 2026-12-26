@@ -65,6 +65,7 @@ const diagnosis: EducationalDiagnosis = {
   startedBy: person,
   startedAt: '2026-01-02T08:00:00Z',
   consent: null,
+  earlierConsents: [],
   tellGuardian: null,
   tellGuardianBy: null,
   tellGuardianAt: null,
@@ -641,6 +642,7 @@ describe('diagnosis screens', () => {
     request.flush({
       ...diagnosis,
       consent: {
+        id: 'c1',
         consentDate: '2026-01-02',
         fileName: 'consent.pdf',
         contentType: 'application/pdf',

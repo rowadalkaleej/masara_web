@@ -651,7 +651,9 @@
     "file": "Consent file",
     "download": "Download",
     "recordedBy": "Recorded by",
-    "replaceHint": "Saving again replaces this record.",
+    "replaceHint": "Saving again replaces this record. The earlier one is kept.",
+    "earlier": "Earlier consents",
+    "replacedAt": "Replaced on",
     "save": "Save consent",
     "replace": "Replace consent"
   },

@@ -133,7 +133,7 @@ export class DiagnosisApi {
     );
   }
 
-  /** Saves the consent record; an earlier one is replaced. `consentDate` is `yyyy-MM-dd`. */
+  /** Saves the consent record. One that is there is replaced and kept. `consentDate` is `yyyy-MM-dd`. */
   saveConsent(
     d: EducationalDiagnosis,
     file: File,
@@ -147,8 +147,18 @@ export class DiagnosisApi {
     });
   }
 
-  consentFile(id: string): Observable<Blob> {
-    return this.http.get(`${this.diagnosesUrl}/${id}/consent/file`, { responseType: 'blob' });
+  /** The file itself. The API logs each opening, so ask only when the user does. */
+  consentFile(id: string, consentId: string): Observable<Blob> {
+    return this.http.get(`${this.diagnosesUrl}/${id}/consents/${consentId}/file`, {
+      responseType: 'blob',
+    });
+  }
+
+  /** Who opened the file and when, the newest first. For Supervisors only. */
+  consentOpenings(id: string, consentId: string): Observable<MedicalFileOpening[]> {
+    return this.http.get<MedicalFileOpening[]>(
+      `${this.diagnosesUrl}/${id}/consents/${consentId}/openings`,
+    );
   }
 
   /** The student-level facts and the medical diagnoses of a student. */

@@ -1,4 +1,3 @@
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,22 +19,17 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, HasUnsavedChanges, applyDefinitionErrors } from '@shared';
+import { FormField, HasUnsavedChanges, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { SCAN_FILE_ACCEPT, EducationalDiagnosis } from '../data-access/models';
-import {
-  DX_STYLES,
-  DxNamePipe,
-  scanFileError,
-  diagnosisErrorKey,
-  isOutdated,
-  saveAs,
-} from '../ui/diagnosis-ui';
+import { scanFileError, diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
 import { FilePicker } from '../ui/file-picker';
+import { ConsentRecord } from './consent-record';
 
 /**
  * "Consent on file": the date of the guardian's consent and its scan. Optional, and nothing checks it. The saved
- * record shows with its file. A Supervisor saves it, and saving again replaces it.
+ * record shows with its file. A Supervisor saves it, and saving again replaces it. Supervisors also see the ones that were
+ * replaced, and who opened each file.
  */
 @Component({
   selector: 'app-consent-card',
@@ -43,8 +37,7 @@ import { FilePicker } from '../ui/file-picker';
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
-    AppDatePipe,
-    DxNamePipe,
+    ConsentRecord,
     FormField,
     MatFormField,
     MatInput,
@@ -58,28 +51,11 @@ import { FilePicker } from '../ui/file-picker';
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
       @if (diagnosis().consent; as c) {
-        <dl class="fields">
-          <dt>{{ 'diagnosis.consent.date' | transloco }}</dt>
-          <dd>{{ c.consentDate | appDate }}</dd>
-          <dt>{{ 'diagnosis.consent.file' | transloco }}</dt>
-          <dd>
-            <button
-              type="button"
-              class="link-button"
-              [disabled]="downloading()"
-              (click)="download()"
-            >
-              <span class="cdk-visually-hidden">{{
-                'diagnosis.consent.download' | transloco
-              }}</span>
-              <bdi>{{ c.fileName }}</bdi>
-            </button>
-          </dd>
-          <dt>{{ 'diagnosis.consent.recordedBy' | transloco }}</dt>
-          <dd>
-            {{ c.recordedBy | dxName }} · <bdi>{{ c.recordedAt | appDate: 'datetime' }}</bdi>
-          </dd>
-        </dl>
+        <app-consent-record
+          [diagnosisId]="diagnosis().id"
+          [consent]="c"
+          [canSeeOpenings]="!!diagnosis().earlierConsents"
+        />
         @if (diagnosis().canEdit) {
           <p class="muted">{{ 'diagnosis.consent.replaceHint' | transloco }}</p>
         }
@@ -124,14 +100,47 @@ import { FilePicker } from '../ui/file-picker';
           </div>
         </form>
       }
+      @if (diagnosis().earlierConsents?.length) {
+        <div class="earlier">
+          <h3>{{ 'diagnosis.consent.earlier' | transloco }}</h3>
+          <ul>
+            @for (e of diagnosis().earlierConsents; track e.consent.id) {
+              <li>
+                <app-consent-record
+                  [diagnosisId]="diagnosis().id"
+                  [consent]="e.consent"
+                  [replacedAt]="e.replacedAt"
+                  [canSeeOpenings]="true"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+      }
     </section>
   `,
-  styles: [DX_STYLES, ``],
+  styles: `
+    .earlier {
+      margin-block-start: 16px;
+    }
+    h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      padding-block: 12px;
+      border-block-start: 1px solid var(--color-border);
+    }
+  `,
 })
 export class ConsentCard implements HasUnsavedChanges {
   private readonly api = inject(DiagnosisApi);
   private readonly notifications = inject(NotificationService);
-  private readonly document = inject(DOCUMENT);
   private readonly formDirective = viewChild(FormGroupDirective);
 
   readonly diagnosis = input.required<EducationalDiagnosis>();
@@ -141,7 +150,6 @@ export class ConsentCard implements HasUnsavedChanges {
 
   protected readonly accept = SCAN_FILE_ACCEPT;
   protected readonly saving = signal(false);
-  protected readonly downloading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = new FormGroup({
     consentDate: new FormControl('', { nonNullable: true, validators: Validators.required }),
@@ -180,26 +188,6 @@ export class ConsentCard implements HasUnsavedChanges {
             : diagnosisErrorKey(e),
         );
         if (isOutdated(e)) this.outdated.emit();
-      },
-    });
-  }
-
-  protected download(): void {
-    const consent = this.diagnosis().consent;
-    if (!consent) return;
-    this.downloading.set(true);
-    this.error.set(null);
-    this.api.consentFile(this.diagnosis().id).subscribe({
-      next: (blob) => {
-        this.downloading.set(false);
-        saveAs(this.document, blob, consent.fileName);
-      },
-      error: (e: ApiError) => {
-        this.downloading.set(false);
-        // The error body of a file request is not read as JSON, so its code is lost: go by the status.
-        this.error.set(
-          e.status === 404 ? 'diagnosis.errors.consent.not_found' : diagnosisErrorKey(e),
-        );
       },
     });
   }

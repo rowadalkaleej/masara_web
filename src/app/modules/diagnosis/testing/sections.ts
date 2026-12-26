@@ -48,6 +48,7 @@ export const diagnosis: EducationalDiagnosis = {
   startedBy: sara,
   startedAt: '2026-03-05T08:00:00Z',
   consent: null,
+  earlierConsents: [],
   tellGuardian: null,
   tellGuardianBy: null,
   tellGuardianAt: null,
