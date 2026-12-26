@@ -139,7 +139,9 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
         const card = text(el.querySelector('app-parent-items-card')!);
         // The section of the items is hidden, which matters for as long as the guardian could answer.
         const isOn =
-          state === 'InProgress' ? (['onButHidden', 'sectionHidden'] as const) : (['on'] as const);
+          state === 'InProgress'
+            ? (['onButHidden', 'sectionHidden'] as const)
+            : (['finished'] as const);
         for (const expected of [
           ...isOn,
           'informationOnly',

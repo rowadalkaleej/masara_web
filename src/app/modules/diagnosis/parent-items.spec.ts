@@ -300,6 +300,14 @@ describe('the parent items of an educational diagnosis', () => {
       expect(card().textContent).toContain(NONE);
     });
 
+    it.each(['Approved', 'Cancelled'] as const)(
+      'are finished once the diagnosis is %s',
+      async (state) => {
+        const { card } = await open(on, { ...diagnosis, state });
+        expect(card().textContent).toContain(`${T}.finished`);
+      },
+    );
+
     it('say nothing of it when they are off, or when the diagnosis is closed', async () => {
       const { card } = await open(off, { ...diagnosis, isHiddenFromGuardian: true });
       expect(card().textContent).toContain(`${T}.off`);

@@ -31,7 +31,7 @@ import {
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import { ParentItemsApi } from '../data-access/parent-items.api';
-import { SectionDetails } from '../data-access/section-models';
+import { SectionDetails, SectionItem } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import {
   DX_STYLES,
@@ -112,6 +112,18 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     </app-page-header>
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    }
+    @if (gone().length) {
+      <div class="alert alert-warning gone" role="alert">
+        <div>
+          {{ 'diagnosis.sections.notKept' | transloco }}
+          <ul>
+            @for (i of gone(); track i.id) {
+              <li>{{ i | localName }}</li>
+            }
+          </ul>
+        </div>
+      </div>
     }
     @if (section(); as s) {
       @if (stranded()) {
@@ -269,7 +281,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           <dl class="fields">
             @for (t of texts; track t) {
               <dt>{{ 'diagnosis.sections.' + t | transloco }}</dt>
-              <dd class="text" dir="auto">{{ s[t] || '—' }}</dd>
+              <dd class="text" [attr.dir]="s[t] ? 'auto' : null">{{ s[t] || '—' }}</dd>
             }
             @if (s.note) {
               <dt>{{ 'diagnosis.sections.note.label' | transloco }}</dt>
@@ -352,6 +364,8 @@ export class SectionPage implements HasUnsavedChanges {
   protected readonly formErrors = signal<string[]>([]);
   /** The user can no longer save, and has unsaved text on the form: it stays until they let it go. */
   protected readonly stranded = signal(false);
+  /** The items that someone else took off the section, with an answer that was typed here and not saved. */
+  protected readonly gone = signal<SectionItem[]>([]);
   protected readonly editing = computed(() => this.section()?.canFill || this.stranded());
   /** Loads the section again. The value is the message to keep on the page: why it was out of date. */
   protected readonly again = new Subject<string | null>();
@@ -378,6 +392,7 @@ export class SectionPage implements HasUnsavedChanges {
           if (this.section()?.id !== id) {
             this.section.set(null);
             this.stranded.set(false);
+            this.gone.set([]);
             this.form.markAsPristine();
             clearProposals(this.proposals);
           }
@@ -542,6 +557,7 @@ export class SectionPage implements HasUnsavedChanges {
   protected show(section: SectionDetails): void {
     showOnForm(this.form, section, this.today, { keepTyped: false });
     this.stranded.set(false);
+    this.gone.set([]);
     this.error.set(null);
     this.formErrors.set([]);
     this.section.set(section);
@@ -550,10 +566,19 @@ export class SectionPage implements HasUnsavedChanges {
   /** Takes a newer version of the section, and keeps what was typed and not saved. */
   protected adopt(section: SectionDetails, { keepError = false } = {}): void {
     if (section.id !== this.id()) return;
+    this.gone.set(keepError ? this.answeredAndGone(section) : []);
     showOnForm(this.form, section, this.today, { keepTyped: true });
     this.stranded.set(!section.canFill && this.form.dirty);
     if (!keepError) this.error.set(null);
     this.section.set(section);
+  }
+
+  private answeredAndGone({ id, items }: SectionDetails): SectionItem[] {
+    const before = this.section();
+    if (before?.id !== id) return [];
+    const { controls } = this.form.controls.answers;
+    const ids = new Set(items.map((i) => i.id));
+    return before.items.filter((i) => !ids.has(i.id) && controls[i.id]?.dirty);
   }
 
   /** Someone else acted first, or the user may no longer do this: says so and loads the section again. */

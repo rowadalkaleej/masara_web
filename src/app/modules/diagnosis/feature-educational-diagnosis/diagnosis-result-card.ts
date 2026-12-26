@@ -29,7 +29,9 @@ import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
           </dd>
         }
         <dt>{{ 'diagnosis.approval.recommendations' | transloco }}</dt>
-        <dd class="text" dir="auto">{{ r.recommendations || '—' }}</dd>
+        <dd class="text" [attr.dir]="r.recommendations ? 'auto' : null">
+          {{ r.recommendations || '—' }}
+        </dd>
         <dt>{{ 'diagnosis.approval.approvedBy' | transloco }}</dt>
         <dd>
           {{ r.approvedBy | dxName }} · <bdi>{{ r.approvedAt | appDate: 'datetime' }}</bdi>

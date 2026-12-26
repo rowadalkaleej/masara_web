@@ -55,7 +55,9 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
             {{ p.student | dxName }} · <bdi dir="ltr">{{ p.student.studentNumber }}</bdi>
           </dd>
           <dt>{{ 'diagnosis.facts.noorCategory' | transloco }}</dt>
-          <dd dir="auto">{{ p.facts.noorCategory || '—' }}</dd>
+          <dd [attr.dir]="p.facts.noorCategory ? 'auto' : null">
+            {{ p.facts.noorCategory || '—' }}
+          </dd>
           <dt>{{ 'diagnosis.facts.disabilityCardNumber' | transloco }}</dt>
           <dd>
             <bdi dir="ltr">{{ p.facts.disabilityCardNumber || '—' }}</bdi>

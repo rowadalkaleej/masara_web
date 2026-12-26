@@ -385,6 +385,26 @@ describe('filling a diagnosis section', () => {
     });
   });
 
+  it('names the items that are gone with an answer that was not saved', async () => {
+    const { http, el, items, render, write, save, readAgain } = await open();
+    items()[0].querySelectorAll<HTMLInputElement>('input[type=radio]')[3].click();
+    await render();
+    await write('#section-needs', 'What I typed');
+    await save();
+    http.expectOne(put).flush({ code: 'common.concurrency_conflict' }, conflict);
+    const [first, second, ...rest] = section.items;
+    await readAgain({ ...section, items: rest, version: 9 });
+    const gone = () => el.querySelector('.gone');
+    expect(gone()!.textContent).toContain('diagnosis.sections.notKept');
+    expect(gone()!.textContent).toContain(first.nameAr);
+    expect(gone()!.textContent).not.toContain(second.nameAr);
+
+    await save();
+    http.expectOne(put).flush({ ...section, items: rest, version: 10 });
+    await render();
+    expect(gone()).toBeNull();
+  });
+
   it('keeps what was typed in sight when the section was signed meanwhile', async () => {
     const { http, el, alert, field, button, render, write, save, readAgain } = await open();
     await write('#section-needs', 'What I typed');

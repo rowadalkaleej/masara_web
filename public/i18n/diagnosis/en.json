@@ -443,6 +443,7 @@
     "strengths": "Strengths",
     "needs": "Needs",
     "conflict": "Someone else saved this section meanwhile. What you typed is kept and is not saved yet. Check it, then save again.",
+    "notKept": "What you typed for these items was not saved, because they were taken off the section:",
     "stranded": "What you typed was not saved, and you can no longer save it here. Copy what you need.",
     "showLatest": "Show the section as it is now",
     "pick": {
@@ -622,6 +623,7 @@
     "save": "Ask the guardian",
     "noItems": "The sections have no skill items yet.",
     "on": "On: the guardian can answer these items until the educational diagnosis is approved or cancelled.",
+    "finished": "The guardian was asked these items, and can no longer answer them.",
     "onButHidden": "On, but the guardian gets none of these items now: they are hidden from the guardian.",
     "sectionHidden": "This section is hidden from the guardian, so they do not get its items.",
     "off": "Off: the guardian is asked nothing.",

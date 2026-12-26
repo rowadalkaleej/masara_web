@@ -49,9 +49,9 @@ import { confirmable, decisionsFor, needsPriority } from './review-form';
       @if (s.strengths || s.needs) {
         <dl class="fields">
           <dt>{{ 'diagnosis.sections.strengths' | transloco }}</dt>
-          <dd class="text" dir="auto">{{ s.strengths || '—' }}</dd>
+          <dd class="text" [attr.dir]="s.strengths ? 'auto' : null">{{ s.strengths || '—' }}</dd>
           <dt>{{ 'diagnosis.sections.needs' | transloco }}</dt>
-          <dd class="text" dir="auto">{{ s.needs || '—' }}</dd>
+          <dd class="text" [attr.dir]="s.needs ? 'auto' : null">{{ s.needs || '—' }}</dd>
         </dl>
       }
       @for (i of s.items; track i.itemId) {

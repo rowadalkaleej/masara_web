@@ -164,19 +164,23 @@ export class ParentItemsCard {
     bySection((this.parentItems()?.items ?? []).filter((i) => i.isChosen || i.answer)),
   );
 
+  /** The guardian can answer. */
+  private readonly isOpen = computed(() =>
+    ['InProgress', 'Submitted'].includes(this.diagnosis().state),
+  );
   /** The sections whose items the guardian does not get now, also when they are chosen: hiding wins over the choice. */
   private readonly hiddenSections = computed<ReadonlySet<string>>(() => {
-    const { state, isHiddenFromGuardian, sections } = this.diagnosis();
-    const isOpen = state === 'InProgress' || state === 'Submitted';
+    const { isHiddenFromGuardian, sections } = this.diagnosis();
     return new Set(
       sections
-        .filter((s) => isOpen && (isHiddenFromGuardian || s.isHiddenFromGuardian))
+        .filter((s) => this.isOpen() && (isHiddenFromGuardian || s.isHiddenFromGuardian))
         .map((s) => s.id),
     );
   });
   protected readonly state = computed(() => {
     const chosen = this.parentItems()?.items.filter((i) => i.isChosen) ?? [];
     if (!this.parentItems()?.isOn) return 'off';
+    if (!this.isOpen()) return 'finished';
     return chosen.every((i) => this.hiddenSections().has(i.sectionId)) ? 'onButHidden' : 'on';
   });
 

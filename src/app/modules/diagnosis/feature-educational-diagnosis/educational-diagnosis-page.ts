@@ -121,7 +121,9 @@ import { WeakPointLineCard } from './weak-point-line-card';
             <dt>{{ 'diagnosis.educational.cancel.at' | transloco }}</dt>
             <dd>{{ d.cancelledAt | appDate: 'datetime' }}</dd>
             <dt>{{ 'diagnosis.educational.cancel.reason' | transloco }}</dt>
-            <dd class="text" dir="auto">{{ d.cancelReason || '—' }}</dd>
+            <dd class="text" [attr.dir]="d.cancelReason ? 'auto' : null">
+              {{ d.cancelReason || '—' }}
+            </dd>
           }
           @if (d.previousDiagnosisId; as previousId) {
             <dt>{{ 'diagnosis.educational.previous' | transloco }}</dt>

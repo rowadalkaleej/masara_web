@@ -108,7 +108,9 @@ import {
       } @else {
         <dl class="fields">
           <dt>{{ 'diagnosis.facts.noorCategory' | transloco }}</dt>
-          <dd dir="auto">{{ facts().noorCategory || '—' }}</dd>
+          <dd [attr.dir]="facts().noorCategory ? 'auto' : null">
+            {{ facts().noorCategory || '—' }}
+          </dd>
           <dt>{{ 'diagnosis.facts.disabilityCardNumber' | transloco }}</dt>
           <dd>
             <bdi dir="ltr">{{ facts().disabilityCardNumber || '—' }}</bdi>
