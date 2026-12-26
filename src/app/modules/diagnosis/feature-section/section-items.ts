@@ -142,6 +142,9 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
           }
         </dl>
       }
+      @if (section().checklists.length > 1) {
+        <p class="muted">{{ 'diagnosis.sections.checklists.onTwo' | transloco }}</p>
+      }
       @if (answers() && has('YesNo')) {
         <p class="muted keys">{{ 'diagnosis.sections.items.keys' | transloco }}</p>
       }

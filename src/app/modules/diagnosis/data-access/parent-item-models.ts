@@ -1,5 +1,5 @@
 import { CatalogName, PersonRef } from './models';
-import { BilingualText, RatingRange, SkillItemType, YesNoAnswer } from './section-models';
+import { RatingRange, SkillItemType, UnitName, YesNoAnswer } from './section-models';
 
 /** DTOs of the parent items: the skill items of an educational diagnosis that the guardian is asked to answer. */
 
@@ -26,7 +26,7 @@ export interface ParentItem {
   nameAr: string;
   nameEn: string;
   type: SkillItemType;
-  unit: BilingualText | null;
+  unit: UnitName | null;
   isChosen: boolean;
   answer: ParentAnswer | null;
 }
@@ -51,7 +51,7 @@ export interface Question extends ParentAnswerValue {
   nameAr: string;
   nameEn: string;
   type: SkillItemType;
-  unit: BilingualText | null;
+  unit: UnitName | null;
 }
 
 /** The questions of one open diagnosis. All guardians of the child share one set of answers. */

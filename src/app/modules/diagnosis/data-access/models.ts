@@ -260,7 +260,7 @@ export interface StudentDiagnosisPage {
 
 /** Whether a re-diagnosis can start, and the day the Supervisors asked to be reminded of one. */
 export interface ReDiagnosis {
-  /** For Supervisors only, and not while an educational diagnosis is open. */
+  /** For Supervisors only, and not while an educational diagnosis is open or once the student left. */
   canStart: boolean;
   /** `yyyy-MM-dd` */
   dueOn: string | null;

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, Tag } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
-import { BilingualText, RatingRange } from '../data-access/section-models';
+import { RatingRange, UnitName } from '../data-access/section-models';
 import { DxNamePipe } from './diagnosis-ui';
 import { ItemAnswer } from './item-answer';
 
@@ -52,7 +52,7 @@ import { ItemAnswer } from './item-answer';
 })
 export class ParentAnswerText {
   readonly answer = input.required<ParentAnswer>();
-  readonly unit = input.required<BilingualText | null>();
+  readonly unit = input.required<UnitName | null>();
   readonly meanings = input<readonly RatingRange[]>([]);
 
   protected readonly item = computed(() => ({ ...this.answer(), unit: this.unit() }));

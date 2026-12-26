@@ -59,7 +59,7 @@ export interface SectionItem {
   nameEn: string;
   type: SkillItemType;
   skillArea: CatalogName;
-  unit: BilingualText | null;
+  unit: UnitName | null;
   target: number | null;
   direction: 'HigherIsBetter' | 'LowerIsBetter' | null;
   /** A whole number from 0 to 10. */
@@ -86,9 +86,10 @@ export interface SectionItem {
   earlier: EarlierResult | null;
 }
 
+/** With what the item was at that time: it may have been measured differently. */
 export interface EarlierResult extends Pick<
   SectionItem,
-  'rating' | 'value' | 'answer' | 'isWeakPoint'
+  'type' | 'unit' | 'target' | 'direction' | 'rating' | 'value' | 'answer' | 'isWeakPoint'
 > {
   /** `yyyy-MM-dd` */
   date: string;
@@ -129,6 +130,12 @@ export interface DefaultProposal {
 export interface BilingualText {
   ar: string;
   en: string;
+}
+
+/** The unit of a quantity. The catalog may have it in one language only. */
+export interface UnitName {
+  ar: string | null;
+  en: string | null;
 }
 
 /** A checklist on a section, in the version that its diagnosis keeps. */

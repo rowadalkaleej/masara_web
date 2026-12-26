@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, toParams } from '@core';
 import { Observable } from 'rxjs';
 import { ifMatch } from './diagnosis.api';
-import { CatalogName, EducationalDiagnosis } from './models';
+import { CatalogName, EducationalDiagnosis, MedicalFileOpening } from './models';
 import {
   ChecklistOption,
   ItemOption,
@@ -125,6 +125,11 @@ export class SectionsApi {
   /** The file itself. The API logs each opening, so ask only when the user does. */
   outsideReportFile(id: string): Observable<Blob> {
     return this.http.get(`${this.sectionsUrl}/${id}/outside-report/file`, { responseType: 'blob' });
+  }
+
+  /** Who opened the file and when, the newest first; also a file that was replaced since. For Supervisors only. */
+  outsideReportOpenings(id: string): Observable<MedicalFileOpening[]> {
+    return this.http.get<MedicalFileOpening[]>(`${this.sectionsUrl}/${id}/outside-report/openings`);
   }
 
   /** With one proposal for each weak point, and one for each strength to add to the IEP. */

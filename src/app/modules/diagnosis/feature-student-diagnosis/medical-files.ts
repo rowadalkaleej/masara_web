@@ -11,7 +11,7 @@ import { MedicalDiagnosisItem, MedicalFile } from '../data-access/models';
 import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
 import { DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
 import { AttachFileDialog, AttachFileResult, AttachedFile } from './attach-file-dialog';
-import { FileOpeningsDialog } from './file-openings-dialog';
+import { FileOpeningsData, FileOpeningsDialog } from './file-openings-dialog';
 
 /** The files of one medical diagnosis, the oldest first. Nothing at all for someone who may not list them. */
 @Component({
@@ -218,10 +218,13 @@ export class MedicalFiles {
   }
 
   protected showOpenings(file: MedicalFile): void {
-    this.dialog.open<FileOpeningsDialog, MedicalFile>(FileOpeningsDialog, {
+    this.dialog.open<FileOpeningsDialog, FileOpeningsData>(FileOpeningsDialog, {
       width: '32rem',
       maxWidth: 'calc(100vw - 32px)',
-      data: file,
+      data: {
+        fileName: file.fileName,
+        load: () => this.api.medicalFileOpenings(file.id),
+      },
     });
   }
 }

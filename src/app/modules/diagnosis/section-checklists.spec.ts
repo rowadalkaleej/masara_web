@@ -1,7 +1,14 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { SectionDetails } from './data-access/section-models';
 import { SECTION, openSectionPage as open, putSection as put } from './testing/open-section';
-import { API, longChecklist, readOnly, section, withChecklist } from './testing/sections';
+import {
+  API,
+  longChecklist,
+  readOnly,
+  section,
+  speechChecklist,
+  withChecklist,
+} from './testing/sections';
 
 const OPTIONS = `${SECTION}/checklist-options`;
 const CHECKLISTS = `${SECTION}/checklists`;
@@ -89,6 +96,39 @@ describe('adding a checklist to a section', () => {
     await readAgain({ ...withChecklist, version: 9 });
     expect(alert()).toContain('diagnosis.errors.sections.checklist_already_added');
     expect(el.querySelector('.checklist')).toBeTruthy();
+  });
+});
+
+describe('an item on two checklists of a section', () => {
+  const HINT = 'diagnosis.sections.checklists.onTwo';
+  const [, item] = withChecklist.items;
+  const second: SectionDetails = {
+    ...withChecklist,
+    // As the API answers: listed under the one added last, with a percentage in both.
+    items: [{ ...item, checklistId: 'cl2' }],
+    checklists: [
+      { ...speechChecklist, sections: [{ ...speechChecklist.sections[0], percentage: 100 }] },
+      {
+        ...speechChecklist,
+        checklistId: 'cl2',
+        name: { ar: 'تقييم التواصل', en: 'Communication' },
+        sections: [{ ...speechChecklist.sections[0], percentage: 100 }],
+      },
+    ],
+  };
+
+  it('is listed once and counts in the percentages of both, which the page says', async () => {
+    const { el } = await open(second);
+    expect(outline(el)).toEqual([
+      { name: 'الاستماع', percentage: '100%', items: [] },
+      { name: 'الاستماع', percentage: '100%', items: ['بند 1'] },
+    ]);
+    expect(el.textContent).toContain(HINT);
+  });
+
+  it('is not spoken of with one checklist', async () => {
+    const { el } = await open(withChecklist);
+    expect(el.textContent).not.toContain(HINT);
   });
 });
 

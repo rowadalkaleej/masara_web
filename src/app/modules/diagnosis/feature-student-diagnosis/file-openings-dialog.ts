@@ -10,11 +10,18 @@ import {
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe } from '@shared';
-import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { MedicalFile, MedicalFileOpening } from '../data-access/models';
+import { Observable } from 'rxjs';
+import { MedicalFileOpening } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 
-/** Who opened a medical file and when, the newest first. For Supervisors. */
+export interface FileOpeningsData {
+  fileName: string;
+  /** What to know about the list, as a translation key. */
+  hintKey?: string;
+  load: () => Observable<MedicalFileOpening[]>;
+}
+
+/** Who opened a file and when, the newest first. For Supervisors. */
 @Component({
   selector: 'app-file-openings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,8 +39,11 @@ import { DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
     <h2 mat-dialog-title>{{ 'diagnosis.files.openings.title' | transloco }}</h2>
     <mat-dialog-content>
       <p class="name">
-        <bdi>{{ file.fileName }}</bdi>
+        <bdi>{{ data.fileName }}</bdi>
       </p>
+      @if (data.hintKey; as hint) {
+        <p class="muted">{{ hint | transloco }}</p>
+      }
       <div aria-live="polite">
         @if (openings(); as list) {
           <ul>
@@ -88,8 +98,7 @@ import { DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
   `,
 })
 export class FileOpeningsDialog {
-  private readonly api = inject(DiagnosisApi);
-  protected readonly file = inject<MedicalFile>(MAT_DIALOG_DATA);
+  protected readonly data = inject<FileOpeningsData>(MAT_DIALOG_DATA);
   protected readonly openings = signal<MedicalFileOpening[] | null>(null);
   /** A translation key. */
   protected readonly failed = signal<string | null>(null);
@@ -100,7 +109,7 @@ export class FileOpeningsDialog {
 
   protected load(): void {
     this.failed.set(null);
-    this.api.medicalFileOpenings(this.file.id).subscribe({
+    this.data.load().subscribe({
       next: (openings) => this.openings.set(openings),
       error: (e: ApiError) => this.failed.set(diagnosisErrorKey(e) ?? 'common.loadFailed'),
     });
