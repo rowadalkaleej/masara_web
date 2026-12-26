@@ -85,7 +85,7 @@ export interface SignSectionData {
       }
       @for (i of weakPoints; track i.id) {
         @let f = proposals.controls.weakPoints.controls[i.id]!;
-        @let isMissing = f.controls.decision.touched && f.controls.decision.invalid;
+        @let isMissing = wasTried() && f.controls.decision.invalid;
         <!-- A group each: Angular takes radio buttons with no parent for one question. -->
         <div class="row weak-point" [formGroup]="f">
           <div class="name" [id]="'review-' + i.id">{{ i | localName }}</div>
@@ -224,6 +224,8 @@ export class SignSectionDialog {
   protected readonly strengths = strengthsOf(this.section);
   protected readonly unanswered = this.section.items.filter((i) => !isAnswered(i)).length;
   protected readonly busy = signal(false);
+  /** Only then is a missing decision named: a text that comes when the focus moves pushes the next row from the mouse. */
+  protected readonly wasTried = signal(false);
   protected readonly errors = signal<string[]>([]);
 
   /** A strength that is taken back leaves nothing behind: what is out of sight must not stop the signing. */
@@ -242,6 +244,7 @@ export class SignSectionDialog {
     if (this.busy()) return;
     clearApiErrors(this.proposals);
     this.proposals.markAllAsTouched();
+    this.wasTried.set(true);
     this.errors.set([]);
     if (this.proposals.invalid) {
       const isUndecided = Object.values(this.proposals.controls.weakPoints.controls).some(
