@@ -18,7 +18,7 @@ import {
 const STUDENTS = '/api/v1/students';
 const PASSWORD = 'Portal#2026-pass';
 
-const NOURA = `noura.${run}@demo.masara.local`;
+const NOURA = `noura.portals.${run}@demo.masara.local`;
 const HIND = `hind.${run}@demo.masara.local`;
 
 interface World {
