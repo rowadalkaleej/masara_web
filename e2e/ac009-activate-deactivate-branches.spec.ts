@@ -1,4 +1,4 @@
-import { AHMED, ApiAs, code, expect, newSession, run, signIn, test } from './support';
+import { AHMED, ApiAs, code, expect, newSession, run, signIn, test, uniqueEmail } from './support';
 
 // AC-009: administrators can activate and deactivate branches; deactivation deletes nothing.
 test('a deactivated branch signs out its only users, and reactivation restores them', async ({
@@ -13,7 +13,7 @@ test('a deactivated branch signs out its only users, and reactivation restores t
     nameEn: `Taif ${run}`,
     city: 'Taif',
   });
-  const email = `layla.${run}@demo.masara.local`;
+  const email = uniqueEmail('layla');
   const password = 'Layla#2026-pass';
   const layla = await ahmedApi.createUser(`Layla ${run}`, email, [
     { roleId: await ahmedApi.roleId('teacher'), branchId: branch.id },

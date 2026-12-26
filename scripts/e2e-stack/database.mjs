@@ -12,7 +12,7 @@ export async function hasImage() {
     return true;
   } catch (error) {
     if (/no such image/i.test(error.message)) return false;
-    throw new Error(`Docker does not answer. Is it running? ${error.message}`);
+    throw new Error(`Docker does not answer. Is it running? ${error.message}`, { cause: error });
   }
 }
 
@@ -58,10 +58,12 @@ async function waitUntilReady(name) {
       return;
     } catch (error) {
       if (/is not running|no such container/i.test(error.message)) {
-        throw new Error(`The database ended while it started: ${error.message}`);
+        throw new Error(`The database ended while it started: ${error.message}`, { cause: error });
       }
       if (Date.now() > deadline) {
-        throw new Error(`The database is not ready after 2 minutes: ${error.message}`);
+        throw new Error(`The database is not ready after 2 minutes: ${error.message}`, {
+          cause: error,
+        });
       }
       await sleep(300);
     }

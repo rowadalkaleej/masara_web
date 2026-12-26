@@ -1,5 +1,14 @@
-import { Page } from '@playwright/test';
-import { AHMED, ApiAs, choose, expect, expectNoViolations, run, signIn, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  choose,
+  expect,
+  expectNoViolations,
+  run,
+  signIn,
+  test,
+  uniqueEmail,
+} from './support';
 
 const API = '/api/v1/education';
 
@@ -61,7 +70,7 @@ test('a teacher is created with her specialization and assigned to an unassigned
 }) => {
   const api = await ApiAs.signIn(request, AHMED);
   const w = await teachingWorld(api);
-  const email = `teacher-${run}@demo.masara.local`;
+  const email = uniqueEmail('teacher');
 
   await signIn(page, AHMED);
   await page.goto('/education/teachers/new');

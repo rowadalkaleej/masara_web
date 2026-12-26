@@ -1,4 +1,15 @@
-import { AHMED, ApiAs, SARA, MOHAMED, expect, run, signIn, switchBranch, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  SARA,
+  MOHAMED,
+  expect,
+  run,
+  signIn,
+  switchBranch,
+  test,
+  uniqueEmail,
+} from './support';
 
 // AC-006: users cannot access unauthorized branch information.
 test('Mohamed is offered only Riyadh and Dammam', async ({ page }) => {
@@ -11,7 +22,7 @@ test('Mohamed is offered only Riyadh and Dammam', async ({ page }) => {
 
 test('Sara cannot open a Dammam-only user by typing its URL', async ({ page, request }) => {
   const ahmed = await ApiAs.signIn(request, AHMED);
-  const dammamOnly = await ahmed.createUser(`Faisal ${run}`, `faisal.${run}@demo.masara.local`, [
+  const dammamOnly = await ahmed.createUser(`Faisal ${run}`, uniqueEmail('faisal'), [
     { roleId: await ahmed.roleId('teacher'), branchId: await ahmed.branchId('DMM') },
   ]);
 

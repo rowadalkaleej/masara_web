@@ -9,6 +9,7 @@ import {
   run,
   signIn,
   test,
+  uniqueEmail,
 } from './support';
 
 /**
@@ -18,8 +19,8 @@ import {
 const STUDENTS = '/api/v1/students';
 const PASSWORD = 'Portal#2026-pass';
 
-const NOURA = `noura.portals.${run}@demo.masara.local`;
-const HIND = `hind.${run}@demo.masara.local`;
+const NOURA = uniqueEmail('noura.portals');
+const HIND = uniqueEmail('hind');
 
 interface World {
   workId: string;
@@ -225,9 +226,10 @@ test('whoever has one kind of role sees no switch', async ({ page, browser, requ
 async function guardianOnly(browser: Browser, request: APIRequestContext): Promise<Page> {
   const ahmed = await ApiAs.signIn(request, AHMED);
   const phone = `05${digits(31).slice(1)}`;
+  const email = uniqueEmail('khaled', 'parents.test');
   const father = await ahmed.post<{ userId: string }>(`${STUDENTS}/${world.studentId}/parents`, {
     parent: {
-      email: `khaled.${run}@parents.test`,
+      email,
       phone,
       gender: 'Male',
       nationalId: `1${digits(32)}`,
@@ -244,12 +246,7 @@ async function guardianOnly(browser: Browser, request: APIRequestContext): Promi
     `/api/v1/identity/users/${father.userId}/reset-password`,
     { sendLink: false },
   );
-  await ApiAs.replaceTemporaryPassword(
-    request,
-    `khaled.${run}@parents.test`,
-    reset.temporaryPassword,
-    PASSWORD,
-  );
+  await ApiAs.replaceTemporaryPassword(request, email, reset.temporaryPassword, PASSWORD);
   const page = await newSession(browser);
   await signInByPhone(page, phone);
   return page;

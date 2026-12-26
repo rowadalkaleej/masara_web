@@ -1,8 +1,8 @@
-import { AHMED, choose, expect, run, signIn, test } from './support';
+import { AHMED, choose, expect, run, signIn, test, uniqueEmail } from './support';
 
 // AC-002: an authorized administrator can create and manage user accounts.
 test('Ahmed creates a user, finds them, and edits their profile', async ({ page }) => {
-  const email = `noura.${run}@demo.masara.local`;
+  const email = uniqueEmail('noura');
   await signIn(page, AHMED);
 
   await page.goto('/identity/users/new');
