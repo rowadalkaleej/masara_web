@@ -12,6 +12,7 @@ Angular front end for Masara.
 | `npm run format`       | Formats every file (Prettier). `npm run format:check` only checks.                                                 |
 | `npm run i18n:check`   | Arabic and English have the same translation keys.                                                                 |
 | `npm run test:scripts` | Tests of the scripts in `scripts/` (`node --test`).                                                                |
+| `npm run test:cleanup` | Checks that `npm run e2e:stack` leaves nothing behind, however it ends.                                            |
 | `npm run e2e:stack`    | Playwright end-to-end suite for the BRD acceptance criteria (`e2e/`), with a database and an API made for the run. |
 | `npm run e2e`          | The same suite against an API that already runs.                                                                   |
 
@@ -50,6 +51,12 @@ your own reads them with `node --env-file=<path> my-script.mjs`. A kept stack an
 When a test fails, its trace stays in `test-results/<run id>/`, and the command prints the folder. Open it with
 `npx playwright show-trace <trace.zip>`. A trace holds the passwords of its run, which are worth nothing once the run has
 ended.
+
+After a change in `scripts/e2e-stack/`, run `npm run test:cleanup`, on Windows from PowerShell. It runs the real command seven
+times and ends it differently each time: the tests pass, a test fails, Ctrl+C, and a kill of the command or of all its
+processes, also while it builds. No container, process or folder of the run may be left after that. It takes 10 to 15 minutes
+and needs what `npm run e2e:stack` needs. For another API folder: `npm run test:cleanup -- --api ../masara_api-fix`. CI does
+not run it. The next run after it builds the API from nothing.
 
 Each test run creates its own users and roles with a unique suffix, so `npm run e2e` can run again against the same
 database. The comment in `playwright.config.ts` says what an API of your own needs for it.
