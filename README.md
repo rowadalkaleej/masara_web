@@ -52,11 +52,12 @@ When a test fails, its trace stays in `test-results/<run id>/`, and the command 
 `npx playwright show-trace <trace.zip>`. A trace holds the passwords of its run, which are worth nothing once the run has
 ended.
 
-After a change in `scripts/e2e-stack/`, run `npm run test:cleanup`, on Windows from PowerShell. It runs the real command seven
-times and ends it differently each time: the tests pass, a test fails, Ctrl+C, and a kill of the command or of all its
-processes, also while it builds. No container, process or folder of the run may be left after that. It takes 10 to 15 minutes
-and needs what `npm run e2e:stack` needs. For another API folder: `npm run test:cleanup -- --api ../masara_api-fix`. CI does
-not run it. The next run after it builds the API from nothing.
+After a change in `scripts/e2e-stack/`, run `npm run test:cleanup`. It runs the real command seven times and ends it
+differently each time: the tests pass, a test fails, Ctrl+C, and a kill of the command or of all its processes. Two of
+the runs are ended while they build. No container, process or folder of the run may be left after that, except the trace
+of the test that failed. It takes 10 to 15 minutes and needs what `npm run e2e:stack` needs. For another API folder:
+`npm run test:cleanup -- --api ../masara_api-fix`. CI does not run it. The next run after it builds the API from
+nothing.
 
 Each test run creates its own users and roles with a unique suffix, so `npm run e2e` can run again against the same
 database. The comment in `playwright.config.ts` says what an API of your own needs for it.

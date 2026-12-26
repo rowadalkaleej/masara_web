@@ -13,9 +13,13 @@ test('the runner and all its descendants belong to the run, and others do not', 
   assert.deepEqual(pids(processesOfRun(RUN, [runner], running)), [12, 11, 10]);
 });
 
-test('a process that names the run belongs to it, whoever started it', () => {
-  const guard = at(30, 29, 105, `node guard.mjs ${RUN}`);
-  assert.deepEqual(pids(processesOfRun(RUN, [], [guard, at(31, 29, 105, 'node guard.mjs')])), [30]);
+test('the guard belongs to the run that it names, and another program that names the run does not', () => {
+  const guard = at(30, 29, 105, `node "C:\\stack\\guard.mjs" ${RUN}`);
+  const others = [
+    at(31, 29, 105, 'node guard.mjs 99999999'),
+    at(32, 1, 105, `tail ${RUN}/api.log`),
+  ];
+  assert.deepEqual(pids(processesOfRun(RUN, [], [guard, ...others])), [30]);
 });
 
 test('a descendant is still known after its parents have ended', () => {
@@ -31,6 +35,16 @@ test('a new process that got the id of one of the run does not belong to it', ()
 
 test('a process that is older than the one with its parent id does not belong to the run', () => {
   assert.deepEqual(pids(processesOfRun(RUN, [runner], [runner, at(40, 10, 60)])), [10]);
+});
+
+test('a child of a process that got the id later and has ended too does not belong to the run', () => {
+  const ended = { ...runner, endedBy: 500 };
+  const running = [at(11, 10, 400), at(50, 10, 950)];
+  assert.deepEqual(pids(processesOfRun(RUN, [ended], running)), [11]);
+});
+
+test('a process in the group of one of the run belongs to it', () => {
+  assert.deepEqual(pids(processesOfRun(RUN, [runner], [{ ...at(60, 1, 150), group: 10 }])), [60]);
 });
 
 test('a child of the process that got the id later does not belong to the run', () => {

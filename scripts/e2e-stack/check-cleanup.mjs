@@ -8,14 +8,17 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
+import { setInterval } from 'node:timers';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { IMAGE, removeContainer } from './database.mjs';
 import { removeFolder } from './folders.mjs';
 import { COMMAND_LIMIT_MS, endTrees, output, start } from './processes.mjs';
-import { listProcesses, processesOfRun } from './run-processes.mjs';
+import { isSame, listProcesses, processesOfRun } from './run-processes.mjs';
 
 const WINDOWS = process.platform === 'win32';
+/** Holds the id of the process that started this one through `runWithCtrlC`. */
+const STARTED_BY = 'MASARA_CHECK_CLEANUP_STARTED_BY';
 const ROOT = resolve(import.meta.dirname, '../..');
 /** An API build from nothing takes minutes on a busy computer. */
 const START_LIMIT_MS = 15 * 60_000;
@@ -27,11 +30,11 @@ const { api } = parseArgs({
 /** A container that is not of any run. It ends by itself if this test is killed. */
 const bystander = `masara-bystander-${randomBytes(4).toString('hex')}`;
 let runner;
+let interrupted = false;
 
+if (WINDOWS && !process.env[STARTED_BY]) process.exit(await runWithCtrlC());
 if (!(await canPressCtrlC())) {
-  console.error(
-    'Ctrl+C does not reach a program started from this shell, as with "&" in Git Bash. Start it from PowerShell.',
-  );
+  console.error('Ctrl+C does not reach a program that this test starts, so it cannot test it.');
   process.exit(1);
 }
 
@@ -40,20 +43,37 @@ before(() =>
 );
 after(() => removeContainer(bystander));
 
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.once(signal, async () => {
-    // The guard of the run removes the rest.
-    runner?.kill('SIGKILL');
-    await removeContainer(bystander);
-    process.exit(1);
-  });
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(signal, interrupt);
+if (process.env[STARTED_BY]) {
+  // Killed, that one cannot pass it on.
+  setInterval(() => {
+    try {
+      process.kill(Number(process.env[STARTED_BY]), 0);
+    } catch {
+      interrupt();
+    }
+  }, 1000).unref();
+}
+
+async function interrupt() {
+  if (interrupted) return;
+  interrupted = true;
+  // The guard of the run removes the rest.
+  runner?.kill('SIGKILL');
+  await removeContainer(bystander).catch(() => {});
+  process.exit(1);
 }
 
 const ONE_TEST = ['e2e/home.spec.ts', '--', '--grep', 'Ahmed lands on the dashboard'];
 
 check('the tests pass', { args: ONE_TEST, exitCode: 0 });
 // No test ends within a millisecond.
-check('a test fails', { args: [...ONE_TEST, '--timeout=1'], exitCode: 1, prints: '1 failed' });
+check('a test fails', {
+  args: [...ONE_TEST, '--timeout=1'],
+  exitCode: 1,
+  prints: '1 failed',
+  keepsTrace: true,
+});
 check('Ctrl+C on a kept stack', { args: ['--keep'], when: isKept, end: pressCtrlC, exitCode: 0 });
 check('the command is killed on a kept stack', { args: ['--keep'], when: isKept, end: kill });
 check('the process tree is killed on a kept stack', {
@@ -75,7 +95,7 @@ check('the process tree is killed during the build', {
 });
 
 /** Starts a run, ends it with `end` once `when` holds, or lets it end by itself, and checks what is left. */
-function check(name, { args, when, end, exitCode, prints }) {
+function check(name, { args, when, end, exitCode, prints, keepsTrace }) {
   test(name, async () => {
     const run = startRun(args);
     try {
@@ -85,8 +105,8 @@ function check(name, { args, when, end, exitCode, prints }) {
           return when(run);
         });
         await run.look();
-        assert.ok(run.known.length > 2, 'The run has no processes to end.');
         run.assertRunning();
+        assert.ok(existsSync(run.temp), `The run has no folder ${run.temp}.`);
         await end(run);
       } else {
         await until(START_LIMIT_MS, 'the run ends', async () => {
@@ -95,19 +115,7 @@ function check(name, { args, when, end, exitCode, prints }) {
           return run.hasEnded();
         });
       }
-      await until(COMMAND_LIMIT_MS, 'the command ends', run.hasEnded);
-      if (exitCode !== undefined) assert.equal(run.child.exitCode, exitCode);
-      if (prints) assert.ok(run.printed.includes(prints), `It did not print "${prints}".`);
-
-      // The trace of a failed test is meant to stay.
-      const folders = prints ? run.folders.slice(0, 1) : run.folders;
-      let left;
-      await until(COMMAND_LIMIT_MS, 'nothing is left', async () => {
-        left = await leftOf(run, folders);
-        return !left.length;
-      }).catch(() => {});
-      assert.deepEqual(left, [], 'Left behind');
-      assert.equal(await isRunning(bystander), true, 'A container that is not of the run is gone.');
+      assert.deepEqual(await problemsOf(run, { exitCode, prints, keepsTrace }), []);
     } catch (error) {
       console.error(
         `The last output of the run:\n${run.printed.split('\n').slice(-20).join('\n')}`,
@@ -120,6 +128,7 @@ function check(name, { args, when, end, exitCode, prints }) {
 }
 
 function startRun(args) {
+  assert.ok(!interrupted, 'The test was interrupted.');
   const script = join(import.meta.dirname, 'run.mjs');
   const child = start(process.execPath, [script, '--api', api, ...args], {
     cwd: ROOT,
@@ -133,8 +142,11 @@ function startRun(args) {
     get id() {
       return /^Run (\w+)/m.exec(run.printed)?.[1];
     },
-    get folders() {
-      return [join(tmpdir(), `masara-e2e-${run.id}`), join(ROOT, 'test-results', run.id)];
+    get temp() {
+      return join(tmpdir(), `masara-e2e-${run.id}`);
+    },
+    get results() {
+      return join(ROOT, 'test-results', run.id);
     },
     hasEnded: () => child.exitCode !== null || child.signalCode !== null,
     assertRunning() {
@@ -143,11 +155,13 @@ function startRun(args) {
     /** Remembers the processes of the run, for they cannot be told from others once their parents have ended. */
     async look() {
       const running = await listProcesses();
+      const listedAt = Date.now();
       const root = running.filter(({ pid }) => pid === child.pid && !run.hasEnded());
       const ours = processesOfRun(run.id, [...run.known, ...root], running);
-      const isKnown = (one) =>
-        run.known.some(({ pid, startedAt }) => pid === one.pid && startedAt === one.startedAt);
-      run.known.push(...ours.filter((one) => !isKnown(one)));
+      for (const one of run.known) {
+        if (!ours.some((other) => isSame(one, other))) one.endedBy ??= listedAt;
+      }
+      run.known.push(...ours.filter((one) => !run.known.some((other) => isSame(one, other))));
       return ours;
     },
   };
@@ -157,14 +171,34 @@ function startRun(args) {
   return run;
 }
 
+/** Answers with what is wrong once the run was ended: how it ended, and what it left. */
+async function problemsOf(run, { exitCode, prints, keepsTrace }) {
+  const deadline = Date.now() + COMMAND_LIMIT_MS;
+  let left;
+  do {
+    await sleep(500);
+    left = await leftOf(run, { keepsTrace });
+  } while ((left.length || !run.hasEnded()) && Date.now() < deadline);
+
+  const problems = left.map((one) => `left behind: ${one}`);
+  if (!run.hasEnded()) problems.push('the command still runs');
+  else if (exitCode !== undefined && run.child.exitCode !== exitCode) {
+    problems.push(`the exit code is ${run.child.exitCode} and not ${exitCode}`);
+  }
+  if (prints && !run.printed.includes(prints)) problems.push(`it did not print "${prints}"`);
+  if (!(await isRunning(bystander))) problems.push('a container that is not of the run is gone');
+  return problems;
+}
+
 function isKept({ printed }) {
   return printed.includes('Ctrl+C ends the stack');
 }
 
+/** The run may still wait for another one that builds, or empty the folder of the build. */
 async function isBuilding(run) {
   if (!run.id || !(await containersOf(run)).length) return false;
   assert.ok(!run.printed.includes('Built the API'), 'The API was built before the run was ended.');
-  return true;
+  return (await run.look()).some(({ command }) => /dotnet.* publish /.test(command));
 }
 
 function kill({ child }) {
@@ -205,11 +239,46 @@ async function pressCtrlC({ child }) {
     [void][Win32.Console]::SetConsoleCtrlHandler([IntPtr]::Zero, $true)
     if (-not [Win32.Console]::GenerateConsoleCtrlEvent(0, 0)) { exit 4 }
     Start-Sleep -Milliseconds 500`;
-  const encoded = Buffer.from(script, 'utf16le').toString('base64');
-  await output('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded]);
+  await output('powershell.exe', encoded(script));
 }
 
-/** A program inherits it when Ctrl+C is switched off for the one that starts it, and so would every run here. */
+/**
+ * `npm run` and Git Bash switch Ctrl+C off for what they start, and a program passes that on to all it starts. Only a
+ * program itself can switch it on again, which Node cannot. So PowerShell does, and starts this test once more.
+ */
+async function runWithCtrlC() {
+  const script = `
+    $ProgressPreference = 'SilentlyContinue'
+    Add-Type -Namespace Win32 -Name Console -MemberDefinition @'
+      [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
+'@
+    [void][Win32.Console]::SetConsoleCtrlHandler([IntPtr]::Zero, $false)
+    $parts = ConvertFrom-Json $env:MASARA_CHECK_CLEANUP_COMMAND
+    & $parts[0] $parts[1..($parts.Length - 1)]
+    exit $LASTEXITCODE`;
+  const command = [process.execPath, ...process.execArgv, ...process.argv.slice(1)];
+  const child = start('powershell.exe', encoded(script), {
+    stdio: 'inherit',
+    // On the console of this one, so that Ctrl+C of the user reaches the test.
+    windowsHide: false,
+    env: {
+      ...process.env,
+      [STARTED_BY]: String(process.pid),
+      MASARA_CHECK_CLEANUP_COMMAND: JSON.stringify(command),
+    },
+  });
+  // The test hears it too, and cleans up.
+  process.on('SIGINT', () => {});
+  const [code] = await once(child, 'exit');
+  return code ?? 1;
+}
+
+function encoded(script) {
+  const text = Buffer.from(script, 'utf16le').toString('base64');
+  return ['-NoProfile', '-NonInteractive', '-EncodedCommand', text];
+}
+
+/** Tries it on a small program, for without it the runs would wait for minutes. */
 async function canPressCtrlC() {
   const child = start(
     process.execPath,
@@ -243,10 +312,10 @@ async function containersOf({ id }) {
 const isRunning = async (container) =>
   (await output('docker', ['ps', '--quiet', '--filter', `name=^${container}$`])).trim() !== '';
 
-async function leftOf(run, folders) {
-  const processes = await run.look();
+async function leftOf(run, { keepsTrace }) {
+  const folders = keepsTrace ? [run.temp] : [run.temp, run.results];
   return [
-    ...processes.map(({ pid, command }) => `process ${pid}: ${command.slice(0, 200)}`),
+    ...(await run.look()).map(({ pid, command }) => `process ${pid}: ${command.slice(0, 200)}`),
     ...(await containersOf(run)).map((name) => `container ${name}`),
     ...folders.filter(existsSync).map((folder) => `folder ${folder}`),
   ];
@@ -255,13 +324,12 @@ async function leftOf(run, folders) {
 /** Removes what the run left, and the trace of the test that failed. After a good cleanup there is nothing else. */
 async function removeRun(run) {
   if (!run.id) return kill(run);
-  await run.look();
-  if (!run.hasEnded()) kill(run);
+  const left = await run.look();
   await endTrees(
-    run.known.map((one) => ({ ...one, startedFrom: one.startedAt, startedTo: one.startedAt })),
+    left.map((one) => ({ ...one, startedFrom: one.startedAt, startedTo: one.startedAt })),
   );
   for (const name of await containersOf(run)) await removeContainer(name);
-  for (const folder of run.folders) await removeFolder(folder);
+  for (const folder of [run.temp, run.results]) await removeFolder(folder);
 }
 
 async function until(limit, what, holds) {
