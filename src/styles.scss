@@ -406,8 +406,8 @@ app-branch-switcher .mdc-button__label {
   min-inline-size: 0;
 }
 
-/* The same for the user's name beside both switches. */
-app-header .both-portals .user .mdc-button__label {
+/* The same for the user's name. */
+app-header .user .mdc-button__label {
   display: flex;
   align-items: center;
   min-inline-size: 0;
