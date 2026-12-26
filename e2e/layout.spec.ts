@@ -1,4 +1,4 @@
-import { AHMED, ApiAs, code, expect, run, signIn, test } from './support';
+import { AHMED, ApiAs, code, expect, run, signIn, test, uniqueEmail } from './support';
 
 // The shell on a phone: the sidebar is a drawer behind the top bar's menu button.
 test.describe('on a phone', () => {
@@ -46,8 +46,8 @@ test.describe('on a phone', () => {
 
 // Issue 140: a teacher (one portal) of two branches with long names. The names are made up.
 test.describe('on a small phone, in a branch with a long name', () => {
-  const email = `long.names.${run}@demo.masara.local`;
-  const both = `long.names.both.${run}@demo.masara.local`;
+  const email = uniqueEmail('long.names');
+  const both = uniqueEmail('long.names.both');
   const password = 'Layout#2026-pass';
   const names = {
     en: `North Riyadh Special Education Centre ${run}`,

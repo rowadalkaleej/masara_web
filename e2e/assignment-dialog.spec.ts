@@ -119,7 +119,7 @@ test.afterEach(() => {
 
 /** Holds the answer back until the test lets it go. */
 function heldAnswer(teachers: unknown[]) {
-  let release = () => {};
+  let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
   const answer = async (route: Route) => {
     await held;

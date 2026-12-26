@@ -110,6 +110,19 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TemplateLiteral > TemplateElement ~ TemplateElement[value.raw=/^\\S*@/]',
+          message:
+            "Two specs with the same address break a run of the whole suite. Use uniqueEmail('prefix') from support.ts.",
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {

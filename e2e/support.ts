@@ -31,22 +31,30 @@ export function demoPassword(): string {
 /** A suffix that keeps records from one run apart from the next against the same database. */
 export const run = Date.now().toString(36);
 
-const usedCodes = new Set<string>();
+const used = new Set<string>();
 
-/**
- * A code for an entry of this run, in the form the API asks for. The specs of a run share its suffix, so each entry needs
- * a prefix that no other spec uses.
- */
+/** The specs of a run share its suffix, so two that choose the same prefix would make the same value. */
+function once(value: string, call: string): string {
+  if (used.has(value)) {
+    throw new Error(`${call} is already used in this run. Choose another prefix.`);
+  }
+  used.add(value);
+  return value;
+}
+
+/** A code for an entry of this run, in the form the API asks for. Each entry needs a prefix that no other spec uses. */
 export function code(prefix: string): string {
   const value = `${prefix}${run}`
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 20);
-  if (usedCodes.has(value)) {
-    throw new Error(`code('${prefix}') is already used in this run. Choose another prefix.`);
-  }
-  usedCodes.add(value);
-  return value;
+  return once(value, `code('${prefix}')`);
+}
+
+/** An email address for a person of this run. Each person needs a prefix that no other spec uses. */
+export function uniqueEmail(prefix: string, domain = 'demo.masara.local'): string {
+  // eslint-disable-next-line no-restricted-syntax -- the one place that makes them
+  return once(`${prefix}.${run}@${domain}`, `uniqueEmail('${prefix}')`);
 }
 
 type Language = 'ar' | 'en';
@@ -83,7 +91,7 @@ export async function asHeadSupervisor(
   request: APIRequestContext,
   name: string,
 ): Promise<ApiAs> {
-  const email = `${name}.${run}@demo.masara.local`;
+  const email = uniqueEmail(name);
   const password = 'Catalog#2026-pass';
   const api = await (await ApiAs.signIn(request, AHMED)).createHeadSupervisor(email, password);
   await signIn(page, email, password);
