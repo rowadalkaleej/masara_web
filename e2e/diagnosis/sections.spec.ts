@@ -70,7 +70,7 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
   const { picked, rating, quantity, tool } = await discipline(head, studentId, 'SE');
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
-  await switchBranch(theirs, /Riyadh/);
+  await switchBranch(theirs, /Riyadh Branch/);
   await startDiagnosis(page, theirs, studentId);
   const diagnosisPath = new URL(page.url()).pathname;
 
@@ -176,7 +176,7 @@ test('a checklist is added to a section, filled with the keyboard, and signed wi
   const name = await checklist(head, picked.id, area);
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
-  await switchBranch(theirs, /Riyadh/);
+  await switchBranch(theirs, /Riyadh Branch/);
   await startDiagnosis(page, theirs, studentId);
   const diagnosisPath = new URL(page.url()).pathname;
   await page.getByRole('button', { name: 'Pick a section' }).click();
@@ -297,7 +297,7 @@ test('a cancelled educational diagnosis has no form or button left', async ({
   await asHeadSupervisor(page, request, 'sections-cancel');
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
-  await switchBranch(theirs, /Riyadh/);
+  await switchBranch(theirs, /Riyadh Branch/);
   await startDiagnosis(page, theirs, studentId);
   await theirs.context().close();
 

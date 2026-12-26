@@ -16,7 +16,7 @@ test('Sara cannot open a Dammam-only user by typing its URL', async ({ page, req
   ]);
 
   await signIn(page, SARA);
-  await switchBranch(page, /Riyadh/);
+  await switchBranch(page, /Riyadh Branch/);
   await page.goto(`/identity/users/${dammamOnly.id}`);
 
   await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible();

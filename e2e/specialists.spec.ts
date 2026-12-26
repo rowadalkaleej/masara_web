@@ -21,7 +21,7 @@ test('a specialist without a specialization is given one, and it can be taken aw
   const [held] = await api.get<{ nameEn: string }[]>('/api/v1/catalog/specializations/lookup');
 
   await signIn(page, AHMED);
-  await switchBranch(page, /Riyadh/);
+  await switchBranch(page, /Riyadh Branch/);
   await page.goto('/education');
   await page.getByRole('link', { name: 'Specialists' }).first().click();
   await expect(page).toHaveURL(/\/education\/specialists$/);

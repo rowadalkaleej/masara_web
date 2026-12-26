@@ -48,7 +48,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   const { picked, rating, quantity, category } = await discipline(head, studentId, 'GV');
   const specialist = await newSession(browser);
   await signIn(specialist, MOHAMED);
-  await switchBranch(specialist, /Riyadh/);
+  await switchBranch(specialist, /Riyadh Branch/);
   await startDiagnosis(page, specialist, studentId);
   const diagnosisPath = new URL(page.url()).pathname;
   const childPath = `/my-children/${studentId}`;

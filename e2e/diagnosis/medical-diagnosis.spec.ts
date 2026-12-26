@@ -192,7 +192,7 @@ test('a specialist outside the care team is not offered the diagnosis page', asy
 }) => {
   const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Outside');
   await signIn(page, MOHAMED);
-  await switchBranch(page, /Riyadh/);
+  await switchBranch(page, /Riyadh Branch/);
   await page.goto(`/students/${studentId}`);
   // "Refer" is in the same row, so the row is complete when it shows.
   await expect(page.getByRole('button', { name: 'Refer', exact: true })).toBeVisible();

@@ -168,7 +168,7 @@ test('a Branch Manager completes a care team from the home page, with matching s
   const outside = await teacher(request, ahmed, 'X', other);
 
   await signIn(page, SARA);
-  await switchBranch(page, /Riyadh/);
+  await switchBranch(page, /Riyadh Branch/);
   await page.goto('/home');
   const line = page.locator(`app-task-row a[href="/diagnosis/students/${studentId}"]`);
   await expect(line).toBeVisible();

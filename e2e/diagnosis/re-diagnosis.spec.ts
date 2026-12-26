@@ -93,7 +93,7 @@ test('a re-diagnosis copies the last approved one, and each item shows its earli
   const tool = await checklist(head, picked.id, area);
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
-  await switchBranch(theirs, /Riyadh/);
+  await switchBranch(theirs, /Riyadh Branch/);
   await startDiagnosis(page, theirs, studentId);
   const firstPath = new URL(page.url()).pathname;
   const studentPath = `/diagnosis/students/${studentId}`;
@@ -227,7 +227,7 @@ test('a Supervisor chooses what to add for a late medical diagnosis, and returns
   const { picked, area, rating } = await discipline(head, studentId, 'LA');
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
-  await switchBranch(theirs, /Riyadh/);
+  await switchBranch(theirs, /Riyadh Branch/);
   await startDiagnosis(page, theirs, studentId);
   const diagnosisPath = new URL(page.url()).pathname;
   const sectionPath = await pickForMohamed(page, picked.nameEn);

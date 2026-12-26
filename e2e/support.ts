@@ -101,6 +101,15 @@ export async function expectNoViolations(
   where: string,
   include?: string,
 ): Promise<void> {
+  // What still fades in has too little contrast for a moment.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    ).then(() => undefined),
+  );
   const axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
   const results = await (include ? axe.include(include) : axe).analyze();
   const found = results.violations.map(

@@ -40,7 +40,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   await inStandardSet(head, onTheLineId);
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);
-  await switchBranch(theirs, /Riyadh/);
+  await switchBranch(theirs, /Riyadh Branch/);
   await startDiagnosis(page, theirs, studentId);
   const diagnosisPath = new URL(page.url()).pathname;
   const reviewLink = page.getByRole('link', { name: 'Review and approve' });
