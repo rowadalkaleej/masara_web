@@ -1,4 +1,4 @@
-import { AHMED, ApiAs, expect, newSession, run, signIn, test } from './support';
+import { AHMED, ApiAs, expect, newSession, run, signIn, test, uniqueEmail } from './support';
 
 // AC-008: administrators can activate and deactivate user accounts.
 test('a deactivated user is signed out and refused, then restored', async ({
@@ -7,7 +7,7 @@ test('a deactivated user is signed out and refused, then restored', async ({
   request,
 }) => {
   const ahmedApi = await ApiAs.signIn(request, AHMED);
-  const email = `omar.${run}@demo.masara.local`;
+  const email = uniqueEmail('omar');
   const omar = await ahmedApi.createUser(`Omar ${run}`, email, [
     { roleId: await ahmedApi.roleId('specialist'), branchId: await ahmedApi.branchId('RUH') },
   ]);

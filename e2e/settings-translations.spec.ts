@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ApiAs, admin, expect, test } from './support';
 
-type Json = { [key: string]: Json | string };
+interface Json {
+  [key: string]: Json | string;
+}
 
 const lookup = (tree: Json, path: string): unknown =>
   path.split('.').reduce<unknown>((node, part) => (node as Json | undefined)?.[part], tree);
