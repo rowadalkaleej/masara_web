@@ -16,11 +16,14 @@ const item: NotificationItem = {
   studentId: null,
   createdAt: '2026-12-20T07:00:00Z',
   readAt: null,
+  handledAt: null,
   portal: 'guardian',
 };
 
+const at = '2026-12-21T07:00:00Z';
+
 describe('MyNotificationsPage', () => {
-  async function openItem(change: Partial<NotificationItem>) {
+  async function show(change: Partial<NotificationItem>) {
     const read = new Subject<void>();
     const markRead = vi.fn(() => read);
     const mine = vi.fn(() =>
@@ -55,9 +58,40 @@ describe('MyNotificationsPage', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.item')!.click();
-    return { read, markRead, mine, open };
+    const el = fixture.nativeElement as HTMLElement;
+    return { el, read, markRead, mine, open };
   }
+
+  async function openItem(change: Partial<NotificationItem>) {
+    const shown = await show(change);
+    shown.el.querySelector<HTMLButtonElement>('.item')!.click();
+    return shown;
+  }
+
+  it.each([
+    { state: 'unread', change: {}, unread: true, handled: false },
+    { state: 'read', change: { readAt: at }, unread: false, handled: false },
+    { state: 'handled', change: { handledAt: at }, unread: false, handled: true },
+    {
+      state: 'read and handled',
+      change: { readAt: at, handledAt: at },
+      unread: false,
+      handled: true,
+    },
+  ])('marks one that is $state', async ({ change, unread, handled }) => {
+    const { el } = await show(change);
+    expect(!!el.querySelector('li.unread')).toBe(unread);
+    expect(el.querySelector('.item app-tag')?.textContent).toBe(
+      handled ? 'notifications.handled' : undefined,
+    );
+  });
+
+  it('marks a handled one as read when it is opened', async () => {
+    const { read, markRead, open } = await openItem({ handledAt: at });
+    expect(markRead).toHaveBeenCalledExactlyOnceWith('n1');
+    read.next();
+    expect(open).toHaveBeenCalledExactlyOnceWith('/conversations/c1', 'guardian');
+  });
 
   it('marks it as read, then opens its link in the portal it belongs to', async () => {
     const { read, markRead, open } = await openItem({});

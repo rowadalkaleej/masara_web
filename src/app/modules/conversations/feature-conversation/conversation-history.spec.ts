@@ -240,10 +240,10 @@ describe('a conversation about a student who left', () => {
     expect(el.textContent).not.toContain('read_only');
     // Their side is still that of a guardian.
     expect(el.textContent).toContain('conversations.status.guardian.');
-    // Like everyone who only reads, they leave no read marks.
+    // For their own notifications: the API records no read mark of someone who only reads.
     intersect(el.querySelectorAll('ol > li')[1], 1);
     await settle();
-    expect(read).not.toHaveBeenCalled();
+    expect(read).toHaveBeenCalledExactlyOnceWith('c1', 'm2');
   });
 
   it('gives no reason to someone who also works in the school, who may read it as staff', async () => {
