@@ -334,15 +334,12 @@ describe('objective screens', () => {
 
   it('lists objectives under their wording, with the goal, the measurement and the badge', async () => {
     const page = await open('/catalog/objectives', READER);
-    await page.settle();
-    page.http
-      .expectOne((r) => r.url === `${API}/objectives`)
-      .flush({
-        items: [listItem('o1', 'objective', { parentId: 'g1', attributes: rated })],
-        page: 1,
-        pageSize: 20,
-        totalCount: 1,
-      });
+    (await page.requestTo(`${API}/objectives`)).flush({
+      items: [listItem('o1', 'objective', { parentId: 'g1', attributes: rated })],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+    });
     page.harness.detectChanges();
     await nameChosen(page, summary('g1', 'goal'));
     expect(page.el.querySelector('thead')!.textContent).toContain('catalog.fields.performance');

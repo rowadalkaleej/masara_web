@@ -358,8 +358,7 @@ describe('building a checklist by hand', () => {
   it('puts an existing skill item of the discipline on the checklist', async () => {
     const page = await edit([waves]);
     await page.click(page.sections()[0].querySelector('.add-existing'));
-    await page.settle();
-    const search = page.http.expectOne((r) => r.url === `${API}/skill-items`);
+    const search = await page.requestTo(`${API}/skill-items`);
     expect(search.request.params.get('discipline')).toBe('slt');
     expect(search.request.params.get('status')).toBe('active');
     search.flush({ items: [], page: 1, pageSize: 100, totalCount: 0 });
@@ -827,8 +826,7 @@ describe('the page and the list of checklists', () => {
   it('lists the checklists of a discipline, with add for a maintainer only', async () => {
     const page = await open('/catalog/checklists', READER);
     const flush = async () => {
-      await page.settle();
-      const request = page.http.expectOne((r) => r.url === CHECKLISTS);
+      const request = await page.requestTo(CHECKLISTS);
       request.flush({
         items: [listItem('c1', 'checklist', { attributes: { discipline: 'slt' } })],
         page: 1,

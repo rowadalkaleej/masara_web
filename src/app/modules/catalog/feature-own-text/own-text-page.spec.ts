@@ -83,14 +83,12 @@ describe('OwnTextPage', () => {
     const search = page.dialog().querySelector<HTMLInputElement>('#goalId')!;
     search.focus();
     search.dispatchEvent(new Event('focusin'));
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    const requests = page.http.match((r) => r.url === '/api/v1/catalog/goals/lookup');
-    const asked = requests.at(-1)!.request.params;
-    requests.filter((r) => !r.cancelled).forEach((r) => r.flush([summary(id, 'goal')]));
+    const request = await page.requestTo('/api/v1/catalog/goals/lookup');
+    request.flush([summary(id, 'goal')]);
     await page.stable();
     document.querySelector<HTMLElement>(`mat-option [data-code], mat-option[data-code]`)!.click();
     await page.stable();
-    return asked;
+    return request.request.params;
   }
 
   const fill = (page: Page, id: string, value: string) => {

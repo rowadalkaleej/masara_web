@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, expectNoViolations, run, signIn, test } from './support';
+import { AHMED, ApiAs, choose, expect, expectNoViolations, run, signIn, test } from './support';
 
 const API = '/api/v1/education';
 
@@ -89,14 +89,12 @@ test('a teacher is created with her specialization and assigned to an unassigned
 
   // Coverage of the year's term: the Math slot of the group has no lead yet.
   await page.goto('/education/assignments');
-  await page.getByTestId('ta-year').click();
-  await page.getByRole('option', { name: `Teaching year ${w.tag}` }).click();
+  await choose(page.getByTestId('ta-year'), `Teaching year ${w.tag}`);
   const row = page.getByRole('row', { name: new RegExp(`Math ${w.tag}`) });
   await expect(row.getByText('Unassigned')).toBeVisible();
   await expectNoViolations(page, 'teaching assignments');
   await row.getByRole('button', { name: 'Assign a teacher' }).click();
-  await page.locator('#a-teacher').click();
-  await page.getByRole('option', { name: new RegExp(`Noura ${w.tag}`) }).click();
+  await choose(page.locator('#a-teacher'), `Noura ${w.tag}`);
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Assignment saved.')).toBeVisible();
   await expect(row.getByRole('button', { name: `Noura ${w.tag}` })).toBeVisible();

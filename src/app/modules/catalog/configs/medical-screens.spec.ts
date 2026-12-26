@@ -135,8 +135,11 @@ describe('medical categories and diagnoses screens', () => {
 
   it('lists the diagnoses of one category', async () => {
     const { harness, http, el } = await open('/catalog/medical-diagnoses?parentId=c1', MAINTAINER);
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const request = http.expectOne((r) => r.url === API);
+    const request = await vi.waitFor(() => http.expectOne((r) => r.url === API), { timeout: 4000 });
+    // A second request that should not be there may go out just after the first.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    harness.detectChanges();
+    http.expectNone((r) => r.url === API);
     expect(request.request.params.get('parentId')).toBe('c1');
     request.flush({ items: [row], page: 1, pageSize: 20, totalCount: 1 });
     harness.detectChanges();

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Page } from '@playwright/test';
-import { AHMED, ApiAs, expect, expectNoViolations, run, signIn, test } from './support';
+import { AHMED, ApiAs, choose, expect, expectNoViolations, run, signIn, test } from './support';
 
 /**
  * Students plan (frontend.md "Tests"): registering a student through the screens, the file's tabs, score entry,
@@ -17,16 +17,6 @@ const EDU = '/api/v1/education';
 /** Ten digits of this run, so ID numbers and phones stay unique against the same database. */
 function digits(offset: number): string {
   return String((Date.now() + offset) % 1_000_000_000).padStart(9, '0');
-}
-
-/** A list without options yet ignores the click, so it is clicked until it is open: its options have come by then. */
-async function pick(page: Page, select: string, option: string | RegExp): Promise<void> {
-  const list = page.locator(select);
-  await expect(async () => {
-    if ((await list.getAttribute('aria-expanded')) !== 'true') await list.click();
-    await expect(list).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
-  }).toPass();
-  await page.getByRole('option', { name: option }).first().click();
 }
 
 interface World {
@@ -205,8 +195,8 @@ test('a student is registered with a new father through the screens', async ({ p
   await page.locator('#nameAr-family').fill(`التجريبي ${run}`);
   await page.locator('#nameEn-first').fill('Fahad');
   await page.locator('#nameEn-family').fill(`Test ${run}`);
-  await pick(page, '#gender', /^Male$/);
-  await pick(page, '#nationalityId', /Saudi/);
+  await choose(page.locator('#gender'), /^Male$/);
+  await choose(page.locator('#nationalityId'), /Saudi/);
   await page.locator('#idNumber').fill(idNumber);
   await page.locator('#dateOfBirth').fill('2017-05-01');
   await expectNoViolations(page, 'register: student');
@@ -219,7 +209,7 @@ test('a student is registered with a new father through the screens', async ({ p
   await dialog.locator('#parent-nameAr-family').fill(`التجريبي ${run}`);
   await dialog.locator('#parent-email').fill(`saad-${run}@parents.test`);
   await dialog.locator('#parent-phone').fill(`05${digits(11).slice(1)}`);
-  await pick(page, '#link-relation', /^Father$/);
+  await choose(page.locator('#link-relation'), /^Father$/);
   await expectNoViolations(page, 'register: guardian dialog');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
@@ -268,10 +258,13 @@ test.describe('the student file, scores and the parent area', () => {
     await expect(page.getByText(`Students class ${world.tag}`).first()).toBeVisible();
 
     await page.goto('/students/scores');
-    await pick(page, 'mat-select[aria-label="Academic year"]', world.yearName);
-    await pick(page, 'mat-select[aria-label="Term"]', world.termName);
-    await pick(page, 'mat-select[aria-label="Group"]', `Students class ${world.tag}`);
-    await pick(page, 'mat-select[aria-label="Subject"]', new RegExp(`Students math ${world.tag}`));
+    await choose(page.locator('mat-select[aria-label="Academic year"]'), world.yearName);
+    await choose(page.locator('mat-select[aria-label="Term"]'), world.termName);
+    await choose(page.locator('mat-select[aria-label="Group"]'), `Students class ${world.tag}`);
+    await choose(
+      page.locator('mat-select[aria-label="Subject"]'),
+      new RegExp(`Students math ${world.tag}`),
+    );
     const cell = page.locator('table input').first();
     await cell.fill('87');
     await cell.press('Tab');

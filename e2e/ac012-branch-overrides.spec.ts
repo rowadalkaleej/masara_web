@@ -1,4 +1,14 @@
-import { AHMED, ApiAs, SARA, chooseSetting, expect, settingRow, signIn, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  SARA,
+  choose,
+  chooseSetting,
+  expect,
+  settingRow,
+  signIn,
+  test,
+} from './support';
 
 const KEY = 'localization.weekStartDay';
 
@@ -34,8 +44,7 @@ test('Sara customizes Riyadh, cannot change a global-only setting, and only view
     await expect(lockout).toContainText('Set at a higher level only');
 
     // In Jeddah Sara is a teacher: she sees the settings but cannot change them.
-    await page.locator('#settings-branch').click();
-    await page.getByRole('option', { name: /JED/ }).click();
+    await choose(page.locator('#settings-branch'), /JED/);
     await expect(page).toHaveURL(new RegExp(jeddah));
     const jeddahRow = await settingRow(page, 'Localization', KEY);
     await expect(jeddahRow).toContainText('Sunday');

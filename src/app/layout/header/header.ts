@@ -49,11 +49,7 @@ import { PortalSwitcher } from './portal-switcher';
         </button>
       }
       <span class="top-sp"></span>
-      <div
-        class="top-end"
-        [class.one-portal]="!auth.hasBothPortals()"
-        [class.both-portals]="auth.hasBothPortals()"
-      >
+      <div class="top-end" [class.both-portals]="auth.hasBothPortals()">
         <app-portal-switcher />
         <app-branch-switcher />
         <button
@@ -124,10 +120,20 @@ import { PortalSwitcher } from './portal-switcher';
     .top-sp {
       flex: 1 1 0;
     }
+    /* Long names make the bar wider than a tablet: the names of the branch and the user are cut to the room left. */
     .top-end {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-inline-size: 0;
+    }
+    /* Not below the room for a short branch name: the user's name gives way. Empty without a choice of branches. */
+    .top-end app-branch-switcher:not(:empty) {
+      display: flex;
+      min-inline-size: 7.75rem;
+    }
+    .top-end > :not(app-branch-switcher, .user) {
+      flex-shrink: 0;
     }
     .lang {
       --mat-button-text-label-text-color: var(--color-text-secondary);
@@ -135,8 +141,13 @@ import { PortalSwitcher } from './portal-switcher';
     .user {
       --mat-button-text-label-text-color: var(--color-text);
     }
+    /* Two classes: Material's own rule for the width and the padding of a button wins over one. */
+    .top-end .user {
+      min-inline-size: 0;
+    }
     .avatar {
       display: inline-flex;
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
       inline-size: 36px;
@@ -149,7 +160,10 @@ import { PortalSwitcher } from './portal-switcher';
       font-weight: 700;
     }
     .user-name {
+      overflow: hidden;
       font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .menu-head {
       padding: 8px 16px 10px;
@@ -161,26 +175,6 @@ import { PortalSwitcher } from './portal-switcher';
       color: var(--color-text-muted);
       font-size: 12px;
     }
-    /* With both portals the bar is wider than a small tablet: the branch and user names are cut to the room left. */
-    .both-portals,
-    .both-portals app-branch-switcher {
-      display: flex;
-      min-inline-size: 0;
-    }
-    .both-portals > :not(app-branch-switcher, .user) {
-      flex-shrink: 0;
-    }
-    .both-portals .user {
-      min-inline-size: 0;
-    }
-    .both-portals .avatar {
-      flex-shrink: 0;
-    }
-    .both-portals .user-name {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
     @media (max-width: 720px) {
       .both-portals .user {
         flex-shrink: 0;
@@ -188,7 +182,8 @@ import { PortalSwitcher } from './portal-switcher';
       .both-portals .avatar {
         margin-inline-end: 0;
       }
-      /* Too little room for two names: the branch keeps its own. Out of sight only: it is the name of the button. */
+      /* Too little room for two names beside the portal switch: the branch keeps its own. Out of sight only: it is the
+         name of the button. */
       .both-portals .user-name {
         position: absolute;
         inline-size: 1px;
@@ -210,21 +205,21 @@ import { PortalSwitcher } from './portal-switcher';
         position: absolute;
         inline-size: 1px;
         block-size: 1px;
-        overflow: hidden;
         clip-path: inset(50%);
-        white-space: nowrap;
       }
       .top-end {
         gap: 4px;
       }
-      /* Without the portal switch the branch keeps its name, in the room the other buttons leave. */
-      .one-portal,
-      .one-portal app-branch-switcher {
-        display: flex;
+      /* The branch gets the room the other buttons leave, however little. */
+      .top-end app-branch-switcher:not(:empty) {
         min-inline-size: 0;
       }
-      .one-portal > :not(app-branch-switcher) {
+      .top-end .user {
         flex-shrink: 0;
+        padding-inline: 8px;
+      }
+      .avatar {
+        margin-inline-end: 0;
       }
       /* Only its icon is left here: Material's smallest width would take room from the rest. */
       .lang {
@@ -233,9 +228,6 @@ import { PortalSwitcher } from './portal-switcher';
       }
       .lang mat-icon {
         margin-inline: 0;
-      }
-      .both-portals .user {
-        padding-inline: 8px;
       }
     }
     .skip {

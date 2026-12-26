@@ -1,3 +1,4 @@
+import { HttpRequest } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -82,16 +83,28 @@ export async function openCatalog(
     harness,
     el,
     http,
-    /** The one request to this address, once it goes out: a busy machine takes longer than the page's debounce. */
-    requestTo: async (url: string) => {
-      for (let i = 0; i < 300; i++) {
-        const found = http.match((r) => r.url === url);
-        if (found.length > 1) throw new Error(`${found.length} requests to ${url}`);
-        if (found.length) return found[0];
-        await new Promise((resolve) => setTimeout(resolve, 10));
+    /**
+     * The one request to this address, with these parameters if given, once it goes out: a busy machine takes longer
+     * than the page's debounce.
+     */
+    requestTo: async (url: string, params: Record<string, string> = {}) => {
+      const wanted = (r: HttpRequest<unknown>) =>
+        r.url === url &&
+        Object.entries(params).every(([key, value]) => r.params.get(key) === value);
+      const wait = async (ms: number) => {
+        await new Promise((resolve) => setTimeout(resolve, ms));
         harness.detectChanges();
+      };
+      let found = http.match(wanted);
+      for (let i = 0; i < 300 && !found.length; i++) {
+        await wait(10);
+        found = http.match(wanted);
       }
-      return http.expectOne((r) => r.url === url);
+      // A second request that should not be there may go out just after the first.
+      await wait(50);
+      found.push(...http.match(wanted));
+      if (found.length !== 1) throw new Error(`${found.length} requests to ${url}`);
+      return found[0];
     },
     type: (id: string, value: string) => {
       const input = el.querySelector<HTMLInputElement>(`[id="${id}"]`)!;
@@ -114,11 +127,6 @@ export async function openCatalog(
     /** Lets the page react to the answer of an action. */
     tick: async () => {
       await new Promise((resolve) => setTimeout(resolve));
-      harness.detectChanges();
-    },
-    /** Lets debounced requests go out. */
-    settle: async () => {
-      await new Promise((resolve) => setTimeout(resolve, 300));
       harness.detectChanges();
     },
   };
