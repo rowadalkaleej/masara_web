@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import { processesOfRun } from './run-processes.mjs';
 
 const RUN = 'a1b2c3d4';
-const at = (pid, parent, startedAt, command = 'node') => ({ pid, parent, startedAt, command });
+/** The start time is in seconds: outside Windows, times less than two seconds apart count as the same. */
+const at = (pid, parent, second, command = 'node') => ({
+  pid,
+  parent,
+  startedAt: second * 1000,
+  command,
+});
 const pids = (processes) => processes.map(({ pid }) => pid);
 
 const runner = at(10, 1, 100);
@@ -38,7 +44,7 @@ test('a process that is older than the one with its parent id does not belong to
 });
 
 test('a child of a process that got the id later and has ended too does not belong to the run', () => {
-  const ended = { ...runner, endedBy: 500 };
+  const ended = { ...runner, endedBy: 500_000 };
   const running = [at(11, 10, 400), at(50, 10, 950)];
   assert.deepEqual(pids(processesOfRun(RUN, [ended], running)), [11]);
 });
