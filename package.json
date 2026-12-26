@@ -14,7 +14,8 @@
     "e2e": "playwright test",
     "e2e:stack": "node scripts/e2e-stack/run.mjs",
     "e2e:typecheck": "tsc -p e2e",
-    "test:scripts": "node --test \"scripts/**/*.test.mjs\""
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
+    "test:cleanup": "node scripts/e2e-stack/check-cleanup.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

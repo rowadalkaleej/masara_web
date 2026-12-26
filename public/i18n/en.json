@@ -81,6 +81,8 @@
     "remove": "Remove",
     "clear": "Clear",
     "loadFailed": "This could not be loaded.",
+    "nothingToChoose": "There is nothing to choose yet.",
+    "chooseEarlierFirst": "Choose the fields before this one first.",
     "retry": "Try again",
     "unsavedTitle": "Leave without saving?",
     "unsavedMessage": "Your changes on this page will be lost.",

@@ -519,7 +519,12 @@ export class GuardianDialog {
   /** A staff member linked as a guardian: only the link is edited here (review fix C1). */
   protected readonly staffAccount = () => !!this.data.guardian?.parent.isStaff;
   protected readonly existingChildren = signal<ParentChild[]>([]);
-  protected readonly nationalities = toSignal(nationalityList(this.api), { initialValue: [] });
+  protected readonly nationalities = toSignal(
+    nationalityList(this.api).pipe(catchError(() => of([]))),
+    {
+      initialValue: [],
+    },
+  );
   protected readonly educationLevels = toSignal(
     this.api.educationLevels().pipe(catchError(() => of([] as NamedItem[]))),
     { initialValue: [] as NamedItem[] },
