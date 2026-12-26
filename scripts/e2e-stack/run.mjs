@@ -19,6 +19,7 @@ import {
 import { createCleanup } from './cleanup.mjs';
 import { IMAGE, createDatabase, hasImage } from './database.mjs';
 import { holdsTrace, removeFolder } from './folders.mjs';
+import { hideSecrets } from './hide-secrets.mjs';
 import { acquireLock } from './lock.mjs';
 import { endTrees, output, start } from './processes.mjs';
 import { serveWeb } from './web-server.mjs';
@@ -74,10 +75,10 @@ function readOptions() {
   }
 }
 
-/** Playwright shows what it typed when a step fails, and the API's log may hold any of its settings. */
+/** The API's log may hold any of its settings. */
 function withoutSecrets(text) {
   const { adminEmail, ...hidden } = secrets;
-  return Object.values(hidden).reduce((shown, secret) => shown.replaceAll(secret, '***'), text);
+  return hideSecrets(text, Object.values(hidden));
 }
 
 const say = (text) => console.log(withoutSecrets(text));
