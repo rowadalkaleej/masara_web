@@ -622,14 +622,13 @@ export class ConversationPage {
     });
   }
 
-  /** How far a guardian has really been shown the conversation, each time it is further. */
+  /** How far the person has really been shown the conversation, each time it is further. It marks their notifications of
+   * it as read. Whose reading the others see is for the API to decide. */
   private tellWhatWasRead(): void {
     effect(() => {
       const conversation = this.conversation();
       const shownIds = this.shownIds();
-      if (this.reader() !== 'guardian' || !conversation || conversation.id !== this.id()) return;
-      // Who only reads leaves no read marks.
-      if (!conversation.canWrite || !this.pageVisible()) return;
+      if (!conversation || conversation.id !== this.id() || !this.pageVisible()) return;
       const ids = conversation.messages.map((m) => m.id);
       const last = Math.max(...ids.map((id, i) => (shownIds.has(id) ? i : -1)));
       if (last > ids.indexOf(this.shownUpTo ?? '')) this.shownUpTo = ids[last];
