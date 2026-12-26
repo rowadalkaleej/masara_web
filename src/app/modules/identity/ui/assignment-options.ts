@@ -1,7 +1,10 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { AuthService, BranchContextService } from '@core';
+import { Injectable, computed, inject } from '@angular/core';
+import { AuthService, BranchContextService, LanguageService } from '@core';
+import { TranslocoService } from '@jsverse/transloco';
+import { Loaded, localName, translationChanges } from '@shared';
+import { map } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
-import { AssignmentItem, BranchOption, RoleListItem } from '../data-access/models';
+import { AssignmentItem, RoleListItem } from '../data-access/models';
 import { P } from '../data-access/permissions';
 
 /** System key of the branch Supervisor role, given and removed only with `identity.supervisors.appoint`. */
@@ -36,29 +39,36 @@ export class AssignmentOptions {
   private readonly api = inject(IdentityApi);
   private readonly context = inject(BranchContextService);
   private readonly auth = inject(AuthService);
+  private readonly language = inject(LanguageService);
 
-  private readonly allRoles = signal<RoleListItem[]>([]);
-  readonly branches = signal<BranchOption[]>([]);
-  readonly defaultBranchId = computed(
-    () => this.context.activeBranchId() ?? this.branches()[0]?.id ?? null,
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
+
+  private readonly allRoles = new Loaded(() =>
+    this.api.roles({ page: 1, pageSize: 100, status: 'active' }).pipe(map((page) => page.items)),
   );
-  readonly roles = computed(() => {
-    const roles = offeredRoles(this.allRoles(), (p) => this.auth.hasPermission(p));
+  readonly branches = new Loaded(() =>
+    this.api.branches().pipe(map((branches) => branches.filter((b) => b.isActive))),
+  );
+  readonly defaultBranchId = computed(
+    () => this.context.activeBranchId() ?? this.branches.value()?.[0]?.id ?? null,
+  );
+  readonly roles = this.allRoles.map((all) => {
+    const roles = offeredRoles(all, (p) => this.auth.hasPermission(p));
     return this.context.activeBranchId() ? roles.filter((r) => r.level === 'branch') : roles;
   });
+  readonly roleText = (role: RoleListItem) => {
+    this.translations();
+    const name = localName(this.language.code(), role.nameAr, role.nameEn);
+    return `${name} · ${this.transloco.translate(`level.${role.level}`)}`;
+  };
 
   load(): void {
-    this.api.roles({ page: 1, pageSize: 100, status: 'active' }).subscribe({
-      next: (page) => this.allRoles.set(page.items),
-      error: () => this.allRoles.set([]),
-    });
-    this.api.branches().subscribe({
-      next: (branches) => this.branches.set(branches.filter((b) => b.isActive)),
-      error: () => this.branches.set([]),
-    });
+    this.allRoles.reload();
+    this.branches.reload();
   }
 
   role(id: string | null): RoleListItem | undefined {
-    return this.allRoles().find((r) => r.id === id);
+    return this.allRoles.value()?.find((r) => r.id === id);
   }
 }

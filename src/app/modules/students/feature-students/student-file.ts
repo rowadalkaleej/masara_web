@@ -399,7 +399,12 @@ export class StudentFile {
     inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('tab'))),
     { initialValue: null },
   );
-  private readonly nationalities = toSignal(nationalityList(this.api), { initialValue: [] });
+  private readonly nationalities = toSignal(
+    nationalityList(this.api).pipe(catchError(() => of([]))),
+    {
+      initialValue: [],
+    },
+  );
 
   protected readonly student = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(

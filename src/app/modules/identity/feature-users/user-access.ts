@@ -10,13 +10,11 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
-import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
-import { MatOption, MatSelect } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
-import { ConfirmService, LevelBadge } from '@shared';
+import { ConfirmService, LevelBadge, ListSelect } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, UserAccess } from '../data-access/models';
 import { P } from '../data-access/permissions';
@@ -44,9 +42,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
     MatButton,
     MatIconButton,
     MatIcon,
-    MatFormField,
-    MatSelect,
-    MatOption,
+    ListSelect,
   ],
   template: `
     @if (error(); as e) {
@@ -57,31 +53,18 @@ import { showNotFoundOn404 } from '../ui/not-found';
       <div class="card">
         <h2 class="card-title">{{ 'identity.access.add' | transloco }}</h2>
         <div class="add">
-          <mat-form-field>
-            <mat-select
-              [(ngModel)]="roleId"
-              [placeholder]="'identity.users.role' | transloco"
-              [aria-label]="'identity.users.role' | transloco"
-            >
-              @for (role of options.roles(); track role.id) {
-                <mat-option [value]="role.id"
-                  >{{ role | localName }} · {{ 'level.' + role.level | transloco }}</mat-option
-                >
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-list-select
+            [(ngModel)]="roleId"
+            [list]="options.roles"
+            [textOf]="options.roleText"
+            [label]="'identity.users.role' | transloco"
+          />
           @if (needsBranch()) {
-            <mat-form-field>
-              <mat-select
-                [(ngModel)]="branchId"
-                [placeholder]="'identity.users.branch' | transloco"
-                [aria-label]="'identity.users.branch' | transloco"
-              >
-                @for (branch of options.branches(); track branch.id) {
-                  <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <app-list-select
+              [(ngModel)]="branchId"
+              [list]="options.branches"
+              [label]="'identity.users.branch' | transloco"
+            />
           }
           <button matButton="filled" type="button" [disabled]="!canAdd() || busy()" (click)="add()">
             {{ 'identity.access.assign' | transloco }}
@@ -143,7 +126,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
       flex-wrap: wrap;
       align-items: center;
     }
-    .add mat-form-field {
+    .add app-list-select {
       inline-size: 16rem;
     }
     .card-title {

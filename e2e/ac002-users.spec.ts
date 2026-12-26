@@ -9,8 +9,8 @@ test('Ahmed creates a user, finds them, and edits their profile', async ({ page 
   await page.locator('#fullName').fill(`Noura ${run}`);
   await page.locator('#email').fill(email);
   await page.getByRole('button', { name: 'Add role' }).click();
-  await choose(page.locator('mat-select[formcontrolname=roleId]'), /Teacher/);
-  await choose(page.locator('mat-select[formcontrolname=branchId]'), /Riyadh/);
+  await choose(page.locator('app-list-select[formcontrolname=roleId] mat-select'), /Teacher/);
+  await choose(page.locator('app-list-select[formcontrolname=branchId] mat-select'), /Riyadh/);
   await page.getByRole('button', { name: 'New user' }).click();
   await expect(page.getByText(`An invitation was sent to ${email}.`)).toBeVisible();
 

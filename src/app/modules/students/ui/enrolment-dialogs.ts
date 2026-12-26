@@ -21,11 +21,18 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { ApiError, BranchContextService } from '@core';
+import { ApiError, BranchContextService, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LocalNamePipe, applyDefinitionErrors } from '@shared';
+import {
+  FormField,
+  ListSelect,
+  Loaded,
+  LocalNamePipe,
+  applyDefinitionErrors,
+  localName,
+} from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import { Observable, catchError, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
   EnrolmentGroupOption,
@@ -34,7 +41,6 @@ import {
   PreviousSchoolInput,
   PreviousSchoolItem,
   TermOption,
-  YearOption,
 } from '../data-access/models';
 import { studentsErrorKey } from './student-ui';
 
@@ -65,18 +71,11 @@ export function enrolmentValue(form: EnrolmentForm): EnrolmentInput {
   };
 }
 
-/** Years with their regular terms, for the term pickers. */
-export function termsOf(api: StudentsApi, yearId$: Observable<string>): Observable<TermOption[]> {
-  return yearId$.pipe(
-    switchMap((id) =>
-      id
-        ? api.year(id).pipe(
-            switchMap((y) => of(y.terms.filter((t) => t.kind === 'Regular'))),
-            catchError(() => of([] as TermOption[])),
-          )
-        : of([] as TermOption[]),
-    ),
-  );
+/** The regular terms of a year, for the term pickers; null while no year is chosen. */
+export function termsOf(api: StudentsApi, yearId: string): Observable<TermOption[]> | null {
+  return yearId
+    ? api.year(yearId).pipe(map((y) => y.terms.filter((t) => t.kind === 'Regular')))
+    : null;
 }
 
 /**
@@ -90,12 +89,10 @@ export function termsOf(api: StudentsApi, yearId$: Observable<string>): Observab
     ReactiveFormsModule,
     TranslocoPipe,
     FormField,
-    LocalNamePipe,
     DefinitionPicker,
     MatFormField,
     MatInput,
-    MatSelect,
-    MatOption,
+    ListSelect,
   ],
   template: `
     <div class="form-grid" [formGroup]="form()">
@@ -105,17 +102,7 @@ export function termsOf(api: StudentsApi, yearId$: Observable<string>): Observab
         [required]="true"
         [control]="form().controls.academicYearId"
       >
-        <mat-form-field>
-          <mat-select
-            id="enrol-year"
-            aria-labelledby="enrol-year-label"
-            formControlName="academicYearId"
-          >
-            @for (y of years(); track y.id) {
-              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select inputId="enrol-year" formControlName="academicYearId" [list]="years" />
       </app-form-field>
       <app-form-field
         [label]="'students.fields.group' | transloco"
@@ -123,22 +110,14 @@ export function termsOf(api: StudentsApi, yearId$: Observable<string>): Observab
         [required]="true"
         [control]="form().controls.groupId"
       >
-        <mat-form-field>
-          <mat-select
-            id="enrol-group"
-            aria-labelledby="enrol-group-label"
-            formControlName="groupId"
-            (selectionChange)="groupChosen($event.value)"
-          >
-            @for (g of groups(); track g.id) {
-              <mat-option [value]="g.id"
-                >{{ g | localName }} ({{ g.enrolled }}/{{ g.capacity }})</mat-option
-              >
-            } @empty {
-              <mat-option disabled>{{ 'students.enrolment.noGroups' | transloco }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="enrol-group"
+          formControlName="groupId"
+          [list]="groups"
+          [textOf]="groupText"
+          emptyKey="students.enrolment.noGroups"
+          (chosen)="groupChosen($event)"
+        />
       </app-form-field>
       <app-form-field
         [label]="'students.fields.grade' | transloco"
@@ -167,17 +146,7 @@ export function termsOf(api: StudentsApi, yearId$: Observable<string>): Observab
         [required]="true"
         [control]="form().controls.startTermId"
       >
-        <mat-form-field>
-          <mat-select
-            id="enrol-term"
-            aria-labelledby="enrol-term-label"
-            formControlName="startTermId"
-          >
-            @for (t of terms(); track t.id) {
-              <mat-option [value]="t.id">{{ t | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select inputId="enrol-term" formControlName="startTermId" [list]="terms" />
       </app-form-field>
       <app-form-field [label]="'students.fields.studySystem' | transloco" for="enrol-system">
         <mat-form-field
@@ -189,13 +158,11 @@ export function termsOf(api: StudentsApi, yearId$: Observable<string>): Observab
 })
 export class EnrolmentFields {
   private readonly api = inject(StudentsApi);
+  private readonly language = inject(LanguageService);
   readonly form = input.required<EnrolmentForm>();
   readonly branchId = input.required<string>();
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(catchError(() => of([] as YearOption[]))),
-    { initialValue: [] as YearOption[] },
-  );
+  protected readonly years = Loaded.now(() => this.api.years());
   private readonly yearId = toSignal(
     toObservable(this.form).pipe(
       switchMap((f) =>
@@ -204,41 +171,32 @@ export class EnrolmentFields {
     ),
     { initialValue: '' },
   );
-  protected readonly groups = toSignal(
-    toObservable(computed(() => [this.branchId(), this.yearId()] as const)).pipe(
-      switchMap(([branchId, yearId]) =>
-        branchId && yearId
-          ? this.api
-              .enrolmentGroups(branchId, yearId)
-              .pipe(catchError(() => of([] as EnrolmentGroupOption[])))
-          : of([] as EnrolmentGroupOption[]),
-      ),
-    ),
-    { initialValue: [] as EnrolmentGroupOption[] },
-  );
-  protected readonly terms = toSignal(termsOf(this.api, toObservable(this.yearId)), {
-    initialValue: [] as TermOption[],
+  protected readonly groups = Loaded.following(() => {
+    const [branchId, yearId] = [this.branchId(), this.yearId()];
+    return branchId && yearId ? this.api.enrolmentGroups(branchId, yearId) : null;
   });
+  protected readonly groupText = (g: EnrolmentGroupOption) =>
+    `${localName(this.language.code(), g.nameAr, g.nameEn)} (${g.enrolled}/${g.capacity})`;
+  protected readonly terms = Loaded.following(() => termsOf(this.api, this.yearId()));
 
   constructor() {
     // The active year is the usual choice.
     effect(() => {
       const f = this.form();
-      const active = this.years().find((y) => y.status === 'Active');
+      const active = this.years.value()?.find((y) => y.status === 'Active');
       if (active && !f.controls.academicYearId.value) f.controls.academicYearId.setValue(active.id);
     });
     effect(() => {
       const f = this.form();
-      const first = this.terms().find((t) => t.status === 'Active') ?? this.terms()[0];
-      if (first && !this.terms().some((t) => t.id === f.controls.startTermId.value)) {
+      const terms = this.terms.value() ?? [];
+      const first = terms.find((t) => t.status === 'Active') ?? terms[0];
+      if (first && !terms.some((t) => t.id === f.controls.startTermId.value)) {
         f.controls.startTermId.setValue(first.id);
       }
     });
   }
 
-  protected groupChosen(id: string): void {
-    const g = this.groups().find((x) => x.id === id);
-    if (!g) return;
+  protected groupChosen(g: EnrolmentGroupOption): void {
     if (g.gradeId) this.form().controls.gradeId.setValue(g.gradeId);
     if (g.programId) this.form().controls.programId.setValue(g.programId);
   }
@@ -274,6 +232,7 @@ export interface EnrolmentDialogData {
     MatSelect,
     MatOption,
     MatButton,
+    ListSelect,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.enrolment.actions.' + data.action | transloco }}</h2>
@@ -352,17 +311,7 @@ export interface EnrolmentDialogData {
                 "
                 for="move-term"
               >
-                <mat-form-field>
-                  <mat-select
-                    id="move-term"
-                    aria-labelledby="move-term-label"
-                    formControlName="termId"
-                  >
-                    @for (t of terms(); track t.id) {
-                      <mat-option [value]="t.id">{{ t | localName }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-list-select inputId="move-term" formControlName="termId" [list]="terms" />
               </app-form-field>
             </div>
           }
@@ -413,14 +362,14 @@ export class EnrolmentDialog {
     ),
     { initialValue: [] as EnrolmentGroupOption[] },
   );
-  protected readonly terms = toSignal(
-    termsOf(this.api, of(this.data.enrolment?.academicYearId ?? '')),
-    { initialValue: [] as TermOption[] },
+  protected readonly terms = Loaded.following(() =>
+    termsOf(this.api, this.data.enrolment?.academicYearId ?? ''),
   );
 
   constructor() {
     effect(() => {
-      const t = this.terms().find((x) => x.status === 'Active') ?? this.terms()[0];
+      const terms = this.terms.value() ?? [];
+      const t = terms.find((x) => x.status === 'Active') ?? terms[0];
       if (t && !this.change.controls.termId.value) this.change.controls.termId.setValue(t.id);
     });
   }
