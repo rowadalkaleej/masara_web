@@ -25,6 +25,7 @@ const DECIDED: Record<string, Portal | 'shared' | 'by page'> = {
   education: 'staff',
   students: 'staff',
   diagnosis: 'staff',
+  iep: 'staff',
   catalog: 'staff',
   conversations: 'by page',
   notifications: 'by page',

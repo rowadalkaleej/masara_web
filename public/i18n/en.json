@@ -62,7 +62,8 @@
     "refer": "Refer"
   },
   "studentLinks": {
-    "diagnosis": "Diagnosis page"
+    "diagnosis": "Diagnosis page",
+    "iep": "IEPs"
   },
   "studentMarks": {
     "medicalReportMissing": "Medical report missing"
@@ -643,7 +644,8 @@
       "diagnosis_medical_diagnoses": "Students' medical diagnoses",
       "diagnosis_sections": "Diagnosis sections",
       "education_grade_subjects": "Grade subjects",
-      "education_groups": "Groups"
+      "education_groups": "Groups",
+      "iep_ieps": "IEPs"
     },
     "tabs": {
       "overview": "Overview",

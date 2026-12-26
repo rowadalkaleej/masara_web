@@ -261,6 +261,18 @@ describe("a student's diagnosis page", () => {
     expect(el().querySelectorAll('.content button')).toHaveLength(0);
   });
 
+  it("links to the student's IEPs for whoever reads the page, and for nobody else", async () => {
+    await open({ ...page, canEdit: false, canAdd: false });
+    const link = () => el().querySelector('app-page-header a');
+    expect(link()!.getAttribute('href')).toBe('/iep/students/s1');
+    expect(link()!.textContent).toContain('diagnosis.studentPage.iep');
+    TestBed.resetTestingModule();
+    await open(null);
+    http.expectOne(PAGE).flush(null, { status: 404, statusText: 'Not Found' });
+    await render();
+    expect(link()).toBeNull();
+  });
+
   it('says when there is no medical diagnosis yet', async () => {
     await open({ ...page, medicalDiagnoses: [] });
     expect(el().textContent).toContain('diagnosis.medical.empty');

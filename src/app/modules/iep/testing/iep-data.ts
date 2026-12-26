@@ -1,0 +1,182 @@
+import {
+  Iep,
+  IepEntry,
+  IepObjective,
+  IepPoint,
+  IepSettingsValues,
+  IepSummary,
+  OfferedTemplate,
+  SetUpOptions,
+} from '../data-access/models';
+
+export const sara = { id: 'u1', fullName: 'سارة', fullNameEn: 'Sara' };
+export const mona = { id: 'u2', fullName: 'منى', fullNameEn: 'Mona' };
+
+const entry = (id: string, nameAr: string, nameEn: string): IepEntry => ({
+  id,
+  code: id.toUpperCase(),
+  nameAr,
+  nameEn,
+});
+
+export const settings: IepSettingsValues = {
+  length: 'Months',
+  lengthMonths: 6,
+  noticeDays: 14,
+  graceDays: 7,
+  behaviourPlan: 'Hidden',
+  transitionPlan: 'Hidden',
+  familyRole: 'Shown',
+  consultation: 'Hidden',
+  sessionsWithoutImprovement: 4,
+  daysWithoutSession: null,
+  followUpCheckDays: 28,
+  masteryRule: { sessions: 3, consecutive: true },
+  guardianSees: ['Progress'],
+};
+
+export const point: IepPoint = {
+  id: 'p1',
+  skillItemId: 'k1',
+  nameAr: 'يقرأ كلمة',
+  nameEn: 'Reads a word',
+  type: 'Rating',
+  unit: null,
+  target: null,
+  direction: null,
+  rating: 4,
+  value: null,
+  isYes: null,
+  scoredOn: '2026-03-02',
+  isStrength: false,
+  priority: 1,
+  author: mona,
+};
+
+export const objective: IepObjective = {
+  id: 'o1',
+  catalogObjectiveId: 'co1',
+  performance: { ar: 'يقرأ عشر كلمات', en: 'Reads ten words' },
+  condition: { ar: 'من بطاقات', en: 'From cards' },
+  criterion: { ar: 'دون مساعدة', en: 'Without help' },
+  measurementType: 'Rating',
+  unit: null,
+  direction: null,
+  baseline: 4,
+  baselineOn: '2026-03-02',
+  target: 10,
+  masteryRule: { sessions: 3, consecutive: true },
+  priority: 1,
+  responsible: mona,
+  suggestedStrategy: entry('st1', 'النمذجة', 'Modelling'),
+  suggestedFamilyActivity: null,
+  points: [point],
+};
+
+const early = { ...entry('r1', 'الطفولة المبكرة', 'Early years'), startMonths: 36, endMonths: 72 };
+const primary = {
+  ...entry('r2', 'المرحلة الابتدائية', 'Primary'),
+  startMonths: 72,
+  endMonths: 144,
+};
+export const standard = entry('t0', 'القالب القياسي', 'Standard template');
+export const earlyTemplate = entry('t1', 'قالب الطفولة المبكرة', 'Early years template');
+export const primaryTemplate = entry('t2', 'قالب الابتدائية', 'Primary template');
+
+/** A new Draft as a Supervisor gets it: nobody pressed start yet. */
+export const draft: Iep = {
+  id: 'i1',
+  student: { id: 's1', studentNumber: 'RA-1', fullNameAr: 'ريم', fullNameEn: 'Reem' },
+  status: 'Draft',
+  educationalDiagnosisId: 'e1',
+  createdAt: '2026-03-10T08:00:00Z',
+  activateBy: '2026-03-24',
+  ageInMonths: 50,
+  ageRange: { ...early, isChosen: false },
+  template: earlyTemplate,
+  setUpAt: null,
+  settings: { ...settings, changedByHand: [] },
+  academicServices: [
+    {
+      id: 'g1',
+      domain: entry('acd', 'الأكاديمي', 'Academic'),
+      subject: entry('ar', 'لغتي', 'Arabic language'),
+      objectives: [objective],
+      pointsWithoutObjective: [],
+    },
+  ],
+  skillServices: [
+    {
+      id: 'g2',
+      domain: entry('com', 'التواصل', 'Communication'),
+      subject: null,
+      objectives: [],
+      pointsWithoutObjective: [
+        { ...point, id: 'p2', nameAr: 'يطلب ما يريد', nameEn: 'Asks for things', isStrength: true },
+      ],
+    },
+  ],
+  presentLevel: [
+    {
+      id: 'l1',
+      domain: entry('com', 'التواصل', 'Communication'),
+      strengths: { ar: 'يتواصل بالنظر', en: 'Makes eye contact' },
+      needs: { ar: 'يحتاج إلى مفردات', en: 'Needs more words' },
+    },
+  ],
+  familyPriorities: 'أن تطلب الماء',
+  studentViews: null,
+  careTeam: [{ user: mona, hasAccess: true, isOutsideSpecialization: false, responsibleFor: 1 }],
+  requiredSpecializations: [],
+  canEdit: true,
+  canSwitchTemplate: true,
+  version: 5,
+};
+
+/** The same Draft after a Supervisor pressed start. */
+export const started: Iep = { ...draft, setUpAt: '2026-03-11T08:00:00Z', version: 6 };
+
+export const template = (of: IepEntry, extra: Partial<OfferedTemplate> = {}): OfferedTemplate => ({
+  ...of,
+  isStandard: false,
+  whenToUse: null,
+  fitsAgeRange: true,
+  settings,
+  ...extra,
+});
+
+export const options: SetUpOptions = {
+  ageRanges: [
+    { ...early, holdsAge: true },
+    { ...primary, holdsAge: false },
+  ],
+  templates: [
+    template(standard, { isStandard: true }),
+    template(earlyTemplate, {
+      whenToUse: { ar: 'لمعظم الأطفال قبل المدرسة', en: 'For most children before school' },
+    }),
+    template(primaryTemplate, { fitsAgeRange: false }),
+  ],
+  ageRangeTemplateId: 't1',
+};
+
+/** The Draft after another Age range was chosen, and what is offered for it. */
+export const inPrimary: Iep = { ...draft, ageRange: { ...primary, isChosen: true }, version: 6 };
+export const primaryOptions: SetUpOptions = {
+  ...options,
+  templates: [
+    template(standard, { isStandard: true }),
+    template(earlyTemplate, { fitsAgeRange: false }),
+    template(primaryTemplate),
+  ],
+  ageRangeTemplateId: 't2',
+};
+
+export const summary: IepSummary = {
+  id: draft.id,
+  status: draft.status,
+  createdAt: draft.createdAt,
+  activateBy: draft.activateBy,
+  ageRange: draft.ageRange,
+  template: draft.template,
+};

@@ -96,6 +96,11 @@ export const routes: Routes = [
           import('@modules/diagnosis/diagnosis.routes').then((m) => m.diagnosisRoutes),
       },
       {
+        path: 'iep',
+        canMatch: [portalGuard('staff')],
+        loadChildren: () => import('@modules/iep/iep.routes').then((m) => m.iepRoutes),
+      },
+      {
         path: 'conversations',
         loadChildren: () =>
           import('@modules/conversations/conversations.routes').then((m) => m.conversationsRoutes),

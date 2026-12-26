@@ -1,0 +1,119 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ApiError, NotificationService } from '@core';
+import { inlineApiErrorKey } from '@shared';
+import { EMPTY, Observable, Subject, catchError, switchMap } from 'rxjs';
+import { IepApi } from './iep.api';
+import { Iep } from './models';
+
+const CONFLICT = 'common.concurrency_conflict';
+
+/**
+ * The message key of an API error on an IEP screen, or null when the error interceptor has already said all there is to
+ * say. The codes of the care team belong to Diagnosis, whose texts these screens have too.
+ */
+export function iepErrorKey(error: { status: number; code: string }): string | null {
+  if (error.code === CONFLICT) return 'iep.errors.conflict';
+  return /^(iep|diagnosis)\./.test(error.code)
+    ? error.code.replace('.', '.errors.')
+    : inlineApiErrorKey(error);
+}
+
+/** The open IEP, and every change of it. Provided by its page. */
+@Injectable()
+export class IepStore {
+  private readonly api = inject(IepApi);
+  private readonly notifications = inject(NotificationService);
+
+  readonly iep = signal<Iep | null>(null);
+  readonly loading = signal(true);
+  /** Why there is no IEP to show, or why it can no longer be changed. */
+  readonly error = signal<string | null>(null);
+  readonly busy = signal(false);
+  /** Counts how often a refusal made the IEP be read again: what was offered for it is then out of date too. */
+  readonly outdated = signal(0);
+
+  private readonly opened = new Subject<string>();
+  private id = '';
+
+  constructor() {
+    this.opened
+      .pipe(
+        switchMap((id) =>
+          this.api.iep(id).pipe(
+            catchError((e: ApiError) => {
+              this.loading.set(false);
+              this.error.set(iepErrorKey(e));
+              return EMPTY;
+            }),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((iep) => {
+        this.loading.set(false);
+        this.iep.set(iep);
+      });
+  }
+
+  open(id: string): void {
+    this.id = id;
+    this.iep.set(null);
+    this.error.set(null);
+    this.loading.set(true);
+    this.opened.next(id);
+  }
+
+  retry(): void {
+    this.open(this.id);
+  }
+
+  /** Reads the IEP again in place. What is typed on the page stays. */
+  refresh(message: string | null = null): void {
+    const id = this.id;
+    this.api.iep(id).subscribe({
+      next: (iep) => {
+        if (id !== this.id) return;
+        this.iep.set(iep);
+        // The form that would show the message is gone.
+        if (message && !iep.canEdit) this.error.set(message);
+        if (message) this.outdated.update((n) => n + 1);
+      },
+      error: (e: ApiError) => {
+        if (id !== this.id || (e.status !== 404 && e.status !== 403)) return;
+        this.iep.set(null);
+        this.error.set(iepErrorKey(e));
+      },
+    });
+  }
+
+  /**
+   * Sends a change with the version of the IEP, and takes the answer. One change at a time. When the API refuses because
+   * the page is out of date, the IEP is read again. `refused` gets the message key, null when the user has been told.
+   */
+  save(
+    send: (iep: Iep) => Observable<Iep>,
+    then: { done?: () => void; refused: (messageKey: string | null) => void },
+  ): void {
+    const iep = this.iep();
+    if (!iep || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    send(iep).subscribe({
+      next: (saved) => {
+        this.busy.set(false);
+        if (saved.id !== this.id) return;
+        this.iep.set(saved);
+        this.notifications.success('iep.saved');
+        then.done?.();
+      },
+      error: (e: ApiError) => {
+        this.busy.set(false);
+        if (iep.id !== this.id) return;
+        const key = iepErrorKey(e);
+        then.refused(key);
+        if (e.code === CONFLICT || e.code.startsWith('iep.')) this.refresh(key);
+      },
+    });
+  }
+}

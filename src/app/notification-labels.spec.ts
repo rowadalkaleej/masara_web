@@ -131,6 +131,26 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'توقيع قسم التشخيص من جديد',
     },
+    { key: 'iep.draft_created', language: 'en', label: 'Draft IEP created' },
+    { key: 'iep.draft_created', language: 'ar', label: 'إنشاء مسودة خطة تربوية فردية' },
+    { key: 'iep.edited', language: 'en', label: 'IEP edited' },
+    { key: 'iep.edited', language: 'ar', label: 'تعديل خطة تربوية فردية' },
+    {
+      key: 'iep.activation_near',
+      language: 'en',
+      label: '"Activate by" date of an IEP near',
+    },
+    {
+      key: 'iep.activation_near',
+      language: 'ar',
+      label: 'اقتراب موعد تفعيل خطة تربوية فردية',
+    },
+    { key: 'iep.objectives_to_reassign', language: 'en', label: 'Objectives to reassign' },
+    {
+      key: 'iep.objectives_to_reassign',
+      language: 'ar',
+      label: 'أهداف تدريسية تحتاج إلى إعادة إسناد',
+    },
   ])('names $key ($language)', ({ key, language, label }) => {
     const notifications = language === 'ar' ? ar : en;
     TestBed.configureTestingModule({

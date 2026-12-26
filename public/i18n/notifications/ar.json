@@ -82,7 +82,11 @@
     "conversations_message_posted": "رسالة جديدة في محادثة",
     "conversations_member_added": "إضافة عضو من فريق الرعاية إلى محادثة",
     "conversations_overdue": "محادثة متأخرة",
-    "catalog_own_text_waiting": "نص خاص بانتظار القرار"
+    "catalog_own_text_waiting": "نص خاص بانتظار القرار",
+    "iep_draft_created": "إنشاء مسودة خطة تربوية فردية",
+    "iep_edited": "تعديل خطة تربوية فردية",
+    "iep_activation_near": "اقتراب موعد تفعيل خطة تربوية فردية",
+    "iep_objectives_to_reassign": "أهداف تدريسية تحتاج إلى إعادة إسناد"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",

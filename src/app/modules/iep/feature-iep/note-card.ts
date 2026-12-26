@@ -1,0 +1,141 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
+import { MatFormField } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { FormField, HasUnsavedChanges } from '@shared';
+import { IepApi, NoteKind } from '../data-access/iep.api';
+import { IepStore } from '../data-access/iep.store';
+import { NOTE_MAX } from '../data-access/models';
+import { IEP_STYLES } from '../ui/iep-ui';
+
+/** A short note on the IEP, written in one language: the family's priorities, or the student's own views. */
+@Component({
+  selector: 'app-note-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, TranslocoPipe, FormField, MatButton, MatFormField, MatInput],
+  template: `
+    @let title = 'iep.notes.' + kind() + '.title' | transloco;
+    <section class="card">
+      <div class="title">
+        <h2 class="card-title">{{ title }}</h2>
+        @if (canEdit() && !editing()) {
+          <button matButton="outlined" type="button" (click)="editing.set(true)">
+            {{ 'iep.edit' | transloco }} <span class="cdk-visually-hidden">{{ title }}</span>
+          </button>
+        }
+      </div>
+      @if (canEdit() && editing()) {
+        @if (error(); as e) {
+          <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+        }
+        <form (submit)="$event.preventDefault(); save()" novalidate>
+          <app-form-field
+            [label]="title"
+            [for]="kind()"
+            [hint]="'iep.notes.hint' | transloco: { max }"
+            [control]="control"
+          >
+            <mat-form-field>
+              <textarea
+                matInput
+                [id]="kind()"
+                rows="4"
+                dir="auto"
+                [formControl]="control"
+              ></textarea>
+            </mat-form-field>
+          </app-form-field>
+          <div class="form-actions">
+            <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+              {{ 'common.cancel' | transloco }}
+            </button>
+            <button matButton="filled" type="submit" [disabled]="store.busy()">
+              {{ 'common.save' | transloco }}
+            </button>
+          </div>
+        </form>
+      } @else if (text()) {
+        <p class="text" dir="auto">{{ text() }}</p>
+      } @else {
+        <p class="muted">{{ 'iep.notes.' + kind() + '.empty' | transloco }}</p>
+      }
+    </section>
+  `,
+  styles: [
+    IEP_STYLES,
+    `
+      p {
+        margin: 0;
+      }
+      mat-form-field {
+        inline-size: 100%;
+      }
+    `,
+  ],
+})
+export class NoteCard implements HasUnsavedChanges {
+  private readonly api = inject(IepApi);
+  protected readonly store = inject(IepStore);
+
+  readonly kind = input.required<NoteKind>();
+  readonly text = input.required<string | null>();
+  readonly canEdit = input.required<boolean>();
+
+  protected readonly max = NOTE_MAX;
+  protected readonly editing = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly control = new FormControl('', {
+    nonNullable: true,
+    validators: Validators.maxLength(NOTE_MAX),
+  });
+
+  constructor() {
+    effect(() => {
+      const text = this.text();
+      // What was typed and not saved stays.
+      untracked(() => {
+        if (!this.control.dirty) this.control.reset(text ?? '');
+      });
+    });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.canEdit() && this.control.dirty && this.typed() !== this.text();
+  }
+
+  protected save(): void {
+    this.control.markAsTouched();
+    if (this.control.invalid) return;
+    if (!this.hasUnsavedChanges()) {
+      this.close();
+      return;
+    }
+    this.error.set(null);
+    this.store.save((iep) => this.api.changeNote(iep, this.kind(), this.typed()), {
+      done: () => this.close(),
+      refused: (key) => this.error.set(key),
+    });
+  }
+
+  /** Shows the note as it is saved. */
+  protected close(): void {
+    this.control.reset(this.text() ?? '');
+    this.error.set(null);
+    this.editing.set(false);
+  }
+
+  /** Null for none, as the API answers it. */
+  private typed(): string | null {
+    return this.control.value.trim() || null;
+  }
+}

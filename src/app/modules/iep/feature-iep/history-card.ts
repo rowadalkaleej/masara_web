@@ -1,0 +1,184 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { LanguageService } from '@core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { AppDatePipe, LoadFailed, localText, translationChanges } from '@shared';
+import { Subject, catchError, map, of, switchMap } from 'rxjs';
+import { IepApi } from '../data-access/iep.api';
+import { HistoryChange, HistoryItem, HistoryValue } from '../data-access/models';
+import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { fieldText } from '../ui/setting-text';
+
+const PAGE_SIZE = 10;
+/** Texts that can be long. They are folded away. */
+const LONG = new Set(['strengths', 'needs', 'familyPriorities', 'studentViews']);
+
+/** What was done to the IEP, by whom and when, the newest first. It is read again after every change. */
+@Component({
+  selector: 'app-history-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, LoadFailed, MatButton],
+  template: `
+    <section class="card">
+      <h2 class="card-title">{{ 'iep.history.title' | transloco }}</h2>
+      @if (lines(); as list) {
+        <ol>
+          @for (line of list; track line.item.id) {
+            <li>
+              <strong>{{ 'iep.history.kinds.' + line.item.kind | transloco }}</strong>
+              <div class="muted">
+                {{ line.item.by | iepPerson }} ·
+                <bdi>{{ line.item.at | appDate: 'datetime' }}</bdi>
+              </div>
+              @for (c of line.changes; track $index) {
+                @if (c.isLong) {
+                  <details>
+                    <summary>{{ c.label }}</summary>
+                    <dl class="fields">
+                      <dt>{{ 'iep.history.before' | transloco }}</dt>
+                      <dd class="text" dir="auto">{{ c.before }}</dd>
+                      <dt>{{ 'iep.history.after' | transloco }}</dt>
+                      <dd class="text" dir="auto">{{ c.after }}</dd>
+                    </dl>
+                  </details>
+                } @else {
+                  <div>
+                    {{ c.label }}:
+                    {{ 'iep.history.change' | transloco: { before: c.before, after: c.after } }}
+                  </div>
+                }
+              }
+            </li>
+          }
+        </ol>
+      }
+      @if (failed()) {
+        <app-load-failed (retry)="read.next(wanted())" />
+      } @else if (!items()) {
+        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      } @else if (items()!.length < total()) {
+        <button matButton="outlined" type="button" (click)="older()">
+          {{ 'iep.history.older' | transloco }}
+        </button>
+      }
+    </section>
+  `,
+  styles: [
+    IEP_STYLES,
+    `
+      ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      li {
+        display: grid;
+        gap: 4px;
+        padding-block: 12px;
+        overflow-wrap: anywhere;
+      }
+      li + li {
+        border-block-start: 1px solid var(--color-border);
+      }
+      .muted {
+        font-size: 13px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      details .fields {
+        margin-block-start: 8px;
+      }
+    `,
+  ],
+})
+export class HistoryCard {
+  private readonly api = inject(IepApi);
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
+
+  readonly iepId = input.required<string>();
+  /** Of the IEP: every edit gives it another one. */
+  readonly version = input.required<number>();
+
+  protected readonly items = signal<HistoryItem[] | null>(null);
+  protected readonly total = signal(0);
+  protected readonly failed = signal(false);
+  /** The last page asked for. */
+  protected readonly wanted = signal(1);
+  protected readonly read = new Subject<number>();
+
+  protected readonly lines = computed(() => {
+    this.translations();
+    return this.items()?.map((item) => ({
+      item,
+      changes: item.changes.map((c) => this.changeText(c)),
+    }));
+  });
+
+  constructor() {
+    this.read
+      .pipe(
+        switchMap((page) => {
+          this.wanted.set(page);
+          this.failed.set(false);
+          return this.api.history(this.iepId(), page, PAGE_SIZE).pipe(
+            map((answer) => ({ page, answer })),
+            catchError(() => of(null)),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((read) => {
+        this.failed.set(!read);
+        if (!read) return;
+        const { page, answer } = read;
+        this.total.set(answer.totalCount);
+        this.items.update((shown) => {
+          if (page === 1 || !shown) return answer.items;
+          // An edit since the page before moves its last line to this one.
+          const known = new Set(shown.map((i) => i.id));
+          return [...shown, ...answer.items.filter((i) => !known.has(i.id))];
+        });
+      });
+    effect(() => {
+      this.iepId();
+      this.version();
+      untracked(() => this.read.next(1));
+    });
+  }
+
+  protected older(): void {
+    this.read.next(this.wanted() + 1);
+  }
+
+  private changeText({ field, before, after, of: owner }: HistoryChange) {
+    const label = this.t(`iep.history.fields.${field}`);
+    return {
+      label: owner ? `${label} · ${this.valueText(field, owner)}` : label,
+      isLong: LONG.has(field),
+      before: this.valueText(field, before),
+      after: this.valueText(field, after),
+    };
+  }
+
+  /** A name in the language of the reader, or the value of a setting in words. */
+  private valueText(field: string, value: HistoryValue | null): string {
+    const lang = this.language.code();
+    return localText(lang, value) || fieldText(field, value?.value ?? null, lang, this.t);
+  }
+
+  private readonly t = (key: string, params?: Record<string, unknown>): string =>
+    this.transloco.translate(key, params);
+}

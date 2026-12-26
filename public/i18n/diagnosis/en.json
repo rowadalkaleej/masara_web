@@ -20,7 +20,8 @@
     }
   },
   "studentPage": {
-    "title": "Diagnosis page"
+    "title": "Diagnosis page",
+    "iep": "IEPs"
   },
   "facts": {
     "title": "Student-level facts",

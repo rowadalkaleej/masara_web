@@ -1,6 +1,5 @@
-import { Translate, listText, localText } from '@shared';
+import { Translate, listText, localText, unitText } from '@shared';
 import { LocalizedText } from '../data-access/catalog.api';
-import { unitText } from '../ui/age-text';
 import { MasteryRule, masteryRuleText, sessionsText } from '../ui/objective-defaults';
 
 /**

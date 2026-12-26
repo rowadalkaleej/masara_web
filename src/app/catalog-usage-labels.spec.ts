@@ -90,6 +90,20 @@ describe('what uses an entry, with the real translations', () => {
       { ...arabic, ...used, kind: 'diagnosis.sections', label: 'أقسام التشخيص · 2' },
       { ...english, ...used, kind: 'diagnosis.sections', label: 'Diagnosis sections · 2' },
     ]),
+    {
+      ...arabic,
+      segment: 'skill-items',
+      config: SKILL_ITEMS,
+      kind: 'iep.ieps',
+      label: 'الخطط التربوية الفردية · 2',
+    },
+    {
+      ...english,
+      segment: 'skill-items',
+      config: SKILL_ITEMS,
+      kind: 'iep.ieps',
+      label: 'IEPs · 2',
+    },
   ])('names $kind on the page of the entry, $segment ($language)', async (given) => {
     const { segment, config, kind, label, ...translated } = given;
     const page = await openCatalog(

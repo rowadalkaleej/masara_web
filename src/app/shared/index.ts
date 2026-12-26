@@ -19,6 +19,7 @@ export * from './pipes/local-phone';
 export * from './pipes/app-date';
 export * from './i18n/translation-changes';
 export * from './i18n/list-text';
+export * from './i18n/unit-text';
 export * from './ui/audit-table/audit-table';
 export * from './definitions';
 export * from './ui/tag/tag';

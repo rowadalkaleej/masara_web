@@ -1,0 +1,113 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Pipe,
+  PipeTransform,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { LanguageService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { Tag, TagTone, localText } from '@shared';
+import { IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
+
+/** `{{ objective.responsible | iepPerson }}`: the English name in English when there is one. */
+@Pipe({ name: 'iepPerson', pure: false })
+export class IepPersonPipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform(who: IepPerson | null | undefined): string {
+    if (!who) return '—';
+    return (this.language.code() === 'en' && who.fullNameEn) || who.fullName;
+  }
+}
+
+/**
+ * `{{ iep.student | iepStudentLine }}`: a student's name and number, for a title bar, which takes text only. The marks
+ * around the number do what `<bdi dir="ltr">` does.
+ */
+@Pipe({ name: 'iepStudentLine', pure: false })
+export class IepStudentLinePipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform({ fullNameAr, fullNameEn, studentNumber }: IepStudent): string {
+    const name = (this.language.code() === 'en' && fullNameEn) || fullNameAr;
+    return `${name} · \u2066${studentNumber}\u2069`;
+  }
+}
+
+/** `{{ objective.condition | iepText }}`: in the current language, or in the other when it is written in that one only. */
+@Pipe({ name: 'iepText', pure: false })
+export class IepTextPipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform(text: IepText | null | undefined): string {
+    return localText(this.language.code(), text);
+  }
+}
+
+const TONES: Record<IepStatus, TagTone> = {
+  Draft: 'neutral',
+  Active: 'success',
+  Completed: 'primary',
+  Cancelled: 'danger',
+};
+
+/** The status of an IEP as a coloured tag. */
+@Component({
+  selector: 'app-iep-status',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Tag, TranslocoPipe],
+  template: `<app-tag [tone]="tone()">{{ 'iep.statuses.' + status() | transloco }}</app-tag>`,
+})
+export class IepStatusTag {
+  readonly status = input.required<IepStatus>();
+  protected readonly tone = computed(() => TONES[this.status()] ?? 'neutral');
+}
+
+/** Card titles with a button, labelled values and long texts on the IEP pages. */
+export const IEP_STYLES = `
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block-end: 12px;
+  }
+  .title .card-title {
+    margin: 0;
+  }
+  h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
+    gap: 8px 12px;
+    margin: 0;
+  }
+  dt {
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .text {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 600px) {
+    .fields {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+    dd,
+    dd.text {
+      margin-block-end: 12px;
+    }
+  }
+`;

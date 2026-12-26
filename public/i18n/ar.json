@@ -62,7 +62,8 @@
     "refer": "إحالة"
   },
   "studentLinks": {
-    "diagnosis": "صفحة التشخيص"
+    "diagnosis": "صفحة التشخيص",
+    "iep": "الخطط التربوية الفردية"
   },
   "studentMarks": {
     "medicalReportMissing": "التقرير الطبي غير مرفق"
@@ -643,7 +644,8 @@
       "diagnosis_medical_diagnoses": "التشخيصات الطبية للطلاب",
       "diagnosis_sections": "أقسام التشخيص",
       "education_grade_subjects": "مواد الصفوف",
-      "education_groups": "المجموعات"
+      "education_groups": "المجموعات",
+      "iep_ieps": "الخطط التربوية الفردية"
     },
     "tabs": {
       "overview": "نظرة عامة",

@@ -1,0 +1,256 @@
+{
+  "title": "IEP",
+  "saved": "Saved.",
+  "edit": "Edit",
+  "about": "About this IEP",
+  "status": "Status",
+  "statuses": {
+    "Draft": "Draft",
+    "Active": "Active",
+    "Completed": "Completed",
+    "Cancelled": "Cancelled"
+  },
+  "activateBy": "Activate by",
+  "activateByHint": "A reminder only: nothing is blocked before or after it.",
+  "createdAt": "Created",
+  "openDiagnosis": "Open the diagnosis it came from",
+  "diagnosisPage": "Diagnosis page",
+  "age": "Age",
+  "ageHint": "on the day this IEP was made",
+  "newborn": "less than a month",
+  "ageRange": "Age range",
+  "ageRangeChosen": "Chosen by a Supervisor",
+  "template": "Template",
+  "templateStays": "An active IEP keeps its template. Another one can be chosen only on a draft, such as the student's next IEP.",
+  "changeRange": "Change the age range",
+  "changeRangeOrTemplate": "Change the age range or template",
+  "priority": "Priority",
+  "list": {
+    "title": "Student's IEPs",
+    "from": "IEP of",
+    "empty": "This student has no IEP yet.",
+    "emptyHint": "A draft is made by itself when a Supervisor approves an educational diagnosis with the outcome Eligible."
+  },
+  "setUp": {
+    "title": "Start the IEP",
+    "changeTitle": "Age range and template",
+    "toPlan": "Back to the IEP",
+    "noRange": "No age range for this age",
+    "holdsAge": "the student's age",
+    "changeRange": "Change the age range",
+    "chooseRange": "Choose an age range",
+    "closeRanges": "Done",
+    "noRanges": "The catalog has no active age range.",
+    "question": {
+      "title": "Switch the template too?",
+      "text": "The template of this age range is \"{{other}}\". The one chosen now is \"{{chosen}}\".",
+      "byHand": "Values you changed by hand on this IEP stay as they are.",
+      "yes": "Yes, use \"{{name}}\"",
+      "no": "No, keep \"{{name}}\""
+    },
+    "templateHint": "The IEP starts from the chosen template. Open any template to see its details or to use it.",
+    "switchHint": "Open any template to see its details or to use it. Values changed by hand stay as they are, and the others come from the new template.",
+    "chosen": "Chosen for this IEP",
+    "default": "Default for this age range",
+    "standard": "The standard template",
+    "otherAge": "Not for this age range",
+    "sections": "Sections",
+    "noSections": "No extra sections",
+    "whenToUse": "When to use it",
+    "noNote": "No note has been written yet.",
+    "noLongerOffered": "The catalog no longer offers this template. The IEP keeps it until you use another one.",
+    "standardNote": "It fits every age and is always active. It is used when no other template fits the student's age.",
+    "details": "View details",
+    "back": "Back to the templates",
+    "use": "Use this template for the IEP",
+    "start": "Start the IEP",
+    "answerFirst": "Answer the question about the template first to start the IEP."
+  },
+  "presentLevel": {
+    "title": "Present level",
+    "strengths": "Strengths",
+    "needs": "Needs",
+    "empty": "The diagnosis gave no present level."
+  },
+  "goals": {
+    "academic": {
+      "title": "Academic services",
+      "empty": "No academic goals."
+    },
+    "skills": {
+      "title": "Skill services",
+      "empty": "No skill goals."
+    },
+    "noSubject": "Academic, no subject yet",
+    "withoutObjective": "Points without an objective",
+    "withoutObjectiveHint": "The catalog has no objective for these points, or several to choose from."
+  },
+  "objectives": {
+    "condition": "Condition",
+    "criterion": "Criterion",
+    "baseline": "Baseline",
+    "noBaseline": "The diagnosis has no score in this measure.",
+    "target": "Target",
+    "responsible": "Responsible",
+    "nobody": "Nobody yet",
+    "leftTeam": "No longer on the care team",
+    "strategy": "Suggested teaching strategy",
+    "familyActivity": "Suggested family activity",
+    "covers": "Covers"
+  },
+  "points": {
+    "strength": "Strength",
+    "weakPoint": "Weak point",
+    "answer": "In the diagnosis",
+    "assessedBy": "Assessed by"
+  },
+  "directions": {
+    "HigherIsBetter": "higher is better",
+    "LowerIsBetter": "lower is better"
+  },
+  "careTeam": {
+    "responsible": "Responsible for objectives of this IEP",
+    "objectives": "Objectives",
+    "noAccess": "No longer works in the student's branch"
+  },
+  "settingsCard": {
+    "title": "Settings",
+    "groups": {
+      "about": "About the template",
+      "dates": "Length of the IEP",
+      "guardian": "The guardian",
+      "progress": "Objectives and review",
+      "sections": "Extra sections"
+    },
+    "byHand": "Changed by hand",
+    "byHandHint": "What you change here stays when the template is switched.",
+    "inDays": "{{label}} (days)",
+    "offHint": "Leave it empty to turn it off.",
+    "objectivesHint": "The objectives themselves come from the student's diagnosis, not from the template."
+  },
+  "settings": {
+    "length": "Length",
+    "lengthMonths": "Number of months",
+    "noticeDays": "Notice period before the end",
+    "graceDays": "Grace period after the end",
+    "guardianSees": "Sees at first",
+    "masteryRule": "Mastery rule",
+    "masterySessions": "Mastery: sessions that reach the target",
+    "masteryConsecutive": "Mastery: order of the sessions",
+    "followUpCheckDays": "Follow-up check after mastery",
+    "sessionsWithoutImprovement": "Review after sessions without improvement",
+    "daysWithoutSession": "Review after days without a session",
+    "familyRole": "Family role",
+    "behaviourPlan": "Behaviour plan",
+    "transitionPlan": "Transition plan",
+    "consultation": "Consultation"
+  },
+  "lengths": {
+    "EndOfAcademicYear": "To the end of the academic year",
+    "Months": "A number of months"
+  },
+  "sectionStates": {
+    "Hidden": "Hidden",
+    "Shown": "Shown",
+    "Required": "Required before activation"
+  },
+  "guardianParts": {
+    "GoalsAndObjectives": "Goals and objectives",
+    "Services": "Services",
+    "Accommodations": "Accommodations",
+    "Progress": "Progress",
+    "Placement": "Placement",
+    "SupportServices": "Support services",
+    "TransitionPlan": "Transition plan",
+    "FamilyRole": "Family role",
+    "SessionDetailsAndNotes": "Session details and notes",
+    "PhotosVideosAndFiles": "Photos, videos and files",
+    "BehaviourPlan": "Behaviour plan",
+    "MedicalInformation": "Medical information"
+  },
+  "guardianSeesNothing": "Nothing",
+  "off": "Off",
+  "masteryRule": "{{sessions}} {{order}}",
+  "order": {
+    "true": "in a row",
+    "false": "in a row or not"
+  },
+  "sessionCount": {
+    "zero": "{{n}} sessions",
+    "one": "{{n}} session",
+    "two": "{{n}} sessions",
+    "few": "{{n}} sessions",
+    "many": "{{n}} sessions",
+    "other": "{{n}} sessions"
+  },
+  "notes": {
+    "hint": "At most {{max}} characters. Save it empty to take the note away.",
+    "family-priorities": {
+      "title": "The family's priorities",
+      "empty": "Nothing written yet."
+    },
+    "student-views": {
+      "title": "The student's own views",
+      "empty": "Nothing written yet. This note is optional."
+    }
+  },
+  "history": {
+    "title": "History",
+    "older": "Show older changes",
+    "change": "from \"{{before}}\" to \"{{after}}\"",
+    "before": "Before",
+    "after": "After",
+    "kinds": {
+      "Created": "Draft made by the approval of the diagnosis",
+      "AgeRangeChosen": "Age range chosen",
+      "TemplateSwitched": "Template switched",
+      "SetUp": "IEP started",
+      "SettingsChanged": "Settings changed",
+      "PresentLevelChanged": "Present level changed",
+      "FamilyPrioritiesChanged": "The family's priorities changed",
+      "StudentViewsChanged": "The student's own views changed"
+    },
+    "fields": {
+      "ageRange": "Age range",
+      "template": "Template",
+      "length": "Length",
+      "lengthMonths": "Number of months",
+      "noticeDays": "Notice period",
+      "graceDays": "Grace period",
+      "behaviourPlan": "Behaviour plan",
+      "transitionPlan": "Transition plan",
+      "familyRole": "Family role",
+      "consultation": "Consultation",
+      "sessionsWithoutImprovement": "Review after sessions without improvement",
+      "daysWithoutSession": "Review after days without a session",
+      "followUpCheckDays": "Follow-up check after mastery",
+      "masteryRule": {
+        "sessions": "Mastery: number of sessions",
+        "consecutive": "Mastery: order of the sessions"
+      },
+      "guardianSees": "The guardian sees",
+      "strengths": "Strengths",
+      "needs": "Needs",
+      "familyPriorities": "The family's priorities",
+      "studentViews": "The student's own views"
+    }
+  },
+  "errors": {
+    "conflict": "Someone else changed this IEP meanwhile, so nothing was saved. The latest version is loaded, and what you typed is still here. Check it, then try again.",
+    "students": {
+      "not_found": "This student was not found, or you cannot see their IEPs."
+    },
+    "ieps": {
+      "not_found": "This IEP was not found, or you cannot see it.",
+      "supervisor_only": "Only a Supervisor of the student's branch or the Head Supervisor changes an IEP.",
+      "not_open": "This IEP is no longer open, so nothing in it can be changed.",
+      "not_draft": "This IEP is no longer a draft, so it cannot be started here.",
+      "template_draft_only": "Only a draft gets another template. This IEP keeps the one it has.",
+      "age_range_not_offered": "This age range is no longer active in the catalog. Choose another one.",
+      "template_not_offered": "This template is no longer active in the catalog. Choose another one."
+    },
+    "present_levels": {
+      "not_found": "This IEP no longer has this present level."
+    }
+  }
+}
