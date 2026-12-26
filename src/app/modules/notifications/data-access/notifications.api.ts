@@ -14,6 +14,8 @@ export interface NotificationItem {
   studentId: string | null;
   createdAt: string;
   readAt: string | null;
+  /** Since when nothing waits for the reader, because somebody dealt with it. */
+  handledAt: string | null;
   /** The portal its link belongs to; null without a link. */
   portal: Portal | null;
 }
@@ -26,6 +28,7 @@ export interface Page<T> {
 }
 
 export interface MyNotifications {
+  /** Those neither read nor handled. */
   unreadCount: number;
   page: Page<NotificationItem>;
 }

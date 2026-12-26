@@ -887,13 +887,13 @@ describe('ConversationPage, live', () => {
         intersect(messages()[1], 1);
         await wait();
         expect(el.querySelector('app-conversation-status')).toBeNull();
-        expect(read).not.toHaveBeenCalled();
+        expect(read).toHaveBeenCalledExactlyOnceWith('c1', 'm2');
 
         live.send(connected);
         await wait(300);
         expect(myChildren.mock.calls).toEqual([[false], [true]]);
         expect(el.querySelector('app-conversation-status')).not.toBeNull();
-        expect(read).toHaveBeenCalledTimes(userId === 'u1' ? 1 : 0);
+        expect(read).toHaveBeenCalledTimes(1);
         expect(!!el.querySelector('app-presence-list')).toBe(userId === 'u2');
 
         live.send(connected);
@@ -939,11 +939,13 @@ describe('ConversationPage, live', () => {
       expect(el.querySelector('app-presence-list')!.textContent).not.toContain('presence.online');
     });
 
-    it('never says that they read', async () => {
+    it('says that they read too, which marks their notifications of the conversation', async () => {
       const { read, messages, wait } = await open('u2');
+      await wait();
+      expect(read).not.toHaveBeenCalled();
       intersect(messages()[1], 1);
       await wait(1000);
-      expect(read).not.toHaveBeenCalled();
+      expect(read).toHaveBeenCalledExactlyOnceWith('c1', 'm2');
     });
   });
 

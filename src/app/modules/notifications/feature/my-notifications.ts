@@ -4,7 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { LanguageService, PortalLinks } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, PageHeader } from '@shared';
+import { AppDatePipe, EmptyState, PageHeader, Tag } from '@shared';
 import { catchError, combineLatest, of, switchMap } from 'rxjs';
 import {
   MyNotifications,
@@ -17,11 +17,12 @@ const EMPTY: MyNotifications = {
   page: { items: [], page: 1, pageSize: 20, totalCount: 0 },
 };
 
-/** The signed-in user's notifications (F3, G1): newest first, unread marked; opening one marks it read. */
+/** The signed-in user's notifications (F3, G1): newest first, unread and handled ones marked; opening one marks it
+ * read. */
 @Component({
   selector: 'app-my-notifications',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, PageHeader, EmptyState, AppDatePipe, MatButton, MatSlideToggle],
+  imports: [TranslocoPipe, PageHeader, EmptyState, AppDatePipe, MatButton, MatSlideToggle, Tag],
   template: `
     <app-page-header
       [title]="'notifications.title' | transloco"
@@ -43,11 +44,14 @@ const EMPTY: MyNotifications = {
     </mat-slide-toggle>
     <ul class="list">
       @for (n of data().page.items; track n.id) {
-        <li [class.unread]="!n.readAt">
+        <li [class.unread]="!n.readAt && !n.handledAt">
           <button type="button" class="item" (click)="open(n)">
             <strong>{{ title(n) }}</strong>
             <span>{{ body(n) }}</span>
             <span class="muted">{{ n.createdAt | appDate: 'datetime' }}</span>
+            @if (n.handledAt) {
+              <app-tag>{{ 'notifications.handled' | transloco }}</app-tag>
+            }
           </button>
         </li>
       }

@@ -2,6 +2,7 @@
   "title": "Notifications",
   "unread": "{{n}} unread",
   "unreadOnly": "Unread only",
+  "handled": "Handled",
   "markAllRead": "Mark all as read",
   "empty": "No notifications.",
   "all": "All",
