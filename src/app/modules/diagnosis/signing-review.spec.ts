@@ -228,6 +228,16 @@ describe('the review of a section before it is signed', () => {
     http.expectOne(SIGN);
   });
 
+  // An error that comes while the mouse is down moves the row under it, and the click is lost.
+  it('does not ask for a decision while the user goes to another weak point', async () => {
+    const { weakPoints, render } = await open();
+    const [first, second] = weakPoints().map((row) => row.querySelector('input')!);
+    first.focus();
+    second.focus();
+    await render();
+    expect(weakPoints()[0].textContent).not.toContain('diagnosis.sections.sign.noDecision');
+  });
+
   it.each([
     ['', 'validation.required'],
     ['0', 'validation.out_of_range'],
