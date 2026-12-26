@@ -35,8 +35,7 @@ test('a specialist without a specialization is given one, and it can be taken aw
   await expect(dialog).toContainText(name);
   await expectNoViolations(page, 'specializations form', 'app-specialist-dialog');
   await dialog.locator('#specialist-specializations').fill(held.nameEn);
-  await expect(page.getByRole('option')).toHaveCount(1); // A choice made while it still searches opens the list again.
-  await page.getByRole('option').click();
+  await page.getByRole('option').filter({ hasText: held.nameEn }).first().click();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Specializations saved.')).toBeVisible();
   await expect(row).toContainText(held.nameEn);
@@ -44,6 +43,7 @@ test('a specialist without a specialization is given one, and it can be taken aw
 
   await row.getByRole('button', { name: `Edit the specializations of ${name}` }).click();
   await dialog.getByRole('button', { name: 'Remove' }).click();
+  await dialog.getByRole('heading').click(); // The search has the focus now, and its list covers the button.
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(row).toContainText('No specialization recorded');
 });

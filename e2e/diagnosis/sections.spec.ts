@@ -131,9 +131,9 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
   await expect(page.locator('.returned')).toContainText('Add the attention time');
 
   await theirs.reload();
-  await expect(theirs.locator('app-task-row').filter({ has: line })).toContainText(
-    'Add the attention time',
-  );
+  await expect(
+    theirs.locator('app-task-row').filter({ has: theirs.locator(`a[href="${sectionPath}"]`) }),
+  ).toContainText('Add the attention time');
   await line.click();
   await expect(theirs.locator('.returned')).toContainText('Add the attention time');
 
