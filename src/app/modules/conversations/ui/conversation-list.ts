@@ -1,34 +1,15 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, EmptyState, PageQuery } from '@shared';
-import { Observable, filter } from 'rxjs';
-import { LiveConnection } from '../data-access/live-connection';
-import { changesLists } from '../data-access/live-events';
-import { liveProblem } from '../data-access/live-problem';
+import { AppDatePipe, EmptyState } from '@shared';
+import { LiveProblem } from '../data-access/live-connection';
 import { ConversationItem, ConversationReader, EMPTY_PAGE, Page } from '../data-access/models';
-import { Reloads } from '../data-access/reloads';
 import { ConversationStatusTag } from './conversation-status';
 import { LiveNotice } from './live-notice';
 
-/** Reads one page of the list; quietly when the person did not ask for it. */
-export type ConversationsLoad = (
-  query: PageQuery,
-  quiet: boolean,
-) => Observable<Page<ConversationItem>>;
-
-/** A list of conversations that is read by page and kept up to date, the one written in last first. */
+/** A list of conversations by page, the one written in last first. */
 @Component({
   selector: 'app-conversation-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,11 +24,11 @@ export type ConversationsLoad = (
     MatButton,
   ],
   template: `
-    <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
+    <app-live-notice [problem]="problem()" (resumed)="resumed.emit()" />
     @if (failed()) {
       <div class="card">
         <p>{{ 'conversations.failed' | transloco }}</p>
-        <button matButton="outlined" type="button" (click)="retry()">
+        <button matButton="outlined" type="button" (click)="retried.emit()">
           {{ 'conversations.retry' | transloco }}
         </button>
       </div>
@@ -73,20 +54,25 @@ export type ConversationsLoad = (
         <app-empty-state [title]="empty()" />
       }
       @if (r.totalCount > r.pageSize) {
-        <nav class="pager" [attr.aria-label]="'conversations.mine.pages' | transloco">
-          <button matButton type="button" [disabled]="page() <= 1" (click)="openPage(page() - 1)">
-            {{ 'conversations.mine.previous' | transloco }}
+        <nav class="pager" [attr.aria-label]="'conversations.list.pages' | transloco">
+          <button
+            matButton
+            type="button"
+            [disabled]="page() <= 1"
+            (click)="pageChange.emit(page() - 1)"
+          >
+            {{ 'conversations.list.previous' | transloco }}
           </button>
           <span>{{
-            'conversations.mine.pageOf' | transloco: { page: page(), pages: pages() }
+            'conversations.list.pageOf' | transloco: { page: page(), pages: pages() }
           }}</span>
           <button
             matButton
             type="button"
             [disabled]="page() >= pages()"
-            (click)="openPage(page() + 1)"
+            (click)="pageChange.emit(page() + 1)"
           >
-            {{ 'conversations.mine.next' | transloco }}
+            {{ 'conversations.list.next' | transloco }}
           </button>
         </nav>
       }
@@ -129,55 +115,23 @@ export type ConversationsLoad = (
   `,
 })
 export class ConversationList {
-  protected readonly live = inject(LiveConnection);
-  private readonly router = inject(Router);
-  readonly load = input.required<ConversationsLoad>();
+  /** Null until it is read. */
+  readonly result = input.required<Page<ConversationItem> | null>();
+  readonly failed = input.required<boolean>();
+  /** Why it may be out of date. */
+  readonly problem = input.required<LiveProblem | null>();
   readonly page = input.required<number>();
   /** The side the statuses are worded for. */
   readonly reader = input.required<ConversationReader>();
   /** What to say when there are none. */
   readonly empty = input.required<string>();
-  protected readonly failed = signal(false);
-  protected readonly result = signal<Page<ConversationItem> | null>(null);
-  private readonly reloads = new Reloads<Page<ConversationItem>>(
-    {
-      request: (quiet) => {
-        const query = { page: this.page(), pageSize: EMPTY_PAGE.pageSize };
-        if (!quiet) this.failed.set(false);
-        return this.load()(query, quiet);
-      },
-      next: (result) => {
-        this.failed.set(false);
-        this.result.set(result);
-      },
-      error: () => this.failed.set(true),
-    },
-    inject(DestroyRef),
-  );
-  protected readonly liveProblem = liveProblem(this.reloads);
+
+  readonly pageChange = output<number>();
+  readonly retried = output<void>();
+  readonly resumed = output<void>();
+
   protected readonly pages = computed(() => {
     const r = this.result() ?? EMPTY_PAGE;
     return Math.max(1, Math.ceil(r.totalCount / r.pageSize));
   });
-
-  constructor() {
-    toObservable(this.page)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.reloads.now());
-    this.live
-      .events(inject(DestroyRef))
-      .pipe(filter(changesLists))
-      .subscribe(() => this.reloads.soon());
-  }
-
-  protected openPage(page: number): void {
-    void this.router.navigate([], {
-      queryParams: { page: page > 1 ? page : null },
-      replaceUrl: true,
-    });
-  }
-
-  protected retry(): void {
-    this.reloads.now();
-  }
 }

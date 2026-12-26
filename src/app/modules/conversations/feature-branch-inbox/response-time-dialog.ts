@@ -22,7 +22,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ErrorKey, FormField } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, isFocusLeftBy } from '../ui/focus';
+import { focusMover, returnTo } from '../ui/focus';
 
 const INVALID: ValidationErrors = {
   api: { field: 'workingDays', code: 'conversations.responseTime.invalid' },
@@ -203,10 +203,7 @@ export class ResponseTimeDialog {
 
   /** It lost the focus while it was disabled. Someone who has moved on meanwhile keeps their place. */
   private returnToSave(): void {
-    this.moveFocus((host) => {
-      const save = host.querySelector<HTMLElement>('.save');
-      return isFocusLeftBy(save) ? save : null;
-    });
+    this.moveFocus(returnTo('.save'));
   }
 
   /** Stays open while it is being saved, so that the inbox behind it learns of it. */

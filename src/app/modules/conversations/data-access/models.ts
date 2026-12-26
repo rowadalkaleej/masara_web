@@ -127,6 +127,9 @@ export interface ConversationMember {
   permission: MemberPermission;
   addedBy: ConversationPerson;
   addedAt: string;
+  /** False once they are off the care team or no longer work in the student's branch. They get the conversation back
+   * when they return, unless they are removed. */
+  hasAccess: boolean;
 }
 
 /** A line among the messages: a care team member was added or removed. */
@@ -157,15 +160,16 @@ export interface ConversationDetails {
   /** True while it is open. Only for the Supervisors. */
   canClose?: boolean;
   /** May add and remove care team members and change their permission. */
-  canManageMembers?: boolean;
+  canManageMembers: boolean;
   /** May hide the whole conversation or move it to another student: the Head Supervisor. */
-  canActOnHistory?: boolean;
+  canActOnHistory: boolean;
   /** The whole conversation was hidden. True only for the Head Supervisor: nobody else opens it. */
-  isHidden?: boolean;
-  /** The care team members in it now. Only for whoever may manage them. */
-  members?: ConversationMember[] | null;
+  isHidden: boolean;
+  /** The care team members who were added and not removed, those without access now too. Null for whoever may not manage
+   * them. */
+  members: ConversationMember[] | null;
   /** Oldest first, for everyone who reads the conversation. */
-  lines?: ConversationLine[];
+  lines: ConversationLine[];
   /** Every guardian with access. Only for the Supervisors. */
   presence?: GuardianPresence[];
 }

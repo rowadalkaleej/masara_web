@@ -370,11 +370,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     const labels = [...el.querySelectorAll('tbody tr.mat-mdc-row')].map((row) =>
       [...row.querySelectorAll('.tag')].map((tag) => tag.textContent!.trim()),
     );
-    expect(labels).toEqual([
-      ['بانتظار رد المشرف', 'متأخرة'],
-      ['مغلقة'],
-      ['بانتظار رد المشرف', 'محادثة مخفية'],
-    ]);
+    expect(labels).toEqual([['بانتظار رد المشرف', 'متأخرة'], ['مغلقة'], ['محادثة مخفية']]);
   });
 
   it('shows the response time, what empty means, and what is refused', async () => {
@@ -505,7 +501,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
   });
 
   it.each([
-    ['إخفاء المحادثة', /لا يمكن التراجع عن ذلك/],
+    ['إخفاء المحادثة', /«.Homework help.» عن .ليان.*لا يمكن التراجع عن ذلك/],
     ['نقل إلى طالب آخر', /الآن عن .ليان أحمد.\..*قراءة سجلها كاملًا/],
   ])('says before "%s" what it means, and why it was refused', async (action, warning) => {
     const refused = () =>

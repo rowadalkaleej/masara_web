@@ -54,6 +54,8 @@ describe('conversations navigation', () => {
           provide: BranchContextService,
           useValue: {
             branches: signal(options.branches),
+            holdsRole: (keys: readonly string[]) =>
+              options.branches.some((b) => b.roles.some((r) => keys.includes(r.systemKey ?? ''))),
             activeBranchId,
             activeBranch: () => options.branches.find((b) => b.id === activeBranchId()) ?? null,
           },

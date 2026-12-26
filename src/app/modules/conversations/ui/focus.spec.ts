@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ApplicationRef, ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { focusMover } from './focus';
+import { focusMover, returnTo } from './focus';
 
 @Component({
   selector: 'app-test-host',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<button type="button">Go</button>`,
+  template: `<button type="button">Go</button><input />`,
 })
 class Host {
   readonly moveFocus = focusMover();
@@ -26,5 +26,20 @@ describe('focusMover', () => {
     const find = vi.fn();
     expect(() => fixture.componentInstance.moveFocus(find)).not.toThrow();
     expect(find).not.toHaveBeenCalled();
+  });
+});
+
+describe('returnTo', () => {
+  it('gives the focus back to a control that lost it, and leaves someone who moved on alone', async () => {
+    const { nativeElement: host, componentInstance } = TestBed.createComponent(Host);
+    const [button, input] = [host.querySelector('button'), host.querySelector('input')];
+    document.body.append(host);
+    componentInstance.moveFocus(returnTo('button'));
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(document.activeElement).toBe(button);
+
+    input.focus();
+    expect(returnTo('button')(host)).toBeNull();
+    host.remove();
   });
 });

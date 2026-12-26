@@ -23,7 +23,8 @@ import { focusMover, isFocusLeftBy } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
 
-/** For the Supervisors: the care team members in the conversation, whom they add, remove, and let write or only read. */
+/** For the Supervisors: the care team members who were added to the conversation, whom they add, remove, and let write or
+ * only read. */
 @Component({
   selector: 'app-member-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +55,9 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
                   {{ 'conversations.members.addedBy' | transloco: { name: m.addedByName } }}
                   <time dir="ltr" [attr.datetime]="m.addedAt">{{ m.addedAt | appDate }}</time>
                 </span>
+                @if (!m.hasAccess) {
+                  <span class="no-access">{{ 'conversations.members.noAccess' | transloco }}</span>
+                }
               </div>
               <div class="actions">
                 <button
@@ -129,7 +133,8 @@ import { AddMemberDialog, AddMemberResult } from './add-member-dialog';
       min-inline-size: 0;
       overflow-wrap: anywhere;
     }
-    .added {
+    .added,
+    .no-access {
       flex-basis: 100%;
       font-size: 13px;
     }
@@ -223,7 +228,9 @@ export class MemberList {
   protected async remove(member: ConversationMember): Promise<void> {
     const confirmed = await this.confirm.ask({
       titleKey: 'conversations.members.remove.title',
-      messageKey: 'conversations.members.remove.message',
+      messageKey: member.hasAccess
+        ? 'conversations.members.remove.message'
+        : 'conversations.members.remove.messageNoAccess',
       params: { name: isolated(this.nameOf(member.user)) },
       acceptKey: 'common.remove',
       danger: true,

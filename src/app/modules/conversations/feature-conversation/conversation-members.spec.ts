@@ -70,6 +70,24 @@ describe('care team members of a conversation', () => {
     expect(member).toContain('20/12/2026');
   });
 
+  it('says of a member who left that they have no access now, and removes them for good', async () => {
+    const left = { ...omar, hasAccess: false };
+    const fake = api([left, { ...omar, user: { ...omar.user, userId: 'u6' } }]);
+    const { el, settle } = await open(fake);
+    const rows = [...list(el).querySelectorAll('li')];
+    expect(rows.map((li) => li.textContent!.includes('conversations.members.noAccess'))).toEqual([
+      true,
+      false,
+    ]);
+
+    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    buttonIn(rows[0], 'common.remove')!.click();
+    await settle();
+    // They cannot open it as it is: the question is about their coming back.
+    expect(ask.mock.lastCall![0].messageKey).toBe('conversations.members.remove.messageNoAccess');
+    expect(fake.removeMember).toHaveBeenCalledExactlyOnceWith('c1', 'u5');
+  });
+
   it('says that nobody was added, rather than showing nothing', async () => {
     const { el } = await open(api([]));
     expect(list(el).textContent).toContain('conversations.members.empty');

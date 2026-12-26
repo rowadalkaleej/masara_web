@@ -344,7 +344,7 @@ describe('conversations screens in English, with the real translations', () => {
     expect(labels).toEqual([
       ['Waiting for a Supervisor', 'Overdue'],
       ['Closed'],
-      ['Waiting for a Supervisor', 'Hidden conversation'],
+      ['Hidden conversation'],
     ]);
   });
 
@@ -474,7 +474,7 @@ describe('conversations screens in English, with the real translations', () => {
   });
 
   it.each([
-    ['Hide conversation', /this cannot be undone/],
+    ['Hide conversation', /“.Homework help.” about .Layan Ahmed..*this cannot be undone/],
     ['Move to another student', /about .Layan Ahmed.\..*can read its whole history/],
   ])('says before "%s" what it means, and why it was refused', async (action, warning) => {
     const refused = () =>

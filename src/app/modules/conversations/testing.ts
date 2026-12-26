@@ -72,6 +72,11 @@ export const conversation: ConversationDetails = {
   canWrite: true,
   canHideMessages: false,
   canReadAudit: false,
+  canManageMembers: false,
+  canActOnHistory: false,
+  isHidden: false,
+  members: null,
+  lines: [],
 };
 
 /** A care team member who may only read, added by the Supervisor between the two messages. */
@@ -80,6 +85,7 @@ export const omar: ConversationMember = {
   permission: 'Read',
   addedBy: { userId: 'u2', fullName: 'سارة خالد', fullNameEn: 'Sara Khaled' },
   addedAt: '2026-12-20T09:00:00Z',
+  hasAccess: true,
 };
 export const omarAdded: ConversationLine = {
   id: 'l1',

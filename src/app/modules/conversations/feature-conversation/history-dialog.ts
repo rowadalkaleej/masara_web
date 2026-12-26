@@ -19,13 +19,14 @@ import { ErrorKey, FormField, ListSelect, Loaded } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, REASON_MAX_LENGTH } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, isFocusLeftBy } from '../ui/focus';
+import { focusMover, returnTo } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 import { textControl } from '../ui/text-control';
 
 export interface HistoryDialogData {
   action: 'hide' | 'move';
   conversationId: string;
+  title: string;
   /** Whom the conversation is about now. */
   student: ConversationStudent;
 }
@@ -69,7 +70,7 @@ export function historyDialog(data: HistoryDialogData): MatDialogConfig<HistoryD
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <mat-dialog-content>
         <p class="warning" [id]="warningId">
-          {{ texts + '.warning' | transloco: { student: student() } }}
+          {{ texts + '.warning' | transloco: { title, student: student() } }}
         </p>
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
@@ -169,6 +170,7 @@ export class HistoryDialog {
 
   protected readonly nameOf = (student: ConversationStudent) =>
     personName(this.language.code(), student.fullNameAr, student.fullNameEn);
+  protected readonly title = isolated(this.data.title);
   protected readonly student = computed(() => isolated(this.nameOf(this.data.student)));
 
   protected save(): void {
@@ -196,10 +198,7 @@ export class HistoryDialog {
           this.candidates?.reload();
         }
         // It lost the focus while it was disabled.
-        this.moveFocus((host) => {
-          const save = host.querySelector<HTMLElement>('.save');
-          return isFocusLeftBy(save) ? save : null;
-        });
+        this.moveFocus(returnTo('.save'));
       },
     });
   }

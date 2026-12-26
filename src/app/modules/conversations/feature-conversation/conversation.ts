@@ -169,7 +169,8 @@ const SHOWN_PART = 0.5;
           <h2 id="messages-title" class="card-title">
             {{ 'conversations.conversation.messages' | transloco }}
           </h2>
-          @if (reader(); as r) {
+          <!-- A hidden one waits for nobody; its mark is above. -->
+          @if (!c.isHidden && reader(); as r) {
             <app-conversation-status [status]="c.status" [reader]="r" />
           }
         </div>
@@ -545,10 +546,8 @@ export class ConversationPage {
       () => this.conversation.set(next),
       () => this.noticeUnseen(fromOthers),
     );
-    const knownLines = new Set(before.lines?.map((l) => l.id));
-    const lines = (next.lines ?? []).filter(
-      (l) => !knownLines.has(l.id) && l.by.userId !== this.userId(),
-    );
+    const knownLines = new Set(before.lines.map((l) => l.id));
+    const lines = next.lines.filter((l) => !knownLines.has(l.id) && l.by.userId !== this.userId());
     const news = [...this.newsOf(fromOthers), ...lines.map((l) => this.newsOfLine(l))];
     if (news.length) void this.announcer.announce(news.join('. '), 'polite');
   }
@@ -726,7 +725,7 @@ export class ConversationPage {
     this.dialog
       .open<HistoryDialog, HistoryDialogData, HistoryDialogResult>(
         HistoryDialog,
-        historyDialog({ action, conversationId: c.id, student: c.student }),
+        historyDialog({ action, conversationId: c.id, title: c.title, student: c.student }),
       )
       .afterClosed()
       .subscribe((result) => {

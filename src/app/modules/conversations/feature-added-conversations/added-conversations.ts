@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PageHeader } from '@shared';
+import { ConversationPages } from '../data-access/conversation-pages';
 import { ConversationsApi } from '../data-access/conversations.api';
-import { ConversationList, ConversationsLoad } from '../ui/conversation-list';
+import { ConversationList } from '../ui/conversation-list';
 
 /** The conversations a care team member was added to and is still in. */
 @Component({
@@ -15,10 +16,15 @@ import { ConversationList, ConversationsLoad } from '../ui/conversation-list';
       [subtitle]="'conversations.added.subtitle' | transloco"
     />
     <app-conversation-list
-      [load]="load"
+      [result]="list.result()"
+      [failed]="list.failed()"
+      [problem]="list.problem()"
       [page]="page()"
       reader="staff"
       [empty]="'conversations.added.empty' | transloco"
+      (pageChange)="list.open($event)"
+      (retried)="list.retry()"
+      (resumed)="list.resume()"
     />
   `,
 })
@@ -28,6 +34,7 @@ export class AddedConversations {
   readonly page = input(1, {
     transform: (page: string | undefined) => Math.max(1, Number(page) || 1),
   });
-  protected readonly load: ConversationsLoad = (query, quiet) =>
-    quiet ? this.api.added(query, true) : this.api.added(query);
+  protected readonly list = new ConversationPages(this.page, (query, quiet) =>
+    quiet ? this.api.added(query, true) : this.api.added(query),
+  );
 }

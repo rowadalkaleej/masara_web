@@ -87,6 +87,8 @@ describe('history actions on a conversation', () => {
   it('marks a hidden conversation, which can be neither hidden again nor moved', async () => {
     const { el } = await open(api({ isHidden: true, canReadAudit: true }));
     expect(el.textContent).toContain('conversations.history.hidden.label');
+    // It waits for nobody any more.
+    expect(el.textContent).not.toContain('conversations.status.');
     expect(buttonIn(el, HIDE)).toBeUndefined();
     expect(buttonIn(el, MOVE)).toBeUndefined();
     expect(buttonIn(el, 'conversations.audit.open')).toBeDefined();

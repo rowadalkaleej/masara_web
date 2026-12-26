@@ -64,7 +64,7 @@ describe('BranchInbox', () => {
     expect(rows.map((row) => row.querySelectorAll('.overdue').length)).toEqual([1, 0, 0]);
   });
 
-  it('marks a hidden conversation beside its status, and never as overdue', async () => {
+  it('marks a hidden conversation in place of its status, and never as overdue', async () => {
     const { el } = await render(BranchInbox, {
       api: {
         branchInbox: () =>
@@ -83,7 +83,7 @@ describe('BranchInbox', () => {
     expect(
       rows.map((row) => [...row.querySelectorAll('.tag')].map((l) => l.textContent!.trim())),
     ).toEqual([
-      [status, 'conversations.history.hidden.label'],
+      ['conversations.history.hidden.label'],
       [status, 'conversations.inbox.overdue'],
       [status],
     ]);

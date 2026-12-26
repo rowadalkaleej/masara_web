@@ -31,7 +31,9 @@
   "mine": {
     "title": "My conversations",
     "subtitle": "Your conversations with the Supervisors about your children",
-    "empty": "No conversations yet",
+    "empty": "No conversations yet"
+  },
+  "list": {
     "pages": "Conversation pages",
     "previous": "Previous",
     "next": "Next",
@@ -75,6 +77,7 @@
     "empty": "No care team member is in this conversation",
     "addedBy": "Added by {{name}}",
     "permission": "Permission",
+    "noAccess": "No access now: they left the care team or no longer work in the branch. If they return, they get this conversation back, unless you remove them.",
     "permissions": {
       "Read": "Read only",
       "ReadAndWrite": "Read and write"
@@ -99,6 +102,7 @@
     "remove": {
       "title": "Remove {{name}}?",
       "message": "{{name}} will no longer be able to open this conversation. Messages already written stay, and everyone will see a line about the removal.",
+      "messageNoAccess": "{{name}} cannot open this conversation now, and will not get it back if they return to the care team or the branch. Messages already written stay, and everyone will see a line about the removal.",
       "done": "{{name}} was removed from the conversation."
     },
     "lines": {
@@ -116,7 +120,7 @@
     "hide": {
       "action": "Hide conversation",
       "title": "Hide this conversation?",
-      "warning": "Only the Head Supervisor will still be able to open it. The guardians, the Supervisors and everyone else lose it at once. Nothing is erased, but this cannot be undone: a hidden conversation cannot be shown again.",
+      "warning": "The conversation “{{title}}” about {{student}} will be hidden. Only the Head Supervisor will still be able to open it. The guardians, the Supervisors and everyone else lose it at once. Nothing is erased, but this cannot be undone: a hidden conversation cannot be shown again.",
       "submit": "Hide conversation",
       "done": "The conversation was hidden."
     },

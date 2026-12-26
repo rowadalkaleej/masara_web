@@ -19,11 +19,9 @@ export class AddedScope {
   readonly isInAny = toSignal(
     toObservable(
       computed(() => {
+        // The list too, so that another account, or roles that are read again, ask again.
         const branches = this.context.branches();
-        const canBeAdded = branches.some((b) =>
-          b.roles.some((r) => !!r.systemKey && CARE_TEAM_ROLES.includes(r.systemKey)),
-        );
-        return canBeAdded ? branches : null;
+        return this.context.holdsRole(CARE_TEAM_ROLES) ? branches : null;
       }),
     ).pipe(
       switchMap((branches) =>

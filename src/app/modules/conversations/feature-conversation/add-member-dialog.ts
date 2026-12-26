@@ -17,7 +17,7 @@ import { ErrorKey, FormField, ListSelect, Loaded } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMember, ConversationPerson, MemberPermission } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, isFocusLeftBy } from '../ui/focus';
+import { focusMover, returnTo } from '../ui/focus';
 
 /** Closes with the added member, or with `outdated` when the conversation can no longer be found. */
 export type AddMemberResult = ConversationMember | 'outdated';
@@ -148,10 +148,7 @@ export class AddMemberDialog {
           this.candidates.reload();
         }
         // It lost the focus while it was disabled.
-        this.moveFocus((host) => {
-          const save = host.querySelector<HTMLElement>('.save');
-          return isFocusLeftBy(save) ? save : null;
-        });
+        this.moveFocus(returnTo('.save'));
       },
     });
   }

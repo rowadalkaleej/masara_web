@@ -6,7 +6,7 @@ export type TimelineEntry =
   | { id: string; line: ConversationLine; message?: undefined };
 
 /** Puts the lines among the messages by time. Both keep the order the API gave them in. */
-export function timelineOf({ messages, lines = [] }: ConversationDetails): TimelineEntry[] {
+export function timelineOf({ messages, lines }: ConversationDetails): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
   let next = 0;
   const addLinesBefore = (time: number) => {

@@ -60,14 +60,17 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <span dir="ltr">{{ row.at | appDate: 'datetime' }}</span>
             }
             @case ('by') {
-              {{ name(row.by) }}
+              <p>{{ name(row.by) }}</p>
             }
             @case ('action') {
-              {{
-                'conversations.audit.actions.' + row.action
-                  | transloco
-                    : { from: studentName(row.fromStudent), to: studentName(row.toStudent) }
-              }}
+              <!-- A move names two students. -->
+              <p [class.text]="row.fromStudent">
+                {{
+                  'conversations.audit.actions.' + row.action
+                    | transloco
+                      : { from: studentName(row.fromStudent), to: studentName(row.toStudent) }
+                }}
+              </p>
             }
             @case ('files') {
               @for (file of row.fileNames; track $index) {
@@ -88,10 +91,12 @@ import { showNotFoundOn404 } from '../ui/not-found';
     }
   `,
   styles: `
-    .text {
-      min-inline-size: 12rem;
+    p {
       margin: 0;
       padding-block: 8px;
+    }
+    .text {
+      min-inline-size: 12rem;
       overflow-wrap: anywhere;
     }
     .file {
