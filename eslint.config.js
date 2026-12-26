@@ -20,6 +20,19 @@ const noRelativeEscape = (folder) => ({
   message: `Use the path aliases (@core, @shared, @layout, @modules/*) instead of relative imports out of ${folder}.`,
 });
 
+const noSpecImports = {
+  selector: '[source.value=/\\.spec(\\.ts)?$/]',
+  message:
+    "Move what both specs need to a file of its own. When a spec that imports another runs first in the same worker, the imported one fails with 'No test suite found'.",
+};
+// Typing into an autocomplete right before the click is fine: its list opens when the options arrive.
+const noOptionClicks = {
+  selector:
+    "ExpressionStatement[expression.argument.callee.property.name='click']:has(CallExpression[callee.property.name='getByRole'][arguments.0.value='option']):not(ExpressionStatement[expression.argument.callee.property.name='fill'] + ExpressionStatement)",
+  message:
+    'mat-select ignores a click while its options load, and does not open later. Use choose() from support.ts.',
+};
+
 module.exports = defineConfig([
   {
     files: ['**/*.ts'],
@@ -110,6 +123,12 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', noSpecImports],
+    },
+  },
+  {
     files: ['e2e/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
@@ -119,8 +138,25 @@ module.exports = defineConfig([
           message:
             "Two specs with the same address break a run of the whole suite. Use uniqueEmail('prefix') from support.ts.",
         },
+        noSpecImports,
+        noOptionClicks,
       ],
     },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      globals: {
+        AbortController: 'readonly',
+        TextDecoderStream: 'readonly',
+        URL: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        process: 'readonly',
+      },
+    },
+    rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
   },
   {
     files: ['**/*.html'],

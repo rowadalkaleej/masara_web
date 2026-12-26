@@ -143,6 +143,7 @@ export async function choose(
     }
     await expect(select).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
   }).toPass();
+  // eslint-disable-next-line no-restricted-syntax -- the list is open here
   await select.page().getByRole('option', { name: option, exact }).click();
 }
 
