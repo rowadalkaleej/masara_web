@@ -46,3 +46,7 @@ Thumbs.db
 # Playwright
 /test-results/
 /playwright-report/
+
+# Claude Code: settings of one computer, and worktrees that it makes inside the repository
+.claude/settings.local.json
+.claude/worktrees/
