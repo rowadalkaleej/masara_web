@@ -63,10 +63,10 @@ import {
   styles: `
     .switch {
       --mat-button-outlined-label-text-color: var(--color-text);
+      flex-grow: 1;
     }
     .name {
-      display: inline-block;
-      vertical-align: bottom;
+      display: block;
       max-inline-size: 14rem;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -75,9 +75,6 @@ import {
     .beside-portals {
       min-inline-size: 0;
     }
-    .beside-portals .name {
-      display: block;
-    }
     @media (max-width: 560px) {
       /* The name is cut to the room the header leaves. The label around it shrinks too: see styles.scss. */
       .switch {
@@ -85,7 +82,6 @@ import {
         padding-inline: 12px;
       }
       .name {
-        display: block;
         max-inline-size: none;
       }
       /* The portal switch needs the room: only the icon, and the name stays in the label. */

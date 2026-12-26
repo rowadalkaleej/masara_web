@@ -562,10 +562,8 @@ describe('the ways to a load', () => {
     [READER, false],
   ])('stand beside "new" and "edit", for a maintainer only', async (permissions, offered) => {
     const page = await open('/catalog/checklists', permissions);
-    await page.settle();
-    page.http
-      .expectOne((r) => r.url === CHECKLISTS)
-      .flush({ items: [listItem('c1', 'checklist')], page: 1, pageSize: 20, totalCount: 1 });
+    const request = await page.requestTo(CHECKLISTS);
+    request.flush({ items: [listItem('c1', 'checklist')], page: 1, pageSize: 20, totalCount: 1 });
     await page.tick();
     expect(!!page.el.querySelector('a[href="/catalog/checklists/load"]')).toBe(offered);
 

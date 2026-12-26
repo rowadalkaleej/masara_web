@@ -4,6 +4,7 @@ import {
   ApiAs,
   SARA,
   asHeadSupervisor,
+  choose,
   code,
   expect,
   run,
@@ -152,8 +153,7 @@ test('a group is created for the active branch', async ({ page, request }) => {
   await signIn(page, AHMED);
 
   await page.goto('/education/groups/new');
-  await page.locator('#academicYearId').click();
-  await page.getByRole('option', { name: `Groups year ${run}` }).click();
+  await choose(page.locator('#academicYearId'), `Groups year ${run}`);
   await page.locator('#code').fill(group);
   await page.locator('#nameAr').fill(`مجموعة ${run}`);
   await page.locator('#nameEn').fill(`Group ${run}`);

@@ -529,18 +529,15 @@ describe('deleting an IEP template', () => {
 describe('the list of IEP templates', () => {
   it('offers to deactivate and delete every template but the standard one', async () => {
     const page = await openCatalog('/catalog/iep-templates', ROUTES, MAINTAINER);
-    await page.settle();
-    page.http
-      .expectOne((r) => r.url === API)
-      .flush({
-        items: [
-          listItem('t1', 'iep_template', { attributes: SETTINGS, links: { ageRanges: [early] } }),
-          listItem('s1', 'iep_template', { code: 'STANDARD', attributes: SETTINGS }),
-        ],
-        page: 1,
-        pageSize: 20,
-        totalCount: 2,
-      });
+    (await page.requestTo(API)).flush({
+      items: [
+        listItem('t1', 'iep_template', { attributes: SETTINGS, links: { ageRanges: [early] } }),
+        listItem('s1', 'iep_template', { code: 'STANDARD', attributes: SETTINGS }),
+      ],
+      page: 1,
+      pageSize: 20,
+      totalCount: 2,
+    });
     page.harness.detectChanges();
     const rows = [...page.el.querySelectorAll('tbody tr')].map((r) => r.textContent!);
     expect(rows[0]).toContain('r1 en');

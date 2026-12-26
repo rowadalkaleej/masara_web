@@ -39,7 +39,7 @@ import { messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-for
 import { TimeOffKind } from './time-off-card';
 
 /** How long typing must pause before the server is asked. */
-export const SEARCH_DEBOUNCE_MS = 250;
+const SEARCH_DEBOUNCE_MS = 250;
 
 const END_BEFORE_START = 'education.scheduling.errors.end_before_start';
 

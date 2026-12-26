@@ -5,6 +5,7 @@ import {
   MOHAMED,
   applicant,
   asHeadSupervisor,
+  choose,
   code,
   expect,
   expectNoViolations,
@@ -109,10 +110,8 @@ test('a new report is a new record, and the old one no longer applies', async ({
 
   // The new report, with its sub-type, severity and code.
   dialog = await startRecord(page, second.diagnosis);
-  await dialog.locator('#medical-subtype').click();
-  await page.getByRole('option', { name: second.subtype }).click();
-  await dialog.locator('#medical-severity').click();
-  await page.getByRole('option', { name: 'Moderate', exact: true }).click();
+  await choose(dialog.locator('#medical-subtype'), second.subtype);
+  await choose(dialog.locator('#medical-severity'), 'Moderate', { exact: true });
   await dialog.locator('#medical-report-code').fill('F00.0 as written');
   await expectNoViolations(page, 'medical diagnosis form', 'app-add-medical-diagnosis-dialog');
   await dialog.getByRole('button', { name: 'Save' }).click();

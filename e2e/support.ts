@@ -5,6 +5,8 @@ import { APIRequestContext, Browser, Locator, Page, expect, test as base } from 
 export const AHMED = 'ahmed@demo.masara.local';
 export const SARA = 'sara@demo.masara.local';
 export const MOHAMED = 'mohamed@demo.masara.local';
+/** Also seeded by the API, but not from the BRD: a Supervisor of the Riyadh branch only. */
+export const HESSA = 'hessa@demo.masara.local';
 
 /** The Platform Administrator the API seeds from MASARA_SEED_ADMIN_EMAIL and MASARA_SEED_ADMIN_PASSWORD. */
 export function admin(): { email: string; password: string } {
@@ -126,6 +128,25 @@ export async function settingRow(page: Page, category: string, key: string) {
   return row;
 }
 
+/**
+ * Picks `option` from a mat-select. While the list has no options yet, mat-select ignores the click that should open it
+ * and does not open later, so it is clicked until it is open.
+ */
+export async function choose(
+  select: Locator,
+  option: string | RegExp,
+  { exact = false } = {},
+): Promise<void> {
+  await expect(async () => {
+    if ((await select.getAttribute('aria-expanded')) !== 'true') {
+      // A list that opened late covers the page: the click must give up, so that the next try sees it is open.
+      await select.click({ timeout: 1000 });
+    }
+    await expect(select).toHaveAttribute('aria-expanded', 'true', { timeout: 500 });
+  }).toPass();
+  await select.page().getByRole('option', { name: option, exact }).click();
+}
+
 /** Opens the row's editor, picks `option` from its list and saves. */
 export async function chooseSetting(
   page: Page,
@@ -135,8 +156,7 @@ export async function chooseSetting(
 ): Promise<void> {
   await row.getByRole('button', { name: button }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('#setting-value').click();
-  await page.getByRole('option', { name: option, exact: true }).click();
+  await choose(dialog.locator('#setting-value'), option, { exact: true });
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Setting saved.')).toBeVisible();
   await expect(dialog).toHaveCount(0);
