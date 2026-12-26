@@ -17,6 +17,11 @@ import { MeasureText } from './measure-text';
       <app-tag [tone]="p.isStrength ? 'success' : 'warning'">{{
         (p.isStrength ? 'iep.points.strength' : 'iep.points.weakPoint') | transloco
       }}</app-tag>
+      @if (p.waitsFor; as wait) {
+        <app-tag [tone]="wait === 'Pick' ? 'primary' : 'danger'">{{
+          'iep.points.waitsFor.' + wait | transloco
+        }}</app-tag>
+      }
     </div>
     <div class="muted line">
       <span>

@@ -1,6 +1,7 @@
 import {
   Iep,
   IepEntry,
+  IepGoal,
   IepObjective,
   IepPoint,
   IepSettingsValues,
@@ -12,7 +13,7 @@ import {
 export const sara = { id: 'u1', fullName: 'سارة', fullNameEn: 'Sara' };
 export const mona = { id: 'u2', fullName: 'منى', fullNameEn: 'Mona' };
 
-const entry = (id: string, nameAr: string, nameEn: string): IepEntry => ({
+export const entry = (id: string, nameAr: string, nameEn: string): IepEntry => ({
   id,
   code: id.toUpperCase(),
   nameAr,
@@ -51,19 +52,28 @@ export const point: IepPoint = {
   isStrength: false,
   priority: 1,
   author: mona,
+  waitsFor: null,
 };
 
 export const objective: IepObjective = {
   id: 'o1',
   catalogObjectiveId: 'co1',
+  status: null,
+  isPending: false,
+  ownText: null,
+  stop: null,
+  sourceDiagnoses: [],
   performance: { ar: 'يقرأ عشر كلمات', en: 'Reads ten words' },
   condition: { ar: 'من بطاقات', en: 'From cards' },
   criterion: { ar: 'دون مساعدة', en: 'Without help' },
   measurementType: 'Rating',
   unit: null,
   direction: null,
+  trials: null,
+  minimumAttempts: null,
   baseline: 4,
   baselineOn: '2026-03-02',
+  isBaselineCorrected: false,
   target: 10,
   masteryRule: { sessions: 3, consecutive: true },
   priority: 1,
@@ -71,6 +81,33 @@ export const objective: IepObjective = {
   suggestedStrategy: entry('st1', 'النمذجة', 'Modelling'),
   suggestedFamilyActivity: null,
   points: [point],
+  canEdit: true,
+  canEditWording: false,
+  canChangeResponsible: true,
+  canCorrectBaseline: true,
+  canStop: false,
+  canRemove: true,
+  canDecide: false,
+};
+
+/** One that Mona wrote for the same point, as a Supervisor gets it. */
+export const written: IepObjective = {
+  ...objective,
+  id: 'o9',
+  catalogObjectiveId: null,
+  isPending: true,
+  ownText: {
+    state: 'Waiting',
+    author: mona,
+    sentAt: '2026-03-12T08:00:00Z',
+    rejectReason: null,
+    decidedBy: null,
+    decidedAt: null,
+  },
+  performance: { ar: null, en: 'Reads the names of friends' },
+  suggestedStrategy: null,
+  canEditWording: true,
+  canDecide: true,
 };
 
 const early = { ...entry('r1', 'الطفولة المبكرة', 'Early years'), startMonths: 36, endMonths: 72 };
@@ -112,7 +149,14 @@ export const draft: Iep = {
       subject: null,
       objectives: [],
       pointsWithoutObjective: [
-        { ...point, id: 'p2', nameAr: 'يطلب ما يريد', nameEn: 'Asks for things', isStrength: true },
+        {
+          ...point,
+          id: 'p2',
+          nameAr: 'يطلب ما يريد',
+          nameEn: 'Asks for things',
+          isStrength: true,
+          waitsFor: 'Pick',
+        },
       ],
     },
   ],
@@ -130,6 +174,7 @@ export const draft: Iep = {
   requiredSpecializations: [],
   canEdit: true,
   canSwitchTemplate: true,
+  canAddObjective: true,
   version: 5,
 };
 
@@ -179,4 +224,30 @@ export const summary: IepSummary = {
   activateBy: draft.activateBy,
   ageRange: draft.ageRange,
   template: draft.template,
+};
+
+/** The same IEP for someone who may only read it. */
+export const readOnly = (iep: Iep): Iep => {
+  const goals = (list: IepGoal[]) =>
+    list.map((g) => ({
+      ...g,
+      objectives: g.objectives.map((o) => ({
+        ...o,
+        canEdit: false,
+        canEditWording: false,
+        canChangeResponsible: false,
+        canCorrectBaseline: false,
+        canStop: false,
+        canRemove: false,
+        canDecide: false,
+      })),
+    }));
+  return {
+    ...iep,
+    academicServices: goals(iep.academicServices),
+    skillServices: goals(iep.skillServices),
+    canEdit: false,
+    canSwitchTemplate: false,
+    canAddObjective: false,
+  };
 };

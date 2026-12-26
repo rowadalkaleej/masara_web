@@ -1,19 +1,30 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  viewChildren,
+} from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
-import { IepGoal } from '../data-access/models';
+import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { IepCareTeamMember, IepGoal, IepPoint } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
-import { ObjectiveView } from '../ui/objective-view';
 import { PointView } from '../ui/point-view';
+import { ObjectiveAdder } from './objective-adder';
+import { ObjectiveItem } from './objective-item';
 
 /**
  * The goals of the IEP with their objectives: the academic services by subject, or the skill services by domain. A goal has
- * no wording of its own. The points that no objective covers yet stand under their goal.
+ * no wording of its own. The points that no objective covers yet stand under their goal. Whoever may add an objective starts
+ * from there, for one point or for those that are ticked, and finds the points of a stopped objective there too.
  */
 @Component({
   selector: 'app-goals-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe, ObjectiveView, PointView],
+  imports: [TranslocoPipe, LocalNamePipe, MatButton, MatCheckbox, ObjectiveItem, PointView, Tag],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'iep.goals.' + kind() + '.title' | transloco }}</h2>
@@ -29,15 +40,45 @@ import { PointView } from '../ui/point-view';
             }
           </h3>
           @for (o of g.objectives; track o.id) {
-            <app-objective-view [objective]="o" [team]="team()" />
+            <app-objective-item [objective]="o" [team]="team()" [members]="members()" />
           }
-          @if (g.pointsWithoutObjective.length) {
+          @let points = pointsOf(g);
+          @if (points.length) {
             <div class="uncovered">
               <h4>{{ 'iep.goals.withoutObjective' | transloco }}</h4>
               <p class="muted">{{ 'iep.goals.withoutObjectiveHint' | transloco }}</p>
               <ul>
-                @for (p of g.pointsWithoutObjective; track p.id) {
-                  <li><app-point-view [point]="p" /></li>
+                @for (p of points; track p.id) {
+                  <li>
+                    @if (adder.canCombine()) {
+                      <mat-checkbox
+                        [checked]="adder.isChosen(p.id)"
+                        [aria-label]="'iep.offer.choosePoint' | transloco: { name: p | localName }"
+                        (change)="adder.choose(p.id, $event.checked)"
+                      />
+                    }
+                    <div class="point">
+                      <app-point-view [point]="p" />
+                      @if (!p.waitsFor) {
+                        <app-tag>{{ 'iep.points.objectiveStopped' | transloco }}</app-tag>
+                      }
+                      @if (adder.canAdd()) {
+                        <div class="actions">
+                          <!-- The catalog links none to a point that needs an objective. -->
+                          @if (p.waitsFor !== 'Objective') {
+                            <button matButton="outlined" type="button" (click)="adder.pick([p])">
+                              {{ 'iep.offer.open' | transloco }}
+                              <span class="cdk-visually-hidden">{{ p | localName }}</span>
+                            </button>
+                          }
+                          <button matButton="outlined" type="button" (click)="adder.write([p])">
+                            {{ 'iep.ownText.write' | transloco }}
+                            <span class="cdk-visually-hidden">{{ p | localName }}</span>
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  </li>
                 }
               </ul>
             </div>
@@ -70,15 +111,48 @@ import { PointView } from '../ui/point-view';
       ul {
         display: grid;
         gap: 12px;
+        list-style: none;
         margin: 0;
-        padding-inline-start: 20px;
+        padding: 0;
+      }
+      li {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+      }
+      .point {
+        display: grid;
+        flex: 1;
+        justify-items: start;
+        gap: 8px;
+        min-inline-size: 0;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
       }
     `,
   ],
 })
-export class GoalsCard {
+export class GoalsCard implements HasUnsavedChanges {
+  protected readonly adder = inject(ObjectiveAdder);
+
   readonly kind = input.required<'academic' | 'skills'>();
   readonly goals = input.required<readonly IepGoal[]>();
-  /** The ids of the care team members. */
-  readonly team = input.required<ReadonlySet<string>>();
+  /** The care team. */
+  readonly members = input.required<readonly IepCareTeamMember[]>();
+
+  protected readonly team = computed(() => new Set(this.members().map((m) => m.user.id)));
+  private readonly items = viewChildren(ObjectiveItem);
+
+  hasUnsavedChanges(): boolean {
+    return this.items().some((item) => item.hasUnsavedChanges());
+  }
+
+  protected pointsOf(goal: IepGoal): readonly IepPoint[] {
+    return this.adder.canAdd()
+      ? (this.adder.free().get(goal.id) ?? [])
+      : goal.pointsWithoutObjective;
+  }
 }

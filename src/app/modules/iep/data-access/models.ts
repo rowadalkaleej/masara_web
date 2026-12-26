@@ -114,28 +114,123 @@ export interface IepPoint {
   priority: number | null;
   /** Who signed the section of the diagnosis it comes from. */
   author: IepPerson;
+  /**
+   * Only of a point without an objective: `Pick` when the catalog links objectives to its skill item, `Objective` when it
+   * links none.
+   */
+  waitsFor: 'Pick' | 'Objective' | null;
 }
 
-export interface IepObjective {
-  id: string;
-  catalogObjectiveId: string;
+export type ObjectiveStatus = 'NotStarted' | 'Mastered' | 'Stopped';
+export type OwnTextState = 'Waiting' | 'Rejected' | 'Approved';
+
+/** Where an objective in somebody's own words stands. */
+export interface IepOwnText {
+  state: OwnTextState;
+  author: IepPerson;
+  /** The last time it was sent for a decision. */
+  sentAt: string;
+  rejectReason: string | null;
+  /** Null while it waits. */
+  decidedBy: IepPerson | null;
+  decidedAt: string | null;
+}
+
+/** What the student does, in which condition, and how well. */
+export interface ObjectiveWording {
   performance: IepText;
   condition: IepText;
   criterion: IepText;
+}
+
+export interface IepObjective extends ObjectiveWording {
+  id: string;
+  /** Null for one in own words. */
+  catalogObjectiveId: string | null;
+  /** Null on a Draft, and of a Pending objective. */
+  status: ObjectiveStatus | null;
+  /** In own words and not approved, also when it was rejected. */
+  isPending: boolean;
+  ownText: IepOwnText | null;
+  stop: { reason: string; by: IepPerson; at: string } | null;
+  /** The diagnoses of the student that offered it. */
+  sourceDiagnoses: IepEntry[];
   /** The baseline and the target are in it. */
   measurementType: MeasurementType;
   unit: IepText | null;
   direction: Direction | null;
+  /** Only of a percent, like the minimum of attempts. */
+  trials: number | null;
+  minimumAttempts: number | null;
   /** Null when the diagnosis has no score that can be read in this measure. */
   baseline: number | null;
   baselineOn: string | null;
+  isBaselineCorrected: boolean;
   target: number | null;
   masteryRule: MasteryRule;
   priority: number | null;
   responsible: IepPerson | null;
   suggestedStrategy: IepEntry | null;
   suggestedFamilyActivity: IepText | null;
+  /** What it covers, or covered when it was stopped. */
   points: IepPoint[];
+  canEdit: boolean;
+  canEditWording: boolean;
+  canChangeResponsible: boolean;
+  canCorrectBaseline: boolean;
+  canStop: boolean;
+  canRemove: boolean;
+  canDecide: boolean;
+}
+
+/** What a person fills in on an objective. All of it is sent together. */
+export interface ObjectiveValues {
+  measurementType: MeasurementType;
+  unit: IepText | null;
+  direction: Direction | null;
+  target: number;
+  trials: number | null;
+  minimumAttempts: number | null;
+  masteryRule: MasteryRule;
+  strategyId: string | null;
+  priority: number | null;
+  pointIds: string[];
+}
+
+/** An objective of the catalog that can be put on the IEP. */
+export interface OfferedObjective extends ObjectiveWording {
+  id: string;
+  code: string;
+  domain: IepEntry;
+  subject: IepEntry | null;
+  measurementType: MeasurementType;
+  target: number | null;
+  /** Null: it gets that of a checklist, or the default one of the IEP. */
+  masteryRule: MasteryRule | null;
+  suggestedStrategy: IepEntry | null;
+  suggestedFamilyActivity: IepText | null;
+  sourceDiagnoses: IepEntry[];
+  /** None: it is for all ages. */
+  ageRanges: IepEntry[];
+  /** The points of the IEP it may be picked for. */
+  pointIds: string[];
+  /** The objective of the IEP that has it already. It is not picked again. */
+  objectiveId: string | null;
+}
+
+export interface ObjectiveOffer {
+  /** Those of the Age range of the IEP, and those of all ages. */
+  objectives: OfferedObjective[];
+  otherAgesCount: number;
+  otherAges: OfferedObjective[];
+}
+
+/** An objective in own words: for points, or else for a domain, with a subject in the Academic one. */
+export interface NewPendingObjective {
+  wording: ObjectiveWording;
+  pointIds: string[];
+  domainId: string | null;
+  subjectId: string | null;
 }
 
 export interface IepGoal {
@@ -191,6 +286,8 @@ export interface Iep extends IepSummary {
   requiredSpecializations: { specialization: IepEntry; isCovered: boolean }[];
   canEdit: boolean;
   canSwitchTemplate: boolean;
+  /** The caller picks an objective, or writes one in own words. */
+  canAddObjective: boolean;
   version: number;
 }
 
@@ -235,7 +332,7 @@ export interface HistoryChange {
   field: string;
   before: HistoryValue | null;
   after: HistoryValue | null;
-  /** The domain of a present level. */
+  /** The domain of a present level, or the performance of an objective. */
   of: HistoryValue | null;
 }
 
@@ -247,7 +344,18 @@ export type HistoryKind =
   | 'SettingsChanged'
   | 'PresentLevelChanged'
   | 'FamilyPrioritiesChanged'
-  | 'StudentViewsChanged';
+  | 'StudentViewsChanged'
+  | 'PresentLevelAdded'
+  | 'ObjectiveAdded'
+  | 'ObjectiveChanged'
+  | 'ResponsibleChanged'
+  | 'BaselineCorrected'
+  | 'ObjectiveStopped'
+  | 'ObjectiveRemoved'
+  | 'PendingObjectiveWritten'
+  | 'PendingObjectiveChanged'
+  | 'PendingObjectiveApproved'
+  | 'PendingObjectiveRejected';
 
 export interface HistoryItem {
   id: string;
@@ -257,7 +365,9 @@ export interface HistoryItem {
   changes: HistoryChange[];
 }
 
-/** The longest a note can be. */
+/** The longest a note can be, and a reason. */
 export const NOTE_MAX = 2000;
 /** The longest each text of a present level can be. */
 export const PRESENT_LEVEL_MAX = 20_000;
+/** The longest each part of the wording of an objective can be. */
+export const WORDING_MAX = { performance: 200, condition: 2000, criterion: 2000 } as const;

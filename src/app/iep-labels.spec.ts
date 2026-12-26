@@ -3,16 +3,25 @@ import { AuthService, STUDENT_LINKS } from '@core';
 import { openCatalog } from '@modules/catalog/testing/open-catalog';
 import { DIAGNOSIS_STUDENT_LINKS } from '@modules/diagnosis';
 import { IEP_STUDENT_LINKS } from '@modules/iep';
-import { HistoryChange, HistoryItem, HistoryKind, Iep } from '@modules/iep/data-access/models';
+import {
+  HistoryChange,
+  HistoryItem,
+  HistoryKind,
+  Iep,
+  IepObjective,
+} from '@modules/iep/data-access/models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import {
   draft,
+  entry,
   inPrimary,
+  objective,
   options,
   primaryOptions,
   sara,
   started,
   summary,
+  written,
 } from '@modules/iep/testing/iep-data';
 import { answerTeam } from '@modules/iep/testing/open-iep';
 import { appConfig } from './app.config';
@@ -56,6 +65,7 @@ const change = (field: string, before: string | null, after: string | null): His
   after: after === null ? null : value(after),
   of: null,
 });
+const both = { value: null, ar: 'يقرأ', en: 'Reads' };
 /** Every field that the API names in the history. */
 const CHANGES: HistoryChange[] = [
   {
@@ -98,6 +108,21 @@ const CHANGES: HistoryChange[] = [
     after: { value: null, ar: 'ب', en: 'B' },
     of: { value: null, ar: 'التواصل', en: 'Communication' },
   },
+  ...['objective', 'performance', 'condition', 'criterion', 'unit', 'strategy', 'responsible'].map(
+    (field) => ({ field, before: null, after: both, of: both }),
+  ),
+  { field: 'points', before: null, after: { value: null, ar: 'أ\nب', en: 'A\nB' }, of: both },
+  change('reason', null, 'Too hard'),
+  change('measurementType', 'Rating', 'PercentCorrect'),
+  change('direction', 'HigherIsBetter', 'LowerIsBetter'),
+  change('target', '10', '80'),
+  change('trials', null, '10'),
+  change('minimumAttempts', null, '5'),
+  change('priority', '1', '2'),
+  change('baseline', '4', '5.5'),
+  change('baselineOn', null, '2026-03-04'),
+  change('status', 'NotStarted', 'Stopped'),
+  change('ownText', 'Waiting', 'Approved'),
 ];
 const KINDS: HistoryKind[] = [
   'Created',
@@ -108,6 +133,17 @@ const KINDS: HistoryKind[] = [
   'PresentLevelChanged',
   'FamilyPrioritiesChanged',
   'StudentViewsChanged',
+  'PresentLevelAdded',
+  'ObjectiveAdded',
+  'ObjectiveChanged',
+  'ResponsibleChanged',
+  'BaselineCorrected',
+  'ObjectiveStopped',
+  'ObjectiveRemoved',
+  'PendingObjectiveWritten',
+  'PendingObjectiveChanged',
+  'PendingObjectiveApproved',
+  'PendingObjectiveRejected',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,
@@ -212,6 +248,9 @@ describe('the IEP screens, with the real translations', () => {
         'من «4 جلسات» إلى «متوقف»',
         'من «3 جلسات» إلى «جلستان»',
         'من «لا شيء» إلى «التقدم والخدمات»',
+        'النقاط · يقرأ: أ وب',
+        'من «تقدير من 0 إلى 10» إلى «نسبة الإجابات الصحيحة»',
+        'من «—» إلى «04/03/2026»',
       ],
     },
     {
@@ -222,6 +261,9 @@ describe('the IEP screens, with the real translations', () => {
         'from "4 sessions" to "Off"',
         'from "3 sessions" to "2 sessions"',
         'from "Nothing" to "Progress and Services"',
+        'Points · Reads: A and B',
+        'from "Rating 0 to 10" to "Percent correct"',
+        'from "—" to "04/03/2026"',
       ],
     },
   ])('have every text on the plan, its forms and its history ($language)', async (given) => {
@@ -239,6 +281,133 @@ describe('the IEP screens, with the real translations', () => {
       expect(part.querySelector('form')).not.toBeNull();
       expect(part.textContent).not.toMatch(RAW);
     }
+  });
+
+  /** An objective in every state that the API gives, each with every button. */
+  const everything: IepObjective = {
+    ...objective,
+    status: 'NotStarted',
+    isBaselineCorrected: true,
+    sourceDiagnoses: [entry('d1', 'توحد', 'Autism')],
+    canEditWording: true,
+    canStop: true,
+    canDecide: true,
+  };
+  const own = (id: string, state: 'Waiting' | 'Rejected' | 'Approved'): IepObjective => ({
+    ...written,
+    id,
+    ownText: { ...written.ownText!, state, rejectReason: 'Too short', decidedBy: sara },
+  });
+  const states: IepObjective[] = [
+    everything,
+    { ...objective, id: 'percent', measurementType: 'PercentCorrect', minimumAttempts: 5 },
+    { ...objective, id: 'mastered', status: 'Mastered', points: [] },
+    {
+      ...objective,
+      id: 'stopped',
+      status: 'Stopped',
+      stop: { reason: 'Too hard', by: sara, at: '2026-04-01T08:00:00Z' },
+      points: [{ ...started.skillServices[0].pointsWithoutObjective[0], id: 'p9', waitsFor: null }],
+    },
+    own('w', 'Waiting'),
+    own('r', 'Rejected'),
+    own('a', 'Approved'),
+  ];
+  const withStates: Iep = {
+    ...started,
+    academicServices: [
+      {
+        ...started.academicServices[0],
+        objectives: states,
+        pointsWithoutObjective: [
+          {
+            ...started.skillServices[0].pointsWithoutObjective[0],
+            id: 'p8',
+            waitsFor: 'Objective',
+          },
+        ],
+      },
+    ],
+  };
+
+  it.each([
+    {
+      ...arabic,
+      marks: ['بصياغة خاصة، بانتظار اعتماد مشرف', 'تحتاج إلى هدف تدريسي', 'أُوقف هدفها'],
+    },
+    {
+      ...english,
+      marks: ['Own words, waiting for a Supervisor', 'Needs an objective', 'was stopped'],
+    },
+  ])(
+    'have every text of an objective in each state and of its forms ($language)',
+    async (given) => {
+      const page = await openPlan(withStates, given);
+      const services = page.el.querySelector('app-goals-card')!;
+      for (const mark of given.marks) expect(services.textContent).toContain(mark);
+      expect(services.textContent).not.toMatch(RAW);
+
+      const item = services.querySelector('app-objective-item')!;
+      const count = item.querySelectorAll('.actions button').length;
+      expect(count).toBe(8);
+      // All but the first and the last open a form.
+      for (let i = 1; i < count - 1; i++) {
+        item.querySelectorAll<HTMLElement>('.actions button')[i].click();
+        await page.tick();
+        expect(item.querySelector('form')).not.toBeNull();
+        expect(item.textContent).not.toMatch(RAW);
+        item.querySelector<HTMLElement>('form')!.dispatchEvent(new Event('submit'));
+        await page.tick();
+        expect(item.textContent).not.toMatch(RAW);
+        item.querySelector<HTMLElement>('.form-actions button[type=button]')?.click();
+        await page.tick();
+      }
+    },
+  );
+
+  it.each([
+    { ...arabic, count: 'عرض أهداف الأعمار الأخرى (1)' },
+    { ...english, count: 'Show other ages (1)' },
+  ])('have every text of the offer and of own words ($language)', async (given) => {
+    const page = await openPlan(withStates, given);
+    const press = async (text: string, root: ParentNode = page.el) => {
+      [...root.querySelectorAll<HTMLElement>('button')]
+        .find((b) => words(b).startsWith(text))!
+        .click();
+      await page.tick();
+    };
+    const dialog = () => document.querySelector('mat-dialog-container')!;
+    const texts = given.translations.iep;
+    await press(texts.offer.fromCatalog);
+    const offered = {
+      ...objective,
+      code: 'C1',
+      domain: entry('com', 'التواصل', 'Communication'),
+      subject: null,
+      suggestedStrategy: null,
+      ageRanges: [],
+      pointIds: ['p8'],
+      objectiveId: null,
+    };
+    page.http
+      .expectOne((r) => r.url === `${IEP}/objective-offer`)
+      .flush({
+        objectives: [offered, { ...offered, id: 'c2', objectiveId: 'o1' }],
+        otherAges: [{ ...offered, id: 'c3' }],
+        otherAgesCount: 1,
+      });
+    await page.tick();
+    expect(words(dialog())).toContain(given.count);
+    expect(dialog().textContent).not.toMatch(RAW);
+    await press(texts.ownText.write, dialog());
+    for (let i = 0; i < 100 && !document.querySelector('app-write-objective-dialog'); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      await page.tick();
+    }
+    await press(texts.ownText.send, document.querySelector('app-write-objective-dialog')!);
+    const writing = document.querySelector('app-write-objective-dialog')!;
+    expect(words(writing)).toContain(texts.ownText.oneLanguage);
+    expect(writing.textContent).not.toMatch(RAW);
   });
 
   it.each([arabic, english])('have every text of the other statuses ($language)', async (given) => {
@@ -262,6 +431,29 @@ describe('the IEP screens, with the real translations', () => {
     'iep.ieps.age_range_not_offered',
     'iep.ieps.template_not_offered',
     'iep.present_levels.not_found',
+    'iep.present_levels.already_added',
+    'iep.present_levels.domain_not_offered',
+    'iep.points.not_found',
+    'iep.points.has_objective',
+    'iep.objectives.not_found',
+    'iep.objectives.not_yours',
+    'iep.objectives.read_only',
+    'iep.objectives.already_added',
+    'iep.objectives.not_offered',
+    'iep.objectives.not_for_points',
+    'iep.objectives.points_needed',
+    'iep.objectives.strategy_not_offered',
+    'iep.objectives.responsible_without_access',
+    'iep.objectives.baseline_out_of_range',
+    'iep.objectives.baseline_in_future',
+    'iep.objectives.stop_active_only',
+    'iep.objectives.remove_draft_only',
+    'iep.objectives.pending',
+    'iep.objectives.not_pending',
+    'iep.objectives.not_waiting',
+    'iep.goals.domain_not_offered',
+    'iep.goals.subject_needed',
+    'iep.goals.subject_not_offered',
   ])('say in both languages what %s means', (code) => {
     const path = code.split('.').slice(1);
     for (const { errors } of [arIep, enIep]) {

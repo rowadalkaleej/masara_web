@@ -10,6 +10,7 @@ import { HomeTask, TaskKind } from '../data-access/tasks';
 const ICONS: Record<TaskKind, string> = {
   returnedSection: 'undo',
   fillSection: 'edit_note',
+  rejectedObjective: 'undo',
   enterMarks: 'edit_note',
   approveSheets: 'grading',
   approveYearResults: 'grading',

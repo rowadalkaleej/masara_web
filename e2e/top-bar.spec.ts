@@ -54,6 +54,7 @@ async function simulateApi(page: Page, fullName: string, branchName = BRANCH): P
     },
     // The home page of someone who may be on a care team.
     '/api/v1/diagnosis/sections/mine': [],
+    '/api/v1/iep/pending-objectives/mine': [],
     '/api/v1/diagnosis/care-team/my-students': { items: [], totalCount: 0 },
     '/api/v1/notifications/me': { unreadCount: 0, page: { items: [] } },
   };

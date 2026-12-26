@@ -109,6 +109,9 @@ export interface MyChildCard {
 /** The end of a link to the questions of the school on a child's page: `/my-children/:id#questions`. */
 export const QUESTIONS_FRAGMENT = 'questions';
 
+/** The end of a link to one objective on the page of its IEP: `/iep/ieps/:id#objective-<id>`. */
+export const objectiveFragment = (objectiveId: string): string => `objective-${objectiveId}`;
+
 /** Cards contributed to the parent's child page (registered in app.config.ts, multi). */
 export const MY_CHILD_CARDS = new InjectionToken<readonly (readonly MyChildCard[])[]>(
   'MY_CHILD_CARDS',
