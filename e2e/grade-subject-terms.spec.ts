@@ -1,4 +1,4 @@
-import { AHMED, ApiAs, expect, run, signIn, test } from './support';
+import { AHMED, ApiAs, choose, expect, run, signIn, test } from './support';
 
 const API = '/api/v1/education';
 
@@ -51,14 +51,11 @@ test('a subject removed from the next term stays in the earlier term', async ({
 
   await signIn(page, AHMED);
   await page.goto('/education/grade-subjects');
-  const chooseTerm = async (name: string) => {
-    await page.getByTestId('gs-term').click();
-    await page.getByRole('option', { name: new RegExp(name) }).click();
-  };
+  const termList = page.getByTestId('gs-term');
   const cell = page.locator(`[data-cell="G-${tag}:ART-${tag}"]`);
 
   // From the second term: Mandatory → Elective → none, then save.
-  await chooseTerm(`Second ${tag}`);
+  await choose(termList, `Second ${tag}`);
   await expect(cell).toHaveAccessibleName(/Mandatory/);
   await cell.click();
   await cell.click();
@@ -70,13 +67,12 @@ test('a subject removed from the next term stays in the earlier term', async ({
   await expect(cell).toHaveAccessibleName(/None.*until before Second/);
 
   // The first term still has it.
-  await chooseTerm(`First ${tag}`);
+  await choose(termList, `First ${tag}`);
   await expect(cell).toHaveAccessibleName(/Mandatory/);
 
   // By subject shows only the chosen subject's column.
   await page.getByRole('radio', { name: 'By subject' }).click();
-  await page.getByTestId('gs-subject').click();
-  await page.getByRole('option', { name: new RegExp(`ART-${tag}`) }).click();
+  await choose(page.getByTestId('gs-subject'), `ART-${tag}`);
   await expect(page.locator('table.matrix thead th')).toHaveCount(2);
   await expect(cell).toHaveAccessibleName(/Mandatory/);
 });

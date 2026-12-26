@@ -1,4 +1,4 @@
-import { AHMED, expect, run, signIn, test } from './support';
+import { AHMED, choose, expect, run, signIn, test } from './support';
 
 // AC-002: an authorized administrator can create and manage user accounts.
 test('Ahmed creates a user, finds them, and edits their profile', async ({ page }) => {
@@ -9,10 +9,8 @@ test('Ahmed creates a user, finds them, and edits their profile', async ({ page 
   await page.locator('#fullName').fill(`Noura ${run}`);
   await page.locator('#email').fill(email);
   await page.getByRole('button', { name: 'Add role' }).click();
-  await page.locator('mat-select[formcontrolname=roleId]').click();
-  await page.getByRole('option', { name: /Teacher/ }).click();
-  await page.locator('mat-select[formcontrolname=branchId]').click();
-  await page.getByRole('option', { name: /Riyadh/ }).click();
+  await choose(page.locator('mat-select[formcontrolname=roleId]'), /Teacher/);
+  await choose(page.locator('mat-select[formcontrolname=branchId]'), /Riyadh/);
   await page.getByRole('button', { name: 'New user' }).click();
   await expect(page.getByText(`An invitation was sent to ${email}.`)).toBeVisible();
 

@@ -373,6 +373,7 @@
     "term": "Term",
     "teacher": "Teacher",
     "allTeachers": "All teachers",
+    "noTeachers": "This branch has no teachers yet.",
     "group": "Group",
     "wholeGrade": "Whole grade",
     "role": "Role",
