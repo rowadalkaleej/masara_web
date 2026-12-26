@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { MatFormField } from '@angular/material/form-field';
-import { MatOption, MatSelect } from '@angular/material/select';
 import { BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DefinitionApis,
   DefinitionSummary,
   EmptyState,
+  ListSelect,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   Tag,
+  localName,
 } from '@shared';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -23,17 +24,7 @@ import { defaultYearAndTerm } from './assignments';
 @Component({
   selector: 'app-my-teaching',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    FormsModule,
-    TranslocoPipe,
-    LocalNamePipe,
-    PageHeader,
-    EmptyState,
-    Tag,
-    MatFormField,
-    MatSelect,
-    MatOption,
-  ],
+  imports: [FormsModule, TranslocoPipe, LocalNamePipe, PageHeader, EmptyState, Tag, ListSelect],
   template: `
     <app-page-header
       [title]="'education.myTeaching.title' | transloco"
@@ -44,18 +35,15 @@ import { defaultYearAndTerm } from './assignments';
         <span class="filter-label" aria-hidden="true">{{
           'education.assignments.term' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="termId()"
-            (ngModelChange)="picked.set($event)"
-            [aria-label]="'education.assignments.term' | transloco"
-            [placeholder]="'education.assignments.term' | transloco"
-          >
-            @for (t of terms(); track t.id) {
-              <mat-option [value]="t.id">{{ t | localName }} · {{ yearName(t) }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="mt-term"
+          [ngModel]="termId()"
+          (ngModelChange)="picked.set($event)"
+          [list]="terms"
+          [textOf]="termText"
+          [label]="'education.assignments.term' | transloco"
+          emptyKey="education.gradeSubjects.noTerms"
+        />
       </div>
     </div>
     @if (mine(); as m) {
@@ -137,14 +125,15 @@ export class MyTeachingPage {
   protected readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
-  protected readonly terms = toSignal(
-    this.api.gradeSubjectTerms().pipe(catchError(() => of([] as GradeSubjectTermItem[]))),
-    { initialValue: [] as GradeSubjectTermItem[] },
-  );
+  protected readonly terms = Loaded.now(() => this.api.gradeSubjectTerms());
+  protected readonly termText = (t: GradeSubjectTermItem) =>
+    `${localName(this.lang(), t.nameAr, t.nameEn)} · ${this.yearName(t)}`;
   protected readonly termId = computed(
-    () => this.picked() ?? defaultYearAndTerm(this.terms()).termId,
+    () => this.picked() ?? defaultYearAndTerm(this.terms.value() ?? []).termId,
   );
-  private readonly term = computed(() => this.terms().find((t) => t.id === this.termId()) ?? null);
+  private readonly term = computed(
+    () => this.terms.value()?.find((t) => t.id === this.termId()) ?? null,
+  );
   protected readonly grades = toSignal(definitionNames(this.apis, 'education.grade'), {
     initialValue: new Map(),
   });

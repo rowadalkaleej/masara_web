@@ -3,15 +3,13 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
-import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { ApiError, AuthService, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, PageHeader } from '@shared';
+import { ListSelect, Loaded, LocalNamePipe, PageHeader } from '@shared';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
-import { GroupOption, YearOption, YearResults } from '../data-access/models';
+import { YearResults } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
@@ -39,11 +37,9 @@ interface Row {
     LocalNamePipe,
     StudentNamePipe,
     StatusTag,
-    MatFormField,
-    MatSelect,
-    MatOption,
     MatButton,
     MatIcon,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -55,35 +51,25 @@ interface Row {
         <span class="filter-label" aria-hidden="true">{{
           'students.fields.year' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="yearId()"
-            (ngModelChange)="yearId.set($event)"
-            [aria-label]="'students.fields.year' | transloco"
-            [placeholder]="'students.fields.year' | transloco"
-          >
-            @for (y of years(); track y.id) {
-              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="results-year"
+          [ngModel]="yearId()"
+          (ngModelChange)="yearId.set($event)"
+          [list]="years"
+          [label]="'students.fields.year' | transloco"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
           'students.fields.group' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="groupId()"
-            (ngModelChange)="groupId.set($event)"
-            [aria-label]="'students.fields.group' | transloco"
-            [placeholder]="'students.fields.group' | transloco"
-          >
-            @for (g of groups(); track g.id) {
-              <mat-option [value]="g.id">{{ g | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="results-group"
+          [ngModel]="groupId()"
+          (ngModelChange)="groupId.set($event)"
+          [list]="groups"
+          [label]="'students.fields.group' | transloco"
+        />
       </div>
       <a matButton routerLink="/students/scores"
         ><mat-icon svgIcon="edit_note" /> {{ 'students.scores.title' | transloco }}</a
@@ -186,25 +172,11 @@ export class ResultsApproval {
   protected readonly error = signal<string | null>(null);
   private readonly reload = signal(0);
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(catchError(() => of([] as YearOption[]))),
-    {
-      initialValue: [] as YearOption[],
-    },
-  );
-  protected readonly groups = toSignal(
-    combineLatest([toObservable(this.context.activeBranchId), toObservable(this.yearId)]).pipe(
-      switchMap(([branchId, yearId]) =>
-        branchId && yearId
-          ? this.api.groups(branchId, yearId).pipe(
-              map((p) => p.items),
-              catchError(() => of([] as GroupOption[])),
-            )
-          : of([] as GroupOption[]),
-      ),
-    ),
-    { initialValue: [] as GroupOption[] },
-  );
+  protected readonly years = Loaded.now(() => this.api.years());
+  protected readonly groups = Loaded.following(() => {
+    const [branchId, yearId] = [this.context.activeBranchId(), this.yearId()];
+    return branchId && yearId ? this.api.groups(branchId, yearId).pipe(map((p) => p.items)) : null;
+  });
   protected readonly rows = toSignal(
     combineLatest([
       toObservable(this.context.activeBranchId),
@@ -234,7 +206,8 @@ export class ResultsApproval {
 
   constructor() {
     effect(() => {
-      const active = this.years().find((y) => y.status === 'Active') ?? this.years()[0];
+      const years = this.years.value() ?? [];
+      const active = years.find((y) => y.status === 'Active') ?? years[0];
       if (active && !this.yearId()) this.yearId.set(active.id);
     });
   }

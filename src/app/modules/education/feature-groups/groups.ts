@@ -42,6 +42,8 @@ import {
   DefinitionSummary,
   EmptyState,
   FormField,
+  ListSelect,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   PageQuery,
@@ -482,12 +484,10 @@ export class GroupsList {
     PageHeader,
     FormField,
     DefinitionPicker,
-    LocalNamePipe,
     MatFormField,
     MatInput,
-    MatSelect,
-    MatOption,
     MatButton,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -509,17 +509,12 @@ export class GroupsList {
           [required]="true"
           [control]="form.controls.academicYearId"
         >
-          <mat-form-field>
-            <mat-select
-              id="academicYearId"
-              aria-labelledby="academicYearId-label"
-              formControlName="academicYearId"
-            >
-              @for (y of years(); track y.id) {
-                <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-list-select
+            inputId="academicYearId"
+            formControlName="academicYearId"
+            [list]="years"
+            emptyKey="education.years.empty"
+          />
         </app-form-field>
         <app-form-field
           [label]="'definitions.fields.code' | transloco"
@@ -689,12 +684,8 @@ export class GroupForm implements OnInit {
   protected readonly warningKey = apiErrorKey;
   private version = 0;
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(
-      map((ys) => ys.filter((y) => y.status !== 'Archived')),
-      catchError(() => of([] as AcademicYearItem[])),
-    ),
-    { initialValue: [] as AcademicYearItem[] },
+  protected readonly years = Loaded.now(() =>
+    this.api.years().pipe(map((ys) => ys.filter((y) => y.status !== 'Archived'))),
   );
 
   protected readonly form = new FormGroup({

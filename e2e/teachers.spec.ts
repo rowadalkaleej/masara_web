@@ -98,7 +98,7 @@ test('a teacher is created with her specialization and assigned to an unassigned
 
   // Coverage of the year's term: the Math slot of the group has no lead yet.
   await page.goto('/education/assignments');
-  await choose(page.getByTestId('ta-year'), `Teaching year ${w.tag}`);
+  await choose(page.locator('#ta-year'), `Teaching year ${w.tag}`);
   const row = page.getByRole('row', { name: new RegExp(`Math ${w.tag}`) });
   await expect(row.getByText('Unassigned')).toBeVisible();
   await expectNoViolations(page, 'teaching assignments');

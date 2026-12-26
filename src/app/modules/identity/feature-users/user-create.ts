@@ -18,6 +18,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '@core';
 import {
   FormField,
+  ListSelect,
   PageHeader,
   PersonProfileFields,
   applyApiErrors,
@@ -28,7 +29,6 @@ import { IdentityApi } from '../data-access/identity.api';
 import { CreatedUser } from '../data-access/models';
 import { AssignmentOptions } from '../ui/assignment-options';
 import { inlineErrorKey } from '../ui/errors';
-import { LocalNamePipe } from '../ui/local-name';
 
 type AssignmentRow = FormGroup<{
   roleId: FormControl<string>;
@@ -50,7 +50,6 @@ type AssignmentRow = FormGroup<{
     PageHeader,
     FormField,
     PersonProfileFields,
-    LocalNamePipe,
     MatFormField,
     MatInput,
     MatSelect,
@@ -59,6 +58,7 @@ type AssignmentRow = FormGroup<{
     MatButton,
     MatIconButton,
     MatIcon,
+    ListSelect,
   ],
   template: `
     <app-page-header [title]="'identity.users.createTitle' | transloco" />
@@ -157,31 +157,18 @@ type AssignmentRow = FormGroup<{
         <div formArrayName="assignments" class="rows">
           @for (row of assignments.controls; track row; let i = $index) {
             <div class="row" [formGroupName]="i">
-              <mat-form-field>
-                <mat-select
-                  formControlName="roleId"
-                  [placeholder]="'identity.users.role' | transloco"
-                  [aria-label]="'identity.users.role' | transloco"
-                >
-                  @for (role of options.roles(); track role.id) {
-                    <mat-option [value]="role.id"
-                      >{{ role | localName }} · {{ 'level.' + role.level | transloco }}</mat-option
-                    >
-                  }
-                </mat-select>
-              </mat-form-field>
+              <app-list-select
+                formControlName="roleId"
+                [list]="options.roles"
+                [textOf]="options.roleText"
+                [label]="'identity.users.role' | transloco"
+              />
               @if (options.role(row.controls.roleId.value)?.level === 'branch') {
-                <mat-form-field>
-                  <mat-select
-                    formControlName="branchId"
-                    [placeholder]="'identity.users.branch' | transloco"
-                    [aria-label]="'identity.users.branch' | transloco"
-                  >
-                    @for (branch of options.branches(); track branch.id) {
-                      <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-list-select
+                  formControlName="branchId"
+                  [list]="options.branches"
+                  [label]="'identity.users.branch' | transloco"
+                />
               }
               <button
                 matIconButton
@@ -238,7 +225,7 @@ type AssignmentRow = FormGroup<{
       align-items: center;
       flex-wrap: wrap;
     }
-    .row mat-form-field {
+    .row app-list-select {
       inline-size: 16rem;
     }
     .invite {
