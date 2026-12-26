@@ -52,12 +52,12 @@ describe('disciplines, domains, skill areas and skill items screens', () => {
   }
 
   it('lists the disciplines with search, the "not reviewed" badge, and add and edit for a maintainer', async () => {
-    const { harness, http, el, settle } = await open('/catalog/disciplines', MAINTAINER);
+    const { harness, el, requestTo } = await open('/catalog/disciplines', MAINTAINER);
     const search = el.querySelector<HTMLInputElement>('input[aria-label="common.search"]')!;
     search.value = 'speech';
     search.dispatchEvent(new Event('input'));
-    await settle();
-    const request = http.match((r) => r.url === `${API}/disciplines`).at(-1)!;
+    // On a busy machine the list may have been asked for once before the search was typed.
+    const request = await requestTo(`${API}/disciplines`, { search: 'speech' });
     expect(request.request.params.get('search')).toBe('speech');
     request.flush({ items: [listItem('slt', 'discipline')], page: 1, pageSize: 20, totalCount: 1 });
     harness.detectChanges();
@@ -96,17 +96,14 @@ describe('disciplines, domains, skill areas and skill items screens', () => {
   });
 
   it('lists skill items with their type and discipline, and filters by discipline', async () => {
-    const { harness, http, el, settle } = await open('/catalog/skill-items', READER);
-    await settle();
+    const { harness, http, el, requestTo } = await open('/catalog/skill-items', READER);
     const url = `${API}/skill-items`;
-    http
-      .expectOne((r) => r.url === url)
-      .flush({
-        items: [listItem('i1', 'skill_item', { parentId: 'a1', attributes: quantity })],
-        page: 1,
-        pageSize: 20,
-        totalCount: 1,
-      });
+    (await requestTo(url)).flush({
+      items: [listItem('i1', 'skill_item', { parentId: 'a1', attributes: quantity })],
+      page: 1,
+      pageSize: 20,
+      totalCount: 1,
+    });
     http
       .expectOne((r) => r.url === `${API}/disciplines/lookup` && r.params.get('ids') === 'slt')
       .flush([summary('slt', 'discipline')]);
@@ -120,8 +117,7 @@ describe('disciplines, domains, skill areas and skill items screens', () => {
       .find((p) => p.componentInstance.type() === 'catalog.discipline')!
       .triggerEventHandler('ngModelChange', 'slt');
     harness.detectChanges();
-    await settle();
-    expect(http.expectOne((r) => r.url === url).request.params.get('discipline')).toBe('slt');
+    expect((await requestTo(url)).request.params.get('discipline')).toBe('slt');
   });
 
   it('saves a quantity with its unit, target and direction, and without ages', async () => {

@@ -45,8 +45,7 @@ async function create(segment: string) {
 async function list(segment: string, type: string, attributes: Record<string, unknown>) {
   const page = await open(`/catalog/${segment}`, READER);
   const flush = async () => {
-    await page.settle();
-    const request = page.http.expectOne((r) => r.url === `${API}/${segment}`);
+    const request = await page.requestTo(`${API}/${segment}`);
     request.flush({
       items: [listItem('e1', type, { attributes })],
       page: 1,

@@ -254,9 +254,8 @@ describe('the special education kinds', () => {
       ],
       READER,
     );
-    await page.settle();
     const url = '/api/v1/catalog/medical-diagnoses';
-    page.http.expectOne((r) => r.url === url).flush({ items: [], totalCount: 0 });
+    (await page.requestTo(url)).flush({ items: [], totalCount: 0 });
     page.harness.detectChanges();
     [...page.el.querySelectorAll<HTMLElement>('.filter')]
       .find((f) => f.textContent!.includes('definitions.review.label'))!
@@ -271,8 +270,7 @@ describe('the special education kinds', () => {
     ]);
     options[1].click();
     page.harness.detectChanges();
-    await page.settle();
-    const request = page.http.expectOne((r) => r.url === url);
+    const request = await page.requestTo(url);
     expect(request.request.params.get('review')).toBe('needed');
   });
 

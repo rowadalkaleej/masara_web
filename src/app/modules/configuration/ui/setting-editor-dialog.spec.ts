@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, provideHttp, provideTheme } from '@core';
 import { SettingRow } from '../data-access/models';
-import { row } from '../feature-settings/settings-page.spec';
+import { row } from '../testing';
 import {
   SettingEditorData,
   SettingEditorDialog,

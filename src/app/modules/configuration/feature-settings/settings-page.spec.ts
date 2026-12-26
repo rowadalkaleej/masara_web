@@ -7,34 +7,8 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, provideHttp, provideTheme } from '@core';
 import { ConfirmService } from '@shared';
 import { of } from 'rxjs';
-import { SettingRow } from '../data-access/models';
+import { row } from '../testing';
 import { SettingsPage } from './settings-page';
-
-export function row(overrides: Partial<SettingRow> = {}): SettingRow {
-  return {
-    key: 'localization.defaultLanguage',
-    category: 'localization',
-    valueType: 'language',
-    constraints: {
-      min: null,
-      max: null,
-      allowedValues: ['ar', 'en'],
-      maxLength: null,
-      isRequired: true,
-    },
-    value: 'ar',
-    source: 'global',
-    inheritedValue: 'ar',
-    inheritedFrom: 'global',
-    isOverridden: false,
-    canEdit: true,
-    readOnlyReason: null,
-    isSensitive: false,
-    ignoredOverride: false,
-    version: 0,
-    ...overrides,
-  };
-}
 
 describe('SettingsPage', () => {
   function setUp(level: 'global' | 'branch', branchId?: string) {

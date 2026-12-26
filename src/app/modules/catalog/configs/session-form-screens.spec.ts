@@ -148,8 +148,7 @@ async function details(attributes: Record<string, unknown>, permissions = READER
 async function list(...forms: Record<string, unknown>[]) {
   const page = await open('/catalog/session-forms', READER);
   const flush = async () => {
-    await page.settle();
-    const request = page.http.expectOne((r) => r.url === FORMS);
+    const request = await page.requestTo(FORMS);
     request.flush({
       items: forms.map((attributes, i) => listItem(`f${i}`, 'session_form', { attributes })),
       page: 1,
