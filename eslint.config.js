@@ -156,7 +156,11 @@ module.exports = defineConfig([
         process: 'readonly',
       },
     },
-    rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
+    rules: {
+      'no-unused-vars': ['error', { ignoreRestSiblings: true }],
+      // Only a use in the same scope, which always fails. A function may use what is defined below it.
+      'no-use-before-define': ['error', { functions: false, classes: false, variables: false }],
+    },
   },
   {
     files: ['**/*.html'],

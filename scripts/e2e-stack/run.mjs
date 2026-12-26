@@ -14,6 +14,7 @@ import {
   emptyArtifacts,
   isUnfinished,
   markBuild,
+  removeOldBuilds,
   unmarkBuild,
 } from './artifacts.mjs';
 import { createCleanup } from './cleanup.mjs';
@@ -164,12 +165,21 @@ async function buildApi(program) {
     await emptyArtifacts(artifacts);
     cleanup.assertNotBegun();
   }
-  await markBuild(artifacts, temp);
+  await markBuild(artifacts, { api: options.api, temp });
 
   const { command, args, options: spawnOptions } = apiBuild(options.api, artifacts, program);
   await build('API', command, args, spawnOptions);
   await unmarkBuild(artifacts);
   await release();
+}
+
+/** A failure does not stop the run, for the next one tries again. */
+async function tidyBuilds() {
+  const { removed, failures } = await removeOldBuilds();
+  for (const api of removed) say(`Removed the kept build of ${api}, which is gone.`);
+  for (const { name, error } of failures) {
+    complain(`Could not remove the old build ${name}: ${error.message}`);
+  }
 }
 
 async function prepare() {
@@ -206,7 +216,12 @@ async function prepare() {
       },
     };
   };
-  const [, , ...stacks] = await Promise.all([apiBuilt, webBuilt, ...databases.map(startStack)]);
+  const [, , , ...stacks] = await Promise.all([
+    tidyBuilds(),
+    apiBuilt,
+    webBuilt,
+    ...databases.map(startStack),
+  ]);
   return stacks;
 }
 

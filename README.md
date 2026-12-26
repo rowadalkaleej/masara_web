@@ -41,8 +41,9 @@ Options come after `--`:
 Every stack has its own database, API and browser, so each one above the first needs its own memory.
 
 The first run builds the whole API, later runs only what changed. For that, the files of the build stay in
-`masara-e2e-api-<hash>` in the temp folder of the system. You can delete that folder when no run is going. The PostgreSQL
-image also stays on the computer.
+`masara-e2e-api-<hash>` in the temp folder of the system, one folder for each API folder. A run removes the builds whose
+API folder is gone, as after `git worktree remove`. Older builds, without a file `built-from`, stay until you delete them.
+You can delete any of them when no run is going. The PostgreSQL image also stays on the computer.
 
 With `--keep`, the command prints the address of the app and the path of a file with the passwords of the run. A script of
 your own reads them with `node --env-file=<path> my-script.mjs`. A kept stack and `npm start` share the cookies of
