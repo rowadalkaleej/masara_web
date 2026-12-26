@@ -11,8 +11,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
-# The end-to-end suite is not run here: `npm run e2e:stack` builds the API from its own repository, which is not checked
-# out.
+# The end-to-end suite is not run here: it takes too long to wait for. nightly-e2e.yml runs it once a night.
 jobs:
   check:
     runs-on: ubuntu-latest
