@@ -1,12 +1,24 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { ApiError, NotificationService } from '@core';
+import { ApiError, NotificationService, SpecialEducationScopeService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe } from '@shared';
 import { SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
+import {
+  FileOpeningsData,
+  FileOpeningsDialog,
+} from '../feature-student-diagnosis/file-openings-dialog';
 import { DX_STYLES, DialogResult, DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
 import { OutsideReportDialog } from './outside-report-dialog';
 
@@ -44,6 +56,11 @@ import { OutsideReportDialog } from './outside-report-dialog';
                 }}</span>
                 <bdi>{{ report.fileName }}</bdi>
               </button>
+              @if (canSeeOpenings()) {
+                <button matButton type="button" (click)="showOpenings()">
+                  {{ 'diagnosis.files.openings.show' | transloco }}
+                </button>
+              }
             </dd>
           }
           <dt>{{ 'diagnosis.sections.outside.addedBy' | transloco }}</dt>
@@ -79,6 +96,7 @@ export class OutsideReportCard {
   private readonly dialog = inject(MatDialog);
   private readonly document = inject(DOCUMENT);
   private readonly notifications = inject(NotificationService);
+  private readonly scope = inject(SpecialEducationScopeService).scope;
 
   readonly section = input.required<SectionDetails>();
   readonly busy = input.required<boolean>();
@@ -86,6 +104,13 @@ export class OutsideReportCard {
   /** The API refused because the page is out of date: it has to load again and say why. */
   readonly outdated = output<ApiError>();
 
+  /** For the Supervisors of the branch. Once a diagnosis is closed, its section no longer says who they are. */
+  protected readonly canSeeOpenings = computed(() => {
+    const { isHeadSupervisor, supervisorBranches } = this.scope();
+    return (
+      isHeadSupervisor || supervisorBranches.some((b) => b.id === this.section().student.branchId)
+    );
+  });
   protected readonly opening = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -112,6 +137,19 @@ export class OutsideReportCard {
         this.changed.emit(result.done);
         this.notifications.success('diagnosis.saved');
       });
+  }
+
+  protected showOpenings(): void {
+    const { id, outsideReport } = this.section();
+    this.dialog.open<FileOpeningsDialog, FileOpeningsData>(FileOpeningsDialog, {
+      width: '32rem',
+      maxWidth: 'calc(100vw - 32px)',
+      data: {
+        fileName: outsideReport?.fileName ?? '',
+        hintKey: 'diagnosis.sections.outside.openingsOfReplaced',
+        load: () => this.api.outsideReportOpenings(id),
+      },
+    });
   }
 
   protected open(): void {

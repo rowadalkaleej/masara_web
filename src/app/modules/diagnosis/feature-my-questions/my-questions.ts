@@ -15,9 +15,9 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, clearApiErrors } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, clearApiErrors } from '@shared';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
-import { Questions } from '../data-access/parent-item-models';
+import { Question, Questions } from '../data-access/parent-item-models';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { focusFirstInvalid, refuseAnswers } from '../ui/item-forms';
 import { QuestionRow } from './question-row';
@@ -39,7 +39,7 @@ const OUTDATED = new Set([
 @Component({
   selector: 'app-my-questions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, MatButton, QuestionRow],
+  imports: [ReactiveFormsModule, TranslocoPipe, LocalNamePipe, MatButton, QuestionRow],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -53,6 +53,18 @@ const OUTDATED = new Set([
       }
       @for (e of errors(); track e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      }
+      @if (gone().length) {
+        <div class="alert alert-warning gone" role="alert">
+          <div>
+            {{ 'diagnosis.myQuestions.notKept' | transloco }}
+            <ul>
+              @for (q of gone(); track q.itemId) {
+                <li>{{ q | localName }}</li>
+              }
+            </ul>
+          </div>
+        </div>
       }
       <div class="form-actions">
         <button matButton="filled" type="submit" [disabled]="busy()">
@@ -82,10 +94,20 @@ export class MyQuestions implements OnChanges, HasUnsavedChanges {
     return reason ? [reason] : [];
   });
   protected readonly current = linkedSignal(() => this.questions());
+  /** The questions that went away with an answer that was typed and not saved. */
+  protected readonly gone = signal<Question[]>([]);
 
   ngOnChanges({ questions }: SimpleChanges<MyQuestions>): void {
+    if (!questions) return;
+    const { controls } = this.form.controls.answers;
+    const ids = new Set(this.questions().items.map((i) => i.itemId));
+    this.gone.set(
+      (questions.previousValue?.items ?? []).filter(
+        ({ itemId }) => !ids.has(itemId) && controls[itemId]?.dirty,
+      ),
+    );
     // The rows need their controls, so the form follows before they are drawn.
-    if (questions) showQuestions(this.form, this.questions(), { keepTyped: true });
+    showQuestions(this.form, this.questions(), { keepTyped: true });
   }
 
   hasUnsavedChanges(): boolean {
@@ -98,6 +120,7 @@ export class MyQuestions implements OnChanges, HasUnsavedChanges {
 
   protected save(): void {
     if (this.busy()) return;
+    this.gone.set([]);
     clearApiErrors(this.form);
     this.form.markAllAsTouched();
     this.errors.set(this.form.invalid ? ['validation.failed'] : []);

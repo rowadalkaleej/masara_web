@@ -234,6 +234,7 @@
     "intro": "Your answers inform the team that works with your child. Answer what you know, and leave the rest empty.",
     "untilFinished": "You can change the answers until the school finishes. All guardians of your child share the same answers.",
     "saved": "Your answers are saved.",
+    "notKept": "What you typed for these questions was not saved, because the school no longer asks them:",
     "conflict": "The questions or their answers changed meanwhile. What you typed is kept and is not saved yet. Check it, then save again."
   },
   "refer": {
@@ -328,6 +329,7 @@
   "reDiagnosis": {
     "title": "Re-diagnosis",
     "openFirst": "An educational diagnosis of this student is still open. A re-diagnosis can start once it is approved or cancelled.",
+    "studentLeft": "This student is no longer an applicant or enrolled, so a re-diagnosis cannot start.",
     "dueOn": "Due date of the re-diagnosis",
     "dueHint": "The Supervisors are reminded on this day. A re-diagnosis never starts by itself.",
     "noDueDate": "No due date is set for a re-diagnosis.",
@@ -487,6 +489,7 @@
       "noAnswer": "No answer",
       "clear": "Clear the answer",
       "earlier": "Earlier result",
+      "of": "of",
       "earlierWeakPoint": "Was a weak point",
       "now": "New result",
       "value": "Value",
@@ -521,6 +524,7 @@
       "itemCount": "Number of items: {{n}}",
       "skillAreas": "Percentage per skill area",
       "nothingToCount": "Nothing to count",
+      "onTwo": "An item on two checklists is listed once, under the one added last, and counts in the percentages of both.",
       "ofLastSave": "of the last save",
       "lastSaveNote": "The percentages are of the last save. They change when you save."
     },
@@ -581,6 +585,7 @@
       "change": "Change the report",
       "centre": "Name of the centre",
       "file": "Report file",
+      "openingsOfReplaced": "Openings of a file that was replaced are listed too.",
       "keepsFile": "PDF, JPEG or PNG, up to 10 MB. The file on record stays unless you choose another.",
       "addedBy": "Added by"
     },
@@ -617,7 +622,10 @@
     "save": "Ask the guardian",
     "noItems": "The sections have no skill items yet.",
     "on": "On: the guardian can answer these items until the educational diagnosis is approved or cancelled.",
+    "onButHidden": "On, but the guardian gets none of these items now: they are hidden from the guardian.",
+    "sectionHidden": "This section is hidden from the guardian, so they do not get its items.",
     "off": "Off: the guardian is asked nothing.",
+    "conflict": "The items or the choice changed meanwhile. What you chose is kept, without the items that are gone, and is not saved yet. Check it, then save again.",
     "askedBy": "Chosen by",
     "turnOff": "Turn off",
     "confirmOff": {
@@ -690,7 +698,7 @@
     "referrals": {
       "not_found": "This referral was not found, or you cannot see it.",
       "supervisor_only": "Only a Supervisor can accept or decline a referral.",
-      "student_left": "This student is no longer an applicant or enrolled, so a referral cannot be sent.",
+      "student_left": "This student is no longer an applicant or enrolled, so this cannot be done.",
       "already_decided": "This referral has already been decided."
     },
     "educational_diagnoses": {
@@ -743,8 +751,8 @@
       "supervisor_only": "Only a Supervisor can change what the guardian sees."
     },
     "parent_items": {
-      "off": "The school no longer asks these questions.",
-      "closed": "The school has finished, so this can no longer be changed.",
+      "off": "The school no longer asks these questions, so what you typed was not saved.",
+      "closed": "The school has finished, so your change was not saved and nothing can be changed any more.",
       "item_not_in_diagnosis": "One of these items is no longer there. Check the rest, then save again.",
       "item_not_asked": "The school no longer asks one of these questions. Check the rest, then save again.",
       "answer_does_not_fit": "One of the answers does not fit its question.",

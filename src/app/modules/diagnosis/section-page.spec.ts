@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { NavBadgesService } from '@core';
+import { NavBadgesService, SpecialEducationScope, SpecialEducationScopeService } from '@core';
 import { SectionDetails } from './data-access/section-models';
 import { openDiagnosis } from './testing/open-diagnosis';
 import { SECTION, openSectionPage as open, putSection as put } from './testing/open-section';
@@ -10,6 +10,7 @@ import {
   chooseFile,
   huda,
   language,
+  mona,
   quantityItem,
   ratingItem,
   readOnly,
@@ -506,6 +507,23 @@ describe('the item list of a section', () => {
     expect(alert()).toContain('diagnosis.errors.sections.items_permission');
     expect(button('diagnosis.sections.items.add')).toBeUndefined();
   });
+
+  it('says so when the item had already left the section, and keeps what was typed', async () => {
+    const { http, items, button, field, write, render, alert, readAgain } = await open(editor);
+    await write('#section-needs', 'What I typed');
+    button('diagnosis.sections.items.remove', items()[0])!.click();
+    await render();
+    http
+      .expectOne(`${SECTION}/items/i1/remove`)
+      .flush(
+        { code: 'diagnosis.sections.item_not_on_section' },
+        { status: 404, statusText: 'Not Found' },
+      );
+    await readAgain({ ...editor, items: [quantityItem, yesNoItem], version: 5 });
+    expect(alert()).toContain('diagnosis.errors.sections.item_not_on_section');
+    expect(items()).toHaveLength(2);
+    expect(field<HTMLTextAreaElement>('#section-needs').value).toBe('What I typed');
+  });
 });
 
 describe('signing a section', () => {
@@ -718,6 +736,63 @@ describe('a section from the report of an outside centre', () => {
     expect(el.textContent).toContain(report.centreName);
     expect(el.textContent).not.toContain('diagnosis.sections.outside.file');
     expect(button('diagnosis.sections.outside.change')).toBeUndefined();
+  });
+
+  describe('who opened it', () => {
+    const OPENINGS = `${REPORT}/openings`;
+    const SHOW = 'diagnosis.files.openings.show';
+    const branch = (id: string) => ({ id, code: id, nameAr: id, nameEn: id, isActive: true });
+    /** Approved, so that no button of a Supervisor is left on the section itself. */
+    const approved: SectionDetails = {
+      ...section,
+      ...readOnly,
+      diagnosisState: 'Approved',
+      state: 'Signed',
+      outsideReport: report,
+    };
+
+    async function openAs(scope: SpecialEducationScope) {
+      const opened = await open(approved);
+      const known = TestBed.inject(SpecialEducationScopeService).ensure();
+      opened.http.expectOne('/api/v1/identity/me/special-education-scope').flush(scope);
+      await known;
+      await opened.render();
+      return opened;
+    }
+
+    it.each([
+      [
+        'a Supervisor of the branch',
+        { isHeadSupervisor: false, supervisorBranches: [branch('b1')] },
+      ],
+      ['the Head Supervisor', { isHeadSupervisor: true, supervisorBranches: [] }],
+    ])('is shown to %s, with when, the newest first', async (_, scope) => {
+      const { http, button, render } = await openAs(scope);
+      button(SHOW)!.click();
+      await render();
+      const dialog = document.querySelector('app-file-openings-dialog')!;
+      http.expectOne({ method: 'GET', url: OPENINGS }).flush([
+        { openedBy: mona, openedAt: '2026-03-09T08:00:00Z' },
+        { openedBy: sara, openedAt: '2026-03-08T08:00:00Z' },
+      ]);
+      await render();
+      const shown = [...dialog.querySelectorAll('li')].map((li) => li.textContent!);
+      expect(shown).toHaveLength(2);
+      expect(shown[0]).toContain('منى');
+      expect(shown[0]).toContain('09/03/2026 11:00');
+      expect(shown[1]).toContain('سارة');
+      expect(dialog.textContent).toContain('report.pdf');
+      expect(dialog.textContent).toContain('diagnosis.sections.outside.openingsOfReplaced');
+    });
+
+    it('is not offered to someone who opens the report without being a Supervisor of the branch', async () => {
+      const { button } = await openAs({
+        isHeadSupervisor: false,
+        supervisorBranches: [branch('b2')],
+      });
+      expect(button('report.pdf')).toBeTruthy();
+      expect(button(SHOW)).toBeUndefined();
+    });
   });
 
   it('is not mentioned on another section', async () => {

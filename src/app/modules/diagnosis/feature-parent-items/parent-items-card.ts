@@ -60,7 +60,7 @@ import { ParentAnswerText } from '../ui/parent-answer';
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
       @if (parentItems(); as p) {
-        <p>{{ 'diagnosis.parentItems.' + (p.isOn ? 'on' : 'off') | transloco }}</p>
+        <p>{{ 'diagnosis.parentItems.' + state() | transloco }}</p>
         @if (p.isOn && p.askedAt) {
           <p class="muted">
             {{ 'diagnosis.parentItems.askedBy' | transloco }} {{ p.askedBy | dxName }} ·
@@ -71,6 +71,9 @@ import { ParentAnswerText } from '../ui/parent-answer';
           <h3>
             <a [routerLink]="['/diagnosis/sections', s.id]">{{ s.discipline | localName }}</a>
           </h3>
+          @if (isWithheld(s)) {
+            <p class="muted">{{ 'diagnosis.parentItems.sectionHidden' | transloco }}</p>
+          }
           <ul>
             @for (i of s.items; track i.itemId) {
               <li class="item">
@@ -161,10 +164,33 @@ export class ParentItemsCard {
     bySection((this.parentItems()?.items ?? []).filter((i) => i.isChosen || i.answer)),
   );
 
-  /** The items come from the sections, and choosing ends with the diagnosis: a change of either loads them again. */
+  /** The sections whose items the guardian does not get now, also when they are chosen: hiding wins over the choice. */
+  private readonly hiddenSections = computed<ReadonlySet<string>>(() => {
+    const { state, isHiddenFromGuardian, sections } = this.diagnosis();
+    const isOpen = state === 'InProgress' || state === 'Submitted';
+    return new Set(
+      sections
+        .filter((s) => isOpen && (isHiddenFromGuardian || s.isHiddenFromGuardian))
+        .map((s) => s.id),
+    );
+  });
+  protected readonly state = computed(() => {
+    const chosen = this.parentItems()?.items.filter((i) => i.isChosen) ?? [];
+    if (!this.parentItems()?.isOn) return 'off';
+    return chosen.every((i) => this.hiddenSections().has(i.sectionId)) ? 'onButHidden' : 'on';
+  });
+
+  /**
+   * The items come from the sections, and choosing ends with the diagnosis: a change of either loads them again. So does
+   * hiding a section, which gives the parent items a new version.
+   */
   private readonly basis = computed(() => {
     const { id, state, sections } = this.diagnosis();
-    return [id, state, ...sections.map((s) => `${s.id}/${s.itemCount}`)].join();
+    return [
+      id,
+      state,
+      ...sections.map((s) => `${s.id}/${s.itemCount}/${s.isHiddenFromGuardian}`),
+    ].join();
   });
 
   constructor() {
@@ -186,6 +212,10 @@ export class ParentItemsCard {
       .subscribe((parentItems) => this.parentItems.set(parentItems));
   }
 
+  protected isWithheld({ id, items }: ReturnType<typeof bySection>[number]): boolean {
+    return this.hiddenSections().has(id) && items.some((i) => i.isChosen);
+  }
+
   protected choose(parentItems: ParentItems): void {
     this.dialog
       .open<ChooseParentItemsDialog, ChooseParentItemsData, ChooseParentItemsResult>(
@@ -193,7 +223,11 @@ export class ParentItemsCard {
         {
           width: '40rem',
           maxWidth: 'calc(100vw - 32px)',
-          data: { diagnosisId: this.diagnosis().id, parentItems },
+          data: {
+            diagnosisId: this.diagnosis().id,
+            parentItems,
+            reloaded: (latest) => this.parentItems.set(latest),
+          },
         },
       )
       .afterClosed()

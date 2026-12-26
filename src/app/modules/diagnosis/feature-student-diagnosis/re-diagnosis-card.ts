@@ -17,7 +17,7 @@ import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { ReDiagnosis } from '../data-access/models';
+import { ReDiagnosis, StudentRef } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, mustReload, notBefore, todayIn } from '../ui/diagnosis-ui';
 import {
   StartReDiagnosisData,
@@ -55,7 +55,9 @@ import {
           }
         </div>
         @if (canEdit() && !r.canStart) {
-          <p class="muted">{{ 'diagnosis.reDiagnosis.openFirst' | transloco }}</p>
+          <p class="muted">
+            {{ 'diagnosis.reDiagnosis.' + (hasLeft() ? 'studentLeft' : 'openFirst') | transloco }}
+          </p>
         }
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -105,12 +107,14 @@ import {
           }
           @if (canEdit()) {
             <div class="buttons">
-              <button matButton type="button" [disabled]="busy()" (click)="edit()">
-                {{
-                  (r.dueOn ? 'diagnosis.reDiagnosis.changeDate' : 'diagnosis.reDiagnosis.setDate')
-                    | transloco
-                }}
-              </button>
+              @if (!hasLeft()) {
+                <button matButton type="button" [disabled]="busy()" (click)="edit()">
+                  {{
+                    (r.dueOn ? 'diagnosis.reDiagnosis.changeDate' : 'diagnosis.reDiagnosis.setDate')
+                      | transloco
+                  }}
+                </button>
+              }
               @if (r.dueOn) {
                 <button matButton type="button" [disabled]="busy()" (click)="save(null, r)">
                   {{ 'diagnosis.reDiagnosis.clearDate' | transloco }}
@@ -157,7 +161,7 @@ export class ReDiagnosisCard {
   private readonly router = inject(Router);
   private readonly settings = inject(EffectiveSettingsService);
 
-  readonly studentId = input.required<string>();
+  readonly student = input.required<StudentRef>();
   readonly reDiagnosis = input.required<ReDiagnosis>();
   /** Set, change and clear the date. */
   readonly canEdit = input.required<boolean>();
@@ -165,6 +169,10 @@ export class ReDiagnosisCard {
   /** The API refused because the page is out of date: it has to load again and say why. */
   readonly outdated = output<ApiError>();
 
+  /** The API then starts no re-diagnosis and sets no date for them. */
+  protected readonly hasLeft = computed(
+    () => !['Applicant', 'Active'].includes(this.student().status),
+  );
   protected readonly shown = computed(() => this.canEdit() || !!this.reDiagnosis().dueOn);
   protected readonly today = computed(() => todayIn(this.settings.timeZone()));
   /** What the form was opened with. Its version is sent, so that a change made since is not overwritten. */
@@ -186,7 +194,7 @@ export class ReDiagnosisCard {
         {
           width: '40rem',
           maxWidth: 'calc(100vw - 32px)',
-          data: { studentId: this.studentId(), hasDueDate: !!this.reDiagnosis().dueOn },
+          data: { studentId: this.student().id, hasDueDate: !!this.reDiagnosis().dueOn },
         },
       )
       .afterClosed()
@@ -223,7 +231,7 @@ export class ReDiagnosisCard {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    this.api.setReDiagnosisDueDate(this.studentId(), dueOn, version).subscribe({
+    this.api.setReDiagnosisDueDate(this.student().id, dueOn, version).subscribe({
       next: (saved) => {
         this.busy.set(false);
         this.editing.set(null);

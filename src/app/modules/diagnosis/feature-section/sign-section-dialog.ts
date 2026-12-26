@@ -23,6 +23,7 @@ import { LocalNamePipe, clearApiErrors } from '@shared';
 import { PROPOSED_DECISIONS, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
+import { EarlierResultText, isMeasuredDifferently } from '../ui/earlier-result';
 import { ItemAnswer, ItemTarget } from '../ui/item-answer';
 import { ProposalForm, focusFirstInvalid, isAnswered } from '../ui/item-forms';
 import { ProposalFields } from '../ui/proposal-fields';
@@ -52,6 +53,7 @@ export interface SignSectionData {
     ReactiveFormsModule,
     TranslocoPipe,
     LocalNamePipe,
+    EarlierResultText,
     ItemAnswer,
     ItemTarget,
     ProposalFields,
@@ -94,6 +96,11 @@ export interface SignSectionData {
               · <app-item-target [item]="i" />
             }
           </p>
+          @if (isMeasuredDifferently(i)) {
+            <p class="muted earlier">
+              <app-earlier-result [item]="i" [meanings]="section.ratingMeanings" />
+            </p>
+          }
           <div
             class="choices decisions"
             role="radiogroup"
@@ -136,6 +143,11 @@ export interface SignSectionData {
               {{ i.skillArea | localName }} ·
               <app-item-answer [item]="i" [meanings]="section.ratingMeanings" />
             </p>
+            @if (isMeasuredDifferently(i)) {
+              <p class="muted earlier">
+                <app-earlier-result [item]="i" [meanings]="section.ratingMeanings" />
+              </p>
+            }
             <mat-checkbox [checked]="isProposed" (change)="propose(f, $event.checked)">
               {{ 'diagnosis.sections.proposals.decisions.AddToIep' | transloco }}
               <span class="cdk-visually-hidden">{{ i | localName }}</span>
@@ -207,6 +219,7 @@ export class SignSectionDialog {
   protected readonly section = this.data.section;
   protected readonly proposals = this.data.proposals;
   protected readonly decisions = PROPOSED_DECISIONS;
+  protected readonly isMeasuredDifferently = isMeasuredDifferently;
   protected readonly weakPoints = weakPointsOf(this.section);
   protected readonly strengths = strengthsOf(this.section);
   protected readonly unanswered = this.section.items.filter((i) => !isAnswered(i)).length;

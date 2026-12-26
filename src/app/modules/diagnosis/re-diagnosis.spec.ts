@@ -107,6 +107,36 @@ describe('the re-diagnosis of a student', () => {
     expect(button(`${T}.start.action`)).toBeUndefined();
     expect(card()!.textContent).toContain(`${T}.openFirst`);
   });
+
+  it.each(['Withdrawn', 'Transferred', 'Graduated'])(
+    'cannot start for a student who left, and says so: %s',
+    async (status) => {
+      const { card, button } = await open({
+        student: { ...student, status },
+        reDiagnosis: { ...ready, canStart: false },
+      });
+      expect(card()!.textContent).toContain(`${T}.studentLeft`);
+      expect(card()!.textContent).not.toContain(`${T}.openFirst`);
+      expect(button(`${T}.start.action`)).toBeUndefined();
+      expect(button(`${T}.setDate`)).toBeUndefined();
+    },
+  );
+
+  it('keeps the date of a student who left, which can only be cleared', async () => {
+    const { card, button } = await open({
+      student: { ...student, status: 'Withdrawn' },
+      reDiagnosis: { ...ready, canStart: false, dueOn: '2999-05-06', setBy: sara, version: 3 },
+    });
+    expect(card()!.textContent).toContain('06/05/2999');
+    expect(button(`${T}.changeDate`)).toBeUndefined();
+    expect(button(`${T}.clearDate`)).toBeTruthy();
+  });
+
+  it('can start for an applicant', async () => {
+    const { button } = await open({ student: { ...student, status: 'Applicant' } });
+    expect(button(`${T}.start.action`)).toBeTruthy();
+    expect(button(`${T}.setDate`)).toBeTruthy();
+  });
 });
 
 describe('earlier diagnoses', () => {
@@ -272,6 +302,20 @@ describe('starting a re-diagnosis', () => {
     expect(card()!.textContent).toContain(`${T}.openFirst`);
   });
 
+  it('closes, says why and loads the page again when the student left meanwhile', async () => {
+    const { http, start, card, alert, readAgain } = await openDialog();
+    start()!.click();
+    http
+      .expectOne(START)
+      .flush({ code: 'diagnosis.referrals.student_left' }, { status: 409, statusText: 'Conflict' });
+    await readAgain({
+      student: { ...student, status: 'Withdrawn' },
+      reDiagnosis: { ...ready, canStart: false },
+    });
+    expect(alert()).toContain('diagnosis.errors.referrals.student_left');
+    expect(card()!.textContent).toContain(`${T}.studentLeft`);
+  });
+
   it('lists the diagnosis that another Supervisor started first', async () => {
     const { http, el, start, render, readAgain } = await openDialog();
     start()!.click();
@@ -403,6 +447,7 @@ describe('the due date of a re-diagnosis', () => {
     [409, 'common.concurrency_conflict', 'concurrency_conflict'],
     [409, 'diagnosis.educational_diagnoses.no_approved_diagnosis', 'no_approved_diagnosis'],
     [404, 'diagnosis.students.not_found', 'students.not_found'],
+    [409, 'diagnosis.referrals.student_left', 'errors.referrals.student_left'],
   ])('says why and loads the page again on %s %s', async (status, code, key) => {
     const { http, card, button, alert, readAgain } = await open({ reDiagnosis: due });
     button(`${T}.clearDate`)!.click();

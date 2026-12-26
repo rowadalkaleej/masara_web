@@ -38,11 +38,18 @@ export class ItemTarget {
     @let i = item();
     @if (i.rating !== null) {
       <bdi dir="ltr">{{ i.rating }}</bdi>
+      @if (outOf() !== null) {
+        {{ 'diagnosis.sections.items.of' | transloco }} <bdi dir="ltr">{{ outOf() }}</bdi>
+      }
       @if (meaning(); as m) {
         · {{ m | localName }}
       }
     } @else if (i.value !== null) {
-      <bdi dir="ltr">{{ i.value }}</bdi> {{ unit() }}
+      <bdi dir="ltr">{{ i.value }}</bdi>
+      @if (outOf() !== null) {
+        {{ 'diagnosis.sections.items.of' | transloco }} <bdi dir="ltr">{{ outOf() }}</bdi>
+      }
+      {{ unit() }}
     } @else if (i.answer !== null) {
       {{ 'diagnosis.sections.items.answers.' + i.answer | transloco }}
     } @else {
@@ -55,6 +62,8 @@ export class ItemAnswer {
   readonly item = input.required<Pick<SectionItem, 'rating' | 'value' | 'answer' | 'unit'>>();
   /** What the ratings mean, where the page has it. */
   readonly meanings = input<readonly RatingRange[]>([]);
+  /** What a rating or a value was measured against, where the item itself does not say so. */
+  readonly outOf = input<number | null>(null);
   protected readonly unit = computed(() => localText(this.language.code(), this.item().unit));
   protected readonly meaning = computed(() => {
     const { rating } = this.item();

@@ -273,6 +273,28 @@ describe("the questions of the school on a child's page", () => {
       expect(radios(rows()[0])[0].checked).toBe(true);
     });
 
+    it('name the questions that are gone with an answer that was typed and not saved, and no other', async () => {
+      await open();
+      radios(rows()[0])[4].click();
+      radios(rows()[2])[0].click();
+      await save();
+      await refuse('common.concurrency_conflict', conflict);
+      // 'i1' was answered and 'i2' was not; both left with their section.
+      http.expectOne(LIST).flush([{ ...questions, version: 6, items: [jumps] }]);
+      await render();
+      const gone = () => el.querySelector('.gone')?.textContent;
+      expect(gone()).toContain(`${T}.notKept`);
+      expect(gone()).toContain('يسمي الصور');
+      expect(gone()).not.toContain('يركز');
+      expect(radios(rows()[0])[0].checked).toBe(true);
+
+      await save();
+      expect(http.expectOne(ONE).request.body.answers).toEqual([
+        { itemId: 'i3', ...empty, answer: 'Yes' },
+      ]);
+      expect(gone()).toBeUndefined();
+    });
+
     it('stay as typed, with the reason, when the API refuses one of them', async () => {
       await open();
       radios(rows()[0])[4].click();

@@ -96,7 +96,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
       @if (p.reDiagnosis; as r) {
         <app-re-diagnosis-card
           class="block"
-          [studentId]="p.student.id"
+          [student]="p.student"
           [reDiagnosis]="r"
           [canEdit]="p.canEdit"
           (saved)="dueDateSaved($event)"

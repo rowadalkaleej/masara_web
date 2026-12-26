@@ -6,6 +6,7 @@ import {
   API,
   diagnosis,
   motor,
+  quantityItem,
   ratingItem,
   readOnly,
   sara,
@@ -212,27 +213,52 @@ describe('the re-diagnosis screens, with the real translations', () => {
       ...arabic,
       earlier: 'النتيجة السابقة (12/03/2026): 4 · مساعدة جزئية · كانت نقطة ضعف',
       now: 'النتيجة الجديدة: 8 · مع التذكير',
+      otherwise: 'النتيجة السابقة (12/03/2026): 19 من 20 كلمة · كانت نقطة ضعف',
     },
     {
       ...english,
       earlier: 'Earlier result (12/03/2026): 4 · Partial help · Was a weak point',
       now: 'New result: 8 · With reminders',
+      otherwise: 'Earlier result (12/03/2026): 19 of 20 words · Was a weak point',
     },
   ])('say which result is the earlier one and which the new one ($language)', async (given) => {
     const { http, tick, text } = await open('/diagnosis/sections/sec1', given);
+    const { type, unit, target, direction } = ratingItem;
     const earlier = {
+      type,
+      unit,
+      target,
+      direction,
       rating: 4,
       value: null,
       answer: null,
       isWeakPoint: true,
       date: '2026-03-12',
     };
-    http
-      .expectOne(`${API}/sections/sec1`)
-      .flush({ ...section, ...readOnly, items: [{ ...ratingItem, rating: 8, earlier }] });
+    http.expectOne(`${API}/sections/sec1`).flush({
+      ...section,
+      ...readOnly,
+      items: [
+        { ...ratingItem, rating: 8, earlier },
+        {
+          ...quantityItem,
+          value: 16,
+          earlier: {
+            ...earlier,
+            type: quantityItem.type,
+            unit: { ar: 'كلمة', en: 'words' },
+            target: 20,
+            direction: quantityItem.direction,
+            rating: null,
+            value: 19,
+          },
+        },
+      ],
+    });
     await tick();
     expect(text()).toContain(given.earlier);
     expect(text()).toContain(given.now);
+    expect(text()).toContain(given.otherwise);
     expect(text()).not.toMatch(RAW);
   });
 });

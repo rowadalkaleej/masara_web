@@ -137,7 +137,15 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
         );
         expect(text(el.querySelector('app-sections-card')!)).toContain(t.visibility.hidden.section);
         const card = text(el.querySelector('app-parent-items-card')!);
-        for (const expected of ['on', 'informationOnly', 'noAnswerYet', 'noLongerAsked'] as const) {
+        // The section of the items is hidden, which matters for as long as the guardian could answer.
+        const isOn =
+          state === 'InProgress' ? (['onButHidden', 'sectionHidden'] as const) : (['on'] as const);
+        for (const expected of [
+          ...isOn,
+          'informationOnly',
+          'noAnswerYet',
+          'noLongerAsked',
+        ] as const) {
           expect(card).toContain(t.parentItems[expected]);
         }
         expect(text(el)).not.toMatch(RAW);

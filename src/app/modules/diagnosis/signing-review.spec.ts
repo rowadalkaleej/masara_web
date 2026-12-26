@@ -145,6 +145,45 @@ describe('the review of a section before it is signed', () => {
     });
   });
 
+  it('shows the earlier result of an item that was measured differently then, and of no other', async () => {
+    const T = 'diagnosis.sections.items';
+    const { unit, target, direction } = quantityItem;
+    const earlier = {
+      type: 'Quantity' as const,
+      unit,
+      target,
+      direction,
+      rating: null,
+      value: 12,
+      answer: null,
+      isWeakPoint: true,
+      date: '2026-03-12',
+    };
+    const words = { ar: 'كلمة', en: 'words' };
+    const { weakPoints, strengths } = await open({
+      ...section,
+      items: [
+        { ...quantityItem, value: 9, isWeakPoint: true, earlier },
+        {
+          ...quantityItem,
+          id: 'i7',
+          value: 9,
+          isWeakPoint: true,
+          earlier: { ...earlier, value: 19, unit: words, target: 20 },
+        },
+        { ...quantityItem, id: 'i8', value: 16, earlier: { ...earlier, target: 10 } },
+      ],
+    });
+    const lines = [...weakPoints(), ...strengths()].map((row) =>
+      row.querySelector('.earlier')?.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(lines).toEqual([
+      undefined,
+      `${T}.earlier (12/03/2026): 19 ${T}.of 20 كلمة · ${T}.earlierWeakPoint`,
+      `${T}.earlier (12/03/2026): 12 ${T}.of 10 دقائق · ${T}.earlierWeakPoint`,
+    ]);
+  });
+
   it('signs nothing while a weak point has no decision, and leads to it', async () => {
     const { http, dialog, weakPoints, decide, prioritize, sign } = await open();
     await decide(weakPoints()[0], 'Monitor');

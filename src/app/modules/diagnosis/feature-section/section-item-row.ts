@@ -13,10 +13,11 @@ import {
 import { FormControl } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
+import { LocalNamePipe, Tag } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import { RatingRange, SectionItem, YesNoAnswer } from '../data-access/section-models';
 import { AnswerFields } from '../ui/answer-fields';
+import { EarlierResultText } from '../ui/earlier-result';
 import { ItemAnswer, ItemTarget, meaningOf } from '../ui/item-answer';
 import { NoteFields, NoteText } from '../ui/note-fields';
 import { ParentAnswerText } from '../ui/parent-answer';
@@ -39,9 +40,9 @@ const ANSWER_KEYS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
-    AppDatePipe,
     LocalNamePipe,
     AnswerFields,
+    EarlierResultText,
     ItemAnswer,
     ItemTarget,
     NoteFields,
@@ -68,13 +69,9 @@ const ANSWER_KEYS = [
     @if (i.type === 'Quantity') {
       <p class="muted"><app-item-target [item]="i" /></p>
     }
-    @if (earlier(); as e) {
+    @if (i.earlier) {
       <p class="earlier" [id]="'earlier-' + i.id">
-        {{ 'diagnosis.sections.items.earlier' | transloco }} (<bdi>{{ e.date | appDate }}</bdi
-        >): <app-item-answer [item]="e" [meanings]="meanings()" />
-        @if (e.isWeakPoint) {
-          · {{ 'diagnosis.sections.items.earlierWeakPoint' | transloco }}
-        }
+        <app-earlier-result [item]="i" [meanings]="meanings()" />
       </p>
     }
     @if (form(); as f) {
@@ -200,11 +197,6 @@ export class SectionItemRow {
   /** Answered by a key that leads on to the next item. */
   readonly answered = output<void>();
 
-  /** The result it had in the diagnosis that this one was copied from. */
-  protected readonly earlier = computed(() => {
-    const { earlier, unit } = this.item();
-    return earlier && { ...earlier, unit };
-  });
   /** Read out with the field of the new answer. */
   protected readonly earlierId = computed(() =>
     this.item().earlier ? `earlier-${this.item().id}` : null,

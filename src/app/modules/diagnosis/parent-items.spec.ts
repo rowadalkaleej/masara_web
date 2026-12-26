@@ -1,7 +1,17 @@
+import { EducationalDiagnosis } from './data-access/models';
 import { ParentAnswer, ParentItem, ParentItems } from './data-access/parent-item-models';
 import { openDiagnosis } from './testing/open-diagnosis';
 import { openSectionPage } from './testing/open-section';
-import { API, diagnosis, motor, readOnly, sara, section, speech } from './testing/sections';
+import {
+  API,
+  diagnosis,
+  motor,
+  openSection,
+  readOnly,
+  sara,
+  section,
+  speech,
+} from './testing/sections';
 
 const DIAGNOSIS = `${API}/educational-diagnoses/e1`;
 const ITEMS = `${DIAGNOSIS}/parent-items`;
@@ -62,9 +72,9 @@ const on: ParentItems = {
   version: 3,
 };
 
-async function open(items: ParentItems | null = off) {
+async function open(items: ParentItems | null = off, given: EducationalDiagnosis = diagnosis) {
   const opened = await openDiagnosis('/diagnosis/educational-diagnoses/e1');
-  opened.http.expectOne(DIAGNOSIS).flush(diagnosis);
+  opened.http.expectOne(DIAGNOSIS).flush(given);
   await opened.render();
   if (items) {
     opened.http.expectOne(ITEMS).flush(items);
@@ -183,7 +193,63 @@ describe('the parent items of an educational diagnosis', () => {
     expect(rows()[1].textContent).toContain(`${T}.noAnswerYet`);
   });
 
-  it('are loaded again with the reason when someone else changed them first', async () => {
+  /** `naming` left its section meanwhile. */
+  const without: ParentItems = { ...on, version: 4, items: [attention, jumps] };
+
+  it.each([
+    ['common.concurrency_conflict', 409, `${T}.conflict`],
+    [
+      'diagnosis.parent_items.item_not_in_diagnosis',
+      400,
+      'diagnosis.errors.parent_items.item_not_in_diagnosis',
+    ],
+  ])(
+    'keep what was ticked, without the items that are gone, and say so: %s',
+    async (code, status, message) => {
+      const { http, card, dialog, box, choose, save, closed, render } = await open();
+      await choose();
+      box('يسمي الصور').click();
+      box('يركز').click();
+      await render();
+      save();
+      http.expectOne(ITEMS).flush({ code }, { status, statusText: 'Refused' });
+      await render();
+      http.expectOne({ method: 'GET', url: ITEMS }).flush(without);
+      await render();
+      expect(dialog()!.querySelector('[role=alert]')!.textContent).toContain(message);
+      expect(dialog()!.textContent).not.toContain('يسمي الصور');
+      expect(box('يركز').checked).toBe(true);
+      expect(box('يقفز').checked).toBe(false);
+
+      save();
+      const again = http.expectOne(ITEMS);
+      expect(again.request.headers.get('If-Match')).toBe('"4"');
+      expect(again.request.body).toEqual({ itemIds: ['i2'] });
+      again.flush({ ...without, version: 5, items: [{ ...attention, isChosen: true }, jumps] });
+      await closed();
+      expect(card().textContent).toContain('يركز');
+    },
+  );
+
+  it('are on the card as they are now when a choice is given up after a conflict', async () => {
+    const { http, card, dialog, box, button, choose, save, closed, render } = await open();
+    await choose();
+    box('يركز').click();
+    await render();
+    save();
+    http
+      .expectOne(ITEMS)
+      .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    http.expectOne({ method: 'GET', url: ITEMS }).flush(on);
+    await render();
+    button('common.cancel', dialog()!)!.click();
+    await closed();
+    expect(card().textContent).toContain(`${T}.on`);
+    expect(card().textContent).toContain('سارة');
+  });
+
+  it('are loaded again with the reason when they can no longer be chosen', async () => {
     const { http, card, box, choose, save, closed, render } = await open();
     await choose();
     box('يقفز').click();
@@ -191,12 +257,75 @@ describe('the parent items of an educational diagnosis', () => {
     save();
     http
       .expectOne(ITEMS)
-      .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+      .flush({ code: 'diagnosis.parent_items.closed' }, { status: 409, statusText: 'Conflict' });
     await closed();
-    http.expectOne(ITEMS).flush(on);
+    http.expectOne(ITEMS).flush({ ...off, canChoose: false, items: [] });
     await render();
-    expect(card().querySelector('[role=alert]')!.textContent).toContain('concurrency_conflict');
-    expect(card().textContent).toContain(`${T}.on`);
+    expect(card().querySelector('[role=alert]')!.textContent).toContain(
+      'diagnosis.errors.parent_items.closed',
+    );
+  });
+
+  describe('that are hidden from the guardian', () => {
+    const NONE = `${T}.onButHidden`;
+    const SECTION = `${T}.sectionHidden`;
+    const hidden = { ...openSection, isHiddenFromGuardian: true };
+    const second = { ...openSection, id: 'sec2', discipline: motor };
+
+    it.each([
+      ['a Supervisor', on],
+      ['a reader', { ...on, canChoose: false }],
+    ])('stay on, and %s sees which ones the guardian does not get', async (_, items) => {
+      const { card } = await open(items, { ...diagnosis, sections: [hidden, second] });
+      expect(card().textContent).toContain(`${T}.on`);
+      expect(card().textContent).not.toContain(NONE);
+      // 'sec1' is hidden, and 'sec2' is not.
+      const notes = [...card().querySelectorAll('h3')].map((h) =>
+        h.nextElementSibling!.textContent!.includes(SECTION),
+      );
+      expect(notes).toEqual([true, false]);
+    });
+
+    it.each([
+      [
+        'the whole diagnosis is',
+        { ...diagnosis, isHiddenFromGuardian: true, sections: [openSection, second] },
+      ],
+      [
+        'every section with a chosen item is',
+        { ...diagnosis, sections: [hidden, { ...second, isHiddenFromGuardian: true }] },
+      ],
+    ])('are on without a question for the guardian when %s', async (_, given) => {
+      const { card } = await open(on, given);
+      expect(card().textContent).toContain(NONE);
+    });
+
+    it('say nothing of it when they are off, or when the diagnosis is closed', async () => {
+      const { card } = await open(off, { ...diagnosis, isHiddenFromGuardian: true });
+      expect(card().textContent).toContain(`${T}.off`);
+      expect(card().textContent).not.toContain(NONE);
+    });
+
+    it('are loaded again after a section is hidden here, so that the next choice is no conflict', async () => {
+      const { http, el, card, button, choose, box, save, render } = await open(on, {
+        ...diagnosis,
+        canHide: true,
+        sections: [openSection, second],
+      });
+      button('diagnosis.visibility.hide', el.querySelector('app-sections-card .section')!)!.click();
+      http
+        .expectOne(`${API}/sections/sec1/guardian-visibility`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await render();
+      http.expectOne(ITEMS).flush({ ...on, version: 9 });
+      await render();
+      expect(card().textContent).toContain(SECTION);
+      await choose();
+      box('يركز').click();
+      await render();
+      save();
+      expect(http.expectOne(ITEMS).request.headers.get('If-Match')).toBe('"9"');
+    });
   });
 
   it('can be tried again when they could not be loaded', async () => {
