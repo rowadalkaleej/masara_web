@@ -55,7 +55,7 @@ ended.
 After a change in `scripts/e2e-stack/`, run `npm run test:cleanup`. It runs the real command seven times and ends it
 differently each time: the tests pass, a test fails, Ctrl+C, and a kill of the command or of all its processes. Two of
 the runs are ended while they build. No container, process or folder of the run may be left after that, except the trace
-of the test that failed. It takes 10 to 15 minutes and needs what `npm run e2e:stack` needs. For another API folder:
+of the test that failed. It takes 5 to 15 minutes and needs what `npm run e2e:stack` needs. For another API folder:
 `npm run test:cleanup -- --api ../masara_api-fix`. CI does not run it. The next run after it builds the API from
 nothing.
 
