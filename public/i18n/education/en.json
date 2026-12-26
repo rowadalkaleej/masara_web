@@ -297,6 +297,7 @@
     },
     "terms": {
       "branch_terms_not_allowed": "Branch terms are turned off in settings.",
+      "in_use": "This term is used by grade subjects, teaching assignments, enrolments or scores.",
       "name_taken": "A term with this name exists in the year.",
       "not_found": "This term no longer exists.",
       "outside_year": "The term must fall within the year.",

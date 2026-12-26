@@ -328,6 +328,7 @@ const MODULE_SPECIFIC = new Set([
   'education.terms.name_taken',
   'education.academic_years.name_taken',
   'education.grades.in_use',
+  'education.terms.in_use',
 ]);
 
 /**
