@@ -18,7 +18,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosis } from '../data-access/models';
-import { DxNamePipe, diagnosisErrorKey, isOutdated, notBefore, todayIn } from '../ui/diagnosis-ui';
+import { DxNamePipe, diagnosisErrorKey, mustReload, notBefore, todayIn } from '../ui/diagnosis-ui';
 import {
   StartReDiagnosisData,
   StartReDiagnosisDialog,
@@ -234,10 +234,7 @@ export class ReDiagnosisCard {
         this.busy.set(false);
         if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);
-        } else if (
-          e.code !== 'diagnosis.educational_diagnoses.due_date_in_past' &&
-          (e.code.startsWith('diagnosis.') || isOutdated(e))
-        ) {
+        } else if (e.code !== 'diagnosis.educational_diagnoses.due_date_in_past' && mustReload(e)) {
           this.editing.set(null);
           this.outdated.emit(e);
         } else {

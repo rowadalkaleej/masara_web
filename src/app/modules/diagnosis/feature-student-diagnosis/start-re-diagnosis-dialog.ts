@@ -15,7 +15,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, localText } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis, ReDiagnosisOptions, UsedChecklist } from '../data-access/models';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 
 export interface StartReDiagnosisData {
   studentId: string;
@@ -195,7 +195,7 @@ export class StartReDiagnosisDialog {
       next: (diagnosis) => this.ref.close({ diagnosis }),
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.ref.close({ error: e });
+        if (mustReload(e)) this.ref.close({ error: e });
         else this.error.set(diagnosisErrorKey(e));
       },
     });

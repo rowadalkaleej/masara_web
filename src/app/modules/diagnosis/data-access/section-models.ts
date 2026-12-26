@@ -158,9 +158,10 @@ export interface RatingRange {
 
 export interface OutsideReport {
   centreName: string;
-  fileName: string;
+  /** Null, like the size, for a reader who may not open the file. */
+  fileName: string | null;
   contentType: string;
-  sizeBytes: number;
+  sizeBytes: number | null;
   addedBy: PersonRef;
   addedAt: string;
 }

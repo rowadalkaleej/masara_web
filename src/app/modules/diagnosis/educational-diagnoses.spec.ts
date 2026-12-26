@@ -1,3 +1,5 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import {
   CareTeamPage,
   EducationalDiagnosis,
@@ -5,6 +7,7 @@ import {
   StudentDiagnosisPage,
 } from './data-access/models';
 import { openDiagnosis } from './testing/open-diagnosis';
+import { chooseFile, diagnosis as supervised, type } from './testing/sections';
 
 const API = '/api/v1/diagnosis';
 const LIST = `${API}/students/s1/educational-diagnoses`;
@@ -150,11 +153,16 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
     expect(el.querySelector('form')).toBeNull();
     expect(el.textContent).not.toContain('diagnosis.consent.replaceHint');
     expect([...el.querySelectorAll('.content button')]).toEqual([button('consent.pdf')]);
-    // Only the Supervisors open a referral they did not send.
-    expect(el.querySelector('a[href="/diagnosis/referrals/r1"]')).toBeNull();
+    // Whoever reads the diagnosis may read its referral.
+    expect(el.querySelector('a[href="/diagnosis/referrals/r1"]')).toBeTruthy();
 
     button('consent.pdf')!.click();
     expect(http.expectOne(`${DIAGNOSIS}/consent/file`).request.method).toBe('GET');
+  });
+
+  it("leads from the student's name to their diagnosis page", async () => {
+    const { el } = await open();
+    expect(el.querySelector('a[href="/diagnosis/students/s1"]')!.textContent).toContain('طالب');
   });
 
   it.each([
@@ -179,5 +187,93 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
       'diagnosis.errors.educational_diagnoses.not_found',
     );
     expect(el.querySelector('.card')).toBeNull();
+  });
+});
+
+describe('an educational diagnosis with unsaved input', () => {
+  const DIAGNOSIS = `${API}/educational-diagnoses/e1`;
+
+  async function open(answer: EducationalDiagnosis = supervised) {
+    const opened = await openDiagnosis('/diagnosis/educational-diagnoses/e1');
+    opened.http.expectOne(DIAGNOSIS).flush(answer);
+    await opened.render();
+    opened.confirms.answer = false;
+    const router = TestBed.inject(Router);
+    return {
+      ...opened,
+      /** Follows a link in the app and says whether the page was left. */
+      leave: async () => {
+        await router.navigateByUrl('/forbidden');
+        return router.url === '/forbidden';
+      },
+      typeLine: (line: string) =>
+        type(opened.el.querySelector<HTMLInputElement>('#weak-point-line')!, line),
+      typeConsentDate: () =>
+        type(opened.el.querySelector<HTMLInputElement>('#consent-date')!, '2026-03-04'),
+      chooseConsent: () =>
+        chooseFile(
+          opened.el.querySelector<HTMLInputElement>('#consent-file')!,
+          new File(['x'], 'consent.pdf', { type: 'application/pdf' }),
+        ),
+    };
+  }
+
+  it('is left at once while nothing was typed', async () => {
+    const { asked, leave } = await open();
+    expect(await leave()).toBe(true);
+    expect(asked).toHaveLength(0);
+  });
+
+  it.each([
+    ['another weak-point line', (o: Awaited<ReturnType<typeof open>>) => o.typeLine('5')],
+    ['a consent date', (o: Awaited<ReturnType<typeof open>>) => o.typeConsentDate()],
+    ['a consent file', (o: Awaited<ReturnType<typeof open>>) => o.chooseConsent()],
+  ])('asks before it is left: %s', async (_, enter) => {
+    const opened = await open();
+    enter(opened);
+    expect(await opened.leave()).toBe(false);
+    expect(opened.asked.map((a) => a.titleKey)).toEqual(['common.unsavedTitle']);
+    opened.confirms.answer = true;
+    expect(await opened.leave()).toBe(true);
+  });
+
+  it('warns before the tab is closed', async () => {
+    const { typeLine } = await open();
+    const close = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(close()).toBe(false);
+    typeLine('5');
+    expect(close()).toBe(true);
+  });
+
+  it('asks nothing once the input is saved', async () => {
+    const { http, el, asked, render, leave, typeLine } = await open();
+    typeLine('5');
+    el.querySelector<HTMLButtonElement>('app-weak-point-line-card [type=submit]')!.click();
+    http
+      .expectOne(`${DIAGNOSIS}/weak-point-line`)
+      .flush({ ...supervised, weakPointLine: 5, isLineOverridden: true, version: 8 });
+    await render();
+    expect(await leave()).toBe(true);
+    expect(asked).toHaveLength(0);
+  });
+
+  it('asks nothing once somebody else closed it, because nothing can be saved any more', async () => {
+    const { http, el, asked, render, leave, typeLine } = await open();
+    typeLine('5');
+    el.querySelector<HTMLButtonElement>('app-weak-point-line-card [type=submit]')!.click();
+    http
+      .expectOne(`${DIAGNOSIS}/weak-point-line`)
+      .flush(
+        { code: 'diagnosis.educational_diagnoses.not_open' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    http.expectOne(DIAGNOSIS).flush({ ...supervised, state: 'Cancelled', canEdit: false });
+    await render();
+    expect(await leave()).toBe(true);
+    expect(asked).toHaveLength(0);
   });
 });

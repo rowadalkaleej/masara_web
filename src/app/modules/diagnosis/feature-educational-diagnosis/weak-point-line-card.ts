@@ -13,7 +13,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, wholeNumber } from '@shared';
+import { FormField, HasUnsavedChanges, wholeNumber } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis, WEAK_POINT_LINE_MAX } from '../data-access/models';
 import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
@@ -95,7 +95,7 @@ import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
     }
   `,
 })
-export class WeakPointLineCard {
+export class WeakPointLineCard implements HasUnsavedChanges {
   private readonly api = inject(DiagnosisApi);
   private readonly notifications = inject(NotificationService);
 
@@ -120,6 +120,11 @@ export class WeakPointLineCard {
       // What was typed and not saved stays.
       if (!this.line.dirty) this.line.reset(weakPointLine);
     });
+  }
+
+  hasUnsavedChanges(): boolean {
+    const { canEdit, weakPointLine } = this.diagnosis();
+    return canEdit && this.line.dirty && this.line.value !== weakPointLine;
   }
 
   protected save(event: Event): void {

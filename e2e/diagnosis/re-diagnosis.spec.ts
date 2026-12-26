@@ -121,8 +121,11 @@ test('a re-diagnosis copies the last approved one, and each item shows its earli
   await page.locator('#approval-category').fill(category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
   await page.getByRole('radio', { name: 'Eligible', exact: true }).check();
-  await page.getByRole('button', { name: 'Approve the diagnosis' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Approve the diagnosis' }).click();
+  await page.getByRole('button', { name: 'Approve the educational diagnosis' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Approve the educational diagnosis' })
+    .click();
   await expect(page.locator('app-educational-state')).toHaveText('Approved');
 
   // The checklist was used, so a change makes a new version of it.

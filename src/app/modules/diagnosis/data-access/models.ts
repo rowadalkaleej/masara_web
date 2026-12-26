@@ -43,7 +43,7 @@ export interface Referral {
   decidedBy: PersonRef | null;
   decidedAt: string | null;
   declineReason: string | null;
-  /** Filled only for Supervisors. */
+  /** Also null for a sender who does not read the student's diagnosis. */
   educationalDiagnosisId: string | null;
   canDecide: boolean;
 }
@@ -153,8 +153,8 @@ export interface DiagnosisResult {
 export const WEAK_POINT_LINE_MAX = 10;
 export const REPORT_MAX = 4000;
 export const DECLINE_REASON_MAX = 1000;
-export const CONSENT_FILE_MAX_BYTES = 10 * 1024 * 1024;
-export const CONSENT_FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png';
+export const SCAN_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const SCAN_FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png';
 
 /** An entry of the special education catalog, with its names as they were when the record was entered. */
 export interface CatalogName {

@@ -1,4 +1,4 @@
-import { AbstractControl, FormControl, FormGroup, FormRecord, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormRecord, Validators } from '@angular/forms';
 import { ApiError } from '@core';
 import { applyDefinitionErrors, wholeNumber } from '@shared';
 import {
@@ -10,15 +10,7 @@ import {
   SectionItem,
 } from '../data-access/section-models';
 import { optionalText, textOrNull } from '../ui/diagnosis-ui';
-import { isAnswered } from './section-form';
-
-export type ProposalForm = FormGroup<{
-  /** Null while nothing is proposed. */
-  decision: FormControl<ProposedDecision | null>;
-  priority: FormControl<number | null>;
-  note: FormControl<string>;
-  isNoteInternal: FormControl<boolean>;
-}>;
+import { ProposalForm, fieldsById, isAnswered, putter, syncRecord } from '../ui/item-forms';
 
 /**
  * What is proposed for the items of a section, by the id of the item. The page keeps it apart from the review, so that
@@ -50,6 +42,8 @@ export function strengthsOf({ items }: SectionDetails): SectionItem[] {
   );
 }
 
+const idsOf = (items: readonly SectionItem[]) => items.map((i) => i.id);
+
 /** A strength needs neither a decision nor a priority. */
 function proposalForm(isWeakPoint: boolean): ProposalForm {
   const required = isWeakPoint ? [Validators.required] : [];
@@ -66,30 +60,13 @@ function proposalForm(isWeakPoint: boolean): ProposalForm {
   });
 }
 
-/** Leaves only the forms of these items, and adds the missing ones. */
-function match(
-  record: FormRecord<ProposalForm>,
-  items: readonly SectionItem[],
-  isWeakPoint: boolean,
-): void {
-  const ids = new Set(items.map((i) => i.id));
-  for (const id of Object.keys(record.controls)) {
-    if (!ids.has(id)) record.removeControl(id);
-  }
-  for (const id of ids) {
-    if (!record.controls[id]) record.addControl(id, proposalForm(isWeakPoint));
-  }
-}
-
 /**
  * Puts the starting point of the review on the form: what an earlier signing proposed, or else what the API suggests.
  * What the user chose and has not signed stays.
  */
 export function showProposals(form: ProposalsForm, section: SectionDetails): void {
   const { weakPoints, strengths } = form.controls;
-  const put = <T>(control: AbstractControl<T>, value: T) => {
-    if (!control.dirty) control.reset(value);
-  };
+  const put = putter(true);
   const start = (
     { controls: c }: ProposalForm,
     from: Partial<ProposalInput> | null | undefined,
@@ -102,14 +79,14 @@ export function showProposals(form: ProposalsForm, section: SectionDetails): voi
   };
 
   const weak = weakPointsOf(section);
-  match(weakPoints, weak, true);
+  syncRecord(weakPoints, idsOf(weak), () => proposalForm(true));
   for (const { id, proposal } of weak) {
     const suggested = section.defaultProposals.find((p) => p.itemId === id);
     start(weakPoints.controls[id]!, proposal ?? suggested, suggested?.priority);
   }
 
   const strong = strengthsOf(section);
-  match(strengths, strong, false);
+  syncRecord(strengths, idsOf(strong), () => proposalForm(false));
   for (const { id, proposal } of strong) {
     start(strengths.controls[id]!, proposal?.decision === 'AddToIep' ? proposal : null);
   }
@@ -117,10 +94,10 @@ export function showProposals(form: ProposalsForm, section: SectionDetails): voi
 
 /** Forgets what was chosen. */
 export function clearProposals({ controls }: ProposalsForm): void {
-  match(controls.weakPoints, [], true);
-  match(controls.strengths, [], false);
-  controls.weakPoints.markAsPristine();
-  controls.strengths.markAsPristine();
+  for (const record of [controls.weakPoints, controls.strengths]) {
+    for (const id of Object.keys(record.controls)) record.removeControl(id);
+    record.markAsPristine();
+  }
 }
 
 /** The proposals as the API takes them. Call it on a valid form only. */
@@ -143,12 +120,12 @@ export function refuseProposals(
   error: ApiError,
   sent: readonly ProposalInput[],
 ): string[] {
-  const errors = (error.errors ?? []).map((e) => ({
-    ...e,
-    field: e.field.replace(/^proposals\[(\d+)\]/, (_, n) => {
-      const id = sent[Number(n)]?.itemId ?? '';
-      return `${id in form.controls.weakPoints.controls ? 'weakPoints' : 'strengths'}.${id}`;
-    }),
-  }));
+  const { weakPoints } = form.controls;
+  const errors = fieldsById(
+    error,
+    'proposals',
+    sent,
+    (id) => `${id in weakPoints.controls ? 'weakPoints' : 'strengths'}.${id}`,
+  );
   return applyDefinitionErrors(form, { ...error, errors });
 }

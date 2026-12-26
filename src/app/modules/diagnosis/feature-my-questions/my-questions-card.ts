@@ -8,19 +8,17 @@ import {
   input,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { ApiError } from '@core';
+import { ApiError, QUESTIONS_FRAGMENT } from '@core';
 import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
-import { LoadFailed } from '@shared';
+import { HasUnsavedChanges, LoadFailed } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
 import { Questions } from '../data-access/parent-item-models';
 import { MyQuestions } from './my-questions';
-
-/** The end of a link that leads to the questions on a child's page: `/my-children/:id#questions`. */
-const FRAGMENT = 'questions';
 
 /**
  * On a child's page in the parent area: the questions of the school, apart from any result, and only while there are some
@@ -66,11 +64,12 @@ const FRAGMENT = 'questions';
     }
   `,
 })
-export class MyQuestionsCard {
+export class MyQuestionsCard implements HasUnsavedChanges {
   private readonly api = inject(MyChildDiagnosisApi);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly forms = viewChildren(MyQuestions);
 
   readonly studentId = input.required<string>();
 
@@ -111,9 +110,13 @@ export class MyQuestionsCard {
       });
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.forms().some((f) => f.hasUnsavedChanges());
+  }
+
   /** The questions come after the page, too late for the browser to go to them by itself. */
   private leadHere(): void {
-    if (this.router.parseUrl(this.router.url).fragment !== FRAGMENT) return;
+    if (this.router.parseUrl(this.router.url).fragment !== QUESTIONS_FRAGMENT) return;
     afterNextRender(
       () => {
         const heading = this.heading()?.nativeElement;

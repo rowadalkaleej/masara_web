@@ -1,18 +1,30 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, PageHeader } from '@shared';
+import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
-import { SectionsApi } from '../data-access/sections.api';
 import { ParentItemsCard } from '../feature-parent-items/parent-items-card';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
-import { ReasonDialog, ReasonDialogResult, reasonDialog } from '../ui/reason-dialog';
+import {
+  DX_STYLES,
+  DialogResult,
+  DxNamePipe,
+  diagnosisErrorKey,
+  isOutdated,
+} from '../ui/diagnosis-ui';
+import { ReasonDialog, reasonDialog } from '../ui/reason-dialog';
 import { EducationalStateTag } from '../ui/section-ui';
 import { ConsentCard } from './consent-card';
 import { DiagnosisResultCard } from './diagnosis-result-card';
@@ -46,6 +58,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     WeakPointLineCard,
     MatButton,
   ],
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <app-page-header
       [title]="'diagnosis.educational.title' | transloco"
@@ -85,7 +98,8 @@ import { WeakPointLineCard } from './weak-point-line-card';
         <dl class="fields">
           <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
           <dd>
-            {{ d.student | dxName }} · <bdi dir="ltr">{{ d.student.studentNumber }}</bdi>
+            <a [routerLink]="['/diagnosis/students', d.student.id]">{{ d.student | dxName }}</a> ·
+            <bdi dir="ltr">{{ d.student.studentNumber }}</bdi>
           </dd>
           <dt>{{ 'diagnosis.educational.purpose' | transloco }}</dt>
           <dd>{{ 'diagnosis.educational.purposes.' + d.purpose | transloco }}</dd>
@@ -117,8 +131,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
               }}</a>
             </dd>
           }
-          <!-- A reader who is not a Supervisor cannot open a referral someone else sent. -->
-          @if (d.canEdit && d.referralId; as referralId) {
+          @if (d.referralId; as referralId) {
             <dt>{{ 'diagnosis.referrals.title' | transloco }}</dt>
             <dd>
               <a [routerLink]="['/diagnosis/referrals', referralId]">{{
@@ -220,9 +233,8 @@ import { WeakPointLineCard } from './weak-point-line-card';
     `,
   ],
 })
-export class EducationalDiagnosisPage {
+export class EducationalDiagnosisPage implements HasUnsavedChanges {
   private readonly api = inject(DiagnosisApi);
-  private readonly sections = inject(SectionsApi);
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
@@ -233,6 +245,8 @@ export class EducationalDiagnosisPage {
   protected readonly guardianError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly loading = signal(true);
+  private readonly line = viewChild(WeakPointLineCard);
+  private readonly consent = viewChild(ConsentCard);
 
   constructor() {
     toObservable(this.id)
@@ -256,6 +270,14 @@ export class EducationalDiagnosisPage {
         this.loading.set(false);
         this.diagnosis.set(d);
       });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return !!this.line()?.hasUnsavedChanges() || !!this.consent()?.hasUnsavedChanges();
+  }
+
+  protected beforeUnload(event: Event): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
   }
 
   /** What was chosen about the guardian. A Supervisor also reads what they can still choose. */
@@ -299,7 +321,7 @@ export class EducationalDiagnosisPage {
     const diagnosis = this.diagnosis();
     if (!diagnosis) return;
     this.dialog
-      .open<ReasonDialog<EducationalDiagnosis>, unknown, ReasonDialogResult<EducationalDiagnosis>>(
+      .open<ReasonDialog<EducationalDiagnosis>, unknown, DialogResult<EducationalDiagnosis>>(
         ReasonDialog,
         reasonDialog({
           titleKey: 'diagnosis.educational.cancel.title',
@@ -308,7 +330,7 @@ export class EducationalDiagnosisPage {
           actionKey: 'diagnosis.educational.cancel.action',
           required: false,
           danger: true,
-          send: (reason) => this.sections.cancelDiagnosis(diagnosis, reason),
+          send: (reason) => this.api.cancelDiagnosis(diagnosis, reason),
         }),
       )
       .afterClosed()

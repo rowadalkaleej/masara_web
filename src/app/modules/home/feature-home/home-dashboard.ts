@@ -7,6 +7,7 @@ import { HomeData } from '../data-access/models';
 import { BranchNames, HomeTask, summarizeTasks } from '../data-access/tasks';
 import { KpiTile } from '../ui/kpi-tile';
 import { TaskRow } from '../ui/task-row';
+import { CareTeamStudentsCard } from './care-team-students';
 
 interface Kpi {
   icon: string;
@@ -28,12 +29,21 @@ interface BranchRow {
 
 /**
  * Option D1 (role dashboards): number tiles, a main table and "needs my action", for those who approve
- * results: the table lists their branches or, in one branch, its grades.
+ * results: the table lists their branches or, in one branch, its grades. Someone who is on a care team too finds those
+ * students below what needs action.
  */
 @Component({
   selector: 'app-home-dashboard',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, RouterLink, DataTable, EmptyState, KpiTile, TaskRow],
+  imports: [
+    TranslocoPipe,
+    RouterLink,
+    CareTeamStudentsCard,
+    DataTable,
+    EmptyState,
+    KpiTile,
+    TaskRow,
+  ],
   template: `
     <div class="grid">
       @for (k of kpis(); track k.label) {
@@ -115,16 +125,21 @@ interface BranchRow {
         }
       </section>
 
-      <section class="card s4 flush">
-        <header class="hd">
-          <h2>{{ 'home.needsAction' | transloco }}</h2>
-        </header>
-        @for (t of summary(); track $index) {
-          <app-task-row [task]="t" [compact]="true" />
-        } @empty {
-          <app-empty-state [title]="'home.empty.tasks' | transloco" />
+      <div class="s4 side">
+        <section class="card flush">
+          <header class="hd">
+            <h2>{{ 'home.needsAction' | transloco }}</h2>
+          </header>
+          @for (t of summary(); track $index) {
+            <app-task-row [task]="t" [compact]="true" />
+          } @empty {
+            <app-empty-state [title]="'home.empty.tasks' | transloco" />
+          }
+        </section>
+        @if (data().careTeamStudents.items.length) {
+          <app-care-team-students [students]="data().careTeamStudents" />
         }
-      </section>
+      </div>
     </div>
   `,
   styleUrl: './home.css',

@@ -5,7 +5,6 @@ import {
   Injector,
   OnChanges,
   SimpleChanges,
-  afterNextRender,
   inject,
   input,
   linkedSignal,
@@ -16,11 +15,11 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { clearApiErrors } from '@shared';
+import { HasUnsavedChanges, clearApiErrors } from '@shared';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
 import { Questions } from '../data-access/parent-item-models';
-import { refuseAnswers } from '../feature-section/section-form';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { focusFirstInvalid, refuseAnswers } from '../ui/item-forms';
 import { QuestionRow } from './question-row';
 import { questionAnswers, questionsForm, showQuestions } from './questions-form';
 
@@ -63,7 +62,7 @@ const OUTDATED = new Set([
     </form>
   `,
 })
-export class MyQuestions implements OnChanges {
+export class MyQuestions implements OnChanges, HasUnsavedChanges {
   private readonly api = inject(MyChildDiagnosisApi);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -89,8 +88,12 @@ export class MyQuestions implements OnChanges {
     if (questions) showQuestions(this.form, this.questions(), { keepTyped: true });
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
   protected beforeUnload(event: Event): void {
-    if (this.form.dirty) event.preventDefault();
+    if (this.hasUnsavedChanges()) event.preventDefault();
   }
 
   protected save(): void {
@@ -99,7 +102,7 @@ export class MyQuestions implements OnChanges {
     this.form.markAllAsTouched();
     this.errors.set(this.form.invalid ? ['validation.failed'] : []);
     if (this.form.invalid) {
-      this.showInvalid();
+      focusFirstInvalid(this.host, this.injector);
       return;
     }
     const questions = this.current();
@@ -127,24 +130,12 @@ export class MyQuestions implements OnChanges {
           );
         } else if (e.code === 'validation.failed') {
           this.errors.set([...new Set([e.code, ...refuseAnswers(this.form, e, answers)])]);
-          this.showInvalid();
+          focusFirstInvalid(this.host, this.injector);
         } else {
           const key = diagnosisErrorKey(e);
           this.errors.set(key ? [key] : []);
         }
       },
     });
-  }
-
-  /** Leads to the first field with an error: it can be far from the save button. */
-  private showInvalid(): void {
-    afterNextRender(
-      () => {
-        const field = this.host.querySelector<HTMLElement>('input.ng-invalid, textarea.ng-invalid');
-        field?.focus();
-        field?.scrollIntoView?.({ block: 'center' });
-      },
-      { injector: this.injector },
-    );
   }
 }

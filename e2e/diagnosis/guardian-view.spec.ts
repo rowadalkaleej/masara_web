@@ -127,8 +127,11 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   await page.locator('#approval-category').fill(category.nameEn);
   await page.getByRole('option', { name: category.nameEn }).click();
   await page.getByRole('radio', { name: 'Eligible', exact: true }).check();
-  await page.getByRole('button', { name: 'Approve the diagnosis' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Approve the diagnosis' }).click();
+  await page.getByRole('button', { name: 'Approve the educational diagnosis' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Approve the educational diagnosis' })
+    .click();
   await expect(page).toHaveURL(diagnosisPath);
 
   // Approved: the guardian reads it in plain words, and is asked nothing any more.

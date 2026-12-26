@@ -1,4 +1,10 @@
-import { EducationalDiagnosis, NewlyLinked } from './data-access/models';
+import {
+  EducationalDiagnosis,
+  EducationalDiagnosisSummary,
+  MedicalDiagnosisItem,
+  NewlyLinked,
+  StudentDiagnosisPage,
+} from './data-access/models';
 import { openDiagnosis } from './testing/open-diagnosis';
 import {
   API,
@@ -7,8 +13,10 @@ import {
   language,
   motor,
   openSection,
+  sara,
   section,
   speech,
+  student,
   voice,
 } from './testing/sections';
 
@@ -39,6 +47,53 @@ const linked: NewlyLinked = {
   ],
   disciplines: [motor],
   sections: [{ sectionId: 'sec1', discipline: speech, state: 'Open', items: [hums, answers] }],
+};
+
+const hearing: MedicalDiagnosisItem = {
+  id: 'm2',
+  diagnosis: { id: 'd2', code: 'HEAR', nameAr: 'ضعف السمع', nameEn: 'Hearing loss' },
+  category: { id: 'c2', code: 'SENS', nameAr: 'حسي', nameEn: 'Sensory' },
+  subtype: null,
+  severity: null,
+  reportCode: null,
+  diagnosedOn: null,
+  bodyType: null,
+  bodyName: null,
+  professionalName: null,
+  reportNumber: null,
+  reportDate: null,
+  recommendations: null,
+  notes: null,
+  state: 'Current',
+  enteredBy: sara,
+  enteredAt: '2026-03-20T08:00:00Z',
+  noLongerAppliesBy: null,
+  noLongerAppliesAt: null,
+  version: 1,
+  report: 'Missing',
+  reportExpectedOn: null,
+  files: [],
+  isHiddenFromGuardian: false,
+};
+/** As a Supervisor reads it. */
+const studentPage: StudentDiagnosisPage = {
+  student,
+  canEdit: true,
+  canAdd: true,
+  canOpenFiles: true,
+  canAcceptUploads: false,
+  canHide: false,
+  facts: {
+    noorCategory: null,
+    disabilityCardNumber: null,
+    disabilityCardExpiry: null,
+    updatedBy: null,
+    updatedAt: null,
+    version: null,
+  },
+  current: null,
+  reDiagnosis: null,
+  medicalDiagnoses: [hearing],
 };
 
 async function open(newlyLinked: NewlyLinked | null = linked, rest = {}) {
@@ -126,6 +181,14 @@ describe('what a later medical diagnosis links to', () => {
     expect(boxes().map((b) => b.checked)).toEqual([false]);
   });
 
+  it('says to choose at least one item for as long as none is chosen', async () => {
+    const { card, boxes, render } = await open();
+    expect(card().textContent).toContain('diagnosis.chooseOne');
+    boxes()[0].click();
+    await render();
+    expect(card().textContent).not.toContain('diagnosis.chooseOne');
+  });
+
   it('says that a signed section has to be returned first, and links to it', async () => {
     const { card, boxes, button } = await open({
       ...linked,
@@ -165,5 +228,64 @@ describe('what a later medical diagnosis links to', () => {
     await render();
     expect(boxes().map((b) => b.checked)).toEqual([true, false]);
     expect(button(`${T}.addItems`, card())!.disabled).toBe(false);
+  });
+});
+
+describe("on the student's diagnosis page, what a later medical diagnosis links to", () => {
+  const LINK = 'a[href="/diagnosis/educational-diagnoses/e1"]';
+  const started: EducationalDiagnosisSummary = {
+    id: 'e1',
+    purpose: 'FirstDiagnosis',
+    state: 'InProgress',
+    startedAt: '2026-03-05T08:00:00Z',
+    startedBy: sara,
+  };
+
+  /** Opens the page of a student with one medical diagnosis, added after the educational one started. */
+  async function openStudent(
+    rest: Partial<StudentDiagnosisPage> = {},
+    diagnoses: EducationalDiagnosisSummary[] = [started],
+  ) {
+    const opened = await openDiagnosis('/diagnosis/students/s1');
+    const { http, el, render } = opened;
+    http.expectOne(`${API}/students/s1/medical-diagnoses`).flush({ ...studentPage, ...rest });
+    await render();
+    http.expectOne(`${API}/students/s1/educational-diagnoses`).flush(diagnoses);
+    await render();
+    return { ...opened, note: () => el.querySelector<HTMLElement>('app-newly-linked-note')! };
+  }
+
+  it('is said to a Supervisor in one line, with a link to the open educational diagnosis', async () => {
+    const { http, note, render } = await openStudent();
+    http.expectOne(DIAGNOSIS).flush({ ...diagnosis, newlyLinked: linked });
+    await render();
+    expect(note().textContent).toContain(`${T}.note`);
+    expect(note().querySelector(LINK)).toBeTruthy();
+  });
+
+  it('is not mentioned when there is nothing to choose', async () => {
+    const { http, note, render } = await openStudent();
+    http.expectOne(DIAGNOSIS).flush({ ...diagnosis, newlyLinked: null });
+    await render();
+    expect(note().textContent!.trim()).toBe('');
+  });
+
+  it.each<[string, Partial<StudentDiagnosisPage>, EducationalDiagnosisSummary[]]>([
+    ['the reader is not a Supervisor', { canEdit: false }, [started]],
+    ['no educational diagnosis is open', {}, [{ ...started, state: 'Approved' }]],
+    [
+      'the medical diagnosis was there before it started',
+      { medicalDiagnoses: [{ ...hearing, enteredAt: '2026-03-01T08:00:00Z' }] },
+      [started],
+    ],
+    [
+      'the medical diagnosis no longer applies',
+      { medicalDiagnoses: [{ ...hearing, state: 'NoLongerApplies' }] },
+      [started],
+    ],
+  ])('is not asked for when %s', async (_, rest, diagnoses) => {
+    const { http, el } = await openStudent(rest, diagnoses);
+    http.expectNone(DIAGNOSIS);
+    expect(el.textContent).not.toContain(`${T}.note`);
   });
 });

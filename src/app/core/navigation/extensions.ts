@@ -100,10 +100,14 @@ export const STUDENT_MARKS = new InjectionToken<readonly (readonly StudentMark[]
 /**
  * A card another module adds to a child's page in the parent area. The component is loaded
  * lazily and receives the `studentId` input; it decides itself whether it has anything to show.
+ * A card with a form has a method `hasUnsavedChanges(): boolean`: while it answers true, the page asks before it is left.
  */
 export interface MyChildCard {
   load: () => Promise<Type<unknown>>;
 }
+
+/** The end of a link to the questions of the school on a child's page: `/my-children/:id#questions`. */
+export const QUESTIONS_FRAGMENT = 'questions';
 
 /** Cards contributed to the parent's child page (registered in app.config.ts, multi). */
 export const MY_CHILD_CARDS = new InjectionToken<readonly (readonly MyChildCard[])[]>(

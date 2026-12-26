@@ -2,6 +2,7 @@ import { Signal, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   BranchContextService,
+  CARE_TEAM_ROLES,
   MyChildCard,
   SpecialEducationScopeService,
   StudentAction,
@@ -10,7 +11,8 @@ import {
 } from '@core';
 import { map, of, switchMap } from 'rxjs';
 import { DiagnosisApi } from './data-access/diagnosis.api';
-import { CARE_TEAM_ROLES, DP } from './data-access/permissions';
+import { DiagnosisReadersStore } from './data-access/diagnosis-readers.store';
+import { DP } from './data-access/permissions';
 
 /** "Refer" on the student file. Only an applicant or an enrolled (Active) student can be referred. */
 export const DIAGNOSIS_STUDENT_ACTIONS: StudentAction[] = [
@@ -60,7 +62,7 @@ function readsDiagnosesOfBranch(): (branchId: string) => boolean {
 function readsDiagnosis(student: Signal<{ id: string; branchId: string } | null>): Signal<boolean> {
   const ofBranch = readsDiagnosesOfBranch();
   const branches = inject(BranchContextService);
-  const api = inject(DiagnosisApi);
+  const readers = inject(DiagnosisReadersStore);
   const byRole = computed(() => {
     const s = student();
     return !!s && ofBranch(s.branchId);
@@ -72,7 +74,7 @@ function readsDiagnosis(student: Signal<{ id: string; branchId: string } | null>
   const readable = toSignal(
     toObservable(toAsk).pipe(
       switchMap((id) =>
-        id ? api.readsDiagnosisOf(id).pipe(map((reads) => (reads ? id : null))) : of(null),
+        id ? readers.readsDiagnosisOf(id).pipe(map((reads) => (reads ? id : null))) : of(null),
       ),
     ),
     { initialValue: null },

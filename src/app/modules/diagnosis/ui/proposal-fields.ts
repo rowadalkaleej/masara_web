@@ -6,8 +6,8 @@ import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, LocalNamePipe } from '@shared';
 import { PRIORITY_MAX, SectionItem } from '../data-access/section-models';
-import { NoteFields } from '../ui/note-fields';
-import { ProposalForm } from './proposals-form';
+import { ProposalForm } from './item-forms';
+import { NoteFields } from './note-fields';
 
 /** The priority and the note of a decision, proposed or confirmed. */
 @Component({

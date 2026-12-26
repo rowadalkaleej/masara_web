@@ -1,4 +1,4 @@
-import { AbstractControl, FormControl, FormGroup, FormRecord } from '@angular/forms';
+import { FormControl, FormGroup, FormRecord } from '@angular/forms';
 import {
   PARENT_NOTE_MAX,
   ParentAnswerValue,
@@ -6,6 +6,7 @@ import {
   Questions,
 } from '../data-access/parent-item-models';
 import { optionalText, textOrNull } from '../ui/diagnosis-ui';
+import { putter, syncRecord } from '../ui/item-forms';
 
 export type QuestionForm = FormGroup<{
   rating: FormControl<number | null>;
@@ -37,16 +38,14 @@ export function showQuestions(
   { keepTyped }: { keepTyped: boolean },
 ): void {
   const { answers } = form.controls;
-  const put = <T>(control: AbstractControl<T>, value: T) => {
-    if (!(keepTyped && control.dirty)) control.reset(value);
-  };
-  const asked = new Set(questions.items.map((i) => i.itemId));
-  for (const id of Object.keys(answers.controls)) {
-    if (!asked.has(id)) answers.removeControl(id);
-  }
+  const put = putter(keepTyped);
+  syncRecord(
+    answers,
+    questions.items.map((i) => i.itemId),
+    questionForm,
+  );
   for (const item of questions.items) {
-    if (!answers.controls[item.itemId]) answers.addControl(item.itemId, questionForm());
-    const c = answers.controls[item.itemId].controls;
+    const c = answers.controls[item.itemId]!.controls;
     put(c.rating, item.rating);
     put(c.value, item.value);
     put(c.answer, item.answer);

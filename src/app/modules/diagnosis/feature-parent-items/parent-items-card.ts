@@ -10,14 +10,14 @@ import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { EducationalDiagnosis } from '../data-access/models';
 import { ParentItems } from '../data-access/parent-item-models';
 import { ParentItemsApi } from '../data-access/parent-items.api';
-import { DxNamePipe, diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { DxNamePipe, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 import {
   ChooseParentItemsData,
   ChooseParentItemsDialog,
   ChooseParentItemsResult,
   bySection,
 } from './choose-parent-items-dialog';
-import { ParentAnswerText } from './parent-answer';
+import { ParentAnswerText } from '../ui/parent-answer';
 
 /**
  * The parent items of an educational diagnosis: off until a Supervisor chooses some of the sections' skill items for the
@@ -220,7 +220,7 @@ export class ParentItemsCard {
       error: (e: ApiError) => {
         this.busy.set(false);
         const key = diagnosisErrorKey(e);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.again.next(key);
+        if (mustReload(e)) this.again.next(key);
         else this.error.set(key);
       },
     });

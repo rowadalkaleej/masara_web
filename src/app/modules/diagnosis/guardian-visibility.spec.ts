@@ -181,6 +181,20 @@ describe('what a Supervisor hides from the guardian on the diagnosis page', () =
     expect(button(HIDE)).toBeUndefined();
   });
 
+  it('says beside the button why the API refused, until it is tried again', async () => {
+    const { http, button, render, head } = await open();
+    const alert = () => head().querySelector('[role=alert]');
+    button(HIDE, head())!.click();
+    http
+      .expectOne(RECORD)
+      .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+    await render();
+    expect(alert()!.textContent).toContain('definitions.errors.concurrency_conflict');
+    button(HIDE, head())!.click();
+    await render();
+    expect(alert()).toBeNull();
+  });
+
   it('is loaded again with the reason when the user may no longer change it', async () => {
     const { http, el, button, render, head } = await open();
     button(HIDE, head())!.click();

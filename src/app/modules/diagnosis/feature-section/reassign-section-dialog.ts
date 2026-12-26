@@ -12,27 +12,25 @@ import {
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadFailed, LocalNamePipe } from '@shared';
-import { EMPTY, Observable, of, switchMap } from 'rxjs';
+import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
+import { CareTeamApi } from '../data-access/care-team.api';
 import { SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { StaffPicker } from '../feature-care-team/staff-picker';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 
 export interface ReassignSectionData {
   sectionId: string;
   diagnosisId: string;
 }
 
-/** Closes with the changed section, or with the error when the page behind is out of date. */
-export type ReassignSectionResult = { section: SectionDetails } | { error: ApiError };
-
 /** Opens the dialog. Nothing comes out when it is closed without a choice. */
 export function openReassign(
   dialog: MatDialog,
   data: ReassignSectionData,
-): Observable<ReassignSectionResult> {
+): Observable<DialogResult<SectionDetails>> {
   return dialog
-    .open<ReassignSectionDialog, ReassignSectionData, ReassignSectionResult>(
+    .open<ReassignSectionDialog, ReassignSectionData, DialogResult<SectionDetails>>(
       ReassignSectionDialog,
       { width: '40rem', maxWidth: 'calc(100vw - 32px)', data },
     )
@@ -80,6 +78,7 @@ export function openReassign(
           actionKey="diagnosis.sections.give.one"
           [find]="find"
           [except]="current()"
+          [hasRequired]="hasRequired()"
           [busy]="busy()"
           (chosen)="give($event.user.id)"
         />
@@ -103,8 +102,9 @@ export function openReassign(
 })
 export class ReassignSectionDialog {
   private readonly api = inject(SectionsApi);
+  private readonly careTeams = inject(CareTeamApi);
   private readonly ref =
-    inject<MatDialogRef<ReassignSectionDialog, ReassignSectionResult>>(MatDialogRef);
+    inject<MatDialogRef<ReassignSectionDialog, DialogResult<SectionDetails>>>(MatDialogRef);
   private readonly data = inject<ReassignSectionData>(MAT_DIALOG_DATA);
 
   /** Read here because the lists that open the dialog do not carry the section's version. */
@@ -113,6 +113,8 @@ export class ReassignSectionDialog {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly find = (search: string) => this.api.assignees(this.data.diagnosisId, search);
+  /** Whether the student has required specializations. Null until it is known, and when it could not be read. */
+  protected readonly hasRequired = signal<boolean | null>(null);
   /** Who has it now. Someone who left the care team can be given it again, and joins again. */
   protected readonly current = computed(() => {
     const s = this.section();
@@ -126,7 +128,13 @@ export class ReassignSectionDialog {
   protected load(): void {
     this.failed.set(false);
     this.api.section(this.data.sectionId).subscribe({
-      next: (section) => this.section.set(section),
+      next: (section) => {
+        this.section.set(section);
+        this.careTeams
+          .hasRequiredSpecializations(section.student.id)
+          .pipe(catchError(() => of(null)))
+          .subscribe((has) => this.hasRequired.set(has));
+      },
       error: (e: ApiError) => {
         if (e.code.startsWith('diagnosis.')) this.ref.close({ error: e });
         else this.failed.set(true);
@@ -140,10 +148,10 @@ export class ReassignSectionDialog {
     this.busy.set(true);
     this.error.set(null);
     this.api.assign(section, assigneeId).subscribe({
-      next: (changed) => this.ref.close({ section: changed }),
+      next: (done) => this.ref.close({ done }),
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.ref.close({ error: e });
+        if (mustReload(e)) this.ref.close({ error: e });
         else this.error.set(diagnosisErrorKey(e));
       },
     });

@@ -10,7 +10,7 @@
   "searchHint": "الاسم أو رقم الطالب أو الهوية",
   "quickLook": "نظرة سريعة",
   "myChildren": "أبنائي",
-  "askedOfYou": "مطلوب منك",
+  "askedOfYou": "مطلوب منك: أسئلة المدرسة ({{n}})",
   "careTeamStudents": "طلابي",
   "kpi": {
     "students": "الطلاب",

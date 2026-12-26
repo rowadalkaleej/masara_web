@@ -14,7 +14,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe } from '@shared';
 import { ParentItem, ParentItems } from '../data-access/parent-item-models';
 import { ParentItemsApi } from '../data-access/parent-items.api';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 
 export interface ChooseParentItemsData {
   diagnosisId: string;
@@ -72,6 +72,9 @@ export function bySection(items: readonly ParentItem[]) {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      @if (sections.length && !chosen().size) {
+        <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+      }
       <button matButton type="button" mat-dialog-close [disabled]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
@@ -133,7 +136,7 @@ export class ChooseParentItemsDialog {
       next: (saved) => this.ref.close({ parentItems: saved }),
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.ref.close({ error: e });
+        if (mustReload(e)) this.ref.close({ error: e });
         else this.error.set(diagnosisErrorKey(e));
       },
     });

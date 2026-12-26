@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -34,9 +33,18 @@ import { ParentAnswer } from '../data-access/parent-item-models';
 import { ParentItemsApi } from '../data-access/parent-items.api';
 import { SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey, isOutdated, todayIn } from '../ui/diagnosis-ui';
+import {
+  DX_STYLES,
+  DialogResult,
+  DxNamePipe,
+  DxStudentLinePipe,
+  diagnosisErrorKey,
+  isOutdated,
+  todayIn,
+} from '../ui/diagnosis-ui';
+import { focusFirstInvalid } from '../ui/item-forms';
 import { NoteFields, NoteText } from '../ui/note-fields';
-import { ReasonDialog, ReasonDialogResult, reasonDialog } from '../ui/reason-dialog';
+import { ReasonDialog, reasonDialog } from '../ui/reason-dialog';
 import { SectionStateTag } from '../ui/section-ui';
 import { OutsideReportCard } from './outside-report-card';
 import { clearProposals, proposalsForm, showProposals } from './proposals-form';
@@ -45,7 +53,7 @@ import { refuseSection, sectionForm, sectionInput, showOnForm } from './section-
 import { SectionItems } from './section-items';
 import { SectionProposals } from './section-proposals';
 import { SectionTools } from './section-tools';
-import { SignSectionData, SignSectionDialog, SignSectionResult } from './sign-section-dialog';
+import { SignSectionData, SignSectionDialog } from './sign-section-dialog';
 
 const TEXTS = ['observations', 'strengths', 'needs'] as const;
 
@@ -64,6 +72,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     AppDatePipe,
     LocalNamePipe,
     DxNamePipe,
+    DxStudentLinePipe,
     FormField,
     LoadFailed,
     NoteFields,
@@ -86,9 +95,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           ? ('diagnosis.sections.one' | transloco) + ' · ' + (section()!.discipline | localName)
           : ('diagnosis.sections.one' | transloco)
       "
-      [subtitle]="
-        section() ? (section()!.student | dxName) + ' · ' + section()!.student.studentNumber : ''
-      "
+      [subtitle]="section()?.student | dxStudentLine"
     >
       <div actions>
         @if (section()?.canAssign) {
@@ -452,16 +459,7 @@ export class SectionPage implements HasUnsavedChanges {
   /** Leads to the first field with an error: it can be far from the save button, or folded away. */
   private showInvalid(): void {
     this.items()?.unfoldErrors();
-    afterNextRender(
-      () => {
-        const field = this.host.querySelector<HTMLElement>(
-          'input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid',
-        );
-        field?.focus();
-        field?.scrollIntoView?.({ block: 'center' });
-      },
-      { injector: this.injector },
-    );
+    focusFirstInvalid(this.host, this.injector);
   }
 
   /** Only a saved section can be signed, so unsaved changes are saved first. */
@@ -475,7 +473,7 @@ export class SectionPage implements HasUnsavedChanges {
   private confirmSign(section: SectionDetails): void {
     showProposals(this.proposals, section);
     this.dialog
-      .open<SignSectionDialog, SignSectionData, SignSectionResult>(SignSectionDialog, {
+      .open<SignSectionDialog, SignSectionData, DialogResult<SectionDetails>>(SignSectionDialog, {
         width: '48rem',
         maxWidth: 'calc(100vw - 32px)',
         disableClose: true,
@@ -489,7 +487,7 @@ export class SectionPage implements HasUnsavedChanges {
           return;
         }
         clearProposals(this.proposals);
-        this.show(result.section);
+        this.show(result.done);
         this.notifications.success('diagnosis.sections.sign.done');
         // The menu counts the sections that wait for the user.
         this.badges.refresh(true);
@@ -500,7 +498,7 @@ export class SectionPage implements HasUnsavedChanges {
     const section = this.section();
     if (!section) return;
     this.dialog
-      .open<ReasonDialog<SectionDetails>, unknown, ReasonDialogResult<SectionDetails>>(
+      .open<ReasonDialog<SectionDetails>, unknown, DialogResult<SectionDetails>>(
         ReasonDialog,
         reasonDialog({
           titleKey: 'diagnosis.sections.return.title',
@@ -534,7 +532,7 @@ export class SectionPage implements HasUnsavedChanges {
         this.outdated(result.error);
         return;
       }
-      this.adopt(result.section);
+      this.adopt(result.done);
       this.notifications.success('diagnosis.sections.give.done');
       this.badges.refresh(true);
     });

@@ -3,6 +3,7 @@ import { RedirectFunction, Routes } from '@angular/router';
 import {
   AuthService,
   BranchContextService,
+  CARE_TEAM_ROLES,
   FORBIDDEN_PATH,
   moduleTexts,
   permissionGuard,
@@ -11,7 +12,7 @@ import {
 } from '@core';
 import { loadModuleLayout, unsavedChangesGuard } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
-import { CARE_TEAM_ROLES, DP } from './data-access/permissions';
+import { DP } from './data-access/permissions';
 
 const NAV: ModuleNavGroup[] = [
   {
@@ -95,6 +96,7 @@ export const diagnosisRoutes: Routes = [
       {
         // No guard: every reader of the student's diagnosis may open it, and the API refuses everyone else.
         path: 'educational-diagnoses/:id',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./feature-educational-diagnosis/educational-diagnosis-page').then(
             (c) => c.EducationalDiagnosisPage,

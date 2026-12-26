@@ -3,7 +3,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, Tag } from '@shared';
 import { SectionDetails, SectionItem } from '../data-access/section-models';
 import { DecisionText } from './decision-text';
-import { ItemAnswer, ItemTarget } from './item-answer';
+import { ItemAnswer, ItemTarget } from '../ui/item-answer';
 
 /** The most urgent first, then those without a priority, each in the order of the section. */
 function byPriority(items: readonly SectionItem[]): SectionItem[] {
@@ -35,9 +35,7 @@ function byPriority(items: readonly SectionItem[]): SectionItem[] {
                   'diagnosis.sections.weakPoints.one' | transloco
                 }}</app-tag>
               } @else {
-                <app-tag tone="success">{{
-                  'diagnosis.sections.proposals.strength' | transloco
-                }}</app-tag>
+                <app-tag>{{ 'diagnosis.sections.proposals.strength' | transloco }}</app-tag>
               }
             </div>
             <p class="muted">

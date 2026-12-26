@@ -15,7 +15,7 @@ import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, ConfirmService, LoadFailed, LocalNamePipe, Tag } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
-import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { CareTeamApi } from '../data-access/care-team.api';
 import { CareTeamMember, CareTeamPage, MedicalDiagnosisItem } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, displayName } from '../ui/diagnosis-ui';
 import {
@@ -53,6 +53,9 @@ import { SpecializationNames } from './specialization-names';
           </button>
         }
       </div>
+      @if (error(); as e) {
+        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      }
       @if (team(); as t) {
         <h3>{{ 'diagnosis.careTeam.required' | transloco }}</h3>
         @if (uncovered()) {
@@ -168,7 +171,7 @@ import { SpecializationNames } from './specialization-names';
   `,
 })
 export class CareTeamCard {
-  private readonly api = inject(DiagnosisApi);
+  private readonly api = inject(CareTeamApi);
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
   private readonly language = inject(LanguageService);
@@ -184,6 +187,7 @@ export class CareTeamCard {
   protected readonly busy = signal(false);
   protected readonly team = signal<CareTeamPage | null>(null);
   protected readonly failed = signal(false);
+  protected readonly error = signal<string | null>(null);
   protected readonly again = new Subject<void>();
 
   protected readonly uncovered = computed(
@@ -257,7 +261,8 @@ export class CareTeamCard {
     });
     if (!ok || this.busy()) return;
     this.busy.set(true);
-    this.api.removeFromCareTeam(this.studentId(), user.id).subscribe({
+    this.error.set(null);
+    this.api.remove(this.studentId(), user.id).subscribe({
       next: (team) => {
         this.busy.set(false);
         this.team.set(team);
@@ -270,8 +275,7 @@ export class CareTeamCard {
           this.outdated.emit(e);
           return;
         }
-        const key = diagnosisErrorKey(e);
-        if (key) this.notifications.error(key);
+        this.error.set(diagnosisErrorKey(e));
       },
     });
   }

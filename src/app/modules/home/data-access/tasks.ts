@@ -1,3 +1,4 @@
+import { QUESTIONS_FRAGMENT } from '@core';
 import { HomeData } from './models';
 
 /** A name in both languages. */
@@ -37,9 +38,6 @@ export interface HomeTask {
   /** The part of that page it is about. */
   fragment?: string;
 }
-
-/** The questions of the school on a child's page. */
-export const QUESTIONS_FRAGMENT = 'questions';
 
 export type TaskGroupKey = 'late' | 'today' | 'week' | 'later';
 

@@ -10,7 +10,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { CareTeamApi } from '../data-access/care-team.api';
 import { CareTeamCandidate, CareTeamPage, PersonRef } from '../data-access/models';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { StaffPicker } from './staff-picker';
@@ -70,21 +70,20 @@ export type AddCareTeamMemberResult =
   `,
 })
 export class AddCareTeamMemberDialog {
-  private readonly api = inject(DiagnosisApi);
+  private readonly api = inject(CareTeamApi);
   private readonly ref =
     inject<MatDialogRef<AddCareTeamMemberDialog, AddCareTeamMemberResult>>(MatDialogRef);
   protected readonly data = inject<AddCareTeamMemberData>(MAT_DIALOG_DATA);
 
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly find = (search: string) =>
-    this.api.careTeamCandidates(this.data.studentId, search);
+  protected readonly find = (search: string) => this.api.candidates(this.data.studentId, search);
 
   protected add({ user }: CareTeamCandidate): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    this.api.addToCareTeam(this.data.studentId, user.id).subscribe({
+    this.api.add(this.data.studentId, user.id).subscribe({
       next: (team) => this.ref.close({ team, added: user }),
       error: (e: ApiError) => {
         this.busy.set(false);

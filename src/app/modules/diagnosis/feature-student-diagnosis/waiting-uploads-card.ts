@@ -7,7 +7,7 @@ import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
-import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import { MedicalDiagnosisItem, WaitingUpload } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, isOutOfReach, saveAs } from '../ui/diagnosis-ui';
 import { AcceptUploadData, AcceptUploadDialog, AcceptUploadResult } from './accept-upload-dialog';
@@ -99,7 +99,7 @@ import { AcceptUploadData, AcceptUploadDialog, AcceptUploadResult } from './acce
   `,
 })
 export class WaitingUploadsCard {
-  private readonly api = inject(DiagnosisApi);
+  private readonly api = inject(ReportUploadsApi);
   private readonly dialog = inject(MatDialog);
   private readonly document = inject(DOCUMENT);
   private readonly notifications = inject(NotificationService);
@@ -127,7 +127,7 @@ export class WaitingUploadsCard {
           this.uploads.set([]);
           this.failed.set(false);
           this.error.set(null);
-          return this.api.waitingUploads(this.studentId()).pipe(
+          return this.api.waiting(this.studentId()).pipe(
             catchError((e: ApiError) => {
               // Whoever may no longer accept is told nothing of what waits, not even that it could not be read.
               this.failed.set(!isOutOfReach(e));
@@ -143,7 +143,7 @@ export class WaitingUploadsCard {
   protected open(upload: WaitingUpload): void {
     this.opening.set(upload.id);
     this.error.set(null);
-    this.api.waitingUploadFile(upload.id).subscribe({
+    this.api.waitingFile(upload.id).subscribe({
       next: (blob) => {
         this.opening.set(null);
         saveAs(this.document, blob, upload.fileName);

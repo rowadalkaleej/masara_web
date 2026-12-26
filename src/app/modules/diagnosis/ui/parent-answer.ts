@@ -3,8 +3,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, Tag } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import { BilingualText, RatingRange } from '../data-access/section-models';
-import { ItemAnswer } from '../feature-section/item-answer';
-import { DxNamePipe } from '../ui/diagnosis-ui';
+import { DxNamePipe } from './diagnosis-ui';
+import { ItemAnswer } from './item-answer';
 
 /** What a guardian answered to a parent item, who and when, marked "for information only". */
 @Component({

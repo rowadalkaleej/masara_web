@@ -47,6 +47,12 @@ export interface LoadedBranches {
 const STORAGE_PREFIX = 'masara.branch.';
 
 /**
+ * The system roles whose holders can be on a student's care team, and so be given a diagnosis section. No permission
+ * says it.
+ */
+export const CARE_TEAM_ROLES = ['teacher', 'specialist'];
+
+/**
  * The branch the user is working in, sent to the API as `X-Branch-Id`. `load()` reads the user's branches
  * and restores their last choice from `localStorage` when it is still one of them (a stale or tampered value
  * is ignored); otherwise the first active branch is chosen. A user who works organization-wide and holds no

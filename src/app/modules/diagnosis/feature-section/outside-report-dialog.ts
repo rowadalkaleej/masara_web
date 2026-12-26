@@ -10,18 +10,21 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
-import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, applyDefinitionErrors } from '@shared';
-import { CONSENT_FILE_ACCEPT } from '../data-access/models';
+import { SCAN_FILE_ACCEPT } from '../data-access/models';
 import { CENTRE_NAME_MAX, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
-import { consentFileError, diagnosisErrorKey, isOutdated, requiredText } from '../ui/diagnosis-ui';
-
-/** Closes with the changed section, or with the error when the page behind is out of date. */
-export type OutsideReportResult = { section: SectionDetails } | { error: ApiError };
+import {
+  DialogResult,
+  diagnosisErrorKey,
+  isOutdated,
+  requiredText,
+  scanFileError,
+} from '../ui/diagnosis-ui';
+import { FilePicker } from '../ui/file-picker';
 
 /**
  * Completes a section from the report of an outside licensed centre: the centre's name and the report itself, both
@@ -41,7 +44,7 @@ export type OutsideReportResult = { section: SectionDetails } | { error: ApiErro
     MatFormField,
     MatInput,
     MatButton,
-    MatIcon,
+    FilePicker,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.outside.title' | transloco }}</h2>
@@ -67,28 +70,21 @@ export type OutsideReportResult = { section: SectionDetails } | { error: ApiErro
             for="outside-file"
             [required]="!section.outsideReport"
             [hint]="
-              ('diagnosis.consent.fileHint' | transloco) +
               (section.outsideReport
-                ? ' ' + ('diagnosis.sections.outside.keepsFile' | transloco)
-                : '')
+                ? 'diagnosis.sections.outside.keepsFile'
+                : 'diagnosis.scanHint'
+              ) | transloco
             "
             [control]="form.controls.file"
           >
-            <div class="picker">
-              <button matButton="outlined" type="button" (click)="fileInput.click()">
-                <mat-icon svgIcon="upload_file" /> {{ 'diagnosis.files.choose' | transloco }}
-              </button>
-              <bdi>{{ form.controls.file.value?.name ?? section.outsideReport?.fileName }}</bdi>
-              <input
-                #fileInput
-                id="outside-file"
-                class="cdk-visually-hidden"
-                type="file"
-                tabindex="-1"
-                [accept]="accept"
-                (change)="choose(fileInput)"
-              />
-            </div>
+            <app-file-picker
+              inputId="outside-file"
+              [control]="form.controls.file"
+              [fileName]="
+                form.controls.file.value?.name ?? section.outsideReport?.fileName ?? undefined
+              "
+              [accept]="accept"
+            />
           </app-form-field>
         </div>
       </mat-dialog-content>
@@ -102,23 +98,14 @@ export type OutsideReportResult = { section: SectionDetails } | { error: ApiErro
       </mat-dialog-actions>
     </form>
   `,
-  styles: `
-    .picker {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      overflow-wrap: anywhere;
-    }
-  `,
 })
 export class OutsideReportDialog {
   private readonly api = inject(SectionsApi);
   private readonly ref =
-    inject<MatDialogRef<OutsideReportDialog, OutsideReportResult>>(MatDialogRef);
+    inject<MatDialogRef<OutsideReportDialog, DialogResult<SectionDetails>>>(MatDialogRef);
   protected readonly section = inject<SectionDetails>(MAT_DIALOG_DATA);
 
-  protected readonly accept = CONSENT_FILE_ACCEPT;
+  protected readonly accept = SCAN_FILE_ACCEPT;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = new FormGroup({
@@ -129,21 +116,12 @@ export class OutsideReportDialog {
     file: new FormControl<File | null>(null, [
       ({ value }) => {
         // The same kinds of file and size as a consent file.
-        const code = value ? consentFileError(value as File) : null;
+        const code = value ? scanFileError(value as File) : null;
         return code ? { api: { code } } : null;
       },
       ...(this.section.outsideReport ? [] : [Validators.required]),
     ]),
   });
-
-  protected choose(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    // Cleared so that choosing the same file again is noticed.
-    input.value = '';
-    if (!file) return;
-    this.form.controls.file.setValue(file);
-    this.form.controls.file.markAsTouched();
-  }
 
   protected submit(): void {
     this.form.markAllAsTouched();
@@ -152,7 +130,7 @@ export class OutsideReportDialog {
     this.busy.set(true);
     this.error.set(null);
     this.api.saveOutsideReport(this.section, centreName.trim(), file).subscribe({
-      next: (section) => this.ref.close({ section }),
+      next: (done) => this.ref.close({ done }),
       error: (e: ApiError) => {
         this.busy.set(false);
         if (isOutdated(e)) {

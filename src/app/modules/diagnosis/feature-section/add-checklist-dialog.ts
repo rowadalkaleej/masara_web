@@ -13,8 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadFailed, LocalNamePipe } from '@shared';
 import { ChecklistOption, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
-import { AddItemsResult } from './add-items-dialog';
+import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 
 /** Adds a checklist to a section, among those of its discipline. Closes as the dialog of the skill items does. */
 @Component({
@@ -101,7 +100,8 @@ import { AddItemsResult } from './add-items-dialog';
 })
 export class AddChecklistDialog {
   private readonly api = inject(SectionsApi);
-  private readonly ref = inject<MatDialogRef<AddChecklistDialog, AddItemsResult>>(MatDialogRef);
+  private readonly ref =
+    inject<MatDialogRef<AddChecklistDialog, DialogResult<SectionDetails>>>(MatDialogRef);
   private readonly section = inject<SectionDetails>(MAT_DIALOG_DATA);
 
   protected readonly options = signal<ChecklistOption[] | null>(null);
@@ -126,10 +126,10 @@ export class AddChecklistDialog {
     this.busy.set(true);
     this.error.set(null);
     this.api.addChecklist(this.section, checklistId).subscribe({
-      next: (section) => this.ref.close({ section }),
+      next: (done) => this.ref.close({ done }),
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.ref.close({ error: e });
+        if (mustReload(e)) this.ref.close({ error: e });
         else this.error.set(diagnosisErrorKey(e));
       },
     });

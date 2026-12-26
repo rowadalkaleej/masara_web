@@ -17,21 +17,21 @@ import {
 } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
-import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
+import { AppDatePipe, FormField, HasUnsavedChanges, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { CONSENT_FILE_ACCEPT, EducationalDiagnosis } from '../data-access/models';
+import { SCAN_FILE_ACCEPT, EducationalDiagnosis } from '../data-access/models';
 import {
   DX_STYLES,
   DxNamePipe,
-  consentFileError,
+  scanFileError,
   diagnosisErrorKey,
   isOutdated,
   saveAs,
 } from '../ui/diagnosis-ui';
+import { FilePicker } from '../ui/file-picker';
 
 /**
  * "Consent on file": the date of the guardian's consent and its scan. Optional, and nothing checks it. The saved
@@ -49,7 +49,7 @@ import {
     MatFormField,
     MatInput,
     MatButton,
-    MatIcon,
+    FilePicker,
   ],
   template: `
     <section class="card">
@@ -103,24 +103,15 @@ import {
               [label]="'diagnosis.consent.file' | transloco"
               for="consent-file"
               [required]="true"
-              [hint]="'diagnosis.consent.fileHint' | transloco"
+              [hint]="'diagnosis.scanHint' | transloco"
               [control]="form.controls.file"
             >
-              <div class="picker">
-                <button matButton="outlined" type="button" (click)="fileInput.click()">
-                  <mat-icon svgIcon="upload_file" /> {{ 'diagnosis.consent.choose' | transloco }}
-                </button>
-                <bdi>{{ form.controls.file.value?.name }}</bdi>
-                <input
-                  #fileInput
-                  id="consent-file"
-                  class="cdk-visually-hidden"
-                  type="file"
-                  tabindex="-1"
-                  [accept]="accept"
-                  (change)="pick(fileInput)"
-                />
-              </div>
+              <app-file-picker
+                inputId="consent-file"
+                [control]="form.controls.file"
+                [fileName]="form.controls.file.value?.name"
+                [accept]="accept"
+              />
             </app-form-field>
           </div>
           <div class="form-actions">
@@ -135,20 +126,9 @@ import {
       }
     </section>
   `,
-  styles: [
-    DX_STYLES,
-    `
-      .picker {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-        overflow-wrap: anywhere;
-      }
-    `,
-  ],
+  styles: [DX_STYLES, ``],
 })
-export class ConsentCard {
+export class ConsentCard implements HasUnsavedChanges {
   private readonly api = inject(DiagnosisApi);
   private readonly notifications = inject(NotificationService);
   private readonly document = inject(DOCUMENT);
@@ -159,7 +139,7 @@ export class ConsentCard {
   /** Someone else changed the diagnosis: the page has to load it again. What was filled in here stays. */
   readonly outdated = output<void>();
 
-  protected readonly accept = CONSENT_FILE_ACCEPT;
+  protected readonly accept = SCAN_FILE_ACCEPT;
   protected readonly saving = signal(false);
   protected readonly downloading = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -168,19 +148,15 @@ export class ConsentCard {
     file: new FormControl<File | null>(null, [
       Validators.required,
       ({ value }) => {
-        const code = value ? consentFileError(value as File) : null;
+        const code = value ? scanFileError(value as File) : null;
         return code ? { api: { code } } : null;
       },
     ]),
   });
 
-  protected pick(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    // Cleared so that choosing the same file again is noticed.
-    input.value = '';
-    if (!file) return;
-    this.form.controls.file.setValue(file);
-    this.form.controls.file.markAsTouched();
+  hasUnsavedChanges(): boolean {
+    const { consentDate, file } = this.form.getRawValue();
+    return this.diagnosis().canEdit && !!(consentDate || file);
   }
 
   protected save(): void {

@@ -302,8 +302,11 @@ test('a cancelled educational diagnosis has no form or button left', async ({
   await theirs.context().close();
 
   // The reason is optional.
-  await page.getByRole('button', { name: 'Cancel the diagnosis' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel the diagnosis' }).click();
+  await page.getByRole('button', { name: 'Cancel the educational diagnosis' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Cancel the educational diagnosis' })
+    .click();
   await expect(page.locator('app-educational-state')).toHaveText('Cancelled');
   const content = page.locator('app-educational-diagnosis-page');
   await expect(content.getByRole('button')).toHaveCount(0);

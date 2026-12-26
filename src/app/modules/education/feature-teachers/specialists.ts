@@ -1,18 +1,12 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  linkedSignal,
-  signal,
-} from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
+import { Params, Router } from '@angular/router';
 import { AuthService, BranchContextService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -27,7 +21,7 @@ import {
   localName,
   translationChanges,
 } from '@shared';
-import { catchError, debounceTime, firstValueFrom, map, of, switchMap } from 'rxjs';
+import { catchError, debounceTime, firstValueFrom, map, of, skip, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { Page, SpecialistItem } from '../data-access/models';
 import { P } from '../data-access/permissions';
@@ -68,8 +62,8 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
         <mat-icon matPrefix svgIcon="search" />
         <input
           matInput
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
+          [ngModel]="search() ?? ''"
+          (ngModelChange)="turnTo({ search: $event || null, page: null })"
           [attr.aria-label]="'common.search' | transloco"
           [placeholder]="'education.teachers.search' | transloco"
         />
@@ -81,12 +75,12 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
       <app-data-table
         dataKey="userId"
         [columns]="columns()"
-        [items]="page().items"
-        [totalCount]="page().totalCount"
+        [items]="result().items"
+        [totalCount]="result().totalCount"
         [page]="paging().page"
         [pageSize]="paging().pageSize"
         [loading]="loading()"
-        (pageChange)="paging.set($event)"
+        (pageChange)="turnTo({ page: $event.page, pageSize: $event.pageSize })"
       >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
@@ -145,22 +139,25 @@ export class SpecialistsList {
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   private readonly translations = translationChanges();
 
+  // From the URL.
+  readonly search = input<string>();
+  readonly page = input<string>();
+  readonly pageSize = input<string>();
+
   protected readonly branch = this.context.activeBranch;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.teachersManage));
-  protected readonly search = signal('');
-  private readonly term = computed(() => this.search().trim());
-  /** Another branch or search starts at its first page. */
-  protected readonly paging = linkedSignal<unknown, PageQuery>({
-    source: () => ({ branch: this.context.activeBranchId(), term: this.term() }),
-    computation: (_, before) => ({ page: 1, pageSize: before?.value.pageSize ?? 20 }),
-  });
+  protected readonly paging = computed<PageQuery>(() => ({
+    page: Math.max(1, Number(this.page()) || 1),
+    pageSize: Number(this.pageSize()) || 20,
+  }));
   private readonly reloads = signal(0);
   private readonly request = computed(() => ({
     branchId: this.context.activeBranchId(),
-    search: this.term(),
+    search: (this.search() ?? '').trim(),
     paging: this.paging(),
     reloads: this.reloads(),
   }));
@@ -184,7 +181,7 @@ export class SpecialistsList {
   protected readonly loading = computed(() => this.answer()?.request !== this.request());
   protected readonly failed = computed(() => !this.loading() && !!this.answer()?.failed);
   /** The last page read, kept while it is read again, but never under the name of another branch. */
-  protected readonly page = computed(() => {
+  protected readonly result = computed(() => {
     const answer = this.answer();
     return answer?.request.branchId === this.context.activeBranchId() ? answer!.page : EMPTY;
   });
@@ -201,6 +198,21 @@ export class SpecialistsList {
         : []),
     ];
   });
+
+  constructor() {
+    // Another branch starts at its first page.
+    toObservable(this.context.activeBranchId)
+      .pipe(skip(1), takeUntilDestroyed())
+      .subscribe(() => this.turnTo({ page: null }));
+  }
+
+  protected turnTo(queryParams: Params): void {
+    void this.router.navigate([], {
+      queryParams,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   protected reload(): void {
     this.reloads.update((n) => n + 1);

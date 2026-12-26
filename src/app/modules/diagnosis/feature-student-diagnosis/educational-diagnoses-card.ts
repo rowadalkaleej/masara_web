@@ -89,7 +89,8 @@ export class EducationalDiagnosesCard {
   readonly studentId = input.required<string>();
   /** The one the student's category and degree come from. */
   readonly latestApprovedId = input.required<string | null>();
-  protected readonly diagnoses = signal<EducationalDiagnosisSummary[] | null>(null);
+  /** Null until they are loaded. The page reads them too. */
+  readonly diagnoses = signal<EducationalDiagnosisSummary[] | null>(null);
   protected readonly failed = signal(false);
   private readonly again = new Subject<void>();
 

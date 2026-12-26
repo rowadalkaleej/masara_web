@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Router, Routes } from '@angular/router';
 import { AuthService, FORBIDDEN_PATH, moduleTexts, permissionGuard } from '@core';
-import { loadModuleLayout } from '@shared';
+import { loadModuleLayout, unsavedChangesGuard } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import { SP } from './data-access/permissions';
 
@@ -122,6 +122,7 @@ export const myChildrenRoutes: Routes = [
       {
         path: ':id',
         canMatch: [permissionGuard(SP.myChildrenView)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./feature-my-children/my-children').then((c) => c.MyChild),
       },
     ],

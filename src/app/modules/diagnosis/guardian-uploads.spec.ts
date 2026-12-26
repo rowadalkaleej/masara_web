@@ -2,6 +2,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
+import { HasUnsavedChanges } from '@shared';
 import { GuardianUpload } from './data-access/models';
 import { DIAGNOSIS_MY_CHILD_CARDS } from './diagnosis.extensions';
 
@@ -111,6 +112,18 @@ describe("the card of a guardian's uploads on their child's page", () => {
     expect(rows()[1]).toContain('diagnosis.myUploads.states.Accepted');
     expect(rows()[1]).toContain('diagnosis.myUploads.acceptedOn');
     expect(rows()[1]).toContain('05/02/2026');
+  });
+
+  it("tells the child's page that a file is chosen and not sent yet", async () => {
+    await open([]);
+    const card = fixture.componentInstance as HasUnsavedChanges;
+    expect(card.hasUnsavedChanges()).toBe(false);
+    choose(pdf());
+    expect(card.hasUnsavedChanges()).toBe(true);
+    submit();
+    http.expectOne(UPLOADS).flush(waiting, created);
+    await render();
+    expect(card.hasUnsavedChanges()).toBe(false);
   });
 
   it('sends a file for their child, which then waits, and says that the school checks it first', async () => {

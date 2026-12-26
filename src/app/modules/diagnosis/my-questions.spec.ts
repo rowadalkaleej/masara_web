@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
+import { HasUnsavedChanges } from '@shared';
 import { Question, Questions } from './data-access/parent-item-models';
 import { DIAGNOSIS_MY_CHILD_CARDS } from './diagnosis.extensions';
 import { MY_CHILD } from './testing/open-my-child';
@@ -339,6 +340,20 @@ describe("the questions of the school on a child's page", () => {
     expect(leave()).toBe(false);
     radios(rows()[0])[4].click();
     expect(leave()).toBe(true);
+  });
+
+  it("tell the child's page that it holds answers that are not saved, until they are", async () => {
+    await open();
+    const card = fixture.componentInstance as HasUnsavedChanges;
+    expect(card.hasUnsavedChanges()).toBe(false);
+    radios(rows()[0])[4].click();
+    expect(card.hasUnsavedChanges()).toBe(true);
+    await save();
+    http
+      .expectOne(ONE)
+      .flush({ ...questions, version: 6, items: [{ ...naming, rating: 4 }, attention, jumps] });
+    await render();
+    expect(card.hasUnsavedChanges()).toBe(false);
   });
 
   it('are what a link to the questions leads to, and only such a link', async () => {

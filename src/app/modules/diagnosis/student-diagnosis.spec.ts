@@ -8,6 +8,7 @@ import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { ConfirmOptions, ConfirmService, DefinitionDetails, DefinitionSummary } from '@shared';
 import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from './data-access/models';
 import { diagnosisRoutes } from './diagnosis.routes';
+import { diagnosis as educational, motor } from './testing/sections';
 
 const API = '/api/v1/diagnosis';
 const PAGE = `${API}/students/s1/medical-diagnoses`;
@@ -475,6 +476,25 @@ describe("a student's diagnosis page", () => {
       },
     );
 
+    it('says on the card why the API refused, until it is tried again', async () => {
+      await open();
+      const alert = () => el().querySelector('app-medical-diagnoses-card [role=alert]');
+      button(NO_LONGER)!.click();
+      await render();
+      http
+        .expectOne(MARK)
+        .flush(
+          { code: 'diagnosis.students.student_left' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await render();
+      expect(alert()!.textContent).toContain('diagnosis.errors.students.student_left');
+      http.expectNone(PAGE);
+      button(NO_LONGER)!.click();
+      await render();
+      expect(alert()).toBeNull();
+    });
+
     it('can be tried again when the API could not be reached', async () => {
       await open();
       button(NO_LONGER)!.click();
@@ -576,6 +596,42 @@ describe("a student's diagnosis page", () => {
           'التوحد',
         ]);
       });
+    });
+
+    it('says at once that it can bring new sections and items to the open educational diagnosis', async () => {
+      const DIAGNOSIS = `${API}/educational-diagnoses/e1`;
+      const note = 'diagnosis.newlyLinked.note';
+      await openForm();
+      http.expectOne(`${API}/students/s1/educational-diagnoses`).flush([
+        {
+          id: 'e1',
+          purpose: 'FirstDiagnosis',
+          state: 'InProgress',
+          startedAt: '2026-02-10T08:00:00Z',
+          startedBy: sara,
+        },
+      ]);
+      await render();
+      http.expectNone(DIAGNOSIS);
+      await pick(asthmaEntry);
+      submit();
+      http
+        .expectOne(PAGE)
+        .flush(
+          { ...autism, id: 'm9', enteredAt: '2026-02-20T08:00:00Z' },
+          { status: 201, statusText: 'Created' },
+        );
+      const request = await vi.waitFor(() => {
+        harness.detectChanges();
+        return http.expectOne(DIAGNOSIS);
+      });
+      expect(el().textContent).not.toContain(note);
+      request.flush({
+        ...educational,
+        newlyLinked: { medicalDiagnoses: [], disciplines: [motor], sections: [] },
+      });
+      await render();
+      expect(el().textContent).toContain(note);
     });
 
     it('offers the fields of the record and no others, with only the diagnosis required', async () => {
