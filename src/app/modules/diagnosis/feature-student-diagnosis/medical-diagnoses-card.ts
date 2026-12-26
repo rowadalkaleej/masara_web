@@ -47,6 +47,9 @@ import { ReportExpectationControl } from './report-expectation';
           </button>
         }
       </div>
+      @if (error(); as e) {
+        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      }
       @if (failed(); as f) {
         <div class="alert alert-danger" role="alert">
           <div>
@@ -125,7 +128,7 @@ import { ReportExpectationControl } from './report-expectation';
     }
     ul {
       margin: 4px 0;
-      padding-inline-start: 20px;
+      padding-inline-start: 16px;
     }
     app-medical-diagnosis-record + app-medical-diagnosis-record {
       margin-block-start: 16px;
@@ -156,6 +159,7 @@ export class MedicalDiagnosesCard {
   readonly outdated = output<ApiError>();
 
   protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
   /** The files of a new record that could not be attached. The record itself is saved. */
   protected readonly failed = signal<{ record: MedicalDiagnosisItem; files: FailedFile[] } | null>(
     null,
@@ -210,6 +214,7 @@ export class MedicalDiagnosesCard {
     });
     if (!ok || this.busy()) return;
     this.busy.set(true);
+    this.error.set(null);
     this.api.markNoLongerApplies(record).subscribe({
       next: (item) => {
         this.busy.set(false);
@@ -222,8 +227,7 @@ export class MedicalDiagnosesCard {
           this.outdated.emit(e);
           return;
         }
-        const key = diagnosisErrorKey(e);
-        if (key) this.notifications.error(key);
+        this.error.set(diagnosisErrorKey(e));
       },
     });
   }

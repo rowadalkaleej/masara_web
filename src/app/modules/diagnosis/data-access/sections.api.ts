@@ -51,17 +51,6 @@ export class SectionsApi {
     );
   }
 
-  cancelDiagnosis(
-    diagnosis: Pick<EducationalDiagnosis, 'id' | 'version'>,
-    reason: string | null,
-  ): Observable<EducationalDiagnosis> {
-    return this.http.post<EducationalDiagnosis>(
-      `${this.diagnosesUrl}/${diagnosis.id}/cancel`,
-      { reason },
-      { headers: ifMatch(diagnosis.version) },
-    );
-  }
-
   section(id: string): Observable<SectionDetails> {
     return this.http.get<SectionDetails>(`${this.sectionsUrl}/${id}`);
   }

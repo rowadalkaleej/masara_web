@@ -28,6 +28,9 @@ import { diagnosisErrorKey } from '../ui/diagnosis-ui';
         <span class="cdk-visually-hidden">{{ name() }}</span>
       </button>
     }
+    @if (error(); as e) {
+      <span class="alert alert-danger" role="alert">{{ e | transloco }}</span>
+    }
   `,
   styles: `
     :host {
@@ -58,12 +61,14 @@ export class GuardianVisibility {
   readonly outdated = output<ApiError>();
 
   protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
 
   protected async toggle(): Promise<void> {
     const isHidden = !this.isHidden();
     if (!isHidden && this.isWithinSight() && !(await this.confirmShow())) return;
     if (this.busy()) return;
     this.busy.set(true);
+    this.error.set(null);
     this.api.setGuardianVisibility(this.kind(), this.partId(), isHidden).subscribe({
       next: () => {
         this.busy.set(false);
@@ -76,8 +81,7 @@ export class GuardianVisibility {
           this.outdated.emit(e);
           return;
         }
-        const key = diagnosisErrorKey(e);
-        if (key) this.notifications.error(key);
+        this.error.set(diagnosisErrorKey(e));
       },
     });
   }

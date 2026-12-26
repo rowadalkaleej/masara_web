@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   Injector,
-  afterNextRender,
   inject,
   signal,
 } from '@angular/core';
@@ -23,28 +22,24 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, clearApiErrors } from '@shared';
 import { PROPOSED_DECISIONS, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
+import { ItemAnswer, ItemTarget } from '../ui/item-answer';
+import { ProposalForm, focusFirstInvalid, isAnswered } from '../ui/item-forms';
+import { ProposalFields } from '../ui/proposal-fields';
 import { CHOICE_STYLES } from '../ui/section-ui';
-import { ItemAnswer, ItemTarget } from './item-answer';
-import { ProposalFields } from './proposal-fields';
 import {
-  ProposalForm,
   ProposalsForm,
   proposalsInput,
   refuseProposals,
   strengthsOf,
   weakPointsOf,
 } from './proposals-form';
-import { isAnswered } from './section-form';
 
 /** The saved section, and the form of the page with the starting point on it. */
 export interface SignSectionData {
   section: SectionDetails;
   proposals: ProposalsForm;
 }
-
-/** Closes with the signed section, or with the error when the page behind is out of date. */
-export type SignSectionResult = { section: SectionDetails } | { error: ApiError };
 
 /**
  * The review of a saved section before it is signed: how many items have no answer, one proposed decision for each weak
@@ -205,7 +200,8 @@ export class SignSectionDialog {
   private readonly api = inject(SectionsApi);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  private readonly ref = inject<MatDialogRef<SignSectionDialog, SignSectionResult>>(MatDialogRef);
+  private readonly ref =
+    inject<MatDialogRef<SignSectionDialog, DialogResult<SectionDetails>>>(MatDialogRef);
   private readonly data = inject<SignSectionData>(MAT_DIALOG_DATA);
 
   protected readonly section = this.data.section;
@@ -241,37 +237,25 @@ export class SignSectionDialog {
       this.errors.set([
         isUndecided ? 'diagnosis.errors.sections.weak_points_undecided' : 'validation.failed',
       ]);
-      this.showInvalid();
+      focusFirstInvalid(this.host, this.injector);
       return;
     }
     const sent = proposalsInput(this.proposals, this.section);
     this.busy.set(true);
     this.api.sign(this.section, sent).subscribe({
-      next: (section) => this.ref.close({ section }),
+      next: (done) => this.ref.close({ done }),
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) {
+        if (mustReload(e)) {
           this.ref.close({ error: e });
         } else if (e.code === 'validation.failed') {
           this.errors.set([...new Set([e.code, ...refuseProposals(this.proposals, e, sent)])]);
-          this.showInvalid();
+          focusFirstInvalid(this.host, this.injector);
         } else {
           const key = diagnosisErrorKey(e);
           this.errors.set(key ? [key] : []);
         }
       },
     });
-  }
-
-  /** Leads to the first field with an error: a section can have many weak points. */
-  private showInvalid(): void {
-    afterNextRender(
-      () => {
-        const field = this.host.querySelector<HTMLElement>('input.ng-invalid, textarea.ng-invalid');
-        field?.focus();
-        field?.scrollIntoView?.({ block: 'center' });
-      },
-      { injector: this.injector },
-    );
   }
 }

@@ -11,11 +11,12 @@ import {
   StudentDiagnosisPage,
   StudentFacts,
 } from '../data-access/models';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { DX_STYLES, DxStudentLinePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { CareTeamCard } from '../feature-care-team/care-team-card';
 import { CurrentCategoryCard } from './current-category-card';
 import { EducationalDiagnosesCard } from './educational-diagnoses-card';
 import { MedicalDiagnosesCard } from './medical-diagnoses-card';
+import { NewlyLinkedNote } from './newly-linked-note';
 import { ReDiagnosisCard } from './re-diagnosis-card';
 import { StudentFactsCard } from './student-facts-card';
 import { WaitingUploadsCard } from './waiting-uploads-card';
@@ -31,19 +32,20 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
     TranslocoPipe,
     PageHeader,
     LoadFailed,
-    DxNamePipe,
+    DxStudentLinePipe,
     CurrentCategoryCard,
     StudentFactsCard,
     CareTeamCard,
     WaitingUploadsCard,
     MedicalDiagnosesCard,
+    NewlyLinkedNote,
     ReDiagnosisCard,
     EducationalDiagnosesCard,
   ],
   template: `
     <app-page-header
       [title]="'diagnosis.studentPage.title' | transloco"
-      [subtitle]="page() ? (page()!.student | dxName) + ' · ' + page()!.student.studentNumber : ''"
+      [subtitle]="page()?.student | dxStudentLine"
     />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -84,6 +86,9 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
         (changed)="changed($event)"
         (outdated)="outdated($event)"
       />
+      @if (p.canEdit) {
+        <app-newly-linked-note [records]="p.medicalDiagnoses" [diagnoses]="list.diagnoses()" />
+      }
       @if (p.reDiagnosis; as r) {
         <app-re-diagnosis-card
           class="block"

@@ -15,10 +15,7 @@ import { LoadFailed, LocalNamePipe } from '@shared';
 import { CatalogName } from '../data-access/models';
 import { ItemOption, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
-
-/** Closes with the changed section, or with the error when the page behind is out of date. */
-export type AddItemsResult = { section: SectionDetails } | { error: ApiError };
+import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 
 /** Adds skill items to a section, among those the catalog offers for it. */
 @Component({
@@ -64,6 +61,9 @@ export type AddItemsResult = { section: SectionDetails } | { error: ApiError };
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      @if (options()?.length && !chosen().size) {
+        <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+      }
       <button matButton type="button" mat-dialog-close [disabled]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
@@ -93,7 +93,8 @@ export type AddItemsResult = { section: SectionDetails } | { error: ApiError };
 })
 export class AddItemsDialog {
   private readonly api = inject(SectionsApi);
-  private readonly ref = inject<MatDialogRef<AddItemsDialog, AddItemsResult>>(MatDialogRef);
+  private readonly ref =
+    inject<MatDialogRef<AddItemsDialog, DialogResult<SectionDetails>>>(MatDialogRef);
   private readonly section = inject<SectionDetails>(MAT_DIALOG_DATA);
 
   protected readonly options = signal<ItemOption[] | null>(null);
@@ -138,10 +139,10 @@ export class AddItemsDialog {
     this.busy.set(true);
     this.error.set(null);
     this.api.addItems(this.section, [...this.chosen()]).subscribe({
-      next: (section) => this.ref.close({ section }),
+      next: (done) => this.ref.close({ done }),
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.ref.close({ error: e });
+        if (mustReload(e)) this.ref.close({ error: e });
         else this.error.set(diagnosisErrorKey(e));
       },
     });

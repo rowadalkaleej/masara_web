@@ -87,6 +87,22 @@ describe('DefinitionPicker', () => {
     expect(chip.indexOf('يحكي قصة')).toBeLessThan(chip.indexOf('A_LONG_CODE'));
   });
 
+  it('keeps what is chosen when the names cannot be loaded', () => {
+    const { fixture, http } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    const changed = vi.fn();
+    fixture.componentRef.setInput('multiple', true);
+    fixture.componentInstance.registerOnChange(changed);
+    fixture.componentInstance.writeValue(['a', 'b', 'c']);
+    http
+      .expectOne((r) => r.params.has('ids'))
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('mat-chip-row')).toHaveLength(3);
+    el.querySelector<HTMLElement>('mat-chip-row button')!.click();
+    expect(changed).toHaveBeenLastCalledWith(['b', 'c']);
+  });
+
   it('keeps the search field out of the grid of chips, and names both', () => {
     const { fixture } = setup();
     const el = fixture.nativeElement as HTMLElement;

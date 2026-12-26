@@ -125,6 +125,15 @@ describe('the parent items of an educational diagnosis', () => {
     expect(card().textContent).toContain('07/03/2026');
   });
 
+  it('need at least one item, which the dialog says for as long as none is chosen', async () => {
+    const { dialog, box, choose, render } = await open();
+    await choose();
+    expect(dialog()!.textContent).toContain('diagnosis.chooseOne');
+    box('يقفز').click();
+    await render();
+    expect(dialog()!.textContent).not.toContain('diagnosis.chooseOne');
+  });
+
   it('start from what is chosen when a Supervisor changes them', async () => {
     const { http, box, choose, save, render } = await open(on);
     await choose();

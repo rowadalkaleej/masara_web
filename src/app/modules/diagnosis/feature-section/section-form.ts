@@ -1,13 +1,5 @@
-import {
-  AbstractControl,
-  FormArray,
-  FormControl,
-  FormGroup,
-  FormRecord,
-  Validators,
-} from '@angular/forms';
+import { FormArray, FormControl, FormGroup, FormRecord, Validators } from '@angular/forms';
 import { ApiError } from '@core';
-import { applyDefinitionErrors } from '@shared';
 import {
   SCORE_TEXT_MAX,
   SECTION_NOTE_MAX,
@@ -20,6 +12,7 @@ import {
   YesNoAnswer,
 } from '../data-access/section-models';
 import { notAfter, optionalText, requiredText, textOrNull } from '../ui/diagnosis-ui';
+import { putter, refuseAnswers, syncRecord } from '../ui/item-forms';
 
 export type ScoreForm = FormGroup<{ name: FormControl<string>; value: FormControl<string> }>;
 
@@ -112,9 +105,7 @@ export function showOnForm(
   today: () => string,
   { keepTyped }: { keepTyped: boolean },
 ): void {
-  const put = <T>(control: AbstractControl<T>, value: T) => {
-    if (!(keepTyped && control.dirty)) control.reset(value);
-  };
+  const put = putter(keepTyped);
   const c = form.controls;
   put(c.observations, section.observations ?? '');
   put(c.strengths, section.strengths ?? '');
@@ -128,13 +119,13 @@ export function showOnForm(
     c.tools.markAsPristine();
   }
 
-  const onSection = new Set(section.items.map((i) => i.id));
-  for (const id of Object.keys(c.answers.controls)) {
-    if (!onSection.has(id)) c.answers.removeControl(id);
-  }
+  syncRecord(
+    c.answers,
+    section.items.map((i) => i.id),
+    answerForm,
+  );
   for (const item of section.items) {
-    if (!c.answers.controls[item.id]) c.answers.addControl(item.id, answerForm());
-    const answer = c.answers.controls[item.id].controls;
+    const answer = c.answers.controls[item.id]!.controls;
     put(answer.rating, item.rating);
     put(answer.value, item.value);
     put(answer.answer, item.answer);
@@ -171,24 +162,4 @@ export function sectionInput(form: SectionForm, items: readonly SectionItem[]): 
  */
 export function refuseSection(form: SectionForm, error: ApiError, sent: SectionInput): string[] {
   return refuseAnswers(form, error, sent.answers);
-}
-
-/** As `refuseSection`, for any form that keeps its answers by the id of their item. */
-export function refuseAnswers(
-  form: FormGroup,
-  error: ApiError,
-  sent: readonly { itemId: string }[],
-): string[] {
-  const errors = (error.errors ?? []).map((e) => ({
-    ...e,
-    field: e.field
-      .replace(/^answers\[(\d+)\]/, (_, i) => `answers.${sent[Number(i)]?.itemId}`)
-      .replace(/\[(\d+)\]/g, '.$1'),
-  }));
-  return applyDefinitionErrors(form, { ...error, errors });
-}
-
-/** Whether an item has an answer. "Not assessed" is one; a note alone is none. */
-export function isAnswered(item: Pick<SectionItem, 'rating' | 'value' | 'answer'>): boolean {
-  return item.rating !== null || item.value !== null || item.answer !== null;
 }

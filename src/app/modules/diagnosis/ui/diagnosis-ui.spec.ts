@@ -1,7 +1,7 @@
 import { FormControl } from '@angular/forms';
-import { CONSENT_FILE_MAX_BYTES } from '../data-access/models';
+import { SCAN_FILE_MAX_BYTES } from '../data-access/models';
 import {
-  consentFileError,
+  scanFileError,
   diagnosisErrorKey,
   displayName,
   medicalFileError,
@@ -55,11 +55,11 @@ describe('diagnosis ui helpers', () => {
 
   it('accepts a PDF, JPEG or PNG of up to 10 MB as the consent file', () => {
     const file = (name: string, type: string, size = 1) => ({ name, type, size });
-    expect(consentFileError(file('a.pdf', 'application/pdf', CONSENT_FILE_MAX_BYTES))).toBeNull();
-    expect(consentFileError(file('a.JPG', ''))).toBeNull();
-    expect(consentFileError(file('a.docx', ''))).toBe('diagnosis.errors.consent.file_type');
-    expect(consentFileError(file('a.pdf', 'image/gif'))).toBe('diagnosis.errors.consent.file_type');
-    expect(consentFileError(file('a.png', 'image/png', CONSENT_FILE_MAX_BYTES + 1))).toBe(
+    expect(scanFileError(file('a.pdf', 'application/pdf', SCAN_FILE_MAX_BYTES))).toBeNull();
+    expect(scanFileError(file('a.JPG', ''))).toBeNull();
+    expect(scanFileError(file('a.docx', ''))).toBe('diagnosis.errors.consent.file_type');
+    expect(scanFileError(file('a.pdf', 'image/gif'))).toBe('diagnosis.errors.consent.file_type');
+    expect(scanFileError(file('a.png', 'image/png', SCAN_FILE_MAX_BYTES + 1))).toBe(
       'diagnosis.errors.consent.file_too_large',
     );
   });

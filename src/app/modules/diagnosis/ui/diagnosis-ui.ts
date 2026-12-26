@@ -14,11 +14,11 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { LanguageService } from '@core';
+import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone, formatAppDate, inlineApiErrorKey } from '@shared';
 import {
-  CONSENT_FILE_MAX_BYTES,
+  SCAN_FILE_MAX_BYTES,
   MEDICAL_FILE_MAX_BYTES,
   MedicalFileKind,
   PersonRef,
@@ -44,6 +44,20 @@ export class DxNamePipe implements PipeTransform {
   private readonly language = inject(LanguageService);
   transform(value: Named | null | undefined): string {
     return displayName(this.language.code(), value);
+  }
+}
+
+/**
+ * `{{ section.student | dxStudentLine }}`: a student's name and number, for a title bar, which takes text only. The marks
+ * around the number do what `<bdi dir="ltr">` does.
+ */
+@Pipe({ name: 'dxStudentLine', pure: false })
+export class DxStudentLinePipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform(student: StudentRef | undefined): string {
+    return student
+      ? `${displayName(this.language.code(), student)} · \u2066${student.studentNumber}\u2069`
+      : '';
   }
 }
 
@@ -114,6 +128,17 @@ const OUTDATED = new Set([
 export function isOutdated(error: { code: string }): boolean {
   return OUTDATED.has(error.code);
 }
+
+/**
+ * Whether the page has to load again after a refusal. For actions that check what the user typed before they send it: any
+ * refusal of the module then means that something changed meanwhile, or is no longer theirs to change.
+ */
+export function mustReload(error: { code: string }): boolean {
+  return error.code.startsWith('diagnosis.') || isOutdated(error);
+}
+
+/** What a dialog closes with: the API's answer, or the error when the page behind is out of date. */
+export type DialogResult<T> = { done: T } | { error: ApiError };
 
 /** Refusals that mean the user can no longer change this student's diagnosis, or see it at all. */
 const OUT_OF_REACH = new Set([
@@ -207,10 +232,10 @@ export function medicalFileError(
     : null;
 }
 
-/** Why a file cannot be the consent file, as a message key, or null when it can. The API checks again. */
-export function consentFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
+/** Why a file cannot be a scanned paper, as a message key, or null when it can. The API checks again. */
+export function scanFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
   if (!isScan(file)) return 'diagnosis.errors.consent.file_type';
-  return file.size > CONSENT_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
+  return file.size > SCAN_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
 }
 
 const UPLOAD_FILE_TYPE = 'diagnosis.errors.report_uploads.file_type';

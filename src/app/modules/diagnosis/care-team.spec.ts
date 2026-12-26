@@ -264,6 +264,22 @@ describe('the care team of a student', () => {
       },
     );
 
+    it('says on the card why the API refused, until it is tried again', async () => {
+      const { http, render, button, members, card } = await open();
+      const alert = () => card().querySelector('[role=alert]');
+      button('common.remove', members()[1])!.click();
+      await render();
+      http
+        .expectOne(REMOVE)
+        .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+      await render();
+      expect(alert()!.textContent).toContain('definitions.errors.concurrency_conflict');
+      expect(members()).toHaveLength(2);
+      button('common.remove', members()[1])!.click();
+      await render();
+      expect(alert()).toBeNull();
+    });
+
     it('can be tried again when the API could not be reached', async () => {
       const { http, render, button, members } = await open();
       button('common.remove', members()[1])!.click();

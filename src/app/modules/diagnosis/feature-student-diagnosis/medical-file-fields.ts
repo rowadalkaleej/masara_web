@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
-import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField } from '@shared';
 import { MEDICAL_FILE_ACCEPT, MEDICAL_FILE_KINDS, MedicalFileKind } from '../data-access/models';
 import { medicalFileError } from '../ui/diagnosis-ui';
+import { FilePicker } from '../ui/file-picker';
 
 export type MedicalFileForm = FormGroup<{
   file: FormControl<File | null>;
@@ -40,8 +39,7 @@ export function medicalFileForm(): MedicalFileForm {
     MatFormField,
     MatSelect,
     MatOption,
-    MatButton,
-    MatIcon,
+    FilePicker,
   ],
   template: `
     <div class="form-grid" [formGroup]="form()">
@@ -52,21 +50,12 @@ export function medicalFileForm(): MedicalFileForm {
         [hint]="'diagnosis.files.hint' | transloco"
         [control]="form().controls.file"
       >
-        <div class="picker">
-          <button matButton="outlined" type="button" (click)="fileInput.click()">
-            <mat-icon svgIcon="upload_file" /> {{ 'diagnosis.files.choose' | transloco }}
-          </button>
-          <bdi>{{ form().controls.file.value?.name }}</bdi>
-          <input
-            #fileInput
-            class="cdk-visually-hidden"
-            type="file"
-            tabindex="-1"
-            [id]="idPrefix() + '-file'"
-            [accept]="accept"
-            (change)="pick(fileInput)"
-          />
-        </div>
+        <app-file-picker
+          [inputId]="idPrefix() + '-file'"
+          [control]="form().controls.file"
+          [fileName]="form().controls.file.value?.name"
+          [accept]="accept"
+        />
       </app-form-field>
       <app-form-field
         [label]="'diagnosis.files.kind' | transloco"
@@ -88,15 +77,6 @@ export function medicalFileForm(): MedicalFileForm {
       </app-form-field>
     </div>
   `,
-  styles: `
-    .picker {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      overflow-wrap: anywhere;
-    }
-  `,
 })
 export class MedicalFileFields {
   readonly form = input.required<MedicalFileForm>();
@@ -104,14 +84,4 @@ export class MedicalFileFields {
   readonly idPrefix = input.required<string>();
   protected readonly kinds = MEDICAL_FILE_KINDS;
   protected readonly accept = MEDICAL_FILE_ACCEPT;
-
-  protected pick(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    // Cleared so that choosing the same file again is noticed.
-    input.value = '';
-    if (!file) return;
-    const control = this.form().controls.file;
-    control.setValue(file);
-    control.markAsTouched();
-  }
 }

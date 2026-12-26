@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
@@ -16,12 +17,13 @@ import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, LoadFailed, LocalNamePipe } from '@shared';
-import { EMPTY, Observable, of, switchMap } from 'rxjs';
+import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
+import { CareTeamApi } from '../data-access/care-team.api';
 import { EducationalDiagnosis } from '../data-access/models';
 import { SectionOption } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { StaffPicker } from '../feature-care-team/staff-picker';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 
 export interface PickSectionData {
   diagnosis: EducationalDiagnosis;
@@ -96,7 +98,7 @@ export function openPickSection(
                   <mat-option [value]="o.discipline.id">
                     {{ o.discipline | localName }}
                     @if (o.isSuggested) {
-                      <span class="suggested"
+                      <span class="muted"
                         >· {{ 'diagnosis.sections.pick.suggested' | transloco }}</span
                       >
                     }
@@ -124,6 +126,7 @@ export function openPickSection(
             searchId="section-staff-search"
             actionKey="diagnosis.sections.give.one"
             [find]="find"
+            [hasRequired]="hasRequired()"
             [busy]="busy()"
             (chosen)="pick($event.user.id)"
           />
@@ -154,10 +157,6 @@ export function openPickSection(
     p {
       margin: 8px 0;
     }
-    .suggested {
-      color: var(--color-success);
-      font-weight: 500;
-    }
   `,
 })
 export class PickSectionDialog {
@@ -172,6 +171,13 @@ export class PickSectionDialog {
   protected readonly error = signal<string | null>(null);
   protected readonly discipline = new FormControl<string | null>(null, Validators.required);
   protected readonly find = (search: string) => this.api.assignees(this.diagnosis.id, search);
+  /** Null until it is known, and when it could not be read. */
+  protected readonly hasRequired = toSignal(
+    inject(CareTeamApi)
+      .hasRequiredSpecializations(this.diagnosis.student.id)
+      .pipe(catchError(() => of(null))),
+    { initialValue: null },
+  );
 
   constructor() {
     this.load();
@@ -201,7 +207,7 @@ export class PickSectionDialog {
       next: (diagnosis) => this.ref.close({ diagnosis }),
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.ref.close({ error: e });
+        if (mustReload(e)) this.ref.close({ error: e });
         else this.error.set(diagnosisErrorKey(e));
       },
     });

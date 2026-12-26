@@ -10,7 +10,7 @@
   "searchHint": "Name, student number or ID",
   "quickLook": "At a glance",
   "myChildren": "My children",
-  "askedOfYou": "Asked of you",
+  "askedOfYou": "Asked of you: the school's questions ({{n}})",
   "careTeamStudents": "My students",
   "kpi": {
     "students": "Students",

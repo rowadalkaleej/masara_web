@@ -15,14 +15,21 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
-import { AppDatePipe, FormField, LoadFailed, Tag, applyDefinitionErrors } from '@shared';
+import {
+  AppDatePipe,
+  FormField,
+  HasUnsavedChanges,
+  LoadFailed,
+  Tag,
+  applyDefinitionErrors,
+} from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
-import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import { GuardianUpload, REPORT_UPLOAD_ACCEPT } from '../data-access/models';
 import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
+import { FilePicker } from '../ui/file-picker';
 
 /**
  * On a child's page in the parent area: the guardian sends the school a medical report, and sees what they sent and
@@ -39,7 +46,7 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
     FormField,
     LoadFailed,
     MatButton,
-    MatIcon,
+    FilePicker,
     Tag,
   ],
   providers: [provideTranslocoScope('diagnosis')],
@@ -60,26 +67,13 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
               [hint]="'diagnosis.myUploads.hint' | transloco"
               [control]="form.controls.file"
             >
-              <div class="picker">
-                <button
-                  matButton="outlined"
-                  type="button"
-                  [disabled]="sending()"
-                  (click)="fileInput.click()"
-                >
-                  <mat-icon svgIcon="upload_file" /> {{ 'diagnosis.files.choose' | transloco }}
-                </button>
-                <bdi>{{ form.controls.file.value?.name }}</bdi>
-                <input
-                  #fileInput
-                  id="my-upload-file"
-                  class="cdk-visually-hidden"
-                  type="file"
-                  tabindex="-1"
-                  [accept]="accept"
-                  (change)="pick(fileInput)"
-                />
-              </div>
+              <app-file-picker
+                inputId="my-upload-file"
+                [control]="form.controls.file"
+                [fileName]="form.controls.file.value?.name"
+                [accept]="accept"
+                [disabled]="sending()"
+              />
             </app-form-field>
             <div class="form-actions">
               <button matButton="filled" type="submit" [disabled]="sending()">
@@ -125,14 +119,6 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
     .intro {
       margin: 0 0 16px;
     }
-    .picker {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      min-inline-size: 0;
-      overflow-wrap: anywhere;
-    }
     form p {
       margin: 0;
     }
@@ -169,8 +155,8 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
     }
   `,
 })
-export class MyUploadsCard {
-  private readonly api = inject(DiagnosisApi);
+export class MyUploadsCard implements HasUnsavedChanges {
+  private readonly api = inject(ReportUploadsApi);
   private readonly notifications = inject(NotificationService);
   private readonly formDirective = viewChild(FormGroupDirective);
 
@@ -203,7 +189,7 @@ export class MyUploadsCard {
           this.error.set(null);
           // A file chosen for one child must not be sent for another.
           this.clear();
-          return this.api.myReportUploads(id).pipe(
+          return this.api.mine(id).pipe(
             catchError((e: ApiError) => {
               this.failed.set(e.status !== 404);
               return EMPTY;
@@ -215,13 +201,9 @@ export class MyUploadsCard {
       .subscribe((uploads) => this.uploads.set(uploads));
   }
 
-  protected pick(input: HTMLInputElement): void {
-    const file = input.files?.[0];
-    // Cleared so that choosing the same file again is noticed.
-    input.value = '';
-    if (!file) return;
-    this.form.controls.file.setValue(file);
-    this.form.controls.file.markAsTouched();
+  /** A file that was chosen and not sent. */
+  hasUnsavedChanges(): boolean {
+    return this.form.controls.file.value !== null;
   }
 
   protected send(): void {
@@ -231,7 +213,7 @@ export class MyUploadsCard {
     const id = this.studentId();
     this.sending.set(true);
     this.error.set(null);
-    this.api.sendReportUpload(id, file).subscribe({
+    this.api.send(id, file).subscribe({
       next: (upload) => {
         this.sending.set(false);
         this.notifications.success('diagnosis.myUploads.sent');

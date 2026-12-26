@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButton } from '@angular/material/button';
+import { MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -33,7 +34,8 @@ import { openReassign } from './reassign-section-dialog';
     LoadFailed,
     LocalNamePipe,
     DxNamePipe,
-    MatButton,
+    MatIconButton,
+    MatIcon,
   ],
   template: `
     <app-page-header
@@ -69,10 +71,11 @@ import { openReassign } from './reassign-section-dialog';
               {{ row.formerAssignee | dxName }}
             }
             @case ('actions') {
-              <button matButton type="button" (click)="reassign(row)">
-                {{ 'diagnosis.sections.toReassign.action' | transloco }}
+              <button matIconButton type="button" (click)="reassign(row)">
+                <mat-icon svgIcon="assignment_ind" />
                 <span class="cdk-visually-hidden"
-                  >{{ row.discipline | localName }} · {{ row.student | dxName }}</span
+                  >{{ 'diagnosis.sections.toReassign.action' | transloco }}
+                  {{ row.discipline | localName }} · {{ row.student | dxName }}</span
                 >
               </button>
             }
@@ -110,7 +113,7 @@ export class SectionsToReassign {
       column('discipline', 'diagnosis.sections.discipline'),
       column('student', 'diagnosis.student.title'),
       column('formerAssignee', 'diagnosis.sections.toReassign.former'),
-      column('actions', 'common.actions', '14rem'),
+      { ...column('actions', 'common.actions', '5rem'), numeric: true },
     ];
   });
 

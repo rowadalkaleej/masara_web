@@ -457,6 +457,23 @@ describe('the item list of a section', () => {
     expect(field<HTMLTextAreaElement>('#section-needs').value).toBe('What I typed');
   });
 
+  it('says to choose at least one item for as long as none is chosen', async () => {
+    const { http, button, render } = await open(editor);
+    button('diagnosis.sections.items.add')!.click();
+    await render();
+    http
+      .expectOne(OPTIONS)
+      .flush([
+        { skillItemId: 'k8', nameAr: 'يقلد', nameEn: 'Imitates', type: 'Rating', skillArea: voice },
+      ]);
+    await render();
+    const dialog = document.querySelector<HTMLElement>('app-add-items-dialog')!;
+    expect(dialog.textContent).toContain('diagnosis.chooseOne');
+    dialog.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await render();
+    expect(dialog.textContent).not.toContain('diagnosis.chooseOne');
+  });
+
   it('loses an item after a confirmation that names it', async () => {
     const { http, items, button, render, asked, confirms } = await open(editor);
     confirms.answer = false;
@@ -691,15 +708,15 @@ describe('a section from the report of an outside centre', () => {
     expect(http.expectOne(`${REPORT}/file`).request.method).toBe('GET');
   });
 
-  it('names its file only, to someone who may not open it', async () => {
+  it('names the centre but no file, to someone who may not open it', async () => {
     const { el, button } = await open({
       ...section,
       ...readOnly,
       canOpenOutsideReport: false,
-      outsideReport: report,
+      outsideReport: { ...report, fileName: null, sizeBytes: null },
     });
-    expect(el.textContent).toContain('report.pdf');
-    expect(button('report.pdf')).toBeUndefined();
+    expect(el.textContent).toContain(report.centreName);
+    expect(el.textContent).not.toContain('diagnosis.sections.outside.file');
     expect(button('diagnosis.sections.outside.change')).toBeUndefined();
   });
 

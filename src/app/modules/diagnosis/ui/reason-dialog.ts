@@ -17,7 +17,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, applyDefinitionErrors } from '@shared';
 import { Observable } from 'rxjs';
 import { REASON_MAX } from '../data-access/section-models';
-import { diagnosisErrorKey, isOutdated, requiredText, textOrNull } from './diagnosis-ui';
+import {
+  DialogResult,
+  diagnosisErrorKey,
+  mustReload,
+  requiredText,
+  textOrNull,
+} from './diagnosis-ui';
 
 export interface ReasonDialogData<T> {
   /** Translation keys. */
@@ -31,9 +37,6 @@ export interface ReasonDialogData<T> {
   /** Does the action. The reason is null when none was given. */
   send: (reason: string | null) => Observable<T>;
 }
-
-/** Closes with the API's answer, or with the error when the page behind is out of date. */
-export type ReasonDialogResult<T> = { done: T } | { error: ApiError };
 
 /** What `MatDialog.open` needs for the dialog. */
 export function reasonDialog<T>(data: ReasonDialogData<T>): MatDialogConfig<ReasonDialogData<T>> {
@@ -68,7 +71,7 @@ export function reasonDialog<T>(data: ReasonDialogData<T>): MatDialogConfig<Reas
           [label]="data.labelKey | transloco"
           for="reason"
           [required]="data.required"
-          [hint]="'diagnosis.referrals.decline.reasonHint' | transloco: { max }"
+          [hint]="'diagnosis.reasonHint' | transloco: { max }"
           [control]="form.controls.reason"
         >
           <mat-form-field>
@@ -101,7 +104,7 @@ export function reasonDialog<T>(data: ReasonDialogData<T>): MatDialogConfig<Reas
   `,
 })
 export class ReasonDialog<T> {
-  private readonly ref = inject<MatDialogRef<ReasonDialog<T>, ReasonDialogResult<T>>>(MatDialogRef);
+  private readonly ref = inject<MatDialogRef<ReasonDialog<T>, DialogResult<T>>>(MatDialogRef);
   protected readonly data = inject<ReasonDialogData<T>>(MAT_DIALOG_DATA);
   protected readonly max = REASON_MAX;
   protected readonly busy = signal(false);
@@ -124,7 +127,7 @@ export class ReasonDialog<T> {
         this.busy.set(false);
         if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);
-        } else if (e.code.startsWith('diagnosis.') || isOutdated(e)) {
+        } else if (mustReload(e)) {
           // Changed meanwhile, or no longer theirs to change: the page behind is out of date and says so.
           this.ref.close({ error: e });
         } else {

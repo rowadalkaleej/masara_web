@@ -4,9 +4,9 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, FormField, LocalNamePipe, Tag } from '@shared';
 import { ReviewSection } from '../data-access/review-models';
-import { ItemAnswer, ItemTarget } from '../feature-section/item-answer';
-import { ProposalFields } from '../feature-section/proposal-fields';
-import { ProposalForm } from '../feature-section/proposals-form';
+import { ItemAnswer, ItemTarget } from '../ui/item-answer';
+import { ProposalFields } from '../ui/proposal-fields';
+import { ProposalForm } from '../ui/item-forms';
 import { DX_STYLES, DxNamePipe } from '../ui/diagnosis-ui';
 import { CHOICE_STYLES } from '../ui/section-ui';
 import { confirmable, decisionsFor, needsPriority } from './review-form';
@@ -64,9 +64,7 @@ import { confirmable, decisionsFor, needsPriority } from './review-form';
                 'diagnosis.sections.weakPoints.one' | transloco
               }}</app-tag>
             } @else {
-              <app-tag tone="success">{{
-                'diagnosis.sections.proposals.strength' | transloco
-              }}</app-tag>
+              <app-tag>{{ 'diagnosis.sections.proposals.strength' | transloco }}</app-tag>
             }
           </div>
           <p class="muted">

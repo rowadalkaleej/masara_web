@@ -1,19 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, silentErrors, toParams } from '@core';
-import { Observable, catchError, finalize, map, of, share } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
-  CareTeamCandidate,
-  CareTeamPage,
   EducationalDiagnosis,
   EducationalDiagnosisSummary,
-  GuardianUpload,
   HideableKind,
   MedicalDiagnosisInput,
   MedicalDiagnosisItem,
   MedicalFileKind,
   MedicalFileOpening,
-  MyStudent,
   Page,
   ReDiagnosis,
   ReDiagnosisOptions,
@@ -23,8 +19,6 @@ import {
   StudentDiagnosisPage,
   StudentFacts,
   StudentFactsInput,
-  UploadAcceptance,
-  WaitingUpload,
 } from './models';
 import { ApprovalInput, DiagnosisReview } from './review-models';
 
@@ -44,8 +38,6 @@ export class DiagnosisApi {
   private readonly base = `${inject(APP_CONFIG).apiBaseUrl}/v1/diagnosis`;
   private readonly referralsUrl = `${this.base}/referrals`;
   private readonly diagnosesUrl = `${this.base}/educational-diagnoses`;
-  /** The answers `readsDiagnosisOf` still waits for, by student. */
-  private readonly readsAsked = new Map<string, Observable<boolean>>();
 
   sendReferral(studentId: string, report: string): Observable<Referral> {
     return this.http.post<Referral>(this.referralsUrl, { studentId, report });
@@ -75,6 +67,16 @@ export class DiagnosisApi {
 
   diagnosis(id: string): Observable<EducationalDiagnosis> {
     return this.http.get<EducationalDiagnosis>(`${this.diagnosesUrl}/${id}`);
+  }
+
+  /**
+   * Whether a later medical diagnosis links to something the educational diagnosis does not have yet. The student's page
+   * asks in the background: a failure shows no toast.
+   */
+  hasNewlyLinked(id: string): Observable<boolean> {
+    return this.http
+      .get<EducationalDiagnosis>(`${this.diagnosesUrl}/${id}`, { context: silentErrors() })
+      .pipe(map((d) => d.newlyLinked !== null));
   }
 
   setTellGuardian(
@@ -113,6 +115,17 @@ export class DiagnosisApi {
       {
         headers: ifMatch(review.version),
       },
+    );
+  }
+
+  cancelDiagnosis(
+    diagnosis: Pick<EducationalDiagnosis, 'id' | 'version'>,
+    reason: string | null,
+  ): Observable<EducationalDiagnosis> {
+    return this.http.post<EducationalDiagnosis>(
+      `${this.diagnosesUrl}/${diagnosis.id}/cancel`,
+      { reason },
+      { headers: ifMatch(diagnosis.version) },
     );
   }
 
@@ -260,86 +273,5 @@ export class DiagnosisApi {
       { dueOn },
       { headers: version === null ? {} : ifMatch(version) },
     );
-  }
-
-  careTeam(studentId: string): Observable<CareTeamPage> {
-    return this.http.get<CareTeamPage>(this.careTeamUrl(studentId));
-  }
-
-  /**
-   * Whether the caller reads this student's diagnosis. Everyone who does may read the care team. The link and the mark on
-   * the student file ask at the same time and share one request. No answer is kept: a care team changes.
-   */
-  readsDiagnosisOf(studentId: string): Observable<boolean> {
-    const asked = this.readsAsked.get(studentId);
-    if (asked) return asked;
-    const answer = this.http.get(this.careTeamUrl(studentId), { context: silentErrors() }).pipe(
-      map(() => true),
-      catchError(() => of(false)),
-      finalize(() => this.readsAsked.delete(studentId)),
-      share(),
-    );
-    this.readsAsked.set(studentId, answer);
-    return answer;
-  }
-
-  /** The staff of the student's branch who can join the care team, matching first. At most `CANDIDATES_MAX`. */
-  careTeamCandidates(studentId: string, search: string): Observable<CareTeamCandidate[]> {
-    return this.http.get<CareTeamCandidate[]>(`${this.careTeamUrl(studentId)}/candidates`, {
-      params: toParams({ search }),
-    });
-  }
-
-  addToCareTeam(studentId: string, userId: string): Observable<CareTeamPage> {
-    return this.http.post<CareTeamPage>(this.careTeamUrl(studentId), { userId });
-  }
-
-  removeFromCareTeam(studentId: string, userId: string): Observable<CareTeamPage> {
-    return this.http.post<CareTeamPage>(`${this.careTeamUrl(studentId)}/${userId}/remove`, null);
-  }
-
-  /** The students whose care team the caller is on; an empty page for anyone else. */
-  myStudents(query: { page: number; pageSize: number }): Observable<Page<MyStudent>> {
-    return this.http.get<Page<MyStudent>>(`${this.base}/care-team/my-students`, {
-      params: toParams(query),
-    });
-  }
-
-  /** What the caller, a guardian, sent for their child, the newest first. */
-  myReportUploads(studentId: string): Observable<GuardianUpload[]> {
-    return this.http.get<GuardianUpload[]>(this.myReportUploadsUrl(studentId));
-  }
-
-  sendReportUpload(studentId: string, file: File): Observable<GuardianUpload> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    return this.http.post<GuardianUpload>(this.myReportUploadsUrl(studentId), form);
-  }
-
-  /** The uploads of the student's guardians that wait, the oldest first. For Supervisors only. */
-  waitingUploads(studentId: string): Observable<WaitingUpload[]> {
-    return this.http.get<WaitingUpload[]>(`${this.base}/students/${studentId}/report-uploads`);
-  }
-
-  /** The file itself. The API logs each opening, so ask only when the user does. */
-  waitingUploadFile(id: string): Observable<Blob> {
-    return this.http.get(`${this.base}/report-uploads/${id}/file`, { responseType: 'blob' });
-  }
-
-  /** Answers with the medical diagnosis the file is on now. */
-  acceptUpload(u: WaitingUpload, acceptance: UploadAcceptance): Observable<MedicalDiagnosisItem> {
-    return this.http.post<MedicalDiagnosisItem>(
-      `${this.base}/report-uploads/${u.id}/accept`,
-      acceptance,
-      { headers: ifMatch(u.version) },
-    );
-  }
-
-  private myReportUploadsUrl(studentId: string): string {
-    return `${this.base}/my-children/${studentId}/report-uploads`;
-  }
-
-  private careTeamUrl(studentId: string): string {
-    return `${this.base}/students/${studentId}/care-team`;
   }
 }

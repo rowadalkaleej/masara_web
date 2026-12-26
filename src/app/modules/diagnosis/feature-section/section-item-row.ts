@@ -10,19 +10,16 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, LocalNamePipe, Tag, localText } from '@shared';
+import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import { RatingRange, SectionItem, YesNoAnswer } from '../data-access/section-models';
-import { ParentAnswerText } from '../feature-parent-items/parent-answer';
+import { AnswerFields } from '../ui/answer-fields';
+import { ItemAnswer, ItemTarget, meaningOf } from '../ui/item-answer';
 import { NoteFields, NoteText } from '../ui/note-fields';
-import { CHOICE_STYLES } from '../ui/section-ui';
-import { ItemAnswer, ItemTarget, meaningOf } from './item-answer';
+import { ParentAnswerText } from '../ui/parent-answer';
 import { AnswerForm } from './section-form';
 
 const ANSWERS: readonly YesNoAnswer[] = ['Yes', 'No', 'NotAssessed'];
@@ -41,19 +38,16 @@ const ANSWER_KEYS = [
   selector: 'app-section-item-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule,
     TranslocoPipe,
     AppDatePipe,
     LocalNamePipe,
-    FormField,
+    AnswerFields,
     ItemAnswer,
     ItemTarget,
     NoteFields,
     NoteText,
     ParentAnswerText,
     Tag,
-    MatFormField,
-    MatInput,
     MatButton,
   ],
   template: `
@@ -84,89 +78,34 @@ const ANSWER_KEYS = [
       </p>
     }
     @if (form(); as f) {
-      <div [formGroup]="f" [class.one-line]="i.type === 'YesNo'">
-        @switch (i.type) {
-          @case ('Rating') {
-            <div
-              class="choices"
-              role="radiogroup"
-              [attr.aria-labelledby]="'item-' + i.id"
-              [attr.aria-describedby]="earlierId()"
-            >
-              @for (n of ratings; track n) {
-                <label>
-                  <input
-                    type="radio"
-                    formControlName="rating"
-                    [value]="n"
-                    [attr.name]="'rating-' + i.id"
-                  />
-                  <span>{{ n }}</span>
-                </label>
-              }
-            </div>
-            <p class="meaning" aria-live="polite">
-              @let rating = f.controls.rating.value;
-              @if (rating === null) {
-                <span class="muted">{{ 'diagnosis.sections.items.noAnswer' | transloco }}</span>
-              } @else {
-                <bdi dir="ltr">{{ rating }}</bdi> · {{ meaning(rating) | localName }}
-                <button matButton type="button" (click)="clear(f.controls.rating)">
-                  {{ 'diagnosis.sections.items.clear' | transloco }}
-                  <span class="cdk-visually-hidden">{{ i | localName }}</span>
-                </button>
-              }
-            </p>
-          }
-          @case ('Quantity') {
-            <app-form-field
-              class="quantity"
-              [label]="('diagnosis.sections.items.value' | transloco) + ' (' + unit() + ')'"
-              [for]="'value-' + i.id"
-              [control]="f.controls.value"
-            >
-              <mat-form-field>
-                <input
-                  matInput
-                  type="number"
-                  step="any"
-                  dir="ltr"
-                  formControlName="value"
-                  [id]="'value-' + i.id"
-                  [attr.aria-describedby]="
-                    earlierId() ? 'item-' + i.id + ' ' + earlierId() : 'item-' + i.id
-                  "
-                />
-              </mat-form-field>
-            </app-form-field>
-          }
-          @case ('YesNo') {
-            <div
-              class="choices yes-no"
-              role="radiogroup"
-              [attr.aria-labelledby]="'item-' + i.id"
-              [attr.aria-describedby]="earlierId()"
-            >
-              @for (a of answers; track a) {
-                <label>
-                  <input
-                    type="radio"
-                    formControlName="answer"
-                    [value]="a"
-                    [attr.name]="'answer-' + i.id"
-                    (keydown)="answerByKey($event, f.controls.answer)"
-                  />
-                  <span>{{ 'diagnosis.sections.items.answers.' + a | transloco }}</span>
-                </label>
-              }
-            </div>
-            @if (f.controls.answer.value !== null) {
-              <button matButton type="button" (click)="clear(f.controls.answer)">
+      <div [class.one-line]="i.type === 'YesNo'">
+        <app-answer-fields
+          [item]="i"
+          [form]="f"
+          [answers]="answers"
+          [fieldId]="i.id"
+          [labelledBy]="'item-' + i.id"
+          [describedBy]="earlierId()"
+          (keydown)="answerByKey($event, f.controls.answer)"
+        />
+        @if (i.type === 'Rating') {
+          <p class="meaning" aria-live="polite">
+            @let rating = f.controls.rating.value;
+            @if (rating === null) {
+              <span class="muted">{{ 'diagnosis.sections.items.noAnswer' | transloco }}</span>
+            } @else {
+              <bdi dir="ltr">{{ rating }}</bdi> · {{ meaning(rating) | localName }}
+              <button matButton type="button" (click)="clear(f.controls.rating)">
                 {{ 'diagnosis.sections.items.clear' | transloco }}
                 <span class="cdk-visually-hidden">{{ i | localName }}</span>
               </button>
             }
-          }
+          </p>
+        } @else if (i.type === 'YesNo' && f.controls.answer.value !== null) {
+          <button matButton type="button" (click)="clear(f.controls.answer)">
+            {{ 'diagnosis.sections.items.clear' | transloco }}
+            <span class="cdk-visually-hidden">{{ i | localName }}</span>
+          </button>
         }
         @let notAssessed = f.controls.answer.value === 'NotAssessed';
         @if (noteOpen() || notAssessed || f.value.note) {
@@ -200,7 +139,6 @@ const ANSWER_KEYS = [
     }
   `,
   styles: [
-    CHOICE_STYLES,
     `
       :host {
         display: block;
@@ -228,19 +166,6 @@ const ANSWER_KEYS = [
       .earlier {
         color: var(--color-text-secondary);
       }
-      /* Wide enough for a thumb, and three in a line on a phone. */
-      .yes-no label {
-        flex: 1 1 auto;
-      }
-      .yes-no span {
-        block-size: 44px;
-        min-inline-size: 5rem;
-        padding-inline: 12px;
-      }
-      /* The save bar at the bottom of the page must not cover the answer that has the focus. */
-      .choices input {
-        scroll-margin-block-end: 96px;
-      }
       /* A long checklist stays short: the answer and the way to a note share a line. */
       .one-line {
         display: flex;
@@ -259,17 +184,12 @@ const ANSWER_KEYS = [
         gap: 4px;
         min-block-size: 40px;
       }
-      .quantity {
-        display: block;
-        max-inline-size: 16rem;
-      }
     `,
   ],
 })
 export class SectionItemRow {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  private readonly language = inject(LanguageService);
 
   readonly item = input.required<SectionItem>();
   readonly meanings = input.required<readonly RatingRange[]>();
@@ -290,13 +210,8 @@ export class SectionItemRow {
     this.item().earlier ? `earlier-${this.item().id}` : null,
   );
   protected readonly answers = ANSWERS;
-  protected readonly ratings = Array.from({ length: 11 }, (_, n) => n);
   /** The user asked for the note's field. One with a note is open anyway. */
   protected readonly noteOpen = signal(false);
-
-  protected unit(): string {
-    return localText(this.language.code(), this.item().unit);
-  }
 
   protected meaning(rating: number): RatingRange | null {
     return meaningOf(this.meanings(), rating);
@@ -317,6 +232,7 @@ export class SectionItemRow {
 
   /** One key answers a yes or no item, so that a long checklist needs no other. "Not assessed" goes on to its note. */
   protected answerByKey(event: KeyboardEvent, control: FormControl<YesNoAnswer | null>): void {
+    if (this.item().type !== 'YesNo') return;
     const answer = ANSWERS[ANSWER_KEYS.findIndex((keys) => keys.includes(event.key))];
     if (!answer || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();

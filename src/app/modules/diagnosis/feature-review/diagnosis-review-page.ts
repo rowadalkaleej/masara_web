@@ -4,7 +4,6 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -34,7 +33,14 @@ import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { DEGREES, OUTCOMES } from '../data-access/models';
 import { DiagnosisReview } from '../data-access/review-models';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey, todayIn } from '../ui/diagnosis-ui';
+import {
+  DX_STYLES,
+  DxNamePipe,
+  DxStudentLinePipe,
+  diagnosisErrorKey,
+  todayIn,
+} from '../ui/diagnosis-ui';
+import { focusFirstInvalid } from '../ui/item-forms';
 import { CHOICE_STYLES } from '../ui/section-ui';
 import { approvalInput, isAboutForm, refuseReview, reviewForm, showReview } from './review-form';
 import { ReviewSectionCard } from './review-section-card';
@@ -61,6 +67,7 @@ const ITEMS_CHANGED = [
     TranslocoPipe,
     PageHeader,
     DxNamePipe,
+    DxStudentLinePipe,
     DefinitionPicker,
     FormField,
     LoadFailed,
@@ -75,9 +82,7 @@ const ITEMS_CHANGED = [
   template: `
     <app-page-header
       [title]="'diagnosis.approval.title' | transloco"
-      [subtitle]="
-        review() ? (review()!.student | dxName) + ' · ' + review()!.student.studentNumber : ''
-      "
+      [subtitle]="review()?.student | dxStudentLine"
     />
     @if (review(); as r) {
       <p class="alert alert-info note">{{ 'diagnosis.approval.nothingSaved' | transloco }}</p>
@@ -86,9 +91,9 @@ const ITEMS_CHANGED = [
           <dt>{{ 'diagnosis.student.title' | transloco }}</dt>
           <dd>
             <!-- A new tab: what was chosen here stays. -->
-            <a [routerLink]="['/diagnosis/students', r.student.id]" target="_blank">{{
-              'diagnosis.approval.readStudent' | transloco
-            }}</a>
+            <a [routerLink]="['/diagnosis/students', r.student.id]" target="_blank"
+              >{{ r.student | dxName }} {{ 'diagnosis.approval.newTab' | transloco }}</a
+            >
           </dd>
           <dt>{{ 'diagnosis.weakPointLine.title' | transloco }}</dt>
           <dd>
@@ -410,15 +415,6 @@ export class DiagnosisReviewPage implements HasUnsavedChanges {
   /** Says what stops the approval, and leads to the first field with an error: it can be far from the button. */
   private showInvalid(errors: string[]): void {
     this.errors.set([...new Set(errors)]);
-    afterNextRender(
-      () => {
-        const field = this.host.querySelector<HTMLElement>(
-          'input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid, app-definition-picker.ng-invalid input',
-        );
-        field?.focus();
-        field?.scrollIntoView?.({ block: 'center' });
-      },
-      { injector: this.injector },
-    );
+    focusFirstInvalid(this.host, this.injector);
   }
 }

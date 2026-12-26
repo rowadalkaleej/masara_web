@@ -166,10 +166,17 @@ describe('the re-diagnosis screens, with the real translations', () => {
   });
 
   it.each([
-    { ...arabic, texts: ['التشخيص السابق', 'ضعف السمع', 'هذا القسم موقّع. افتحه وأعده أولًا'] },
+    {
+      ...arabic,
+      texts: ['التشخيص التربوي السابق', 'ضعف السمع', 'هذا القسم موقّع. افتحه وأعده أولًا'],
+    },
     {
       ...english,
-      texts: ['Earlier diagnosis', 'Hearing loss', 'This section is signed. Open it and return it'],
+      texts: [
+        'Earlier educational diagnosis',
+        'Hearing loss',
+        'This section is signed. Open it and return it',
+      ],
     },
   ])('have every text on what a later medical diagnosis links to ($language)', async (given) => {
     const { http, tick, text } = await open('/diagnosis/educational-diagnoses/e1', given);

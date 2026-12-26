@@ -7,8 +7,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe } from '@shared';
 import { SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
-import { OutsideReportDialog, OutsideReportResult } from './outside-report-dialog';
+import { DX_STYLES, DialogResult, DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
+import { OutsideReportDialog } from './outside-report-dialog';
 
 /** The outside centre's report that a section is completed from, with its file for those who may open it. */
 @Component({
@@ -35,19 +35,17 @@ import { OutsideReportDialog, OutsideReportResult } from './outside-report-dialo
         <dl class="fields">
           <dt>{{ 'diagnosis.sections.outside.centre' | transloco }}</dt>
           <dd dir="auto">{{ report.centreName }}</dd>
-          <dt>{{ 'diagnosis.sections.outside.file' | transloco }}</dt>
-          <dd>
-            @if (section().canOpenOutsideReport) {
+          @if (section().canOpenOutsideReport) {
+            <dt>{{ 'diagnosis.sections.outside.file' | transloco }}</dt>
+            <dd>
               <button type="button" class="link-button" [disabled]="opening()" (click)="open()">
                 <span class="cdk-visually-hidden">{{
                   'diagnosis.files.download' | transloco
                 }}</span>
                 <bdi>{{ report.fileName }}</bdi>
               </button>
-            } @else {
-              <bdi>{{ report.fileName }}</bdi>
-            }
-          </dd>
+            </dd>
+          }
           <dt>{{ 'diagnosis.sections.outside.addedBy' | transloco }}</dt>
           <dd>
             {{ report.addedBy | dxName }} · <bdi>{{ report.addedAt | appDate: 'datetime' }}</bdi>
@@ -94,13 +92,16 @@ export class OutsideReportCard {
   protected edit(): void {
     this.error.set(null);
     this.dialog
-      .open<OutsideReportDialog, SectionDetails, OutsideReportResult>(OutsideReportDialog, {
-        width: '40rem',
-        maxWidth: 'calc(100vw - 32px)',
-        // A click outside must not lose what was filled in.
-        disableClose: true,
-        data: this.section(),
-      })
+      .open<OutsideReportDialog, SectionDetails, DialogResult<SectionDetails>>(
+        OutsideReportDialog,
+        {
+          width: '40rem',
+          maxWidth: 'calc(100vw - 32px)',
+          // A click outside must not lose what was filled in.
+          disableClose: true,
+          data: this.section(),
+        },
+      )
       .afterClosed()
       .subscribe((result) => {
         if (!result) return;
@@ -108,7 +109,7 @@ export class OutsideReportCard {
           this.outdated.emit(result.error);
           return;
         }
-        this.changed.emit(result.section);
+        this.changed.emit(result.done);
         this.notifications.success('diagnosis.saved');
       });
   }
@@ -121,7 +122,7 @@ export class OutsideReportCard {
     this.api.outsideReportFile(id).subscribe({
       next: (blob) => {
         this.opening.set(false);
-        saveAs(this.document, blob, outsideReport.fileName);
+        saveAs(this.document, blob, outsideReport.fileName ?? '');
       },
       error: (e: ApiError) => {
         this.opening.set(false);

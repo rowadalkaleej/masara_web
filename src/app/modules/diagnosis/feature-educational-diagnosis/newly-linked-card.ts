@@ -15,7 +15,7 @@ import {
 } from '../data-access/models';
 import { SectionsApi } from '../data-access/sections.api';
 import { openPickSection } from '../feature-section/pick-section-dialog';
-import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
+import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 import { SectionStateTag } from '../ui/section-ui';
 
 /**
@@ -101,6 +101,9 @@ import { SectionStateTag } from '../ui/section-ui';
               }
             </div>
             <div class="form-actions">
+              @if (!chosenOf(s).length) {
+                <span class="muted">{{ 'diagnosis.chooseOne' | transloco }}</span>
+              }
               <button
                 matButton="outlined"
                 type="button"
@@ -226,7 +229,7 @@ export class NewlyLinkedCard {
         },
         error: (e: ApiError) => {
           this.busy.set(false);
-          if (e.code.startsWith('diagnosis.') || isOutdated(e)) this.outdated.emit(e);
+          if (mustReload(e)) this.outdated.emit(e);
           else this.error.set(diagnosisErrorKey(e));
         },
       });

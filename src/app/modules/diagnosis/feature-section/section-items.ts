@@ -27,10 +27,10 @@ import {
   SectionItem,
 } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
-import { diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
 import { wholePercent } from '../ui/section-ui';
 import { AddChecklistDialog } from './add-checklist-dialog';
-import { AddItemsDialog, AddItemsResult } from './add-items-dialog';
+import { AddItemsDialog } from './add-items-dialog';
 import { AnswerForm } from './section-form';
 import { SectionItemRow } from './section-item-row';
 
@@ -432,7 +432,7 @@ export class SectionItems {
   private add<T>(dialog: ComponentType<T>): void {
     this.error.set(null);
     this.dialog
-      .open<T, SectionDetails, AddItemsResult>(dialog, {
+      .open<T, SectionDetails, DialogResult<SectionDetails>>(dialog, {
         width: '40rem',
         maxWidth: 'calc(100vw - 32px)',
         data: this.section(),
@@ -444,7 +444,7 @@ export class SectionItems {
           this.outdated.emit(result.error);
           return;
         }
-        this.changed.emit(result.section);
+        this.changed.emit(result.done);
         this.notifications.success('diagnosis.saved');
       });
   }
@@ -468,11 +468,8 @@ export class SectionItems {
       },
       error: (e: ApiError) => {
         this.busy.set(false);
-        if (e.code.startsWith('diagnosis.') || e.code === 'common.concurrency_conflict') {
-          this.outdated.emit(e);
-        } else {
-          this.error.set(diagnosisErrorKey(e));
-        }
+        if (mustReload(e)) this.outdated.emit(e);
+        else this.error.set(diagnosisErrorKey(e));
       },
     });
   }

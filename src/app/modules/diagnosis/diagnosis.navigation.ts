@@ -1,5 +1,5 @@
-import { NavItem } from '@core';
-import { CARE_TEAM_ROLES, DP } from './data-access/permissions';
+import { CARE_TEAM_ROLES, NavItem } from '@core';
+import { DP } from './data-access/permissions';
 
 /** The Diagnosis menu entry: for who sends referrals or can be on a care team, and for the Supervisors. */
 export const DIAGNOSIS_NAV_ITEMS: NavItem[] = [

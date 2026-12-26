@@ -5,8 +5,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, localText } from '@shared';
 import { GuardianSection, GuardianSectionItem } from '../data-access/guardian-models';
 import { BilingualText, RatingRange } from '../data-access/section-models';
-import { ItemAnswer, ItemTarget, meaningOf } from '../feature-section/item-answer';
-import { isAnswered } from '../feature-section/section-form';
+import { ItemAnswer, ItemTarget, meaningOf } from '../ui/item-answer';
+import { isAnswered } from '../ui/item-forms';
 import { DX_STYLES } from '../ui/diagnosis-ui';
 import { wholePercent } from '../ui/section-ui';
 
@@ -176,7 +176,7 @@ const UNFOLDED = 10;
       }
       .decision {
         padding-inline-start: 12px;
-        border-inline-start: 2px solid var(--color-gold);
+        border-inline-start: 2px solid var(--color-border);
       }
       .percentages {
         margin: 0;

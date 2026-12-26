@@ -16,7 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { DECLINE_REASON_MAX, Referral } from '../data-access/models';
-import { diagnosisErrorKey, isOutdated, requiredText } from '../ui/diagnosis-ui';
+import { diagnosisErrorKey, mustReload, requiredText } from '../ui/diagnosis-ui';
 
 /** Closes with the declined referral, or with the error when the referral can no longer be declined. */
 export type DeclineResult = { referral: Referral } | { error: ApiError };
@@ -49,7 +49,7 @@ export type DeclineResult = { referral: Referral } | { error: ApiError };
           [label]="'diagnosis.referrals.fields.declineReason' | transloco"
           for="decline-reason"
           [required]="true"
-          [hint]="'diagnosis.referrals.decline.reasonHint' | transloco: { max }"
+          [hint]="'diagnosis.reasonHint' | transloco: { max }"
           [control]="form.controls.reason"
         >
           <mat-form-field>
@@ -99,7 +99,7 @@ export class DeclineDialog {
         this.busy.set(false);
         if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);
-        } else if (e.code.startsWith('diagnosis.') || isOutdated(e)) {
+        } else if (mustReload(e)) {
           // Decided meanwhile, moved to another branch: the page behind is out of date and says so.
           this.ref.close({ error: e });
         } else {

@@ -16,7 +16,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, FormField, LocalNamePipe, applyDefinitionErrors } from '@shared';
-import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import {
   MEDICAL_FILE_KINDS,
   MedicalDiagnosisItem,
@@ -179,7 +179,7 @@ const NEW = 'new';
   `,
 })
 export class AcceptUploadDialog {
-  private readonly api = inject(DiagnosisApi);
+  private readonly api = inject(ReportUploadsApi);
   private readonly ref = inject<MatDialogRef<AcceptUploadDialog, AcceptUploadResult>>(MatDialogRef);
   private readonly settings = inject(EffectiveSettingsService);
   private readonly data = inject<AcceptUploadData>(MAT_DIALOG_DATA);
@@ -217,7 +217,7 @@ export class AcceptUploadDialog {
     if (!acceptance || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    this.api.acceptUpload(this.upload, acceptance).subscribe({
+    this.api.accept(this.upload, acceptance).subscribe({
       next: (item) => this.ref.close({ item }),
       error: (e: ApiError) => {
         this.busy.set(false);

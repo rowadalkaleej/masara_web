@@ -1,40 +1,9 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
-import {
-  APP_CONFIG,
-  AuthService,
-  BranchContextService,
-  DEFINITION_TYPES,
-  LanguageService,
-  MyBranch,
-  NotificationService,
-  provideHttp,
-  provideTheme,
-} from '@core';
-import { TranslocoTestingModule } from '@jsverse/transloco';
-import { educationRoutes } from '../education.routes';
-import { EDUCATION_DEFINITION_TYPES } from '../education.types';
+import { Router } from '@angular/router';
+import { NotificationService } from '@core';
 import { buttonIn } from '../feature-scheduling/testing';
+import { MANAGE, SPECIALISTS as LIST, VIEW, openEducation as open, pageOf } from './testing';
 
-@Component({ template: 'forbidden' })
-class Forbidden {}
-
-const VIEW = ['education.structure.view', 'education.teachers.view'];
-const MANAGE = [...VIEW, 'education.teachers.manage'];
-
-const LIST = '/api/v1/education/branches/ruh/specialists';
-
-const branch = (id: string, nameAr: string, nameEn: string): MyBranch => ({
-  id,
-  code: id.toUpperCase(),
-  nameAr,
-  nameEn,
-  isActive: true,
-  roles: [],
-});
 const speech = { id: 'p1', code: 'SPEECH', nameAr: 'أخصائي نطق', nameEn: 'Speech', isActive: true };
 const autism = { id: 'p2', code: 'AUTISM', nameAr: 'توحد', nameEn: 'Autism', isActive: false };
 const mona = {
@@ -53,110 +22,6 @@ const omar = {
   employeeCode: null,
   specializations: [],
 };
-const pageOf = (...items: unknown[]) => ({
-  items,
-  page: 1,
-  pageSize: 20,
-  totalCount: items.length,
-});
-
-/** Opens a page of the module for someone with these permissions in Riyadh, over a mocked API, with keys as texts. */
-async function open(
-  url: string,
-  permissions: string[],
-  language: 'ar' | 'en' = 'ar',
-  inBranch = true,
-) {
-  const granted = new Set(permissions);
-  TestBed.configureTestingModule({
-    imports: [
-      TranslocoTestingModule.forRoot({
-        langs: { [language]: {} },
-        translocoConfig: { availableLangs: [language], defaultLang: language },
-      }),
-    ],
-    providers: [
-      provideRouter(
-        [
-          { path: 'education', children: educationRoutes },
-          { path: 'forbidden', component: Forbidden },
-        ],
-        withComponentInputBinding(),
-      ),
-      provideHttp(),
-      provideHttpClientTesting(),
-      provideTheme(),
-      { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
-      {
-        provide: DEFINITION_TYPES,
-        multi: true,
-        useValue: [
-          ...EDUCATION_DEFINITION_TYPES,
-          {
-            type: 'catalog.specialization',
-            api: '/catalog/specializations',
-            route: '/catalog/specializations',
-            labelKey: 'definitions.types.catalog_specialization',
-          },
-        ],
-      },
-      {
-        provide: AuthService,
-        useValue: {
-          accessToken: () => null,
-          isAuthenticated: () => false,
-          user: () => null,
-          permissions: () => granted,
-          hasPermission: (p: string | string[]) => [p].flat().every((code) => granted.has(code)),
-          hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
-        },
-      },
-    ],
-  });
-  await TestBed.inject(LanguageService).use(language);
-  const context = TestBed.inject(BranchContextService);
-  context.replace({
-    userId: 'me',
-    branches: [branch('ruh', 'الرياض', 'Riyadh'), branch('jed', 'جدة', 'Jeddah')],
-    activeBranchId: inBranch ? 'ruh' : null,
-  });
-  const harness = await RouterTestingHarness.create();
-  await TestBed.inject(Router).navigateByUrl(url);
-  harness.detectChanges();
-  const el = harness.fixture.nativeElement as HTMLElement;
-  const http = TestBed.inject(HttpTestingController);
-  const tick = async () => {
-    await new Promise((resolve) => setTimeout(resolve));
-    harness.detectChanges();
-  };
-  /** The one request to this address, once it goes out: the page waits for the typing to stop. */
-  const requestTo = async (address: string, method = 'GET') => {
-    const matches = () => http.match((r) => r.url === address && r.method === method);
-    for (let i = 0; i < 300; i++) {
-      harness.detectChanges();
-      const found = matches();
-      if (found.length > 1) throw new Error(`${found.length} requests to ${address}`);
-      if (found.length) return found[0];
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    throw new Error(`No ${method} ${address}`);
-  };
-  return {
-    el,
-    http,
-    context,
-    tick,
-    requestTo,
-    rows: () => [...el.querySelectorAll<HTMLElement>('tr.mat-mdc-row')],
-    answer: async (body: unknown, address = LIST) => {
-      const request = await requestTo(address);
-      request.flush(body as object);
-      await tick();
-      return request.request;
-    },
-  };
-}
-
 describe('the specialists of the active branch', () => {
   afterEach(() => localStorage.clear());
 
@@ -212,6 +77,30 @@ describe('the specialists of the active branch', () => {
     search.dispatchEvent(new Event('input'));
     const asked = await answer(pageOf(mona));
     expect(asked.params.get('search')).toBe('E-7');
+    expect(asked.params.get('page')).toBe('1');
+  });
+
+  it('keep the search and the page in the address, so that a reload or a link opens the same list', async () => {
+    const { el, answer } = await open('/education/specialists?search=E-7&page=2&pageSize=50', VIEW);
+    const asked = await answer({ ...pageOf(mona), page: 2, pageSize: 50, totalCount: 51 });
+    expect(asked.params.get('search')).toBe('E-7');
+    expect(asked.params.get('page')).toBe('2');
+    expect(asked.params.get('pageSize')).toBe('50');
+    const search = el.querySelector<HTMLInputElement>('.toolbar input')!;
+    expect(search.value).toBe('E-7');
+
+    search.value = 'منى';
+    search.dispatchEvent(new Event('input'));
+    await answer(pageOf(mona));
+    const { queryParams } = TestBed.inject(Router).parseUrl(TestBed.inject(Router).url);
+    expect(queryParams).toEqual({ search: 'منى', pageSize: '50' });
+  });
+
+  it('start at the first page in another branch', async () => {
+    const { answer, context } = await open('/education/specialists?page=2', VIEW);
+    await answer({ ...pageOf(mona), page: 2, totalCount: 21 });
+    context.select('jed');
+    const asked = await answer(pageOf(omar), '/api/v1/education/branches/jed/specialists');
     expect(asked.params.get('page')).toBe('1');
   });
 

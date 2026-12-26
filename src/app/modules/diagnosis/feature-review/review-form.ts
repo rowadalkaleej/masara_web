@@ -1,11 +1,4 @@
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  FormRecord,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, FormRecord, ValidatorFn, Validators } from '@angular/forms';
 import { ApiError } from '@core';
 import { applyDefinitionErrors, wholeNumber } from '@shared';
 import { Degree, Outcome } from '../data-access/models';
@@ -21,8 +14,8 @@ import {
   ProposedDecision,
   SECTION_NOTE_MAX,
 } from '../data-access/section-models';
-import { ProposalForm } from '../feature-section/proposals-form';
 import { notBefore, optionalText, textOrNull } from '../ui/diagnosis-ui';
+import { ProposalForm, fieldsById, putter, syncRecord } from '../ui/item-forms';
 
 /** The one form of the review. The decisions are kept by the id of their item. */
 export type ReviewForm = FormGroup<{
@@ -89,15 +82,13 @@ export const itemsOf = (review: DiagnosisReview): ReviewItem[] =>
 export function showReview({ controls }: ReviewForm, review: DiagnosisReview): void {
   const record = controls.decisions;
   const items = itemsOf(review);
-  const ids = new Set(items.map((i) => i.itemId));
-  for (const id of Object.keys(record.controls)) {
-    if (!ids.has(id)) record.removeControl(id);
-  }
-  const put = <T>(control: AbstractControl<T>, value: T) => {
-    if (!control.dirty) control.reset(value);
-  };
+  syncRecord(
+    record,
+    items.map((i) => i.itemId),
+    decisionForm,
+  );
+  const put = putter(true);
   for (const item of items) {
-    if (!record.controls[item.itemId]) record.addControl(item.itemId, decisionForm());
     const form = record.controls[item.itemId]!;
     const { decision, priority, note, isNoteInternal } = form.controls;
     const required: ValidatorFn = (control) =>
@@ -157,12 +148,6 @@ export function refuseReview(form: ReviewForm, error: ApiError, sent: ApprovalIn
   const errors =
     error.code in FIELD_OF
       ? [{ field: FIELD_OF[error.code], code: error.code }]
-      : (error.errors ?? []).map((e) => ({
-          ...e,
-          field: e.field.replace(
-            /^decisions\[(\d+)\]/,
-            (_, n) => `decisions.${sent.decisions[Number(n)]?.itemId}`,
-          ),
-        }));
+      : fieldsById(error, 'decisions', sent.decisions);
   return applyDefinitionErrors(form, { ...error, errors });
 }

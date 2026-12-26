@@ -102,7 +102,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   await expect(page.locator('#approval-category')).toHaveValue('');
 
   // Nothing goes out while a decision, the category or the outcome is missing.
-  const approve = page.getByRole('button', { name: 'Approve the diagnosis' });
+  const approve = page.getByRole('button', { name: 'Approve the educational diagnosis' });
   await approve.click();
   await expect(page.locator('.bar')).toContainText('Some fields need attention.');
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -129,7 +129,7 @@ test('a Supervisor reviews every proposed decision, records the result and appro
   await approve.click();
   dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('After approval nothing can be changed');
-  await dialog.getByRole('button', { name: 'Approve the diagnosis' }).click();
+  await dialog.getByRole('button', { name: 'Approve the educational diagnosis' }).click();
   await expect(page).toHaveURL(diagnosisPath);
   await expect(page.locator('app-educational-state')).toHaveText('Approved');
   const result = page.locator('app-diagnosis-result-card');

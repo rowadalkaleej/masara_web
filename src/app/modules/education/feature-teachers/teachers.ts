@@ -22,6 +22,7 @@ import {
   DefinitionApis,
   EmptyState,
   FormField,
+  LoadFailed,
   LocalNamePipe,
   PageHeader,
   PageQuery,
@@ -192,6 +193,7 @@ export class TeacherSpecializationFields {
     PageHeader,
     DataTable,
     EmptyState,
+    LoadFailed,
     Tag,
     LocalNamePipe,
     DefinitionPicker,
@@ -240,46 +242,50 @@ export class TeacherSpecializationFields {
         (ngModelChange)="gradeId.set($event)"
       />
     </div>
-    <app-data-table
-      [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
-      [page]="paging().page"
-      [pageSize]="paging().pageSize"
-      [loading]="loading()"
-      (pageChange)="paging.set($event)"
-    >
-      <ng-template #cell let-row let-column="column">
-        @switch (column.field) {
-          @case ('name') {
-            <a [routerLink]="row.userId">{{ personName(row) }}</a>
+    @if (failed()) {
+      <app-load-failed (retry)="reload()" />
+    } @else {
+      <app-data-table
+        [columns]="columns()"
+        [items]="result().items"
+        [totalCount]="result().totalCount"
+        [page]="paging().page"
+        [pageSize]="paging().pageSize"
+        [loading]="loading()"
+        (pageChange)="paging.set($event)"
+      >
+        <ng-template #cell let-row let-column="column">
+          @switch (column.field) {
+            @case ('name') {
+              <a [routerLink]="row.userId">{{ personName(row) }}</a>
+            }
+            @case ('employeeCode') {
+              <span dir="ltr" class="mono">{{ row.employeeCode ?? '—' }}</span>
+            }
+            @case ('subjects') {
+              <span class="chips">
+                @for (s of row.subjects; track s.id) {
+                  <app-tag [tone]="s.id === row.primarySubjectId ? 'primary' : 'neutral'">{{
+                    s | localName
+                  }}</app-tag>
+                }
+              </span>
+            }
+            @case ('grades') {
+              <span class="chips">
+                @for (g of row.grades; track g.id) {
+                  <app-tag tone="neutral">{{ g | localName }}</app-tag>
+                }
+              </span>
+            }
+            @default {
+              {{ row[column.field] }}
+            }
           }
-          @case ('employeeCode') {
-            <span dir="ltr" class="mono">{{ row.employeeCode ?? '—' }}</span>
-          }
-          @case ('subjects') {
-            <span class="chips">
-              @for (s of row.subjects; track s.id) {
-                <app-tag [tone]="s.id === row.primarySubjectId ? 'primary' : 'neutral'">{{
-                  s | localName
-                }}</app-tag>
-              }
-            </span>
-          }
-          @case ('grades') {
-            <span class="chips">
-              @for (g of row.grades; track g.id) {
-                <app-tag tone="neutral">{{ g | localName }}</app-tag>
-              }
-            </span>
-          }
-          @default {
-            {{ row[column.field] }}
-          }
-        }
-      </ng-template>
-      <app-empty-state empty [title]="'education.teachers.empty' | transloco" />
-    </app-data-table>
+        </ng-template>
+        <app-empty-state empty [title]="'education.teachers.empty' | transloco" />
+      </app-data-table>
+    }
   `,
   styles: `
     .chips {
@@ -301,6 +307,8 @@ export class TeachersList {
   protected readonly gradeId = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
   protected readonly loading = signal(false);
+  protected readonly failed = signal(false);
+  private readonly reloads = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.teachersManage));
   private readonly translations = translationChanges();
   protected readonly lang = toSignal(this.transloco.langChanges$, {
@@ -327,15 +335,20 @@ export class TeachersList {
       toObservable(this.subjectId),
       toObservable(this.gradeId),
       toObservable(this.paging),
+      toObservable(this.reloads),
     ]).pipe(
       debounceTime(250),
       switchMap(([branchId, search, subjectId, gradeId, paging]) => {
+        this.failed.set(false);
         if (!branchId) return of(EMPTY);
         this.loading.set(true);
         return this.api
           .teachers(branchId, { search: search.trim(), subjectId, gradeId, ...paging })
           .pipe(
-            catchError(() => of(EMPTY)),
+            catchError(() => {
+              this.failed.set(true);
+              return of(EMPTY);
+            }),
             map((p) => {
               this.loading.set(false);
               return p;
@@ -346,6 +359,10 @@ export class TeachersList {
     ),
     { requireSync: true },
   );
+
+  protected reload(): void {
+    this.reloads.update((n) => n + 1);
+  }
 
   protected personName(row: TeacherItem): string {
     return this.lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;

@@ -14,7 +14,7 @@ import {
   translationChanges,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
-import { DiagnosisApi } from '../data-access/diagnosis.api';
+import { CareTeamApi } from '../data-access/care-team.api';
 import { MyStudent, Page } from '../data-access/models';
 import { DxNamePipe, DxStudentStatusTag, pageOf } from '../ui/diagnosis-ui';
 
@@ -77,7 +77,7 @@ import { DxNamePipe, DxStudentStatusTag, pageOf } from '../ui/diagnosis-ui';
   `,
 })
 export class MyStudents {
-  private readonly api = inject(DiagnosisApi);
+  private readonly api = inject(CareTeamApi);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);

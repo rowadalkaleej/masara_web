@@ -20,8 +20,20 @@ const uncovered = (id: string): UncoveredCareTeam => ({
   missingCount: 1,
 });
 
+const empty: HomeData = {
+  students: null,
+  education: null,
+  overview: null,
+  children: [],
+  parentItemsToAnswer: [],
+  myStudents: [],
+  uncoveredCareTeams: [],
+  mySections: [],
+  careTeamStudents: { items: [], totalCount: 0 },
+};
+
 describe("the Branch Manager's dashboard", () => {
-  it('has a line for each care team that misses a required specialization, opening that care team', async () => {
+  async function open(data: HomeData) {
     TestBed.configureTestingModule({
       imports: [
         HomeDashboard,
@@ -36,24 +48,20 @@ describe("the Branch Manager's dashboard", () => {
         { provide: BranchContextService, useValue: { branches: () => [] } },
       ],
     });
-    // Two students can have the same name.
-    const data: HomeData = {
-      students: null,
-      education: null,
-      overview: null,
-      children: [],
-      parentItemsToAnswer: [],
-      myStudents: [],
-      uncoveredCareTeams: [uncovered('1'), uncovered('2')],
-      mySections: [],
-      careTeamStudents: { items: [], totalCount: 0 },
-    };
     const fixture = TestBed.createComponent(HomeDashboard);
     fixture.componentRef.setInput('data', data);
     fixture.componentRef.setInput('branchNames', new Map());
     fixture.componentRef.setInput('tasks', buildTasks(data, new Map()));
     await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('has a line for each care team that misses a required specialization, opening that care team', async () => {
+    // Two students can have the same name.
+    const { fixture, el } = await open({
+      ...empty,
+      uncoveredCareTeams: [uncovered('1'), uncovered('2')],
+    });
     const lines = [...el.querySelectorAll('app-task-row')];
     expect(lines.map((l) => l.querySelector('a')!.getAttribute('href'))).toEqual([
       '/diagnosis/students/1',
@@ -66,5 +74,28 @@ describe("the Branch Manager's dashboard", () => {
     fixture.componentRef.setInput('tasks', []);
     await fixture.whenStable();
     expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
+  });
+
+  it('lists the students whose care team they are on, below what needs action', async () => {
+    const { student } = uncovered('1');
+    const { el } = await open({
+      ...empty,
+      uncoveredCareTeams: [uncovered('2')],
+      careTeamStudents: { items: [{ student, addedAt: '2026-03-01T08:00:00Z' }], totalCount: 7 },
+    });
+    const card = el.querySelector('.care-team')!;
+    expect(card.textContent).toContain('home.careTeamStudents');
+    expect(card.textContent).toContain('طالب');
+    expect([...card.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/diagnosis/students/1',
+      '/diagnosis/my-students',
+    ]);
+    const task = el.querySelector('app-task-row')!;
+    expect(task.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('has no list of students for someone on no care team', async () => {
+    const { el } = await open(empty);
+    expect(el.textContent).not.toContain('home.careTeamStudents');
   });
 });

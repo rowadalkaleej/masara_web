@@ -4,11 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LanguageService } from '@core';
+import { LanguageService, QUESTIONS_FRAGMENT } from '@core';
 import { AppDatePipe, EmptyState } from '@shared';
 import { HomeData } from '../data-access/models';
-import { HomeTask, QUESTIONS_FRAGMENT, TaskGroupKey, groupTasks } from '../data-access/tasks';
+import { HomeTask, TaskGroupKey, groupTasks } from '../data-access/tasks';
 import { TaskRow } from '../ui/task-row';
+import { CareTeamStudentsCard } from './care-team-students';
 
 const GROUP_ICONS: Record<TaskGroupKey, string> = {
   late: 'error',
@@ -34,6 +35,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
     TaskRow,
     EmptyState,
     AppDatePipe,
+    CareTeamStudentsCard,
   ],
   template: `
     <div class="grid">
@@ -84,8 +86,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                   [routerLink]="['/my-children', c.studentId]"
                   [fragment]="questions"
                 >
-                  {{ 'home.askedOfYou' | transloco }}:
-                  {{ 'home.notes.questions' | transloco: { n } }}
+                  {{ 'home.askedOfYou' | transloco: { n } }}
                   <span class="cdk-visually-hidden">{{
                     lang() === 'ar' ? c.fullNameAr : (c.fullNameEn ?? c.fullNameAr)
                   }}</span>
@@ -97,32 +98,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
           </section>
         } @else {
           @if (data().careTeamStudents.items.length) {
-            <section class="card flush people care-team">
-              <header class="hd">
-                <h2>{{ 'home.careTeamStudents' | transloco }}</h2>
-              </header>
-              @for (s of data().careTeamStudents.items; track s.student.id) {
-                <a [routerLink]="['/diagnosis/students', s.student.id]">
-                  <mat-icon svgIcon="person" aria-hidden="true" />
-                  <span>
-                    <span class="name">{{
-                      lang() === 'ar'
-                        ? s.student.fullNameAr
-                        : (s.student.fullNameEn ?? s.student.fullNameAr)
-                    }}</span>
-                    <span class="sub"
-                      ><bdi dir="ltr">{{ s.student.studentNumber }}</bdi></span
-                    >
-                  </span>
-                </a>
-              }
-              @if (data().careTeamStudents.totalCount > data().careTeamStudents.items.length) {
-                <a routerLink="/diagnosis/my-students">
-                  {{ 'home.links.allCareTeamStudents' | transloco }}
-                  <bdi dir="ltr">({{ data().careTeamStudents.totalCount }})</bdi>
-                </a>
-              }
-            </section>
+            <app-care-team-students [students]="data().careTeamStudents" />
           }
           <section class="card flush people">
             <header class="hd">

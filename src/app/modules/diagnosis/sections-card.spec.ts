@@ -1,4 +1,4 @@
-import { EducationalDiagnosis } from './data-access/models';
+import { CareTeamPage, EducationalDiagnosis } from './data-access/models';
 import { openDiagnosis } from './testing/open-diagnosis';
 import {
   API,
@@ -12,10 +12,22 @@ import {
   sara,
   section,
   speech,
+  student,
   type,
 } from './testing/sections';
 
 const DIAGNOSIS = `${API}/educational-diagnoses/e1`;
+const TEAM = `${API}/students/s1/care-team`;
+
+const team: CareTeamPage = {
+  student,
+  canAddAnyone: true,
+  canAddMatching: true,
+  canRemove: true,
+  members: [],
+  requiredSpecializations: [],
+};
+const required = { specialization: speech, isCovered: false };
 
 async function open(answer: EducationalDiagnosis = diagnosis) {
   const opened = await openDiagnosis('/diagnosis/educational-diagnoses/e1');
@@ -167,6 +179,32 @@ describe('picking a section', () => {
     });
   });
 
+  it('shows someone outside the required specializations as such, also when nobody matches', async () => {
+    const { http, dialog, render, requestTo } = await openForm();
+    (await requestTo(TEAM)).flush({ ...team, requiredSpecializations: [required] });
+    type(dialog.querySelector<HTMLInputElement>('#section-staff-search')!, 'علي');
+    (await requestTo(ASSIGNEES)).flush([ali]);
+    await render();
+    expect(dialog.querySelector('.matching')!.textContent).toContain(
+      'diagnosis.careTeam.add.noMatching',
+    );
+    expect(dialog.querySelector('.others')!.textContent).toContain('علي');
+    expect(dialog.querySelector('.others')!.textContent).toContain(
+      'diagnosis.careTeam.add.othersHint',
+    );
+    http.expectNone(PICK);
+  });
+
+  it('shows nobody as outside while no specialization is required', async () => {
+    const { dialog, render, requestTo } = await openForm();
+    (await requestTo(TEAM)).flush(team);
+    type(dialog.querySelector<HTMLInputElement>('#section-staff-search')!, 'علي');
+    (await requestTo(ASSIGNEES)).flush([ali]);
+    await render();
+    expect(dialog.textContent).toContain('علي');
+    expect(dialog.textContent).not.toContain('diagnosis.careTeam.add.othersHint');
+  });
+
   it('keeps it for the Supervisors', async () => {
     const { http, dialog, button, pickDiscipline } = await openForm();
     await pickDiscipline('النطق');
@@ -242,6 +280,21 @@ describe('reassigning a section', () => {
     again.flush({ ...diagnosis, sections: [{ ...openSection, assignee: huda.user }] });
     await render();
     expect(rows()[0].textContent).toContain('هدى');
+  });
+
+  it('shows someone outside the required specializations as such, also when nobody matches', async () => {
+    const { http, rows, button, render, requestTo } = await open();
+    button('diagnosis.sections.give.reassign', rows()[0])!.click();
+    await render();
+    http.expectOne(SECTION).flush({ ...section, canAssign: true });
+    (await requestTo(TEAM)).flush({ ...team, requiredSpecializations: [required] });
+    (await requestTo(ASSIGNEES)).flush([ali]);
+    await render();
+    const dialog = document.querySelector<HTMLElement>('app-reassign-section-dialog')!;
+    expect(dialog.querySelector('.others')!.textContent).toContain('علي');
+    expect(dialog.querySelector('.others')!.textContent).toContain(
+      'diagnosis.careTeam.add.othersHint',
+    );
   });
 
   it('says why when the section was signed meanwhile', async () => {

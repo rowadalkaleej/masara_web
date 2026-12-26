@@ -88,7 +88,7 @@ import { MySectionCard } from './my-section-card';
         display: grid;
         gap: 8px;
         margin: 0;
-        padding-inline-start: 20px;
+        padding-inline-start: 16px;
       }
       app-my-section-card {
         display: block;

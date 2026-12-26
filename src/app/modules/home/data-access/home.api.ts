@@ -1,7 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
-import { APP_CONFIG, AuthService, BranchContextService, silentErrors } from '@core';
+import {
+  APP_CONFIG,
+  AuthService,
+  BranchContextService,
+  CARE_TEAM_ROLES,
+  silentErrors,
+} from '@core';
 import {
   AssignedStudent,
   CareTeamStudents,
@@ -18,9 +24,6 @@ import { HP } from './permissions';
 
 /** The care teams to complete are for the Branch Manager only, and no permission is theirs alone. */
 const BRANCH_MANAGER = ['branch_manager'];
-
-/** Who can be on a care team, and so be given a diagnosis section. No permission says it. */
-const CARE_TEAM = ['teacher', 'specialist'];
 
 const NO_STUDENTS: CareTeamStudents = { items: [], totalCount: 0 };
 
@@ -44,7 +47,7 @@ export class HomeApi {
   /** Staff home: the module parts, the organization overview and the caller's students. */
   staff(): Observable<HomeData> {
     const has = (p: string) => this.auth.hasPermission(p);
-    const onCareTeams = this.branch.holdsRole(CARE_TEAM);
+    const onCareTeams = this.branch.holdsRole(CARE_TEAM_ROLES);
     return forkJoin({
       students: this.get<StudentsHome | null>('/students/home', null),
       education: this.get<EducationHome | null>('/education/home', null),
