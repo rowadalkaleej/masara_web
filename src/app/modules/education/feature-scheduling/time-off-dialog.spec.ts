@@ -1,7 +1,7 @@
 import { Subject, of, throwError } from 'rxjs';
 import { RenderOptions, alertsIn, noura, pageOf, refusal, render } from './testing';
 import { TimeOffKind } from './time-off-card';
-import { SEARCH_DEBOUNCE_MS, TimeOffDialog } from './time-off-dialog';
+import { TimeOffDialog } from './time-off-dialog';
 
 const START = '#time-off-start';
 const END = '#time-off-end';
@@ -9,7 +9,7 @@ const NAME = '#time-off-name';
 const PERSON = '#time-off-person';
 
 async function open(
-  api: RenderOptions['api'] = {},
+  api: NonNullable<RenderOptions['api']> = {},
   kinds: TimeOffKind[] = ['daysOff', 'absences'],
 ) {
   const screen = await render(TimeOffDialog, { api, data: { branchId: 'ruh', kinds } });
@@ -35,7 +35,9 @@ async function open(
     search: async (text: string) => {
       await openList();
       type(PERSON, text);
-      await new Promise((r) => setTimeout(r, SEARCH_DEBOUNCE_MS + 20));
+      await vi.waitFor(() => expect(api.absencePeople).toHaveBeenLastCalledWith('ruh', text), {
+        timeout: 4000,
+      });
       await settle();
     },
   };

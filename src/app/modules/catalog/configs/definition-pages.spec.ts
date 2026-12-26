@@ -172,10 +172,8 @@ describe('the form of a definition', () => {
 describe('the list of definitions', () => {
   async function list(segment: string, type: string) {
     const page = await open(`/catalog/${segment}`);
-    await page.settle();
-    page.http
-      .expectOne((r) => r.url === `${API}/${segment}`)
-      .flush({ items: [listItem('x1', type)], page: 1, pageSize: 20, totalCount: 1 });
+    const request = await page.requestTo(`${API}/${segment}`);
+    request.flush({ items: [listItem('x1', type)], page: 1, pageSize: 20, totalCount: 1 });
     await page.tick();
     const headers = () =>
       [...page.el.querySelectorAll<HTMLElement>('th')].map((h) => h.textContent!.trim());

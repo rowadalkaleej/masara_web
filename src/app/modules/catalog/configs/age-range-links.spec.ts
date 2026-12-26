@@ -40,18 +40,15 @@ describe.each(LINKABLE)('the Age ranges of an entry: $key', ({ config, key, rout
 
   it('are named in the list, or it says all ages', async () => {
     const page = await open(route, READER);
-    await page.settle();
-    page.http
-      .expectOne((r) => r.url === api)
-      .flush({
-        items: [
-          listItem('e1', key, { links: { ageRanges: [early, old] } }),
-          listItem('e2', key, { links: { ageRanges: [] } }),
-        ],
-        page: 1,
-        pageSize: 20,
-        totalCount: 2,
-      });
+    (await page.requestTo(api)).flush({
+      items: [
+        listItem('e1', key, { links: { ageRanges: [early, old] } }),
+        listItem('e2', key, { links: { ageRanges: [] } }),
+      ],
+      page: 1,
+      pageSize: 20,
+      totalCount: 2,
+    });
     page.harness.detectChanges();
     const rows = [...page.el.querySelectorAll('tbody tr')].map((r) => r.textContent!);
     expect(rows[0]).toContain(NAMES);
