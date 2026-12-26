@@ -110,6 +110,19 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportDeclaration[source.value=/\\.spec$/]',
+          message:
+            "Move what both specs need to a testing.ts of the module. When a spec that imports another runs first in the same worker, the imported one fails with 'No test suite found'.",
+        },
+      ],
+    },
+  },
+  {
     files: ['e2e/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
@@ -119,8 +132,26 @@ module.exports = defineConfig([
           message:
             "Two specs with the same address break a run of the whole suite. Use uniqueEmail('prefix') from support.ts.",
         },
+        {
+          selector:
+            "ExpressionStatement[expression.argument.callee.property.name='click'] + ExpressionStatement[expression.argument.callee.property.name='click']:has(CallExpression[callee.property.name='getByRole'][arguments.0.value='option'])",
+          message:
+            'mat-select ignores a click while its options load, and does not open later. Use choose() from support.ts.',
+        },
       ],
     },
+  },
+  {
+    files: ['scripts/**/*.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ['AbortController', 'TextDecoderStream', 'URL', 'console', 'fetch', 'process'].map(
+          (name) => [name, 'readonly'],
+        ),
+      ),
+    },
+    rules: { 'no-unused-vars': ['error', { ignoreRestSiblings: true }] },
   },
   {
     files: ['**/*.html'],

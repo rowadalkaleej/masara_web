@@ -224,7 +224,9 @@ async function startApi(number, connection, program, web) {
   try {
     address = await waitForApi(child, log);
   } catch (error) {
-    throw new Error(`The API of stack ${number} ${error.message}.\n${await lastLines(log)}`);
+    throw new Error(`The API of stack ${number} ${error.message}.\n${await lastLines(log)}`, {
+      cause: error,
+    });
   }
   // Its log is removed with the run, so this is the only sign of an API that fell over under the tests.
   child.ended.then(async (code) => {
