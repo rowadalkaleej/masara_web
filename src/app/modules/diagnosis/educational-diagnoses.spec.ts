@@ -217,6 +217,30 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
       http.expectOne({ method: 'GET', url: `${DIAGNOSIS}/consents/c2/openings` }).flush([]);
     });
 
+    it('no longer say that a file is missing once another one replaced it', async () => {
+      const editable = { ...diagnosis, earlierConsents: [], canEdit: true };
+      const { http, el, button, render } = await open(editable);
+      button('consent.pdf')!.click();
+      http
+        .expectOne(`${DIAGNOSIS}/consents/c2/file`)
+        .flush(null, { status: 404, statusText: 'Not Found' });
+      await render();
+      expect(el.querySelector('app-consent-card [role=alert]')).toBeTruthy();
+
+      type(el.querySelector<HTMLInputElement>('#consent-date')!, '2026-03-06');
+      chooseFile(
+        el.querySelector<HTMLInputElement>('#consent-file')!,
+        new File(['x'], 'new.pdf', { type: 'application/pdf' }),
+      );
+      button('consent.replace')!.click();
+      http
+        .expectOne({ method: 'PUT', url: `${DIAGNOSIS}/consent` })
+        .flush({ ...editable, consent: { ...diagnosis.consent!, id: 'c3', fileName: 'new.pdf' } });
+      await render();
+      expect(button('new.pdf')).toBeTruthy();
+      expect(el.querySelector('app-consent-card [role=alert]')).toBeNull();
+    });
+
     it('have no list of earlier ones while none was replaced', async () => {
       const { el, button } = await open({ ...diagnosis, earlierConsents: [] });
       expect(el.querySelector('.earlier')).toBeNull();

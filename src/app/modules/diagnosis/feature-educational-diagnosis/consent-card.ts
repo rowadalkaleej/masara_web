@@ -125,7 +125,7 @@ import { ConsentRecord } from './consent-record';
     }
     h3 {
       margin: 0 0 8px;
-      font-size: 1rem;
+      font-size: 14px;
     }
     ul {
       margin: 0;

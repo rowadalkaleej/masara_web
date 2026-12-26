@@ -1,5 +1,12 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError } from '@core';
@@ -65,7 +72,11 @@ export class ConsentRecord {
   readonly canSeeOpenings = input.required<boolean>();
 
   protected readonly downloading = signal(false);
-  protected readonly error = signal<string | null>(null);
+  /** Of the file that shows: a replacement starts without the error of the one before it. */
+  protected readonly error = linkedSignal<string, string | null>({
+    source: () => this.consent().id,
+    computation: () => null,
+  });
 
   protected showOpenings(): void {
     const { id, fileName } = this.consent();
