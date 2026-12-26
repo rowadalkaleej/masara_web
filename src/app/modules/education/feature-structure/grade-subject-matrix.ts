@@ -3,28 +3,30 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { MatFormField } from '@angular/material/form-field';
-import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   ConfirmService,
   DefinitionApis,
   DefinitionSummary,
+  ListSelect,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   inlineApiErrorKey,
+  localName,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import { catchError, combineLatest, forkJoin, map, of, switchMap } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { GradeSubjectItem, GradeSubjectTermItem, Requirement } from '../data-access/models';
 import { P } from '../data-access/permissions';
@@ -53,9 +55,7 @@ type Mode = 'grade' | 'subject';
     MatButton,
     MatButtonToggleGroup,
     MatButtonToggle,
-    MatFormField,
-    MatSelect,
-    MatOption,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -76,36 +76,26 @@ type Mode = 'grade' | 'subject';
         }}</mat-button-toggle>
       </mat-button-toggle-group>
       <div class="field">
-        <span id="gsTermLabel">{{ 'education.gradeSubjects.term' | transloco }}</span>
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-select
-            [ngModel]="termId()"
-            (ngModelChange)="selectTerm($event)"
-            [aria-labelledby]="'gsTermLabel'"
-            [placeholder]="'education.gradeSubjects.noTerms' | transloco"
-            data-testid="gs-term"
-          >
-            @for (t of terms(); track t.id) {
-              <mat-option [value]="t.id">{{ termName(t) }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <span id="gs-term-label">{{ 'education.gradeSubjects.term' | transloco }}</span>
+        <app-list-select
+          inputId="gs-term"
+          [ngModel]="termId()"
+          (ngModelChange)="selectTerm($event)"
+          [list]="terms"
+          [textOf]="termText"
+          emptyKey="education.gradeSubjects.noTerms"
+        />
       </div>
       @if (mode() === 'subject') {
         <div class="field">
-          <span id="gsSubjectLabel">{{ 'education.gradeSubjects.subject' | transloco }}</span>
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-select
-              [ngModel]="subjectId()"
-              (ngModelChange)="selectSubject($event)"
-              [aria-labelledby]="'gsSubjectLabel'"
-              data-testid="gs-subject"
-            >
-              @for (s of data()?.subjects ?? []; track s.id) {
-                <mat-option [value]="s.id">{{ s.code }} · {{ s | localName }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <span id="gs-subject-label">{{ 'education.gradeSubjects.subject' | transloco }}</span>
+          <app-list-select
+            inputId="gs-subject"
+            [ngModel]="subjectId()"
+            (ngModelChange)="selectSubject($event)"
+            [list]="subjects"
+            [textOf]="subjectText"
+          />
         </div>
       }
       <div class="field program">
@@ -346,51 +336,54 @@ export class GradeSubjectMatrix {
   private readonly reload = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.structureManage));
 
-  protected readonly terms = toSignal(
-    this.api.gradeSubjectTerms().pipe(catchError(() => of([] as GradeSubjectTermItem[]))),
-    { initialValue: [] as GradeSubjectTermItem[] },
-  );
+  protected readonly terms = Loaded.now(() => this.api.gradeSubjectTerms());
   /** The chosen term, else the current one; null while the calendar has no terms. */
   protected readonly termId = computed(
-    () => this.chosenTermId() ?? this.terms().find((t) => t.isCurrent)?.id ?? null,
+    () => this.chosenTermId() ?? this.terms.value()?.find((t) => t.isCurrent)?.id ?? null,
   );
   protected readonly term = computed(
-    () => this.terms().find((t) => t.id === this.termId()) ?? null,
+    () => this.terms.value()?.find((t) => t.id === this.termId()) ?? null,
   );
 
-  protected readonly data = toSignal(
-    combineLatest([
-      toObservable(this.programId),
-      toObservable(this.termId),
-      toObservable(this.reload),
-    ]).pipe(
-      switchMap(([programId, termId]) =>
-        forkJoin({
-          stages: this.apis.for('education.stage').lookup({ limit: 100 }),
-          grades: this.apis.for('education.grade').lookup({ limit: 200 }),
-          subjects: this.apis.for('education.subject').lookup({ limit: 200 }),
-          items: this.api.gradeSubjects(programId, termId),
-        }).pipe(
-          map(({ stages, grades, subjects, items }) => ({
-            subjects: [...subjects].sort((a, b) => a.code.localeCompare(b.code)),
-            groups: [...stages]
-              .sort((a, b) => a.sequence - b.sequence)
-              .map((stage) => ({
-                stage,
-                grades: grades
-                  .filter((g) => g.parentId === stage.id)
-                  .sort((a, b) => a.sequence - b.sequence),
-              }))
-              .filter((g) => g.grades.length),
-            all: items.filter((i) => i.programId === programId),
-            items: items.filter((i) => i.isActive && i.programId === programId),
-          })),
-          catchError(() => of(null)),
-        ),
-      ),
-    ),
-    { initialValue: null },
-  );
+  private readonly matrix = new Loaded(() => {
+    const programId = this.programId();
+    return forkJoin({
+      stages: this.apis.for('education.stage').lookup({ limit: 100 }),
+      grades: this.apis.for('education.grade').lookup({ limit: 200 }),
+      subjects: this.apis.for('education.subject').lookup({ limit: 200 }),
+      items: this.api.gradeSubjects(programId, this.termId()),
+    }).pipe(
+      map(({ stages, grades, subjects, items }) => ({
+        subjects: [...subjects].sort((a, b) => a.code.localeCompare(b.code)),
+        groups: [...stages]
+          .sort((a, b) => a.sequence - b.sequence)
+          .map((stage) => ({
+            stage,
+            grades: grades
+              .filter((g) => g.parentId === stage.id)
+              .sort((a, b) => a.sequence - b.sequence),
+          }))
+          .filter((g) => g.grades.length),
+        all: items.filter((i) => i.programId === programId),
+        items: items.filter((i) => i.isActive && i.programId === programId),
+      })),
+    );
+  });
+  protected readonly data = this.matrix.value;
+  protected readonly subjects = this.matrix.map((d) => d.subjects);
+  protected readonly termText = (t: GradeSubjectTermItem) => this.termName(t);
+  protected readonly subjectText = (s: DefinitionSummary) =>
+    `${s.code} · ${localName(this.language.code(), s.nameAr, s.nameEn)}`;
+
+  constructor() {
+    // What is shown stays until the new answer is there.
+    effect(() => {
+      this.programId();
+      this.termId();
+      this.reload();
+      untracked(() => this.matrix.reload());
+    });
+  }
 
   protected termName(t: GradeSubjectTermItem): string {
     const ar = this.language.code() === 'ar';
@@ -464,7 +457,7 @@ export class GradeSubjectMatrix {
     const item = all.find((i) => i.gradeId === gradeId && i.subjectId === subjectId);
     if (!item || item.periods.every((p) => !p.startTermId && !p.endTermId)) return '';
     const name = (id: string | null) => {
-      const t = id ? this.terms().find((x) => x.id === id) : null;
+      const t = id ? this.terms.value()?.find((x) => x.id === id) : null;
       return t ? this.termName(t) : '';
     };
     return item.periods

@@ -28,15 +28,17 @@ import {
   DefinitionSummary,
   EmptyState,
   FormField,
+  ListSelect,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   Tag,
   apiErrorKey,
   inlineApiErrorKey,
+  translationChanges,
 } from '@shared';
-import { catchError, combineLatest, firstValueFrom, map, of, switchMap } from 'rxjs';
+import { catchError, combineLatest, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
-import { Loaded } from '../data-access/loaded';
 import {
   AcademicYearItem,
   AssignmentKind,
@@ -95,6 +97,7 @@ export interface AssignmentDialogData {
     MatOption,
     MatInput,
     MatButton,
+    ListSelect,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
@@ -104,38 +107,21 @@ export interface AssignmentDialogData {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
         @if (!data.assignment) {
-          @let notice = noticeKey() | transloco;
           <app-form-field
             [label]="'education.assignments.teacher' | transloco"
             for="a-teacher"
             [required]="true"
             [control]="form.controls.userId"
           >
-            <mat-form-field>
-              <mat-select
-                id="a-teacher"
-                aria-labelledby="a-teacher-label"
-                formControlName="userId"
-                [placeholder]="notice"
-              >
-                <!-- By index, so that the first teacher takes over the option of the notice: when the active option of
-                     an open list goes away, the arrow keys skip the first teacher. -->
-                @for (t of options(); track $index) {
-                  <mat-option [value]="t?.userId" [disabled]="!t">
-                    @if (t) {
-                      {{ teacherName(t) }}
-                      @if (!t.isSpecialized) {
-                        · {{ 'education.assignments.outside' | transloco }}
-                      }
-                    } @else {
-                      {{ notice }}
-                    }
-                  </mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+            <app-list-select
+              inputId="a-teacher"
+              formControlName="userId"
+              [list]="teachers"
+              [idOf]="teacherId"
+              [textOf]="teacherText"
+              emptyKey="education.assignments.noTeachers"
+            />
           </app-form-field>
-          <span class="cdk-visually-hidden" role="status">{{ notice }}</span>
         } @else {
           <p>
             <strong>{{ data.assignment.teacherName }}</strong>
@@ -253,16 +239,15 @@ export class AssignmentDialog {
       gradeId: this.data.slot?.gradeSubjectId ? null : this.data.slot?.gradeId,
     }),
   );
-  /** Why there is no teacher to choose; empty when there are teachers. */
-  protected readonly noticeKey = computed(() => {
-    if (this.teachers.loading()) return 'common.loading';
-    if (this.teachers.failed()) return 'common.loadFailed';
-    return this.teachers.value()?.length ? '' : 'education.assignments.noTeachers';
-  });
-  /** The teachers, or one entry for the notice: a mat-select without options does not open. */
-  protected readonly options = computed<(TeacherOption | null)[]>(() =>
-    this.noticeKey() ? [null] : this.teachers.value()!,
-  );
+  protected readonly teacherId = (t: TeacherOption) => t.userId;
+  protected readonly teacherText = (t: TeacherOption) => {
+    this.translations();
+    const name = this.teacherName(t);
+    return t.isSpecialized
+      ? name
+      : `${name} · ${this.transloco.translate('education.assignments.outside')}`;
+  };
+  private readonly translations = translationChanges();
 
   constructor() {
     if (!this.data.assignment) this.teachers.reload();
@@ -397,6 +382,7 @@ export class CopyAssignmentsDialog {
     MatFormField,
     MatSelect,
     MatOption,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -416,36 +402,27 @@ export class CopyAssignmentsDialog {
         <span class="filter-label" aria-hidden="true">{{
           'education.fields.academicYear' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            data-testid="ta-year"
-            [ngModel]="yearId()"
-            (ngModelChange)="pickYear($event)"
-            [aria-label]="'education.fields.academicYear' | transloco"
-            [placeholder]="'education.fields.academicYear' | transloco"
-          >
-            @for (y of yearsWithTerms(); track y.id) {
-              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="ta-year"
+          [ngModel]="yearId()"
+          (ngModelChange)="pickYear($event)"
+          [list]="yearsWithTerms"
+          [label]="'education.fields.academicYear' | transloco"
+          emptyKey="education.assignments.noYear"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
           'education.assignments.term' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="termId.value()"
-            (ngModelChange)="termId.set($event)"
-            [aria-label]="'education.assignments.term' | transloco"
-            [placeholder]="'education.assignments.term' | transloco"
-          >
-            @for (t of yearTerms(); track t.id) {
-              <mat-option [value]="t.id">{{ t | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="ta-term"
+          [ngModel]="termId.value()"
+          (ngModelChange)="termId.set($event)"
+          [list]="yearTerms"
+          [label]="'education.assignments.term' | transloco"
+          emptyKey="education.gradeSubjects.noTerms"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
@@ -624,14 +601,11 @@ export class TeachingAssignmentsPage {
   private readonly pickedTerm = signal<string | null>(null);
   private readonly pickedTeacher = signal<string | null | undefined>(undefined);
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(catchError(() => of([] as AcademicYearItem[]))),
-    { initialValue: [] as AcademicYearItem[] },
+  private readonly calendar = Loaded.now(() =>
+    forkJoin({ years: this.api.years(), terms: this.api.gradeSubjectTerms() }),
   );
-  protected readonly terms = toSignal(
-    this.api.gradeSubjectTerms().pipe(catchError(() => of([] as GradeSubjectTermItem[]))),
-    { initialValue: [] as GradeSubjectTermItem[] },
-  );
+  private readonly years = computed(() => this.calendar.value()?.years ?? []);
+  private readonly terms = computed(() => this.calendar.value()?.terms ?? []);
   protected readonly grades = toSignal(definitionNames(this.apis, 'education.grade'), {
     initialValue: new Map(),
   });
@@ -639,20 +613,20 @@ export class TeachingAssignmentsPage {
     initialValue: new Map(),
   });
 
-  protected readonly yearsWithTerms = computed(() => {
-    const ids = new Set(this.terms().map((t) => t.academicYearId));
-    return this.years().filter((y) => ids.has(y.id));
+  protected readonly yearsWithTerms = this.calendar.map(({ years, terms }) => {
+    const ids = new Set(terms.map((t) => t.academicYearId));
+    return years.filter((y) => ids.has(y.id));
   });
   protected readonly yearId = computed(
     () => this.pickedYear() ?? defaultYearAndTerm(this.terms()).yearId,
   );
-  protected readonly yearTerms = computed(() =>
-    this.terms().filter((t) => t.academicYearId === this.yearId()),
+  protected readonly yearTerms = this.calendar.map(({ terms }) =>
+    terms.filter((t) => t.academicYearId === this.yearId()),
   );
   protected readonly termId = {
     value: computed(() => {
       const picked = this.pickedTerm();
-      const terms = this.yearTerms();
+      const terms = this.yearTerms.value() ?? [];
       if (picked && terms.some((t) => t.id === picked)) return picked;
       return (terms.find((t) => t.isCurrent) ?? terms[0])?.id ?? null;
     }),
@@ -748,7 +722,7 @@ export class TeachingAssignmentsPage {
         data: {
           branchId,
           academicYearId: yearId,
-          terms: this.yearTerms(),
+          terms: this.yearTerms.value() ?? [],
           title: this.transloco.translate('education.assignments.assign'),
           slot: {
             kind: r.kind,
@@ -776,7 +750,7 @@ export class TeachingAssignmentsPage {
         data: {
           branchId,
           academicYearId: yearId,
-          terms: this.yearTerms(),
+          terms: this.yearTerms.value() ?? [],
           title: this.transloco.translate('education.assignments.edit'),
           assignment,
         },

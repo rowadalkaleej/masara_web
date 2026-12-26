@@ -15,20 +15,17 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, BranchContextService, LanguageService, NotificationService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, PageHeader } from '@shared';
-import { Observable, catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { ListSelect, Loaded, LocalNamePipe, PageHeader, translationChanges } from '@shared';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import {
-  GroupOption,
   MasteryLevelItem,
   ScoreEntry,
   ScoreSheet,
-  ScoreStatus,
   ScoreSheetAction,
   ScoreSheetSubject,
+  ScoreStatus,
   SheetComponent,
-  TermOption,
-  YearOption,
 } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { termsOf } from '../ui/enrolment-dialogs';
@@ -59,6 +56,7 @@ const MAX_PERIODS = 4;
     MatOption,
     MatButton,
     MatIcon,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -70,74 +68,51 @@ const MAX_PERIODS = 4;
         <span class="filter-label" aria-hidden="true">{{
           'students.fields.year' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [(ngModel)]="yearIdValue"
-            (ngModelChange)="yearId.set($event)"
-            [aria-label]="'students.fields.year' | transloco"
-            [placeholder]="'students.fields.year' | transloco"
-          >
-            @for (y of years(); track y.id) {
-              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="score-year"
+          [ngModel]="yearId()"
+          (ngModelChange)="yearId.set($event)"
+          [list]="years"
+          [label]="'students.fields.year' | transloco"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
           'students.scores.term' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="termId()"
-            (ngModelChange)="termId.set($event)"
-            [aria-label]="'students.scores.term' | transloco"
-            [placeholder]="'students.scores.term' | transloco"
-          >
-            @for (t of terms(); track t.id) {
-              <mat-option [value]="t.id">{{ t | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="score-term"
+          [ngModel]="termId()"
+          (ngModelChange)="termId.set($event)"
+          [list]="terms"
+          [label]="'students.scores.term' | transloco"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
           'students.fields.group' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="groupId()"
-            (ngModelChange)="groupId.set($event)"
-            [aria-label]="'students.fields.group' | transloco"
-            [placeholder]="'students.fields.group' | transloco"
-          >
-            @for (g of groups(); track g.id) {
-              <mat-option [value]="g.id">{{ g | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="score-group"
+          [ngModel]="groupId()"
+          (ngModelChange)="groupId.set($event)"
+          [list]="groups"
+          [label]="'students.fields.group' | transloco"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
           'students.results.subject' | transloco
         }}</span>
-        <mat-form-field class="grow">
-          <mat-select
-            [ngModel]="subjectId()"
-            (ngModelChange)="subjectId.set($event)"
-            [aria-label]="'students.results.subject' | transloco"
-            [placeholder]="'students.results.subject' | transloco"
-          >
-            @for (s of subjects(); track s.scale.gradeSubjectId) {
-              <mat-option [value]="s.scale.gradeSubjectId">
-                {{ s.scale.subjectNameAr }} / {{ s.scale.subjectNameEn }}
-                @if (!s.canEnter) {
-                  ({{ 'students.scores.readOnly' | transloco }})
-                }
-              </mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          inputId="score-subject"
+          [ngModel]="subjectId()"
+          (ngModelChange)="subjectId.set($event)"
+          [list]="subjects"
+          [idOf]="subjectOf"
+          [textOf]="subjectText"
+          [label]="'students.results.subject' | transloco"
+        />
       </div>
       @if (isLevels()) {
         <div class="filter">
@@ -350,12 +325,13 @@ export class ScoreSheetPage {
   private readonly api = inject(StudentsApi);
   private readonly context = inject(BranchContextService);
   private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   private readonly notifications = inject(NotificationService);
   private readonly gridRef = viewChild<ElementRef<HTMLTableElement>>('grid');
 
   protected readonly branch = this.context.activeBranch;
   protected readonly periods = Array.from({ length: MAX_PERIODS }, (_, i) => i + 1);
-  protected yearIdValue = '';
   protected readonly yearId = signal('');
   protected readonly termId = signal('');
   protected readonly groupId = signal('');
@@ -368,54 +344,36 @@ export class ScoreSheetPage {
   private readonly edits = signal(new Map<string, CellValue | string | null>());
   protected readonly dirty = computed(() => this.edits().size > 0);
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(catchError(() => of([] as YearOption[]))),
-    {
-      initialValue: [] as YearOption[],
-    },
-  );
-  protected readonly terms = toSignal(termsOf(this.api, toObservable(this.yearId)), {
-    initialValue: [] as TermOption[],
+  protected readonly years = Loaded.now(() => this.api.years());
+  protected readonly terms = Loaded.following(() => termsOf(this.api, this.yearId()));
+  protected readonly groups = Loaded.following(() => {
+    const [branchId, yearId] = [this.context.activeBranchId(), this.yearId()];
+    return branchId && yearId ? this.api.groups(branchId, yearId).pipe(map((p) => p.items)) : null;
   });
-  protected readonly groups = toSignal(
-    combineLatest([toObservable(this.context.activeBranchId), toObservable(this.yearId)]).pipe(
-      switchMap(([branchId, yearId]) =>
-        branchId && yearId
-          ? this.api.groups(branchId, yearId).pipe(
-              map((p) => p.items),
-              catchError(() => of([] as GroupOption[])),
-            )
-          : of([] as GroupOption[]),
-      ),
-    ),
-    { initialValue: [] as GroupOption[] },
-  );
-  protected readonly subjects = toSignal(
-    combineLatest([toObservable(this.groupId), toObservable(this.termId)]).pipe(
-      switchMap(([groupId, termId]) =>
-        groupId && termId
-          ? this.api
-              .sheetSubjects(groupId, termId)
-              .pipe(catchError(() => of([] as ScoreSheetSubject[])))
-          : of([] as ScoreSheetSubject[]),
-      ),
-    ),
-    { initialValue: [] as ScoreSheetSubject[] },
-  );
+  protected readonly subjects = Loaded.following(() => {
+    const [groupId, termId] = [this.groupId(), this.termId()];
+    return groupId && termId ? this.api.sheetSubjects(groupId, termId) : null;
+  });
+  protected readonly subjectOf = (s: ScoreSheetSubject) => s.scale.gradeSubjectId;
+  protected readonly subjectText = (s: ScoreSheetSubject) => {
+    this.translations();
+    const name = `${s.scale.subjectNameAr} / ${s.scale.subjectNameEn}`;
+    return s.canEnter ? name : `${name} (${this.transloco.translate('students.scores.readOnly')})`;
+  };
   protected readonly levels = toSignal(
     this.api.masteryLevels().pipe(catchError(() => of([] as MasteryLevelItem[]))),
     { initialValue: [] as MasteryLevelItem[] },
   );
-  protected readonly isLevels = computed(
-    () =>
-      this.subjects().find((s) => s.scale.gradeSubjectId === this.subjectId())?.scale.layout ===
-      'MasteryLevels',
+  /** The chosen subject, once it is known that the group has it in this term. */
+  private readonly subject = computed(
+    () => this.subjects.value()?.find((s) => this.subjectOf(s) === this.subjectId()) ?? null,
   );
+  protected readonly isLevels = computed(() => this.subject()?.scale.layout === 'MasteryLevels');
 
   private readonly query = computed(() => ({
     groupId: this.groupId(),
     termId: this.termId(),
-    gradeSubjectId: this.subjectId(),
+    gradeSubjectId: this.subject()?.scale.gradeSubjectId ?? '',
     period: this.isLevels() ? this.period() : null,
     reload: this.reload(),
   }));
@@ -466,18 +424,18 @@ export class ScoreSheetPage {
 
   constructor() {
     effect(() => {
-      const active = this.years().find((y) => y.status === 'Active') ?? this.years()[0];
-      if (active && !this.yearId()) {
-        this.yearId.set(active.id);
-        this.yearIdValue = active.id;
-      }
+      const years = this.years.value() ?? [];
+      const active = years.find((y) => y.status === 'Active') ?? years[0];
+      if (active && !this.yearId()) this.yearId.set(active.id);
     });
     effect(() => {
-      const t = this.terms().find((x) => x.status === 'Active') ?? this.terms()[0];
-      if (t && !this.terms().some((x) => x.id === this.termId())) this.termId.set(t.id);
+      const terms = this.terms.value() ?? [];
+      const t = terms.find((x) => x.status === 'Active') ?? terms[0];
+      if (t && !terms.some((x) => x.id === this.termId())) this.termId.set(t.id);
     });
     effect(() => {
-      const subjects = this.subjects();
+      const subjects = this.subjects.value();
+      if (!subjects) return;
       if (!subjects.some((s) => s.scale.gradeSubjectId === this.subjectId())) {
         this.subjectId.set(
           subjects.find((s) => s.canEnter)?.scale.gradeSubjectId ??

@@ -51,7 +51,7 @@ test('a subject removed from the next term stays in the earlier term', async ({
 
   await signIn(page, AHMED);
   await page.goto('/education/grade-subjects');
-  const termList = page.getByTestId('gs-term');
+  const termList = page.locator('#gs-term');
   const cell = page.locator(`[data-cell="G-${tag}:ART-${tag}"]`);
 
   // From the second term: Mandatory → Elective → none, then save.
@@ -72,7 +72,7 @@ test('a subject removed from the next term stays in the earlier term', async ({
 
   // By subject shows only the chosen subject's column.
   await page.getByRole('radio', { name: 'By subject' }).click();
-  await choose(page.getByTestId('gs-subject'), `ART-${tag}`);
+  await choose(page.locator('#gs-subject'), `ART-${tag}`);
   await expect(page.locator('table.matrix thead th')).toHaveCount(2);
   await expect(cell).toHaveAccessibleName(/Mandatory/);
 });

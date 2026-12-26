@@ -78,6 +78,8 @@
     "remove": "إزالة",
     "clear": "مسح",
     "loadFailed": "تعذّر التحميل.",
+    "nothingToChoose": "لا يوجد ما يمكن اختياره بعد.",
+    "chooseEarlierFirst": "اختر الحقول السابقة لهذا الحقل أولًا.",
     "retry": "إعادة المحاولة",
     "unsavedTitle": "المغادرة دون حفظ؟",
     "unsavedMessage": "ستفقد التغييرات في هذه الصفحة.",

@@ -1,21 +1,19 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LocalNamePipe } from '@shared';
-import { catchError, of, shareReplay } from 'rxjs';
+import { FormField, ListSelect, Loaded, LocalNamePipe } from '@shared';
+import { shareReplay } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
   Gender,
   ID_TYPES,
   IdType,
   LANGUAGES,
-  NamedItem,
   StudentDetails,
   StudentInput,
 } from '../data-access/models';
@@ -33,13 +31,9 @@ import {
 
 let nationalities$: ReturnType<StudentsApi['nationalities']> | null = null;
 
-/** The nationalities list (S17), loaded once per app session. */
+/** The nationalities list (S17), loaded once per app session. A failure is not kept: whoever asks next loads it again. */
 export function nationalityList(api: StudentsApi) {
-  nationalities$ ??= api.nationalities().pipe(
-    catchError(() => of([] as NamedItem[])),
-    shareReplay(1),
-  );
-  return nationalities$;
+  return (nationalities$ ??= api.nationalities().pipe(shareReplay(1)));
 }
 
 const text = (max: number) =>
@@ -261,6 +255,7 @@ type TextKey =
     MatSelect,
     MatOption,
     MatCheckbox,
+    ListSelect,
   ],
   template: `
     <div class="sections" [formGroup]="form()">
@@ -296,17 +291,11 @@ type TextKey =
           [required]="true"
           [control]="form().controls.nationalityId"
         >
-          <mat-form-field>
-            <mat-select
-              id="nationalityId"
-              aria-labelledby="nationalityId-label"
-              formControlName="nationalityId"
-            >
-              @for (n of nationalities(); track n.id) {
-                <mat-option [value]="n.id">{{ n | localName }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-list-select
+            inputId="nationalityId"
+            formControlName="nationalityId"
+            [list]="nationalities"
+          />
         </app-form-field>
         <app-form-field
           [label]="'students.fields.idType' | transloco"
@@ -361,7 +350,7 @@ type TextKey =
               formControlName="birthCountryId"
             >
               <mat-option value="">—</mat-option>
-              @for (n of nationalities(); track n.id) {
+              @for (n of nationalities.value(); track n.id) {
                 <mat-option [value]="n.id">{{ n | localName }}</mat-option>
               }
             </mat-select>
@@ -554,7 +543,7 @@ export class StudentPersonalFields {
   /** The student number preview under the ID ("RA" + ID, S18); empty to hide it. */
   readonly numberPrefix = input<string>('');
 
-  protected readonly nationalities = toSignal(nationalityList(this.api), { initialValue: [] });
+  protected readonly nationalities = Loaded.now(() => nationalityList(this.api));
   protected readonly idTypes = ID_TYPES;
   protected readonly languages = LANGUAGES;
   protected readonly birthFields = ['birthCity', 'birthRegion', 'race'] as const;

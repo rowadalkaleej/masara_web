@@ -17,11 +17,11 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  Loaded,
   StatusBadge,
   translationChanges,
 } from '@shared';
 import { Observable, firstValueFrom } from 'rxjs';
-import { Loaded } from '../data-access/loaded';
 import { RoomItem } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { schedulingErrorKey } from '../ui/scheduling-forms';

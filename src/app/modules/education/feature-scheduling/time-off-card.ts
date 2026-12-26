@@ -8,12 +8,12 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  Loaded,
   LocalNamePipe,
   localName,
   translationChanges,
 } from '@shared';
 import { Observable, map } from 'rxjs';
-import { Loaded } from '../data-access/loaded';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { DayPipe } from '../ui/day';
 import { isolate, schedulingErrorKey } from '../ui/scheduling-forms';
