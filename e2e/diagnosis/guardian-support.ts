@@ -50,7 +50,8 @@ export async function guardianOf(
 
 export async function signInAsGuardian(page: Page, { phone }: Guardian): Promise<void> {
   await page.goto('/auth/sign-in');
-  await page.getByRole('radio', { name: 'Parents' }).click();
+  // In the language of the session.
+  await page.getByRole('radio', { name: /^(Parents|أولياء الأمور)$/ }).click();
   await page.locator('#phone').fill(phone);
   await page.locator('#password').fill(GUARDIAN_PASSWORD);
   await page.locator('button[type=submit]').click();
