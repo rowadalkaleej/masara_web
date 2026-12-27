@@ -91,7 +91,7 @@
     },
     "confirm": {
       "activate": "Activate {{name}}? It becomes the current year for every branch. No other year may be active.",
-      "complete": "Complete {{name}}? The year closes for every branch.",
+      "complete": "Complete {{name}}? The year closes for every branch and its enrolments are completed. The status of the students stays the same, and nobody can be withdrawn in this year any more.",
       "archive": "Archive {{name}}? It becomes read-only."
     }
   },
