@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -34,10 +35,10 @@ import { RecordDifferences } from './record-differences';
         [board]="n.board"
         [sides]="sides()"
       />
-      <p class="text">
-        {{ 'iep.record.change.reason' | transloco }}: <bdi>{{ n.reason }}</bdi>
+      <p>
+        {{ 'iep.record.change.reason' | transloco }}: <bdi class="text">{{ n.reason }}</bdi>
       </p>
-      <button matButton="outlined" type="button" (click)="store.notSent.set(null)">
+      <button matButton="outlined" type="button" (click)="store.notSent.set(null); closed.emit()">
         {{ 'common.close' | transloco }}
       </button>
     </section>
@@ -59,6 +60,8 @@ export class ChangeNotSent {
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   readonly notSent = input.required<NotSent>();
+  /** The person put it away. */
+  readonly closed = output<void>();
   protected readonly sides = computed(() => {
     const { page, now } = this.notSent();
     return [
@@ -68,8 +71,9 @@ export class ChangeNotSent {
   });
 
   constructor() {
-    // The board and the sheet went, and the focus with them.
+    // The board and the sheet went, and the focus with them. So it does when a second try was not sent either.
     effect(() => {
+      this.notSent();
       const title = this.title();
       untracked(() => leadTo(title.nativeElement));
     });

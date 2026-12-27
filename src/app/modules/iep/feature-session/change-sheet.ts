@@ -7,6 +7,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import {
   MatDialogActions,
@@ -148,13 +149,16 @@ export class ChangeSheet implements HasUnsavedChanges {
   );
 
   constructor() {
-    // The reason is only in its field, and so is a value that was refused.
+    this.reason.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((reason) => this.store.reason.set(reason));
+    // A value that was refused is only in its field.
     effect((onCleanup) => {
       const form = this.fields()?.form;
-      const hold = () => (this.ref.disableClose = this.hasUnsavedChanges());
-      const watch = [this.reason.valueChanges.subscribe(hold), form?.statusChanges.subscribe(hold)];
-      onCleanup(() => watch.forEach((w) => w?.unsubscribe()));
+      const watch = form?.statusChanges.subscribe(() => (this.ref.disableClose = form.invalid));
+      onCleanup(() => watch?.unsubscribe());
     });
+    this.reason.setValue(this.store.reason());
     // It was sent, or the page says why that is no longer possible.
     effect(() => {
       if (!this.store.isOpen()) this.ref.close();
@@ -162,7 +166,7 @@ export class ChangeSheet implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return this.reason.dirty || !!this.fields()?.form.invalid;
+    return !!this.fields()?.form.invalid;
   }
 
   protected async send(): Promise<void> {
@@ -173,6 +177,6 @@ export class ChangeSheet implements HasUnsavedChanges {
       return;
     }
     const saidKey = `${this.key()}done`;
-    if (await this.store.send(this.reason.value.trim())) this.notifications.success(saidKey);
+    if (await this.store.send()) this.notifications.success(saidKey);
   }
 }

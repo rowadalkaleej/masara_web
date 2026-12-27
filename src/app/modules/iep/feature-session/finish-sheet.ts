@@ -63,7 +63,9 @@ export type SheetResult = 'done' | 'board';
           <ul class="results">
             @for (o of recorded(); track o.objectiveId) {
               <li>
-                <bdi class="name">{{ o.performance | iepText }}</bdi>
+                <span class="name"
+                  ><bdi>{{ o.performance | iepText }}</bdi></span
+                >
                 <strong>{{ store.record().results[o.objectiveId] | iepResult: o }}</strong>
               </li>
             }

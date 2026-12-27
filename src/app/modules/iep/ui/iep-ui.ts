@@ -14,7 +14,7 @@ import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-acc
 import { IepReviewGoal } from '../data-access/review-models';
 
 /** The English name in English when there is one. */
-export const personName = (who: IepPerson, lang: string): string =>
+export const personName = (who: Pick<IepPerson, 'fullName' | 'fullNameEn'>, lang: string): string =>
   (lang === 'en' && who.fullNameEn) || who.fullName;
 
 /** A value in a sentence that is put together in code: the words around it do not move it, as with `<bdi>`. */

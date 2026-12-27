@@ -4,8 +4,8 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, LocalNamePipe, Tag } from '@shared';
 import { MySessionsStore } from '../data-access/my-sessions.store';
-import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, IepStudentNamePipe } from '../ui/iep-ui';
-import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session-text';
+import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
+import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '../ui/session-text';
 
 /**
  * What waits for the caller: the sessions whose day has passed, then those they started and did not sign, and those signed with something
@@ -17,10 +17,9 @@ import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session
   imports: [
     AppDatePipe,
     IepGapsPipe,
-    IepIsolatedPipe,
-    IepPersonPipe,
     IepSessionNamePipe,
     IepStudentNamePipe,
+    InPlaceOf,
     LoadFailed,
     LocalNamePipe,
     MatButton,
@@ -61,12 +60,7 @@ import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session
                   >
                 }
               </span>
-              @if (n.session.substitute) {
-                <span>{{
-                  'iep.sessions.inPlaceOf'
-                    | transloco: { name: (n.session.provider | iepPerson | iepIsolated) }
-                }}</span>
-              }
+              <app-in-place-of [session]="n.session" />
               @if (n.missing?.length) {
                 <span>{{ 'iep.record.missing' | transloco }} {{ n.missing! | iepGaps }}</span>
               }

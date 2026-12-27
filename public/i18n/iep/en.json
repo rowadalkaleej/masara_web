@@ -634,7 +634,8 @@
       "held_in_future": "The held date cannot be after today.",
       "held_before_start": "The IEP was not active yet on this day. Choose {{startDate}} or a later day.",
       "not_marked_not_held": "This session is no longer marked as not held. You see it as it is now.",
-      "substitute_is_provider": "This is the provider of the session. Choose somebody else as the substitute."
+      "substitute_is_provider": "This is the provider of the session. Choose somebody else as the substitute.",
+      "substitute_not_on_care_team": "Choose a care team member who works in the student's branch as the substitute."
     },
     "suggestions": {
       "not_found": "This IEP no longer has this suggestion.",
@@ -1162,7 +1163,7 @@
     },
     "marks": {
       "needsRecording": "Needs recording",
-      "waitingChange": "A change waits for a Supervisor",
+      "waitingChange": "Change waits",
       "enteredLate": "Entered late",
       "substitute": "Substitute: {{name}}",
       "unfinished": "Never finished, does not count"
@@ -1526,7 +1527,7 @@
     "never": "A guardian is never shown consultations, internal notes or media from group sessions.",
     "willBeTold": "The guardians are told once you show them a part.",
     "confirmedBy": "Confirmed by",
-    "nothingRecorded": "Progress and photos, videos and files have nothing to show.",
+    "nothingToShow": "Progress and photos, videos and files have nothing to show.",
     "isCancelledShown": {
       "true": "Shown",
       "false": "Hidden"
@@ -1698,7 +1699,7 @@
       "title": "Your child's sessions",
       "noDay": "No day was set",
       "held": "With {{name}}, {{minutes}}.",
-      "correct": "{{correct}} of {{attempts}} answers were correct ({{share}}).",
+      "correct": "Correct answers: {{correct}} of {{attempts}} ({{share}}).",
       "note": "A note from the school:",
       "more": "Show more",
       "notHeld": {
@@ -1821,7 +1822,7 @@
     "undoStart": "Undo start",
     "saveForLater": "Save for later",
     "readyToComplete": "Nothing is missing any more. The session is complete once you press \"Save and complete\".",
-    "completeHint": "It is signed and has everything it needs. What is recorded changes only with a reason.",
+    "completeHint": "It is signed and has everything it needs.",
     "board": "Objectives",
     "others": "Only to read",
     "noResponsible": "Nobody is responsible for this objective yet, so it cannot be recorded. A Supervisor chooses somebody on the IEP.",
@@ -2058,7 +2059,8 @@
         "Rejected": "Rejected",
         "Applied": "Changed by a Supervisor"
       },
-      "wasChanged": "What is recorded was changed after the signature. The changes stand below. It changes only with a reason."
-    }
+      "wasChanged": "What is recorded was changed after the signature. The changes stand below."
+    },
+    "onlyWithReason": "What is recorded changes only with a reason."
   }
 }

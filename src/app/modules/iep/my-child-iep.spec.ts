@@ -247,6 +247,9 @@ describe("a guardian's page of their child's IEP", () => {
         `${T}.sessions.note Went well`,
       ])
         expect(first).toContain(text);
+      // Each text is in a block of the page's direction, so one in the other language starts at the same edge.
+      const inBlocks = [...card(page.el).querySelectorAll('bdi')].map((b) => b.parentElement!);
+      expect(new Set(inBlocks.map((block) => block.tagName))).toEqual(new Set(['P']));
       expect(second).toContain('01/04/2026');
       expect(second).toContain(`${T}.sessions.notHeld.StaffAbsent`);
     });

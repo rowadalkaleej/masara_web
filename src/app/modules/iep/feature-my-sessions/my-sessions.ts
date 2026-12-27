@@ -10,10 +10,10 @@ import { schoolToday } from '../feature-iep/day-field';
 import { SESSIONS_TITLE } from '../feature-iep/iep-titles';
 import { JUST_STARTED } from '../feature-session/just-started';
 import { IepDayPipe } from '../ui/day-text';
-import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, IepStudentNamePipe } from '../ui/iep-ui';
+import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
 import { SessionLink } from '../ui/session-link';
-import { IepSessionNamePipe } from '../ui/session-text';
+import { IepSessionNamePipe, InPlaceOf } from '../ui/session-text';
 import { countText } from '../ui/setting-text';
 import { SessionsNeedingAction } from './sessions-needing-action';
 
@@ -30,11 +30,10 @@ import { SessionsNeedingAction } from './sessions-needing-action';
     TranslocoPipe,
     AppDatePipe,
     IepDayPipe,
-    IepIsolatedPipe,
     IepMinutesPipe,
-    IepPersonPipe,
     IepSessionNamePipe,
     IepStudentNamePipe,
+    InPlaceOf,
     LoadFailed,
     LocalNamePipe,
     MatButton,
@@ -83,12 +82,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
                       <app-session-link [session]="one" />
                       · {{ one.minutes | iepMinutes }}
                     </span>
-                    @if (one.substitute) {
-                      <span>{{
-                        'iep.sessions.inPlaceOf'
-                          | transloco: { name: (one.provider | iepPerson | iepIsolated) }
-                      }}</span>
-                    }
+                    <app-in-place-of [session]="one" />
                     @if (one.canStart) {
                       <button
                         class="start"

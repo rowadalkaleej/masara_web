@@ -430,39 +430,62 @@ export class SessionRecordStore extends RecordEditing {
   // ---- the steps
 
   start(): Promise<boolean> {
-    return this.go('start', (session) => this.api.startSession(session));
+    return this.go(
+      'start',
+      (session) => this.api.startSession(session),
+      ({ status }) => status === 'Draft',
+    );
   }
 
   undoStart(): Promise<boolean> {
-    return this.go('undoStart', (session) => this.api.undoSessionStart(session));
+    return this.go(
+      'undoStart',
+      (session) => this.api.undoSessionStart(session),
+      ({ status }) => status === 'Planned',
+    );
   }
 
   saveForLater(): Promise<boolean> {
-    return this.go('later', (session, record) =>
-      this.api.recordSession(session, toSend(record, session.board), false),
+    return this.go(
+      'later',
+      (session, record) => this.api.recordSession(session, toSend(record, session.board), false),
+      ({ status, runningSince }) => status === 'Draft' && !runningSince && !this.isDirty(),
     );
   }
 
   sign(finishLater: boolean): Promise<boolean> {
-    return this.go('sign', (session, record) =>
-      this.api.signSession(session, toSend(record, session.board), finishLater),
+    return this.go(
+      'sign',
+      (session, record) =>
+        this.api.signSession(session, toSend(record, session.board), finishLater),
+      ({ status }) => status === 'Incomplete' || status === 'Complete',
     );
   }
 
   complete(): Promise<boolean> {
-    return this.go('complete', (session, record) =>
-      this.api.completeSession(session, toSend(record, session.board)),
+    return this.go(
+      'complete',
+      (session, record) => this.api.completeSession(session, toSend(record, session.board)),
+      ({ status }) => status === 'Complete',
     );
   }
 
   // ---- the steps around the record
 
   markNotHeld(reason: NotHeldReason, text: string | null): Promise<boolean> {
-    return this.go('notHeld', (session) => this.api.markNotHeld(session, reason, text));
+    return this.go(
+      'notHeld',
+      (session) => this.api.markNotHeld(session, reason, text),
+      ({ status }) => status === 'NotHeld',
+    );
   }
 
   setBack(): Promise<boolean> {
-    return this.go('setBack', (session) => this.api.setSessionBack(session));
+    return this.go(
+      'setBack',
+      (session) => this.api.setSessionBack(session),
+      ({ status }) => status === 'Planned',
+    );
   }
 
   /** Null for nobody. */
@@ -518,7 +541,7 @@ export class SessionRecordStore extends RecordEditing {
   private async go(
     step: SessionStep,
     call: StepCall,
-    isTaken = (session: IepSessionRecord) => this.isWhereItLeads(step, session),
+    isTaken: (session: IepSessionRecord) => boolean,
   ): Promise<boolean> {
     // The held date that was refused is not signed as another one.
     const isHeldBack =
@@ -605,26 +628,6 @@ export class SessionRecordStore extends RecordEditing {
       if (error.code === CONFLICT && (hasRecord || step === 'undoStart')) return 'again';
       this.stepError.set(error.code === CONFLICT ? 'iep.sessions.conflict' : key);
       return 'refused';
-    }
-  }
-
-  private isWhereItLeads(step: SessionStep, session: IepSessionRecord): boolean {
-    switch (step) {
-      case 'start':
-        return session.status === 'Draft';
-      case 'undoStart':
-      case 'setBack':
-        return session.status === 'Planned';
-      case 'notHeld':
-        return session.status === 'NotHeld';
-      case 'later':
-        return session.status === 'Draft' && !session.runningSince && !this.isDirty();
-      case 'sign':
-        return session.status === 'Incomplete' || session.status === 'Complete';
-      case 'complete':
-        return session.status === 'Complete';
-      default:
-        return false;
     }
   }
 

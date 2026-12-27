@@ -182,6 +182,37 @@ describe('a change of a Complete session', () => {
     expect(words(page.el.querySelector('app-session-record-view'))).toContain('8 / 10');
   });
 
+  it('keeps the reason between the sheet and the board, and counts it as unsent', async () => {
+    const page = await openChange(mine);
+    const reason = () => dialog()!.querySelector<HTMLTextAreaElement>('#change-reason')!.value;
+    await openSheet(page);
+    await fill(page, 'change-reason', 'Typed it wrong');
+    const toBoard = async () => {
+      await page.click(page.button('iep.record.finish.back', dialog()!));
+      await sheetGone(page);
+    };
+    await toBoard();
+    page.confirms.answer = false;
+    await page.router.navigateByUrl('/iep/sessions');
+    expect(page.asked).toHaveLength(1);
+    await openSheet(page);
+    expect(reason()).toBe('Typed it wrong');
+    await toBoard();
+    // It goes with the copy.
+    page.confirms.answer = true;
+    await page.click(page.el.querySelector<HTMLElement>(`[aria-label="${CHANGE}leave"]`));
+    await page.click(page.exactly(`${CHANGE}propose.open`, page.el));
+    await openSheet(page);
+    expect(reason()).toBe('');
+  });
+
+  it('says to a substitute whose objectives these are, as while recording', async () => {
+    const page = await openChange({ ...mine, provider: mona, substitute: sara });
+    expect(words(page.el.querySelector('.line'))).toContain(
+      'iep.record.substitute.objectivesOf Mona',
+    );
+  });
+
   it('asks before it is left with something in it', async () => {
     const page = await openChange(mine);
     const leave = () =>
@@ -269,8 +300,41 @@ describe('a change of a Complete session', () => {
       expect(words(page.el.querySelector('app-session-record-view'))).toContain(says);
       await page.click(page.button('common.close', card));
       expect(page.el.querySelector('app-change-not-sent')).toBeNull();
+      expect(words(document.activeElement)).toBe('iep.record.titles.Complete');
     },
   );
+
+  it('keeps what was entered above the board while the person tries again, until that is sent', async () => {
+    const page = await readyToSend(mine);
+    await page.click(sendButton());
+    page.http.expectOne(CHANGE_URL).flush(...CONFLICT);
+    await page.render();
+    const result = { ...complete.board[0].result!, score: 5 };
+    const now = { ...mine, board: [{ ...mine.board[0], result }, ...mine.board.slice(1)] };
+    page.http.expectOne(SESSION).flush({ ...now, version: 30 });
+    await page.render();
+    await sheetGone(page);
+    const card = () => page.el.querySelector('app-change-not-sent');
+    await page.click(page.exactly(`${CHANGE}propose.open`, page.el));
+    expect(words(card())).toContain('8 / 10');
+    expect(words(document.activeElement)).toBe(`${CHANGE}propose.title`);
+    // Letting go of the copy is not putting the card away.
+    await page.click(page.el.querySelector<HTMLElement>(`[aria-label="${CHANGE}leave"]`));
+    expect(card()).not.toBeNull();
+    expect(words(document.activeElement)).toBe('iep.record.titles.Complete');
+    await page.click(page.exactly(`${CHANGE}propose.open`, page.el));
+    await page.tap(ASKS, '8');
+    await openSheet(page);
+    await fill(page, 'change-reason', 'Typed it wrong');
+    await page.click(sendButton());
+    page.http
+      .expectOne(CHANGE_URL)
+      .flush({ ...now, canPropose: false, hasWaitingChange: true, changes: [proposed] });
+    await page.render();
+    await sheetGone(page);
+    expect(card()).toBeNull();
+    expect(words(document.activeElement)).toBe('iep.record.titles.Complete');
+  });
 
   it('goes on with the newest version when nobody changed what is recorded', async () => {
     const page = await readyToSend(mine);
@@ -422,6 +486,11 @@ describe('the earlier changes of a session', () => {
     const past = page.el.querySelector<HTMLElement>('app-past-changes')!;
     expect(past.querySelector('details')!.open).toBe(false);
     expect(words(past.querySelector('summary'))).toBe(`${CHANGES}past 3`);
+    // What keeps its lines has only what a person wrote: a space of the template would move it in.
+    const written = [...past.querySelectorAll('.text')].map((e) => e.textContent!);
+    expect(written).toContain('The film shows 7');
+    for (const text of written) expect(text).toBe(text.trim());
+    expect(past.querySelector('.tag-danger')).not.toBeNull();
     const [rejected, byTheEnd, applied] = [...past.querySelectorAll('ol > li')].map(words);
     expect(rejected).toContain(`${CHANGES}outcomes.Rejected`);
     expect(rejected).toContain(`${CHANGES}decidedBy Mona 07/04/2026 12:00`);

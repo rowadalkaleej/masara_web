@@ -16,14 +16,14 @@ import { PartDialog } from '../feature-iep/iep-dialog';
 import { ChangeSheet } from './change-sheet';
 import { RecordBar } from './record-bar';
 import { SessionBoard } from './session-board';
-import { SESSION_LINE } from './session-line';
+import { ObjectivesOf, SESSION_LINE } from './session-line';
 import { undoer } from './undone-text';
 
 /** The board over a copy of a Complete session. It says that nothing is saved by itself, and leads to the sheet that sends it. */
 @Component({
   selector: 'app-change-session',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIcon, RecordBar, SessionBoard, TranslocoPipe],
+  imports: [MatIcon, ObjectivesOf, RecordBar, SessionBoard, TranslocoPipe],
   providers: [{ provide: RecordEditing, useExisting: SessionChangeStore }],
   template: `
     <div class="line">
@@ -45,6 +45,7 @@ import { undoer } from './undone-text';
           }}
         </h2>
         <p>{{ 'iep.record.change.byItself' | transloco }}</p>
+        <app-objectives-of [session]="store.session()!" />
       </div>
     </div>
     <app-session-board [attr.inert]="store.isHeld() ? '' : null" />
@@ -82,7 +83,11 @@ export class ChangeSession implements HasUnsavedChanges {
   readonly undone = output<string>();
 
   constructor() {
-    afterNextRender(() => this.title().nativeElement.focus());
+    afterNextRender(() => this.focus());
+  }
+
+  focus(): void {
+    this.title().nativeElement.focus();
   }
 
   hasUnsavedChanges(): boolean {

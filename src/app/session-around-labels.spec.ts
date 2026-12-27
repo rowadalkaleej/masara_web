@@ -89,7 +89,7 @@ describe('what happens around a recorded session, with the real translations', (
     {
       ...arabic,
       texts: ['تحتاج إلى تسجيل', 'يعقد منى هذه الجلسة بدلًا من سارة.'],
-      reasons: ['غاب الطالب', 'غاب مقدم الجلسة', 'كانت المدرسة مغلقة', 'سبب آخر'],
+      reasons: ['غاب الطالب', 'غاب من كان سيعقد الجلسة', 'كانت المدرسة مغلقة', 'سبب آخر'],
     },
     {
       ...english,
@@ -191,14 +191,19 @@ describe('what happens around a recorded session, with the real translations', (
   it.each([
     {
       ...arabic,
-      texts: ['مع منى، 45 دقيقة.', '7 من 10', '7 من 10 إجابات صحيحة (70%).', 'غاب من يقدمها'],
+      texts: [
+        'مع منى، 45 دقيقة.',
+        '7 من 10',
+        'الإجابات الصحيحة: 7 من 10 (70%).',
+        'غاب من كان سيعقدها',
+      ],
     },
     {
       ...english,
       texts: [
         'With Mona, 45 minutes.',
         '7 out of 10',
-        '7 of 10 answers were correct (70%).',
+        'Correct answers: 7 of 10 (70%).',
         'It was not held: the staff member was absent.',
       ],
     },

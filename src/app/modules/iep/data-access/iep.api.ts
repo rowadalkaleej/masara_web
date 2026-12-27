@@ -81,6 +81,18 @@ export type FileKind = keyof typeof FILES;
 /** The two kinds of services, by the end of their address. */
 export type ServiceKind = 'session-services' | 'support-services';
 
+/** What is posted to a session, by the end of its address. */
+type SessionStepPath =
+  | 'start'
+  | 'undo-start'
+  | 'sign'
+  | 'complete'
+  | 'not-held'
+  | 'set-back'
+  | 'changes'
+  | `changes/${string}/accept`
+  | `changes/${string}/reject`;
+
 const ifMatch = ({ version }: Versioned) => ({ headers: { 'If-Match': `"${version}"` } });
 
 /** Nothing is confirmed before the API asks for it. */
@@ -753,7 +765,7 @@ export class IepApi {
 
   private stepOf(
     session: Versioned,
-    step: string,
+    step: SessionStepPath,
     body: object | null,
   ): Observable<IepSessionRecord> {
     return this.http.post<IepSessionRecord>(`${this.recorded(session.id)}/${step}`, body, {

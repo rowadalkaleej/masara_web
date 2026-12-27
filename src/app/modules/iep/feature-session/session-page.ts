@@ -30,7 +30,7 @@ import {
   localText,
 } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
-import { SessionChangeStore } from '../data-access/session-change.store';
+import { NotSent, SessionChangeStore } from '../data-access/session-change.store';
 import { AROUND_RECORD, SessionRecordStore } from '../data-access/session-record.store';
 import { FormInPlace } from '../feature-iep/form-in-place';
 import { PartDialog } from '../feature-iep/iep-dialog';
@@ -58,7 +58,7 @@ import { SessionChanged } from './session-changed';
 import { PastChanges, WaitingChange } from './session-changes';
 import { SessionFacts } from './session-facts';
 import { SessionGuardian } from './session-guardian';
-import { SESSION_LINE } from './session-line';
+import { ObjectivesOf, SESSION_LINE } from './session-line';
 import { SessionRecordView } from './session-record-view';
 import { SubstitutePart } from './substitute-part';
 import { undoer } from './undone-text';
@@ -87,6 +87,7 @@ import { undoer } from './undone-text';
     MatButton,
     MatIcon,
     NotHeldForm,
+    ObjectivesOf,
     PageHeader,
     PastChanges,
     RecordBar,
@@ -122,7 +123,7 @@ import { undoer } from './undone-text';
         }
       </app-page-header>
       @if (change.notSent(); as notSent) {
-        <app-change-not-sent class="above" [notSent]="notSent" />
+        <app-change-not-sent class="above" [notSent]="notSent" (closed)="toTop()" />
       }
       <app-session-changed />
       @if (aroundError(); as e) {
@@ -161,14 +162,7 @@ import { undoer } from './undone-text';
                 {{ 'iep.record.savedForLater' | transloco }}
               }
             </h2>
-            @if (s.substitute && s.isMine) {
-              <p>
-                {{
-                  'iep.record.substitute.objectivesOf'
-                    | transloco: { name: (s.provider | iepPerson | iepIsolated) }
-                }}
-              </p>
-            }
+            <app-objectives-of [session]="s" />
           </div>
           <app-session-status [status]="s.status" />
         </div>
@@ -270,6 +264,9 @@ import { undoer } from './undone-text';
                 (isChanged() ? 'iep.record.changes.wasChanged' : 'iep.record.completeHint')
                   | transloco
               }}
+              @if (s.iep.status === 'Active') {
+                {{ 'iep.record.onlyWithReason' | transloco }}
+              }
             </p>
           }
           @if (s.notHeld; as n) {
@@ -318,11 +315,7 @@ import { undoer } from './undone-text';
             </ul>
           }
           @if (place.opened() && s.canMarkNotHeld) {
-            <app-not-held-form
-              class="form"
-              (closed)="place.close()"
-              (marked)="place.close(); toTop()"
-            />
+            <app-not-held-form class="form" (closed)="place.close()" (marked)="toTop()" />
           } @else {
             <div class="ways">
               @if (s.canStart) {
@@ -558,6 +551,7 @@ export class SessionPage implements HasUnsavedChanges {
       const id = this.id();
       untracked(() => {
         this.change.leave();
+        this.place.close();
         void this.store.open(id).then(() => {
           if (isStarted) this.toTop();
         });
@@ -581,12 +575,18 @@ export class SessionPage implements HasUnsavedChanges {
     effect(() => {
       if (this.aroundError()) untracked(() => this.afterRender(() => leadTo(this.aroundEl())));
     });
-    // The copy went: it was sent, or the person let go of it. Otherwise what was entered has the focus.
+    effect(() => {
+      if (!this.store.session()?.canMarkNotHeld) untracked(() => this.place.close());
+    });
+    // The copy went: it was sent, or the person let go of it. When it was not sent, what was entered has the focus.
     let wasOpen = false;
+    let entered: NotSent | null = null;
     effect(() => {
       const isOpen = this.change.isOpen();
-      if (wasOpen && !isOpen && !this.change.notSent()) untracked(() => this.toTop());
+      const notSent = untracked(this.change.notSent);
+      if (wasOpen && !isOpen && (!notSent || notSent === entered)) untracked(() => this.toTop());
       wasOpen = isOpen;
+      entered = notSent;
     });
   }
 
@@ -657,7 +657,7 @@ export class SessionPage implements HasUnsavedChanges {
 
   /** The title says where the session is now. */
   protected toTop(): void {
-    this.afterRender(() => this.top()?.nativeElement.focus());
+    this.afterRender(() => (this.changing() ?? this.top()?.nativeElement)?.focus());
   }
 
   private aroundEl(): HTMLElement | undefined {

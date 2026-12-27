@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
 import { IepSessionRecord } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
-import { CONFLICT, IEP } from './testing/open-iep';
+import { API, CONFLICT, IEP } from './testing/open-iep';
 import {
   NO_ANSWER,
   OpenedSession,
@@ -13,7 +13,7 @@ import {
   useSessionClock,
   words,
 } from './testing/open-session';
-import { complete, iepOfSession, planned, recording } from './testing/session-data';
+import { complete, iepOfSession, planned, proposed, recording } from './testing/session-data';
 
 const NOT_HELD = 'iep.record.notHeld.';
 const SUBSTITUTE = 'iep.record.substitute.';
@@ -140,6 +140,31 @@ describe('a Planned session that was not held', () => {
       expect(valueOf(page, `${NOT_HELD}by`)).toContain(by.fullNameEn);
       TestBed.resetTestingModule();
     }
+  });
+
+  it('closes its form for another session, and when it can no longer be marked', async () => {
+    const page = await openSession(markable);
+    const form = () => page.el.querySelector('app-not-held-form');
+    await page.click(page.exactly(`${NOT_HELD}open`, page.el));
+    await page.router.navigateByUrl('/iep/sessions/x4');
+    await page.render();
+    page.http.expectOne(`${API}/sessions/x4`).flush({ ...markable, id: 'x4' });
+    await page.render();
+    expect(form()).toBeNull();
+    await page.click(page.exactly(`${NOT_HELD}open`, page.el));
+    await page.click(radio(page, 'StaffAbsent'));
+    const refuse = async (now: IepSessionRecord) => {
+      page.http.expectOne((r) => r.url.endsWith('/not-held')).flush(...CONFLICT);
+      await page.render();
+      page.http.expectOne(`${API}/sessions/x4`).flush({ ...now, id: 'x4' });
+      await page.render();
+    };
+    await page.click(page.button(`${NOT_HELD}send`));
+    await refuse({ ...notHeld, notHeld: { ...notHeld.notHeld!, by: mona } });
+    await page.click(page.button(`${NOT_HELD}setBack`));
+    page.http.expectOne(`${API}/sessions/x4/set-back`).flush({ ...markable, id: 'x4' });
+    await page.render();
+    expect(form()).toBeNull();
   });
 
   it('cannot be marked by who may not', async () => {
@@ -270,11 +295,11 @@ describe('the substitute of a session', () => {
     await page.click(page.button('common.save'));
     page.http
       .expectOne(`${SESSION}/substitute`)
-      .flush(...refusedWith('iep.services.provider_not_on_care_team', 400));
+      .flush(...refusedWith('iep.sessions.substitute_not_on_care_team', 400));
     await page.render();
     page.http.expectOne(SESSION).flush({ ...planned, canSetSubstitute: true });
     await page.render();
-    expect(alerts(page)).toEqual(['iep.errors.services.provider_not_on_care_team']);
+    expect(alerts(page)).toEqual(['iep.errors.sessions.substitute_not_on_care_team']);
     expect(page.el.querySelector('#substitute')).not.toBeNull();
   });
 });
@@ -378,6 +403,22 @@ describe('a session that was signed', () => {
     TestBed.resetTestingModule();
     const other = await openSession(complete);
     expect(other.el.textContent).not.toContain('enteredLate');
+  });
+
+  it('changes with a reason only while the IEP is active, and was changed always', async () => {
+    const changes = [{ ...proposed, status: 'Accepted' as const }];
+    const iep = { ...complete.iep, status: 'Completed' as const };
+    for (const [session, says, saysNot] of [
+      [complete, ['completeHint', 'onlyWithReason'], 'wasChanged'],
+      [{ ...complete, changes }, ['changes.wasChanged', 'onlyWithReason'], 'completeHint'],
+      [{ ...complete, iep }, ['completeHint'], 'onlyWithReason'],
+      [{ ...complete, iep, changes }, ['changes.wasChanged'], 'onlyWithReason'],
+    ] as const) {
+      const page = await openSession({ ...session, changes: [...session.changes] });
+      for (const key of says) expect(page.el.textContent).toContain(`iep.record.${key}`);
+      expect(page.el.textContent).not.toContain(saysNot);
+      TestBed.resetTestingModule();
+    }
   });
 
   it('or only started says on an ended IEP that it was never finished', async () => {

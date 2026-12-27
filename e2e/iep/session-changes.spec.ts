@@ -99,7 +99,7 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
   await signIn(teacher, MOHAMED);
   const supervisor = await newPhone(browser);
   await signIn(supervisor, supervisorEmail, PASSWORD);
-  const plan = `/iep/ieps/${iepId}`;
+  const iepPath = `/iep/ieps/${iepId}`;
 
   await test.step('a teacher marks a session Not held with a text, and sets it back', async () => {
     await teacher.goto(notHeld);
@@ -158,7 +158,7 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
     // The old value counts until then.
     await expect(record(teacher)).toContainText(shown('7 / 10'));
 
-    await supervisor.goto(plan);
+    await supervisor.goto(iepPath);
     await supervisor.locator('app-sessions-card .to-decide').getByRole('link').tap();
     await expect(supervisor).toHaveURL(new RegExp(`${changed}$`));
     const waiting = supervisor.locator('app-waiting-change');
@@ -197,7 +197,7 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
     await press(setting, 'Hide it from the guardian');
     await expect(setting.getByRole('button', { name: 'Show it to the guardian' })).toBeVisible();
 
-    await supervisor.goto(plan);
+    await supervisor.goto(iepPath);
     const view = supervisor.locator('app-guardian-view-card');
     await press(view, /^Edit/);
     await view.getByRole('checkbox', { name: 'Session details and notes' }).check();
@@ -229,7 +229,7 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
     await press(sheet(teacher), 'Sign and finish later');
     await expect(heading(teacher, 'Incomplete session')).toBeFocused();
 
-    await supervisor.goto(plan);
+    await supervisor.goto(iepPath);
     await fromMenu(supervisor, 'End or extend', 'End as completed');
     const dialog = supervisor.locator('app-complete-dialog');
     await press(dialog, 'End as completed');

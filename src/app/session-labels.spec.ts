@@ -239,6 +239,7 @@ describe('the sessions, with the real translations', () => {
       'held_before_start',
       'not_marked_not_held',
       'substitute_is_provider',
+      'substitute_not_on_care_team',
     ].sort();
     const ofChanges = [
       'not_found',

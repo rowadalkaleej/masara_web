@@ -39,8 +39,8 @@ import { RecordDifferences, beforeAndAfter } from './record-differences';
               }
       }}
     </p>
-    <p class="text">
-      {{ 'iep.actions.reason' | transloco }}: <bdi>{{ c.reason }}</bdi>
+    <p>
+      {{ 'iep.actions.reason' | transloco }}: <bdi class="text">{{ c.reason }}</bdi>
     </p>
     <app-record-differences
       [page]="after()"
@@ -204,7 +204,7 @@ const TONES: Record<SessionChange['status'], TagTone> = {
   Waiting: 'gold',
   Accepted: 'success',
   Applied: 'primary',
-  Rejected: 'neutral',
+  Rejected: 'danger',
 };
 
 /** What became of the changes that nobody has to decide on any more. Closed at first. */
@@ -243,9 +243,9 @@ const TONES: Record<SessionChange['status'], TagTone> = {
                 </p>
               }
               @if (c.rejectReason) {
-                <p class="text">
+                <p>
                   {{ 'iep.record.changes.rejectReason' | transloco }}:
-                  <bdi>{{ c.rejectReason }}</bdi>
+                  <bdi class="text">{{ c.rejectReason }}</bdi>
                 </p>
               } @else if (c.rejectCode) {
                 <p>

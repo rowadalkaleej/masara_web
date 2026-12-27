@@ -62,8 +62,7 @@ export class GuardianPartsChoice {
     <p>{{ 'iep.guardianView.sessionDetails' | transloco }}</p>
     <p class="muted">
       {{
-        (hasEnded() ? 'iep.guardianView.nothingRecorded' : 'iep.guardianView.nothingYet')
-          | transloco
+        (hasEnded() ? 'iep.guardianView.nothingToShow' : 'iep.guardianView.nothingYet') | transloco
       }}
     </p>
     <p class="muted">{{ 'iep.guardianView.never' | transloco }}</p>

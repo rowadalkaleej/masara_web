@@ -21,11 +21,7 @@ import {
 import { MyChildIepApi } from '../data-access/my-child-iep.api';
 import { PagesShown } from '../data-access/pages-shown';
 import { percentOf } from '../data-access/session-values';
-import { IepTextPipe, isolated } from '../ui/iep-ui';
-
-/** The English name in English when there is one. */
-export const guardianName = (who: GuardianProvider, lang: string): string =>
-  (lang === 'en' && who.fullNameEn) || who.fullName;
+import { IepTextPipe, isolated, personName } from '../ui/iep-ui';
 
 /**
  * The sessions of an IEP for the guardian, the newest first, a page at a time. Without any there is nothing at all: the page never says
@@ -52,7 +48,9 @@ export const guardianName = (who: GuardianProvider, lang: string): string =>
                   <ul class="results">
                     @for (r of s.results; track $index) {
                       <li>
-                        <bdi>{{ r.objective | iepText }}</bdi>
+                        <p>
+                          <bdi>{{ r.objective | iepText }}</bdi>
+                        </p>
                         <p>
                           {{ resultText(r) }}
                           @if (r.helpGiven) {
@@ -163,12 +161,12 @@ export class MyIepSessions implements OnInit {
   protected heldText(who: GuardianProvider, minutes: number): string {
     const lang = this.language.code();
     return this.t('sessions.held', {
-      name: isolated(guardianName(who, lang)),
+      name: isolated(personName(who, lang)),
       minutes: isolated(unitText(minutes, 'minute', lang)),
     });
   }
 
-  /** "7 out of 10", "3 times", or "7 of 10 answers were correct (70%)". */
+  /** "7 out of 10", "3 times", or "Correct answers: 7 of 10 (70%)". */
   protected resultText(result: GuardianSessionResult): string {
     const { score, quantity, correct, attempts, unit } = result;
     if (score !== null) return this.t('measure.Rating', { value: isolated(score) });

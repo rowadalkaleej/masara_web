@@ -82,6 +82,13 @@ export class SessionStatusTag {
 type Mark =
   'notHeld' | 'unfinished' | 'needsRecording' | 'waitingChange' | 'enteredLate' | 'substitute';
 
+/** The marks that are a label, as on the page of the session. Gold is for what somebody has to do. */
+const LABELS: Partial<Record<Mark, TagTone>> = {
+  needsRecording: 'gold',
+  waitingChange: 'gold',
+  enteredLate: 'neutral',
+};
+
 /** One at most, so that a row stays calm: first what became of it, then what somebody has to do, then what there is to know. */
 export function markOf(s: IepSession): Mark | null {
   if (s.notHeld) return 'notHeld';
@@ -106,9 +113,6 @@ export function markOf(s: IepSession): Mark | null {
       @case ('notHeld') {
         <span class="mark">{{ notHeldKey(s.notHeld!) | transloco }}</span>
       }
-      @case ('needsRecording') {
-        <app-tag tone="gold">{{ 'iep.sessions.marks.needsRecording' | transloco }}</app-tag>
-      }
       @case ('substitute') {
         <span class="mark">{{
           'iep.sessions.marks.substitute'
@@ -117,7 +121,11 @@ export function markOf(s: IepSession): Mark | null {
       }
       @default {
         @if (mark(); as key) {
-          <span class="mark">{{ 'iep.sessions.marks.' + key | transloco }}</span>
+          @if (labels[key]; as tone) {
+            <app-tag [tone]="tone">{{ 'iep.sessions.marks.' + key | transloco }}</app-tag>
+          } @else {
+            <span class="mark">{{ 'iep.sessions.marks.' + key | transloco }}</span>
+          }
         }
       }
     }
@@ -143,6 +151,24 @@ export class SessionMark {
   readonly session = input.required<IepSession>();
   protected readonly mark = computed(() => markOf(this.session()));
   protected readonly notHeldKey = notHeldKey;
+  protected readonly labels = LABELS;
+}
+
+/** Among the caller's own sessions: in place of whom they hold one as a substitute. */
+@Component({
+  selector: 'app-in-place-of',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IepIsolatedPipe, IepPersonPipe, TranslocoPipe],
+  template: `
+    @let s = session();
+    @if (s.substitute) {
+      {{ 'iep.sessions.inPlaceOf' | transloco: { name: (s.provider | iepPerson | iepIsolated) } }}
+    }
+  `,
+  styles: ':host:empty { display: none; }',
+})
+export class InPlaceOf {
+  readonly session = input.required<IepSession>();
 }
 
 /** The text of why a session was not held. */

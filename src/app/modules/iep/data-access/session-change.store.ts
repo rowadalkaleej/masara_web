@@ -37,6 +37,8 @@ export class SessionChangeStore extends RecordEditing {
   private readonly records = inject(SessionRecordStore);
 
   readonly board = computed(() => this.session()?.board ?? []);
+  /** Why it is changed, as it is typed. The sheet comes and goes, and this stays with the copy. */
+  readonly reason = signal('');
   readonly step = signal<'send' | null>(null);
   readonly isHeld = computed(() => !!this.step());
   readonly isOpen = computed(() => !!this.session());
@@ -50,8 +52,9 @@ export class SessionChangeStore extends RecordEditing {
   /** A Supervisor has to decide on it. */
   readonly isProposal = computed(() => !this.session()?.canChange);
   readonly isUnsent = computed(
-    () => this.isOpen() && (this.count() > 0 || this.loose().length > 0),
+    () => this.isOpen() && (this.count() > 0 || this.loose().length > 0 || !!this.reason().trim()),
   );
+  /** It stays while the person tries again, until the change is sent, they put it away or the page shows another session. */
   readonly notSent = signal<NotSent | null>(null);
 
   private isClosed = false;
@@ -70,7 +73,6 @@ export class SessionChangeStore extends RecordEditing {
     const session = this.records.session();
     if (!session || !mayChange(session)) return;
     this.forget();
-    this.notSent.set(null);
     this.saved.set(recordOf(session));
     this.record.set(recordOf(session));
     this.session.set(session);
@@ -88,20 +90,26 @@ export class SessionChangeStore extends RecordEditing {
     this.notSent.set(null);
   }
 
+  protected override forget(): void {
+    super.forget();
+    this.reason.set('');
+  }
+
   /** @returns Whether it was changed or proposed. */
-  async send(reason: string): Promise<boolean> {
+  async send(): Promise<boolean> {
     const session = this.session();
     if (!session || this.step()) return false;
     this.step.set('send');
     this.stepError.set(null);
     this.refusedFor.set(null);
-    const isTaken = await this.sendOnce(session, reason);
+    const isTaken = await this.sendOnce(session);
     this.step.set(null);
     return isTaken;
   }
 
-  private async sendOnce(session: IepSessionRecord, reason: string): Promise<boolean> {
+  private async sendOnce(session: IepSessionRecord): Promise<boolean> {
     const sent = this.record();
+    const reason = this.reason().trim();
     try {
       const answer = await firstValueFrom(
         this.api.changeSession(session, toSend(sent, this.board()), reason),
@@ -183,6 +191,7 @@ export class SessionChangeStore extends RecordEditing {
 
   private take(now: IepSessionRecord): void {
     this.close();
+    this.notSent.set(null);
     this.records.show(now);
   }
 

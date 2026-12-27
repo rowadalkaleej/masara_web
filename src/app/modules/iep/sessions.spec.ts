@@ -137,6 +137,13 @@ describe('the week of the sessions on the page of an IEP', () => {
       'iep.sessions.statuses.Draft iep.sessions.marks.unfinished',
       '',
     ]);
+    const labels = (tone: string) =>
+      [...card(page).querySelectorAll(`app-session-mark > app-tag .tag-${tone}`)].map(words);
+    expect(labels('gold')).toEqual([
+      'iep.sessions.marks.needsRecording',
+      'iep.sessions.marks.waitingChange',
+    ]);
+    expect(labels('neutral')).toEqual(['iep.sessions.marks.enteredLate']);
   });
 
   it('says of each service how many are held of its total', async () => {
