@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, Tag } from '@shared';
 import { IepObjective } from '../data-access/models';
 import { IepStore } from '../data-access/iep.store';
 import { ProgressAverage } from '../data-access/progress-models';
@@ -101,13 +101,16 @@ export class ObjectiveProgressView {
 @Component({
   selector: 'app-progress-average',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepIsolatedPipe, TranslocoPipe],
+  imports: [IepIsolatedPipe, Tag, TranslocoPipe],
   template: `
     @if (average(); as a) {
       @if (a.percent !== null) {
         {{ 'iep.progress.average' | transloco: { percent: (a.percent + '%' | iepIsolated) } }} ·
       }
       {{ 'iep.progress.mastered' | transloco: { mastered: a.mastered, of: a.of } }}
+      @if (isMastered()) {
+        <app-tag tone="success">{{ 'iep.objectives.statuses.Mastered' | transloco }}</app-tag>
+      }
     }
   `,
   styles: `
@@ -118,4 +121,6 @@ export class ObjectiveProgressView {
 })
 export class ProgressAverageText {
   readonly average = input.required<ProgressAverage | null>();
+  /** Of a goal. */
+  readonly isMastered = input(false);
 }

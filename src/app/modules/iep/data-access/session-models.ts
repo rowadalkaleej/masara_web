@@ -201,8 +201,13 @@ export interface SessionObjective {
   result: ResultValues | null;
   /** The caller can send another result for it: with the record, or in a change of a Complete session. */
   canRecord: boolean;
-  /** Null when only the session is in the way. */
-  notRecordedBecause: 'NotYours' | 'Mastered' | 'Stopped' | 'NoResponsible' | null;
+  /**
+   * Null when only the session is in the way. `BeforeCheck`: it waits for its follow-up check, and the session was held before the day of
+   * that.
+   */
+  notRecordedBecause: 'NotYours' | 'Mastered' | 'BeforeCheck' | 'Stopped' | 'NoResponsible' | null;
+  /** Its result is the follow-up check, or would be when there is none yet. */
+  isFollowUpCheck: boolean;
 }
 
 /** What a session says beside its results. */

@@ -140,6 +140,7 @@ const onBoard = (
   result: null,
   canRecord: true,
   notRecordedBecause: null,
+  isFollowUpCheck: false,
   ...extra,
 });
 /** One of each measurement type. */

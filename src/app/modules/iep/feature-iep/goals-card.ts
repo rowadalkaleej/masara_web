@@ -44,7 +44,9 @@ import { ObjectiveItem } from './objective-item';
             }
           </h3>
           @if (g.progress?.of) {
-            <p class="muted"><app-progress-average [average]="g.progress" /></p>
+            <p class="muted">
+              <app-progress-average [average]="g.progress" [isMastered]="g.isMastered" />
+            </p>
           }
           @for (o of g.objectives; track o.id) {
             <app-objective-item [objective]="o" [members]="members()" />

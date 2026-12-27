@@ -11,7 +11,7 @@ import {
   worked,
 } from './testing/iep-data';
 import { IEP, openPlan } from './testing/open-iep';
-import { Opened, dialog, typeIn } from './testing/page-actions';
+import { Opened, dialog, dialogGone, typeIn } from './testing/page-actions';
 
 const T = 'iep.progress';
 const CHART = `${IEP}/objectives/o1/chart`;
@@ -71,7 +71,7 @@ describe('the progress of an objective', () => {
     expect(!!page.button('iep.chart.open', item(page))).toBe(shown !== '');
   });
 
-  it('says that the rule is met and who confirms it, without a button for that', async () => {
+  it('says that the rule is met to who may not confirm it, without a button for that', async () => {
     const page = await openPlan(readOnly(inProgress({ ...worked, status: 'RuleMet' })));
     expect(words(item(page))).toContain('iep.objectives.statuses.RuleMet');
     expect(words(item(page))).toContain(`${T}.ruleMet`);
@@ -151,6 +151,8 @@ describe('the chart of an objective', () => {
     await page.click(page.button('iep.chart.open', item(page)));
     page.http.expectOne(CHART).flush({ ...chartOfWorked, ...data });
     await page.render();
+    // The dialog takes the focus once it has opened. Later it would take it from a point.
+    await vi.waitFor(() => expect(dialog()!.contains(document.activeElement)).toBe(true));
     return page;
   }
   const drawing = () => dialog()!.querySelector('svg')!;
@@ -262,6 +264,47 @@ describe('the chart of an objective', () => {
     expect(isHidden()).toBe(false);
     await page.click(page.button('iep.chart.hideTable', dialog()!));
     expect(isHidden()).toBe(true);
+  });
+
+  describe('with a follow-up check', () => {
+    const check = { sessionId: 'x4', heldDate: '2026-05-08', value: 9, belowMinimum: false };
+    const marks = () => [...drawing().querySelectorAll('polygon.point')];
+
+    it('has it as a mark of another shape, which the line does not go through', async () => {
+      await openChart({ followUpChecks: [check] });
+      expect(circles()).toHaveLength(3);
+      expect(marks()).toHaveLength(1);
+      const line = drawing().querySelector('polyline.results')!.getAttribute('points')!;
+      expect(line.split(' ')).toHaveLength(3);
+      expect(words(dialog()!.querySelector('.legend'))).toContain('iep.chart.followUpCheck');
+      expect(said()).toBe('08/05/2026: 9 / 10 · iep.chart.followUpCheck');
+    });
+
+    it('has it among the points for the keyboard, and in the table', async () => {
+      const page = await openChart({ followUpChecks: [{ ...check, heldDate: '2026-04-08' }] });
+      circles()[1].focus();
+      const key = 'ArrowLeft';
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await page.render();
+      expect(document.activeElement).toBe(marks()[0]);
+      expect([...dialog()!.querySelectorAll('tbody tr')].map(words)).toEqual([
+        '02/04/2026 5 / 10 iep.chart.counts',
+        '08/04/2026 9 / 10 iep.chart.followUpCheck',
+        '09/04/2026 6 / 10 iep.chart.belowMinimum',
+        '09/04/2026 8 / 10 iep.chart.counts',
+      ]);
+    });
+
+    it('is drawn when there is no other result, and says nothing of checks without one', async () => {
+      const page = await openChart({ points: [], followUpChecks: [check] });
+      expect(marks()).toHaveLength(1);
+      await page.click(page.button('common.close', dialog()!));
+      await dialogGone(page);
+      await page.click(page.button('iep.chart.open', item(page)));
+      page.http.expectOne(CHART).flush(chartOfWorked);
+      await page.render();
+      expect(words(dialog())).not.toContain('iep.chart.followUpCheck');
+    });
   });
 
   it('fits a phone with 60 sessions, each apart from the next', async () => {

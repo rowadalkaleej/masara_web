@@ -193,11 +193,13 @@
     "covers": "Covers",
     "performance": "Performance",
     "stopReason": "Reason it was stopped",
+    "masteredBy": "Mastery confirmed by",
+    "masteryReason": "Reason it was marked as mastered",
     "statuses": {
       "NotStarted": "Not started",
       "InProgress": "In progress",
       "RuleMet": "Rule met",
-      "Mastered": "Mastered, no longer changes",
+      "Mastered": "Mastered",
       "Stopped": "Stopped, no longer changes"
     },
     "sourceDiagnoses": "Source diagnoses",
@@ -220,7 +222,17 @@
     "priorityHint": "1 comes first. It can be left empty.",
     "coversHint": "A point that you take away waits for an objective again.",
     "noPoints": "No point of the diagnosis.",
-    "pointsUnknown": "The list of points could not be read, so nobody knows whether this objective can cover a point that you ticked. Read it again before you save."
+    "pointsUnknown": "The list of points could not be read, so nobody knows whether this objective can cover a point that you ticked. Read it again before you save.",
+    "staysMastered": "The objective stays mastered, whatever you change here.",
+    "check": {
+      "again": "Check again on {{date}}",
+      "due": "Follow-up check due",
+      "holding": "Still holding",
+      "below": "Below the target in the follow-up check",
+      "above": "Above the target in the follow-up check",
+      "done": "Follow-up check",
+      "tooFew": "Too few attempts to say whether the skill still holds"
+    }
   },
   "progress": {
     "title": "Progress",
@@ -235,7 +247,7 @@
       "other": "Based on {{n}} sessions"
     },
     "noneCounts": "No session had enough attempts to count yet.",
-    "ruleMet": "The mastery rule is met. A Supervisor confirms it.",
+    "ruleMet": "The mastery rule is met.",
     "average": "Average progress: {{percent}}",
     "mastered": "{{mastered}} of {{of}} objectives mastered"
   },
@@ -249,6 +261,7 @@
     "inProgress": "In the progress",
     "counts": "Counts",
     "belowMinimum": "Below the minimum attempts, does not count",
+    "followUpCheck": "Follow-up check, does not count",
     "changed": "What changed",
     "changes": {
       "Target": "The target became {{value}}.",
@@ -412,6 +425,8 @@
       "ResponsibleChanged": "Responsible person changed",
       "BaselineCorrected": "Baseline corrected",
       "ObjectiveStopped": "Objective stopped",
+      "ObjectiveMastered": "Objective mastered",
+      "ObjectiveReopened": "Objective reopened",
       "ObjectiveRemoved": "Objective removed",
       "PendingObjectiveWritten": "Objective written in own words",
       "PendingObjectiveChanged": "Objective in own words changed or sent again",
@@ -492,6 +507,7 @@
       "sessionsWithoutImprovement": "Review after sessions without improvement",
       "daysWithoutSession": "Review after days without a session",
       "followUpCheckDays": "Follow-up check after mastery",
+      "followUpCheckOn": "Day of the follow-up check",
       "masteryRule": {
         "sessions": "Mastery: number of sessions",
         "consecutive": "Mastery: order of the sessions"
@@ -618,7 +634,7 @@
     "objectives": {
       "not_found": "This IEP no longer has this objective.",
       "not_yours": "Only a Supervisor, or who is responsible for this objective, changes it.",
-      "read_only": "This objective is stopped or mastered, so it no longer changes.",
+      "read_only": "This objective is stopped or mastered, so this can no longer be done with it.",
       "already_added": "This IEP has this objective already. Edit it there to add a point to it.",
       "not_offered": "The catalog no longer offers this objective for the student. Pick another one.",
       "not_for_points": "The catalog does not link this objective to each of these points.",
@@ -628,8 +644,11 @@
       "baseline_out_of_range": "The baseline does not fit how the objective is measured.",
       "baseline_in_future": "The day of the baseline cannot be after today.",
       "stop_active_only": "Only an objective of an active IEP is stopped. On a draft you can remove it.",
+      "master_active_only": "An objective is marked as mastered only while the IEP is active.",
+      "mastery_reason_needed": "The mastery rule is not met now. Give a reason to mark the objective as mastered.",
+      "not_mastered": "This objective is no longer mastered, so there is nothing to reopen.",
       "remove_draft_only": "An objective is removed from a draft only. On an active IEP a Supervisor stops it.",
-      "pending": "This objective is still in own words without approval. Reject it or withdraw it instead of stopping it.",
+      "pending": "This objective is still in own words without approval, so it can be neither stopped nor marked as mastered. Reject it or withdraw it instead.",
       "not_pending": "This objective is approved, so its wording no longer changes.",
       "not_waiting": "This objective no longer waits for a decision: somebody else decided first, or it was changed.",
       "measures_behaviour": "A target behaviour of the behaviour plan is measured by this objective, so it stays a quantity. To measure it in another way, first edit that behaviour and choose no objective or another one.",
@@ -802,6 +821,7 @@
       "not_yours": "Somebody else is responsible for this objective now, so you cannot record it.",
       "pending": "This objective waits for approval, so it gets no result yet.",
       "mastered": "This objective is mastered, so it gets no more results.",
+      "before_check": "The follow-up check of a mastered objective is recorded only in a session that was held on the day of the check or later.",
       "stopped": "This objective is stopped, so it gets no more results.",
       "no_responsible": "Nobody is responsible for this objective, so it cannot be recorded.",
       "wrong_measure": "This objective is measured in another way by now. Record the result again.",
@@ -890,6 +910,21 @@
       "hint": "The history keeps the earlier value and your reason.",
       "on": "Day of the score",
       "send": "Correct the baseline"
+    },
+    "confirm": {
+      "open": "Confirm mastery",
+      "title": "Confirm mastery?",
+      "message": "\"{{name}}\" becomes mastered and is no longer worked on."
+    },
+    "master": {
+      "open": "Mark as mastered",
+      "hint": "Say how you know that the student has the skill.",
+      "send": "Mark as mastered"
+    },
+    "reopen": {
+      "open": "Reopen",
+      "title": "Reopen this objective?",
+      "message": "\"{{name}}\" is in progress again. From then on only new sessions count toward the mastery rule."
     },
     "stop": {
       "open": "Stop",
@@ -1686,7 +1721,8 @@
       "percent": "This is {{percent}} of the way from the start to the aim.",
       "latest": "The latest result: {{value}}, on {{on}}.",
       "average": "On average, this is {{percent}} of the way to the aims.",
-      "learned": "Learned so far: {{learned}} of {{of}}."
+      "learned": "Learned so far: {{learned}} of {{of}}.",
+      "goalReached": "Your child has reached this goal"
     },
     "measure": {
       "began": "It began at {{value}}.",
@@ -1896,6 +1932,10 @@
     "board": "Objectives",
     "others": "Only to read",
     "noResponsible": "Nobody is responsible for this objective yet, so it cannot be recorded. A Supervisor chooses somebody on the IEP.",
+    "followUpCheck": {
+      "question": "Follow-up check: does the skill still hold?",
+      "notCounted": "It does not count in the progress."
+    },
     "responsible": "Responsible: {{name}}",
     "all": "Read all of it",
     "less": "Show less",

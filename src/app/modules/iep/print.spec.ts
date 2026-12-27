@@ -7,6 +7,7 @@ import {
   draft,
   inProgress,
   longerTime,
+  mastered,
   noSections,
   objective,
   point,
@@ -141,6 +142,19 @@ describe('printing an IEP', () => {
     expect(words(paper.querySelector('app-objective-progress'))).toContain('58.3%');
     expect(words(paper.querySelector('app-objective-progress'))).toContain('09/04/2026');
     expect(paper.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('says that an objective and its goal are mastered, and nothing of who, why or the check', async () => {
+    const mastery = { ...mastered.mastery!, reason: 'Does it at home' };
+    const iep = readOnly(inProgress({ ...mastered, mastery }));
+    const academicServices = [{ ...iep.academicServices[0], isMastered: true }];
+    const page = await openPrinted({ iep: { ...iep, academicServices } });
+    const goals = page.el.querySelector('.goals')!;
+    expect(words(goals.querySelector('app-progress-average app-tag'))).toBe(
+      'iep.objectives.statuses.Mastered',
+    );
+    expect(words(goals.querySelector('.marks'))).toBe('iep.objectives.statuses.Mastered');
+    expect(words(goals)).not.toMatch(/Does it at home|masteredBy|masteryReason|check|Sara/);
   });
 
   it.each([0, 2])(

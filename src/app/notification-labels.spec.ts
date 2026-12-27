@@ -200,6 +200,26 @@ describe('notification template labels, with the real translations', () => {
       label: 'تحقق قاعدة الإتقان لهدف، بانتظار تأكيد المشرف',
     },
     {
+      key: 'iep.rule_no_longer_met',
+      language: 'en',
+      label: 'Mastery rule of a Mastered objective no longer met',
+    },
+    {
+      key: 'iep.rule_no_longer_met',
+      language: 'ar',
+      label: 'قاعدة الإتقان لم تعد محقّقة لهدف متقن',
+    },
+    {
+      key: 'iep.check_not_reached',
+      language: 'en',
+      label: 'Follow-up check that did not reach the target',
+    },
+    {
+      key: 'iep.check_not_reached',
+      language: 'ar',
+      label: 'فحص متابعة لم يبلغ القيمة المستهدفة',
+    },
+    {
       key: 'iep.session_change_proposed',
       language: 'en',
       label: 'Change of a session waiting for a Supervisor',

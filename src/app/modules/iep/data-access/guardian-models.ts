@@ -49,6 +49,7 @@ export interface GuardianObjectiveProgress extends Pick<
 
 export interface GuardianGoalProgress
   extends ProgressAverage, Pick<GuardianGoal, 'domain' | 'subject'> {
+  isMastered: boolean;
   objectives: GuardianObjectiveProgress[];
 }
 

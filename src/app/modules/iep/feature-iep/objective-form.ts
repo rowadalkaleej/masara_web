@@ -24,9 +24,19 @@ import { IepStore } from '../data-access/iep.store';
 import { IepObjective, MeasurementType, ObjectiveOffer } from '../data-access/models';
 import { freePoints, objectiveOf } from '../ui/free-points';
 import { IEP_STYLES } from '../ui/iep-ui';
-import { fillValues, measureBy, objectiveValuesForm, toValues } from './objective-values-form';
+import {
+  fillTarget,
+  fillValues,
+  measureBy,
+  objectiveValuesForm,
+  toTarget,
+  toValues,
+} from './objective-values-form';
 
-/** How an objective is measured, its target, mastery rule, strategy and priority, and the points it covers. */
+/**
+ * How an objective is measured, its target, mastery rule, strategy and priority, and the points it covers. Of a Mastered one only the
+ * target and the mastery rule.
+ */
 @Component({
   selector: 'app-objective-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,27 +62,29 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
     }
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <div class="form-grid">
-        <app-form-field
-          [label]="'iep.objectives.measurementType' | transloco"
-          [for]="'type-' + id"
-          [required]="true"
-          [control]="c.measurementType"
-        >
-          <mat-form-field>
-            <mat-select
-              [id]="'type-' + id"
-              [aria-labelledby]="'type-' + id + '-label'"
-              formControlName="measurementType"
-              (selectionChange)="chooseType($event.value)"
-            >
-              @for (type of types; track type) {
-                <mat-option [value]="type">{{
-                  'iep.measurementTypes.' + type | transloco
-                }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </app-form-field>
+        @if (isWhole()) {
+          <app-form-field
+            [label]="'iep.objectives.measurementType' | transloco"
+            [for]="'type-' + id"
+            [required]="true"
+            [control]="c.measurementType"
+          >
+            <mat-form-field>
+              <mat-select
+                [id]="'type-' + id"
+                [aria-labelledby]="'type-' + id + '-label'"
+                formControlName="measurementType"
+                (selectionChange)="chooseType($event.value)"
+              >
+                @for (type of types; track type) {
+                  <mat-option [value]="type">{{
+                    'iep.measurementTypes.' + type | transloco
+                  }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </app-form-field>
+        }
         <app-form-field
           [label]="'iep.objectives.target' | transloco"
           [for]="'target-' + id"
@@ -92,7 +104,7 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
             />
           </mat-form-field>
         </app-form-field>
-        @if (c.measurementType.value === 'Quantity') {
+        @if (isWhole() && c.measurementType.value === 'Quantity') {
           @for (u of units; track u.key) {
             <app-form-field
               [label]="
@@ -136,7 +148,7 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
               </mat-select>
             </mat-form-field>
           </app-form-field>
-        } @else if (c.measurementType.value === 'PercentCorrect') {
+        } @else if (isWhole() && c.measurementType.value === 'PercentCorrect') {
           <app-form-field
             [label]="'iep.objectives.trials' | transloco"
             [for]="'trials-' + id"
@@ -205,64 +217,70 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
             </mat-select>
           </mat-form-field>
         </app-form-field>
-        <app-form-field
-          [label]="'iep.objectives.strategy' | transloco"
-          [for]="'strategy-' + id"
-          [control]="c.strategyId"
-        >
-          <app-definition-picker
-            type="catalog.teaching_strategy"
-            formControlName="strategyId"
-            [inputId]="'strategy-' + id"
+        @if (isWhole()) {
+          <app-form-field
             [label]="'iep.objectives.strategy' | transloco"
-          />
-        </app-form-field>
-        <app-form-field
-          [label]="'iep.priority' | transloco"
-          [for]="'priority-' + id"
-          [hint]="'iep.objectives.priorityHint' | transloco"
-          [control]="c.priority"
-        >
-          <mat-form-field>
-            <input
-              matInput
-              type="number"
-              dir="ltr"
-              [id]="'priority-' + id"
-              formControlName="priority"
+            [for]="'strategy-' + id"
+            [control]="c.strategyId"
+          >
+            <app-definition-picker
+              type="catalog.teaching_strategy"
+              formControlName="strategyId"
+              [inputId]="'strategy-' + id"
+              [label]="'iep.objectives.strategy' | transloco"
             />
-          </mat-form-field>
-        </app-form-field>
+          </app-form-field>
+          <app-form-field
+            [label]="'iep.priority' | transloco"
+            [for]="'priority-' + id"
+            [hint]="'iep.objectives.priorityHint' | transloco"
+            [control]="c.priority"
+          >
+            <mat-form-field>
+              <input
+                matInput
+                type="number"
+                dir="ltr"
+                [id]="'priority-' + id"
+                formControlName="priority"
+              />
+            </mat-form-field>
+          </app-form-field>
+        }
       </div>
-      <fieldset>
-        <legend>{{ 'iep.objectives.covers' | transloco }}</legend>
-        <p class="muted">{{ 'iep.objectives.coversHint' | transloco }}</p>
-        @for (p of points(); track p.id) {
-          <div>
-            <mat-checkbox [checked]="covers(p.id)" (change)="cover(p.id, $event.checked)">{{
-              p | localName
-            }}</mat-checkbox>
-          </div>
-        } @empty {
-          <p class="muted">{{ 'iep.objectives.noPoints' | transloco }}</p>
-        }
-        @if (offer.failed()) {
-          <app-load-failed (retry)="offer.reload()" />
-          @if (hasUnknown()) {
-            <p class="unknown" [id]="'unknown-' + id">
-              {{ 'iep.objectives.pointsUnknown' | transloco }}
-            </p>
+      @if (isWhole()) {
+        <fieldset>
+          <legend>{{ 'iep.objectives.covers' | transloco }}</legend>
+          <p class="muted">{{ 'iep.objectives.coversHint' | transloco }}</p>
+          @for (p of points(); track p.id) {
+            <div>
+              <mat-checkbox [checked]="covers(p.id)" (change)="cover(p.id, $event.checked)">{{
+                p | localName
+              }}</mat-checkbox>
+            </div>
+          } @empty {
+            <p class="muted">{{ 'iep.objectives.noPoints' | transloco }}</p>
           }
-        } @else if (offer.loading()) {
-          <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
-        }
-      </fieldset>
-      <p class="muted">
-        {{
-          'iep.objectives.' +
-            (objective().isBaselineCorrected ? 'baselineStays' : 'baselineReadAgain') | transloco
-        }}
-      </p>
+          @if (offer.failed()) {
+            <app-load-failed (retry)="offer.reload()" />
+            @if (hasUnknown()) {
+              <p class="unknown" [id]="'unknown-' + id">
+                {{ 'iep.objectives.pointsUnknown' | transloco }}
+              </p>
+            }
+          } @else if (offer.loading()) {
+            <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+          }
+        </fieldset>
+        <p class="muted">
+          {{
+            'iep.objectives.' +
+              (objective().isBaselineCorrected ? 'baselineStays' : 'baselineReadAgain') | transloco
+          }}
+        </p>
+      } @else {
+        <p class="muted">{{ 'iep.objectives.staysMastered' | transloco }}</p>
+      }
       <div class="form-actions">
         <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
           {{ 'common.cancel' | transloco }}
@@ -271,7 +289,7 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
         <button
           matButton="filled"
           type="submit"
-          [disabled]="store.busy() || offer.loading() || hasUnknown()"
+          [disabled]="store.busy() || isHeldBack()"
           [attr.aria-describedby]="hasUnknown() ? 'unknown-' + id : null"
         >
           {{ 'common.save' | transloco }}
@@ -318,6 +336,8 @@ export class ObjectiveForm implements HasUnsavedChanges {
     { key: 'unitEn', lang: 'en' },
   ] as const;
   protected readonly form = objectiveValuesForm();
+  /** Everything of it can be changed. */
+  protected readonly isWhole = computed(() => this.objective().canEdit);
   protected readonly error = signal<string | null>(null);
 
   private readonly free = computed(() => {
@@ -327,7 +347,7 @@ export class ObjectiveForm implements HasUnsavedChanges {
   /** The catalog says which points one of its objectives can take. One in own words can take each. */
   protected readonly offer = Loaded.following<ObjectiveOffer>(() => {
     const iep = this.store.iep();
-    return iep && this.objective().catalogObjectiveId && this.free().length
+    return iep && this.isWhole() && this.objective().catalogObjectiveId && this.free().length
       ? this.api.objectiveOffer(iep.id, [])
       : null;
   });
@@ -350,6 +370,11 @@ export class ObjectiveForm implements HasUnsavedChanges {
     return this.free().some((p) => this.changed().get(p.id) && !known.has(p.id));
   });
 
+  /** Nobody knows yet which points it can cover. */
+  protected readonly isHeldBack = computed(
+    () => this.isWhole() && (this.offer.loading() || this.hasUnknown()),
+  );
+
   constructor() {
     const { minimumAttempts, trials } = this.form.controls;
     minimumAttempts.valueChanges
@@ -357,7 +382,12 @@ export class ObjectiveForm implements HasUnsavedChanges {
       .subscribe(() => trials.updateValueAndValidity());
     effect(() => {
       const objective = this.objective();
-      untracked(() => fillValues(this.form, objective));
+      untracked(() => {
+        if (!this.isWhole()) return fillTarget(this.form, objective);
+        const { measurementType, strategyId, priority } = this.form.controls;
+        for (const control of [measurementType, strategyId, priority]) control.enable();
+        fillValues(this.form, objective);
+      });
     });
   }
 
@@ -383,7 +413,7 @@ export class ObjectiveForm implements HasUnsavedChanges {
   }
 
   protected save(): void {
-    if (this.offer.loading() || this.hasUnknown()) return;
+    if (this.isHeldBack()) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('validation.failed');
@@ -394,15 +424,16 @@ export class ObjectiveForm implements HasUnsavedChanges {
       return;
     }
     this.error.set(null);
-    const { id } = this.objective();
+    const objective = this.objective();
+    const { id } = objective;
     const covered = this.points()
       .map((p) => p.id)
       .filter((point) => this.covers(point));
-    const values = toValues(this.form, covered);
+    const values = this.isWhole() ? toValues(this.form, covered) : toTarget(this.form, objective);
     this.store.save((iep) => this.api.changeObjective(iep, id, values), {
       done: () => this.closed.emit(),
       refused: (key) => this.error.set(key),
-      stillShown: (iep) => !!objectiveOf(iep, id)?.canEdit,
+      stillShown: (iep) => !!objectiveOf(iep, id)?.canEditTarget,
     });
   }
 

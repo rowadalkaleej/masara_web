@@ -28,9 +28,11 @@ import { ObjectiveChartDialog, ObjectiveChartOf } from './objective-chart-dialog
 import { ObjectiveForm } from './objective-form';
 import { RewordForm } from './reword-form';
 
+const REASON_NEEDED = 'iep.errors.objectives.mastery_reason_needed';
+
 type FormKind = 'edit' | 'wording' | ObjectiveAction;
 
-const RIGHTS = { edit: 'canEdit', wording: 'canEditWording', ...ACTION_RIGHTS } as const;
+const RIGHTS = { edit: 'canEditTarget', wording: 'canEditWording', ...ACTION_RIGHTS } as const;
 
 /** The forms of an objective, by the text of their button. Approving, and taking it off, need no form. */
 const BUTTONS: readonly { form: FormKind; key: string }[] = [
@@ -39,6 +41,7 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
   { form: 'wording', key: 'iep.ownText.reword' },
   { form: 'responsible', key: 'iep.actions.responsible.open' },
   { form: 'baseline', key: 'iep.actions.baseline.open' },
+  { form: 'master', key: 'iep.actions.master.open' },
   { form: 'stop', key: 'iep.actions.stop.open' },
 ];
 
@@ -63,7 +66,7 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
       [members]="members()"
       [brief]="shown === 'edit' || shown === 'wording'"
     >
-      @if (o.progress?.latest) {
+      @if (hasChart()) {
         <button class="chart" matButton="outlined" type="button" (click)="showChart()">
           {{ 'iep.chart.open' | transloco }}
           <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
@@ -87,12 +90,13 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
               [objective]="o"
               [action]="shown"
               [members]="members()"
+              [askedBy]="reasonNeeded()"
               (closed)="close()"
             />
           }
         }
       </div>
-    } @else if (buttons().length || o.canDecide || o.canRemove) {
+    } @else if (buttons().length || confirmsRule() || o.canDecide || o.canReopen || o.canRemove) {
       <div class="actions">
         @if (o.canDecide) {
           <button matButton="filled" type="button" [disabled]="store.busy()" (click)="approve()">
@@ -100,9 +104,21 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
             <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
           </button>
         }
+        @if (confirmsRule()) {
+          <button matButton="filled" type="button" [disabled]="store.busy()" (click)="master()">
+            {{ 'iep.actions.confirm.open' | transloco }}
+            <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
+          </button>
+        }
         @for (b of buttons(); track b.form) {
           <button matButton="outlined" type="button" (click)="open(b.form)">
             {{ b.key | transloco }}
+            <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
+          </button>
+        }
+        @if (o.canReopen) {
+          <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="reopen()">
+            {{ 'iep.actions.reopen.open' | transloco }}
             <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
           </button>
         }
@@ -157,6 +173,8 @@ export class ObjectiveItem implements HasUnsavedChanges {
   private readonly action = viewChild(ObjectiveActionForm);
 
   protected readonly error = signal<string | null>(null);
+  /** Set when a mastery was confirmed and a session had changed the status meanwhile: now it needs a reason. */
+  protected readonly reasonNeeded = signal<string | null>(null);
   private readonly place = new FormInPlace<FormKind>(() => this.view().focus());
   /** The open form, while the API still lets the caller send it. */
   protected readonly form = computed(() => {
@@ -165,8 +183,19 @@ export class ObjectiveItem implements HasUnsavedChanges {
   });
   protected readonly buttons = computed(() => {
     const objective = this.objective();
-    return BUTTONS.filter(({ form }) => objective[RIGHTS[form]]);
+    return BUTTONS.filter(
+      ({ form }) => objective[RIGHTS[form]] && !(form === 'master' && this.confirmsRule()),
+    );
   });
+  /** One in progress without a result was reopened: a follow-up check of before can be all there is. */
+  protected readonly hasChart = computed(() => {
+    const { progress, mastery, status } = this.objective();
+    return !!progress?.latest || !!mastery?.followUpCheck?.result || status === 'InProgress';
+  });
+  /** The rule is met, so its mastery needs no reason. */
+  protected readonly confirmsRule = computed(
+    () => this.objective().canMaster && this.objective().status === 'RuleMet',
+  );
 
   constructor() {
     // A link that names this objective: the page is long.
@@ -182,6 +211,7 @@ export class ObjectiveItem implements HasUnsavedChanges {
 
   protected open(form: FormKind): void {
     this.error.set(null);
+    this.reasonNeeded.set(null);
     this.place.open(form);
   }
 
@@ -195,6 +225,33 @@ export class ObjectiveItem implements HasUnsavedChanges {
 
   protected close(): void {
     this.place.close();
+  }
+
+  protected async master(): Promise<void> {
+    if (!(await this.ask('iep.actions.confirm', 'iep.actions.confirm.open'))) return;
+    const { id } = this.objective();
+    this.error.set(null);
+    this.reasonNeeded.set(null);
+    this.store.save((iep) => this.api.masterObjective(iep, id, null), {
+      done: () => this.view().focus(),
+      refused: (key) => {
+        if (key !== REASON_NEEDED) return this.error.set(key);
+        this.open('master');
+        this.reasonNeeded.set(key);
+      },
+      stillShown: (iep) => {
+        const objective = objectiveOf(iep, id);
+        return this.reasonNeeded() ? !!objective?.canMaster : !!objective;
+      },
+    });
+  }
+
+  protected async reopen(): Promise<void> {
+    if (!(await this.ask('iep.actions.reopen', 'iep.actions.reopen.open'))) return;
+    this.send(
+      (iep, id) => this.api.reopenObjective(iep, id),
+      () => this.view().focus(),
+    );
   }
 
   protected async approve(): Promise<void> {
@@ -227,10 +284,11 @@ export class ObjectiveItem implements HasUnsavedChanges {
     });
   }
 
-  private send(change: (iep: Iep, id: string) => Observable<Iep>): void {
+  private send(change: (iep: Iep, id: string) => Observable<Iep>, done?: () => void): void {
     const { id } = this.objective();
     this.error.set(null);
     this.store.save((iep) => change(iep, id), {
+      done,
       refused: (key) => this.error.set(key),
       stillShown: (iep) => !!objectiveOf(iep, id),
     });

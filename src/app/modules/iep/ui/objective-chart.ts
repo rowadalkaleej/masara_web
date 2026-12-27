@@ -18,7 +18,14 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, appDateText, translationChanges } from '@shared';
 import { ChartChange, ChartPoint, ObjectiveChartData } from '../data-access/progress-models';
 import { shownResult } from '../data-access/session-values';
-import { CHART_HEIGHT, LINE_HEIGHT, chartLayout, namesApart } from './chart-layout';
+import {
+  CHART_HEIGHT,
+  ChartResult,
+  LINE_HEIGHT,
+  chartLayout,
+  namesApart,
+  resultsOf,
+} from './chart-layout';
 import { isolated } from './iep-ui';
 import { MeasureText, measureWords } from './measure-text';
 import { masteryRuleText } from './setting-text';
@@ -33,7 +40,8 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
 
 /**
  * The results of an objective by held date, with its baseline, its target and what changed. The same is there as a table. Colour is never
- * the only sign: a level has its name at its end, a change its number, and a session that does not count a hollow point.
+ * the only sign: a level has its name at its end, a change its number, a session that does not count a hollow point, and a follow-up check
+ * a shape of its own.
  */
 @Component({
   selector: 'app-objective-chart',
@@ -99,24 +107,38 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
               </text>
             }
             <polyline class="results" [attr.points]="l.line" />
-            @if (l.points[chosen()]; as p) {
+            @if (l.results[chosen()]; as p) {
               <circle class="chosen" [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="l.radius + 4" />
             }
           </g>
-          @for (p of l.points; track p.point.sessionId; let i = $index) {
-            <circle
-              #dot
-              class="point"
-              role="img"
-              [class.hollow]="p.point.belowMinimum"
-              [attr.cx]="p.x"
-              [attr.cy]="p.y"
-              [attr.r]="l.radius"
-              [attr.tabindex]="i === chosen() ? 0 : -1"
-              [attr.aria-label]="textOf(p.point)"
-              (focus)="chosen.set(i)"
-              (keydown)="go($event)"
-            />
+          @for (p of l.results; track p.point.sessionId; let i = $index) {
+            @if (p.isCheck) {
+              <polygon
+                #dot
+                class="point"
+                role="img"
+                [class.hollow]="p.point.belowMinimum"
+                [attr.points]="diamond(p.x, p.y, l.radius + 2)"
+                [attr.tabindex]="i === chosen() ? 0 : -1"
+                [attr.aria-label]="textOf(p)"
+                (focus)="chosen.set(i)"
+                (keydown)="go($event)"
+              />
+            } @else {
+              <circle
+                #dot
+                class="point"
+                role="img"
+                [class.hollow]="p.point.belowMinimum"
+                [attr.cx]="p.x"
+                [attr.cy]="p.y"
+                [attr.r]="l.radius"
+                [attr.tabindex]="i === chosen() ? 0 : -1"
+                [attr.aria-label]="textOf(p)"
+                (focus)="chosen.set(i)"
+                (keydown)="go($event)"
+              />
+            }
           }
         </svg>
       }
@@ -129,6 +151,14 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
         </svg>
         {{ 'iep.chart.result' | transloco }}
       </li>
+      @if (c.followUpChecks.length) {
+        <li>
+          <svg class="sign" aria-hidden="true">
+            <polygon class="point" [attr.points]="diamond(14, 8, 6)" />
+          </svg>
+          {{ 'iep.chart.followUpCheck' | transloco }}
+        </li>
+      }
       @if (hasBelowMinimum()) {
         <li>
           <svg class="sign" aria-hidden="true">
@@ -194,14 +224,14 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
           </tr>
         </thead>
         <tbody>
-          @for (p of c.points; track p.sessionId) {
+          @for (r of results(); track r.point.sessionId) {
             <tr>
               <td>
-                <bdi>{{ p.heldDate | appDate }}</bdi>
+                <bdi>{{ r.point.heldDate | appDate }}</bdi>
               </td>
-              <td>{{ valueOf(p) }}</td>
+              <td>{{ valueOf(r.point) }}</td>
               <td>
-                {{ (p.belowMinimum ? 'iep.chart.belowMinimum' : 'iep.chart.counts') | transloco }}
+                {{ remarkOf(r) ?? 'iep.chart.counts' | transloco }}
               </td>
             </tr>
           }
@@ -337,24 +367,25 @@ export class ObjectiveChart {
   readonly chart = input.required<ObjectiveChartData>();
 
   private readonly place = viewChild.required<ElementRef<HTMLElement>>('place');
-  private readonly dots = viewChildren<ElementRef<SVGCircleElement>>('dot');
+  private readonly dots = viewChildren<ElementRef<SVGElement>>('dot');
 
   protected readonly height = CHART_HEIGHT;
   protected readonly lineHeight = LINE_HEIGHT;
   /** That of its place. 0 before it is known. */
   protected readonly width = signal(0);
   protected readonly showsTable = signal(false);
+  protected readonly results = computed(() => resultsOf(this.chart()));
   /** The point that is told about: the latest one at first. */
-  protected readonly chosen = linkedSignal(() => this.chart().points.length - 1);
+  protected readonly chosen = linkedSignal(() => this.results().length - 1);
   protected readonly layout = computed(() =>
     this.width() ? chartLayout(this.chart(), this.width()) : null,
   );
   protected readonly hasBelowMinimum = computed(() =>
-    this.chart().points.some((p) => p.belowMinimum),
+    this.results().some((r) => r.point.belowMinimum),
   );
   protected readonly said = computed(() => {
-    const point = this.chart().points[this.chosen()];
-    return point ? this.textOf(point) : '';
+    const result = this.results()[this.chosen()];
+    return result ? this.textOf(result) : '';
   });
   /** The baseline and the target, the higher one first. The words of a name stand below each other, so that it needs little width. */
   protected readonly levels = computed(() => {
@@ -398,10 +429,22 @@ export class ObjectiveChart {
   }
 
   /** "12/04/2026: 7 / 10" */
-  protected textOf(point: ChartPoint): string {
+  protected textOf(result: ChartResult): string {
     this.translations();
+    const { point } = result;
     const text = `${isolated(this.dateText(point.heldDate))}: ${this.valueOf(point)}`;
-    return point.belowMinimum ? `${text} · ${this.t('iep.chart.belowMinimum')}` : text;
+    const remark = this.remarkOf(result);
+    return remark ? `${text} · ${this.t(remark)}` : text;
+  }
+
+  /** Why it does not count. */
+  protected remarkOf({ point, isCheck }: ChartResult): string | null {
+    if (isCheck) return 'iep.chart.followUpCheck';
+    return point.belowMinimum ? 'iep.chart.belowMinimum' : null;
+  }
+
+  protected diamond(x: number, y: number, r: number): string {
+    return `${x},${y - r} ${x + r},${y} ${x},${y + r} ${x - r},${y}`;
   }
 
   protected changeText({ what, value, masteryRule }: ChartChange): string {
@@ -421,7 +464,7 @@ export class ObjectiveChart {
 
   /** Tells about the point nearest to the pointer: on a phone they are too close to be hit one by one. */
   protected point(event: MouseEvent): void {
-    const points = this.layout()?.points ?? [];
+    const points = this.layout()?.results ?? [];
     const x = event.clientX - this.place().nativeElement.getBoundingClientRect().left;
     const distances = points.map((p) => Math.abs(p.x - x));
     if (points.length) this.chosen.set(distances.indexOf(Math.min(...distances)));
