@@ -12,6 +12,7 @@ import {
 } from '@modules/iep/data-access/models';
 import { IepActivation } from '@modules/iep/data-access/activation-models';
 import { ACCOMMODATION_TYPES } from '@modules/iep/data-access/accommodation-models';
+import { LEFT_OUT, NEEDS_SOMEBODY, ObjectiveToCarry } from '@modules/iep/data-access/next-models';
 import { LIKELY_REASONS } from '@modules/iep/data-access/section-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import {
@@ -48,6 +49,8 @@ import { answerTeam } from '@modules/iep/testing/open-iep';
 import { appConfig } from './app.config';
 import arDiagnosis from '../../public/i18n/diagnosis/ar.json';
 import enDiagnosis from '../../public/i18n/diagnosis/en.json';
+import arHome from '../../public/i18n/home/ar.json';
+import enHome from '../../public/i18n/home/en.json';
 import arRoot from '../../public/i18n/ar.json';
 import enRoot from '../../public/i18n/en.json';
 import arIep from '../../public/i18n/iep/ar.json';
@@ -203,6 +206,16 @@ const CHANGES: HistoryChange[] = [
   change('status', 'Active', 'Completed'),
   change('how', null, 'ByItself'),
   change('how', null, 'ByHand'),
+  change('how', null, 'NextActivated'),
+  change('endedOn', '2026-06-01', null),
+  change('cancelReason', 'By mistake', null),
+  change('preparedFrom', null, '2025-09-01'),
+  ...['SessionService', 'SupportService', 'Accommodation', 'SessionForm'].map((part) => ({
+    field: `leftOut${part}`,
+    before: both,
+    after: null,
+    of: null,
+  })),
   { ...change('reasonCode', null, 'IepEnded'), of: both },
   ...[
     'replacementBehaviour',
@@ -283,6 +296,8 @@ const KINDS: HistoryKind[] = [
   'EndDateChanged',
   'Completed',
   'Cancelled',
+  'ObjectivesCarriedOver',
+  'Reopened',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,
@@ -401,6 +416,10 @@ describe('the IEP screens, with the real translations', () => {
         'السبب · يقرأ: انتهت الخطة',
         'اكتمال الخطة النظام ·',
         'القرار · التواصل (20/04/2026): إيقاف',
+        'كيف انتهت: لأن الخطة التالية فُعّلت',
+        'أُعدت من الخطة التي بدأت يوم: 01/09/2025',
+        'خدمة بجلسات لم تُرحَّل: يقرأ',
+        'لم يُختر أي هدف.',
       ],
     },
     {
@@ -425,6 +444,10 @@ describe('the IEP screens, with the real translations', () => {
         'Reason · Reads: The IEP ended',
         'IEP completed By the system ·',
         'Decision · Communication (20/04/2026): Stop',
+        'How it ended: Because the next one was activated',
+        'Prepared from the IEP that started on: 01/09/2025',
+        'Session service that did not come along: Reads',
+        'None was chosen.',
       ],
     },
   ])('have every text on the plan, its forms and its history ($language)', async (given) => {
@@ -972,6 +995,15 @@ describe('the IEP screens, with the real translations', () => {
       { kind: 'UncoveredSpecialization', specialization: entry('x1', 'نطق', 'Speech') },
     ],
     activeIepId: 'i0',
+    ends: {
+      id: 'i0',
+      startDate: '2025-09-01',
+      endDate: '2026-04-30',
+      rejected: [
+        { kind: 'PendingObjective', id: 'o7', name: objective.performance, section: null },
+      ],
+      unfinished: [{ kind: 'EmptySection', id: null, name: null, section: 'Consultation' }],
+    },
   };
 
   it.each([
@@ -992,7 +1024,9 @@ describe('the IEP screens, with the real translations', () => {
     expect(card.textContent).not.toMatch(RAW);
     await pressIn(page, card, texts.open);
     for (const text of given.texts) expect(words(inDialog())).toContain(text);
-    expect(words(inDialog())).toContain(texts.blocked.anotherActive);
+    expect(words(inDialog())).toContain(texts.blocked.missing);
+    expect(words(inDialog())).toContain(texts.ends.title);
+    expect(words(inDialog())).toContain(texts.ends.confirm);
     inDialog().querySelector<HTMLElement>('input[value=other]')!.click();
     await page.tick();
     expect(inDialog().textContent).not.toMatch(RAW);
@@ -1280,6 +1314,124 @@ describe('the IEP screens, with the real translations', () => {
     }
   });
 
+  const before = {
+    id: 'i0',
+    status: 'Active' as const,
+    startDate: '2025-09-01',
+    endDate: '2026-04-30',
+  };
+  const offered: ObjectiveToCarry = {
+    ...objective,
+    domain: entry('acd', 'الأكاديمي', 'Academic'),
+    subject: null,
+    status: 'Stopped',
+    stop: { reason: 'Too hard', by: sara, at: '2026-04-01T08:00:00Z' },
+    isTicked: false,
+    responsible: null,
+    points: [objective.performance],
+    objectiveId: null,
+  };
+
+  it.each([
+    { ...arabic, from: 'الخطة من 01/09/2025 إلى 30/04/2026' },
+    { ...english, from: 'IEP from 01/09/2025 to 30/04/2026' },
+  ])('have every text of what came from the IEP before ($language)', async (given) => {
+    const kinds = [...LEFT_OUT, ...NEEDS_SOMEBODY, 'AgeRange', 'LeftOutToy', 'Something'];
+    const page = await openPlan(
+      {
+        ...started,
+        preparedFrom: before,
+        carriedOver: {
+          toSettle: kinds.map((kind) => ({ kind, id: null, name: objective.performance })),
+          offersObjectives: true,
+          objectivesChosenAt: null,
+        },
+      },
+      given,
+    );
+    const { objectives, settle, leftOut } = given.translations.iep.carriedOver;
+    const card = page.el.querySelector('app-carried-over-card')!;
+    expect(words(card)).toContain(given.from);
+    expect(card.querySelectorAll('li')).toHaveLength(kinds.length);
+    expect(words(card)).toContain(settle.other);
+    expect(words(card)).toContain(leftOut.other);
+    expect(card.textContent).not.toMatch(RAW);
+    await pressIn(page, card, objectives.open);
+    page.http.expectOne(`${IEP}/carry-over`).flush({
+      preparedFrom: before,
+      objectivesChosenAt: null,
+      objectives: [offered, { ...offered, id: 'o2', objectiveId: 'o1' }],
+    });
+    await page.tick();
+    for (const text of [objectives.noMastered, objectives.none, objectives.onTheIep]) {
+      expect(words(inDialog())).toContain(text);
+    }
+    expect(inDialog().textContent).not.toMatch(RAW);
+  });
+
+  it.each([arabic, english])(
+    'have every text of the next IEP, of reopening and of deleting ($language)',
+    async (given) => {
+      const { next, reopen, deletion } = given.translations.iep;
+      const page = await open('/iep/students/s1', given);
+      page.http.expectOne(`${API}/students/s1/ieps`).flush([
+        { ...summary, status: 'Active', canPrepareNext: true },
+        { ...summary, id: 'i0', status: 'Completed', canReopen: true },
+      ]);
+      await page.tick();
+      await pressIn(page, page.el, next.prepare.open);
+      expect(words(inDialog())).toContain(next.prepare.message);
+      expect(inDialog().textContent).not.toMatch(RAW);
+      TestBed.resetTestingModule();
+
+      const end = await open('/iep/ieps/i1', given);
+      end.http.expectOne(IEP).flush({
+        ...completed,
+        ended: { ...completed.ended!, how: 'NextActivated' },
+        canReopen: true,
+      });
+      await end.tick();
+      const card = end.el.querySelector('app-end-card')!;
+      expect(words(card)).toContain(given.translations.iep.ended.how.NextActivated);
+      await pressIn(end, card, reopen.open);
+      expect(words(inDialog())).toContain(reopen.staysRejected);
+      inDialog().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await end.tick();
+      expect(inDialog().textContent).not.toMatch(RAW);
+      TestBed.resetTestingModule();
+
+      const draftPage = await openPlan({ ...started, canDelete: true }, given);
+      draftPage.el.querySelector<HTMLElement>('app-end-menu button')!.click();
+      await draftPage.tick();
+      const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+      items.find((i) => words(i) === deletion.open)!.click();
+      await draftPage.tick();
+      expect(words(inDialog())).toContain(deletion.whatItDoes);
+      expect(inDialog().textContent).not.toMatch(RAW);
+      const reason = inDialog().querySelector('textarea')!;
+      reason.value = 'x';
+      reason.dispatchEvent(new Event('input'));
+      inDialog().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await draftPage.tick();
+      draftPage.http
+        .expectOne(`${IEP}/delete`)
+        .flush(
+          { code: 'iep.deletion.in_use', keeps: ['Attachment', 'Review', 'Toy'] },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await draftPage.tick();
+      expect(words(inDialog())).toContain(deletion.keeps.other);
+      expect(inDialog().textContent).not.toMatch(RAW);
+    },
+  );
+
+  it('say why the system rejected an objective in the same words on the home page', () => {
+    expect([arHome.rejectCodes, enHome.rejectCodes]).toEqual([
+      arIep.rejectCodes,
+      enIep.rejectCodes,
+    ]);
+  });
+
   it.each([arabic, english])('have every text of a new Draft ($language)', async (given) => {
     const page = await open('/iep/students/s1', given);
     page.http
@@ -1403,6 +1555,16 @@ describe('the IEP screens, with the real translations', () => {
     'iep.new_draft.student_left',
     'iep.new_draft.no_eligible_diagnosis',
     'iep.new_draft.diagnosis_in_use',
+    'iep.next_iep.active_only',
+    'iep.carry_over.draft_only',
+    'iep.carry_over.not_prepared',
+    'iep.carry_over.mastered',
+    'iep.carry_over.pending',
+    'iep.carry_over.replaced',
+    'iep.reopening.ended_only',
+    'iep.reopening.never_active',
+    'iep.deletion.draft_only',
+    'iep.deletion.in_use',
   ])('say in both languages what %s means', (code) => {
     const path = code.split('.').slice(1);
     for (const { errors } of [arIep, enIep]) {

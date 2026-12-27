@@ -23,7 +23,7 @@ import { leadTo } from '../ui/iep-ui';
 
 /**
  * A dialog that takes one step with the whole IEP: why it was refused, what there is to know and to fill in, and the button that
- * does it. The button is held back while there is a `blockedKey`, which says why.
+ * does it. The button is held back while there is a `blockedKey`, which says why. A button with `extraAction` stands beside it.
  */
 @Component({
   selector: 'app-dialog-frame',
@@ -51,6 +51,7 @@ import { leadTo } from '../ui/iep-ui';
         @if (blockedKey(); as why) {
           <span id="dialog-blocked">{{ why | transloco }}</span>
         }
+        <ng-content select="[extraAction]" />
         <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
           {{ dismissKey() | transloco }}
         </button>

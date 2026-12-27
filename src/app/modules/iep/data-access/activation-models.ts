@@ -1,4 +1,5 @@
 import type { IepFile } from './accommodation-models';
+import type { IepUnfinished } from './ending-models';
 import type { GuardianPart, IepEntry, IepPerson } from './models';
 import type { SectionName } from './section-models';
 
@@ -32,10 +33,23 @@ export interface IepActivation {
   termEnds: IepTermEnd[];
   missing: MissingPart[];
   warnings: IepActivationWarning[];
-  /** The Active IEP of the student, which stands in the way too. */
+  /** The Active IEP of the student, which the activation has to name. */
   activeIepId: string | null;
   /** The parts that are selected before somebody confirms, from the settings. */
   guardianSees: GuardianPart[];
+  /** What the activation does to that IEP. Null when there is none. */
+  ends: IepToEnd | null;
+}
+
+/** The Active IEP that is Completed when the next one is activated. */
+export interface IepToEnd {
+  id: string;
+  startDate: string;
+  endDate: string;
+  /** What waits for a Supervisor on it. */
+  rejected: IepUnfinished[];
+  /** What else nobody has finished. It stays as it is. */
+  unfinished: IepUnfinished[];
 }
 
 /** What the guardian sees of an IEP that was activated. */

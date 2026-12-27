@@ -13,6 +13,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag } from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
+import { NewDrafts } from '../data-access/new-drafts';
+import { DraftRefusalAlert } from '../ui/draft-refusal';
+import { IepLink } from '../ui/iep-link';
 import {
   IEP_STYLES,
   IepAgePipe,
@@ -24,6 +27,7 @@ import { AccommodationsPart } from './accommodations-part';
 import { ActivationCard } from './activation-card';
 import { AddPresentLevel } from './add-present-level';
 import { CareTeamOutlet } from './care-team-outlet';
+import { CarriedOverCard } from './carried-over-card';
 import { ClassTimetableCard } from './class-timetable-card';
 import { EndCard } from './end-card';
 import { EndMenu } from './end-menu';
@@ -35,6 +39,7 @@ import { NoteCard } from './note-card';
 import { ObjectiveAdder } from './objective-adder';
 import { OptionalSections } from './optional-sections';
 import { PlacementCard } from './placement-card';
+import { PrepareNext } from './prepare-next';
 import { PresentLevelEditor } from './present-level-editor';
 import { ReviewsCard } from './reviews-card';
 import { ServicesPart } from './services-part';
@@ -43,7 +48,7 @@ import { SettingsCard } from './settings-card';
 import { TeamMeetingCard } from './team-meeting-card';
 
 /**
- * The plan itself: its end when that is near or past, what it is, what its activation needs or what the guardian sees, the
+ * The plan itself: its end when that is near or past, what it is, what came from the IEP before it, what its activation needs or what the guardian sees, the
  * present level, the goals with their objectives, the services, the accommodations, the placement, the session forms, the class
  * timetable, the optional sections, the medical texts, the care team, the reviews, the team meeting, the settings, the notes and the history.
  * Each part is edited where it stands and saved by itself, by whoever the API lets change it.
@@ -65,15 +70,19 @@ import { TeamMeetingCard } from './team-meeting-card';
     ActivationCard,
     AddPresentLevel,
     CareTeamOutlet,
+    CarriedOverCard,
     ClassTimetableCard,
+    DraftRefusalAlert,
     EndCard,
     EndMenu,
     GoalsCard,
     GuardianViewCard,
     HistoryCard,
+    IepLink,
     NoteCard,
     OptionalSections,
     PlacementCard,
+    PrepareNext,
     PresentLevelEditor,
     ReviewsCard,
     ServicesPart,
@@ -101,12 +110,14 @@ import { TeamMeetingCard } from './team-meeting-card';
             'iep.print.print' | transloco
           }}</a>
         }
+        <app-prepare-next />
         <app-end-menu />
       </div>
     </app-page-header>
     @if (store.error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
+    <app-draft-refusal [refusal]="drafts.refusal()" />
 
     <app-end-card [class.above]="i.ended || i.ending" [iep]="i" />
     <section class="card facts">
@@ -156,10 +167,16 @@ import { TeamMeetingCard } from './team-meeting-card';
           {{ i.template | localName }}
           @if (i.status === 'Active' && i.canEdit) {
             <p class="muted">{{ 'iep.templateStays' | transloco }}</p>
+            <app-prepare-next />
           }
         </dd>
+        @if (i.preparedFrom; as from) {
+          <dt>{{ 'iep.next.preparedFrom' | transloco }}</dt>
+          <dd><app-iep-link [iep]="from" /></dd>
+        }
       </dl>
     </section>
+    <app-carried-over-card [class.block]="i.carriedOver" [iep]="i" />
     <app-activation-card [class.block]="i.canActivate" [iep]="i" />
     @if (i.guardianView; as view) {
       <app-guardian-view-card class="block" [view]="view" [status]="i.status" />
@@ -366,6 +383,7 @@ import { TeamMeetingCard } from './team-meeting-card';
 export class IepPlan implements HasUnsavedChanges {
   protected readonly store = inject(IepStore);
   protected readonly adder = inject(ObjectiveAdder);
+  protected readonly drafts = inject(NewDrafts);
 
   readonly iep = input.required<Iep>();
   protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
@@ -375,6 +393,8 @@ export class IepPlan implements HasUnsavedChanges {
   protected readonly teamError = signal<string | null>(null);
 
   private readonly end = viewChildren(EndMenu);
+  private readonly endCard = viewChildren(EndCard);
+  private readonly carriedOver = viewChildren(CarriedOverCard);
   private readonly activation = viewChildren(ActivationCard);
   private readonly guardianView = viewChildren(GuardianViewCard);
   private readonly reviews = viewChildren(ReviewsCard);
@@ -394,6 +414,8 @@ export class IepPlan implements HasUnsavedChanges {
     return [
       this.adder,
       ...this.end(),
+      ...this.endCard(),
+      ...this.carriedOver(),
       ...this.activation(),
       ...this.guardianView(),
       ...this.reviews(),

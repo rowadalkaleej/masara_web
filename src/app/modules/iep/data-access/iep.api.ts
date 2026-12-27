@@ -30,6 +30,7 @@ import {
   Page,
   SetUpOptions,
 } from './models';
+import { IepCarryOver } from './next-models';
 import { IepPrint, IepPrinting } from './print-models';
 import { ReviewValues } from './review-models';
 import {
@@ -352,9 +353,10 @@ export class IepApi {
     return this.http.get<IepActivation>(`${this.url(id)}/activation`);
   }
 
+  /** `endsIepId` is the Active IEP that is completed with it, required while there is one. */
   activate(
     iep: Versioned,
-    confirmed: { endDate: string; guardianSees: GuardianPart[] },
+    confirmed: { endDate: string; guardianSees: GuardianPart[]; endsIepId?: string },
   ): Observable<Iep> {
     return this.http.post<Iep>(`${this.url(iep.id)}/activate`, confirmed, ifMatch(iep));
   }
@@ -376,6 +378,36 @@ export class IepApi {
   /** Has a new Draft made from the last approved diagnosis of the student. */
   makeDraft(studentId: string): Observable<Iep> {
     return this.http.post<Iep>(`${this.base}/students/${studentId}/ieps`, null);
+  }
+
+  /** Whether `makeDraft` can be used, for a student without any IEP to say it. */
+  newDraft(studentId: string): Observable<{ canMake: boolean }> {
+    return this.http.get<{ canMake: boolean }>(`${this.base}/students/${studentId}/ieps/new-draft`);
+  }
+
+  /** Makes the next IEP, a Draft, from an Active one. That one does not change, so it is sent without a version. */
+  prepareNext(id: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(id)}/next`, null);
+  }
+
+  /** The objectives of the earlier IEP that can go on. Only for who may change the Draft. */
+  carryOver(id: string): Observable<IepCarryOver> {
+    return this.http.get<IepCarryOver>(`${this.url(id)}/carry-over`);
+  }
+
+  /** The ids are those on the earlier IEP. An empty list says that none goes on. */
+  carryObjectivesOver(iep: Versioned, objectiveIds: readonly string[]): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/carry-over`, { objectiveIds }, ifMatch(iep));
+  }
+
+  /** Makes an IEP that ended the Active one again. */
+  reopen(iep: Versioned, reopened: { reason: string; endDate: string }): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/reopen`, reopened, ifMatch(iep));
+  }
+
+  /** The Draft is gone. The audit log keeps the reason. */
+  deleteDraft(iep: Versioned, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.url(iep.id)}/delete`, { reason }, ifMatch(iep));
   }
 
   /** All the parts that the guardian sees from now on. */

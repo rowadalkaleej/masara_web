@@ -213,7 +213,8 @@ describe('home tasks', () => {
       performance,
       student: { id: 's1', studentNumber: 'RA-1', fullNameAr: 'طالب', fullNameEn: 'Student' },
       state: 'Rejected' as const,
-      rejectReason: 'Say how many',
+      rejectReason: 'Say how many' as string | null,
+      rejectCode: null as 'IepEnded' | null,
       since: '2026-03-05T08:00:00Z',
     });
     const data = empty();
@@ -235,6 +236,18 @@ describe('home tasks', () => {
       fragment: 'objective-o1',
     });
     expect(lines[1].about).toEqual({ ar: 'يعد', en: 'Counts' });
+
+    data.myPendingObjectives = [
+      {
+        ...rejected('o3', { ar: null, en: 'Draws' }),
+        rejectReason: null,
+        rejectCode: 'IepEnded',
+      },
+    ];
+    expect(buildTasks(data, names)[0]).toMatchObject({
+      reason: undefined,
+      reasonKey: 'home.rejectCodes.IepEnded',
+    });
   });
 
   it('asks a guardian to answer the questions of the school, per child, with no diagnosis named', () => {

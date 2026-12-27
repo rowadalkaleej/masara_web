@@ -9,7 +9,6 @@ import {
   output,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { ApiError, objectiveFragment } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Loaded } from '@shared';
@@ -84,20 +83,13 @@ export function placeOf(part: MissingPart, iep: Iep): string {
   }
 }
 
-/** What stands in the way of the activation: the Active IEP of the student, and each missing part, which leads to its place. */
+/** What stands in the way of the activation: each missing part, which leads to its place. */
 @Component({
   selector: 'app-activation-obstacles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, PlaceList],
+  imports: [TranslocoPipe, PlaceList],
   template: `
-    @let s = standing();
-    @if (s.activeIepId; as activeId) {
-      <p>
-        {{ 'iep.activation.anotherActive' | transloco }}
-        <a [routerLink]="['/iep/ieps', activeId]">{{ 'iep.activation.openActive' | transloco }}</a>
-      </p>
-    }
-    @if (s.missing.length) {
+    @if (standing().missing.length) {
       <p>{{ 'iep.activation.stillNeeded' | transloco }}</p>
       <app-place-list [places]="places()" (lead)="lead.emit($event)" />
     }

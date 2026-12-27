@@ -96,6 +96,12 @@ export async function approveEligible(
   await expect(supervisor.locator('app-educational-state')).toHaveText('Approved');
 }
 
+/** The menu in the title bar of an IEP, and one of its items. */
+export async function fromMenu(page: Page, menu: string, item: string) {
+  await page.getByRole('button', { name: menu }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+}
+
 /** `2026-06-25` as the pages show it. */
 export const shown = (day: string) => day.split('-').reverse().join('/');
 
@@ -246,6 +252,18 @@ export async function writeApproved(head: ApiAs, iepId: string, words: string): 
   return id;
 }
 
+/** The same, and `userId`, who is on the care team, is responsible for it. */
+export async function writeWithResponsible(
+  head: ApiAs,
+  iepId: string,
+  words: string,
+  userId: string,
+): Promise<string> {
+  const id = await writeApproved(head, iepId, words);
+  await head.send('put', `/api/v1/iep/ieps/${iepId}/objectives/${id}/responsible`, { userId });
+  return id;
+}
+
 /**
  * Activates a Draft through the API, for a spec that starts from an Active IEP. What it lacks is added first: a placement, an
  * objective and a session service, both with `providerId`, who is on the care team. `serviceId` is an entry of the catalog.
@@ -266,8 +284,7 @@ export async function activate(
     await head.send('put', `${iep}/placement`, { kind: 'ResourceRoom' });
   }
   if (missing.includes('ApprovedObjective')) {
-    const id = await writeApproved(head, iepId, 'Counts to ten');
-    await head.send('put', `${iep}/objectives/${id}/responsible`, { userId: providerId });
+    await writeWithResponsible(head, iepId, 'Counts to ten', providerId);
   }
   if (missing.includes('SessionService')) {
     await head.post(`${iep}/session-services`, { serviceId, providerId, mode: 'Individual' });
@@ -345,5 +362,14 @@ export async function startedDraft(
   const { careTeam } = await head.get<{ careTeam: { user: { id: string } }[] }>(
     `/api/v1/iep/ieps/${iepId}`,
   );
-  return { ahmed, head, theirs, studentId, iepId, service, specialistId: careTeam[0].user.id };
+  return {
+    ahmed,
+    head,
+    theirs,
+    studentId,
+    iepId,
+    service,
+    category,
+    specialistId: careTeam[0].user.id,
+  };
 }

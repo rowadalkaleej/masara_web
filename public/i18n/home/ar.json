@@ -78,6 +78,9 @@
     "answerQuestions": "إجابة",
     "rejectedObjective": "فتح"
   },
+  "rejectCodes": {
+    "IepEnded": "انتهت الخطة"
+  },
   "notes": {
     "left": "بقي {{left}} من {{total}}",
     "sheets": "{{n}} كشف",

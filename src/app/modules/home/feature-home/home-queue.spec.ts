@@ -94,6 +94,7 @@ describe('HomeQueue', () => {
           student,
           state: 'Rejected',
           rejectReason: 'Say how many',
+          rejectCode: null,
           since: '2026-03-06T08:00:00Z',
         },
       ],

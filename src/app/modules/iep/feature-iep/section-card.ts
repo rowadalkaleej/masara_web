@@ -28,6 +28,7 @@ import {
 } from '../data-access/section-models';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
 import { FormInPlace } from './form-in-place';
+import { partTitleId } from './iep-titles';
 
 /** The id of the title of a section, which takes the focus when the section is added. */
 export const sectionTitleId = (section: SectionName): string => `section-${section}`;
@@ -153,11 +154,15 @@ export class SectionCard {
   imports: [NgTemplateOutlet, TranslocoPipe, MatButton],
   template: `
     @if (isOpen() === null) {
-      <h3 #heading tabindex="-1"><ng-container [ngTemplateOutlet]="title" /></h3>
+      <h3 #heading tabindex="-1" [attr.id]="titleId()">
+        <ng-container [ngTemplateOutlet]="title" />
+      </h3>
       <ng-container [ngTemplateOutlet]="body" />
     } @else {
       <details #fold [open]="isOpen()" (toggle)="isOpen.set(fold.open)">
-        <summary #heading><ng-container [ngTemplateOutlet]="title" /></summary>
+        <summary #heading [attr.id]="titleId()">
+          <ng-container [ngTemplateOutlet]="title" />
+        </summary>
         <ng-container [ngTemplateOutlet]="body" />
       </details>
     }
@@ -229,6 +234,9 @@ export class SectionEntry {
   /** It is gone, and the focus with it. */
   readonly removed = output<void>();
 
+  protected readonly titleId = computed(() =>
+    this.entryId() ? partTitleId(this.entryId()) : null,
+  );
   protected readonly editor = contentChild.required<TemplateRef<unknown>>('editor');
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   protected readonly error = signal<string | null>(null);

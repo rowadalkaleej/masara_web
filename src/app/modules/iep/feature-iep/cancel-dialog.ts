@@ -29,6 +29,9 @@ import { WrittenField } from './section-form';
       (sent)="cancel()"
     >
       <p>{{ 'iep.ending.cancel.whatItDoes' | transloco }}</p>
+      @if (store.iep()?.canDelete) {
+        <p>{{ 'iep.ending.cancel.orDelete' | transloco }}</p>
+      }
       <app-written-field
         [label]="'iep.actions.reason' | transloco"
         inputId="cancel-reason"
@@ -44,7 +47,7 @@ import { WrittenField } from './section-form';
 export class CancelDialog implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly ref = inject<MatDialogRef<CancelDialog, string>>(MatDialogRef);
-  private readonly store = inject(IepStore);
+  protected readonly store = inject(IepStore);
 
   protected readonly max = NOTE_MAX;
   protected readonly error = signal<string | null>(null);

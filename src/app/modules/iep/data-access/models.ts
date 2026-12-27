@@ -6,6 +6,7 @@ import type {
 } from './accommodation-models';
 import type { IepGuardianView, IepTeamMeeting } from './activation-models';
 import type { IepEnded, IepEnding, RejectCode } from './ending-models';
+import type { IepCarriedOver, IepPreparedFrom } from './next-models';
 import type { IepReviews } from './review-models';
 import type { IepSections } from './section-models';
 import type { IepServices } from './service-models';
@@ -288,10 +289,18 @@ export interface IepSummary {
   template: IepEntry;
   /** Only on the newest one: the caller can have a new Draft made from the last approved diagnosis. */
   canMakeNewDraft: boolean;
+  /** The IEP in the same list that it was prepared from. */
+  preparedFromId: string | null;
+  /** It is Active, and the student has no Draft. */
+  canPrepareNext: boolean;
+  /** It ended after it was Active, and no other IEP is Active. */
+  canReopen: boolean;
+  /** It is a Draft without an attachment or a review. */
+  canDelete: boolean;
 }
 
 /** The whole IEP, as its reader may see it. */
-export interface Iep extends Omit<IepSummary, 'canMakeNewDraft'> {
+export interface Iep extends Omit<IepSummary, 'canMakeNewDraft' | 'preparedFromId'> {
   student: IepStudent;
   educationalDiagnosisId: string;
   /** The student's age on the day the IEP was made. */
@@ -341,6 +350,10 @@ export interface Iep extends Omit<IepSummary, 'canMakeNewDraft'> {
   canPrint: boolean;
   /** Now, whatever the status of the IEP. Nothing starts by itself. */
   canStartReDiagnosis: boolean;
+  /** Null when nothing came from an earlier IEP. */
+  preparedFrom: IepPreparedFrom | null;
+  /** Only on a Draft that was prepared from another IEP, and only for who may change it. */
+  carriedOver: IepCarriedOver | null;
   version: number;
 }
 
@@ -453,7 +466,9 @@ export type HistoryKind =
   | 'ReviewFileAttached'
   | 'EndDateChanged'
   | 'Completed'
-  | 'Cancelled';
+  | 'Cancelled'
+  | 'ObjectivesCarriedOver'
+  | 'Reopened';
 
 export interface HistoryItem {
   id: string;

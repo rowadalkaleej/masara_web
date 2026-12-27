@@ -84,6 +84,13 @@ const WHOLE = new Set([
   'decision',
   'view',
   'reviewFile',
+  'endedOn',
+  'cancelReason',
+  'preparedFrom',
+  'leftOutSessionService',
+  'leftOutSupportService',
+  'leftOutAccommodation',
+  'leftOutSessionForm',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
@@ -96,6 +103,8 @@ const DAYS = new Set([
   'dueDate',
   'heldOn',
   'reviewedOn',
+  'endedOn',
+  'preparedFrom',
 ]);
 /** They belong to a review, which the API names by its day alone. */
 const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
@@ -103,7 +112,7 @@ const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
 const WITHIN_REVIEW = new Set(['decision', 'view']);
 const REVIEW_DAY = /\((\d{4}-\d{2}-\d{2})\)$/;
 /** What a new part or the activation brings, and what goes with one that is taken out, has no other side. */
-const ONE_SIDED = /(Added|Removed|^Activated)$/;
+const ONE_SIDED = /(Added|Removed|^Activated|^ObjectivesCarriedOver)$/;
 
 /**
  * What was done to the IEP, by whom and when, the newest first. It is read again after every change. A print changes nothing, so it
@@ -137,6 +146,9 @@ const ONE_SIDED = /(Added|Removed|^Activated)$/;
                 ·
                 <bdi>{{ line.item.at | appDate: 'datetime' }}</bdi>
               </div>
+              @if (line.item.kind === 'ObjectivesCarriedOver' && !line.changes.length) {
+                <div>{{ 'iep.history.noObjectiveChosen' | transloco }}</div>
+              }
               @for (c of line.changes; track $index) {
                 @if (c.isLong && c.only) {
                   <details>

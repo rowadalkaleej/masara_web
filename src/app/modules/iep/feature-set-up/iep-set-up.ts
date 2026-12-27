@@ -34,7 +34,10 @@ import {
   OfferedTemplate,
   SetUpOptions,
 } from '../data-access/models';
+import { NewDrafts } from '../data-access/new-drafts';
 import { EndMenu } from '../feature-iep/end-menu';
+import { PrepareNext } from '../feature-iep/prepare-next';
+import { DraftRefusalAlert } from '../ui/draft-refusal';
 import { IepStudentLinePipe } from '../ui/iep-ui';
 import { TemplateCard } from '../ui/template-card';
 import { TemplatePage } from './template-page';
@@ -59,10 +62,12 @@ interface Card {
     RouterLink,
     TranslocoPipe,
     PageHeader,
+    DraftRefusalAlert,
     EndMenu,
     LoadFailed,
     LocalNamePipe,
     IepStudentLinePipe,
+    PrepareNext,
     TemplateCard,
     TemplatePage,
     Tag,
@@ -98,6 +103,7 @@ interface Card {
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
+      <app-draft-refusal [refusal]="drafts.refusal()" />
       <section class="card">
         <div class="age">
           <span>
@@ -181,6 +187,7 @@ interface Card {
       <h2 class="heading">{{ 'iep.template' | transloco }}</h2>
       @if (!i.canSwitchTemplate) {
         <p class="alert alert-info">{{ 'iep.templateStays' | transloco }}</p>
+        <app-prepare-next />
       }
       @if (offered.failed()) {
         <app-load-failed (retry)="offered.reload()" />
@@ -289,6 +296,7 @@ export class IepSetUp implements HasUnsavedChanges {
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
+  protected readonly drafts = inject(NewDrafts);
   protected readonly store = inject(IepStore);
 
   readonly iep = input.required<Iep>();

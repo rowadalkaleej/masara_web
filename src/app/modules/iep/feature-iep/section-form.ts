@@ -11,13 +11,13 @@ import { AbstractControl, FormControl, ReactiveFormsModule, Validators } from '@
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, todayIn } from '@shared';
+import { FormField, HasUnsavedChanges } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
+import { DayField, schoolToday } from './day-field';
 
 /** A form in a card of the page, with why it was refused and its two buttons. The fields go in it. */
 @Component({
@@ -48,12 +48,9 @@ export class FormFrame {
   readonly closed = output<void>();
 }
 
-/** Today where the school is, which can be a day away from the computer. Call it in an injection context. */
-const today = () => todayIn(inject(EffectiveSettingsService).timeZone());
-
 /** The day that something took place: today at the latest. It is empty at first, or today. Create it in an injection context. */
 export function heldOnControl(inFutureKey: string, startsToday = false) {
-  const last = today();
+  const last = schoolToday()();
   return new FormControl(startsToday ? last : '', {
     nonNullable: true,
     validators: [
@@ -67,28 +64,16 @@ export function heldOnControl(inFutureKey: string, startsToday = false) {
 @Component({
   selector: 'app-held-on-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FormField, MatFormField, MatInput],
+  imports: [DayField],
   template: `
-    <app-form-field [label]="label()" [for]="inputId()" [required]="true" [control]="control()">
-      <mat-form-field>
-        <input
-          matInput
-          type="date"
-          aria-required="true"
-          [id]="inputId()"
-          [max]="last"
-          [formControl]="control()"
-        />
-      </mat-form-field>
-    </app-form-field>
+    <app-day-field [label]="label()" [inputId]="inputId()" [control]="control()" [max]="last" />
   `,
-  styles: 'mat-form-field { inline-size: 100%; }',
 })
 export class HeldOnField {
   readonly label = input.required<string>();
   readonly inputId = input.required<string>();
   readonly control = input.required<FormControl<string>>();
-  protected readonly last = today();
+  protected readonly last = schoolToday()();
 }
 
 /** A text that a person writes in one language. It takes the whole width of the form. */
@@ -101,7 +86,7 @@ export class HeldOnField {
       [label]="label()"
       [for]="inputId()"
       [required]="required()"
-      [hint]="'iep.actions.reasonHint' | transloco: { max: max() }"
+      [hint]="hintKey() | transloco: { max: max() }"
       [control]="control()"
     >
       <mat-form-field>
@@ -133,6 +118,8 @@ export class WrittenField {
   readonly max = input.required<number>();
   readonly required = input(false);
   readonly rows = input(2);
+  /** Its text gets `max`. */
+  readonly hintKey = input('iep.actions.reasonHint');
 }
 
 /** What the forms of the optional sections, of the team meeting, of the reviews and of the guardian's parts do alike: a new entry, or one that is changed where it stands. */

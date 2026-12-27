@@ -78,6 +78,9 @@
     "answerQuestions": "Answer",
     "rejectedObjective": "Open"
   },
+  "rejectCodes": {
+    "IepEnded": "The IEP ended"
+  },
   "notes": {
     "left": "{{left}} of {{total}} left",
     "sheets": "{{n}} sheets",

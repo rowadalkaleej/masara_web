@@ -10,6 +10,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
 import { IepPrint } from '../data-access/print-models';
 import { SettingsCard } from '../feature-iep/settings-card';
+import { EndFacts } from '../ui/end-facts';
 import { FieldTextPipe } from '../ui/field-text';
 import {
   IEP_STYLES,
@@ -37,6 +38,7 @@ import { WideTable } from './wide-table';
   imports: [
     TranslocoPipe,
     AppDatePipe,
+    EndFacts,
     FieldTextPipe,
     IepAgePipe,
     IepCalendarView,
@@ -88,22 +90,7 @@ import { WideTable } from './wide-table';
     @if (i.ended; as end) {
       <section class="card ended">
         <h2 class="card-title">{{ 'iep.ended.title.' + i.status | transloco }}</h2>
-        <dl class="fields">
-          <dt>{{ 'iep.ended.at' | transloco }}</dt>
-          <dd>
-            <bdi>{{ end.at | appDate }}</bdi>
-          </dd>
-          <dt>{{ 'iep.ended.by' | transloco }}</dt>
-          <dd>
-            {{ end.by ? (end.by | iepPerson) : ('iep.ended.byItself' | transloco) }}
-          </dd>
-          @if (end.reason) {
-            <dt>{{ 'iep.actions.reason' | transloco }}</dt>
-            <dd class="text">
-              <bdi>{{ end.reason }}</bdi>
-            </dd>
-          }
-        </dl>
+        <app-end-facts [ended]="end" />
       </section>
     }
 

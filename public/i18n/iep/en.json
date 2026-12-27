@@ -34,10 +34,89 @@
     "newDraft": {
       "open": "Make a new draft",
       "title": "Make a new draft?",
-      "message": "It is made from the student's latest approved educational diagnosis, with what the catalog offers now. Nothing is taken over from the cancelled IEP.",
+      "message": "It is made from the student's latest approved educational diagnosis, with what the catalog offers now. When the student has an active or a completed IEP, its placement, services and accommodations come along. Nothing comes from a cancelled or a deleted one.",
       "send": "Make the draft",
       "done": "The new draft is made."
     }
+  },
+  "next": {
+    "from": "IEP from",
+    "until": "to",
+    "preparedFrom": "Prepared from",
+    "nearTheEnd": "The next IEP can be prepared now. This one goes on meanwhile.",
+    "prepare": {
+      "open": "Prepare next IEP",
+      "title": "Prepare the next IEP?",
+      "message": "A draft is made with the placement, services, accommodations and settings of this IEP. This IEP stays as it is until the next one is activated.",
+      "send": "Prepare next IEP",
+      "done": "The next IEP is made as a draft."
+    }
+  },
+  "carriedOver": {
+    "title": "From the IEP before it",
+    "preparedFrom": "This draft was prepared from the",
+    "cameAlong": "Its placement, services and accommodations came along. They can be changed here, and that changes nothing on the other IEP.",
+    "settle": {
+      "title": "For a Supervisor to settle",
+      "SessionServiceProvider": "The provider can no longer give this session service. Choose another one:",
+      "SupportServiceResponsible": "Who is responsible for this support service no longer works in the student's branch. Choose somebody else:",
+      "BehaviourResponsible": "Who is responsible for this target behaviour can no longer work on it. Choose somebody else:",
+      "TransitionActionResponsible": "Who is responsible for this transition action no longer works in the student's branch. Choose somebody else:",
+      "AgeRange": "The student has grown out of this age range. Choose the right one:",
+      "other": "Check this part, which came from the IEP before it:"
+    },
+    "leftOut": {
+      "title": "Did not come along, because the catalog no longer offers it",
+      "LeftOutSessionService": "Session service:",
+      "LeftOutSupportService": "Support service:",
+      "LeftOutAccommodation": "Accommodation:",
+      "LeftOutSessionForm": "Session form:",
+      "other": "Another part:"
+    },
+    "objectives": {
+      "question": "Which objectives go on?",
+      "why": "Choose which objectives of the IEP before it are worked on further, or say that none goes on.",
+      "open": "Choose the objectives",
+      "more": "Carry over more objectives",
+      "title": "Objectives that go on",
+      "hint": "The ticked objectives are added to this draft with their baseline, target and points. As long as it is a draft, you can add more from this list.",
+      "noMastered": "Mastered objectives are not in this list.",
+      "ticked": "Chosen: {{n}}",
+      "onTheIep": "This draft has it already.",
+      "stopped": "Stopped",
+      "empty": "The IEP before it has no objective that can go on.",
+      "none": "None goes on",
+      "send": "Carry over the chosen ones",
+      "done": "The objectives are added to this draft.",
+      "noneDone": "Saved: none of the objectives goes on."
+    }
+  },
+  "reopen": {
+    "open": "Reopen this IEP",
+    "title": "Reopen this IEP?",
+    "comesBack": "It is active again and can be changed again. The guardian and the teachers see again what they saw before it ended.",
+    "staysRejected": "What was rejected when it ended stays rejected. It can be sent or suggested again.",
+    "dateInPast": "Choose today or a later day.",
+    "send": "Reopen",
+    "done": "The IEP is active again."
+  },
+  "deletion": {
+    "open": "Delete this draft",
+    "title": "Delete this draft?",
+    "whatItDoes": "Deleting is for a draft that was made by mistake. The draft and everything in it are gone, and nobody can bring them back.",
+    "orCancel": "To keep it to read, end it as cancelled instead.",
+    "reasonHint": "Administrators read the reason in the audit log, so write nothing about the student's health in it. At most {{max}} characters.",
+    "send": "Delete the draft",
+    "keep": "Keep the draft",
+    "done": "The draft is deleted.",
+    "has": "This draft has:",
+    "keeps": {
+      "Attachment": "an attached file, or one that was replaced",
+      "Review": "a review",
+      "other": "something else that must be kept"
+    },
+    "cancelInstead": "You can end it as cancelled instead. Then it is kept to read.",
+    "blocked": "It cannot be deleted."
   },
   "setUp": {
     "title": "Start the IEP",
@@ -259,7 +338,9 @@
     "before": "Before",
     "after": "After",
     "kinds": {
-      "Created": "Draft made from the approved diagnosis",
+      "Created": "Draft made",
+      "ObjectivesCarriedOver": "Objectives carried over",
+      "Reopened": "IEP reopened",
       "AgeRangeChosen": "Age range chosen",
       "TemplateSwitched": "Template switched",
       "SetUp": "IEP started",
@@ -418,8 +499,16 @@
       "recommendations": "Recommendations",
       "decision": "Decision",
       "view": "View",
-      "reviewFile": "File"
-    }
+      "reviewFile": "File",
+      "endedOn": "It had ended on",
+      "cancelReason": "Reason it was cancelled",
+      "preparedFrom": "Prepared from the IEP that started on",
+      "leftOutSessionService": "Session service that did not come along",
+      "leftOutSupportService": "Support service that did not come along",
+      "leftOutAccommodation": "Accommodation that did not come along",
+      "leftOutSessionForm": "Session form that did not come along"
+    },
+    "noObjectiveChosen": "None was chosen."
   },
   "errors": {
     "conflict": "Someone else changed this IEP meanwhile, so nothing was saved. The latest version is loaded, and what you typed is still here. Check it, then try again.",
@@ -528,7 +617,7 @@
     "activation": {
       "draft_only": "This IEP is no longer a draft, so it cannot be activated here.",
       "incomplete": "The IEP was not activated, because something is missing. The list below is up to date.",
-      "another_active": "The IEP was not activated, because the student has an active IEP."
+      "another_active": "This IEP did not become active, because the student has another active IEP."
     },
     "guardian_view": {
       "active_only": "This IEP was never activated, so the guardian sees nothing of it.",
@@ -555,9 +644,27 @@
     },
     "new_draft": {
       "draft_exists": "No new draft was made, because the student has a draft already.",
-      "student_left": "No new draft was made, because the student is no longer an applicant or enrolled.",
+      "student_left": "Nothing was changed, because the student is no longer an applicant or enrolled.",
       "no_eligible_diagnosis": "No new draft was made, because the student's latest approved diagnosis does not say Eligible.",
       "diagnosis_in_use": "No new draft was made, because the student has an IEP from the latest approved diagnosis that was not cancelled."
+    },
+    "next_iep": {
+      "active_only": "The next IEP is prepared from an active IEP only."
+    },
+    "carry_over": {
+      "draft_only": "This IEP is no longer a draft, so no more objectives come from the IEP before it.",
+      "not_prepared": "The objectives of this draft come from its own diagnosis, so there are none to carry over.",
+      "mastered": "One of these objectives was mastered meanwhile, so nothing was added. The list is up to date.",
+      "pending": "One of these objectives is in own words and not approved, so nothing was added. The list is up to date.",
+      "replaced": "The IEP before it has one of these stopped objectives a second time, so nothing was added. Choose the later one. The list is up to date."
+    },
+    "reopening": {
+      "ended_only": "Only a completed or a cancelled IEP is reopened. This one is open.",
+      "never_active": "This IEP was cancelled as a draft and was never active, so it is not reopened. Make a new draft instead."
+    },
+    "deletion": {
+      "draft_only": "Only a draft is deleted. This IEP was activated, so it can only be ended.",
+      "in_use": "The draft was not deleted, because it has something that must be kept."
     },
     "guardian_terms": {
       "not_found": "There is nothing to read for this term."
@@ -1065,6 +1172,7 @@
   "ending": {
     "menu": "End or extend",
     "menuOfDraft": "End this draft",
+    "menuOfDraftOrDelete": "End or delete this draft",
     "keep": "Keep the IEP as it is",
     "today": "Today is the last day",
     "endsIn": {
@@ -1106,7 +1214,8 @@
     "cancel": {
       "open": "End as cancelled",
       "title": "End the IEP as cancelled?",
-      "whatItDoes": "This is for an IEP that is stopped early or was made by mistake. From then on everyone can only read it. What still waits for a Supervisor is rejected, with the reason \"The IEP ended\".",
+      "whatItDoes": "This is for an IEP that is stopped early or was made by mistake. It is kept, and from then on everyone can only read it. What still waits for a Supervisor is rejected, with the reason \"The IEP ended\".",
+      "orDelete": "A draft that was made by mistake can also be deleted, from the same menu. Then nothing of it is kept.",
       "send": "End as cancelled",
       "done": "The IEP is cancelled."
     },
@@ -1133,7 +1242,8 @@
     "how": {
       "ByItself": "By itself",
       "ByHand": "By a Supervisor",
-      "Cancelled": "Cancelled"
+      "Cancelled": "Cancelled",
+      "NextActivated": "Because the next one was activated"
     }
   },
   "rejectCodes": {
@@ -1153,8 +1263,15 @@
       "FamilyRole": "The family role is required and nothing is written in it yet.",
       "Consultation": "A consultation is required and none is logged yet."
     },
-    "anotherActive": "The student has an active IEP, and never has two at the same time.",
-    "openActive": "Open the active IEP",
+    "ends": {
+      "onTheCard": "The student has an active IEP. Once you confirm it, that one is completed at the same moment:",
+      "title": "The active IEP is completed at the same moment",
+      "whatItDoes": "A student never has two active IEPs. From then on everyone can only read this one:",
+      "rejected": "Waits for a Supervisor there, and is rejected with the reason \"The IEP ended\":",
+      "unfinished": "Is not finished there, and stays as it is:",
+      "confirm": "Yes, complete that IEP when this one is activated",
+      "confirmAgain": "The IEP was not activated, because the student has an active IEP that you have not confirmed to complete. Look at it below, and confirm that first."
+    },
     "dialogTitle": "Activate this IEP",
     "whatItDoes": "An active IEP never goes back to a draft, its start date stays, and the guardians are told if you show them any part.",
     "obstacles": "What stands in the way",
@@ -1175,7 +1292,7 @@
     "activate": "Activate the IEP",
     "blocked": {
       "missing": "It cannot be activated yet: something is still missing. See the list above.",
-      "anotherActive": "It cannot be activated while the student has another active IEP."
+      "confirmEnd": "First confirm above that the active IEP is completed."
     },
     "done": "The IEP is active."
   },
