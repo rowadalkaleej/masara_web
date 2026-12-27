@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { Iep, IepObjective } from './data-access/models';
 import { IepServices, IepSessionService, ProviderChanged } from './data-access/service-models';
 import {
@@ -30,7 +31,7 @@ const team = [
 const withServices = (services: Partial<IepServices>, extra: Partial<Iep> = {}): Iep => ({
   ...started,
   careTeam: team,
-  services: { ...noServices, ...services },
+  services: { ...noServices, canRemove: extra.status !== 'Active', ...services },
   ...extra,
 });
 const active = { status: 'Active' as const };
@@ -107,7 +108,7 @@ describe('the services on the page of an IEP', () => {
     expect(items(part)).toHaveLength(4);
     expect(part.querySelector('.alert-warning')!.textContent).toContain('Ali');
     expect(part.querySelectorAll('button')).toHaveLength(0);
-    expect(part.textContent).not.toContain('iep.services.noRemoving');
+    expect(part.textContent).not.toContain('iep.services.addedByMistake');
   });
 
   it('mark a provider without access, as after a move of the student, until the service has ended', async () => {
@@ -119,12 +120,13 @@ describe('the services on the page of an IEP', () => {
     expect(providers).toEqual(['Mona iep.careTeam.noAccess', 'Mona']);
   });
 
-  it('say on a Draft and on an Active IEP that nothing is removed', async () => {
+  it('say what to do with one that was added by mistake, on a Draft and on an Active IEP', async () => {
     const page = await openPlan(withServices({ sessionServices: [speech] }));
-    expect(card(page, 'session').textContent).toContain('iep.services.noRemoving.Draft');
-    expect(page.button('common.remove', card(page, 'session'))).toBeUndefined();
+    expect(card(page, 'session').textContent).toContain('iep.services.addedByMistake.Draft');
     await page.click(page.button('iep.services.actions.end.open', card(page, 'session')));
-    expect(items(card(page, 'session'))[0].textContent).toContain('iep.services.noRemoving.Draft');
+    expect(items(card(page, 'session'))[0].textContent).toContain(
+      'iep.services.addedByMistake.Draft',
+    );
   });
 
   it('keep the end and the provider of one that has ended', async () => {
@@ -134,6 +136,122 @@ describe('the services on the page of an IEP', () => {
       'iep.edit',
       'iep.services.actions.total.open',
     ]);
+  });
+});
+
+describe('removing a service from a Draft', () => {
+  const both = { sessionServices: [speech], supportServices: [social] };
+  const removeIn = (p: Opened, kind: 'session' | 'support' | 'suggested') =>
+    p.button('common.remove', card(p, kind));
+
+  it.each([
+    ['session', SESSION, 'Speech therapy', 'iep.services.session.title'],
+    ['support', SUPPORT, 'Social support', 'iep.services.support.title'],
+  ] as const)(
+    'takes off a %s service after a question that names it, and leads to the title of the part',
+    async (kind, url, name, title) => {
+      const page = await openPlan(withServices(both));
+      page.confirms.answer = false;
+      await page.click(removeIn(page, kind));
+      page.http.expectNone(url);
+      expect(page.asked[0]).toMatchObject({
+        titleKey: `iep.services.remove.${kind}.title`,
+        messageKey: `iep.services.remove.${kind}.message`,
+        params: { name },
+        danger: true,
+      });
+      page.confirms.answer = true;
+      await page.click(removeIn(page, kind));
+      const request = page.http.expectOne(url);
+      expect(request.request.method).toBe('DELETE');
+      expect(request.request.headers.get('If-Match')).toBe('"6"');
+      request.flush(withServices({ ...both, [`${kind}Services`]: [] }, { version: 7 }));
+      await page.render();
+      expect(items(card(page, kind))).toHaveLength(0);
+      expect(words(document.activeElement!)).toBe(title);
+    },
+  );
+
+  it('says who gives the session service, and that a total set by hand goes with it', async () => {
+    const byHand = { ...speech, id: 'v2', totalSessions: 20, isTotalByHand: true };
+    const page = await openPlan(withServices({ sessionServices: [speech, byHand] }));
+    page.confirms.answer = false;
+    for (const item of items(card(page, 'session'))) {
+      await page.click(page.button('common.remove', item));
+    }
+    const [calculated, set] = page.asked.map((a) => a.params!);
+    expect(calculated['provider']).toContain('Mona');
+    expect(calculated['also']).toBe('');
+    expect(set['also']).toContain('iep.services.remove.session.total');
+  });
+
+  it('is there for one that ended, and for one that came of a suggestion', async () => {
+    const page = await openPlan(
+      withServices({
+        sessionServices: [{ ...speech, hasEnded: true }],
+        supportServices: [
+          { ...suggested, suggestion: { ...suggested.suggestion!, status: 'Approved' } },
+        ],
+      }),
+    );
+    expect(removeIn(page, 'session')).toBeDefined();
+    expect(removeIn(page, 'support')).toBeDefined();
+  });
+
+  it('is not there for a suggestion, on an IEP that was ever Active, nor for who only reads', async () => {
+    const services = { ...both, suggestedSupportServices: [suggested] };
+    const draft = await openPlan(withServices(services));
+    expect(removeIn(draft, 'suggested')).toBeUndefined();
+    TestBed.resetTestingModule();
+
+    const running = await openPlan(withServices(services, active));
+    for (const kind of ['session', 'support', 'suggested'] as const) {
+      expect(removeIn(running, kind)).toBeUndefined();
+    }
+    expect(running.button('iep.services.actions.end.open', card(running, 'session'))).toBeDefined();
+    TestBed.resetTestingModule();
+
+    const reader = await openPlan(readOnly(withServices(services)));
+    expect(
+      reader.button('common.remove', reader.el.querySelector('app-services-part')!),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ['session', SESSION],
+    ['support', SUPPORT],
+  ] as const)(
+    'says why a %s service stays when the IEP became Active meanwhile, and reads the page again',
+    async (kind, url) => {
+      const page = await openPlan(withServices(both));
+      await page.click(removeIn(page, kind));
+      page.http
+        .expectOne(url)
+        .flush({ code: 'iep.services.remove_draft_only' }, { status: 409, statusText: 'Conflict' });
+      await page.render();
+      page.http.expectOne(IEP).flush(withServices(both, { ...active, version: 9 }));
+      await page.render();
+      const [item] = items(card(page, kind));
+      expect(alertOf(item)).toContain('iep.errors.services.remove_draft_only');
+      expect(removeIn(page, kind)).toBeUndefined();
+      expect(page.el.querySelectorAll('[role=alert]')).toHaveLength(1);
+      // Something else is done with it now.
+      await page.click(page.button('iep.services.actions.end.open', item));
+      expect(alertOf(item)).toBeUndefined();
+    },
+  );
+
+  it('says so on the page when somebody else removed it first', async () => {
+    const page = await openPlan(withServices(both));
+    await page.click(removeIn(page, 'session'));
+    page.http
+      .expectOne(SESSION)
+      .flush({ code: 'iep.services.not_found' }, { status: 404, statusText: 'Not Found' });
+    await page.render();
+    page.http.expectOne(IEP).flush(withServices({ supportServices: [social] }, { version: 9 }));
+    await page.render();
+    expect(items(card(page, 'session'))).toHaveLength(0);
+    expect(alertOf(page.el)).toContain('iep.errors.services.not_found');
   });
 });
 

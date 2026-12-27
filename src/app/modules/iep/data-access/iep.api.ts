@@ -248,6 +248,11 @@ export class IepApi {
     return this.http.post<Iep>(`${this.service(iep, kind, id)}/end`, { endDate }, ifMatch(iep));
   }
 
+  /** Takes it off a Draft. */
+  removeService(iep: Versioned, kind: ServiceKind, id: string): Observable<Iep> {
+    return this.http.delete<Iep>(this.service(iep, kind, id), ifMatch(iep));
+  }
+
   addSupportService(iep: Versioned, service: SupportServiceValues): Observable<Iep> {
     return this.http.post<Iep>(`${this.url(iep.id)}/support-services`, service, ifMatch(iep));
   }

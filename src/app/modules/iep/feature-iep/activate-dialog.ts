@@ -14,6 +14,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, HasUnsavedChanges, LoadFailed, LocalNamePipe } from '@shared';
 import { IepActivation, IepTermEnd } from '../data-access/activation-models';
@@ -23,7 +24,7 @@ import { IepStore } from '../data-access/iep.store';
 import { GuardianPart } from '../data-access/models';
 import { IepLink } from '../ui/iep-link';
 import { IEP_STYLES, leadTo } from '../ui/iep-ui';
-import { ActivationObstacles, ActivationStanding } from './activation-standing';
+import { ActivationObstacles, ActivationStanding, hasStudentLeft } from './activation-standing';
 import { fillUntouched } from './controls';
 import { DAY_IN_DIALOG, DayField } from './day-field';
 import { DialogFrame } from './dialog-frame';
@@ -85,6 +86,7 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
     MatRadioButton,
     MatRadioGroup,
     PlaceList,
+    RouterLink,
   ],
   template: `
     @let s = standing.value();
@@ -134,6 +136,13 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
                     {{ 'iep.activation.warnings.' + w.kind | transloco }}
                     @if (w.specialization; as specialization) {
                       <bdi>{{ specialization | localName }}</bdi>
+                    }
+                    @if (w.diagnosis; as d) {
+                      <strong>{{ 'diagnosis.approval.outcomes.' + d.outcome | transloco }}</strong>
+                      ·
+                      <a [routerLink]="['/diagnosis/educational-diagnoses', d.id]">{{
+                        'iep.activation.warnings.openDiagnosis' | transloco
+                      }}</a>
                     }
                   </li>
                 }
@@ -290,6 +299,7 @@ export class ActivateDialog implements HasUnsavedChanges {
   /** Why the button cannot be used. */
   protected readonly blockedKey = computed(() => {
     const standing = this.standing.value();
+    if (standing && hasStudentLeft(standing)) return 'iep.activation.blocked.studentLeft';
     if (standing?.missing.length) return 'iep.activation.blocked.missing';
     return standing?.ends && !this.confirmsEnd() ? 'iep.activation.blocked.confirmEnd' : null;
   });

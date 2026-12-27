@@ -26,7 +26,7 @@ const MEDICATION = 'Ventolin, 2 puffs';
  * teacher of Riyadh joins the care team. Ahmed, the Organization Administrator, registers the student and the teacher. Every
  * name and number here is made up.
  */
-test('a Supervisor adds services from the ticklist, changes a provider and names who takes over, and decides on a suggestion; only the specialist reads the medications', async ({
+test('a Supervisor adds services from the ticklist, changes a provider and names who takes over, removes a service, and decides on a suggestion; only the specialist reads the medications', async ({
   page,
   request,
   browser,
@@ -125,6 +125,17 @@ test('a Supervisor adds services from the ticklist, changes a provider and names
   await expect(
     plan.locator('app-objective-item').filter({ hasText: objective.nameEn }),
   ).toContainText(teacherName);
+
+  // The other one was added by mistake. It asks first, and then the title of the part has the focus.
+  const roomItem = sessions.filter({ hasText: room.nameEn });
+  await roomItem.getByRole('button', { name: 'Remove' }).click();
+  await expect(dialog).toContainText(room.nameEn);
+  await expectNoViolations(page, 'question before a service is removed');
+  await dialog.getByRole('button', { name: 'Remove' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(sessions).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Session services' })).toBeFocused();
+  await expect(plan.locator('app-history-card')).toContainText('Session service removed');
 
   // The two medical texts.
   const note = (title: RegExp, on = page) =>

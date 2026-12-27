@@ -31,7 +31,7 @@ import { SupportServiceItem } from './support-service-item';
     @let s = i.services;
     <section class="card session">
       <div class="title">
-        <h2 class="card-title" tabindex="-1" [id]="sessionTitleId">
+        <h2 #sessionTitle class="card-title" tabindex="-1" [id]="sessionTitleId">
           {{ 'iep.services.session.title' | transloco }}
         </h2>
         @if (i.canEdit) {
@@ -41,7 +41,7 @@ import { SupportServiceItem } from './support-service-item';
         }
       </div>
       @if (i.canEdit) {
-        <p class="muted">{{ 'iep.services.noRemoving.' + i.status | transloco }}</p>
+        <p class="muted">{{ 'iep.services.addedByMistake.' + i.status | transloco }}</p>
       }
       @if (!i.ended && s.responsibleWithoutService.length) {
         <div class="alert alert-warning">
@@ -67,7 +67,9 @@ import { SupportServiceItem } from './support-service-item';
         <app-session-service-item
           [service]="service"
           [canEdit]="i.canEdit"
+          [canRemove]="s.canRemove"
           [members]="i.careTeam"
+          (removed)="sessionTitle.focus()"
         />
       } @empty {
         <p class="muted">{{ 'iep.services.session.empty' | iepNone | transloco }}</p>
@@ -75,9 +77,16 @@ import { SupportServiceItem } from './support-service-item';
     </section>
 
     <section class="card support">
-      <h2 class="card-title">{{ 'iep.services.support.title' | transloco }}</h2>
+      <h2 #supportTitle class="card-title" tabindex="-1">
+        {{ 'iep.services.support.title' | transloco }}
+      </h2>
       @for (service of s.supportServices; track service.id) {
-        <app-support-service-item [service]="service" [canEdit]="i.canEdit" />
+        <app-support-service-item
+          [service]="service"
+          [canEdit]="i.canEdit"
+          [canRemove]="s.canRemove"
+          (removed)="supportTitle.focus()"
+        />
       } @empty {
         <p class="muted">{{ 'iep.services.support.empty' | iepNone | transloco }}</p>
       }

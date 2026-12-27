@@ -143,7 +143,7 @@ const [MIN_MINUTES, MAX_MINUTES] = [5, 240];
         <app-service-days-fields [controls]="c" [idSuffix]="id" />
       </div>
       @if (service() && store.iep(); as iep) {
-        <p class="muted">{{ 'iep.services.noRemoving.' + iep.status | transloco }}</p>
+        <p class="muted">{{ 'iep.services.addedByMistake.' + iep.status | transloco }}</p>
       } @else {
         <p class="muted">{{ 'iep.services.totalLater' | transloco }}</p>
       }

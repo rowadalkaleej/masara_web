@@ -34,7 +34,7 @@ const optional = () =>
     validators: Validators.maxLength(SECTION_LONG_TEXT_MAX),
   });
 
-/** One consultation: a new one, or one that a Supervisor corrects. */
+/** One consultation: a new one, or one that is corrected. */
 @Component({
   selector: 'app-consultation-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -127,9 +127,11 @@ export class ConsultationForm extends SectionForm {
     return !this.entry();
   }
 
-  /** A care team member adds one, and only a Supervisor corrects it. */
+  /** A care team member adds one too, and corrects their own. */
   protected override mayStill(iep: Iep): boolean {
-    return this.isNew() ? iep.sections.consultation.canAddEntry : iep.canEdit;
+    const { canAddEntry, entries } = iep.sections.consultation;
+    const id = this.entry()?.id;
+    return id ? entries.some((e) => e.id === id && e.canEdit) : canAddEntry;
   }
 
   protected isThere(iep: Iep): boolean {
@@ -179,8 +181,8 @@ export class ConsultationForm extends SectionForm {
           #item
           [entryId]="e.id"
           [name]="e.topic"
-          [canEdit]="i.canEdit"
-          removeKey="iep.consultation.remove"
+          [canEdit]="e.canEdit"
+          [removeKey]="i.canEdit ? 'iep.consultation.remove' : null"
           [remove]="remove"
           [isThere]="isThere"
           (removed)="card.focus()"

@@ -94,6 +94,8 @@ export interface IepServices {
   responsibleWithoutService: IepPerson[];
   medicalSupport: IepMedicalSupport;
   canSuggest: boolean;
+  /** The caller takes a service off this Draft. On an IEP that was ever Active a service is ended. */
+  canRemove: boolean;
 }
 
 /** An entry of the catalog's Services list that can be put on the IEP. */

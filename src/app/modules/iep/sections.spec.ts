@@ -585,6 +585,7 @@ describe('the consultation log', () => {
     addedAt: '2026-03-20T08:00:00Z',
     correctedBy: null,
     correctedAt: null,
+    canEdit: true,
   };
   const withLog = (
     log: IepConsultation[],
@@ -595,14 +596,19 @@ describe('the consultation log', () => {
       { ...active, ...extra },
     );
   const log = (p: Opened) => card(p, 'consultation');
-  /** Someone on the care team, who is not a Supervisor. */
-  const teamMember = (iep: Iep): Iep => {
+  /** Someone on the care team, who is not a Supervisor. `own` has the ids of the entries they added. */
+  const teamMember = (iep: Iep, own: string[] = []): Iep => {
     const read = readOnly(iep);
+    const { consultation } = read.sections;
     return {
       ...read,
       sections: {
         ...read.sections,
-        consultation: { ...read.sections.consultation, canAddEntry: true },
+        consultation: {
+          ...consultation,
+          entries: consultation.entries.map((e) => ({ ...e, canEdit: own.includes(e.id) })),
+          canAddEntry: true,
+        },
       },
     };
   };
@@ -614,7 +620,47 @@ describe('the consultation log', () => {
     expect(page.button('iep.consultation.add')).toBeUndefined();
   });
 
-  it('takes an entry of a care team member, who changes none', async () => {
+  it('is corrected by who added an entry, on their own only, and they remove none', async () => {
+    const others = { ...talk, id: 'n2', topic: 'Reading', addedBy: sara };
+    const page = await openPlan(teamMember(withLog([others, talk]), ['n1']));
+    const [theirs, own] = entries(log(page));
+    expect(page.button('iep.edit', theirs)).toBeUndefined();
+    expect(page.button('common.remove', log(page))).toBeUndefined();
+    await page.click(page.button('iep.edit', own));
+    await typeIn(page, 'outcome-n1', 'Second row');
+    await page.click(page.button('common.save', own));
+    const put = page.http.expectOne(`${LOG}/n1`);
+    expect(put.request.method).toBe('PUT');
+    // A refusal that leaves them the entry shows in the form, and what was typed stays.
+    put.flush(...CONFLICT);
+    await page.render();
+    page.http.expectOne(IEP).flush(teamMember(withLog([others, talk], { version: 9 }), ['n1']));
+    await page.render();
+    expect(alertOf(own)).toContain('iep.errors.conflict');
+    expect(page.el.querySelectorAll('[role=alert]')).toHaveLength(1);
+    await page.click(page.button('common.save', own));
+    const again = page.http.expectOne(`${LOG}/n1`);
+    expect(again.request.headers.get('If-Match')).toBe('"9"');
+    expect(again.request.body).toMatchObject({ outcome: 'Second row' });
+    again.flush(teamMember(withLog([others, talk], { version: 10 }), ['n1']));
+    await page.render();
+    expect(focused()).toContain('Seating');
+  });
+
+  it('says on the page why the form is gone when the entry is no longer theirs to correct', async () => {
+    const page = await openPlan(teamMember(withLog([talk]), ['n1']));
+    await page.click(page.button('iep.edit', log(page)));
+    await typeIn(page, 'outcome-n1', 'Second row');
+    await page.click(page.button('common.save', log(page)));
+    page.http.expectOne(`${LOG}/n1`).flush(...refuse('iep.consultation.not_yours', 403));
+    await page.render();
+    page.http.expectOne(IEP).flush(teamMember(withLog([talk], { version: 9 })));
+    await page.render();
+    expect(log(page).querySelector('form')).toBeNull();
+    expect(alertOf(page.el)).toContain('iep.errors.consultation.not_yours');
+  });
+
+  it('takes an entry of a care team member, who changes none of the others', async () => {
     const page = await openPlan(teamMember(withLog([talk])));
     expect(page.button('iep.edit', log(page))).toBeUndefined();
     expect(page.button('common.remove', log(page))).toBeUndefined();
@@ -707,6 +753,33 @@ describe('the history of parts that come and go', () => {
     expect(removed).toContain('iep.history.fields.note · Longer timeHalf more');
     // "From nothing to it" says no more than itself.
     for (const line of [support, bare, removed]) expect(line).not.toContain('iep.history.change');
+  });
+
+  it('names a service that was removed, and shows what it said', async () => {
+    const speech = name('Speech therapy (Mona)');
+    const social = name('Social support');
+    const [session, support] = await linesOf(
+      item('SessionServiceRemoved', [
+        { field: 'service', before: name('Speech therapy'), after: null, of: speech },
+        { field: 'sessionsPerWeek', before: value('2'), after: null, of: speech },
+        { field: 'totalByHand', before: value('20'), after: null, of: speech },
+        { field: 'provider', before: name('Mona'), after: null, of: speech },
+      ]),
+      item('SupportServiceRemoved', [
+        { field: 'goal', before: value('Joins in play'), after: null, of: social },
+        { field: 'startDate', before: value('2026-03-04'), after: null, of: social },
+      ]),
+    );
+    expect(session).toContain('iep.history.kinds.SessionServiceRemoved');
+    const of = 'Speech therapy (Mona)';
+    expect(session).toContain(`iep.history.fields.service · ${of}: Speech therapy`);
+    expect(session).toContain(`iep.history.fields.sessionsPerWeek · ${of}: 2`);
+    expect(session).toContain(`iep.history.fields.totalByHand · ${of}: 20`);
+    expect(session).toContain(`iep.history.fields.provider · ${of}: Mona`);
+    expect(support).toContain('iep.history.kinds.SupportServiceRemoved');
+    expect(support).toContain('iep.history.fields.goal · Social supportJoins in play');
+    expect(support).toContain('iep.history.fields.startDate · Social support: 04/03/2026');
+    for (const line of [session, support]) expect(line).not.toContain('iep.history.change');
   });
 
   it('puts the values of a section into words, and leaves the name that somebody wrote as it is', async () => {

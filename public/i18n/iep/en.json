@@ -362,10 +362,12 @@
       "SessionServiceAdded": "Session service added",
       "SessionServiceChanged": "Session service changed",
       "SessionServiceEnded": "Session service ended",
+      "SessionServiceRemoved": "Session service removed",
       "ServiceProviderChanged": "Provider changed",
       "SupportServiceAdded": "Support service added",
       "SupportServiceChanged": "Support service changed",
       "SupportServiceEnded": "Support service ended",
+      "SupportServiceRemoved": "Support service removed",
       "StaffMedicalNoteChanged": "Medical note for staff changed",
       "MedicationsChanged": "Medications changed",
       "AccommodationAdded": "Accommodation added",
@@ -562,6 +564,7 @@
       "not_offered": "The catalog no longer offers this service for the student. Choose another one.",
       "mode_not_offered": "The catalog does not offer this service in this way, individual or group. Choose the other one.",
       "entry_draft_only": "On an active IEP a service stays the one it is. End it and add the right one.",
+      "remove_draft_only": "A service is removed from a draft only. On an IEP that was ever active a Supervisor ends it.",
       "ended": "This service has ended, so it gets no other provider.",
       "provider_not_on_care_team": "Choose a care team member who works in the student's branch.",
       "responsible_not_staff": "Choose someone who works in the student's branch."
@@ -612,10 +615,12 @@
       "not_found": "The log no longer has this consultation.",
       "active_only": "A consultation is logged only while the IEP is active.",
       "care_team_only": "Only a care team member or a Supervisor adds a consultation.",
+      "not_yours": "Only a Supervisor, or who added this consultation, corrects it.",
       "in_future": "The date of a consultation cannot be after today."
     },
     "activation": {
       "draft_only": "This IEP is no longer a draft, so it cannot be activated here.",
+      "student_left": "The IEP was not activated, because the student is no longer an applicant or enrolled.",
       "incomplete": "The IEP was not activated, because something is missing. The list below is up to date.",
       "another_active": "This IEP did not become active, because the student has another active IEP."
     },
@@ -817,9 +822,20 @@
     "responsibleHint": "Anyone on the staff of the student's branch. Being named here gives no access to the student.",
     "outsideCentre": "Outside centre",
     "outsideCentreHint": "Only when a centre outside the school helps.",
-    "noRemoving": {
-      "Draft": "A service is never removed. If a wrong one was added, edit it and choose the right one. One that stops gets a last day.",
-      "Active": "A service is never removed, because the IEP shows what was given. End a wrong one and add the right one."
+    "addedByMistake": {
+      "Draft": "A service that was added by mistake can be edited or removed while this is a draft. One that stops gets a last day.",
+      "Active": "A service is not removed from an IEP that was ever active, because it shows what was given. End a wrong one and add the right one."
+    },
+    "remove": {
+      "session": {
+        "title": "Remove this session service?",
+        "message": "\"{{name}}\" (provider: {{provider}}) is taken off this draft with all that it says.{{also}} The history keeps what it was, and it can be added again.",
+        "total": "The total of {{total}} sessions that was set by hand goes with it."
+      },
+      "support": {
+        "title": "Remove this support service?",
+        "message": "\"{{name}}\" is taken off this draft with its goal and activities. The history keeps what it was, and it can be added again."
+      }
     },
     "staff": {
       "search": "Search by name",
@@ -1253,6 +1269,7 @@
     "title": "Activation",
     "open": "Activate",
     "ready": "Nothing is missing: this IEP can be activated.",
+    "studentLeft": "The student is no longer an applicant or enrolled, so this IEP cannot be activated now. The draft can still be read and edited.",
     "stillNeeded": "Still needed before it can be activated:",
     "missing": {
       "Placement": "No placement is chosen.",
@@ -1277,6 +1294,8 @@
     "obstacles": "What stands in the way",
     "warnings": {
       "title": "Good to know, blocks nothing",
+      "NoLongerEligible": "The student's last approved diagnosis no longer says Eligible. Its outcome:",
+      "openDiagnosis": "Open that diagnosis",
       "NoAccommodation": "There is no accommodation.",
       "NoSupportService": "There is no support service that runs.",
       "NoConsultation": "The settings require a consultation. It can be added once the IEP is active.",
@@ -1291,6 +1310,7 @@
     "lastDay": "Last day of the IEP",
     "activate": "Activate the IEP",
     "blocked": {
+      "studentLeft": "It cannot be activated now, because the student is no longer an applicant or enrolled.",
       "missing": "It cannot be activated yet: something is still missing. See the list above.",
       "confirmEnd": "First confirm above that the active IEP is completed."
     },

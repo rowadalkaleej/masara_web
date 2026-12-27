@@ -254,10 +254,12 @@ const KINDS: HistoryKind[] = [
   'SessionServiceAdded',
   'SessionServiceChanged',
   'SessionServiceEnded',
+  'SessionServiceRemoved',
   'ServiceProviderChanged',
   'SupportServiceAdded',
   'SupportServiceChanged',
   'SupportServiceEnded',
+  'SupportServiceRemoved',
   'StaffMedicalNoteChanged',
   'MedicationsChanged',
   'AccommodationAdded',
@@ -615,17 +617,30 @@ describe('the IEP screens, with the real translations', () => {
       responsibleWithoutService: [sara],
       medicalSupport: { staffNote: null, medications: { text: null } },
       canSuggest: true,
+      canRemove: true,
     },
   };
 
   it.each([
     {
       ...arabic,
-      texts: ['لا تُزال أي خدمة', 'منتهية', 'محدد يدويًا', 'بانتظار قرار مشرف', 'الأدوية'],
+      texts: [
+        'أو إزالتها ما دامت الخطة مسودة',
+        'منتهية',
+        'محدد يدويًا',
+        'بانتظار قرار مشرف',
+        'الأدوية',
+      ],
     },
     {
       ...english,
-      texts: ['never removed', 'Ended', 'set by hand', 'Waiting for a Supervisor', 'Medications'],
+      texts: [
+        'removed while this is a draft',
+        'Ended',
+        'set by hand',
+        'Waiting for a Supervisor',
+        'Medications',
+      ],
     },
   ])('have every text of the services and of their forms ($language)', async (given) => {
     const page = await openPlan(withServices, given);
@@ -639,20 +654,52 @@ describe('the IEP screens, with the real translations', () => {
       const count = item.querySelectorAll('.actions button').length;
       for (let i = 0; i < count; i++) {
         const button = item.querySelectorAll<HTMLElement>('.actions button')[i];
-        // It asks first, and has no form.
-        if (words(button).startsWith(given.translations.iep.services.suggestions.approve)) continue;
+        // These ask first, and have no form.
+        const { common, iep } = given.translations;
+        if (words(button).startsWith(iep.services.suggestions.approve)) continue;
+        if (words(button).startsWith(common.remove)) continue;
         button.click();
         await page.tick();
         item.querySelector('form')!.dispatchEvent(new Event('submit'));
         await page.tick();
         expect(item.textContent).not.toMatch(RAW);
         forms++;
+        // A total that is filled in already is sent at once.
+        for (const sent of page.http.match((r) => r.method === 'PUT')) sent.flush(withServices);
+        await page.tick();
         item.querySelector<HTMLElement>('.form-actions button[type=button]')?.click();
         await page.tick();
       }
     }
     // Four of each session service that runs, two of the one that ended, two of the support service, and the rejection.
     expect(forms).toBe(13);
+  });
+
+  it.each([
+    { ...arabic, session: ['علاج النطق', 'منى', '20'], support: 'دعم اجتماعي' },
+    { ...english, session: ['Speech therapy', 'Mona', '20'], support: 'Social support' },
+  ])('ask in words before a service is removed ($language)', async (given) => {
+    const page = await openPlan(withServices, given);
+    const question = async (item: Element) => {
+      const { common } = given.translations;
+      await pressIn(page, item, common.remove);
+      const text = words(inDialog());
+      expect(text).not.toMatch(RAW);
+      await pressIn(page, inDialog(), common.cancel);
+      for (let i = 0; i < 100 && inDialog(); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await page.tick();
+      }
+      return text;
+    };
+    const [calculated, byHand] = page.el.querySelectorAll('app-session-service-item');
+    const texts = given.translations.iep.services.remove;
+    const also = texts.session.total.replace('{{total}}', '20');
+    expect(await question(calculated)).not.toContain(also);
+    const asked = await question(byHand);
+    for (const text of [texts.session.title, also, ...given.session]) expect(asked).toContain(text);
+    const support = page.el.querySelector('.support app-support-service-item')!;
+    expect(await question(support)).toContain(given.support);
   });
 
   it.each([
@@ -895,6 +942,7 @@ describe('the IEP screens, with the real translations', () => {
             addedAt: '2026-03-20T08:00:00Z',
             correctedBy: sara,
             correctedAt: '2026-03-21T08:00:00Z',
+            canEdit: true,
           },
         ],
         canAddEntry: true,
@@ -989,10 +1037,19 @@ describe('the IEP screens, with the real translations', () => {
       'FamilyRole',
     ],
     warnings: [
-      { kind: 'NoAccommodation', specialization: null },
-      { kind: 'NoSupportService', specialization: null },
-      { kind: 'NoConsultation', specialization: null },
-      { kind: 'UncoveredSpecialization', specialization: entry('x1', 'نطق', 'Speech') },
+      ...(['NotEligible', 'UnderObservation'] as const).map((outcome) => ({
+        kind: 'NoLongerEligible' as const,
+        specialization: null,
+        diagnosis: { id: 'e7', outcome },
+      })),
+      { kind: 'NoAccommodation', specialization: null, diagnosis: null },
+      { kind: 'NoSupportService', specialization: null, diagnosis: null },
+      { kind: 'NoConsultation', specialization: null, diagnosis: null },
+      {
+        kind: 'UncoveredSpecialization',
+        specialization: entry('x1', 'نطق', 'Speech'),
+        diagnosis: null,
+      },
     ],
     activeIepId: 'i0',
     ends: {
@@ -1009,11 +1066,25 @@ describe('the IEP screens, with the real translations', () => {
   it.each([
     {
       ...arabic,
-      texts: ['لم يُختر مكان التعلم.', 'نهاية الفصل الثالث', 'المعلومات الطبية', 'نطق'],
+      texts: [
+        'لم يُختر مكان التعلم.',
+        'نهاية الفصل الثالث',
+        'المعلومات الطبية',
+        'نطق',
+        'غير مؤهل',
+        'تحت الملاحظة',
+      ],
     },
     {
       ...english,
-      texts: ['No placement is chosen.', 'end of Third term', 'Medical information', 'Speech'],
+      texts: [
+        'No placement is chosen.',
+        'end of Third term',
+        'Medical information',
+        'Speech',
+        'Not eligible',
+        'Under observation',
+      ],
     },
   ])('have every text of an activation ($language)', async (given) => {
     const page = await openPlan(started, given);
@@ -1029,6 +1100,22 @@ describe('the IEP screens, with the real translations', () => {
     expect(words(inDialog())).toContain(texts.ends.confirm);
     inDialog().querySelector<HTMLElement>('input[value=other]')!.click();
     await page.tick();
+    expect(inDialog().textContent).not.toMatch(RAW);
+  });
+
+  it.each([
+    { ...arabic, left: 'لم يعد الطالب متقدمًا أو مسجلًا' },
+    { ...english, left: 'no longer an applicant or enrolled' },
+  ])('say in words that the student left ($language)', async (given) => {
+    const page = await openPlan(started, given);
+    const texts = given.translations.iep.activation;
+    page.http.expectOne(`${IEP}/activation`).flush({ ...ready, missing: ['StudentLeft'] });
+    await page.tick();
+    const card = page.el.querySelector('app-activation-card')!;
+    expect(words(card)).toContain(given.left);
+    await pressIn(page, card, texts.open);
+    expect(words(inDialog())).toContain(given.left);
+    expect(words(inDialog())).toContain(texts.blocked.studentLeft);
     expect(inDialog().textContent).not.toMatch(RAW);
   });
 

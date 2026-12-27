@@ -578,7 +578,7 @@ describe('an IEP that ended', () => {
       'iep.objectives.leftTeam',
       'iep.careTeam.noAccess',
       'iep.services.warning',
-      'iep.services.noRemoving',
+      'iep.services.addedByMistake',
       'iep.services.totalUnknown',
       'iep.sessionForms.hint',
       'iep.transition.overdue',

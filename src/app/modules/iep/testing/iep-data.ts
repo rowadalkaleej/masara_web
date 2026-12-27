@@ -206,6 +206,7 @@ export const noServices: IepServices = {
   responsibleWithoutService: [],
   medicalSupport: { staffNote: null, medications: { text: null } },
   canSuggest: true,
+  canRemove: true,
 };
 
 /** Longer time in tests, in all subjects. */
@@ -460,6 +461,7 @@ export const activated: Iep = {
   status: 'Active',
   startDate: '2026-03-12',
   endDate: '2026-06-25',
+  services: { ...noServices, canRemove: false },
   guardianView: {
     parts: ['Services', 'Progress'],
     confirmedBy: sara,
@@ -552,14 +554,18 @@ export const readOnly = (iep: Iep): Iep => {
     ...iep,
     academicServices: goals(iep.academicServices),
     skillServices: goals(iep.skillServices),
-    services: { ...iep.services, canSuggest: false },
+    services: { ...iep.services, canSuggest: false, canRemove: false },
     accommodations: { ...iep.accommodations, canSuggest: false },
     earlierClassTimetables: null,
     sections: {
       behaviourPlan: closed(behaviourPlan),
       transitionPlan: closed(transitionPlan),
       familyRole: closed(familyRole),
-      consultation: { ...closed(consultation), canAddEntry: false },
+      consultation: {
+        ...closed(consultation),
+        entries: consultation.entries.map((e) => ({ ...e, canEdit: false })),
+        canAddEntry: false,
+      },
     },
     canEdit: false,
     canSwitchTemplate: false,
