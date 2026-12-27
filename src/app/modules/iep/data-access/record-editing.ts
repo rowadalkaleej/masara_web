@@ -13,8 +13,12 @@ import {
   sameResult,
 } from './session-values';
 
-/** The held date is refused, and nothing else of the record. */
-const OF_THE_HELD_DATE = new Set(['iep.sessions.held_in_future', 'iep.sessions.held_before_start']);
+/** The held date is refused, and nothing else of the record. The last one can be about a new result too. */
+const OF_THE_HELD_DATE = new Set([
+  'iep.sessions.held_in_future',
+  'iep.sessions.held_before_start',
+  'iep.session_results.before_check',
+]);
 export const MISSING = 'iep.sessions.missing';
 
 /** What somebody did on a card, to take it back. */
@@ -152,13 +156,14 @@ export abstract class RecordEditing {
    */
   protected isRefusedInPart(error: ApiError, sent: RecordOnPage): boolean {
     const saved = this.saved();
-    if (OF_THE_HELD_DATE.has(error.code) && sent.heldDate !== saved.heldDate) {
+    const id = error.args?.['objectiveId'] as string | undefined;
+    const isOfResult = !!id && !sameResult(sent.results[id], saved.results[id]);
+    if (!isOfResult && OF_THE_HELD_DATE.has(error.code) && sent.heldDate !== saved.heldDate) {
       const startDate = (error.args?.['startDate'] as string) ?? '';
       this.refusedDay.set({ day: sent.heldDate, key: iepErrorKey(error)!, startDate });
       return true;
     }
-    const id = error.args?.['objectiveId'] as string | undefined;
-    if (!id || sameResult(sent.results[id], saved.results[id])) return false;
+    if (!isOfResult) return false;
     this.refuse(id, iepErrorKey(error)!);
     this.write(id, saved.results[id]);
     this.taps.update((taps) => taps.filter((t) => t.objectiveId !== id));

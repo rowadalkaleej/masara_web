@@ -1,4 +1,4 @@
-import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { wholeNumber } from '@shared';
 import { Direction, IepObjective, MeasurementType, ObjectiveValues } from '../data-access/models';
 import { fillUntouched, numberControl, textControl } from './controls';
@@ -95,6 +95,34 @@ export function fillValues(form: ObjectiveValuesForm, o: IepObjective): void {
   };
   fillUntouched(form, values, GROUPS);
   askFor(form, form.controls.measurementType.value);
+}
+
+/**
+ * Asks only for the target and the mastery rule, because nothing else changes of a Mastered objective. A target that was typed for another
+ * measure means nothing in the one that stays.
+ */
+export function fillTarget(form: ObjectiveValuesForm, o: IepObjective): void {
+  const c = form.controls;
+  const asked = new Set<AbstractControl>([c.target, c.masterySessions, c.masteryConsecutive]);
+  const rest = Object.values(c).filter((control) => !asked.has(control));
+  if (c.measurementType.value !== o.measurementType) c.target.reset();
+  for (const control of rest) control.markAsPristine();
+  c.measurementType.setValue(o.measurementType);
+  fillValues(form, o);
+  for (const control of rest) control.disable();
+}
+
+/** What a Mastered objective has, with the target and the mastery rule of a valid form. */
+export function toTarget(form: ObjectiveValuesForm, o: IepObjective): ObjectiveValues {
+  const { target, masterySessions, masteryConsecutive } = form.getRawValue();
+  const { measurementType, unit, direction, trials, minimumAttempts, priority } = o;
+  return {
+    ...{ measurementType, unit, direction, trials, minimumAttempts, priority },
+    target: target!,
+    masteryRule: { sessions: masterySessions!, consecutive: masteryConsecutive },
+    strategyId: o.suggestedStrategy?.id ?? null,
+    pointIds: o.points.map((p) => p.id),
+  };
 }
 
 /** Only of a valid form. */

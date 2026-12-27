@@ -165,6 +165,7 @@ export const fullChildIep: GuardianIep = {
         percent: 52.1,
         mastered: 1,
         of: 3,
+        isMastered: false,
         objectives: [
           childProgress,
           {
@@ -189,6 +190,7 @@ export const fullChildIep: GuardianIep = {
         percent: 0,
         mastered: 0,
         of: 1,
+        isMastered: false,
         objectives: [notStarted],
       },
     ],

@@ -12,22 +12,18 @@ import {
   test,
   uniqueEmail,
 } from '../support';
-import { activate, fromMenu, startedDraft, writeWithResponsible } from './iep-support';
+import {
+  activate,
+  fromMenu,
+  sessionPaths,
+  startedDraft,
+  writeWithResponsible,
+} from './iep-support';
 import { card, newPhone, press, running, shown, studentIn, toBoard } from './session-support';
 
 const ABOUT = 'SessionChanges';
 const ASKS = `Asks for water ${run}`;
 const PASSWORD = 'Changes#2026-pass';
-
-/** The addresses of the first sessions of the only service, by number. None of them has a day. */
-async function sessionPaths(head: ApiAs, iepId: string): Promise<string[]> {
-  const iep = `/api/v1/iep/ieps/${iepId}`;
-  const { services } = await head.get<{ services: { id: string }[] }>(`${iep}/sessions`);
-  const { items } = await head.get<{ items: { id: string }[] }>(
-    `${iep}/session-services/${services[0].id}/sessions/undated`,
-  );
-  return items.map(({ id }) => `/iep/sessions/${id}`);
-}
 
 const record = (page: Page) => page.locator('app-session-record-view');
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });

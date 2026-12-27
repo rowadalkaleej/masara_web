@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import { AppDatePipe, Tag } from '@shared';
 import { IepSessionRecord } from '../data-access/session-models';
 import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
 import { ResultText } from '../ui/result-text';
@@ -20,6 +20,7 @@ import { ObjectiveWording } from './objective-wording';
     IepPersonPipe,
     ObjectiveWording,
     ResultText,
+    Tag,
     TranslocoPipe,
   ],
   template: `
@@ -28,6 +29,9 @@ import { ObjectiveWording } from './objective-wording';
       <h2 class="card-title">{{ 'iep.record.results' | transloco }}</h2>
       @for (o of worked(); track o.objectiveId) {
         <div class="result">
+          @if (o.isFollowUpCheck) {
+            <app-tag>{{ 'iep.objectives.check.done' | transloco }}</app-tag>
+          }
           <app-objective-wording [objective]="o" />
           <app-result-text [value]="o.result" [objective]="o" />
         </div>

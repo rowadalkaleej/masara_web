@@ -43,6 +43,7 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['progress.average', 'percent'],
   ['progress.mastered', 'mastered', 'of'],
   ['progress.basedOn.other', 'n'],
+  ['objectives.check.again', 'date'],
   ['chart.changes.Target', 'value'],
   ['chart.changes.MasteryRule', 'value'],
   ['chart.changes.Baseline', 'value'],

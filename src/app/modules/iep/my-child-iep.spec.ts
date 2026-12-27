@@ -138,6 +138,18 @@ describe("a guardian's page of their child's IEP", () => {
       expect(card(page.el).querySelectorAll('h3')).toHaveLength(2);
     });
 
+    it('says of a goal that the child has reached it', async () => {
+      const [first, ...rest] = fullChildIep.progress!.goals;
+      const goals = [{ ...first, isMastered: true }, ...rest];
+      const page = await openMyIep();
+      await page.answer({
+        ...childIeps,
+        ieps: [{ ...fullChildIep, progress: { ...fullChildIep.progress!, goals } }],
+      });
+      const marks = [...card(page.el).querySelectorAll('.goal-mark')].map(plain);
+      expect(marks).toEqual([`${T}.progress.goalReached`]);
+    });
+
     it('is not on the page while the part is off, or has no objective', async () => {
       const off = await openMyIep();
       await off.answer(childIeps);

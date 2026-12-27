@@ -289,6 +289,18 @@ describe('recording a session, with the real translations', () => {
     expect(page.el.textContent).not.toMatch(RAW);
   });
 
+  it.each([
+    { ...arabic, question: 'فحص المتابعة: هل ما زالت المهارة ثابتة؟' },
+    { ...english, question: 'Follow-up check: does the skill still hold?' },
+  ])('asks the question of a follow-up check ($language)', async ({ question, ...given }) => {
+    const [first, ...rest] = recording.board;
+    const board = [{ ...first, status: 'Mastered' as const, isFollowUpCheck: true }, ...rest];
+    const page = await openSession({ ...recording, board }, given as Language);
+    const card = words(page.el.querySelector('app-objective-card')!);
+    expect(card).toContain(question);
+    expect(card).toContain(given.translations.iep.record.followUpCheck.notCounted);
+  });
+
   it('has a text for each thing that can happen to the session meanwhile', () => {
     for (const { record, sessions } of [arIep, enIep]) {
       for (const status of Object.keys(sessions.statuses)) {

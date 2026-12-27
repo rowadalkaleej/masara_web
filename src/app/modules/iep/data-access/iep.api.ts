@@ -239,6 +239,16 @@ export class IepApi {
     return this.http.post<Iep>(`${this.objective(iep, id)}/stop`, { reason }, ifMatch(iep));
   }
 
+  /** `reason` can be null of one that is Rule met. */
+  masterObjective(iep: Versioned, id: string, reason: string | null): Observable<Iep> {
+    return this.http.post<Iep>(`${this.objective(iep, id)}/master`, { reason }, ifMatch(iep));
+  }
+
+  /** A Mastered one is in progress again. */
+  reopenObjective(iep: Versioned, id: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.objective(iep, id)}/reopen`, null, ifMatch(iep));
+  }
+
   approveObjective(iep: Versioned, id: string): Observable<Iep> {
     return this.http.post<Iep>(`${this.objective(iep, id)}/approve`, null, ifMatch(iep));
   }

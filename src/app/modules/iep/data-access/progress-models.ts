@@ -12,11 +12,27 @@ export interface LatestResult {
 
 /** How far the student is on an objective. */
 export interface ObjectiveProgress {
-  /** From 0 to 100, with one decimal at most. Null without a baseline or a target. */
+  /** From 0 to 100, with one decimal at most. Null without a baseline or a target, and of a Mastered objective. */
   percent: number | null;
   /** From how many sessions the percent is worked out: 0 to 3. */
   basedOn: number;
+  /** Never a follow-up check. */
   latest: LatestResult | null;
+  /** The chart has something to show: a result, or a follow-up check, also of an earlier mastery. */
+  hasResults: boolean;
+}
+
+/** The one follow-up check of a mastery. */
+export interface FollowUpCheck {
+  /** The first day on which it can be recorded. */
+  checkOn: string;
+  /** The day has come, and no Complete session has the check. */
+  isDue: boolean;
+  result: LatestResult | null;
+  /** The result had too few attempts, so it says nothing about the skill. */
+  isBelowMinimum: boolean;
+  /** Whether the result reaches the target as it is now. Null when nothing says so. */
+  isHolding: boolean | null;
 }
 
 /** The progress of a goal or of the IEP. */
@@ -56,6 +72,8 @@ export interface ObjectiveChartData {
   target: number | null;
   /** In the order in which the sessions were held. */
   points: ChartPoint[];
+  /** The follow-up checks, which are not among the points. Also those of an earlier mastery. */
+  followUpChecks: ChartPoint[];
   /** The oldest first. */
   changes: ChartChange[];
 }

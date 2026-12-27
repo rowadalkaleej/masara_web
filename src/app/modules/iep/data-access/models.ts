@@ -7,7 +7,7 @@ import type {
 import type { IepGuardianView, IepTeamMeeting } from './activation-models';
 import type { IepEnded, IepEnding, RejectCode } from './ending-models';
 import type { IepCarriedOver, IepPreparedFrom } from './next-models';
-import type { ObjectiveProgress, ProgressAverage } from './progress-models';
+import type { FollowUpCheck, ObjectiveProgress, ProgressAverage } from './progress-models';
 import type { IepReviews } from './review-models';
 import type { IepSections } from './section-models';
 import type { IepServices } from './service-models';
@@ -164,6 +164,15 @@ export interface ObjectiveWording {
   criterion: IepText;
 }
 
+export interface ObjectiveMastery {
+  by: IepPerson;
+  at: string;
+  /** Always there when the mastery rule was not met. */
+  reason: string | null;
+  /** Null when none is asked for. */
+  followUpCheck: FollowUpCheck | null;
+}
+
 export interface IepObjective extends ObjectiveWording {
   id: string;
   /** Null for one in own words. */
@@ -174,6 +183,8 @@ export interface IepObjective extends ObjectiveWording {
   isPending: boolean;
   ownText: IepOwnText | null;
   stop: { reason: string; by: IepPerson; at: string } | null;
+  /** Only of a Mastered one, and never on paper. */
+  mastery: ObjectiveMastery | null;
   /** The diagnoses of the student that offered it. */
   sourceDiagnoses: IepEntry[];
   /** The baseline and the target are in it. */
@@ -196,10 +207,15 @@ export interface IepObjective extends ObjectiveWording {
   /** What it covers, or covered when it was stopped. */
   points: IepPoint[];
   canEdit: boolean;
+  /** Its target and its mastery rule: all that still changes of a Mastered one. Whoever has `canEdit` has this too. */
+  canEditTarget: boolean;
   canEditWording: boolean;
   canChangeResponsible: boolean;
   canCorrectBaseline: boolean;
   canStop: boolean;
+  /** Unless it is Rule met this needs a reason. */
+  canMaster: boolean;
+  canReopen: boolean;
   canRemove: boolean;
   canDecide: boolean;
   /** Null when it has no status. */
@@ -265,6 +281,8 @@ export interface IepGoal {
   pointsWithoutObjective: IepPoint[];
   /** Null on a Draft. */
   progress: ProgressAverage | null;
+  /** All its objectives are Mastered or Stopped, and at least one is Mastered. */
+  isMastered: boolean;
 }
 
 export interface IepPresentLevel {
@@ -427,6 +445,8 @@ export type HistoryKind =
   | 'ResponsibleChanged'
   | 'BaselineCorrected'
   | 'ObjectiveStopped'
+  | 'ObjectiveMastered'
+  | 'ObjectiveReopened'
   | 'ObjectiveRemoved'
   | 'PendingObjectiveWritten'
   | 'PendingObjectiveChanged'

@@ -47,7 +47,7 @@ export function lastActor(s: IepSessionRecord): IepPerson | null {
   return s.status === 'Draft' ? s.recordedBy : (s.completedBy ?? s.signedBy);
 }
 
-/** Mastered or Stopped: it gets no more results. */
+/** Mastered or Stopped: it gets no more results, but for the follow-up check of a Mastered one. */
 export const isOver = ({ status }: Pick<SessionObjective, 'status'>): boolean =>
   status === 'Mastered' || status === 'Stopped';
 
@@ -192,6 +192,7 @@ export const NOT_RECORDED: Record<
 > = {
   NotYours: 'iep.errors.session_results.not_yours',
   Mastered: 'iep.errors.session_results.mastered',
+  BeforeCheck: 'iep.errors.session_results.before_check',
   Stopped: 'iep.errors.session_results.stopped',
   NoResponsible: 'iep.errors.session_results.no_responsible',
 };

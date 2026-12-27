@@ -271,6 +271,7 @@ describe('the sessions, with the real translations', () => {
       'not_yours',
       'pending',
       'mastered',
+      'before_check',
       'stopped',
       'no_responsible',
       'wrong_measure',

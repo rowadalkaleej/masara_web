@@ -95,6 +95,7 @@ const WHOLE = new Set([
   'session',
   'notHeldReason',
   'sessionsNotHeld',
+  'followUpCheckOn',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
@@ -110,6 +111,7 @@ const DAYS = new Set([
   'endedOn',
   'preparedFrom',
   'plannedDate',
+  'followUpCheckOn',
 ]);
 /** The API names a session by its service and its number: "Speech therapy (Mona), 3". */
 const SESSION_NUMBER = /, (\d+)$/;
@@ -134,8 +136,8 @@ const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
 /** They belong to a goal or a person within a review. The API always ends the name with the day of the review in brackets. */
 const WITHIN_REVIEW = new Set(['decision', 'view']);
 const REVIEW_DAY = /\((\d{4}-\d{2}-\d{2})\)$/;
-/** What a new part or the activation brings, and what goes with one that is taken out, has no other side. */
-const ONE_SIDED = /(Added|Removed|^Activated|^ObjectivesCarriedOver)$/;
+/** What a new part or the activation brings, or an objective that is worked on again, and what goes with one that is taken out, has no other side. */
+const ONE_SIDED = /(Added|Removed|^Activated|^ObjectivesCarriedOver|^ObjectiveReopened)$/;
 /** A new service has a line with its name, so the lines about it do not repeat it. */
 const namesItself = ({ kind, changes }: HistoryItem): boolean =>
   /ServiceAdded$/.test(kind) && changes.some(({ field }) => field === 'service');

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
-import { IepSessionRecord } from './data-access/session-models';
+import { IepSessionRecord, SessionObjective } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import { CONFLICT, openIep } from './testing/open-iep';
 import {
@@ -14,7 +14,7 @@ import {
   words,
 } from './testing/open-session';
 import { arrivedAt, dialog } from './testing/page-actions';
-import { asks, planned, recording, withRecord } from './testing/session-data';
+import { asks, complete, planned, recording, withRecord } from './testing/session-data';
 
 const ASKS = 'Asks with two words';
 const GREETS = 'Greets by itself';
@@ -73,6 +73,91 @@ describe('an objective on the board', () => {
       expect(page.el.textContent).not.toContain('iep.record.states');
     },
   );
+});
+
+describe('the follow-up check of a Mastered objective', () => {
+  const due: SessionObjective = { ...asks, status: 'Mastered', isFollowUpCheck: true };
+  const over: SessionObjective = {
+    ...due,
+    canRecord: false,
+    notRecordedBecause: 'Mastered',
+    isFollowUpCheck: false,
+  };
+  const beforeCheck: SessionObjective = { ...over, notRecordedBecause: 'BeforeCheck' };
+  const withCard = (o: SessionObjective): IepSessionRecord => ({
+    ...recording,
+    board: [o, ...recording.board.slice(1)],
+  });
+  const QUESTION = 'iep.record.followUpCheck.question';
+  const TOO_EARLY = 'iep.errors.session_results.before_check';
+
+  it('stands with those that are recorded, and says what it is and that it does not count', async () => {
+    const page = await openSession(withCard(due));
+    expect(page.el.querySelectorAll('app-objective-card')).toHaveLength(3);
+    expect(words(page.card(ASKS))).toContain(QUESTION);
+    expect(words(page.card(ASKS))).toContain('iep.record.followUpCheck.notCounted');
+    expect(words(page.card(GREETS))).not.toContain(QUESTION);
+    await page.tap(ASKS, '7');
+    await page.pass(2_000);
+    expect(page.sent(page.save())).toEqual({ o1: 7 });
+  });
+
+  it('is not recorded while another session has it', async () => {
+    const page = await openSession(withCard(over));
+    expect(page.el.querySelectorAll('app-objective-card')).toHaveLength(2);
+    expect(page.el.textContent).toContain('iep.record.noLongerRecorded');
+    expect(page.el.textContent).not.toContain(QUESTION);
+    expect(page.el.textContent).not.toContain(TOO_EARLY);
+  });
+
+  it('says why a session that was held before its day does not take it', async () => {
+    const page = await openSession(withCard(beforeCheck));
+    expect(words(page.card(ASKS))).toContain(TOO_EARLY);
+  });
+
+  it('that is refused for its day is named on its card, once, with what is not saved', async () => {
+    const page = await openSession(withCard(due));
+    await page.tap(ASKS, '7');
+    await page.pass(2_000);
+    page
+      .save()
+      .flush(...refusedWith('iep.session_results.before_check', 409, { objectiveId: 'o1' }));
+    await page.render();
+    for (const next of page.http.match(RECORD))
+      next.flush(withRecord(withCard(beforeCheck), next.request.body.record));
+    await page.render();
+    expect(words(page.card(ASKS).querySelector('[role=alert]'))).toBe(
+      `${TOO_EARLY} iep.record.notSavedValue 7 / 10`,
+    );
+    expect(words(page.card(ASKS))!.split(TOO_EARLY)).toHaveLength(2);
+  });
+
+  it('stays when the session gets an earlier day, which is refused at its field', async () => {
+    const saved = withCard({ ...due, result: { ...emptyResult(), score: 7 } });
+    const page = await openSession(saved);
+    await openSheet(page);
+    await fill(page, 'held-date', '2026-04-01');
+    await page.pass(2_000);
+    page
+      .save()
+      .flush(...refusedWith('iep.session_results.before_check', 409, { objectiveId: 'o1' }));
+    await page.render();
+    expect(words(dialog())).toContain(TOO_EARLY);
+    expect(page.result(ASKS)).toBe('7 / 10');
+    // It is no quarrel about the session, so it is not read again.
+    page.http.expectNone(SESSION);
+    for (const next of page.http.match(RECORD))
+      expect(next.request.body.record.heldDate).toBe('2026-04-06');
+  });
+
+  it('is named in the record of a session that is complete', async () => {
+    const result = { ...emptyResult(), score: 7 };
+    const board = [{ ...over, result, isFollowUpCheck: true }];
+    const page = await openSession({ ...complete, board });
+    expect(words(page.el.querySelector('app-session-record-view'))).toContain(
+      'iep.objectives.check.done',
+    );
+  });
 });
 
 describe('a Planned session', () => {

@@ -19,6 +19,7 @@ import {
 import { IepStore } from '../data-access/iep.store';
 import { AccessMark } from './access-mark';
 import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe, leadTo } from './iep-ui';
+import { MasteryView } from './mastery-view';
 import { ObjectiveFacts, StopFacts } from './objective-facts';
 import { ObjectiveProgressView } from './objective-progress';
 import { PointView } from './point-view';
@@ -53,6 +54,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
     IepNamesPipe,
     IepPersonPipe,
     IepTextPipe,
+    MasteryView,
     ObjectiveFacts,
     ObjectiveProgressView,
     PointView,
@@ -83,6 +85,10 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
     }
     <app-objective-progress [objective]="o" />
     <ng-content />
+    <!-- A printed copy can reach the guardians, who read that it is mastered and no more. -->
+    @if (!store.isOnPaper() && o.mastery; as mastery) {
+      <app-mastery-view [mastery]="mastery" [objective]="o" />
+    }
     @if (o.stop || o.ownText) {
       <app-stop-facts [stop]="o.stop">
         @if (o.ownText; as own) {
@@ -179,6 +185,8 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
       app-objective-progress {
         margin-block-end: 8px;
       }
+      app-mastery-view + app-stop-facts,
+      app-mastery-view + app-objective-facts,
       app-stop-facts + app-objective-facts {
         margin-block-start: 8px;
       }

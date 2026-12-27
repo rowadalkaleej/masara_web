@@ -34,6 +34,20 @@ export interface ChartMark {
   changes: ChartChange[];
 }
 
+/** A result on the chart. */
+export interface ChartResult {
+  point: ChartPoint;
+  /** It stands apart from the others, and the line does not go through it. */
+  isCheck: boolean;
+}
+
+/** All results by held date, the follow-up checks among them. */
+export const resultsOf = ({ points, followUpChecks }: ObjectiveChartData): ChartResult[] =>
+  [
+    ...points.map((point) => ({ point, isCheck: false })),
+    ...followUpChecks.map((point) => ({ point, isCheck: true })),
+  ].sort((a, b) => a.point.heldDate.localeCompare(b.point.heldDate));
+
 const dayOf = (date: string): number => Date.parse(date) / DAY;
 
 /** The steps of the scale: 1, 2 or 5, or ten times that. */
@@ -65,11 +79,12 @@ function byDay(changes: readonly ChartChange[]): { date: string; changes: ChartC
 }
 
 export function chartLayout(chart: ObjectiveChartData, width: number) {
-  const { points, baseline, target, measurementType } = chart;
+  const { baseline, target, measurementType } = chart;
+  const results = resultsOf(chart);
   const days = byDay(chart.changes);
   const levels = [baseline, target].filter((v) => v !== null);
   const steps = stepsTo(
-    FULL[measurementType] ?? Math.max(0, ...levels, ...points.map((p) => p.value)),
+    FULL[measurementType] ?? Math.max(0, ...levels, ...results.map((r) => r.point.value)),
   );
   const highest = steps[steps.length - 1];
   const longest = Math.max(...steps.map((n) => String(n).length));
@@ -82,7 +97,7 @@ export function chartLayout(chart: ObjectiveChartData, width: number) {
   // A point on the edge is not cut, and does not stand on the scale.
   const [from, to] = [plot.left + 8, plot.right - 8];
 
-  const dates = [...points.map((p) => p.heldDate), ...days.map((d) => d.date)].sort();
+  const dates = [...results.map((r) => r.point.heldDate), ...days.map((d) => d.date)].sort();
   const [firstDay, lastDay] = [dates[0], dates[dates.length - 1]];
   const xOf = (date: string): number =>
     firstDay === lastDay
@@ -91,13 +106,13 @@ export function chartLayout(chart: ObjectiveChartData, width: number) {
   const yOf = (value: number): number => plot.bottom - (value / highest) * (plot.bottom - plot.top);
 
   const xs = apart(
-    points.map((p) => xOf(p.heldDate)),
+    results.map((r) => xOf(r.point.heldDate)),
     10,
     from,
     to,
   );
-  const placed = points.map((point, i) => ({ point, x: xs[i], y: yOf(point.value) }));
-  const room = points.length > 1 ? (to - from) / (points.length - 1) : to - from;
+  const placed = results.map((r, i) => ({ ...r, x: xs[i], y: yOf(r.point.value) }));
+  const room = results.length > 1 ? (to - from) / (results.length - 1) : to - from;
 
   /** Between the sessions before that day and those after it, also when these had to move. */
   const markOf = (date: string): number => {
@@ -111,8 +126,11 @@ export function chartLayout(chart: ObjectiveChartData, width: number) {
   return {
     plot,
     steps: steps.map((value) => ({ value, y: yOf(value) })),
-    points: placed as { point: ChartPoint; x: number; y: number }[],
-    line: placed.map(({ x, y }) => `${x},${y}`).join(' '),
+    results: placed,
+    line: placed
+      .filter((r) => !r.isCheck)
+      .map(({ x, y }) => `${x},${y}`)
+      .join(' '),
     radius: Math.min(5, Math.max(2.5, room / 2 - 0.5)),
     marks: days.map((d, i): ChartMark => ({ ...d, x: markXs[i], numberX: numberXs[i] })),
     /** The first and the last day, or the only one. */
