@@ -119,10 +119,31 @@ export interface MySection {
   since: string;
 }
 
+/** `GET iep/pending-objectives/mine`: an objective the caller wrote in own words and a Supervisor rejected. */
+export interface MyPendingObjective {
+  objectiveId: string;
+  iepId: string;
+  /** In one language at least. */
+  performance: { ar: string | null; en: string | null };
+  student: Pick<DiagnosisStudent, 'id' | 'studentNumber' | 'fullNameAr' | 'fullNameEn'>;
+  state: 'Rejected';
+  /** Null when the system rejected it. */
+  rejectReason: string | null;
+  /** In its place then. */
+  rejectCode: 'IepEnded' | null;
+  since: string;
+}
+
 /** `GET diagnosis/care-team/my-students`: a page of the students whose care team the caller is on. */
 export interface CareTeamStudents {
   items: { student: DiagnosisStudent; addedAt: string }[];
   totalCount: number;
+}
+
+/** `GET iep/accommodations/mine`: a student in the caller's groups who has accommodations (only what the home needs). */
+export interface StudentInClass {
+  /** The mark is null when the caller has seen it as it is. */
+  accommodations: { mark: 'New' | 'Changed' | null }[];
 }
 
 /** Everything the home page shows, each part null when the user has no permission for it or it failed. */
@@ -135,5 +156,7 @@ export interface HomeData {
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
   mySections: MySection[];
+  myPendingObjectives: MyPendingObjective[];
   careTeamStudents: CareTeamStudents;
+  classAccommodations: StudentInClass[];
 }

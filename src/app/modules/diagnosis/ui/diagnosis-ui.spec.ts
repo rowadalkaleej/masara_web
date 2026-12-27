@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { SCAN_FILE_MAX_BYTES } from '../data-access/models';
+import { SCAN_FILE_MAX_BYTES, todayIn } from '@shared';
 import {
   scanFileError,
   diagnosisErrorKey,
@@ -8,7 +8,6 @@ import {
   notAfter,
   referralQuery,
   requiredText,
-  todayIn,
 } from './diagnosis-ui';
 
 describe('diagnosis ui helpers', () => {

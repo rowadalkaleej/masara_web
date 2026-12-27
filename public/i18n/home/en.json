@@ -12,6 +12,15 @@
   "myChildren": "My children",
   "askedOfYou": "Asked of you: the school's questions ({{n}})",
   "careTeamStudents": "My students",
+  "classAccommodations": {
+    "zero": "{{n}} students in your groups have accommodations",
+    "one": "{{n}} student in your groups has accommodations",
+    "two": "{{n}} students in your groups have accommodations",
+    "few": "{{n}} students in your groups have accommodations",
+    "many": "{{n}} students in your groups have accommodations",
+    "other": "{{n}} students in your groups have accommodations",
+    "news": "New or changed"
+  },
   "kpi": {
     "students": "Students",
     "inBranches": "In {{n}} branches",
@@ -55,7 +64,8 @@
     "uncoveredCareTeam": "Care team misses a required specialization",
     "returnedSection": "Correct a returned diagnosis section",
     "fillSection": "Fill a diagnosis section",
-    "answerQuestions": "Answer the school's questions"
+    "answerQuestions": "Answer the school's questions",
+    "rejectedObjective": "Change a rejected objective of an IEP"
   },
   "actions": {
     "enterMarks": "Enter",
@@ -65,7 +75,11 @@
     "uncoveredCareTeam": "Open care team",
     "returnedSection": "Correct",
     "fillSection": "Fill",
-    "answerQuestions": "Answer"
+    "answerQuestions": "Answer",
+    "rejectedObjective": "Open"
+  },
+  "rejectCodes": {
+    "IepEnded": "The IEP ended"
   },
   "notes": {
     "left": "{{left}} of {{total}} left",

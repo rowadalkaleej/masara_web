@@ -12,6 +12,15 @@
   "myChildren": "أبنائي",
   "askedOfYou": "مطلوب منك: أسئلة المدرسة ({{n}})",
   "careTeamStudents": "طلابي",
+  "classAccommodations": {
+    "zero": "{{n}} طالب في مجموعاتك لهم تسهيلات",
+    "one": "طالب واحد في مجموعاتك له تسهيلات",
+    "two": "طالبان في مجموعاتك لهما تسهيلات",
+    "few": "{{n}} طلاب في مجموعاتك لهم تسهيلات",
+    "many": "{{n}} طالبًا في مجموعاتك لهم تسهيلات",
+    "other": "{{n}} طالب في مجموعاتك لهم تسهيلات",
+    "news": "جديد أو متغيّر"
+  },
   "kpi": {
     "students": "الطلاب",
     "inBranches": "في {{n}} فروع",
@@ -55,7 +64,8 @@
     "uncoveredCareTeam": "فريق رعاية ينقصه تخصص مطلوب",
     "returnedSection": "تصحيح قسم تشخيص معاد",
     "fillSection": "تعبئة قسم تشخيص",
-    "answerQuestions": "الإجابة عن أسئلة المدرسة"
+    "answerQuestions": "الإجابة عن أسئلة المدرسة",
+    "rejectedObjective": "تعديل هدف مرفوض في خطة"
   },
   "actions": {
     "enterMarks": "إدخال",
@@ -65,7 +75,11 @@
     "uncoveredCareTeam": "فتح فريق الرعاية",
     "returnedSection": "تصحيح",
     "fillSection": "تعبئة",
-    "answerQuestions": "إجابة"
+    "answerQuestions": "إجابة",
+    "rejectedObjective": "فتح"
+  },
+  "rejectCodes": {
+    "IepEnded": "انتهت الخطة"
   },
   "notes": {
     "left": "بقي {{left}} من {{total}}",

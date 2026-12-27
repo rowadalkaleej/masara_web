@@ -1,0 +1,301 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { IEP_MY_CHILD_CARDS } from './iep.extensions';
+import {
+  MY_IEPS,
+  childIep,
+  childIeps,
+  childObjective,
+  firstTerm,
+  fullChildIep,
+  openMyIep,
+  secondTerm,
+} from './testing/open-my-iep';
+
+const T = 'iep.myIep';
+const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+const terms = [secondTerm, firstTerm];
+
+describe("a guardian's page of their child's IEP", () => {
+  it('has where the child is and what matters to the family first, then the goals, and the help after them', async () => {
+    const page = await openMyIep();
+    await page.answer(childIeps);
+    const titles = [...page.el.querySelectorAll('h2')].map(words);
+    expect(titles).toEqual([
+      `${T}.presentLevel.title`,
+      `${T}.familyPriorities`,
+      `${T}.goals.title`,
+      `${T}.services.title`,
+      `${T}.placement.title`,
+    ]);
+    const goals = page.el.querySelector('.goals')!;
+    expect(words(goals.querySelector('h3'))).toBe('Communication');
+    expect(words(goals.querySelector('h4'))).toBe('Reads ten words');
+    expect(words(goals)).toContain('From cards');
+    expect(words(goals)).toContain('Without help');
+    expect(words(page.el.querySelector('.services'))).toContain('Mona');
+    expect(words(page.el.querySelector('.placement'))).toContain(`${T}.placement.ResourceRoom`);
+  });
+
+  it('has the strengths and the needs by domain, without a label for what is not there', async () => {
+    const page = await openMyIep();
+    await page.answer(childIeps);
+    const level = page.el.querySelector('.present-level')!;
+    expect([...level.querySelectorAll('h3')].map(words)).toEqual(['Communication', 'Motor']);
+    expect([...level.querySelectorAll('h4, p')].map(words)).toEqual([
+      `${T}.presentLevel.strengths`,
+      'Makes eye contact',
+      `${T}.presentLevel.needs`,
+      'Needs more words',
+      `${T}.presentLevel.needs`,
+      'Needs balance',
+    ]);
+    expect(words(page.el.querySelector('.family-priorities'))).toContain('Asks for water');
+  });
+
+  it("has the child's own views before the goals, only when they are in the answer", async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    const titles = [...page.el.querySelectorAll('h2')].map(words);
+    expect(titles.slice(0, 4)).toEqual([
+      `${T}.presentLevel.title`,
+      `${T}.familyPriorities`,
+      `${T}.studentViews`,
+      `${T}.goals.title`,
+    ]);
+    expect(words(page.el.querySelector('.student-views'))).toContain('I like to draw');
+    TestBed.resetTestingModule();
+
+    const without = await openMyIep();
+    await without.answer(childIeps);
+    expect(without.el.querySelector('.student-views')).toBeNull();
+  });
+
+  it.each([
+    { presentLevel: childIep.presentLevel },
+    { familyPriorities: 'Asks for water' },
+    { studentViews: 'I like to draw' },
+  ])('has something to read when that is all there is: %o', async (part) => {
+    const page = await openMyIep();
+    const { id, status, startDate, endDate, endedOn } = childIep;
+    await page.answer({
+      ...childIeps,
+      ieps: [{ id, status, startDate, endDate, endedOn, ...part }],
+    });
+    expect(page.el.textContent).not.toContain(`${T}.nothingInIt`);
+    expect(page.el.querySelectorAll('h2')).toHaveLength(1);
+  });
+
+  it('says the status of an objective in words with an icon', async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    const statuses = [...page.el.querySelectorAll('app-my-objective .status')];
+    expect(statuses.map(words)).toEqual(
+      ['InProgress', 'NotStarted', 'Mastered', 'Stopped'].map((s) => `${T}.objective.now.${s}`),
+    );
+    for (const status of statuses) expect(status.querySelector('mat-icon')).not.toBeNull();
+  });
+
+  it('has the status in a label of its own, and not as coloured text', async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    const labels = [...page.el.querySelectorAll('app-my-objective .status app-tag .tag')];
+    expect(labels.map((label) => label.className)).toEqual(
+      ['neutral', 'neutral', 'success', 'neutral'].map((tone) => `tag tag-${tone}`),
+    );
+  });
+
+  it('leaves out the baseline and the target that are not known, and whatever is empty', async () => {
+    const page = await openMyIep();
+    const unknown = { ...childObjective, baseline: null, baselineOn: null, target: null };
+    await page.answer({
+      ...childIeps,
+      ieps: [
+        {
+          ...childIep,
+          presentLevel: [],
+          familyPriorities: '',
+          goalsAndObjectives: [{ ...childIep.goalsAndObjectives![0], objectives: [unknown] }],
+          services: [],
+          supportServices: [],
+          accommodations: [],
+        },
+      ],
+    });
+    expect(page.el.textContent).not.toContain(`${T}.measure`);
+    expect(page.el.textContent).not.toContain(`${T}.goals.rating`);
+    expect(page.el.textContent).not.toContain('—');
+    expect(page.el.querySelectorAll('h2')).toHaveLength(2);
+  });
+
+  it('has every other part that the answer has', async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    for (const [part, texts] of Object.entries({
+      family: ['Reads ten words', 'Read together', 'Praise him', 'By phone', 'Every week'],
+      support: ['Social support', 'Joins in play', 'A meeting every week', 'Hope centre'],
+      accommodations: ['Longer time', 'Ten minutes', 'Front seat'],
+      placement: ['6', 'Art'],
+      transition: ['Visit the school', 'Meet the teacher', `${T}.transition.done`],
+      behaviour: ['Leaves his seat', 'Modelling', 'Asks for a break', 'Stay calm'],
+      medical: ['Has asthma', 'Inhaler 2 puffs'],
+    })) {
+      for (const text of texts) {
+        expect(words(page.el.querySelector(`app-my-iep-view .${part}`))).toContain(text);
+      }
+    }
+  });
+
+  it('has nothing to press but the way back while there is one term', async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    expect(page.el.querySelectorAll('button, input, form')).toHaveLength(0);
+    expect([...page.el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/my-children/s1',
+    ]);
+  });
+
+  it('names no part without anything to show, and is calm when that is all there is', async () => {
+    const page = await openMyIep();
+    const { id, status, startDate, endDate, endedOn } = childIep;
+    await page.answer({ ...childIeps, ieps: [{ id, status, startDate, endDate, endedOn }] });
+    expect(page.el.textContent).toContain(`${T}.nothingInIt`);
+    expect(page.el.querySelectorAll('h2')).toHaveLength(0);
+  });
+
+  it.each([
+    { terms: [], termId: null },
+    { terms: [secondTerm], termId: 't2' },
+  ])('is one calm sentence without an IEP', async (answer) => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ...answer, ieps: [] });
+    expect(words(page.el.querySelector('[role=status]'))).toBe(`${T}.empty`);
+    expect(page.el.querySelector('[role=alert]')).toBeNull();
+    expect(page.el.querySelector('app-my-iep-view')).toBeNull();
+  });
+
+  it.each(['Completed', 'Cancelled'] as const)(
+    'says of a %s IEP what it is, and nothing is still to come',
+    async (status) => {
+      const page = await openMyIep();
+      const ended = { ...fullChildIep, status, endedOn: '2026-05-20' };
+      await page.answer({ ...childIeps, ieps: [ended] });
+      expect(words(page.el.querySelector('.standing'))).toBe(`${T}.standing.${status}`);
+      expect(page.el.textContent).toContain(`${T}.objective.ended.InProgress`);
+      expect(page.el.textContent).toContain(`${T}.transition.notDone`);
+      expect(page.el.textContent).not.toMatch(/objective\.now|transition\.toDo/);
+    },
+  );
+
+  it('folds all but the newest of several IEPs of a term', async () => {
+    const page = await openMyIep();
+    const cancelled = {
+      ...childIep,
+      id: 'i0',
+      status: 'Cancelled',
+      endedOn: '2026-03-10',
+    } as const;
+    await page.answer({ ...childIeps, ieps: [childIep, cancelled] });
+    const folds = [...page.el.querySelectorAll('details')];
+    expect(folds.map((d) => d.open)).toEqual([true, false]);
+    expect(words(folds[1].querySelector('summary'))).toContain('iep.statuses.Cancelled');
+  });
+
+  describe('the terms', () => {
+    const links = (el: HTMLElement) => [...el.querySelectorAll<HTMLAnchorElement>('nav a')];
+
+    it('are a choice of links that puts the term in the address, and Back works', async () => {
+      const page = await openMyIep();
+      await page.answer({ ...childIeps, terms });
+      const [now, earlier] = links(page.el);
+      expect(words(now)).toContain('Second term');
+      expect(now.getAttribute('aria-current')).toBe('true');
+      expect(now.getAttribute('href')).toBe('/my-children/s1/iep');
+      expect(page.el.textContent).not.toContain(`${T}.asItIsNow`);
+
+      earlier.click();
+      await page.render();
+      expect(page.router.url).toBe('/my-children/s1/iep?term=t1');
+      // The choice stays in place, and the focus with it.
+      expect(links(page.el)[1]).toBe(earlier);
+      await page.answer({ ...childIeps, terms, termId: 't1' }, 't1');
+      expect(links(page.el).map((a) => a.getAttribute('aria-current'))).toEqual([null, 'true']);
+      expect(words(page.el.querySelector('[role=status]'))).toBe(`${T}.asItIsNow`);
+
+      now.click();
+      await page.render();
+      await page.answer({ ...childIeps, terms });
+      expect(page.el.textContent).not.toContain(`${T}.asItIsNow`);
+    });
+
+    it('open from the address', async () => {
+      const page = await openMyIep('?term=t1');
+      await page.answer({ ...childIeps, terms, termId: 't1' }, 't1');
+      expect(words(page.el.querySelector('nav [aria-current]'))).toBe('First term');
+    });
+
+    it('say when one has no IEP', async () => {
+      const page = await openMyIep();
+      await page.answer({ ...childIeps, terms, ieps: [] });
+      expect(words(page.el.querySelector('[role=status]'))).toBe(`${T}.emptyTerm`);
+      expect(links(page.el)).toHaveLength(2);
+    });
+
+    it.each([
+      { status: 404, code: 'iep.guardian_terms.not_found' },
+      { status: 400, code: 'validation.failed' },
+    ])('lead back to the current one when the address has another ($status)', async (refusal) => {
+      const page = await openMyIep('?term=nope');
+      page.http
+        .expectOne((r) => r.url === MY_IEPS)
+        .flush({ code: refusal.code }, { status: refusal.status, statusText: 'No' });
+      await page.render();
+      expect(words(page.el.querySelector('[role=alert]'))).toBe(
+        'iep.errors.guardian_terms.not_found',
+      );
+      [...page.el.querySelectorAll('a')].find((a) => a.textContent!.includes('toCurrent'))!.click();
+      await page.render();
+      await page.answer(childIeps);
+      expect(page.router.url).toBe('/my-children/s1/iep');
+      expect(page.el.querySelector('.goals')).not.toBeNull();
+    });
+  });
+
+  it('is refused for a student who is not their child', async () => {
+    const page = await openMyIep();
+    page.http
+      .expectOne(MY_IEPS)
+      .flush({ code: 'iep.students.not_found' }, { status: 404, statusText: 'Not Found' });
+    await page.render();
+    expect(words(page.el.querySelector('[role=alert]'))).toBe(`${T}.notFound`);
+    expect(page.el.querySelectorAll('.card')).toHaveLength(0);
+  });
+
+  it('can be tried again when it could not be loaded', async () => {
+    const page = await openMyIep();
+    page.http.expectOne(MY_IEPS).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    page.el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await page.render();
+    await page.answer(childIeps);
+    expect(page.el.querySelector('.goals')).not.toBeNull();
+  });
+});
+
+it("is linked from the child's page", async () => {
+  TestBed.configureTestingModule({
+    imports: [
+      TranslocoTestingModule.forRoot({
+        langs: { en: {} },
+        translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+      }),
+    ],
+    providers: [provideRouter([])],
+  });
+  const fixture = TestBed.createComponent(await IEP_MY_CHILD_CARDS[0].load());
+  fixture.componentRef.setInput('studentId', 's1');
+  fixture.detectChanges();
+  const link = (fixture.nativeElement as HTMLElement).querySelector('a')!;
+  expect(link.getAttribute('href')).toBe('/my-children/s1/iep');
+});

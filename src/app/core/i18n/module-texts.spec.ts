@@ -58,6 +58,36 @@ describe('moduleTexts', () => {
     },
   );
 
+  it('loads the texts of every module it names, in each language', async () => {
+    const asked: string[] = [];
+    class Loader {
+      getTranslation(path: string): Observable<Translation> {
+        asked.push(path);
+        return of(path.startsWith('school/') ? { title: path } : {});
+      }
+    }
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'school', ...moduleTexts('school', 'staff'), component: Page }]),
+        provideTransloco({
+          config: {
+            availableLangs: ['ar', 'en'],
+            defaultLang: 'ar',
+            reRenderOnLangChange: true,
+            prodMode: true,
+          },
+          loader: Loader,
+        }),
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/school');
+    expect(asked).toEqual(expect.arrayContaining(['school/ar', 'staff/ar']));
+    TestBed.inject(TranslocoService).setActiveLang('en');
+    await harness.fixture.whenStable();
+    expect(asked).toEqual(expect.arrayContaining(['school/en', 'staff/en']));
+  });
+
   it('follows a change of the language on an open page', async () => {
     const { harness, transloco } = await open('ar', {
       'school/ar': of({ title: 'المدرسة' }),

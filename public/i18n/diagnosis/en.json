@@ -1,7 +1,6 @@
 {
   "title": "Diagnosis",
   "saved": "Saved.",
-  "scanHint": "PDF, JPEG or PNG, up to 10 MB.",
   "reasonHint": "Up to {{max}} characters.",
   "chooseOne": "Choose at least one item.",
   "nav": {
@@ -20,7 +19,8 @@
     }
   },
   "studentPage": {
-    "title": "Diagnosis page"
+    "title": "Diagnosis page",
+    "iep": "IEPs"
   },
   "facts": {
     "title": "Student-level facts",
@@ -148,7 +148,6 @@
     "failed": "\"{{name}}\" is saved, but these files could not be attached. Attach them again on the record.",
     "file": "File",
     "kind": "Kind of file",
-    "choose": "Choose a file",
     "hint": "PDF, JPG or PNG, up to 10 MB. Excel (.xlsx) for an assessment report only.",
     "download": "Download",
     "kinds": {
@@ -160,11 +159,6 @@
       "GeneticTest": "Genetic test",
       "Translation": "Translation",
       "Other": "Other"
-    },
-    "openings": {
-      "show": "Who opened it",
-      "title": "Who opened this file",
-      "none": "Nobody has opened this file yet."
     },
     "fromGuardian": "From the guardian"
   },
@@ -649,7 +643,6 @@
     "none": "No consent recorded. It is optional and does not hold up the educational diagnosis.",
     "date": "Consent date",
     "file": "Consent file",
-    "download": "Download",
     "recordedBy": "Recorded by",
     "replaceHint": "Saving again replaces this record. The earlier one is kept.",
     "earlier": "Earlier consents",

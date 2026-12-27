@@ -3,10 +3,9 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FilePicker, FormField } from '@shared';
 import { MEDICAL_FILE_ACCEPT, MEDICAL_FILE_KINDS, MedicalFileKind } from '../data-access/models';
 import { medicalFileError } from '../ui/diagnosis-ui';
-import { FilePicker } from '../ui/file-picker';
 
 export type MedicalFileForm = FormGroup<{
   file: FormControl<File | null>;

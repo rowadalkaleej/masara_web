@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { Route } from '@angular/router';
 import { TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
-import { Observable, catchError, defaultIfEmpty, of } from 'rxjs';
+import { Observable, catchError, defaultIfEmpty, forkJoin, of } from 'rxjs';
 
 /**
  * Loads the texts of a module (`public/i18n/<scope>`) in the current language, once. Until they are there the
@@ -17,10 +17,18 @@ export function loadTexts(transloco: TranslocoService, scope: string): Observabl
   );
 }
 
-/** For the route above the pages of a module: gives them its texts, and opens none before the texts are there. */
-export function moduleTexts(scope: string): Pick<Route, 'providers' | 'resolve'> {
+/**
+ * For the route above the pages of a module: gives them its texts, and opens none before the texts are there. A module that
+ * shows a screen of another module names that one's texts too, after its own.
+ */
+export function moduleTexts(...scopes: string[]): Pick<Route, 'providers' | 'resolve'> {
   return {
-    providers: [provideTranslocoScope(scope)],
-    resolve: { texts: () => loadTexts(inject(TranslocoService), scope) },
+    providers: [provideTranslocoScope(...scopes)],
+    resolve: {
+      texts: () => {
+        const transloco = inject(TranslocoService);
+        return forkJoin(scopes.map((scope) => loadTexts(transloco, scope)));
+      },
+    },
   };
 }

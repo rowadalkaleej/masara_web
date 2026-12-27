@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadFailed, PageHeader } from '@shared';
@@ -29,6 +31,8 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
   selector: 'app-student-diagnosis-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
+    MatButton,
     TranslocoPipe,
     PageHeader,
     LoadFailed,
@@ -46,7 +50,16 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
     <app-page-header
       [title]="'diagnosis.studentPage.title' | transloco"
       [subtitle]="page()?.student | dxStudentLine"
-    />
+    >
+      <div actions>
+        @if (page(); as p) {
+          <!-- Whoever reads this page reads the IEP. -->
+          <a matButton="outlined" [routerLink]="['/iep/students', p.student.id]">{{
+            'diagnosis.studentPage.iep' | transloco
+          }}</a>
+        }
+      </div>
+    </app-page-header>
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
@@ -63,7 +76,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
       <app-care-team-card
         class="block"
         [studentId]="p.student.id"
-        [medicalDiagnoses]="p.medicalDiagnoses"
+        [readAgainOn]="p.medicalDiagnoses"
         (outdated)="outdated($event)"
       />
       @if (p.canAcceptUploads) {

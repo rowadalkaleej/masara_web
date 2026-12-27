@@ -10,6 +10,8 @@ const empty = (): HomeData => ({
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],
+  myPendingObjectives: [],
+  classAccommodations: [],
   careTeamStudents: { items: [], totalCount: 0 },
 });
 
@@ -199,6 +201,53 @@ describe('home tasks', () => {
     expect(groupTasks(buildTasks(data, names), new Date())[0].tasks[0].kind).toBe(
       'returnedSection',
     );
+  });
+
+  it('gives each rejected objective its own line after the sections, with its reason, and leads to it', () => {
+    const rejected = (
+      objectiveId: string,
+      performance: { ar: string | null; en: string | null },
+    ) => ({
+      objectiveId,
+      iepId: 'i1',
+      performance,
+      student: { id: 's1', studentNumber: 'RA-1', fullNameAr: 'طالب', fullNameEn: 'Student' },
+      state: 'Rejected' as const,
+      rejectReason: 'Say how many' as string | null,
+      rejectCode: null as 'IepEnded' | null,
+      since: '2026-03-05T08:00:00Z',
+    });
+    const data = empty();
+    data.myPendingObjectives = [
+      rejected('o1', { ar: null, en: 'Reads names' }),
+      rejected('o2', { ar: 'يعد', en: 'Counts' }),
+    ];
+    const lines = summarizeTasks(buildTasks(data, names));
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toEqual({
+      kind: 'rejectedObjective',
+      about: { ar: 'Reads names', en: 'Reads names' },
+      detail: { ar: 'طالب', en: 'Student' },
+      reason: 'Say how many',
+      due: null,
+      count: 1,
+      tone: 'red',
+      link: ['/iep/ieps', 'i1'],
+      fragment: 'objective-o1',
+    });
+    expect(lines[1].about).toEqual({ ar: 'يعد', en: 'Counts' });
+
+    data.myPendingObjectives = [
+      {
+        ...rejected('o3', { ar: null, en: 'Draws' }),
+        rejectReason: null,
+        rejectCode: 'IepEnded',
+      },
+    ];
+    expect(buildTasks(data, names)[0]).toMatchObject({
+      reason: undefined,
+      reasonKey: 'home.rejectCodes.IepEnded',
+    });
   });
 
   it('asks a guardian to answer the questions of the school, per child, with no diagnosis named', () => {

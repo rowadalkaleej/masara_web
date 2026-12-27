@@ -205,6 +205,12 @@ body {
   color: var(--color-text);
 }
 
+@media print {
+  body {
+    background: #fff;
+  }
+}
+
 a {
   color: var(--color-primary-ink);
 }

@@ -15,7 +15,7 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, LocalNamePipe, applyDefinitionErrors } from '@shared';
+import { AppDatePipe, FormField, LocalNamePipe, applyDefinitionErrors, todayIn } from '@shared';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import {
   MEDICAL_FILE_KINDS,
@@ -24,13 +24,7 @@ import {
   UploadAcceptance,
   WaitingUpload,
 } from '../data-access/models';
-import {
-  DxNamePipe,
-  diagnosisErrorKey,
-  isOutOfReach,
-  isOutdated,
-  todayIn,
-} from '../ui/diagnosis-ui';
+import { DxNamePipe, diagnosisErrorKey, isOutOfReach, isOutdated } from '../ui/diagnosis-ui';
 import {
   MedicalDiagnosisFields,
   medicalDiagnosisForm,

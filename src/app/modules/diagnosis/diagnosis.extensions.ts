@@ -59,7 +59,9 @@ function readsDiagnosesOfBranch(): (branchId: string) => boolean {
  * Who reads the diagnosis of this student: the readers of the branch, and the student's care team. No role says who is on
  * a care team, so for a teacher or specialist the API is asked.
  */
-function readsDiagnosis(student: Signal<{ id: string; branchId: string } | null>): Signal<boolean> {
+export function readsDiagnosis(
+  student: Signal<{ id: string; branchId: string } | null>,
+): Signal<boolean> {
   const ofBranch = readsDiagnosesOfBranch();
   const branches = inject(BranchContextService);
   const readers = inject(DiagnosisReadersStore);

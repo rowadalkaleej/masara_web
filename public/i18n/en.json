@@ -62,7 +62,8 @@
     "refer": "Refer"
   },
   "studentLinks": {
-    "diagnosis": "Diagnosis page"
+    "diagnosis": "Diagnosis page",
+    "iep": "IEPs"
   },
   "studentMarks": {
     "medicalReportMissing": "Medical report missing"
@@ -87,7 +88,17 @@
     "retry": "Try again",
     "unsavedTitle": "Leave without saving?",
     "unsavedMessage": "Your changes on this page will be lost.",
-    "leave": "Leave"
+    "leave": "Leave",
+    "files": {
+      "choose": "Choose a file",
+      "scanHint": "PDF, JPEG or PNG, up to 10 MB.",
+      "download": "Download",
+      "openings": {
+        "show": "Who opened it",
+        "title": "Who opened this file",
+        "none": "Nobody has opened this file yet."
+      }
+    }
   },
   "status": {
     "active": "Active",
@@ -643,7 +654,8 @@
       "diagnosis_medical_diagnoses": "Students' medical diagnoses",
       "diagnosis_sections": "Diagnosis sections",
       "education_grade_subjects": "Grade subjects",
-      "education_groups": "Groups"
+      "education_groups": "Groups",
+      "iep_ieps": "IEPs"
     },
     "tabs": {
       "overview": "Overview",

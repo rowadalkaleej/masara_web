@@ -36,6 +36,14 @@ export type TagTone = 'success' | 'neutral' | 'danger' | 'primary' | 'warning' |
       background: var(--color-gold);
       color: var(--color-primary-ink);
     }
+    /* Paper often has no backgrounds, and white text would be gone with them. */
+    @media print {
+      .tag {
+        border: 1px solid #000;
+        background: none;
+        color: #000;
+      }
+    }
   `,
 })
 export class Tag {

@@ -3,8 +3,10 @@ import {
   AHMED,
   ApiAs,
   choose,
+  dayFromNow,
   expect,
   expectNoViolations,
+  openYear,
   run,
   signIn,
   test,
@@ -53,33 +55,9 @@ async function schoolWorld(api: ApiAs): Promise<World> {
   );
   const branchId = (branches.find((b) => b.isActive) ?? branches[0]).id;
 
-  const today = new Date();
-  const day = (offset: number) =>
-    new Date(today.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
-  const years = await api.get<{ id: string; status: string }[]>(`${EDU}/academic-years`);
-  let yearId = years.find((y) => y.status === 'Active')?.id;
-  if (!yearId) {
-    yearId = (
-      await api.post<{ id: string }>(`${EDU}/academic-years`, {
-        nameAr: `عام الطلاب ${tag}`,
-        nameEn: `Students year ${tag}`,
-        startDate: day(-60),
-        endDate: day(240),
-      })
-    ).id;
-    await api.post(`${EDU}/academic-years/${yearId}/terms`, {
-      nameAr: `الفصل ${tag}`,
-      nameEn: `Term ${tag}`,
-      startDate: day(-60),
-      endDate: day(240),
-    });
-    await api.post(`${EDU}/academic-years/${yearId}/activate`, {});
-  }
-  const year = await api.get<{
-    nameEn: string;
-    terms: { id: string; nameEn: string; startDate: string; endDate: string }[];
-  }>(`${EDU}/academic-years/${yearId}`);
-  const now = day(0);
+  const year = await openYear(api);
+  const yearId = year.id;
+  const now = dayFromNow(0);
   const term = year.terms.find((t) => t.startDate <= now && now <= t.endDate) ?? year.terms[0];
 
   const stage = await api.post<{ id: string }>(`${EDU}/stages`, {

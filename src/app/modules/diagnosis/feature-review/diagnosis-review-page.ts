@@ -27,19 +27,14 @@ import {
   clearApiErrors,
   listText,
   localName,
+  todayIn,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { DEGREES, OUTCOMES } from '../data-access/models';
 import { DiagnosisReview } from '../data-access/review-models';
-import {
-  DX_STYLES,
-  DxNamePipe,
-  DxStudentLinePipe,
-  diagnosisErrorKey,
-  todayIn,
-} from '../ui/diagnosis-ui';
+import { DX_STYLES, DxNamePipe, DxStudentLinePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { focusFirstInvalid } from '../ui/item-forms';
 import { CHOICE_STYLES } from '../ui/section-ui';
 import { approvalInput, isAboutForm, refuseReview, reviewForm, showReview } from './review-form';

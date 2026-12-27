@@ -369,6 +369,8 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
         myStudents: [],
         uncoveredCareTeams: [],
         mySections: [],
+        myPendingObjectives: [],
+        classAccommodations: [],
         careTeamStudents: { items: [], totalCount: 0 },
       };
       const fixture = TestBed.createComponent(HomeQueue);

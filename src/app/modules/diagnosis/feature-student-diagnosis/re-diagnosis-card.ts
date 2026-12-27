@@ -9,24 +9,15 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { Router } from '@angular/router';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
+import { AppDatePipe, FormField, applyDefinitionErrors, todayIn } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { EducationalDiagnosis, ReDiagnosis, StudentRef } from '../data-access/models';
-import {
-  DialogResult,
-  DxNamePipe,
-  diagnosisErrorKey,
-  mustReload,
-  notBefore,
-  todayIn,
-} from '../ui/diagnosis-ui';
-import { StartReDiagnosisData, StartReDiagnosisDialog } from './start-re-diagnosis-dialog';
+import { ReDiagnosis, StudentRef } from '../data-access/models';
+import { DxNamePipe, diagnosisErrorKey, mustReload, notBefore } from '../ui/diagnosis-ui';
+import { ReDiagnosisStarter } from './re-diagnosis-starter';
 
 /**
  * The next re-diagnosis of a student who has an approved diagnosis: a Supervisor starts it, and sets the day to be
@@ -159,9 +150,8 @@ import { StartReDiagnosisData, StartReDiagnosisDialog } from './start-re-diagnos
 })
 export class ReDiagnosisCard {
   private readonly api = inject(DiagnosisApi);
-  private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
-  private readonly router = inject(Router);
+  private readonly starter = inject(ReDiagnosisStarter);
   private readonly settings = inject(EffectiveSettingsService);
 
   readonly student = input.required<StudentRef>();
@@ -191,33 +181,9 @@ export class ReDiagnosisCard {
 
   /** Goes on to the new diagnosis. */
   protected start(): void {
-    const { id: studentId } = this.student();
-    this.dialog
-      .open<
-        StartReDiagnosisDialog<EducationalDiagnosis>,
-        StartReDiagnosisData<EducationalDiagnosis>,
-        DialogResult<EducationalDiagnosis>
-      >(StartReDiagnosisDialog, {
-        width: '40rem',
-        maxWidth: 'calc(100vw - 32px)',
-        data: {
-          studentId,
-          hasDueDate: !!this.reDiagnosis().dueOn,
-          titleKey: 'diagnosis.reDiagnosis.start.title',
-          actionKey: 'diagnosis.reDiagnosis.start.confirm',
-          send: (useNewVersionOf) => this.api.startReDiagnosis(studentId, useNewVersionOf),
-        },
-      })
-      .afterClosed()
-      .subscribe((result) => {
-        if (!result) return;
-        if ('error' in result) {
-          this.outdated.emit(result.error);
-          return;
-        }
-        this.notifications.success('diagnosis.reDiagnosis.start.done');
-        void this.router.navigate(['/diagnosis/educational-diagnoses', result.done.id]);
-      });
+    this.starter
+      .start(this.student().id, !!this.reDiagnosis().dueOn)
+      .subscribe((error) => this.outdated.emit(error));
   }
 
   protected edit(): void {

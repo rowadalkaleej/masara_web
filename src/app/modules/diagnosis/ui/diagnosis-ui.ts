@@ -16,9 +16,8 @@ import {
 } from '@angular/forms';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone, formatAppDate, inlineApiErrorKey } from '@shared';
+import { Tag, TagTone, inlineApiErrorKey, isScan, scanFileProblem } from '@shared';
 import {
-  SCAN_FILE_MAX_BYTES,
   MEDICAL_FILE_MAX_BYTES,
   MedicalFileKind,
   PersonRef,
@@ -182,15 +181,6 @@ export function textOrNull(value: string): string | null {
   return value.trim() || null;
 }
 
-/** Today as `yyyy-MM-dd` in the school's time zone, which can be a day away from the computer's. */
-export function todayIn(timeZone: string): string {
-  return formatAppDate(new Date(), 'date', {
-    timeZone,
-    dateFormat: 'yyyy-MM-dd',
-    calendar: 'gregorian',
-  });
-}
-
 /** For a `yyyy-MM-dd` date that cannot lie in the future. */
 export function notAfter(today: () => string): ValidatorFn {
   return ({ value }) =>
@@ -201,13 +191,6 @@ export function notAfter(today: () => string): ValidatorFn {
 export function notBefore(today: () => string): ValidatorFn {
   return ({ value }) =>
     value && value < today() ? { api: { code: 'diagnosis.errors.past_date' } } : null;
-}
-
-const SCAN_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
-
-/** Whether a file is a PDF, JPEG or PNG. Some systems give a file no type; its extension decides then. */
-function isScan({ name, type }: Pick<File, 'name' | 'type'>): boolean {
-  return type ? SCAN_TYPES.includes(type) : /\.(pdf|jpe?g|png)$/i.test(name);
 }
 
 const EXCEL_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -234,8 +217,8 @@ export function medicalFileError(
 
 /** Why a file cannot be a scanned paper, as a message key, or null when it can. The API checks again. */
 export function scanFileError(file: Pick<File, 'name' | 'type' | 'size'>): string | null {
-  if (!isScan(file)) return 'diagnosis.errors.consent.file_type';
-  return file.size > SCAN_FILE_MAX_BYTES ? 'diagnosis.errors.consent.file_too_large' : null;
+  const problem = scanFileProblem(file);
+  return problem && `diagnosis.errors.consent.${problem}`;
 }
 
 const UPLOAD_FILE_TYPE = 'diagnosis.errors.report_uploads.file_type';
@@ -254,17 +237,6 @@ export function guardianErrorKey(error: { status: number; code: string }): strin
   return error.code === 'diagnosis.medical_files.file_type'
     ? UPLOAD_FILE_TYPE
     : diagnosisErrorKey(error);
-}
-
-/** Saves a file read through the API under its name: a plain link could not send the user's token. */
-export function saveAs(document: Document, blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // The browser reads the URL after this turn.
-  setTimeout(() => URL.revokeObjectURL(url));
 }
 
 /** The list's filters as its URL carries them. */

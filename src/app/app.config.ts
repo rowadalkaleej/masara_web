@@ -27,6 +27,7 @@ import {
 import { DIAGNOSIS_NAV_ITEMS } from '@modules/diagnosis/diagnosis.navigation';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { EDUCATION_NAV_ITEMS } from '@modules/education/education.navigation';
+import { IEP_MY_CHILD_CARDS, IEP_STUDENT_LINKS } from '@modules/iep';
 import { IDENTITY_NAV_ITEMS } from '@modules/identity/identity.navigation';
 import { NOTIFICATIONS_NAV_ITEMS } from '@modules/notifications/notifications.navigation';
 import { ORGANIZATION_NAV_ITEMS } from '@modules/organization/organization.navigation';
@@ -57,8 +58,10 @@ export const appConfig: ApplicationConfig = {
     { provide: NAV_ITEMS, multi: true, useValue: NOTIFICATIONS_NAV_ITEMS },
     { provide: STUDENT_ACTIONS, multi: true, useValue: DIAGNOSIS_STUDENT_ACTIONS },
     { provide: STUDENT_LINKS, multi: true, useValue: DIAGNOSIS_STUDENT_LINKS },
+    { provide: STUDENT_LINKS, multi: true, useValue: IEP_STUDENT_LINKS },
     { provide: STUDENT_MARKS, multi: true, useValue: DIAGNOSIS_STUDENT_MARKS },
     { provide: MY_CHILD_CARDS, multi: true, useValue: DIAGNOSIS_MY_CHILD_CARDS },
+    { provide: MY_CHILD_CARDS, multi: true, useValue: IEP_MY_CHILD_CARDS },
     { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
     { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
   ],

@@ -39,6 +39,32 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'إضافة عضو من فريق الرعاية إلى محادثة',
     },
+    {
+      key: 'iep.pending_objective_sent',
+      language: 'en',
+      label: 'Objective in own words waiting for a Supervisor',
+    },
+    {
+      key: 'iep.pending_objective_sent',
+      language: 'ar',
+      label: 'هدف بصياغة خاصة بانتظار الاعتماد',
+    },
+    {
+      key: 'iep.pending_objective_rejected',
+      language: 'en',
+      label: 'Objective in own words rejected',
+    },
+    { key: 'iep.pending_objective_rejected', language: 'ar', label: 'رفض هدف بصياغة خاصة' },
+    {
+      key: 'iep.suggestion_waiting',
+      language: 'en',
+      label: 'Suggestion for an IEP waiting for a Supervisor',
+    },
+    {
+      key: 'iep.suggestion_waiting',
+      language: 'ar',
+      label: 'اقتراح لخطة تربوية فردية بانتظار القرار',
+    },
     { key: 'catalog.own_text_waiting', language: 'en', label: 'Own text waiting for a decision' },
     { key: 'catalog.own_text_waiting', language: 'ar', label: 'نص خاص بانتظار القرار' },
     { key: 'diagnosis.report_expected', language: 'en', label: 'Medical report due' },
@@ -131,6 +157,82 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'توقيع قسم التشخيص من جديد',
     },
+    { key: 'iep.draft_created', language: 'en', label: 'Draft IEP created' },
+    { key: 'iep.draft_created', language: 'ar', label: 'إنشاء مسودة خطة تربوية فردية' },
+    { key: 'iep.edited', language: 'en', label: 'IEP edited' },
+    { key: 'iep.edited', language: 'ar', label: 'تعديل خطة تربوية فردية' },
+    {
+      key: 'iep.activation_near',
+      language: 'en',
+      label: '"Activate by" date of an IEP near',
+    },
+    {
+      key: 'iep.activation_near',
+      language: 'ar',
+      label: 'اقتراب موعد تفعيل خطة تربوية فردية',
+    },
+    { key: 'iep.notice_started', language: 'en', label: 'End of an IEP near' },
+    { key: 'iep.notice_started', language: 'ar', label: 'اقتراب نهاية خطة تربوية فردية' },
+    {
+      key: 'iep.review_reminder',
+      language: 'en',
+      label: 'End of term, an IEP can be reviewed',
+    },
+    {
+      key: 'iep.review_reminder',
+      language: 'ar',
+      label: 'نهاية الفصل الدراسي، ويمكن مراجعة خطة تربوية فردية',
+    },
+    { key: 'iep.to_read', language: 'en', label: 'IEP shown to the guardian' },
+    { key: 'iep.to_read', language: 'ar', label: 'إتاحة خطة تربوية فردية لولي الأمر' },
+    {
+      key: 'iep.news_to_read',
+      language: 'en',
+      label: 'Something new in an IEP, to the guardian',
+    },
+    {
+      key: 'iep.news_to_read',
+      language: 'ar',
+      label: 'جديد في خطة تربوية فردية، لولي الأمر',
+    },
+    { key: 'iep.objectives_to_reassign', language: 'en', label: 'Objectives to reassign' },
+    {
+      key: 'iep.objectives_to_reassign',
+      language: 'ar',
+      label: 'أهداف تدريسية تحتاج إلى إعادة إسناد',
+    },
+    {
+      key: 'iep.providers_to_set',
+      language: 'en',
+      label: 'IEP moved to another branch, providers to set',
+    },
+    {
+      key: 'iep.providers_to_set',
+      language: 'ar',
+      label: 'انتقال خطة تربوية فردية إلى فرع آخر، بانتظار مقدّمي الخدمات',
+    },
+    { key: 'iep.student_left', language: 'en', label: 'Student with an open IEP left' },
+    { key: 'iep.student_left', language: 'ar', label: 'مغادرة طالب وخطته التربوية الفردية قائمة' },
+    {
+      key: 'iep.eligibility_changed',
+      language: 'en',
+      label: 'Re-diagnosis other than Eligible, with an Active IEP',
+    },
+    {
+      key: 'iep.eligibility_changed',
+      language: 'ar',
+      label: 'إعادة تشخيص بنتيجة غير «مؤهل» والخطة التربوية الفردية مفعّلة',
+    },
+    {
+      key: 'iep.class_accommodations',
+      language: 'en',
+      label: 'New or changed accommodations, to the teachers of the group',
+    },
+    {
+      key: 'iep.class_accommodations',
+      language: 'ar',
+      label: 'تسهيلات جديدة أو متغيّرة، لمعلمي المجموعة',
+    },
   ])('names $key ($language)', ({ key, language, label }) => {
     const notifications = language === 'ar' ? ar : en;
     TestBed.configureTestingModule({
@@ -157,5 +259,13 @@ describe('notification template labels, with the real translations', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.key')?.textContent?.trim()).toBe(label);
+  });
+
+  /** What the API fills, in one template or another. */
+  const FILLED =
+    'student number link code minutes grade group branch what title reason date outcome'.split(' ');
+  it.each([ar, en])('lists every placeholder that the API fills, and no other', ({ templates }) => {
+    const listed = templates.placeholders.match(/\{\w+\}/g)!;
+    expect(listed.sort()).toEqual(FILLED.map((name) => `{${name}}`).sort());
   });
 });

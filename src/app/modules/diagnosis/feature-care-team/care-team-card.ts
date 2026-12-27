@@ -16,7 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, ConfirmService, LoadFailed, LocalNamePipe, Tag } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
-import { CareTeamMember, CareTeamPage, MedicalDiagnosisItem } from '../data-access/models';
+import { CareTeamMember, CareTeamPage } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, displayName } from '../ui/diagnosis-ui';
 import {
   AddCareTeamMemberData,
@@ -178,11 +178,13 @@ export class CareTeamCard {
   private readonly notifications = inject(NotificationService);
 
   readonly studentId = input.required<string>();
-  /** The required specializations come from them, so the team is read again when they change. */
-  readonly medicalDiagnoses = input.required<readonly MedicalDiagnosisItem[]>();
+  /** The team is read again when this changes, such as the medical diagnoses: the required specializations come from them. */
+  readonly readAgainOn = input<unknown>();
 
   /** The API refused because the page is out of date: it has to load again and say why. */
   readonly outdated = output<ApiError>();
+  /** Someone was added or removed here. */
+  readonly changed = output<void>();
 
   protected readonly busy = signal(false);
   protected readonly team = signal<CareTeamPage | null>(null);
@@ -203,7 +205,7 @@ export class CareTeamCard {
   });
 
   constructor() {
-    merge(toObservable(this.medicalDiagnoses), this.again)
+    merge(toObservable(this.readAgainOn), this.again)
       .pipe(
         switchMap(() => {
           this.failed.set(false);
@@ -244,6 +246,7 @@ export class CareTeamCard {
           return;
         }
         this.team.set(result.team);
+        this.changed.emit();
         this.notifications.success('diagnosis.careTeam.add.done', {
           name: displayName(this.language.code(), result.added),
         });
@@ -266,6 +269,7 @@ export class CareTeamCard {
       next: (team) => {
         this.busy.set(false);
         this.team.set(team);
+        this.changed.emit();
         this.notifications.success('diagnosis.careTeam.remove.done', { name });
       },
       error: (e: ApiError) => {

@@ -1,0 +1,45 @@
+import { Routes } from '@angular/router';
+import { moduleTexts } from '@core';
+import { unsavedChangesGuard } from '@shared';
+
+const iepPage = () => import('./feature-iep/iep-page').then((c) => c.IepPage);
+const classView = () => import('./feature-class-view/class-view').then((c) => c.ClassView);
+
+/**
+ * Lazy entry point of the Iep module. Loaded by app.routes.ts only. No page has a guard to open it: no permission says who
+ * reads an IEP, and the API refuses everyone else. The care team on the page of an IEP is a screen of Diagnosis, with its
+ * texts.
+ */
+export const iepRoutes: Routes = [
+  {
+    path: '',
+    ...moduleTexts('iep', 'diagnosis'),
+    children: [
+      {
+        path: 'students/:studentId',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./feature-student-ieps/student-ieps').then((c) => c.StudentIeps),
+      },
+      // For the teachers of the students' groups. Notifications link to the first, and the home page to the second.
+      { path: 'students/:studentId/accommodations', loadComponent: classView },
+      { path: 'accommodations', loadComponent: classView },
+      {
+        // Notification links.
+        path: 'ieps/:id',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: iepPage,
+      },
+      {
+        path: 'ieps/:id/print',
+        loadComponent: () => import('./feature-print/iep-print-page').then((c) => c.IepPrintPage),
+      },
+      {
+        path: 'ieps/:id/set-up',
+        data: { setUp: true },
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: iepPage,
+      },
+    ],
+  },
+];

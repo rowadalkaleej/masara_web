@@ -11,7 +11,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   imports: [TranslocoPipe, MatButton, MatIcon],
   template: `
     <button matButton="outlined" type="button" [disabled]="disabled()" (click)="fileInput.click()">
-      <mat-icon svgIcon="upload_file" /> {{ 'diagnosis.files.choose' | transloco }}
+      <mat-icon svgIcon="upload_file" /> {{ 'common.files.choose' | transloco }}
     </button>
     <bdi>{{ fileName() }}</bdi>
     <input

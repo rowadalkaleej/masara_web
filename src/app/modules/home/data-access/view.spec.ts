@@ -27,6 +27,8 @@ const data = (): HomeData => ({
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],
+  myPendingObjectives: [],
+  classAccommodations: [],
   careTeamStudents: { items: [], totalCount: 0 },
 });
 

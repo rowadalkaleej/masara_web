@@ -106,6 +106,25 @@ export const NARROW_SHELL_QUERY = '(max-width: 1023.98px)';
         --page-pad-inline: 12px;
       }
     }
+    /* On paper there is only the page itself. */
+    @media print {
+      :host {
+        display: block;
+      }
+      .shell,
+      .shell-main {
+        display: block;
+        min-block-size: 0;
+      }
+      .shell .shell-sidebar,
+      .backdrop,
+      app-header {
+        display: none;
+      }
+      .shell .shell-content {
+        padding: 0;
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       .narrow .shell-sidebar {
         transition: none;

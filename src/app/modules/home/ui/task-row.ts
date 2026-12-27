@@ -10,6 +10,7 @@ import { HomeTask, TaskKind } from '../data-access/tasks';
 const ICONS: Record<TaskKind, string> = {
   returnedSection: 'undo',
   fillSection: 'edit_note',
+  rejectedObjective: 'undo',
   enterMarks: 'edit_note',
   approveSheets: 'grading',
   approveYearResults: 'grading',
@@ -49,7 +50,11 @@ const ICONS: Record<TaskKind, string> = {
         }
       </span>
       @if (t.reason) {
-        <span class="reason" dir="auto">{{ t.reason }}</span>
+        <span class="reason"
+          ><bdi>{{ t.reason }}</bdi></span
+        >
+      } @else if (t.reasonKey) {
+        <span class="reason">{{ t.reasonKey | transloco }}</span>
       }
     </span>
     @if (compact()) {

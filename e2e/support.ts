@@ -334,3 +334,32 @@ export async function applicant(api: ApiAs, about: string): Promise<string> {
   });
   return student.id;
 }
+
+/** A day as `yyyy-MM-dd`, this many days from today where the school is, which can be a day ahead of UTC. */
+export const dayFromNow = (days: number): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(
+    new Date(Date.now() + days * 86_400_000),
+  );
+
+interface OpenYear {
+  id: string;
+  nameEn: string;
+  terms: { id: string; nameEn: string; startDate: string; endDate: string }[];
+}
+
+/** The academic year that is open, with its terms. One with a term around today is made when there is none. */
+export async function openYear(api: ApiAs): Promise<OpenYear> {
+  const path = '/api/v1/education/academic-years';
+  const years = await api.get<{ id: string; status: string }[]>(path);
+  let id = years.find((y) => y.status === 'Active')?.id;
+  if (!id) {
+    const tag = run.toUpperCase();
+    const days = { startDate: dayFromNow(-60), endDate: dayFromNow(240) };
+    const names = { nameAr: `عام مفتوح ${tag}`, nameEn: `Open year ${tag}` };
+    ({ id } = await api.post<{ id: string }>(path, { ...names, ...days }));
+    const term = { nameAr: `الفصل ${tag}`, nameEn: `Term ${tag}`, ...days };
+    await api.post(`${path}/${id}/terms`, term);
+    await api.post(`${path}/${id}/activate`, {});
+  }
+  return { ...(await api.get<Omit<OpenYear, 'id'>>(`${path}/${id}`)), id };
+}

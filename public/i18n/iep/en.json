@@ -1,0 +1,1598 @@
+{
+  "title": "IEP",
+  "saved": "Saved.",
+  "edit": "Edit",
+  "about": "About this IEP",
+  "status": "Status",
+  "statuses": {
+    "Draft": "Draft",
+    "Active": "Active",
+    "Completed": "Completed",
+    "Cancelled": "Cancelled"
+  },
+  "activateBy": "Activate by",
+  "activateByHint": "A reminder only: nothing is blocked before or after it.",
+  "createdAt": "Created",
+  "openDiagnosis": "Open the diagnosis it came from",
+  "diagnosisPage": "Diagnosis page",
+  "age": "Age",
+  "ageHint": "on the day this IEP was made",
+  "newborn": "less than a month",
+  "ageRange": "Age range",
+  "ageRangeChosen": "Chosen by a Supervisor",
+  "template": "Template",
+  "templateStays": "An active IEP keeps its template. Another one can be chosen only on a draft, such as the student's next IEP.",
+  "changeRange": "Change the age range",
+  "changeRangeOrTemplate": "Change the age range or template",
+  "priority": "Priority",
+  "list": {
+    "title": "Student's IEPs",
+    "from": "IEP of",
+    "empty": "This student has no IEP yet.",
+    "emptyHint": "A draft is made by itself when a Supervisor approves an educational diagnosis with the outcome Eligible.",
+    "openDraft": "Open that draft",
+    "newDraft": {
+      "open": "Make a new draft",
+      "title": "Make a new draft?",
+      "message": "It is made from the student's latest approved educational diagnosis, with what the catalog offers now. When the student has an active or a completed IEP, its placement, services and accommodations come along. Nothing comes from a cancelled or a deleted one.",
+      "send": "Make the draft",
+      "done": "The new draft is made."
+    },
+    "titleOf": "IEPs of {{student}}"
+  },
+  "next": {
+    "preparedFrom": "Prepared from",
+    "nearTheEnd": "The next IEP can be prepared now. This one goes on meanwhile.",
+    "prepare": {
+      "open": "Prepare next IEP",
+      "title": "Prepare the next IEP?",
+      "message": "A draft is made with the placement, services, accommodations and settings of this IEP. This IEP stays as it is until the next one is activated.",
+      "send": "Prepare next IEP",
+      "done": "The next IEP is made as a draft."
+    },
+    "link": "IEP from {{start}} to {{end}}"
+  },
+  "carriedOver": {
+    "title": "From the IEP before it",
+    "preparedFrom": "This draft was prepared from another IEP:",
+    "cameAlong": "Its placement, services and accommodations came along. They can be changed here, and that changes nothing on the other IEP.",
+    "settle": {
+      "title": "For a Supervisor to settle",
+      "SessionServiceProvider": "The provider of the session service \"{{name}}\" can no longer give it. Choose another one.",
+      "SupportServiceResponsible": "Who is responsible for the support service \"{{name}}\" no longer works in the student's branch. Choose somebody else.",
+      "BehaviourResponsible": "Who is responsible for the target behaviour \"{{name}}\" can no longer work on it. Choose somebody else.",
+      "TransitionActionResponsible": "Who is responsible for the transition action \"{{name}}\" no longer works in the student's branch. Choose somebody else.",
+      "AgeRange": "The student has grown out of the age range \"{{name}}\". Choose the right one.",
+      "other": "Check \"{{name}}\", which came from the IEP before it.",
+      "SessionServiceEnds": "The session service \"{{name}}\" has an end date of its own, and has ended or ends before this IEP starts. Change its end date or remove it.",
+      "SupportServiceEnds": "The support service \"{{name}}\" has an end date of its own, and has ended or ends before this IEP starts. Change its end date or remove it."
+    },
+    "leftOut": {
+      "title": "Did not come along, because the catalog no longer offers it",
+      "LeftOutSessionService": "Session service: {{name}}",
+      "LeftOutSupportService": "Support service: {{name}}",
+      "LeftOutAccommodation": "Accommodation: {{name}}",
+      "LeftOutSessionForm": "Session form: {{name}}",
+      "other": "Another part: {{name}}"
+    },
+    "objectives": {
+      "question": "Which objectives go on?",
+      "why": "Choose which objectives of the IEP before it are worked on further, or say that none goes on.",
+      "open": "Choose the objectives",
+      "more": "Carry over more objectives",
+      "title": "Objectives that go on",
+      "hint": "The ticked objectives are added to this draft with their baseline, target and points. As long as it is a draft, you can add more from this list.",
+      "noMastered": "Mastered objectives are not in this list.",
+      "ticked": "Chosen: {{n}}",
+      "onTheIep": "This draft has it already.",
+      "stopped": "Stopped",
+      "empty": "The IEP before it has no objective that can go on.",
+      "none": "None goes on",
+      "send": "Carry over the chosen ones",
+      "done": "The objectives are added to this draft.",
+      "noneDone": "Saved: none of the objectives goes on."
+    }
+  },
+  "reopen": {
+    "open": "Reopen this IEP",
+    "title": "Reopen this IEP?",
+    "comesBack": "It is active again and can be changed again. The guardian and the teachers see again what they saw before it ended.",
+    "staysRejected": "What was rejected when it ended stays rejected. It can be sent or suggested again.",
+    "dateInPast": "Choose today or a later day.",
+    "send": "Reopen",
+    "done": "The IEP is active again."
+  },
+  "deletion": {
+    "open": "Delete this draft",
+    "title": "Delete this draft?",
+    "whatItDoes": "Deleting is for a draft that was made by mistake. The draft and everything in it are gone, and nobody can bring them back.",
+    "orCancel": "To keep it to read, end it as cancelled instead.",
+    "reasonHint": "Administrators read the reason in the audit log, so write nothing about the student's health in it. At most {{max}} characters.",
+    "send": "Delete the draft",
+    "keep": "Keep the draft",
+    "done": "The draft is deleted.",
+    "has": "This draft has:",
+    "keeps": {
+      "Attachment": "an attached file, or one that was replaced",
+      "Review": "a review",
+      "other": "something else that must be kept"
+    },
+    "cancelInstead": "You can end it as cancelled instead. Then it is kept to read.",
+    "blocked": "It cannot be deleted."
+  },
+  "setUp": {
+    "title": "Start the IEP",
+    "changeTitle": "Age range and template",
+    "toPlan": "Back to the IEP",
+    "noRange": "No age range for this age",
+    "holdsAge": "the student's age",
+    "changeRange": "Change the age range",
+    "chooseRange": "Choose an age range",
+    "closeRanges": "Done",
+    "noRanges": "The catalog has no active age range.",
+    "question": {
+      "title": "Switch the template too?",
+      "text": "The template of this age range is \"{{other}}\". The one chosen now is \"{{chosen}}\".",
+      "byHand": "Values you changed by hand on this IEP stay as they are.",
+      "yes": "Yes, use \"{{name}}\"",
+      "no": "No, keep \"{{name}}\""
+    },
+    "templateHint": "The IEP starts from the chosen template. Open any template to see its details or to use it.",
+    "switchHint": "Open any template to see its details or to use it. Values changed by hand stay as they are, and the others come from the new template.",
+    "chosen": "Chosen for this IEP",
+    "default": "Default for this age range",
+    "standard": "The standard template",
+    "otherAge": "Not for this age range",
+    "sections": "Sections",
+    "noSections": "No optional sections",
+    "whenToUse": "When to use it",
+    "noNote": "No note has been written yet.",
+    "noLongerOffered": "The catalog no longer offers this template. The IEP keeps it until you use another one.",
+    "standardNote": "It fits every age and is always active. It is used when no other template fits the student's age.",
+    "details": "View details",
+    "back": "Back to the templates",
+    "use": "Use this template for the IEP",
+    "start": "Start the IEP",
+    "answerFirst": "Answer the question about the template first to start the IEP."
+  },
+  "presentLevel": {
+    "title": "Present level",
+    "strengths": "Strengths",
+    "needs": "Needs",
+    "empty": "The diagnosis gave no present level.",
+    "add": "Add a present level for another domain",
+    "allAdded": "Every active domain has a present level.",
+    "writeOne": "Write a strength or a need, in one language at least.",
+    "guardianReads": "The guardian reads it too, without the points that are not on this IEP and without what is hidden from them in the diagnosis."
+  },
+  "goals": {
+    "academic": {
+      "title": "Academic services",
+      "empty": "No academic goals."
+    },
+    "skills": {
+      "title": "Skill services",
+      "empty": "No skill goals."
+    },
+    "noSubject": "Academic, without a subject",
+    "withoutObjective": "Points without an objective",
+    "withoutObjectiveHint": "The catalog has no objective for these points, or several to choose from."
+  },
+  "objectives": {
+    "condition": "Condition",
+    "criterion": "Criterion",
+    "baseline": "Baseline",
+    "noBaseline": "The diagnosis has no score in this measure.",
+    "target": "Target",
+    "responsible": "Responsible",
+    "nobody": "Nobody",
+    "leftTeam": "No longer on the care team",
+    "strategy": "Suggested teaching strategy",
+    "familyActivity": "Suggested family activity",
+    "covers": "Covers",
+    "performance": "Performance",
+    "stopReason": "Reason it was stopped",
+    "statuses": {
+      "NotStarted": "Not started",
+      "Mastered": "Mastered, no longer changes",
+      "Stopped": "Stopped, no longer changes"
+    },
+    "sourceDiagnoses": "Source diagnoses",
+    "baselineCorrected": "Corrected by a Supervisor",
+    "baselineReadAgain": "The baseline is read again from the diagnosis when the measurement type, the unit or the points change.",
+    "baselineStays": "The corrected baseline stays when the points change. With another measurement type or unit it is read again from the diagnosis.",
+    "measurementType": "Measurement type",
+    "targetHints": {
+      "Rating": "A whole number from 1 to 10.",
+      "Quantity": "In the unit of the objective.",
+      "PercentCorrect": "A percent: above 0, up to 100."
+    },
+    "unit": "Unit",
+    "direction": "Direction",
+    "trials": "Trials per session",
+    "trialsHint": "How many are planned. It can be left empty.",
+    "minimumAttempts": "Minimum attempts per session",
+    "minimumAttemptsHint": "A session with fewer does not count toward mastery. Empty means 5.",
+    "tooFewTrials": "Plan at least as many trials as the minimum attempts.",
+    "priorityHint": "1 comes first. It can be left empty.",
+    "coversHint": "A point that you take away waits for an objective again.",
+    "noPoints": "No point of the diagnosis.",
+    "pointsUnknown": "The list of points could not be read, so nobody knows whether this objective can cover a point that you ticked. Read it again before you save."
+  },
+  "points": {
+    "strength": "Strength",
+    "weakPoint": "Weak point",
+    "answer": "In the diagnosis",
+    "assessedBy": "Assessed by",
+    "waitsFor": {
+      "Pick": "Pick an objective",
+      "Objective": "Needs an objective"
+    },
+    "objectiveStopped": "Its objective was stopped"
+  },
+  "directions": {
+    "HigherIsBetter": "higher is better",
+    "LowerIsBetter": "lower is better"
+  },
+  "careTeam": {
+    "responsible": "Responsible for objectives of this IEP",
+    "objectives": "Objectives",
+    "noAccess": "Does not work in the student's branch",
+    "none": "There is no care team member to choose who works in the student's branch. Add someone to the care team first."
+  },
+  "settingsCard": {
+    "title": "Settings",
+    "groups": {
+      "about": "About the template",
+      "dates": "Length of the IEP",
+      "end": "End of the IEP",
+      "guardian": "The guardian",
+      "progress": "Objectives and review",
+      "sections": "Optional sections"
+    },
+    "byHand": "Changed by hand",
+    "byHandHint": "What you change here stays when the template is switched.",
+    "inDays": "{{label}} (days)",
+    "offHint": "Leave it empty to turn it off.",
+    "objectivesHint": "The objectives themselves come from the student's diagnosis, not from the template.",
+    "guardianHint": "The guardian sees nothing before the activation. These parts are selected then, for a Supervisor to confirm.",
+    "shownAnyway": {
+      "added": "Shown: a Supervisor added it to this IEP",
+      "written": "Shown: something is written in it"
+    }
+  },
+  "settings": {
+    "length": "Length",
+    "lengthMonths": "Number of months",
+    "noticeDays": "Notice period before the end",
+    "graceDays": "Grace period after the end",
+    "guardianSees": "Sees at first",
+    "masteryRule": "Mastery rule",
+    "masterySessions": "Mastery: sessions that reach the target",
+    "masteryConsecutive": "Mastery: order of the sessions",
+    "followUpCheckDays": "Follow-up check after mastery",
+    "sessionsWithoutImprovement": "Review after sessions without improvement",
+    "daysWithoutSession": "Review after days without a session",
+    "familyRole": "Family role",
+    "behaviourPlan": "Behaviour plan",
+    "transitionPlan": "Transition plan",
+    "consultation": "Consultation"
+  },
+  "lengths": {
+    "EndOfAcademicYear": "To the end of the academic year",
+    "Months": "A number of months"
+  },
+  "sectionStates": {
+    "Hidden": "Hidden",
+    "Shown": "Shown",
+    "Required": "Required before activation"
+  },
+  "guardianParts": {
+    "GoalsAndObjectives": "Goals and objectives",
+    "Services": "Services",
+    "Accommodations": "Accommodations",
+    "Progress": "Progress",
+    "Placement": "Placement",
+    "SupportServices": "Support services",
+    "TransitionPlan": "Transition plan",
+    "FamilyRole": "Family role",
+    "SessionDetailsAndNotes": "Session details and notes",
+    "PhotosVideosAndFiles": "Photos, videos and files",
+    "BehaviourPlan": "Behaviour plan",
+    "MedicalInformation": "Medical information",
+    "PresentLevel": "Present level",
+    "FamilyPriorities": "The family's priorities",
+    "StudentViews": "The student's own views"
+  },
+  "guardianSeesNothing": "Nothing",
+  "off": "Off",
+  "masteryRule": "{{sessions}} {{order}}",
+  "order": {
+    "true": "in a row",
+    "false": "in a row or not"
+  },
+  "sessionCount": {
+    "zero": "{{n}} sessions",
+    "one": "{{n}} session",
+    "two": "{{n}} sessions",
+    "few": "{{n}} sessions",
+    "many": "{{n}} sessions",
+    "other": "{{n}} sessions"
+  },
+  "notes": {
+    "hint": "At most {{max}} characters. Save it empty to take the note away.",
+    "family-priorities": {
+      "title": "The family's priorities",
+      "empty": "Nothing written yet.",
+      "guardianReads": "The guardian reads them too."
+    },
+    "student-views": {
+      "title": "The student's own views",
+      "empty": "Nothing written yet. This note is optional.",
+      "guardianReads": "The guardian reads them too."
+    },
+    "staff-note": {
+      "title": "Medical note: what staff need to know",
+      "about": "Everyone who reads this IEP sees it.",
+      "aboutForWriter": "Everyone who reads this IEP sees it. Names and doses of medications do not belong here.",
+      "empty": "Nothing written yet.",
+      "aboutWithGuardian": "Everyone who reads this IEP sees it. The guardian reads it too, because medical information is shown to them.",
+      "aboutForWriterWithGuardian": "Everyone who reads this IEP sees it. The guardian reads it too, because medical information is shown to them. Names and doses of medications do not belong here."
+    },
+    "medications": {
+      "title": "Medications: names and doses",
+      "about": "Only the specialists of the care team, the Supervisors and the Branch Manager see it.",
+      "empty": "Nothing written yet.",
+      "aboutWithGuardian": "The specialists of the care team, the Supervisors and the Branch Manager see it. The guardian reads it too, because medical information is shown to them."
+    }
+  },
+  "history": {
+    "title": "History",
+    "older": "Show older changes",
+    "bySystem": "By the system",
+    "change": "from \"{{before}}\" to \"{{after}}\"",
+    "before": "Before",
+    "after": "After",
+    "kinds": {
+      "Created": "Draft made",
+      "ObjectivesCarriedOver": "Objectives carried over",
+      "Reopened": "IEP reopened",
+      "AgeRangeChosen": "Age range chosen",
+      "TemplateSwitched": "Template switched",
+      "SetUp": "IEP started",
+      "SettingsChanged": "Settings changed",
+      "PresentLevelChanged": "Present level changed",
+      "FamilyPrioritiesChanged": "The family's priorities changed",
+      "StudentViewsChanged": "The student's own views changed",
+      "PresentLevelAdded": "Present level added",
+      "ObjectiveAdded": "Objective added",
+      "ObjectiveChanged": "Objective changed",
+      "ResponsibleChanged": "Responsible person changed",
+      "BaselineCorrected": "Baseline corrected",
+      "ObjectiveStopped": "Objective stopped",
+      "ObjectiveRemoved": "Objective removed",
+      "PendingObjectiveWritten": "Objective written in own words",
+      "PendingObjectiveChanged": "Objective in own words changed or sent again",
+      "PendingObjectiveApproved": "Objective in own words approved",
+      "PendingObjectiveRejected": "Objective in own words rejected",
+      "SessionServiceAdded": "Session service added",
+      "SessionServiceChanged": "Session service changed",
+      "SessionServiceEnded": "Session service ended",
+      "SessionServiceRemoved": "Session service removed",
+      "ServiceProviderChanged": "Provider changed",
+      "SupportServiceAdded": "Support service added",
+      "SupportServiceChanged": "Support service changed",
+      "SupportServiceEnded": "Support service ended",
+      "SupportServiceRemoved": "Support service removed",
+      "StaffMedicalNoteChanged": "Medical note for staff changed",
+      "MedicationsChanged": "Medications changed",
+      "AccommodationAdded": "Accommodation added",
+      "AccommodationChanged": "Accommodation changed",
+      "AccommodationRemoved": "Accommodation removed",
+      "PlacementChosen": "Placement chosen",
+      "SessionFormAdded": "Session form added",
+      "SessionFormRemoved": "Session form removed",
+      "ClassTimetableAttached": "Regular class timetable attached",
+      "SectionAdded": "Optional section added",
+      "SectionRemoved": "Optional section hidden",
+      "BehaviourAdded": "Target behaviour added",
+      "BehaviourChanged": "Target behaviour changed",
+      "BehaviourRemoved": "Target behaviour removed",
+      "TransitionPlanChanged": "Transition plan started or changed",
+      "TransitionPlanRemoved": "Transition plan removed",
+      "TransitionActionAdded": "Transition action added",
+      "TransitionActionChanged": "Transition action changed",
+      "TransitionActionRemoved": "Transition action removed",
+      "FamilyRoleChanged": "Contact with the family changed",
+      "FamilyPracticeAdded": "Objective to practise at home added",
+      "FamilyPracticeChanged": "Instruction for home changed",
+      "FamilyPracticeRemoved": "Objective to practise at home removed",
+      "ConsultationAdded": "Consultation added",
+      "ConsultationChanged": "Consultation corrected",
+      "ConsultationRemoved": "Consultation removed",
+      "Activated": "IEP activated",
+      "GuardianViewChanged": "What the guardian sees changed",
+      "TeamMeetingRecorded": "Team meeting recorded or corrected",
+      "MeetingCopyAttached": "Signed copy of the team meeting attached",
+      "EndDateChanged": "End date extended",
+      "Completed": "IEP completed",
+      "Cancelled": "IEP cancelled",
+      "ReviewRecorded": "Review recorded",
+      "ReviewCorrected": "Review corrected",
+      "ReviewRemoved": "Review removed",
+      "ReviewViewWritten": "View on a review written or changed",
+      "ReviewFileAttached": "File of a review attached"
+    },
+    "fields": {
+      "ageRange": "Age range",
+      "template": "Template",
+      "length": "Length",
+      "lengthMonths": "Number of months",
+      "noticeDays": "Notice period",
+      "graceDays": "Grace period",
+      "behaviourPlan": "Behaviour plan",
+      "transitionPlan": "Transition plan",
+      "familyRole": "Family role",
+      "consultation": "Consultation",
+      "sessionsWithoutImprovement": "Review after sessions without improvement",
+      "daysWithoutSession": "Review after days without a session",
+      "followUpCheckDays": "Follow-up check after mastery",
+      "masteryRule": {
+        "sessions": "Mastery: number of sessions",
+        "consecutive": "Mastery: order of the sessions"
+      },
+      "guardianSees": "The guardian sees",
+      "strengths": "Strengths",
+      "needs": "Needs",
+      "familyPriorities": "The family's priorities",
+      "studentViews": "The student's own views",
+      "objective": "Objective",
+      "points": "Points",
+      "reason": "Reason",
+      "performance": "Performance",
+      "condition": "Condition",
+      "criterion": "Criterion",
+      "measurementType": "Measurement type",
+      "unit": "Unit",
+      "direction": "Direction",
+      "target": "Target",
+      "trials": "Trials per session",
+      "minimumAttempts": "Minimum attempts per session",
+      "strategy": "Teaching strategy",
+      "priority": "Priority",
+      "baseline": "Baseline",
+      "baselineOn": "Day of the baseline",
+      "responsible": "Responsible",
+      "status": "Status",
+      "ownText": "Decision on the own words",
+      "service": "Service",
+      "provider": "Provider",
+      "sessionsPerWeek": "Sessions per week",
+      "sessionMinutes": "Session length",
+      "mode": "Individual or group",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "totalByHand": "Total sessions",
+      "goal": "Goal",
+      "activities": "Activities",
+      "outsideCentre": "Outside centre",
+      "staffNote": "Medical note for staff",
+      "accommodation": "Accommodation",
+      "subjects": "Subjects",
+      "note": "Note",
+      "placement": "Placement",
+      "periodsPerWeek": "Periods per week in the regular class",
+      "sharedActivities": "Shared subjects or activities",
+      "sessionForm": "Session form",
+      "sessionForms": "Session forms",
+      "classTimetable": "Timetable file",
+      "section": "Section",
+      "behaviour": "Target behaviour",
+      "likelyReason": "Likely reason",
+      "strategies": "Strategies",
+      "replacementBehaviour": "What to do instead",
+      "whatToDo": "What to do when it happens",
+      "linkedObjective": "Objective that measures it",
+      "transitionType": "The student moves to",
+      "expectedDate": "Expected date",
+      "action": "Action",
+      "dueDate": "Due date",
+      "done": "Done",
+      "contactHow": "How the school contacts the family",
+      "contactHowOften": "How often the school contacts the family",
+      "guidance": "Guidance given to the family",
+      "instruction": "What the family does at home",
+      "topic": "Topic",
+      "heldOn": "Date",
+      "participants": "Who took part",
+      "outcome": "Outcome",
+      "notes": "Notes",
+      "guardianView": "The guardian sees",
+      "attendees": "Attendees",
+      "signedCopy": "Signed copy",
+      "how": "How it ended",
+      "reasonCode": "Reason",
+      "cancelledShown": "The cancelled IEP, for the guardian",
+      "reviewedOn": "Date",
+      "recommendations": "Recommendations",
+      "decision": "Decision",
+      "view": "View",
+      "reviewFile": "File",
+      "endedOn": "It had ended on",
+      "cancelReason": "Reason it was cancelled",
+      "preparedFrom": "Prepared from the IEP that started on",
+      "leftOutSessionService": "Session service that did not come along",
+      "leftOutSupportService": "Support service that did not come along",
+      "leftOutAccommodation": "Accommodation that did not come along",
+      "leftOutSessionForm": "Session form that did not come along"
+    },
+    "noObjectiveChosen": "None was chosen."
+  },
+  "errors": {
+    "conflict": "Someone else changed this IEP meanwhile, so nothing was saved. The latest version is loaded, and what you typed is still here. Check it, then try again.",
+    "students": {
+      "not_found": "This student was not found, or you cannot see their IEPs."
+    },
+    "ieps": {
+      "not_found": "This IEP was not found, or you cannot see it.",
+      "supervisor_only": "Only a Supervisor of the student's branch or the Head Supervisor changes an IEP.",
+      "not_open": "This IEP is no longer open, so nothing in it can be changed.",
+      "not_draft": "This IEP is no longer a draft, so it cannot be started here.",
+      "template_draft_only": "Only a draft gets another template. This IEP keeps the one it has.",
+      "age_range_not_offered": "This age range is no longer active in the catalog. Choose another one.",
+      "template_not_offered": "This template is no longer active in the catalog. Choose another one."
+    },
+    "present_levels": {
+      "not_found": "This IEP no longer has this present level.",
+      "already_added": "This domain has a present level already. Edit that one.",
+      "domain_not_offered": "This domain is no longer active in the catalog. Choose another one."
+    },
+    "points": {
+      "not_found": "This IEP no longer has one of these points.",
+      "has_objective": "One of these points has an objective already, so it gets no second one."
+    },
+    "objectives": {
+      "not_found": "This IEP no longer has this objective.",
+      "not_yours": "Only a Supervisor, or who is responsible for this objective, changes it.",
+      "read_only": "This objective is stopped or mastered, so it no longer changes.",
+      "already_added": "This IEP has this objective already. Edit it there to add a point to it.",
+      "not_offered": "The catalog no longer offers this objective for the student. Pick another one.",
+      "not_for_points": "The catalog does not link this objective to each of these points.",
+      "points_needed": "A point of this IEP waits for this objective. Choose the points it is for.",
+      "strategy_not_offered": "This teaching strategy is no longer active in the catalog. Choose another one.",
+      "responsible_without_access": "Choose a care team member who works in the student's branch.",
+      "baseline_out_of_range": "The baseline does not fit how the objective is measured.",
+      "baseline_in_future": "The day of the baseline cannot be after today.",
+      "stop_active_only": "Only an objective of an active IEP is stopped. On a draft you can remove it.",
+      "remove_draft_only": "An objective is removed from a draft only. On an active IEP a Supervisor stops it.",
+      "pending": "This objective is still in own words without approval. Reject it or withdraw it instead of stopping it.",
+      "not_pending": "This objective is approved, so its wording no longer changes.",
+      "not_waiting": "This objective no longer waits for a decision: somebody else decided first, or it was changed.",
+      "measures_behaviour": "A target behaviour of the behaviour plan is measured by this objective, so it stays a quantity. To measure it in another way, first edit that behaviour and choose no objective or another one."
+    },
+    "goals": {
+      "domain_not_offered": "This domain is no longer active in the catalog. Choose another one.",
+      "subject_needed": "Choose the subject: a goal of the Academic domain names one.",
+      "subject_not_offered": "Choose an active subject. Only a goal of the Academic domain names one."
+    },
+    "services": {
+      "not_found": "This IEP no longer has this service.",
+      "not_offered": "The catalog no longer offers this service for the student. Choose another one.",
+      "mode_not_offered": "The catalog does not offer this service in this way, individual or group. Choose the other one.",
+      "entry_draft_only": "On an active IEP a service stays the one it is. End it and add the right one.",
+      "remove_draft_only": "A service is removed from a draft only. On an IEP that was ever active a Supervisor ends it.",
+      "ended": "This service has ended, so it gets no other provider.",
+      "provider_not_on_care_team": "Choose a care team member who works in the student's branch.",
+      "responsible_not_staff": "Choose someone who works in the student's branch."
+    },
+    "suggestions": {
+      "not_found": "This IEP no longer has this suggestion.",
+      "care_team_only": "Only a care team member or a Supervisor suggests something for an IEP.",
+      "decided": "Somebody else has already approved or rejected this suggestion."
+    },
+    "accommodations": {
+      "not_found": "This IEP no longer has this accommodation.",
+      "not_offered": "The catalog no longer offers this accommodation for the student. Choose another one.",
+      "already_added": "This IEP has this accommodation already. Edit its subjects or its note there.",
+      "subject_not_offered": "One of these subjects is no longer active. Check the subjects and try again."
+    },
+    "session_forms": {
+      "not_found": "This IEP no longer has this session form.",
+      "not_offered": "The catalog no longer offers this session form for the IEP. Choose another one.",
+      "already_added": "This IEP has this session form already."
+    },
+    "class_timetable": {
+      "not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
+      "file_type": "Choose a PDF, JPEG or PNG file.",
+      "file_too_large": "The file is larger than 10 MB."
+    },
+    "sections": {
+      "not_added": "This section was not added by hand, so it cannot be hidden here.",
+      "in_settings": "The settings of this IEP show this section. Change it in the settings.",
+      "not_empty": "Somebody wrote in this section, so it stays."
+    },
+    "behaviour_plan": {
+      "not_found": "The behaviour plan no longer has this behaviour.",
+      "strategy_not_offered": "One of these strategies is no longer active in the catalog. Take it out or choose another one.",
+      "responsible_not_on_care_team": "Choose a care team member who works in the student's branch.",
+      "objective_not_quantity": "This objective is no longer measured as a quantity. Choose another one, or no objective."
+    },
+    "transition_plan": {
+      "not_found": "This IEP no longer has a transition plan.",
+      "action_not_found": "The transition plan no longer has this action.",
+      "responsible_not_staff": "Choose someone who works in the student's branch."
+    },
+    "family_role": {
+      "not_found": "The family role no longer has this objective.",
+      "already_added": "The family role has this objective already. Edit it there.",
+      "objective_pending": "This objective is in own words and not approved yet. It can be practised at home after the approval."
+    },
+    "consultation": {
+      "not_found": "The log no longer has this consultation.",
+      "active_only": "A consultation is logged only while the IEP is active.",
+      "care_team_only": "Only a care team member or a Supervisor adds a consultation.",
+      "not_yours": "Only a Supervisor, or who added this consultation, corrects it.",
+      "in_future": "The date of a consultation cannot be after today."
+    },
+    "activation": {
+      "draft_only": "This IEP is no longer a draft, so it cannot be activated here.",
+      "student_left": "The IEP was not activated, because the student is no longer an applicant or enrolled.",
+      "incomplete": "The IEP was not activated, because something is missing. The list below is up to date.",
+      "another_active": "This IEP did not become active, because the student has another active IEP."
+    },
+    "guardian_view": {
+      "active_only": "This IEP was never activated, so the guardian sees nothing of it.",
+      "never_shown": "A guardian is never shown consultations, internal notes or media from group sessions.",
+      "cancelled_only": "This IEP is not cancelled. Only a cancelled one is shown or hidden as a whole."
+    },
+    "team_meeting": {
+      "not_found": "No team meeting is recorded on this IEP. Record it first.",
+      "in_future": "The date of the meeting cannot be after today.",
+      "copy_not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
+      "file_type": "Choose a PDF, JPEG or PNG file.",
+      "file_too_large": "The file is larger than 10 MB."
+    },
+    "end_date": {
+      "active_only": "The end date can be extended only while the IEP is active.",
+      "not_later": "Choose a day after the end date the IEP has now, and not a day that is past."
+    },
+    "grace_period": {
+      "over": "With so few days the grace period would be over already, and the IEP would be completed at once. Enter more days."
+    },
+    "completion": {
+      "active_only": "Only an active IEP ends as completed.",
+      "waiting": "The IEP was not completed, because something waits for a Supervisor. The list below is up to date."
+    },
+    "new_draft": {
+      "draft_exists": "No new draft was made, because the student has a draft already.",
+      "student_left": "Nothing was changed, because the student is no longer an applicant or enrolled.",
+      "no_eligible_diagnosis": "No new draft was made, because the student's latest approved diagnosis does not say Eligible.",
+      "diagnosis_in_use": "No new draft was made, because the student has an IEP from the latest approved diagnosis that was not cancelled."
+    },
+    "next_iep": {
+      "active_only": "The next IEP is prepared from an active IEP only."
+    },
+    "carry_over": {
+      "draft_only": "This IEP is no longer a draft, so no more objectives come from the IEP before it.",
+      "not_prepared": "The objectives of this draft come from its own diagnosis, so there are none to carry over.",
+      "mastered": "One of these objectives was mastered meanwhile, so nothing was added. The list is up to date.",
+      "pending": "One of these objectives is in own words and not approved, so nothing was added. The list is up to date.",
+      "replaced": "The IEP before it has one of these stopped objectives a second time, so nothing was added. Choose the later one. The list is up to date."
+    },
+    "reopening": {
+      "ended_only": "Only a completed or a cancelled IEP is reopened. This one is open.",
+      "never_active": "This IEP was cancelled as a draft and was never active, so it is not reopened. Make a new draft instead."
+    },
+    "deletion": {
+      "draft_only": "Only a draft is deleted. This IEP was activated, so it can only be ended.",
+      "in_use": "The draft was not deleted, because it has something that must be kept."
+    },
+    "guardian_terms": {
+      "not_found": "There is nothing to read for this term."
+    },
+    "reviews": {
+      "not_found": "This IEP no longer has this review.",
+      "active_only": "A review is recorded only while the IEP is active.",
+      "in_future": "The date of a review cannot be after today.",
+      "decision_per_goal": "The goals of the IEP changed meanwhile, so nothing was saved. What you typed is still here. Choose a decision for each goal, then save again.",
+      "care_team_only": "Only a care team member who works in the student's branch adds a view.",
+      "file_not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
+      "file_type": "Choose a PDF, JPEG or PNG file.",
+      "file_too_large": "The file is larger than 10 MB."
+    }
+  },
+  "measurementTypes": {
+    "Rating": "Rating 0 to 10",
+    "Quantity": "Quantity",
+    "PercentCorrect": "Percent correct"
+  },
+  "ownText": {
+    "states": {
+      "Waiting": "Own words, waiting for a Supervisor",
+      "Rejected": "Own words, rejected",
+      "Approved": "Own words, approved for this IEP"
+    },
+    "writtenBy": "Written by",
+    "rejectReason": "Reason of the rejection",
+    "write": "Write in own words",
+    "writeForChosen": "Write one objective for them",
+    "writeForDomain": "Write a goal or an objective in own words",
+    "title": "Objective in own words",
+    "domainTitle": "Goal or objective in own words",
+    "pendingHint": "It is put on the IEP marked as waiting, until a Supervisor approves it. No session is recorded for it before that.",
+    "domain": "Domain",
+    "subject": "Subject",
+    "languagesHint": "Write each part in Arabic, in English or in both.",
+    "oneLanguage": "Write this part in one language at least.",
+    "hints": {
+      "performance": "What the student does.",
+      "condition": "When, where and with which help or materials.",
+      "criterion": "How well it has to be done."
+    },
+    "send": "Send to the Supervisors",
+    "reword": "Change the wording",
+    "sendAgain": "Save and send again",
+    "sendAgainHint": "Saving sends it to the Supervisors again, also with the same wording. Change its other values first when they were the reason.",
+    "approve": "Approve",
+    "approval": {
+      "title": "Approve for this IEP?",
+      "message": "\"{{name}}\" becomes an objective of this IEP, and its wording no longer changes. The approval cannot be undone."
+    },
+    "withdraw": "Withdraw",
+    "withdrawal": {
+      "title": "Withdraw this objective?",
+      "message": "\"{{name}}\" is taken off the IEP, and its points wait for an objective again.{{also}}"
+    }
+  },
+  "actions": {
+    "reason": "Reason",
+    "reasonHint": "At most {{max}} characters.",
+    "remove": {
+      "title": "Remove this objective?",
+      "message": "\"{{name}}\" is taken off this draft, and its points wait for an objective again. It can be added again later.{{also}}",
+      "also": {
+        "both": "It also leaves the family role, and the behaviour plan no longer measures a behaviour by it.",
+        "family": "It also leaves the family role.",
+        "behaviour": "The behaviour plan no longer measures a behaviour by it."
+      }
+    },
+    "responsible": {
+      "open": "Change the responsible person",
+      "hint": "A care team member who works in the student's branch.",
+      "send": "Save"
+    },
+    "baseline": {
+      "open": "Correct the baseline",
+      "hint": "The history keeps the earlier value and your reason.",
+      "on": "Day of the score",
+      "send": "Correct the baseline"
+    },
+    "stop": {
+      "open": "Stop",
+      "hint": "A stopped objective stays on the IEP to read, and nothing in it changes any more. Its points can get another objective.",
+      "send": "Stop the objective"
+    },
+    "reject": {
+      "open": "Reject",
+      "hint": "The author reads the reason, and can change the objective and send it again.",
+      "send": "Reject the objective"
+    }
+  },
+  "offer": {
+    "title": "Add an objective",
+    "titleForPoints": "Pick an objective for",
+    "addHint": "For a point of the diagnosis, start from the point. Here you can also add an objective for no point.",
+    "fromCatalog": "Add one from the catalog",
+    "open": "See the objectives",
+    "openForChosen": "Pick one objective for them",
+    "choosePoint": "Choose the point \"{{name}}\"",
+    "chosen": "Chosen points: {{n}}",
+    "clear": "Clear",
+    "search": "Search in the text",
+    "narrowed": "Objectives for the age range \"{{range}}\" and for all ages.",
+    "noRange": "This IEP has no age range, so only the objectives for all ages are listed.",
+    "found": "Objectives: {{n}}",
+    "none": "The catalog has no objective to offer here.",
+    "noneForAll": "No objective here is linked to all of these points.",
+    "noMatch": "No objective here has these words.",
+    "showOthers": "Show other ages ({{n}})",
+    "allAges": "All ages",
+    "goal": "Domain",
+    "noDiagnosis": "None: it comes from the standard set or from a point of this IEP",
+    "onTheIep": "This IEP has it already. Edit it there to add a point to it.",
+    "forPoints": "For which points?",
+    "choosePoints": "Choose a point first.",
+    "pick": "Pick this objective",
+    "more": "Show more ({{n}} left)"
+  },
+  "services": {
+    "service": "Service",
+    "serviceHint": "Choose the right one when a wrong one was added.",
+    "provider": "Provider",
+    "sessionsPerWeek": "Sessions per week",
+    "sessionMinutes": "Session length",
+    "sessionMinutesField": "Session length (minutes)",
+    "mode": "Individual or group",
+    "modes": {
+      "Individual": "Individual",
+      "Group": "Group",
+      "Both": "Individual or group"
+    },
+    "days": "Dates",
+    "startDate": "Start date",
+    "startDateHint": "Leave it empty for that of the IEP.",
+    "endDate": "End date",
+    "endDateHint": "The last day. Leave it empty for that of the IEP.",
+    "ofTheIep": "that of the IEP",
+    "lastDay": "Last day",
+    "endsBeforeStart": "The end date cannot be before the start date.",
+    "total": "Total sessions",
+    "totalUnknown": "Worked out once both dates are known",
+    "totalLater": "The total is worked out from the dates and the sessions per week. You can set it by hand once the service is added.",
+    "byHand": "set by hand",
+    "calculated": "worked out",
+    "ended": "Ended",
+    "goal": "Goal",
+    "activities": "Activities",
+    "responsible": "Responsible person",
+    "responsibleHint": "Anyone on the staff of the student's branch. Being named here gives no access to the student.",
+    "outsideCentre": "Outside centre",
+    "outsideCentreHint": "Only when a centre outside the school helps.",
+    "addedByMistake": {
+      "Draft": "A service that was added by mistake can be edited or removed while this is a draft. One that stops gets a last day.",
+      "Active": "A service is not removed from an IEP that was ever active, because it shows what was given. End a wrong one and add the right one."
+    },
+    "remove": {
+      "session": {
+        "title": "Remove this session service?",
+        "message": "\"{{name}}\" (provider: {{provider}}) is taken off this draft with all that it says.{{also}} The history keeps what it was, and it can be added again.",
+        "total": "The total set by hand, {{sessions}}, goes with it."
+      },
+      "support": {
+        "title": "Remove this support service?",
+        "message": "\"{{name}}\" is taken off this draft with its goal and activities. The history keeps what it was, and it can be added again."
+      }
+    },
+    "staff": {
+      "search": "Search by name",
+      "none": "Nobody on the staff has this name.",
+      "more": "Type more of the name to find others."
+    },
+    "types": {
+      "session": "Session service",
+      "support": "Support service"
+    },
+    "session": {
+      "title": "Session services",
+      "empty": "No session service yet."
+    },
+    "support": {
+      "title": "Support services",
+      "empty": "No support service yet."
+    },
+    "add": {
+      "open": "Add services",
+      "title": "Add services",
+      "dialogHint": "Tick the services the student gets, and choose the type of each. You then fill them in one after the other. Nothing is added by itself.",
+      "send": "Add the service"
+    },
+    "suggest": {
+      "open": "Suggest a support service",
+      "title": "Suggest support services",
+      "dialogHint": "Tick what would help the student. You then fill them in one after the other. A Supervisor decides on each.",
+      "send": "Send to the Supervisors"
+    },
+    "offer": {
+      "narrowed": "Services for the age range \"{{range}}\" and for all ages. Those linked to the student's diagnoses come first.",
+      "noRange": "This IEP has no age range, so only the services for all ages are listed. Those linked to the student's diagnoses come first.",
+      "found": "Services: {{n}}",
+      "none": "The catalog has no service to offer here.",
+      "noMatch": "No service here has these words.",
+      "showOthers": "Show other ages ({{n}})",
+      "linked": "Linked to a diagnosis",
+      "withoutSessions": "usually without sessions",
+      "onTheIep": "This IEP has it already. Add it again when a second person gives it.",
+      "type": "What is \"{{name}}\" on this IEP?",
+      "ticked": "Ticked: {{n}}",
+      "chooseType": "Ticked: {{n}}. Choose the type of each.",
+      "fillIn": "Fill them in",
+      "step": "{{n}} of {{of}}:",
+      "skip": "Skip this service",
+      "leaveRest": "Leave the rest"
+    },
+    "suggestions": {
+      "title": "Suggested support services",
+      "hint": "These are not part of the IEP. One becomes part of it when a Supervisor approves it.",
+      "by": "Suggested by",
+      "rejectedBy": "Rejected by",
+      "states": {
+        "Waiting": "Waiting for a Supervisor",
+        "Rejected": "Rejected",
+        "Approved": "Approved"
+      },
+      "approve": "Approve",
+      "approval": {
+        "title": "Make it part of the IEP?",
+        "message": {
+          "Draft": "\"{{name}}\" becomes a support service of this IEP. While this is a draft, it can be edited, ended or removed after that.",
+          "Active": "\"{{name}}\" becomes a support service of this IEP. It can be edited or ended after that, but not removed."
+        }
+      }
+    },
+    "warning": {
+      "text": "These people are responsible for objectives but give no session service that runs. This blocks nothing.",
+      "add": "Add a session service"
+    },
+    "actions": {
+      "provider": {
+        "open": "Change the provider",
+        "hint": "A care team member who works in the student's branch. The change is saved at once. The page then asks who takes over the objectives of the previous provider.",
+        "send": "Save the provider"
+      },
+      "total": {
+        "open": "Set the total",
+        "hint": "A total set by hand stays when the dates or the sessions per week change.",
+        "send": "Set by hand",
+        "calculate": "Go back to the total that is worked out"
+      },
+      "end": {
+        "open": "End",
+        "hint": "The service stays on the IEP, marked as ended from its last day.",
+        "send": "End the service"
+      },
+      "reject": {
+        "open": "Reject",
+        "hint": "The suggestion stays here as rejected. Everyone who reads the IEP sees the reason.",
+        "reason": "Reason (optional)",
+        "send": "Reject the suggestion"
+      }
+    },
+    "takeOver": {
+      "title": "Who takes over the objectives of {{name}}?",
+      "hint": "The new provider is saved. You can answer for some of them, or later at each objective. Until then they stay with {{name}}.",
+      "stays": "Stays with {{name}}",
+      "all": "Give all to {{name}}",
+      "later": "Not now",
+      "send": "Save who takes over"
+    },
+    "outsideTheIep": "the service lies outside the dates of the IEP"
+  },
+  "accommodations": {
+    "title": "Accommodations",
+    "empty": "No accommodation yet.",
+    "type": "Type",
+    "types": {
+      "Curriculum": "Curriculum",
+      "TeachingMethod": "Teaching method",
+      "ClassroomEnvironment": "Classroom environment",
+      "Homework": "Homework",
+      "Tests": "Tests",
+      "AssistiveTechnology": "Assistive technology"
+    },
+    "subjects": "Subjects",
+    "allSubjects": "All subjects",
+    "someSubjects": "Some subjects",
+    "chooseSubjects": "Which subjects?",
+    "noSubjects": "There is no active subject to choose.",
+    "subjectNeeded": "Choose one subject at least, or all subjects.",
+    "note": "Note",
+    "noteHint": "Optional. At most {{max}} characters.",
+    "add": {
+      "open": "Add accommodations",
+      "title": "Add accommodations",
+      "dialogHint": "Tick what the student needs. You then choose the subjects of each, one after the other. Nothing is added by itself.",
+      "send": "Add the accommodation"
+    },
+    "suggest": {
+      "open": "Suggest an accommodation",
+      "title": "Suggest accommodations",
+      "dialogHint": "Tick what would help the student. You then choose the subjects of each, one after the other. A Supervisor decides on each.",
+      "send": "Send to the Supervisors"
+    },
+    "offer": {
+      "narrowed": "Accommodations for the age range \"{{range}}\" and for all ages. Those linked to the student's diagnoses come first.",
+      "noRange": "This IEP has no age range, so only the accommodations for all ages are listed. Those linked to the student's diagnoses come first.",
+      "found": "Accommodations: {{n}}",
+      "none": "The catalog has no accommodation to offer here.",
+      "noMatch": "No accommodation here has these words.",
+      "showOthers": "Show other ages ({{n}})",
+      "linked": "Linked to a diagnosis",
+      "onTheIep": "This IEP has it already. Edit its subjects or its note there.",
+      "ticked": "Ticked: {{n}}",
+      "fillIn": "Choose the subjects",
+      "step": "{{n}} of {{of}}:",
+      "skip": "Skip this accommodation",
+      "leaveRest": "Leave the rest"
+    },
+    "suggestions": {
+      "title": "Suggested accommodations",
+      "hint": "These are not part of the IEP. One becomes part of it when a Supervisor approves it.",
+      "by": "Suggested by",
+      "rejectedBy": "Rejected by",
+      "states": {
+        "Waiting": "Waiting for a Supervisor",
+        "Rejected": "Rejected",
+        "Approved": "Approved"
+      },
+      "approve": "Approve",
+      "approval": {
+        "title": "Make it part of the IEP?",
+        "message": "\"{{name}}\" becomes an accommodation of this IEP. It can be edited or removed after that."
+      },
+      "alreadyAdded": "This IEP has this accommodation already, so the suggestion cannot be approved. Edit the subjects or the note of the one on the IEP if you need to, then reject this suggestion."
+    },
+    "remove": {
+      "title": "Remove this accommodation?",
+      "message": "\"{{name}}\" is taken off the IEP. The history keeps what it was, and it can be added again."
+    }
+  },
+  "classView": {
+    "title": "Accommodations in class",
+    "empty": "There are no accommodations to show.",
+    "notFound": "This student was not found, or is not in your groups.",
+    "marks": {
+      "New": "New",
+      "Changed": "Changed"
+    }
+  },
+  "placement": {
+    "title": "Placement",
+    "none": "No placement chosen yet.",
+    "choose": "Choose the placement",
+    "hint": "Where the student mainly learns. An IEP has one placement.",
+    "kinds": {
+      "SpecialClass": "Special class",
+      "ResourceRoom": "Resource room",
+      "PartialInclusion": "Partial inclusion",
+      "FullInclusion": "Full inclusion"
+    },
+    "periodsPerWeek": "Periods per week in the regular class",
+    "sharedActivities": "Shared subjects or activities",
+    "optional": "Optional.",
+    "sharedActivitiesHint": "Optional. At most {{max}} characters."
+  },
+  "sessionForms": {
+    "title": "Session forms",
+    "hint": "The sessions of this IEP will ask the questions of these forms.",
+    "empty": "No session form.",
+    "bySystem": "Attached by the system when the draft was made",
+    "addedBy": "Added by",
+    "discipline": "Discipline",
+    "add": {
+      "open": "Add session forms",
+      "title": "Add session forms",
+      "dialogHint": "Each form is added at once.",
+      "send": "Add this form"
+    },
+    "offer": {
+      "narrowed": "Session forms for the age range \"{{range}}\" and for all ages. The linked ones come first.",
+      "noRange": "This IEP has no age range, so only the session forms for all ages are listed. The linked ones come first.",
+      "found": "Session forms: {{n}}",
+      "none": "The catalog has no session form to offer here.",
+      "noMatch": "No session form here has these words.",
+      "showOthers": "Show other ages ({{n}})",
+      "linked": "Linked to a diagnosis or a discipline",
+      "onTheIep": "This IEP has it."
+    },
+    "remove": {
+      "title": "Remove this session form?",
+      "message": "The sessions of this IEP will no longer ask the questions of \"{{name}}\". It can be added again."
+    }
+  },
+  "classTimetable": {
+    "title": "Regular class timetable",
+    "none": "No file attached. It is optional.",
+    "file": "Timetable file",
+    "newFile": "New timetable file",
+    "attachedBy": "Attached by",
+    "replacedAt": "Replaced on",
+    "attach": "Attach the file",
+    "replace": "Replace the file",
+    "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
+    "earlier": "Earlier files"
+  },
+  "sections": {
+    "title": "Optional sections",
+    "hide": "Hide this section",
+    "needed": "Needed before activation",
+    "pending": "Own words, not approved",
+    "names": {
+      "BehaviourPlan": "Behaviour plan",
+      "TransitionPlan": "Transition plan",
+      "FamilyRole": "Family role",
+      "Consultation": "Consultation"
+    },
+    "add": {
+      "BehaviourPlan": "Add a behaviour plan",
+      "TransitionPlan": "Add a transition plan",
+      "FamilyRole": "Add a family role",
+      "Consultation": "Add the consultation log"
+    }
+  },
+  "behaviour": {
+    "add": "Add a behaviour",
+    "empty": "No target behaviour yet.",
+    "behaviour": "Target behaviour",
+    "likelyReason": "Likely reason",
+    "reasons": {
+      "Attention": "To get attention",
+      "ItemOrActivity": "To get an item or an activity",
+      "Avoidance": "To avoid or stop something",
+      "Sensory": "Sensory"
+    },
+    "replacementBehaviour": "What the student learns to do instead",
+    "strategies": "Strategies",
+    "strategiesHint": "Search in the teaching strategies of the catalog. Choose one at least.",
+    "whatToDo": "What to do when it happens",
+    "responsible": "Responsible person",
+    "objective": "Measured by",
+    "objectiveHint": "Optional: an objective of this IEP that is measured as a quantity.",
+    "noObjective": "No objective",
+    "remove": {
+      "title": "Remove this behaviour?",
+      "message": "\"{{name}}\" is taken off the behaviour plan. The history keeps what it said."
+    }
+  },
+  "transition": {
+    "start": "Start the plan",
+    "addAction": "Add an action",
+    "empty": "No transition plan yet.",
+    "noActions": "No action yet.",
+    "type": "The student moves to",
+    "types": {
+      "NextStage": "Next stage",
+      "Inclusion": "Inclusion",
+      "VocationalTraining": "Vocational training",
+      "Work": "Work"
+    },
+    "expectedDate": "Expected date",
+    "description": "Action",
+    "responsible": "Responsible person",
+    "dueDate": "Due date",
+    "done": "Done",
+    "doneBy": "Done, ticked by",
+    "overdue": "Overdue",
+    "isDone": {
+      "true": "Done",
+      "false": "Not done"
+    },
+    "remove": {
+      "title": "Remove the transition plan?",
+      "message": "The plan \"{{name}}\" is taken off the IEP, and all its actions go with it. The history keeps what they said."
+    },
+    "removeAction": {
+      "title": "Remove this action?",
+      "message": "\"{{name}}\" is taken off the transition plan. The history keeps what it said."
+    }
+  },
+  "family": {
+    "add": "Add an objective to practise",
+    "empty": "No objective to practise at home yet.",
+    "objective": "Objective to practise at home",
+    "instruction": "What the family does at home",
+    "instructionHint": "In Arabic, in English or in both.",
+    "prefilled": "Filled in from the catalog",
+    "contact": "Contact with the family",
+    "contactHow": "How the school contacts them",
+    "contactHowHint": "For example by phone.",
+    "contactHowOften": "How often",
+    "contactHowOftenHint": "For example every week.",
+    "guidance": "Guidance given to the family",
+    "remove": {
+      "title": "Take this objective out of the family role?",
+      "message": "The family no longer practises \"{{name}}\" at home. The objective itself stays on the IEP."
+    }
+  },
+  "consultation": {
+    "add": "Add a consultation",
+    "empty": "No consultation yet.",
+    "fromActive": "The log starts when the IEP is active.",
+    "notForGuardian": "For staff only: the guardian never sees it.",
+    "heldOn": "Date",
+    "topic": "Topic",
+    "participants": "Who took part",
+    "outcome": "Outcome",
+    "outcomeField": "Outcome (optional)",
+    "notes": "Notes",
+    "notesField": "Notes (optional)",
+    "addedBy": "Added by",
+    "correctedBy": "Corrected by",
+    "remove": {
+      "title": "Remove this consultation?",
+      "message": "\"{{name}}\" is taken off the log. The history keeps what it said."
+    }
+  },
+  "startDate": "Start date",
+  "endDate": "End date",
+  "ending": {
+    "menu": "End or extend",
+    "menuOfDraft": "End this draft",
+    "menuOfDraftOrDelete": "End or delete this draft",
+    "keep": "Keep the IEP as it is",
+    "today": "Today is the last day",
+    "endsIn": {
+      "zero": "Ends in {{n}} days",
+      "one": "Ends in {{n}} day",
+      "two": "Ends in {{n}} days",
+      "few": "Ends in {{n}} days",
+      "many": "Ends in {{n}} days",
+      "other": "Ends in {{n}} days"
+    },
+    "passed": "End date passed",
+    "completesOn": "The IEP is completed by itself on {{date}}.",
+    "waiting": "Waiting for a Supervisor",
+    "rest": "Not finished yet",
+    "unfinished": {
+      "PendingObjective": "Objective in own words: {{name}}",
+      "SupportServiceSuggestion": "Suggested support service: {{name}}",
+      "AccommodationSuggestion": "Suggested accommodation: {{name}}",
+      "ObjectiveWithoutResponsible": "Objective without a responsible person: {{name}}"
+    },
+    "extend": {
+      "open": "Extend the end date",
+      "title": "Extend the end date",
+      "now": "End date now",
+      "next": "New end date",
+      "whatItDoes": "Services without an end date of their own go along, and so do the totals worked out from it. The end date never moves to an earlier day.",
+      "send": "Extend",
+      "done": "The end date is extended."
+    },
+    "complete": {
+      "open": "End as completed",
+      "title": "End the IEP as completed?",
+      "whatItDoes": "From then on everyone can only read it, and nothing in it changes any more.",
+      "decideFirst": "Approve or reject these first",
+      "blocked": "It cannot be completed while something waits for a Supervisor.",
+      "send": "End as completed",
+      "done": "The IEP is completed."
+    },
+    "cancel": {
+      "open": "End as cancelled",
+      "title": "End the IEP as cancelled?",
+      "whatItDoes": "This is for an IEP that is stopped early or was made by mistake. It is kept, and from then on everyone can only read it. What still waits for a Supervisor is rejected, with the reason \"The IEP ended\".",
+      "orDelete": "A draft that was made by mistake can also be deleted, from the same menu. Then nothing of it is kept.",
+      "send": "End as cancelled",
+      "done": "The IEP is cancelled."
+    },
+    "reDiagnosis": {
+      "title": "Start a re-diagnosis too?",
+      "message": "The IEP is completed. A re-diagnosis never starts by itself. You can also start one later on the diagnosis page.",
+      "start": "Start a re-diagnosis",
+      "notNow": "Not now",
+      "failed": "The re-diagnosis could not be opened. Start it on the diagnosis page."
+    }
+  },
+  "ended": {
+    "title": {
+      "Completed": "This IEP is completed",
+      "Cancelled": "This IEP is cancelled"
+    },
+    "at": "Ended on",
+    "by": "Ended by",
+    "byItself": "By itself, after the grace period",
+    "readOnly": "It is read only.",
+    "toList": "All IEPs of the student",
+    "nothing": "Nothing was recorded.",
+    "suggestions": "These did not become part of the IEP.",
+    "how": {
+      "ByItself": "By itself",
+      "ByHand": "By a Supervisor",
+      "Cancelled": "Cancelled",
+      "NextActivated": "Because the next one was activated"
+    }
+  },
+  "rejectCodes": {
+    "IepEnded": "The IEP ended"
+  },
+  "activation": {
+    "title": "Activation",
+    "open": "Activate",
+    "ready": "Nothing is missing: this IEP can be activated.",
+    "studentLeft": "The student is no longer an applicant or enrolled, so this IEP cannot be activated now. The draft can still be read and edited.",
+    "stillNeeded": "Still needed before it can be activated:",
+    "missing": {
+      "Placement": "No placement is chosen.",
+      "ApprovedObjective": "No approved objective has a responsible person from the care team.",
+      "SessionService": "No session service that runs has a provider from the care team.",
+      "BehaviourPlan": "The behaviour plan is required and has no behaviour yet.",
+      "TransitionPlan": "The transition plan is required and has not been started.",
+      "FamilyRole": "The family role is required and nothing is written in it yet.",
+      "Consultation": "A consultation is required and none is logged yet."
+    },
+    "ends": {
+      "onTheCard": "The student has an active IEP. Once you confirm it, that one is completed at the same moment:",
+      "title": "The active IEP is completed at the same moment",
+      "whatItDoes": "A student never has two active IEPs. From then on everyone can only read this one:",
+      "rejected": "Waits for a Supervisor there, and is rejected with the reason \"The IEP ended\":",
+      "unfinished": "Is not finished there, and stays as it is:",
+      "confirm": "Yes, complete that IEP when this one is activated",
+      "confirmAgain": "The IEP was not activated, because the student has an active IEP that you have not confirmed to complete. Look at it below, and confirm that first."
+    },
+    "dialogTitle": "Activate this IEP",
+    "whatItDoes": "An active IEP never goes back to a draft, its start date stays, and the guardians are told if you show them any part.",
+    "obstacles": "What stands in the way",
+    "warnings": {
+      "title": "Good to know, blocks nothing",
+      "NoLongerEligible": "The student's last approved diagnosis no longer says Eligible. Its outcome is: {{outcome}}.",
+      "openDiagnosis": "Open that diagnosis",
+      "NoAccommodation": "There is no accommodation.",
+      "NoSupportService": "There is no support service that runs.",
+      "NoConsultation": "The settings require a consultation. It can be added once the IEP is active.",
+      "UncoveredSpecialization": "Nobody on the care team covers the required specialization \"{{name}}\"."
+    },
+    "dates": "Dates",
+    "today": "today",
+    "noEnd": "The settings end the IEP with the academic year, but there is no current year, or it is over. Choose the last day yourself.",
+    "proposed": "proposed by the settings",
+    "endOf": "end of {{term}}",
+    "otherDay": "Another day",
+    "lastDay": "Last day of the IEP",
+    "activate": "Activate the IEP",
+    "blocked": {
+      "studentLeft": "It cannot be activated now, because the student is no longer an applicant or enrolled.",
+      "missing": "It cannot be activated yet: something is still missing. See the list above.",
+      "confirmEnd": "First confirm above that the active IEP is completed."
+    },
+    "done": "The IEP is active."
+  },
+  "guardianView": {
+    "title": "What the guardian sees",
+    "groups": {
+      "all": "The guardian sees",
+      "fromSettings": "Selected by the settings",
+      "offByDefault": "Shown only if you select it"
+    },
+    "nothingYet": "Progress, session details and photos have nothing to show before sessions are recorded.",
+    "never": "A guardian is never shown consultations, internal notes or media from group sessions.",
+    "willBeTold": "The guardians are told once you show them a part.",
+    "confirmedBy": "Confirmed by",
+    "nothingRecorded": "Progress, session details and photos have nothing to show: nothing was recorded.",
+    "isCancelledShown": {
+      "true": "Shown",
+      "false": "Hidden"
+    },
+    "about": {
+      "Completed": "This IEP is completed. The guardian can still read these parts of it:",
+      "Cancelled": "The parts that the guardian reads:",
+      "CancelledHidden": "The parts that the guardian would read if you showed it:"
+    },
+    "medical": {
+      "title": "Show medical information to the guardian?",
+      "message": "The guardian will read what staff need to know about the student's health, and the names and doses of the medications. They are told that there is something new to read.",
+      "show": "Show it to the guardian"
+    },
+    "cancelled": {
+      "hidden": "The guardian does not see this cancelled IEP.",
+      "shown": "The guardian sees this IEP, marked as cancelled.",
+      "show": "Show it to the guardian",
+      "hide": "Hide it from the guardian",
+      "showHint": "If you show it, the guardian reads the parts below, marked as cancelled, and is told about it.",
+      "hideHint": "If you hide it, the guardian sees nothing of it from that moment, and is not told.",
+      "nothingToShow": "No part is selected for the guardian, so there is nothing to show. Select one first.",
+      "partsLater": "The guardian sees nothing of this until you show them the IEP.",
+      "confirm": {
+        "title": "Show this cancelled IEP to the guardian?",
+        "message": "The guardian will read it, marked as cancelled, with these parts: {{parts}}. They are told about it.",
+        "withMedical": "The guardian will read it, marked as cancelled, with these parts: {{parts}}. The medical information has the names and doses of the medications. They are told about it."
+      }
+    },
+    "readPresentLevel": "Read the present level before you show it: the guardian reads it as it was written."
+  },
+  "teamMeeting": {
+    "title": "Team meeting",
+    "none": "No meeting recorded. It is optional.",
+    "record": "Record the meeting",
+    "heldOn": "Date",
+    "attendees": "Attendees",
+    "recordedBy": "Recorded by",
+    "copy": {
+      "none": "No signed copy attached. It is optional.",
+      "file": "Signed copy",
+      "newFile": "New signed copy",
+      "attachedBy": "Attached by",
+      "replacedAt": "Replaced on",
+      "attach": "Attach the signed copy",
+      "replace": "Replace the signed copy",
+      "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
+      "earlier": "Earlier copies"
+    }
+  },
+  "myIep": {
+    "title": "Your child's IEP",
+    "open": "Open the IEP",
+    "linkIntro": "What your child learns, and how the school helps.",
+    "backToChild": "Your child's page",
+    "notFound": "This page was not found, or you cannot see it.",
+    "chooseTerm": "Term",
+    "currentTerm": "now",
+    "toCurrentTerm": "Go to the current term",
+    "asItIsNow": "This is {{term}}. The IEP is shown as it is now, not as it was then.",
+    "empty": "There is no IEP to read here now. You get a message when there is one.",
+    "emptyTerm": "There is no IEP to read for {{term}}.",
+    "intro": "The individualized education program (IEP) says what your child learns, and how the school helps.",
+    "nothingInIt": "There is nothing to read in it now.",
+    "standing": {
+      "Active": "This IEP runs from {{start}} to {{end}}.",
+      "Completed": "This IEP is completed. It ran from {{start}} to {{end}}.",
+      "Cancelled": "This IEP was cancelled on {{end}}, so the school no longer works with it."
+    },
+    "goals": {
+      "title": "What your child is learning",
+      "rating": "A score goes from 0 to 10. The higher it is, the less help your child needs."
+    },
+    "objective": {
+      "condition": "In which situation:",
+      "criterion": "How well:",
+      "now": {
+        "NotStarted": "Not started yet",
+        "InProgress": "Your child is working on it",
+        "Mastered": "Your child has learned this",
+        "Stopped": "No longer worked on"
+      },
+      "ended": {
+        "NotStarted": "Was not started",
+        "InProgress": "Your child worked on it",
+        "Mastered": "Your child has learned this",
+        "Stopped": "Stopped before the end"
+      }
+    },
+    "measure": {
+      "began": "It began at {{value}}.",
+      "beganOn": "It began at {{value}} on {{on}}.",
+      "aim": "The aim is {{value}}.",
+      "Rating": "{{value}} out of 10",
+      "PercentCorrect": "{{value}}% correct",
+      "HigherIsBetter": "{{value}} or more",
+      "LowerIsBetter": "{{value}} or less"
+    },
+    "family": {
+      "title": "What you can do at home",
+      "guidance": "Advice from the school",
+      "contact": "How the school keeps in touch with you"
+    },
+    "services": {
+      "title": "Sessions your child gets",
+      "with": "With",
+      "Individual": "{{sessions}} a week, {{minutes}} a session, one to one.",
+      "Group": "{{sessions}} a week, {{minutes}} a session, in a group.",
+      "days": "From {{start}} to {{end}}."
+    },
+    "support": {
+      "title": "Other help your child gets",
+      "goal": "What it is for:",
+      "activities": "What is done:",
+      "outsideCentre": "With a centre outside the school:"
+    },
+    "accommodations": {
+      "title": "What makes learning easier for your child",
+      "about": "Changes the school makes in class, in homework or in tests.",
+      "allSubjects": "in all subjects",
+      "subjects": "in {{subjects}}"
+    },
+    "placement": {
+      "title": "Where your child learns",
+      "SpecialClass": "Mostly in a special class, a class for students who need more help.",
+      "ResourceRoom": "Partly in the resource room, a room at school where students get extra help.",
+      "PartialInclusion": "Part of the time in a regular class, together with the other students.",
+      "FullInclusion": "In a regular class all the time, together with the other students.",
+      "periods": "Periods a week in the regular class:",
+      "shared": "What your child does there:"
+    },
+    "transition": {
+      "title": "Getting ready for the next step",
+      "NextStage": "Your child is getting ready for the next school stage, expected on {{on}}.",
+      "Inclusion": "Your child is getting ready to learn in a regular class, expected on {{on}}.",
+      "VocationalTraining": "Your child is getting ready for vocational training, expected on {{on}}.",
+      "Work": "Your child is getting ready for work, expected on {{on}}.",
+      "done": "Done",
+      "toDo": "Planned by {{on}}",
+      "notDone": "Was planned by {{on}}"
+    },
+    "behaviour": {
+      "title": "How we help with behaviour",
+      "reason": "Why it probably happens:",
+      "reasons": {
+        "Attention": "to get attention",
+        "ItemOrActivity": "to get a thing or an activity",
+        "Avoidance": "to avoid or stop something",
+        "Sensory": "because of how something feels, sounds or looks"
+      },
+      "instead": "What your child learns to do instead:",
+      "whatToDo": "What to do when it happens:",
+      "strategies": "What helps:"
+    },
+    "medical": {
+      "title": "Your child's health",
+      "needToKnow": "What the staff know, to take good care of your child",
+      "medications": "Medications"
+    },
+    "presentLevel": {
+      "title": "Where your child is now",
+      "strengths": "What your child does well",
+      "needs": "What your child needs"
+    },
+    "familyPriorities": "What matters most to your family",
+    "studentViews": "What your child says"
+  },
+  "print": {
+    "title": "Print the IEP",
+    "print": "Print",
+    "back": "Back to the IEP",
+    "isLogged": "Each print of an IEP is logged with your name and the time. It is logged when you prepare the pages here. Printing them again while this page stays open is not logged again.",
+    "whatIsLeftOut": "The medications are never printed. Neither are the suggestions, the objectives that wait for a Supervisor, the consultations and the reviews.",
+    "prepare": "Prepare the pages",
+    "supervisorOnly": "Only a Supervisor in the student's branch or the Head Supervisor prints an IEP.",
+    "isDraft": "This is a draft. It is not in force.",
+    "printedBy": "Printed by",
+    "domain": "Domain",
+    "attachedFile": "Attached file:",
+    "careTeam": "Care team",
+    "member": "Name",
+    "requiredSpecializations": "Required specializations",
+    "isCovered": {
+      "true": "Covered",
+      "false": "Not covered"
+    },
+    "log": {
+      "show": "Who printed it",
+      "title": "Who printed this IEP",
+      "none": "Nobody has printed this IEP yet."
+    },
+    "calendar": {
+      "title": "Calendar of weeks",
+      "weeks": "Weeks {{first}} to {{last}}",
+      "week": "Week, and its first day",
+      "isCut": "This IEP is longer than the calendar can be. Only its first {{n}} weeks are here.",
+      "daysOff": "Days off in week {{n}}:",
+      "marks": {
+        "worked": "worked on in this week",
+        "noSchool": "no school in this week",
+        "afterEnd": "after the end of the IEP"
+      },
+      "groups": {
+        "objectives": "Objectives",
+        "sessionServices": "Session services",
+        "supportServices": "Support services"
+      }
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "optional": "A review is optional. It records how the IEP is going.",
+    "record": "Record a review",
+    "reviewedOn": "Date",
+    "decision": "Decision for each goal",
+    "decisionHint": "A decision is a record: it stops no objective.",
+    "decisions": {
+      "Continue": "Continue",
+      "Change": "Change",
+      "Stop": "Stop"
+    },
+    "recommendations": "Recommendations",
+    "recordedBy": "Recorded by",
+    "correctedBy": "Corrected by",
+    "file": {
+      "none": "No file attached. It is optional.",
+      "file": "File",
+      "newFile": "New file",
+      "attachedBy": "Attached by",
+      "replacedAt": "Replaced on",
+      "attach": "Attach the file",
+      "replace": "Replace the file",
+      "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
+      "earlier": "Earlier files"
+    },
+    "view": {
+      "title": "Views of the care team",
+      "mine": "My view",
+      "add": "Add my view",
+      "change": "Change my view",
+      "changedAt": "changed on",
+      "empty": "Write something to save it, or cancel."
+    },
+    "remove": {
+      "title": "Remove this review?",
+      "message": "The review of {{name}} is removed, and the views of the care team and the file go with it. The history keeps what was said."
+    }
+  }
+}

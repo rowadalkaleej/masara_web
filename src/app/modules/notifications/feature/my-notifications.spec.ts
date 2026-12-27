@@ -101,6 +101,22 @@ describe('MyNotificationsPage', () => {
     expect(open).toHaveBeenCalledExactlyOnceWith('/conversations/c1', 'guardian');
   });
 
+  it('dismisses one without opening its link', async () => {
+    const { el, read, markRead, mine, open } = await show({});
+    el.querySelector<HTMLButtonElement>('li > button:not(.item)')!.click();
+    expect(markRead).toHaveBeenCalledExactlyOnceWith('n1');
+    expect(document.activeElement === document.body || !!el.querySelector('.item')).toBe(true);
+    read.next();
+    TestBed.tick();
+    expect(open).not.toHaveBeenCalled();
+    expect(mine).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([{ readAt: at }, { handledAt: at }])('has nothing to dismiss once %o', async (change) => {
+    const { el } = await show(change);
+    expect(el.querySelectorAll('li button')).toHaveLength(1);
+  });
+
   it('opens the link of one that was read before', async () => {
     const { markRead, open } = await openItem({ readAt: '2026-12-21T07:00:00Z', portal: null });
     expect(markRead).not.toHaveBeenCalled();

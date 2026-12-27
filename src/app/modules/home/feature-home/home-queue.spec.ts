@@ -86,6 +86,19 @@ describe('HomeQueue', () => {
           since: '2026-03-05T08:00:00Z',
         },
       ],
+      myPendingObjectives: [
+        {
+          objectiveId: 'o1',
+          iepId: 'i1',
+          performance: { ar: 'يقرأ أسماء أصدقائه', en: null },
+          student,
+          state: 'Rejected',
+          rejectReason: 'Say how many',
+          rejectCode: null,
+          since: '2026-03-06T08:00:00Z',
+        },
+      ],
+      classAccommodations: [],
       careTeamStudents: {
         items: [{ student, addedAt: '2026-03-05T08:00:00Z' }],
         totalCount: 7,
@@ -110,16 +123,19 @@ describe('HomeQueue', () => {
       return fixture.nativeElement as HTMLElement;
     }
 
-    it('has the section to fill beside the school tasks, the returned one first with its reason', async () => {
+    it('has the section to fill and the rejected objective beside the school tasks, each with its reason', async () => {
       const el = await open(data);
       const lines = [...el.querySelectorAll('app-task-row')];
       expect(lines.map((l) => l.querySelector('a')!.getAttribute('href'))).toEqual([
         '/diagnosis/sections/sec1',
+        '/iep/ieps/i1#objective-o1',
         '/students/scores',
       ]);
       expect(lines[0].textContent).toContain('النطق');
       expect(lines[0].textContent).toContain('طالب');
       expect(lines[0].textContent).toContain('Add the hearing level');
+      expect(lines[1].textContent).toContain('يقرأ أسماء أصدقائه');
+      expect(lines[1].textContent).toContain('Say how many');
     });
 
     it('has the students whose care team they are on, and a link to all of them', async () => {
@@ -160,6 +176,8 @@ describe('HomeQueue', () => {
       myStudents: [],
       uncoveredCareTeams: [],
       mySections: [],
+      myPendingObjectives: [],
+      classAccommodations: [],
       careTeamStudents: { items: [], totalCount: 0 },
     };
 
