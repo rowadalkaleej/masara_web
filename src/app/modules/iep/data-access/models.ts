@@ -5,6 +5,7 @@ import type {
   IepSessionForm,
 } from './accommodation-models';
 import type { IepGuardianView, IepTeamMeeting } from './activation-models';
+import type { IepEnded, IepEnding, RejectCode } from './ending-models';
 import type { IepSections } from './section-models';
 import type { IepServices } from './service-models';
 
@@ -141,8 +142,11 @@ export interface IepOwnText {
   author: IepPerson;
   /** The last time it was sent for a decision. */
   sentAt: string;
+  /** Only of one that a Supervisor rejected. */
   rejectReason: string | null;
-  /** Null while it waits. */
+  /** In its place when the system rejected it. */
+  rejectCode: RejectCode | null;
+  /** Null while it waits, and when the system rejected it. */
   decidedBy: IepPerson | null;
   decidedAt: string | null;
 }
@@ -281,10 +285,12 @@ export interface IepSummary {
   endDate: string | null;
   ageRange: IepAgeRange | null;
   template: IepEntry;
+  /** Only on the newest one: the caller can have a new Draft made from the last approved diagnosis. */
+  canMakeNewDraft: boolean;
 }
 
 /** The whole IEP, as its reader may see it. */
-export interface Iep extends IepSummary {
+export interface Iep extends Omit<IepSummary, 'canMakeNewDraft'> {
   student: IepStudent;
   educationalDiagnosisId: string;
   /** The student's age on the day the IEP was made. */
@@ -319,6 +325,15 @@ export interface Iep extends IepSummary {
   canActivate: boolean;
   /** The caller picks an objective, or writes one in own words. */
   canAddObjective: boolean;
+  /** Null before the notice period, and on an IEP that is not Active. */
+  ending: IepEnding | null;
+  /** Null while it is open. */
+  ended: IepEnded | null;
+  canChangeEndDate: boolean;
+  /** While it is Active. Something can still wait for a Supervisor, and be in the way. */
+  canComplete: boolean;
+  /** While it is a Draft or Active. */
+  canCancel: boolean;
   version: number;
 }
 
@@ -423,12 +438,16 @@ export type HistoryKind =
   | 'Activated'
   | 'GuardianViewChanged'
   | 'TeamMeetingRecorded'
-  | 'MeetingCopyAttached';
+  | 'MeetingCopyAttached'
+  | 'EndDateChanged'
+  | 'Completed'
+  | 'Cancelled';
 
 export interface HistoryItem {
   id: string;
   kind: HistoryKind;
-  by: IepPerson;
+  /** Null when the system did it. */
+  by: IepPerson | null;
   at: string;
   changes: HistoryChange[];
 }

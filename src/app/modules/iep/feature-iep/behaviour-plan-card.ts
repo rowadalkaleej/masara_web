@@ -27,6 +27,7 @@ import {
 } from '../data-access/section-models';
 import { goalsOf } from '../ui/free-points';
 import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { fillUntouched, textControl } from './controls';
 import { MemberSelect } from './member-select';
 import { NamedObjectiveView, SectionCard, SectionEntry } from './section-card';
@@ -243,6 +244,7 @@ export class BehaviourForm extends SectionForm {
     TranslocoPipe,
     BehaviourForm,
     IepNamesPipe,
+    IepNonePipe,
     IepPersonPipe,
     NamedObjectiveView,
     SectionCard,
@@ -295,7 +297,7 @@ export class BehaviourForm extends SectionForm {
           </dl>
         </app-section-entry>
       } @empty {
-        <p class="muted">{{ 'iep.behaviour.empty' | transloco }}</p>
+        <p class="muted">{{ 'iep.behaviour.empty' | iepNone | transloco }}</p>
       }
     </app-section-card>
   `,

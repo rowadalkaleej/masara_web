@@ -29,6 +29,7 @@ import {
   TransitionType,
 } from '../data-access/section-models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { fillUntouched, textControl } from './controls';
 import { SectionCard, SectionEntry } from './section-card';
 import { FormFrame, SectionForm, WrittenField } from './section-form';
@@ -237,6 +238,7 @@ export class TransitionActionForm extends SectionForm {
   imports: [
     TranslocoPipe,
     AppDatePipe,
+    IepNonePipe,
     IepPersonPipe,
     MatCheckbox,
     SectionCard,
@@ -298,7 +300,7 @@ export class TransitionActionForm extends SectionForm {
           >
             @if (a.isDone) {
               <app-tag mark tone="success">{{ 'iep.transition.done' | transloco }}</app-tag>
-            } @else if (a.dueDate < today()) {
+            } @else if (!i.ended && a.dueDate < today()) {
               <app-tag mark tone="danger">{{ 'iep.transition.overdue' | transloco }}</app-tag>
             }
             <ng-template #editor>
@@ -332,10 +334,10 @@ export class TransitionActionForm extends SectionForm {
             }
           </app-section-entry>
         } @empty {
-          <p class="muted">{{ 'iep.transition.noActions' | transloco }}</p>
+          <p class="muted">{{ 'iep.transition.noActions' | iepNone | transloco }}</p>
         }
       } @else {
-        <p class="muted">{{ 'iep.transition.empty' | transloco }}</p>
+        <p class="muted">{{ 'iep.transition.empty' | iepNone | transloco }}</p>
       }
     </app-section-card>
   `,

@@ -28,6 +28,8 @@ import { ActivationCard } from './activation-card';
 import { AddPresentLevel } from './add-present-level';
 import { CareTeamOutlet } from './care-team-outlet';
 import { ClassTimetableCard } from './class-timetable-card';
+import { EndCard } from './end-card';
+import { EndMenu } from './end-menu';
 import { GoalsCard } from './goals-card';
 import { GuardianViewCard } from './guardian-view-card';
 import { HistoryCard } from './history-card';
@@ -43,9 +45,10 @@ import { SettingsCard } from './settings-card';
 import { TeamMeetingCard } from './team-meeting-card';
 
 /**
- * The plan itself: what it is, what its activation needs or what the guardian sees, the present level, the goals with their
- * objectives, the services, the accommodations, the placement, the session forms, the class timetable, the optional sections, the
- * medical texts, the care team, the team meeting, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
+ * The plan itself: its end when that is near or past, what it is, what its activation needs or what the guardian sees, the
+ * present level, the goals with their objectives, the services, the accommodations, the placement, the session forms, the class
+ * timetable, the optional sections, the medical texts, the care team, the team meeting, the settings, the notes and the history.
+ * Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
 @Component({
   selector: 'app-iep-plan',
@@ -64,6 +67,8 @@ import { TeamMeetingCard } from './team-meeting-card';
     AddPresentLevel,
     CareTeamOutlet,
     ClassTimetableCard,
+    EndCard,
+    EndMenu,
     GoalsCard,
     GuardianViewCard,
     HistoryCard,
@@ -91,12 +96,14 @@ import { TeamMeetingCard } from './team-meeting-card';
             (i.canSwitchTemplate ? 'iep.changeRangeOrTemplate' : 'iep.changeRange') | transloco
           }}</a>
         }
+        <app-end-menu />
       </div>
     </app-page-header>
     @if (store.error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
 
+    <app-end-card [class.above]="i.ended || i.ending" [iep]="i" />
     <section class="card facts">
       <h2 class="card-title" tabindex="-1" [id]="titles.about">{{ 'iep.about' | transloco }}</h2>
       <dl class="fields">
@@ -239,13 +246,16 @@ import { TeamMeetingCard } from './team-meeting-card';
     @if (teamError(); as e) {
       <div class="alert alert-danger team-error" role="alert">{{ e | transloco }}</div>
     }
-    <app-care-team-outlet
-      class="block"
-      [studentId]="i.student.id"
-      [readAgainOn]="teamReads()"
-      (changed)="teamChanged()"
-      (outdated)="teamOutdated($event)"
-    />
+    <!-- It is the care team that the student has today, and it can be changed there. -->
+    @if (!i.ended) {
+      <app-care-team-outlet
+        class="block"
+        [studentId]="i.student.id"
+        [readAgainOn]="teamReads()"
+        (changed)="teamChanged()"
+        (outdated)="teamOutdated($event)"
+      />
+    }
     @if (i.careTeam.length) {
       <section class="card block responsible">
         <h2 class="card-title">{{ 'iep.careTeam.responsible' | transloco }}</h2>
@@ -257,7 +267,7 @@ import { TeamMeetingCard } from './team-meeting-card';
                 {{ 'iep.careTeam.objectives' | transloco }}:
                 <bdi>{{ m.responsibleFor }}</bdi>
               </span>
-              @if (!m.hasAccess) {
+              @if (!i.ended && !m.hasAccess) {
                 <app-tag tone="warning">{{ 'iep.careTeam.noAccess' | transloco }}</app-tag>
               }
             </li>
@@ -295,6 +305,10 @@ import { TeamMeetingCard } from './team-meeting-card';
       .block {
         display: block;
         margin-block-start: 16px;
+      }
+      .above {
+        display: block;
+        margin-block-end: 16px;
       }
       /* In sight while points are ticked further up. */
       .chosen {
@@ -363,6 +377,7 @@ export class IepPlan implements HasUnsavedChanges {
     );
   });
 
+  private readonly end = viewChildren(EndMenu);
   private readonly activation = viewChildren(ActivationCard);
   private readonly guardianView = viewChildren(GuardianViewCard);
   private readonly teamMeeting = viewChildren(TeamMeetingCard);
@@ -380,6 +395,7 @@ export class IepPlan implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
     return [
       this.adder,
+      ...this.end(),
       ...this.activation(),
       ...this.guardianView(),
       ...this.teamMeeting(),

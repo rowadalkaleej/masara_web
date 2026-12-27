@@ -52,6 +52,7 @@ export class IepPage implements HasUnsavedChanges {
   /** `?template=`: the page of this template is open in the set-up. */
   readonly template = input<string>();
   private readonly plan = viewChild(IepPlan);
+  private readonly setUpScreen = viewChild(IepSetUp);
 
   protected readonly showsSetUp = computed(() => {
     const iep = this.store.iep();
@@ -66,7 +67,7 @@ export class IepPage implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return !!this.plan()?.hasUnsavedChanges();
+    return !!(this.plan() ?? this.setUpScreen())?.hasUnsavedChanges();
   }
 
   protected beforeUnload(event: Event): void {

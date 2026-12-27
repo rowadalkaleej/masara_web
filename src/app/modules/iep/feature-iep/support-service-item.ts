@@ -14,7 +14,12 @@ import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { ServiceDaysText } from '../ui/service-text';
 import { FormInPlace } from './form-in-place';
 import { ServiceActionForm, ServiceTask, SupportAction, maySend } from './service-action-form';
-import { SuggestionDecision, SuggestionFacts, SuggestionState } from './suggestion';
+import {
+  SuggestionDecision,
+  SuggestionFacts,
+  SuggestionState,
+  suggestionTitleId,
+} from './suggestion';
 import { SupportServiceForm } from './support-service-form';
 
 /** A support service of the IEP, which is changed and ended where it stands, or one that was suggested, on which a Supervisor decides. */
@@ -37,7 +42,7 @@ import { SupportServiceForm } from './support-service-form';
   template: `
     @let s = service();
     @let shown = form();
-    <h3 #heading tabindex="-1">
+    <h3 #heading tabindex="-1" [attr.id]="titleId()">
       {{ s.service | localName }}
       @if (isSuggestion() && s.suggestion) {
         <app-suggestion-state [status]="s.suggestion.status" textKey="iep.services.suggestions" />
@@ -110,6 +115,10 @@ export class SupportServiceItem implements HasUnsavedChanges {
   readonly canEdit = input.required<boolean>();
   /** It is not part of the IEP. */
   readonly isSuggestion = input(false);
+  protected readonly titleId = computed(() => {
+    const { suggestion } = this.service();
+    return this.isSuggestion() && suggestion ? suggestionTitleId(suggestion.id) : null;
+  });
 
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly editor = viewChild(SupportServiceForm);

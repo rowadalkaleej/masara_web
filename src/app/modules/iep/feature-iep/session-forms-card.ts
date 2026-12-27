@@ -27,7 +27,9 @@ import { PartDialog } from './iep-dialog';
           </button>
         }
       </div>
-      <p class="muted">{{ 'iep.sessionForms.hint' | transloco }}</p>
+      @if (!store.iep()?.ended) {
+        <p class="muted">{{ 'iep.sessionForms.hint' | transloco }}</p>
+      }
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }

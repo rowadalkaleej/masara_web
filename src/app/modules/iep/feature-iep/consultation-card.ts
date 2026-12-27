@@ -23,6 +23,7 @@ import {
   TOPIC_MAX,
 } from '../data-access/section-models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { fillUntouched, textControl } from './controls';
 import { SectionCard, SectionEntry } from './section-card';
 import { FormFrame, HeldOnField, SectionForm, WrittenField, heldOnControl } from './section-form';
@@ -152,7 +153,15 @@ export class ConsultationForm extends SectionForm {
 @Component({
   selector: 'app-consultation-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, ConsultationForm, IepPersonPipe, SectionCard, SectionEntry],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    ConsultationForm,
+    IepNonePipe,
+    IepPersonPipe,
+    SectionCard,
+    SectionEntry,
+  ],
   template: `
     @let i = iep();
     @let log = i.sections.consultation;
@@ -214,7 +223,11 @@ export class ConsultationForm extends SectionForm {
         </app-section-entry>
       } @empty {
         <p class="muted">
-          {{ 'iep.consultation.' + (i.status === 'Draft' ? 'fromActive' : 'empty') | transloco }}
+          {{
+            'iep.consultation.' + (i.status === 'Draft' ? 'fromActive' : 'empty')
+              | iepNone
+              | transloco
+          }}
         </p>
       }
     </app-section-card>

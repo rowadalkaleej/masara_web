@@ -54,7 +54,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
       <dt>{{ 'iep.services.provider' | transloco }}</dt>
       <dd>
         {{ s.provider | iepPerson }}
-        @if (!s.hasEnded && !team().has(s.provider.id)) {
+        @if (!iepEnded() && !s.hasEnded && !team().has(s.provider.id)) {
           <app-tag tone="warning">{{ 'iep.objectives.leftTeam' | transloco }}</app-tag>
         }
       </dd>
@@ -72,7 +72,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
         <dt>{{ 'iep.services.total' | transloco }}</dt>
         <dd>
           @if (s.totalSessions === null) {
-            {{ 'iep.services.totalUnknown' | transloco }}
+            {{ iepEnded() ? '—' : ('iep.services.totalUnknown' | transloco) }}
           } @else {
             <bdi>{{ s.totalSessions }}</bdi> ·
             {{ 'iep.services.' + totalKey() | transloco }}
@@ -132,6 +132,7 @@ export class SessionServiceItem implements HasUnsavedChanges {
   /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
+  protected readonly iepEnded = computed(() => !!this.store.iep()?.ended);
   protected readonly team = computed(() => new Set(this.members().map((m) => m.user.id)));
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly editor = viewChild(SessionServiceForm);

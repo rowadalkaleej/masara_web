@@ -1,58 +1,5 @@
-import { APIRequestContext, Browser, Page } from '@playwright/test';
-import { discipline, startDiagnosis } from '../diagnosis/sections-support';
-import {
-  AHMED,
-  ApiAs,
-  MOHAMED,
-  applicant,
-  asHeadSupervisor,
-  choose,
-  dayFromNow,
-  expect,
-  expectNoViolations,
-  newSession,
-  openYear,
-  run,
-  signIn,
-  switchBranch,
-  test,
-} from '../support';
-import { activate, approveEligible, draftOf, makeLinked, writeApproved } from './iep-support';
-
-/** `2026-06-25` as the pages show it. */
-const shown = (day: string) => day.split('-').reverse().join('/');
-
-/**
- * A Draft that a new Head Supervisor, who may act for a student of any branch, has started. Mohamed, a Specialist in Riyadh,
- * signed the only section, so he is on the care team. Ahmed, the Organization Administrator, registers the student.
- */
-async function startedDraft(
-  { page, request, browser }: { page: Page; request: APIRequestContext; browser: Browser },
-  names: { about: string; email: string; discipline: string; service: string },
-) {
-  const ahmed = await ApiAs.signIn(request, AHMED);
-  const studentId = await applicant(ahmed, names.about);
-  const head = await asHeadSupervisor(page, request, names.email);
-  const { picked, rating, category } = await discipline(head, studentId, names.discipline);
-  const service = await makeLinked(head, '/api/v1/catalog/services', names.service, category.id, {
-    mode: 'Individual',
-    sessionMinutes: 45,
-    sessionsPerWeek: 2,
-  });
-
-  const theirs = await newSession(browser);
-  await signIn(theirs, MOHAMED);
-  await switchBranch(theirs, /Riyadh Branch/);
-  await startDiagnosis(page, theirs, studentId);
-  await approveEligible(page, theirs, {
-    discipline: picked.nameEn,
-    item: rating.nameEn,
-    category: category.nameEn,
-  });
-  const iepId = await draftOf(head, studentId);
-  await head.post(`/api/v1/iep/ieps/${iepId}/start`, null);
-  return { ahmed, head, theirs, studentId, iepId, service };
-}
+import { choose, dayFromNow, expect, expectNoViolations, openYear, run, test } from '../support';
+import { activate, shown, startedDraft, writeApproved } from './iep-support';
 
 /** Every name and number here is made up. */
 test('a Supervisor sees what a Draft lacks, puts it right and activates it; a specialist adds a consultation, which the Supervisor corrects', async ({
@@ -195,14 +142,11 @@ test('a Supervisor changes what the guardian sees of an Active IEP, and records 
   browser,
 }) => {
   test.setTimeout(240_000);
-  const { head, theirs, iepId, service } = await startedDraft(
+  const { head, theirs, iepId, service, specialistId } = await startedDraft(
     { page, request, browser },
     { about: 'IepMeeting', email: 'iep-meeting', discipline: 'IM', service: 'E2EIEMA' },
   );
-  const { careTeam } = await head.get<{ careTeam: { user: { id: string; fullName: string } }[] }>(
-    `/api/v1/iep/ieps/${iepId}`,
-  );
-  await activate(head, iepId, { providerId: careTeam[0].user.id, serviceId: service.id });
+  await activate(head, iepId, { providerId: specialistId, serviceId: service.id });
 
   await page.goto(`/iep/ieps/${iepId}`);
   const view = page.locator('app-guardian-view-card');

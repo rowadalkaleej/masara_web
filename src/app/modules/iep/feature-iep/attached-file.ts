@@ -16,6 +16,7 @@ import { IepFile } from '../data-access/accommodation-models';
 import { FileKind, IepApi } from '../data-access/iep.api';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 
 /** Where the texts of each kind of file are, those of its errors, and the one for a file that is gone. */
 const KEYS: Record<FileKind, { texts: string; errors: string; gone: string }> = {
@@ -91,7 +92,7 @@ export class AttachedFileRecord {
 @Component({
   selector: 'app-attached-file',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AttachedFileRecord, FilePicker, FormField, MatButton],
+  imports: [TranslocoPipe, AttachedFileRecord, FilePicker, FormField, IepNonePipe, MatButton],
   template: `
     @let now = file();
     @let texts = keys().texts;
@@ -107,7 +108,7 @@ export class AttachedFileRecord {
         [canSeeOpenings]="!!before"
       />
     } @else {
-      <p class="muted">{{ texts + '.none' | transloco }}</p>
+      <p class="muted">{{ texts + '.none' | iepNone | transloco }}</p>
     }
     @if (canEdit()) {
       <form (submit)="$event.preventDefault(); save()" novalidate>

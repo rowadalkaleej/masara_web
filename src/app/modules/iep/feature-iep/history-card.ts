@@ -56,6 +56,8 @@ const WHOLE = new Set([
   'objective',
   'points',
   'reason',
+  'reasonCode',
+  'how',
   'service',
   'provider',
   'sessionsPerWeek',
@@ -92,7 +94,12 @@ const ONE_SIDED = /(Added|Removed|^Activated)$/;
             <li>
               <strong>{{ 'iep.history.kinds.' + line.item.kind | transloco }}</strong>
               <div class="muted">
-                {{ line.item.by | iepPerson }} ·
+                @if (line.item.by) {
+                  {{ line.item.by | iepPerson }}
+                } @else {
+                  {{ 'iep.history.bySystem' | transloco }}
+                }
+                ·
                 <bdi>{{ line.item.at | appDate: 'datetime' }}</bdi>
               </div>
               @for (c of line.changes; track $index) {
@@ -119,7 +126,7 @@ const ONE_SIDED = /(Added|Removed|^Activated)$/;
                   </details>
                 } @else if (c.only) {
                   <div>
-                    {{ c.label }}: <span dir="auto">{{ c.only }}</span>
+                    {{ c.label }}: <bdi>{{ c.only }}</bdi>
                   </div>
                 } @else {
                   <div>

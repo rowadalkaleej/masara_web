@@ -117,6 +117,7 @@ export const written: IepObjective = {
     author: mona,
     sentAt: '2026-03-12T08:00:00Z',
     rejectReason: null,
+    rejectCode: null,
     decidedBy: null,
     decidedAt: null,
   },
@@ -178,6 +179,7 @@ export const suggested: IepSupportService = {
     decidedBy: null,
     decidedAt: null,
     reason: null,
+    rejectCode: null,
   },
 };
 
@@ -393,6 +395,11 @@ export const draft: Iep = {
   canSwitchTemplate: true,
   canActivate: true,
   canAddObjective: true,
+  ending: null,
+  ended: null,
+  canChangeEndDate: false,
+  canComplete: false,
+  canCancel: true,
   version: 5,
 };
 
@@ -413,6 +420,8 @@ export const activated: Iep = {
   },
   canSwitchTemplate: false,
   canActivate: false,
+  canChangeEndDate: true,
+  canComplete: true,
   version: 7,
 };
 
@@ -461,6 +470,7 @@ export const summary: IepSummary = {
   endDate: null,
   ageRange: draft.ageRange,
   template: draft.template,
+  canMakeNewDraft: false,
 };
 
 /** The same IEP for someone who may only read it. */
@@ -503,5 +513,17 @@ export const readOnly = (iep: Iep): Iep => {
     teamMeeting: iep.teamMeeting && { ...iep.teamMeeting, earlierCopies: null },
     guardianView: iep.guardianView && { ...iep.guardianView, canChange: false },
     canAddObjective: false,
+    canChangeEndDate: false,
+    canComplete: false,
+    canCancel: false,
   };
+};
+
+/** After a Supervisor completed it, as a Supervisor reads it: nothing in it can be changed. */
+export const completed: Iep = {
+  ...readOnly(activated),
+  status: 'Completed',
+  ended: { how: 'ByHand', at: '2026-06-01T08:00:00Z', by: sara, reason: null },
+  earlierClassTimetables: [],
+  version: 8,
 };

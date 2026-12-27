@@ -1,13 +1,13 @@
-import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges, LoadFailed } from '@shared';
 import { Iep } from '../data-access/models';
-import { IEP_STYLES, leadTo } from '../ui/iep-ui';
+import { IEP_STYLES } from '../ui/iep-ui';
 import { ActivateDialog } from './activate-dialog';
 import { ActivationObstacles, ActivationStanding } from './activation-standing';
 import { PartDialog } from './iep-dialog';
+import { placeLeader } from './place-list';
 
 /** What a Draft still needs, and the button that opens its activation. Only for who may activate it. */
 @Component({
@@ -41,7 +41,7 @@ import { PartDialog } from './iep-dialog';
   styles: [IEP_STYLES, 'p { margin: 0; }'],
 })
 export class ActivationCard implements HasUnsavedChanges {
-  private readonly document = inject(DOCUMENT);
+  protected readonly leadTo = placeLeader();
   protected readonly standing = inject(ActivationStanding);
   private readonly dialog = new PartDialog<ActivateDialog, null, string>(ActivateDialog);
 
@@ -55,9 +55,5 @@ export class ActivationCard implements HasUnsavedChanges {
     this.dialog.open(null, (place) => {
       if (place) this.leadTo(place);
     });
-  }
-
-  protected leadTo(place: string): void {
-    leadTo(this.document.getElementById(place));
   }
 }

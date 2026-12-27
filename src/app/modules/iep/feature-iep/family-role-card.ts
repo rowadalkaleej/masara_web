@@ -26,6 +26,7 @@ import {
 } from '../data-access/section-models';
 import { goalsOf } from '../ui/free-points';
 import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { fillUntouched } from './controls';
 import { NamedObjectiveView, SectionCard, SectionEntry } from './section-card';
 import { FormFrame, SectionForm, WrittenField } from './section-form';
@@ -248,6 +249,7 @@ export class FamilyPracticeForm extends SectionForm {
     TranslocoPipe,
     FamilyContactForm,
     FamilyPracticeForm,
+    IepNonePipe,
     IepTextPipe,
     NamedObjectiveView,
     SectionCard,
@@ -307,7 +309,7 @@ export class FamilyPracticeForm extends SectionForm {
           }
         </app-section-entry>
       } @empty {
-        <p class="muted">{{ 'iep.family.empty' | transloco }}</p>
+        <p class="muted">{{ 'iep.family.empty' | iepNone | transloco }}</p>
       }
     </app-section-card>
   `,

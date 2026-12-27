@@ -32,6 +32,9 @@ const isSuggested = (iep: Iep, id: string): boolean =>
     (s) => s.suggestion?.id === id,
   );
 
+/** The id of the name of what is suggested, which takes the focus when something leads there. */
+export const suggestionTitleId = (suggestionId: string): string => `suggestion-${suggestionId}`;
+
 /** Where a suggestion stands. */
 @Component({
   selector: 'app-suggestion-state',
@@ -60,7 +63,12 @@ export class SuggestionState {
       <dd>
         {{ by.suggestedBy | iepPerson }} · <bdi>{{ by.suggestedAt | appDate }}</bdi>
       </dd>
-      @if (by.status === 'Rejected') {
+      @if (by.rejectCode; as code) {
+        <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
+        <dd>
+          {{ 'iep.rejectCodes.' + code | transloco }} · <bdi>{{ by.decidedAt | appDate }}</bdi>
+        </dd>
+      } @else if (by.status === 'Rejected') {
         <dt>{{ textKey() + '.rejectedBy' | transloco }}</dt>
         <dd>
           {{ by.decidedBy | iepPerson }} · <bdi>{{ by.decidedAt | appDate }}</bdi>

@@ -1,4 +1,5 @@
 import type { OfferedEntry } from './accommodation-models';
+import type { RejectCode } from './ending-models';
 import type { Iep, IepEntry, IepPerson, IepText, OwnTextState } from './models';
 
 /** DTOs of the services of an IEP (`IepServiceMessages.cs` of the API). */
@@ -54,11 +55,13 @@ export interface IepSuggestion {
   status: OwnTextState;
   suggestedBy: IepPerson;
   suggestedAt: string;
-  /** Null while it waits. */
+  /** Null while it waits, and when the system rejected it. */
   decidedBy: IepPerson | null;
   decidedAt: string | null;
   /** Why it was rejected, when somebody wrote it. */
   reason: string | null;
+  /** In its place when the system rejected it. */
+  rejectCode: RejectCode | null;
 }
 
 /** Help without sessions. */

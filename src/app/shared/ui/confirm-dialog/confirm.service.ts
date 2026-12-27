@@ -10,6 +10,8 @@ export interface ConfirmOptions {
   messageKey: string;
   params?: Record<string, unknown>;
   acceptKey?: string;
+  /** For the button that says no, where "Cancel" would not be clear. */
+  cancelKey?: string;
   /** Destructive actions (deactivate, revoke) get a danger-styled accept button. */
   danger?: boolean;
 }
@@ -33,7 +35,7 @@ export class ConfirmService {
         title: t(options.titleKey),
         message: t(options.messageKey),
         accept: t(options.acceptKey ?? 'common.confirm'),
-        cancel: t('common.cancel'),
+        cancel: t(options.cancelKey ?? 'common.cancel'),
         danger: options.danger ?? false,
       },
     });

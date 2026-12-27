@@ -17,12 +17,21 @@ import { IepApi, NoteKind } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 
 /** A short note on the IEP, written in one language: the family's priorities, the student's own views, or a medical text. */
 @Component({
   selector: 'app-note-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, FormField, MatButton, MatFormField, MatInput],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    FormField,
+    IepNonePipe,
+    MatButton,
+    MatFormField,
+    MatInput,
+  ],
   template: `
     @let title = 'iep.notes.' + kind() + '.title' | transloco;
     <section class="card">
@@ -72,7 +81,7 @@ import { IEP_STYLES } from '../ui/iep-ui';
           <bdi>{{ text() }}</bdi>
         </p>
       } @else {
-        <p class="muted">{{ 'iep.notes.' + kind() + '.empty' | transloco }}</p>
+        <p class="muted">{{ 'iep.notes.' + kind() + '.empty' | iepNone | transloco }}</p>
       }
     </section>
   `,

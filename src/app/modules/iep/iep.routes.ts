@@ -25,7 +25,12 @@ export const iepRoutes: Routes = [
         canDeactivate: [unsavedChangesGuard],
         loadComponent: iepPage,
       },
-      { path: 'ieps/:id/set-up', data: { setUp: true }, loadComponent: iepPage },
+      {
+        path: 'ieps/:id/set-up',
+        data: { setUp: true },
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: iepPage,
+      },
     ],
   },
 ];

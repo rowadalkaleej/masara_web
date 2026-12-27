@@ -1,5 +1,5 @@
 import { IEP_STUDENT_LINKS } from './iep.extensions';
-import { summary } from './testing/iep-data';
+import { draft, summary } from './testing/iep-data';
 import { API, openIep } from './testing/open-iep';
 
 const LIST = `${API}/students/s1/ieps`;
@@ -48,6 +48,66 @@ describe("the student's IEPs", () => {
     page.http.expectOne(LIST).flush([summary]);
     await page.render();
     expect(page.el.querySelectorAll('.card')).toHaveLength(1);
+  });
+
+  describe('after a cancelled IEP', () => {
+    const cancelled = { ...summary, status: 'Cancelled', canMakeNewDraft: true };
+    const NEW = 'iep.list.newDraft.open';
+    async function openList(list: object[]) {
+      const page = await openIep('/iep/students/s1');
+      page.http.expectOne(LIST).flush(list);
+      await page.render();
+      return page;
+    }
+
+    it('makes a new Draft after a question that says what it is made from, and opens it', async () => {
+      const page = await openList([cancelled, { ...cancelled, id: 'i0', canMakeNewDraft: false }]);
+      expect(page.el.querySelectorAll('.card button')).toHaveLength(1);
+      await page.click(page.button(NEW));
+      expect(page.asked[0].messageKey).toBe('iep.list.newDraft.message');
+      const post = page.http.expectOne({ method: 'POST', url: LIST });
+      expect(post.request.body).toBeNull();
+      expect(page.button(NEW)!.disabled).toBe(true);
+      post.flush({ ...draft, id: 'i7' }, { status: 201, statusText: 'Created' });
+      await page.render();
+      expect(page.router.url).toBe('/iep/ieps/i7');
+    });
+
+    it('makes none when the answer is no', async () => {
+      const page = await openList([cancelled]);
+      page.confirms.answer = false;
+      await page.click(page.button(NEW));
+      page.http.expectNone({ method: 'POST', url: LIST });
+    });
+
+    it('is not offered to who may not', async () => {
+      const page = await openList([{ ...cancelled, canMakeNewDraft: false }]);
+      expect(page.button(NEW)).toBeUndefined();
+    });
+
+    it.each(['draft_exists', 'student_left', 'no_eligible_diagnosis', 'diagnosis_in_use'])(
+      'says why none was made, and reads the list again: %s',
+      async (code) => {
+        const page = await openList([cancelled]);
+        await page.click(page.button(NEW));
+        page.http.expectOne({ method: 'POST', url: LIST }).flush(
+          {
+            code: `iep.new_draft.${code}`,
+            ...(code === 'draft_exists' && { draftIepId: 'i8' }),
+          },
+          { status: 409, statusText: 'Conflict' },
+        );
+        await page.render();
+        page.http.expectOne(LIST).flush([{ ...cancelled, canMakeNewDraft: false }]);
+        await page.render();
+        const alert = page.el.querySelector('[role=alert]')!;
+        expect(alert.textContent).toContain(`iep.errors.new_draft.${code}`);
+        expect(alert.querySelector('a')?.getAttribute('href') ?? null).toBe(
+          code === 'draft_exists' ? '/iep/ieps/i8' : null,
+        );
+        expect(page.button(NEW)).toBeUndefined();
+      },
+    );
   });
 
   it('is what the link on the student file opens', () => {

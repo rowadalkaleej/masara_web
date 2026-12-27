@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -19,7 +20,7 @@ import { FormField, HasUnsavedChanges } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepSettings } from '../data-access/models';
-import { IEP_STYLES } from '../ui/iep-ui';
+import { IEP_STYLES, leadTo } from '../ui/iep-ui';
 import { SettingGroup } from '../ui/setting-group';
 import {
   SETTING_FIELDS,
@@ -64,7 +65,7 @@ import {
         }
         <form (submit)="$event.preventDefault(); save()" novalidate>
           @for (g of groups(); track g.key) {
-            <h3>{{ 'iep.settingsCard.groups.' + g.key | transloco }}</h3>
+            <h3>{{ 'iep.settingsCard.groups.' + g.heading | transloco }}</h3>
             <div class="form-grid">
               @for (f of g.fields; track f.key) {
                 @let name = 'iep.settings.' + f.key | transloco;
@@ -124,7 +125,7 @@ import {
         <div class="groups">
           @for (g of groups(); track g.key) {
             <div>
-              <h3>{{ 'iep.settingsCard.groups.' + g.key | transloco }}</h3>
+              <h3>{{ 'iep.settingsCard.groups.' + g.heading | transloco }}</h3>
               <app-setting-group
                 [group]="g.key"
                 [settings]="settings()"
@@ -162,6 +163,7 @@ import {
 })
 export class SettingsCard implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = inject(IepStore);
 
   readonly settings = input.required<IepSettings>();
@@ -175,6 +177,8 @@ export class SettingsCard implements HasUnsavedChanges {
   protected readonly groups = computed(() =>
     SETTING_FIELDS.map(({ key, fields }) => ({
       key,
+      // Without the length, what is left of that group is the notice period and the grace period.
+      heading: key === 'dates' && !this.isDraft() ? 'end' : key,
       fields: fields.filter((f) => !this.hidden().includes(f.key)),
     })).filter(({ fields }) => fields.length),
   );
@@ -215,6 +219,9 @@ export class SettingsCard implements HasUnsavedChanges {
   }
 
   protected save(): void {
+    const { graceDays } = this.form.controls;
+    // What the API said of it can be out of date.
+    graceDays.updateValueAndValidity();
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('validation.failed');
@@ -228,7 +235,14 @@ export class SettingsCard implements HasUnsavedChanges {
     const settings = toSettings(this.form.getRawValue());
     this.store.save((iep) => this.api.changeSettings(iep, settings), {
       done: () => this.close(),
-      refused: (key) => this.error.set(key),
+      refused: (key, { code }) => {
+        if (key && code === 'iep.grace_period.over') {
+          graceDays.setErrors({ api: { code: key } });
+          leadTo(this.host.nativeElement.querySelector<HTMLElement>('#graceDays'));
+        } else {
+          this.error.set(key);
+        }
+      },
     });
   }
 

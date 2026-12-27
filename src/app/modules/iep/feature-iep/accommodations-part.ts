@@ -5,6 +5,7 @@ import { HasUnsavedChanges } from '@shared';
 import { ACCOMMODATION_TYPES } from '../data-access/accommodation-models';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { AccommodationItem } from './accommodation-item';
 import { AddAccommodationsData, AddAccommodationsDialog } from './add-accommodations-dialog';
 import { PartDialog } from './iep-dialog';
@@ -16,7 +17,7 @@ import { PartDialog } from './iep-dialog';
 @Component({
   selector: 'app-accommodations-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AccommodationItem, MatButton],
+  imports: [TranslocoPipe, AccommodationItem, IepNonePipe, MatButton],
   template: `
     @let i = iep();
     <section class="card accommodations">
@@ -42,7 +43,7 @@ import { PartDialog } from './iep-dialog';
           }
         </div>
       } @empty {
-        <p class="muted">{{ 'iep.accommodations.empty' | transloco }}</p>
+        <p class="muted">{{ 'iep.accommodations.empty' | iepNone | transloco }}</p>
       }
     </section>
 
@@ -58,7 +59,11 @@ import { PartDialog } from './iep-dialog';
             </button>
           }
         </div>
-        <p class="muted">{{ 'iep.accommodations.suggestions.hint' | transloco }}</p>
+        <p class="muted">
+          {{
+            (i.ended ? 'iep.ended.suggestions' : 'iep.accommodations.suggestions.hint') | transloco
+          }}
+        </p>
         @for (a of i.accommodations.suggested; track a.id) {
           <app-accommodation-item [accommodation]="a" [canEdit]="i.canEdit" [isSuggestion]="true" />
         }

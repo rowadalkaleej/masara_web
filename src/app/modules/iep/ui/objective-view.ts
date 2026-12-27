@@ -10,6 +10,7 @@ import {
 import { LanguageService, objectiveFragment } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, Tag, TagTone, translationChanges } from '@shared';
+import { IepStore } from '../data-access/iep.store';
 import { IepObjective, ObjectiveStatus, OwnTextState } from '../data-access/models';
 import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe, leadTo } from './iep-ui';
 import { MeasureText } from './measure-text';
@@ -73,7 +74,12 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
           </dd>
         }
         @if (o.ownText; as own) {
-          @if (own.rejectReason) {
+          @if (own.rejectCode; as code) {
+            <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
+            <dd>
+              {{ 'iep.rejectCodes.' + code | transloco }} · <bdi>{{ own.decidedAt | appDate }}</bdi>
+            </dd>
+          } @else if (own.rejectReason) {
             <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
             <dd>
               <p class="text">
@@ -146,7 +152,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         <dd>
           @if (o.responsible; as who) {
             {{ who | iepPerson }}
-            @if (!team().has(who.id)) {
+            @if (!store.iep()?.ended && !team().has(who.id)) {
               <app-tag tone="warning">{{ 'iep.objectives.leftTeam' | transloco }}</app-tag>
             }
           } @else {
@@ -207,6 +213,7 @@ export class ObjectiveView {
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
+  protected readonly store = inject(IepStore);
 
   readonly objective = input.required<IepObjective>();
   /** The ids of the care team members. Who left keeps the objective until it is given to somebody else. */

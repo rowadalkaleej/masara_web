@@ -20,10 +20,14 @@ export const SETTING_GROUPS: readonly { key: string; settings: readonly SettingK
   { key: 'sections', settings: ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation'] },
 ];
 
-/** A number of sessions in words, in the plural form of the language. */
-export function sessionsText(n: number, lang: string, t: Translate): string {
-  return t(`iep.sessionCount.${new Intl.PluralRules(lang).select(n)}`, { n });
+/** A text with a number `n` in it, in the plural form of the language. `textKey` has a text for each form. */
+export function countText(textKey: string, n: number, lang: string, t: Translate): string {
+  return t(`${textKey}.${new Intl.PluralRules(lang).select(n)}`, { n });
 }
+
+/** A number of sessions in words. */
+export const sessionsText = (n: number, lang: string, t: Translate): string =>
+  countText('iep.sessionCount', n, lang, t);
 
 /** "3 sessions in a row". */
 export function masteryRuleText(rule: MasteryRule, lang: string, t: Translate): string {
@@ -95,6 +99,10 @@ export function fieldText(
       return IEP_STATUSES.some((s) => s === value)
         ? t(`iep.statuses.${value}`)
         : t(`iep.objectives.statuses.${value}`);
+    case 'how':
+      return value === null ? '—' : t(`iep.ended.how.${value}`);
+    case 'reasonCode':
+      return value === null ? '—' : t(`iep.rejectCodes.${value}`);
     case 'ownText':
       return value === null ? '—' : t(`iep.ownText.states.${value}`);
     case 'mode':
