@@ -68,6 +68,11 @@ import { ResponseTimeDialog } from './response-time-dialog';
             {{ 'conversations.responseTime.title' | transloco }}
           </button>
         }
+        @if (branch && supervises()) {
+          <a matButton="filled" routerLink="/conversations/activity-request">{{
+            'conversations.activityRequest.title' | transloco
+          }}</a>
+        }
       </div>
     </app-page-header>
     <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
@@ -140,8 +145,11 @@ export class BranchInbox {
   protected readonly live = inject(LiveConnection);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly scope = inject(SupervisorScope);
   /** The others who read the inbox may not know the response time. */
-  protected readonly isSupervisor = inject(SupervisorScope).isSupervisor;
+  protected readonly isSupervisor = this.scope.isSupervisor;
+  /** Only they ask the guardians to do activities. */
+  protected readonly supervises = this.scope.supervisesActiveBranch;
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 

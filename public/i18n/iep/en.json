@@ -682,7 +682,8 @@
     "family_role": {
       "not_found": "The family role no longer has this objective.",
       "already_added": "The family role has this objective already. Edit it there.",
-      "objective_pending": "This objective is in own words and not approved yet. It can be practised at home after the approval."
+      "objective_pending": "This objective is in own words and not approved yet. It can be practised at home after the approval.",
+      "photo_not_found": "The photo is no longer available. The guardian may have taken the mark off."
     },
     "consultation": {
       "not_found": "The log no longer has this consultation.",
@@ -1366,6 +1367,13 @@
     "contactHowOften": "How often",
     "contactHowOftenHint": "For example every week.",
     "guidance": "Guidance given to the family",
+    "askFamily": "New activity request",
+    "doneMarks": {
+      "title": "What the family did",
+      "empty": "The family has marked nothing as done yet.",
+      "photo": "Photo",
+      "note": "Note"
+    },
     "remove": {
       "title": "Take this objective out of the family role?",
       "message": "The family no longer practises \"{{name}}\" at home. The objective itself stays on the IEP."

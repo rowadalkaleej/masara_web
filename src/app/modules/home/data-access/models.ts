@@ -79,6 +79,14 @@ export interface ParentItemsToAnswer {
   itemCount: number;
 }
 
+/** `GET conversations/activity-requests/to-do`: an activity request with activities that no guardian marked done yet. */
+export interface ActivitiesToDo {
+  conversationId: string;
+  studentId: string;
+  title: string;
+  count: number;
+}
+
 /** `GET students/assigned`: a page of the teacher's students (only what the home needs). */
 export interface AssignedStudent {
   id: string;
@@ -169,6 +177,7 @@ export interface HomeData {
   overview: OrganizationOverview | null;
   children: MyChild[];
   parentItemsToAnswer: ParentItemsToAnswer[];
+  activitiesToDo: ActivitiesToDo[];
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
   mySections: MySection[];

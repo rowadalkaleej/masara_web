@@ -5,6 +5,8 @@ import { APP_CONFIG, silentErrors, toParams } from '@core';
 import type { PageQuery } from '@shared';
 import { Observable } from 'rxjs';
 import {
+  ActivityOffer,
+  ActivityRequestInput,
   ConversationAuditEntry,
   ConversationDetails,
   ConversationItem,
@@ -18,7 +20,9 @@ import {
   MySpecialEducationScope,
   Page,
   QuestionInput,
+  RequestedActivity,
   ResponseTime,
+  StudentFound,
 } from './models';
 
 /** Typed access to `/api/v1/conversations`, and the Students and Identity reads its screens need. */
@@ -33,6 +37,48 @@ export class ConversationsApi {
       `${this.base}/questions`,
       files.length ? toForm({ ...question }, files) : question,
     );
+  }
+
+  /** The students of the branch by name or number, for whoever opens an activity request. */
+  students(branchId: string, search: string, pageSize: number): Observable<Page<StudentFound>> {
+    return this.http.get<Page<StudentFound>>(`${this.root}/students`, {
+      params: toParams({ branchId, search, page: 1, pageSize }),
+      context: silentErrors(),
+    });
+  }
+
+  // The form of an activity request shows why one of these two failed.
+  activityOffer(studentId: string): Observable<ActivityOffer> {
+    return this.http.get<ActivityOffer>(`${this.base}/activity-requests/offer`, {
+      params: { studentId },
+      context: silentErrors(),
+    });
+  }
+
+  requestActivities(request: ActivityRequestInput): Observable<ConversationDetails> {
+    return this.http.post<ConversationDetails>(`${this.base}/activity-requests`, request, {
+      context: silentErrors(),
+    });
+  }
+
+  // The activity itself shows why one of these two failed.
+  markDone(
+    id: string,
+    activityId: string,
+    note: string,
+    photos: readonly File[],
+  ): Observable<RequestedActivity> {
+    return this.http.post<RequestedActivity>(
+      `${this.base}/${id}/activities/${activityId}/done`,
+      photos.length ? toForm({ note }, photos) : { note },
+      { context: silentErrors() },
+    );
+  }
+
+  removeDoneMark(id: string, markId: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/done-marks/${markId}/remove`, null, {
+      context: silentErrors(),
+    });
   }
 
   // A quiet read is one the person did not ask for, so its failure raises no toast.
@@ -63,8 +109,8 @@ export class ConversationsApi {
     return this.http.post<void>(`${this.base}/${id}/typing`, null, { context: silentErrors() });
   }
 
-  /** The person was shown the conversation up to and including this message. */
-  read(id: string, messageId: string): Observable<void> {
+  /** The person was shown the conversation up to and including this message; null while it has none. */
+  read(id: string, messageId: string | null): Observable<void> {
     return this.http.post<void>(
       `${this.base}/${id}/read`,
       { messageId },

@@ -19,12 +19,14 @@ import { ConversationsApi } from './data-access/conversations.api';
 import { LiveConnection, LiveProblem } from './data-access/live-connection';
 import { LiveEvent } from './data-access/live-events';
 import {
+  ActivityOffer,
   ConversationAttachment,
   ConversationAuditEntry,
   ConversationDetails,
   ConversationItem,
   ConversationLine,
   ConversationMember,
+  DoneMark,
   Page,
 } from './data-access/models';
 
@@ -114,6 +116,84 @@ export const report: ConversationAttachment = {
   contentType: 'application/pdf',
   kind: 'Pdf',
   size: 200 * 1024,
+};
+
+/** A guardian did it, with a note and a photo. */
+export const doneByAhmed: DoneMark = {
+  id: 'd1',
+  by: conversation.openedBy,
+  at: '2026-12-22T09:00:00Z',
+  note: 'He did it twice',
+  photo,
+};
+
+/** Without a message. The first activity is done and is written in both languages; the second is not, has a date, and is
+ * written in Arabic only. */
+export const activityRequest: ConversationDetails = {
+  ...conversation,
+  kind: 'ActivityRequest',
+  title: 'This week',
+  openedBy: { userId: 'u2', fullName: 'سارة خالد', fullNameEn: 'Sara Khaled' },
+  messages: [],
+  lines: [
+    {
+      id: 'd1-done',
+      kind: 'ActivityDone',
+      by: doneByAhmed.by,
+      at: doneByAhmed.at,
+      activity: {
+        activityId: 'a1',
+        objective: { ar: 'ينظر إلى الناس', en: 'Looks at people' },
+        note: doneByAhmed.note,
+        photo,
+      },
+    },
+  ],
+  activityRequest: {
+    canMark: true,
+    isIepEnded: false,
+    activities: [
+      {
+        id: 'a1',
+        objectiveId: 'o1',
+        objective: { ar: 'ينظر إلى الناس', en: 'Looks at people' },
+        instruction: { ar: 'انظروا إليه', en: 'Look at him' },
+        dueOn: null,
+        done: doneByAhmed,
+      },
+      {
+        id: 'a2',
+        objectiveId: 'o2',
+        objective: { ar: 'يسمي الأشياء', en: null },
+        instruction: { ar: 'سموا الأشياء على العشاء', en: null },
+        dueOn: '2026-12-30',
+        done: null,
+      },
+    ],
+  },
+};
+
+/** One activity of the family role, and one that the catalog suggests. */
+export const activityOffer: ActivityOffer = {
+  iepId: 'i1',
+  student,
+  today: '2026-12-27',
+  activities: [
+    {
+      sourceId: 'p1',
+      isSuggested: false,
+      objectiveId: 'o2',
+      objective: { ar: 'يسمي الأشياء', en: 'Names things' },
+      instruction: { ar: 'سموا الأشياء على العشاء', en: 'Name things at dinner' },
+    },
+    {
+      sourceId: 'o1',
+      isSuggested: true,
+      objectiveId: 'o1',
+      objective: { ar: 'ينظر إلى الناس', en: 'Looks at people' },
+      instruction: { ar: null, en: 'Look at him' },
+    },
+  ],
 };
 
 /** The first message edited by its author, then hidden by the Supervisor. */

@@ -5,8 +5,11 @@ import { ConversationPage } from '@modules/conversations/feature-conversation/co
 import { AddMemberDialog } from '@modules/conversations/feature-conversation/add-member-dialog';
 import { AddedConversations } from '@modules/conversations/feature-added-conversations/added-conversations';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
+import { NewActivityRequest } from '@modules/conversations/feature-activity-request/new-activity-request';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import {
+  activityOffer,
+  activityRequest,
   auditEntries,
   buttonIn,
   conversation,
@@ -435,7 +438,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     expect(members.textContent).toMatch(/أُضيف بواسطة .سارة خالد./);
     expect(members.textContent).toContain('قراءة فقط');
     expect(buttonIn(members, 'السماح بالكتابة')).toBeDefined();
-    const lines = [...el.querySelectorAll('app-member-line')].map((line) => line.textContent);
+    const lines = [...el.querySelectorAll('app-conversation-line')].map((line) => line.textContent);
     expect(lines[0]).toMatch(
       /تمت إضافة .عمر علي. \(فريق الرعاية\) إلى المحادثة بواسطة .سارة خالد./,
     );
@@ -463,6 +466,42 @@ describe('conversations screens in Arabic, with the real translations', () => {
     });
     expect(el.textContent).toContain('لا يوجد عضو آخر في فريق الرعاية يمكن إضافته');
     await submit();
+    expectArabic(el);
+  });
+
+  it('shows a guardian the activities, and marks one done', async () => {
+    stubObjectUrls();
+    const { el, press } = await render(ConversationPage, {
+      ...arabic,
+      isGuardian: true,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of(activityRequest),
+        myChildren: () => of([]),
+        attachment: () => of(new Blob(['x'])),
+      },
+    });
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(el.querySelector('app-activity-item .by')!.textContent).toMatch(/أنجزه .أحمد علي./);
+    expect(buttonIn(el, 'تراجع')).toBeDefined();
+    expect(el.querySelector('app-conversation-line')!.textContent).toMatch(
+      /تم إنجاز النشاط بواسطة .أحمد علي.: .ينظر إلى الناس./,
+    );
+    await press('تم');
+    expect(buttonIn(el, 'تأكيد الإنجاز')).toBeDefined();
+    expectArabic(el);
+  });
+
+  it('shows a Supervisor the form of an activity request', async () => {
+    const { el, settle, submit } = await render(NewActivityRequest, {
+      ...arabic,
+      inputs: { studentId: 's1' },
+      api: { activityOffer: () => of(activityOffer) },
+    });
+    await submit();
+    expectArabic(el);
+    el.querySelectorAll<HTMLElement>('mat-checkbox input')[1].click();
+    await settle();
     expectArabic(el);
   });
 

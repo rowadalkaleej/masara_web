@@ -27,6 +27,12 @@ describe('notification template labels, with the real translations', () => {
   it.each([
     { key: 'conversations.message_posted', language: 'en', label: 'New message in a conversation' },
     { key: 'conversations.message_posted', language: 'ar', label: 'رسالة جديدة في محادثة' },
+    {
+      key: 'conversations.activity_request',
+      language: 'en',
+      label: 'Activity request, to the guardian',
+    },
+    { key: 'conversations.activity_request', language: 'ar', label: 'طلب أنشطة لولي الأمر' },
     { key: 'conversations.overdue', language: 'en', label: 'Overdue conversation' },
     { key: 'conversations.overdue', language: 'ar', label: 'محادثة متأخرة' },
     {

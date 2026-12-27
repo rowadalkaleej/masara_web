@@ -11,6 +11,7 @@
   "quickLook": "At a glance",
   "myChildren": "My children",
   "askedOfYou": "Asked of you: the school's questions ({{n}})",
+  "askedActivities": "Asked of you: activities at home ({{n}})",
   "careTeamStudents": "My students",
   "classAccommodations": {
     "zero": "{{n}} students in your groups have accommodations",
@@ -73,6 +74,7 @@
     "returnedSection": "Correct a returned diagnosis section",
     "fillSection": "Fill a diagnosis section",
     "answerQuestions": "Answer the school's questions",
+    "doActivities": "Do activities at home",
     "rejectedObjective": "Change a rejected objective of an IEP",
     "finishSession": "Finish a started session",
     "completeSession": "Complete an incomplete session",
@@ -88,6 +90,7 @@
     "returnedSection": "Correct",
     "fillSection": "Fill",
     "answerQuestions": "Answer",
+    "doActivities": "Open",
     "rejectedObjective": "Open",
     "finishSession": "Open",
     "completeSession": "Complete",
@@ -102,6 +105,7 @@
     "yearResults": "{{n}} results",
     "uncovered": "Not covered: {{n}}",
     "questions": "Questions: {{n}}",
+    "activities": "Activities: {{n}}",
     "session": "Session {{number}} of {{total}}",
     "sessionAlone": "Session {{number}}",
     "moreSessions": "Sessions: {{n}}"

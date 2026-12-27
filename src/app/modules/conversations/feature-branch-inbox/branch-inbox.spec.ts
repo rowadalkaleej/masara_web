@@ -23,6 +23,24 @@ describe('BranchInbox', () => {
     expect(row.textContent).toContain('conversations.status.staff.WaitingForSupervisor');
   });
 
+  it.each([
+    ['a Supervisor of the branch', { isHeadSupervisor: false, supervisorBranches: [riyadh] }, true],
+    ['the Head Supervisor', { isHeadSupervisor: true, supervisorBranches: [] }, true],
+    [
+      'a Supervisor of another branch',
+      { isHeadSupervisor: false, supervisorBranches: [{ ...riyadh, id: 'jed' }] },
+      false,
+    ],
+    ['who only reads it', { isHeadSupervisor: false, supervisorBranches: [] }, false],
+  ])('leads %s to a new activity request: %#', async (_, scope, isThere) => {
+    const { el, settle } = await render(BranchInbox, {
+      permissions: [CP.studentsView],
+      api: { branchInbox: () => of(pageOf(item)), mySpecialEducationScope: () => of(scope) },
+    });
+    await settle();
+    expect(!!el.querySelector('a[href="/conversations/activity-request"]')).toBe(isThere);
+  });
+
   it('marks an overdue conversation beside its status, which stays as it is', async () => {
     const { el } = await render(BranchInbox, {
       api: { branchInbox: () => of(pageOf({ ...item, isOverdue: true })) },

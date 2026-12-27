@@ -37,6 +37,7 @@ import {
   ConversationReader,
   GuardianPresence,
   MyChild,
+  RequestedActivity,
 } from '../data-access/models';
 import { CP } from '../data-access/permissions';
 import { Reloads } from '../data-access/reloads';
@@ -49,6 +50,7 @@ import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
 import { pageVisible } from '../ui/page-visible';
 import { messageControls } from '../ui/text-control';
+import { ActivityList } from './activity-list';
 import {
   HistoryDialog,
   HistoryDialogData,
@@ -56,7 +58,7 @@ import {
   historyDialog,
 } from './history-dialog';
 import { isBelowScreen, placeKeeper } from './keep-place';
-import { MemberLine, memberLineText } from './member-line';
+import { ConversationLineView, lineText } from './line';
 import { MemberList } from './member-list';
 import { Message } from './message';
 import { PresenceList } from './presence-list';
@@ -90,7 +92,8 @@ const SHOWN_PART = 0.5;
     MatButton,
     AttachmentPicker,
     LiveNotice,
-    MemberLine,
+    ActivityList,
+    ConversationLineView,
     MemberList,
     Message,
     PresenceList,
@@ -107,14 +110,17 @@ const SHOWN_PART = 0.5;
             }}</a>
           }
           @if (c.canActOnHistory && !c.isHidden) {
-            <button
-              matButton="outlined"
-              class="move-conversation"
-              type="button"
-              (click)="actOnHistory('move', c)"
-            >
-              {{ 'conversations.history.move.action' | transloco }}
-            </button>
+            <!-- An activity request is about what this student works on. -->
+            @if (c.kind !== 'ActivityRequest') {
+              <button
+                matButton="outlined"
+                class="move-conversation"
+                type="button"
+                (click)="actOnHistory('move', c)"
+              >
+                {{ 'conversations.history.move.action' | transloco }}
+              </button>
+            }
             <button
               matButton="outlined"
               class="hide-conversation"
@@ -164,6 +170,14 @@ const SHOWN_PART = 0.5;
           (outdated)="refresh()"
         />
       }
+      @if (c.activityRequest; as request) {
+        <app-activity-list
+          [conversationId]="c.id"
+          [request]="request"
+          (changed)="activityChanged($event)"
+          (outdated)="refresh()"
+        />
+      }
       <section class="card" aria-labelledby="messages-title">
         <div class="head">
           <h2 id="messages-title" class="card-title">
@@ -193,8 +207,12 @@ const SHOWN_PART = 0.5;
                 />
               </li>
             } @else if (entry.line) {
-              <li #entryItem><app-member-line [line]="entry.line" /></li>
+              <li #entryItem>
+                <app-conversation-line [conversationId]="c.id" [line]="entry.line" />
+              </li>
             }
+          } @empty {
+            <li class="muted">{{ 'conversations.conversation.noMessages' | transloco }}</li>
           }
         </ol>
         @if (unseen(); as firstId) {
@@ -401,7 +419,7 @@ export class ConversationPage {
       : 'staff';
   });
 
-  /** The messages, with the lines about members among them. */
+  /** The messages, with the lines about members and activities among them. */
   protected readonly timeline = computed(() => {
     const conversation = this.conversation();
     return conversation ? timelineOf(conversation) : [];
@@ -439,6 +457,8 @@ export class ConversationPage {
   private readUpTo: string | undefined;
   /** The message the API is being told about. */
   private tellingUpTo: string | undefined;
+  /** The API was told that they were shown a conversation that has no message yet. */
+  private readWithoutMessages = false;
 
   private readonly currentProblem = liveProblem(this.reloads);
   /** The same, once it is on the screen. */
@@ -477,6 +497,7 @@ export class ConversationPage {
     this.stopTyping();
     this.unseen.set(null);
     this.shownUpTo = this.readUpTo = this.tellingUpTo = undefined;
+    this.readWithoutMessages = false;
     this.reloads.now();
   }
 
@@ -553,7 +574,7 @@ export class ConversationPage {
   }
 
   private newsOfLine(line: ConversationLine): string {
-    const { key, params } = memberLineText(line, this.language.code());
+    const { key, params } = lineText(line, this.language.code());
     return this.transloco.translate(key, params);
   }
 
@@ -630,6 +651,10 @@ export class ConversationPage {
       const shownIds = this.shownIds();
       if (!conversation || conversation.id !== this.id() || !this.pageVisible()) return;
       const ids = conversation.messages.map((m) => m.id);
+      if (!ids.length) {
+        untracked(() => this.tellReadWithoutMessages(conversation.id));
+        return;
+      }
       const last = Math.max(...ids.map((id, i) => (shownIds.has(id) ? i : -1)));
       if (last > ids.indexOf(this.shownUpTo ?? '')) this.shownUpTo = ids[last];
       untracked(() => this.tellRead(conversation.id));
@@ -656,6 +681,21 @@ export class ConversationPage {
       .subscribe({
         complete: () => answered(messageId),
         error: () => answered(this.readUpTo),
+      });
+  }
+
+  /** There is nothing to scroll to: what it asks is at the top. Told again after the next reload when it failed. */
+  private tellReadWithoutMessages(id: string): void {
+    if (this.readWithoutMessages) return;
+    this.readWithoutMessages = true;
+    const visit = this.visit;
+    this.api
+      .read(id, null)
+      .pipe(timeout(READ_TIMEOUT_MS))
+      .subscribe({
+        error: () => {
+          if (visit === this.visit) this.readWithoutMessages = false;
+        },
       });
   }
 
@@ -773,6 +813,18 @@ export class ConversationPage {
     this.conversation.update(
       (c) => c && { ...c, messages: c.messages.map((m) => (m.id === message.id ? message : m)) },
     );
+    this.refresh();
+  }
+
+  /** Shows the activity as it is now; its line comes with the reload. */
+  protected activityChanged(activity: RequestedActivity): void {
+    this.conversation.update((c) => {
+      if (!c?.activityRequest) return c;
+      const activities = c.activityRequest.activities.map((a) =>
+        a.id === activity.id ? activity : a,
+      );
+      return { ...c, activityRequest: { ...c.activityRequest, activities } };
+    });
     this.refresh();
   }
 

@@ -20,7 +20,8 @@ export type TaskKind =
   | 'approveYearResults'
   | 'branchWithoutManager'
   | 'uncoveredCareTeam'
-  | 'answerQuestions';
+  | 'answerQuestions'
+  | 'doActivities';
 
 /** One thing the signed-in user has to do, built from the home parts (role dashboards W2). */
 export interface HomeTask {
@@ -223,6 +224,21 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     });
   }
 
+  for (const request of data.activitiesToDo) {
+    const child = data.children.find((c) => c.studentId === request.studentId);
+    if (!child) continue;
+    tasks.push({
+      kind: 'doActivities',
+      about: both(child.fullNameAr, child.fullNameEn),
+      detail: both(request.title, request.title),
+      note: { key: 'home.notes.activities', params: { n: request.count } },
+      due: null,
+      count: request.count,
+      tone: 'gold',
+      link: ['/conversations', request.conversationId],
+    });
+  }
+
   return tasks;
 }
 
@@ -268,6 +284,7 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'completeSession',
   'moreSessions',
   'uncoveredCareTeam',
+  'doActivities',
 ];
 
 /** The "needs my action" list of the D1 dashboard: one row per kind with the total count. */

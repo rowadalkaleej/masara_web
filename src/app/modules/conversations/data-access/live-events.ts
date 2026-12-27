@@ -23,7 +23,8 @@ export type LiveEvent =
       name: 'conversationOpened';
       data: {
         conversationId: string;
-        messageId: string;
+        /** Null when it was opened without a message. */
+        messageId: string | null;
         status: ConversationStatus;
         lastMessageAt: string;
       };
@@ -37,6 +38,8 @@ export type LiveEvent =
   | { name: 'conversationOverdue'; data: { conversationId: string } }
   /** A care team member was added or removed, or got another permission. */
   | { name: 'membersChanged'; data: { conversationId: string } }
+  /** An activity was marked done, or its mark was taken off. */
+  | { name: 'activitiesChanged'; data: { conversationId: string } }
   /** It was hidden, or moved to another student, and the person can no longer open it. */
   | { name: 'conversationGone'; data: { conversationId: string } }
   | { name: 'typing'; data: LiveTyping }
@@ -73,6 +76,7 @@ const NAMES: Record<LiveEvent['name'], true> = {
   statusChanged: true,
   conversationOverdue: true,
   membersChanged: true,
+  activitiesChanged: true,
   conversationGone: true,
   typing: true,
   presence: true,

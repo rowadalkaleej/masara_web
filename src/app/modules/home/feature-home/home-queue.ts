@@ -6,7 +6,7 @@ import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService, QUESTIONS_FRAGMENT } from '@core';
 import { AppDatePipe, EmptyState } from '@shared';
-import { HomeData } from '../data-access/models';
+import { ActivitiesToDo, HomeData } from '../data-access/models';
 import { HomeTask, TaskGroupKey, groupTasks } from '../data-access/tasks';
 import { TaskRow } from '../ui/task-row';
 import { CareTeamStudentsCard } from './care-team-students';
@@ -92,6 +92,15 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                   }}</span>
                 </a>
               }
+              @for (r of toDo().get(c.studentId); track r.conversationId) {
+                <a class="asked" [routerLink]="['/conversations', r.conversationId]">
+                  {{ 'home.askedActivities' | transloco: { n: r.count } }}
+                  <span class="cdk-visually-hidden"
+                    ><bdi>{{ r.title }}</bdi> ·
+                    {{ lang() === 'ar' ? c.fullNameAr : (c.fullNameEn ?? c.fullNameAr) }}</span
+                  >
+                </a>
+              }
             } @empty {
               <app-empty-state [title]="'home.empty.children' | transloco" />
             }
@@ -173,6 +182,15 @@ export class HomeQueue {
   protected readonly toAnswer = computed(
     () => new Map(this.data().parentItemsToAnswer.map((p) => [p.studentId, p.itemCount])),
   );
+
+  /** The activity requests with something left to do at home, by child. */
+  protected readonly toDo = computed(() => {
+    const byChild = new Map<string, ActivitiesToDo[]>();
+    for (const request of this.data().activitiesToDo) {
+      byChild.set(request.studentId, [...(byChild.get(request.studentId) ?? []), request]);
+    }
+    return byChild;
+  });
 
   protected readonly numbers = computed(() => {
     const d = this.data();

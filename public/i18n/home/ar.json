@@ -11,6 +11,7 @@
   "quickLook": "نظرة سريعة",
   "myChildren": "أبنائي",
   "askedOfYou": "مطلوب منك: أسئلة المدرسة ({{n}})",
+  "askedActivities": "مطلوب منك: أنشطة في المنزل ({{n}})",
   "careTeamStudents": "طلابي",
   "classAccommodations": {
     "zero": "{{n}} طالب في مجموعاتك لهم تسهيلات",
@@ -73,6 +74,7 @@
     "returnedSection": "تصحيح قسم تشخيص معاد",
     "fillSection": "تعبئة قسم تشخيص",
     "answerQuestions": "الإجابة عن أسئلة المدرسة",
+    "doActivities": "القيام بأنشطة في المنزل",
     "rejectedObjective": "تعديل هدف مرفوض في خطة",
     "finishSession": "إنهاء جلسة بدأت",
     "completeSession": "إكمال جلسة غير مكتملة",
@@ -88,6 +90,7 @@
     "returnedSection": "تصحيح",
     "fillSection": "تعبئة",
     "answerQuestions": "إجابة",
+    "doActivities": "فتح",
     "rejectedObjective": "فتح",
     "finishSession": "فتح",
     "completeSession": "إكمال",
@@ -102,6 +105,7 @@
     "yearResults": "{{n}} نتيجة",
     "uncovered": "غير مغطى: {{n}}",
     "questions": "عدد الأسئلة: {{n}}",
+    "activities": "عدد الأنشطة: {{n}}",
     "session": "الجلسة {{number}} من {{total}}",
     "sessionAlone": "الجلسة {{number}}",
     "moreSessions": "عدد الجلسات: {{n}}"

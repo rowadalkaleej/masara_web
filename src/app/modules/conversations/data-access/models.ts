@@ -7,7 +7,7 @@ export interface Page<T> {
 
 export const EMPTY_PAGE: Page<never> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
-export type ConversationKind = 'Question';
+export type ConversationKind = 'Question' | 'ActivityRequest';
 export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian' | 'Closed';
 /** What a message's author wrote it as; the Head Supervisor writes as a Supervisor. */
 export type AuthorRole = 'Guardian' | 'Supervisor' | 'CareTeamMember';
@@ -132,13 +132,93 @@ export interface ConversationMember {
   hasAccess: boolean;
 }
 
-/** A line among the messages: a care team member was added or removed. */
-export interface ConversationLine {
+/** A line among the messages: a care team member was added or removed, or a guardian marked an activity done or took the
+ * mark off. */
+export type ConversationLine = MemberLine | ActivityLine;
+
+interface LineBase {
   id: string;
-  kind: 'MemberAdded' | 'MemberRemoved';
-  person: ConversationPerson;
   by: ConversationPerson;
   at: string;
+}
+
+export interface MemberLine extends LineBase {
+  kind: 'MemberAdded' | 'MemberRemoved';
+  person: ConversationPerson;
+}
+
+export interface ActivityLine extends LineBase {
+  kind: 'ActivityDone' | 'ActivityUndone';
+  activity: {
+    activityId: string;
+    objective: SentText;
+    /** Null without one, and once the mark was taken off, like the photo. */
+    note: string | null;
+    photo: ConversationAttachment | null;
+  };
+}
+
+/** A text in Arabic, in English or in both. */
+export interface SentText {
+  ar: string | null;
+  en: string | null;
+}
+
+/** An activity as it was sent to the guardians. */
+export interface RequestedActivity {
+  id: string;
+  objectiveId: string;
+  objective: SentText;
+  instruction: SentText;
+  /** A date without a time. */
+  dueOn: string | null;
+  /** Null while it is not done. */
+  done: DoneMark | null;
+}
+
+export interface DoneMark {
+  id: string;
+  by: ConversationPerson;
+  at: string;
+  note: string | null;
+  /** Read like the file of a message. */
+  photo: ConversationAttachment | null;
+}
+
+/** What a conversation of the kind `ActivityRequest` has beside the others. */
+export interface ActivityRequest {
+  activities: RequestedActivity[];
+  /** The caller marks activities done and takes marks off. */
+  canMark: boolean;
+  /** No mark changes any more. */
+  isIepEnded: boolean;
+}
+
+/** What a Supervisor can ask the guardians of a student to do. */
+export interface ActivityOffer {
+  iepId: string;
+  student: ConversationStudent;
+  /** In the student's branch: the first date an activity can have. */
+  today: string;
+  activities: OfferedActivity[];
+}
+
+export interface OfferedActivity {
+  /** What an activity of the request is named by. */
+  sourceId: string;
+  /** From the catalog, and not in the family role. */
+  isSuggested: boolean;
+  objectiveId: string;
+  objective: SentText;
+  instruction: SentText;
+}
+
+export interface ActivityRequestInput {
+  studentId: string;
+  title: string;
+  activities: { sourceId: string; instruction: SentText; dueOn: string | null }[];
+  /** Empty for none. */
+  message: string;
 }
 
 /** A conversation with all its messages, oldest first. */
@@ -172,6 +252,8 @@ export interface ConversationDetails {
   lines: ConversationLine[];
   /** Every guardian with access. Only for the Supervisors. */
   presence?: GuardianPresence[];
+  /** Only for that kind, which may have no message. */
+  activityRequest?: ActivityRequest;
 }
 
 export interface QuestionInput {
@@ -182,6 +264,8 @@ export interface QuestionInput {
 
 export const TITLE_MAX_LENGTH = 150;
 export const TEXT_MAX_LENGTH = 4000;
+export const MAX_ACTIVITIES = 20;
+export const INSTRUCTION_MAX_LENGTH = 2000;
 /** Of an action on the history of a conversation. */
 export const REASON_MAX_LENGTH = 500;
 
@@ -194,6 +278,11 @@ export const ATTACHMENT_MAX_BYTES: Record<AttachmentKind, number> = {
   Audio: 20 * MB,
   Video: 50 * MB,
 };
+
+/** A student in a list to choose from (`GET students`). */
+export interface StudentFound extends ConversationStudent {
+  studentNumber: string;
+}
 
 /** One of the signed-in guardian's children (`GET students/my-children`). */
 export interface MyChild {

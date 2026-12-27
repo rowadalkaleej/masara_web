@@ -24,6 +24,7 @@ const data = (): HomeData => ({
   overview: null,
   children: [],
   parentItemsToAnswer: [],
+  activitiesToDo: [],
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],

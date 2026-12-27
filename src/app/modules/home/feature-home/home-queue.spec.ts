@@ -73,6 +73,7 @@ describe('HomeQueue', () => {
       overview: null,
       children: [],
       parentItemsToAnswer: [],
+      activitiesToDo: [],
       myStudents: [],
       uncoveredCareTeams: [],
       mySections: [
@@ -175,6 +176,7 @@ describe('HomeQueue', () => {
       overview: null,
       children: [child, { ...child, studentId: 's2', fullNameAr: 'علي', fullNameEn: 'Ali' }],
       parentItemsToAnswer: [{ studentId: 's2', itemCount: 3 }],
+      activitiesToDo: [],
       myStudents: [],
       uncoveredCareTeams: [],
       mySections: [],
@@ -226,6 +228,21 @@ describe('HomeQueue', () => {
       ]);
       expect(lines[0].textContent).toContain('home.tasks.answerQuestions');
       expect(lines[0].textContent).toContain('علي');
+    });
+
+    it('has a line at the child, and a task, for each activity request with something left to do', async () => {
+      const request = { conversationId: 'c1', studentId: 's1', title: 'This week', count: 2 };
+      const el = await open({ ...data, parentItemsToAnswer: [], activitiesToDo: [request] });
+      const lines = [...el.querySelectorAll('.people a')];
+      expect(lines.map((a) => a.getAttribute('href'))).toEqual([
+        '/my-children/s1',
+        '/conversations/c1',
+        '/my-children/s2',
+      ]);
+      expect(lines[1].textContent).toContain('home.askedActivities');
+      const task = el.querySelector('app-task-row')!;
+      expect(task.textContent).toContain('home.tasks.doActivities');
+      expect(task.querySelector('a')!.getAttribute('href')).toBe('/conversations/c1');
     });
 
     it('asks nothing when every item has an answer', async () => {

@@ -1,6 +1,7 @@
 import { ConversationDetails, ConversationLine, ConversationMessage } from '../data-access/models';
 
-/** What stands in the conversation, one below the other: a message, or a line about who was added or removed. */
+/** What stands in the conversation, one below the other: a message, or a line about a care team
+ * member or an activity. */
 export type TimelineEntry =
   | { id: string; message: ConversationMessage; line?: undefined }
   | { id: string; line: ConversationLine; message?: undefined };

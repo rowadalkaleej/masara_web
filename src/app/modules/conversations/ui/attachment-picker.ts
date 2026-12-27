@@ -54,7 +54,8 @@ function kindOf(file: File): AttachmentKind | null {
   );
 }
 
-/** The files that go with a message: picked one or more at a time, listed with their size, removable before sending.
+/** The files that go with a message, or with `photo` one image: picked one or more at a time, listed with their size,
+ * removable before sending.
  * Files over the limits are refused here and never reach the control. */
 @Component({
   selector: 'app-attachment-picker',
@@ -87,18 +88,26 @@ function kindOf(file: File): AttachmentKind | null {
         }
       </div>
     }
-    <input #picker type="file" multiple hidden [accept]="accept" (change)="pick(picker)" />
+    <input
+      #picker
+      type="file"
+      hidden
+      [multiple]="!photo()"
+      [accept]="accept()"
+      (change)="pick(picker)"
+    />
     <button
       matButton="outlined"
       class="attach"
       type="button"
-      aria-describedby="attachment-limits"
+      [attr.aria-describedby]="limitsId()"
       [disabled]="disabled()"
       (click)="picker.click()"
     >
-      <mat-icon svgIcon="attach_file" /> {{ 'conversations.files.attach' | transloco }}
+      <mat-icon [svgIcon]="photo() ? 'add_a_photo' : 'attach_file'" />
+      {{ texts() + '.attach' | transloco }}
     </button>
-    <p class="hint" id="attachment-limits">{{ 'conversations.files.hint' | transloco: limits }}</p>
+    <p class="hint" [id]="limitsId()">{{ texts() + '.hint' | transloco: limits }}</p>
   `,
   styles: `
     ul {
@@ -139,13 +148,21 @@ export class AttachmentPicker {
   readonly control = input.required<FormControl<File[]>>();
   /** While the message is being sent. */
   readonly disabled = input(false);
+  /** Takes one image and nothing else. */
+  readonly photo = input(false);
+  /** Of the text with the limits, for a page with more than one picker. */
+  readonly limitsId = input('attachment-limits');
 
   private readonly moveFocus = focusMover();
 
-  protected readonly accept = KINDS.flatMap((kind) => [
-    ...FORMATS[kind].types,
-    ...FORMATS[kind].extensions,
-  ]).join(',');
+  protected readonly texts = computed(() =>
+    this.photo() ? 'conversations.files.photo' : 'conversations.files',
+  );
+  protected readonly accept = computed(() =>
+    KINDS.filter((kind) => kind === 'Image' || !this.photo())
+      .flatMap((kind) => [...FORMATS[kind].types, ...FORMATS[kind].extensions])
+      .join(','),
+  );
   protected readonly limits = {
     count: MAX_FILES_PER_MESSAGE,
     image: ATTACHMENT_MAX_BYTES.Image / MB,
@@ -190,28 +207,32 @@ export class AttachmentPicker {
 
     const files = [...this.control().value];
     const refused: ErrorKey[] = [];
+    const photo = this.photo();
+    const most = photo ? 1 : MAX_FILES_PER_MESSAGE;
     let tooMany = false;
     for (const file of picked) {
       const kind = kindOf(file);
       const params = { name: isolated(file.name) };
-      if (!kind) {
-        refused.push({ key: 'conversations.files.refused.type', params });
+      if (!kind || (photo && kind !== 'Image')) {
+        const key = photo ? 'conversations.files.photo.type' : 'conversations.files.refused.type';
+        refused.push({ key, params });
       } else if (file.size > ATTACHMENT_MAX_BYTES[kind]) {
         refused.push({
           key: 'conversations.files.refused.too_large',
           params: { ...params, maxMb: ATTACHMENT_MAX_BYTES[kind] / MB },
         });
-      } else if (files.length === MAX_FILES_PER_MESSAGE) {
+      } else if (files.length === most) {
         tooMany = true;
       } else {
         files.push(file);
       }
     }
     if (tooMany) {
-      refused.push({
-        key: 'conversations.errors.attachments.too_many',
-        params: { maxFiles: MAX_FILES_PER_MESSAGE },
-      });
+      refused.push(
+        photo
+          ? { key: 'conversations.files.photo.one', params: {} }
+          : { key: 'conversations.errors.attachments.too_many', params: { maxFiles: most } },
+      );
     }
     this.refused.set(refused);
     this.control().setValue(files);

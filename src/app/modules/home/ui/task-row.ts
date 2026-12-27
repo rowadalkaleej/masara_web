@@ -21,6 +21,7 @@ const ICONS: Record<TaskKind, string> = {
   branchWithoutManager: 'apartment',
   uncoveredCareTeam: 'diversity_3',
   answerQuestions: 'edit_note',
+  doActivities: 'task_alt',
 };
 
 /**

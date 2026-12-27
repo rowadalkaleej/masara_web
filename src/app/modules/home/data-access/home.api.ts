@@ -9,6 +9,7 @@ import {
   silentErrors,
 } from '@core';
 import {
+  ActivitiesToDo,
   AssignedStudent,
   CareTeamStudents,
   EducationHome,
@@ -113,7 +114,9 @@ export class HomeApi {
             new HttpParams().set('page', 1).set('pageSize', MOST_SESSIONS),
           )
         : of(NO_SESSIONS),
-    }).pipe(map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [] })));
+    }).pipe(
+      map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [], activitiesToDo: [] })),
+    );
   }
 
   /** Parent home: the children, and what the school asked about them. */
@@ -124,6 +127,7 @@ export class HomeApi {
         '/diagnosis/my-children/parent-items-to-answer',
         [],
       ),
+      activitiesToDo: this.get<ActivitiesToDo[]>('/conversations/activity-requests/to-do', []),
     }).pipe(
       map((parts) => ({
         ...parts,

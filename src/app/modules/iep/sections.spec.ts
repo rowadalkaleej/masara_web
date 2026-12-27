@@ -1,7 +1,9 @@
+import { TestBed } from '@angular/core/testing';
 import { HistoryChange, HistoryItem, Iep, IepObjective } from './data-access/models';
 import {
   IepBehaviour,
   IepConsultation,
+  IepDoneMark,
   IepFamilyPractice,
   IepSections,
   IepTransitionAction,
@@ -569,6 +571,70 @@ describe('the family role', () => {
     const page = await openPlan(readOnly(withRole({ practices: [reads] })));
     expect(role(page).textContent).toContain('Read with him');
     expect(role(page).querySelector('button')).toBeNull();
+  });
+});
+
+describe('what the family marked done', () => {
+  const mark = {
+    id: 'd1',
+    objectiveId: 'o1',
+    objective: { ar: null, en: 'Looks at people' },
+    instruction: { ar: null, en: 'Look at him' },
+    by: sara,
+    at: '2026-03-20T08:00:00Z',
+    note: 'He did it twice',
+    photoName: 'home.png',
+  };
+  const withMarks = (
+    doneMarks: IepDoneMark[] | undefined,
+    extra: Partial<Iep> = {},
+    isShown = true,
+  ) =>
+    withSections(
+      {
+        familyRole: {
+          ...noSections.familyRole,
+          section: isShown ? shownSection : hiddenSection,
+          ...(doneMarks && { doneMarks }),
+        },
+      },
+      extra,
+    );
+  const role = (p: Opened) => card(p, 'family-role');
+  const ask = (p: Opened) =>
+    p.el.querySelector<HTMLAnchorElement>('a[href^="/conversations/activity-request"]');
+
+  it('is a list of who did what and when, with the note and the photo', async () => {
+    const page = await openPlan(withMarks([mark], active));
+    const item = role(page).querySelector('app-done-marks li')!;
+    for (const text of ['Looks at people', 'Look at him', 'He did it twice', 'home.png'])
+      expect(words(item)).toContain(text);
+    expect(words(item)).toContain('20/03/2026');
+
+    await page.click(page.button('home.png', item));
+    page.http.expectOne(`${IEP}/family-role/done-marks/d1/photo`);
+  });
+
+  it('is shown also when the family role is not on the IEP, and says when there is nothing', async () => {
+    expect(role(await openPlan(withMarks([mark], active, false)))).not.toBeNull();
+    TestBed.resetTestingModule();
+    const page = await openPlan(withMarks([], active));
+    expect(role(page).querySelector('app-done-marks')!.textContent).toContain(
+      'iep.family.doneMarks.empty',
+    );
+  });
+
+  it('takes no room for a reader whom the API gives no marks', async () => {
+    const page = await openPlan(readOnly(withMarks(undefined, active)));
+    expect(role(page).querySelector('app-done-marks')).toBeNull();
+    expect(ask(page)).toBeNull();
+  });
+
+  it('has the way to ask the family on an Active IEP, for who may change it', async () => {
+    const page = await openPlan(withMarks([], active));
+    expect(ask(page)!.getAttribute('href')).toBe('/conversations/activity-request?studentId=s1');
+    TestBed.resetTestingModule();
+    expect(ask(await openPlan(withMarks([])))).toBeNull();
   });
 });
 
