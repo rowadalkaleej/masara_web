@@ -237,7 +237,7 @@ test('a session is recorded on a phone, also without a connection for a while, a
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('button', { name: 'Sign', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'The session is complete' })).toBeFocused();
-    await page.getByRole('link', { name: 'To the IEP' }).click();
+    await page.locator('app-page-header').getByRole('link', { name: 'To the IEP' }).click();
     const history = page.locator('app-history-card');
     await expect(history).toContainText('Session started');
     await expect(history).toContainText('Session signed');
