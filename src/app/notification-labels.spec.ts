@@ -190,6 +190,16 @@ describe('notification template labels, with the real translations', () => {
       label: 'نهاية الفصل الدراسي، ويمكن مراجعة خطة تربوية فردية',
     },
     {
+      key: 'iep.rule_met',
+      language: 'en',
+      label: 'Mastery rule of an objective met, waiting for a Supervisor',
+    },
+    {
+      key: 'iep.rule_met',
+      language: 'ar',
+      label: 'تحقق قاعدة الإتقان لهدف، بانتظار تأكيد المشرف',
+    },
+    {
       key: 'iep.session_change_proposed',
       language: 'en',
       label: 'Change of a session waiting for a Supervisor',

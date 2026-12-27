@@ -107,6 +107,65 @@ describe("a guardian's page of their child's IEP", () => {
     );
   });
 
+  describe('the progress', () => {
+    const plain = (el: Element) => words(el)!.replace(/[\u2066-\u2069]/g, '');
+    const card = (el: HTMLElement) => el.querySelector<HTMLElement>('app-my-progress')!;
+    const objectives = (el: HTMLElement) =>
+      [...card(el).querySelectorAll<HTMLElement>('.objective')].map((o) =>
+        [...o.querySelectorAll('h4, p')].map(plain).join(' | '),
+      );
+
+    it('says of each objective its status, how far it is and always the latest result', async () => {
+      const page = await openMyIep();
+      await page.answer({ ...childIeps, ieps: [fullChildIep] });
+      const now = `${T}.objective.now`;
+      const [far, latest] = [`${T}.progress.percent`, `${T}.progress.latest`];
+      expect(objectives(page.el)).toEqual([
+        `Reads ten words | ${now}.InProgress | ${far} ${latest}`,
+        `Names animals | ${now}.Mastered | ${latest}`,
+        `Greets by itself | ${now}.InProgress | ${far} ${latest}`,
+        `Waits for a turn | ${now}.NotStarted`,
+      ]);
+    });
+
+    it('has the average of the IEP and of a goal, but no figure before a result', async () => {
+      const page = await openMyIep();
+      await page.answer({ ...childIeps, ieps: [fullChildIep] });
+      const lines = [...card(page.el).querySelectorAll('.average')].map(plain);
+      const line = `${T}.progress.average ${T}.progress.learned`;
+      // Of the IEP and of the first goal. Nothing of the second one has begun.
+      expect(lines).toEqual([line, line]);
+      expect(card(page.el).querySelectorAll('h3')).toHaveLength(2);
+    });
+
+    it('is not on the page while the part is off, or has no objective', async () => {
+      const off = await openMyIep();
+      await off.answer(childIeps);
+      expect(card(off.el)).toBeNull();
+      TestBed.resetTestingModule();
+
+      const page = await openMyIep();
+      const { id, status, startDate, endDate, endedOn } = childIep;
+      const progress = { percent: null, mastered: 0, of: 0, goals: [] };
+      await page.answer({
+        ...childIeps,
+        ieps: [{ id, status, startDate, endDate, endedOn, progress }],
+      });
+      expect(card(page.el)).toBeNull();
+      await page.answerSessions([]);
+      expect(page.el.textContent).toContain(`${T}.nothingInIt`);
+    });
+
+    it('explains a score when the goals are not there to do so', async () => {
+      const page = await openMyIep();
+      await page.answer({
+        ...childIeps,
+        ieps: [{ ...fullChildIep, goalsAndObjectives: undefined }],
+      });
+      expect(card(page.el).textContent).toContain(`${T}.goals.rating`);
+    });
+  });
+
   it('leaves out the baseline and the target that are not known, and whatever is empty', async () => {
     const page = await openMyIep();
     const unknown = { ...childObjective, baseline: null, baselineOn: null, target: null };

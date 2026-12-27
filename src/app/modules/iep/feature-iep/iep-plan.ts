@@ -23,6 +23,7 @@ import {
   IepStatusTag,
   IepStudentLinePipe,
 } from '../ui/iep-ui';
+import { ProgressAverageText } from '../ui/objective-progress';
 import { AccommodationsPart } from './accommodations-part';
 import { ActivationCard } from './activation-card';
 import { AddPresentLevel } from './add-present-level';
@@ -85,6 +86,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     PlacementCard,
     PrepareNext,
     PresentLevelEditor,
+    ProgressAverageText,
     ReviewsCard,
     ServicesPart,
     SessionFormsCard,
@@ -145,6 +147,10 @@ import { TeamMeetingCard } from './team-meeting-card';
           <dd>
             <bdi>{{ i.endDate | appDate }}</bdi>
           </dd>
+        }
+        @if (i.progress?.of) {
+          <dt>{{ 'iep.progress.title' | transloco }}</dt>
+          <dd><app-progress-average [average]="i.progress" /></dd>
         }
         <dt>{{ 'iep.createdAt' | transloco }}</dt>
         <dd>

@@ -94,6 +94,7 @@
     "iep_pending_objective_sent": "Objective in own words waiting for a Supervisor",
     "iep_pending_objective_rejected": "Objective in own words rejected",
     "iep_suggestion_waiting": "Suggestion for an IEP waiting for a Supervisor",
+    "iep_rule_met": "Mastery rule of an objective met, waiting for a Supervisor",
     "iep_session_change_proposed": "Change of a session waiting for a Supervisor",
     "iep_session_change_accepted": "Change of a session accepted",
     "iep_session_change_rejected": "Change of a session rejected",

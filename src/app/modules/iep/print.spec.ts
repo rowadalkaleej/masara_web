@@ -5,6 +5,7 @@ import {
   activated,
   completed,
   draft,
+  inProgress,
   longerTime,
   noSections,
   objective,
@@ -15,6 +16,7 @@ import {
   speech,
   started,
   teamMeeting,
+  worked,
 } from './testing/iep-data';
 import { IEP, openIep, openPlan } from './testing/open-iep';
 import { Opened, dialog } from './testing/page-actions';
@@ -131,6 +133,26 @@ describe('printing an IEP', () => {
     expect(words(page.el.querySelector('.head'))).toContain('ريم');
     page.http.expectNone(PRINT);
   });
+
+  it('has the progress of the IEP, of a goal and of an objective, and no button for a chart', async () => {
+    const page = await openPrinted({ iep: readOnly(inProgress(worked)) });
+    const paper = page.el.querySelector('app-printed-iep')!;
+    expect(paper.querySelectorAll('app-progress-average')).toHaveLength(2);
+    expect(words(paper.querySelector('app-objective-progress'))).toContain('58.3%');
+    expect(words(paper.querySelector('app-objective-progress'))).toContain('09/04/2026');
+    expect(paper.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it.each([0, 2])(
+    'does not say on paper that the percent is based on %i sessions',
+    async (basedOn) => {
+      const progress = { ...worked.progress!, basedOn };
+      const page = await openPrinted({ iep: readOnly(inProgress({ ...worked, progress })) });
+      const shown = words(page.el.querySelector('app-objective-progress'));
+      expect(shown).toContain('58.3%');
+      expect(shown).not.toMatch(/noneCounts|basedOn/);
+    },
+  );
 
   it('says why it was refused, and can be asked again', async () => {
     const page = await openIep('/iep/ieps/i1/print');

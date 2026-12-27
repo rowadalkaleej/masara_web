@@ -7,6 +7,7 @@ import type {
 import type { IepGuardianView, IepTeamMeeting } from './activation-models';
 import type { IepEnded, IepEnding, RejectCode } from './ending-models';
 import type { IepCarriedOver, IepPreparedFrom } from './next-models';
+import type { ObjectiveProgress, ProgressAverage } from './progress-models';
 import type { IepReviews } from './review-models';
 import type { IepSections } from './section-models';
 import type { IepServices } from './service-models';
@@ -138,7 +139,7 @@ export interface IepPoint {
   waitsFor: 'Pick' | 'Objective' | null;
 }
 
-export type ObjectiveStatus = 'NotStarted' | 'Mastered' | 'Stopped';
+export type ObjectiveStatus = 'NotStarted' | 'InProgress' | 'RuleMet' | 'Mastered' | 'Stopped';
 export type OwnTextState = 'Waiting' | 'Rejected' | 'Approved';
 
 /** Where an objective in somebody's own words stands. */
@@ -201,6 +202,8 @@ export interface IepObjective extends ObjectiveWording {
   canStop: boolean;
   canRemove: boolean;
   canDecide: boolean;
+  /** Null when it has no status. */
+  progress: ObjectiveProgress | null;
 }
 
 /** What a person fills in on an objective. All of it is sent together. */
@@ -260,6 +263,8 @@ export interface IepGoal {
   subject: IepEntry | null;
   objectives: IepObjective[];
   pointsWithoutObjective: IepPoint[];
+  /** Null on a Draft. */
+  progress: ProgressAverage | null;
 }
 
 export interface IepPresentLevel {
@@ -357,6 +362,8 @@ export interface Iep extends Omit<IepSummary, 'canMakeNewDraft' | 'preparedFromI
   preparedFrom: IepPreparedFrom | null;
   /** Only on a Draft that was prepared from another IEP, and only for who may change it. */
   carriedOver: IepCarriedOver | null;
+  /** Over all its objectives. Null on a Draft. */
+  progress: ProgressAverage | null;
   version: number;
 }
 

@@ -6,6 +6,7 @@ import type {
   IepStudent,
   IepText,
   MeasurementType,
+  ObjectiveStatus,
 } from './models';
 
 /**
@@ -194,7 +195,7 @@ export interface SessionObjective {
   target: number | null;
   /** Only of a percent: how many are planned for a session. */
   trials: number | null;
-  status: 'NotStarted' | 'Mastered' | 'Stopped';
+  status: ObjectiveStatus;
   responsible: IepPerson | null;
   /** Null when it was not worked on. */
   result: ResultValues | null;

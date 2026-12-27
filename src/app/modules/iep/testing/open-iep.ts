@@ -39,6 +39,13 @@ export const readOnlyTeam = {
 
 /** Every other text is its key alone. These have a value in the sentence, which the specs look for. */
 const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
+  ['progress.percent', 'percent'],
+  ['progress.average', 'percent'],
+  ['progress.mastered', 'mastered', 'of'],
+  ['progress.basedOn.other', 'n'],
+  ['chart.changes.Target', 'value'],
+  ['chart.changes.MasteryRule', 'value'],
+  ['chart.changes.Baseline', 'value'],
   ['next.link', 'start', 'end'],
   ['list.titleOf', 'student'],
   ['ending.completesOn', 'date'],

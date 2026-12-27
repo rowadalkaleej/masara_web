@@ -15,6 +15,7 @@ import {
   GuardianIep,
   GuardianIepPage,
   GuardianObjective,
+  GuardianObjectiveProgress,
   GuardianSession,
 } from '../data-access/guardian-models';
 import { myChildIepRoutes } from '../my-child-iep.routes';
@@ -73,6 +74,23 @@ export const childIep: GuardianIep = {
     },
   ],
   placement: { kind: 'ResourceRoom', periodsPerWeek: null, sharedActivities: null },
+};
+
+/** How far the child is with the same objective. */
+export const childProgress: GuardianObjectiveProgress = {
+  performance: childObjective.performance,
+  status: 'InProgress',
+  measurementType: 'Rating',
+  unit: null,
+  percent: 58.3,
+  latest: { value: 7, date: '2026-04-09' },
+};
+const notStarted: GuardianObjectiveProgress = {
+  ...childProgress,
+  performance: { ar: null, en: 'Waits for a turn' },
+  status: 'NotStarted',
+  percent: 0,
+  latest: null,
 };
 
 /** With something in every part. */
@@ -136,6 +154,45 @@ export const fullChildIep: GuardianIep = {
       note: null,
     },
   ],
+  progress: {
+    percent: 41.7,
+    mastered: 1,
+    of: 4,
+    goals: [
+      {
+        domain: { ar: 'الأكاديمي', en: 'Academic' },
+        subject: { ar: 'لغتي', en: 'Arabic language' },
+        percent: 52.1,
+        mastered: 1,
+        of: 3,
+        objectives: [
+          childProgress,
+          {
+            ...childProgress,
+            performance: { ar: null, en: 'Names animals' },
+            status: 'Mastered',
+            measurementType: 'PercentCorrect',
+            percent: null,
+            latest: { value: 66.67, date: '2026-04-10' },
+          },
+          {
+            ...childProgress,
+            performance: { ar: null, en: 'Greets by itself' },
+            measurementType: 'Quantity',
+            unit: { ar: 'مرات', en: 'times' },
+          },
+        ],
+      },
+      {
+        domain: { ar: 'التواصل', en: 'Communication' },
+        subject: null,
+        percent: 0,
+        mastered: 0,
+        of: 1,
+        objectives: [notStarted],
+      },
+    ],
+  },
   placement: { kind: 'PartialInclusion', periodsPerWeek: 6, sharedActivities: 'Art' },
   transitionPlan: {
     type: 'NextStage',

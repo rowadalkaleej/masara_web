@@ -59,6 +59,7 @@ export class GuardianPartsChoice {
       </div>
     }
     <p>{{ 'iep.guardianView.readPresentLevel' | transloco }}</p>
+    <p>{{ 'iep.guardianView.progress' | transloco }}</p>
     <p>{{ 'iep.guardianView.sessionDetails' | transloco }}</p>
     <p class="muted">
       {{

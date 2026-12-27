@@ -1,4 +1,11 @@
-import type { IepEntry, IepObjective, IepPerson, IepStatus, IepText } from './models';
+import type {
+  IepEntry,
+  IepObjective,
+  IepPerson,
+  IepStatus,
+  IepText,
+  ObjectiveStatus,
+} from './models';
 
 /** DTOs of the next IEP, the reopening and the deletion of a Draft (`IepNextMessages.cs` of the API). */
 
@@ -64,7 +71,7 @@ export interface ObjectiveToCarry extends Pick<
 > {
   domain: IepEntry;
   subject: IepEntry | null;
-  status: 'NotStarted' | 'Stopped';
+  status: Exclude<ObjectiveStatus, 'Mastered'>;
   /** Before anybody chooses. */
   isTicked: boolean;
   /** Who takes it along. Null when who had it has no access any more. */
