@@ -11,6 +11,7 @@ Angular front end for Masara.
 | `npm run lint`         | ESLint, including module boundaries.                                                                               |
 | `npm run format`       | Formats every file (Prettier). `npm run format:check` only checks.                                                 |
 | `npm run i18n:check`   | Arabic and English have the same translation keys.                                                                 |
+| `npm run icons:check`  | Every icon that the app names has a file.                                                                          |
 | `npm run test:scripts` | Tests of the scripts in `scripts/` (`node --test`).                                                                |
 | `npm run test:cleanup` | Checks that `npm run e2e:stack` leaves nothing behind, however it ends.                                            |
 | `npm run e2e:stack`    | Playwright end-to-end suite for the BRD acceptance criteria (`e2e/`), with a database and an API made for the run. |

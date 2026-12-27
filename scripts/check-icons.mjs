@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import ts from 'typescript';
 
+// It reads installed packages, so it is no part of `test:scripts`, which also runs where nothing is installed.
 // An icon is loaded by its name, and one without a file is an empty place on the page that no other test sees.
 const ROOT = join(import.meta.dirname, '..');
 const ICONS = join(ROOT, 'node_modules/@material-symbols/svg-400/outlined');
