@@ -50,7 +50,9 @@ import { MySectionCard } from './my-section-card';
           </dd>
           @if (d.recommendations) {
             <dt>{{ 'diagnosis.approval.recommendations' | transloco }}</dt>
-            <dd class="text" dir="auto">{{ d.recommendations }}</dd>
+            <dd class="text">
+              <bdi>{{ d.recommendations }}</bdi>
+            </dd>
           }
         </dl>
       </section>

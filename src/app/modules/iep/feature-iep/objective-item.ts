@@ -11,13 +11,13 @@ import {
 import { MatButton } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { LanguageService, objectiveFragment } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ConfirmService, HasUnsavedChanges, localText } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep, IepCareTeamMember, IepObjective } from '../data-access/models';
-import { objectiveOf } from '../ui/free-points';
+import { objectiveOf, sectionsWith } from '../ui/free-points';
 import { IepTextPipe } from '../ui/iep-ui';
 import { ObjectiveView } from '../ui/objective-view';
 import { FormInPlace } from './form-in-place';
@@ -130,6 +130,7 @@ export class ObjectiveItem implements HasUnsavedChanges {
   private readonly confirm = inject(ConfirmService);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
+  private readonly transloco = inject(TranslocoService);
   protected readonly store = inject(IepStore);
 
   readonly objective = input.required<IepObjective>();
@@ -182,16 +183,24 @@ export class ObjectiveItem implements HasUnsavedChanges {
 
   protected async remove(): Promise<void> {
     const sure = this.objective().isPending
-      ? this.ask('iep.ownText.withdrawal', 'iep.ownText.withdraw', true)
-      : this.ask('iep.actions.remove', 'common.remove', true);
+      ? this.ask('iep.ownText.withdrawal', 'iep.ownText.withdraw', true, this.alsoLeaves())
+      : this.ask('iep.actions.remove', 'common.remove', true, this.alsoLeaves());
     if (await sure) this.send((iep, id) => this.api.removeObjective(iep, id));
   }
 
-  private ask(textKey: string, acceptKey: string, danger = false): Promise<boolean> {
+  /** A sentence of its own about the optional sections that the objective is in. */
+  private alsoLeaves(): { also: string } {
+    const iep = this.store.iep();
+    const sections = iep && sectionsWith(iep, this.objective().id);
+    const also = sections && this.transloco.translate(`iep.actions.remove.also.${sections}`);
+    return { also: also ? ` ${also}` : '' };
+  }
+
+  private ask(textKey: string, acceptKey: string, danger = false, more = {}): Promise<boolean> {
     return this.confirm.ask({
       titleKey: `${textKey}.title`,
       messageKey: `${textKey}.message`,
-      params: { name: localText(this.language.code(), this.objective().performance) },
+      params: { name: localText(this.language.code(), this.objective().performance), ...more },
       acceptKey,
       danger,
     });

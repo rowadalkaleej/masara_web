@@ -12,6 +12,19 @@ export const objectiveOf = (iep: Iep, id: string): IepObjective | undefined =>
     .flatMap((g) => g.objectives)
     .find((o) => o.id === id);
 
+/** Which of the optional sections name this objective, as the last part of a text key; null for none. */
+export function sectionsWith(
+  iep: Iep,
+  objectiveId: string,
+): 'both' | 'family' | 'behaviour' | null {
+  const { behaviourPlan, familyRole } = iep.sections;
+  const inPlan = behaviourPlan.entries.some((b) => b.objective?.id === objectiveId);
+  const atHome = familyRole.practices.some((p) => p.objective.id === objectiveId);
+  if (inPlan && atHome) return 'both';
+  if (atHome) return 'family';
+  return inPlan ? 'behaviour' : null;
+}
+
 /**
  * The points that can get an objective, by the id of their goal: those that wait for one, and those whose objective was
  * stopped. The API lists the latter only on the stopped one.

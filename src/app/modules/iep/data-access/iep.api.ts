@@ -18,6 +18,7 @@ import {
   IepPresentLevel,
   IepSettingsValues,
   IepSummary,
+  IepText,
   NewPendingObjective,
   ObjectiveOffer,
   ObjectiveValues,
@@ -25,6 +26,14 @@ import {
   Page,
   SetUpOptions,
 } from './models';
+import {
+  BehaviourValues,
+  ConsultationValues,
+  FamilyContact,
+  SectionName,
+  TransitionActionValues,
+  TransitionType,
+} from './section-models';
 import {
   ObjectiveTakenOver,
   ProviderChanged,
@@ -307,6 +316,105 @@ export class IepApi {
   /** Who opened the file and when, the newest first. For Supervisors only. */
   classTimetableOpenings(id: string, timetableId: string): Observable<FileOpening[]> {
     return this.http.get<FileOpening[]>(`${this.url(id)}/class-timetables/${timetableId}/openings`);
+  }
+
+  /** Adds a hidden section. */
+  addSection(iep: Versioned, section: SectionName): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/sections`, { section }, ifMatch(iep));
+  }
+
+  /** Hides a section again that was added by hand, while nobody wrote in it. */
+  removeSection(iep: Versioned, section: SectionName): Observable<Iep> {
+    return this.http.delete<Iep>(`${this.url(iep.id)}/sections/${section}`, ifMatch(iep));
+  }
+
+  /** Without an `id` it is a new one. */
+  saveBehaviour(iep: Versioned, id: string | null, behaviour: BehaviourValues): Observable<Iep> {
+    return this.saveEntry(iep, 'behaviour-plan', id, behaviour);
+  }
+
+  removeBehaviour(iep: Versioned, id: string): Observable<Iep> {
+    return this.removeEntry(iep, 'behaviour-plan', id);
+  }
+
+  /** Starts the one transition plan of the IEP, or changes it. */
+  saveTransitionPlan(
+    iep: Versioned,
+    plan: { type: TransitionType; expectedDate: string },
+  ): Observable<Iep> {
+    return this.http.put<Iep>(`${this.url(iep.id)}/transition-plan`, plan, ifMatch(iep));
+  }
+
+  /** Its actions go too. */
+  removeTransitionPlan(iep: Versioned): Observable<Iep> {
+    return this.http.delete<Iep>(`${this.url(iep.id)}/transition-plan`, ifMatch(iep));
+  }
+
+  /** Without an `id` it is a new one. */
+  saveTransitionAction(
+    iep: Versioned,
+    id: string | null,
+    action: TransitionActionValues,
+  ): Observable<Iep> {
+    return this.saveEntry(iep, 'transition-plan/actions', id, action);
+  }
+
+  tickTransitionAction(iep: Versioned, id: string, isDone: boolean): Observable<Iep> {
+    const url = `${this.url(iep.id)}/transition-plan/actions/${id}/done`;
+    return this.http.put<Iep>(url, { isDone }, ifMatch(iep));
+  }
+
+  removeTransitionAction(iep: Versioned, id: string): Observable<Iep> {
+    return this.removeEntry(iep, 'transition-plan/actions', id);
+  }
+
+  changeFamilyContact(iep: Versioned, contact: FamilyContact): Observable<Iep> {
+    return this.http.put<Iep>(`${this.url(iep.id)}/family-role`, contact, ifMatch(iep));
+  }
+
+  /** `objectiveId` is that of the objective on the IEP. */
+  addFamilyPractice(
+    iep: Versioned,
+    practice: { objectiveId: string; instruction: IepText },
+  ): Observable<Iep> {
+    return this.saveEntry(iep, 'family-role/practices', null, practice);
+  }
+
+  changeFamilyPractice(iep: Versioned, id: string, instruction: IepText): Observable<Iep> {
+    return this.saveEntry(iep, 'family-role/practices', id, { instruction });
+  }
+
+  removeFamilyPractice(iep: Versioned, id: string): Observable<Iep> {
+    return this.removeEntry(iep, 'family-role/practices', id);
+  }
+
+  /** Without an `id` it is a new one, on an Active IEP. */
+  saveConsultation(
+    iep: Versioned,
+    id: string | null,
+    consultation: ConsultationValues,
+  ): Observable<Iep> {
+    return this.saveEntry(iep, 'consultations', id, consultation);
+  }
+
+  removeConsultation(iep: Versioned, id: string): Observable<Iep> {
+    return this.removeEntry(iep, 'consultations', id);
+  }
+
+  private saveEntry(
+    iep: Versioned,
+    list: string,
+    id: string | null,
+    body: object,
+  ): Observable<Iep> {
+    const url = `${this.url(iep.id)}/${list}`;
+    return id
+      ? this.http.put<Iep>(`${url}/${id}`, body, ifMatch(iep))
+      : this.http.post<Iep>(url, body, ifMatch(iep));
+  }
+
+  private removeEntry(iep: Versioned, list: string, id: string): Observable<Iep> {
+    return this.http.delete<Iep>(`${this.url(iep.id)}/${list}/${id}`, ifMatch(iep));
   }
 
   private objective(iep: Versioned, id: string): string {

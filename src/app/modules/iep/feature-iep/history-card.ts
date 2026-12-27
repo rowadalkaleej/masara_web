@@ -40,6 +40,15 @@ const LONG = new Set([
   'staffNote',
   'note',
   'sharedActivities',
+  'behaviour',
+  'replacementBehaviour',
+  'whatToDo',
+  'action',
+  'instruction',
+  'guidance',
+  'participants',
+  'outcome',
+  'notes',
 ]);
 /** What came or went as a whole: "from nothing to it" says no more than itself. */
 const WHOLE = new Set([
@@ -56,11 +65,14 @@ const WHOLE = new Set([
   'sessionForm',
   'sessionForms',
   'classTimetable',
+  'section',
 ]);
 /** Names, a line for each. */
-const NAMES = new Set(['points', 'subjects', 'sessionForms']);
+const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
 /** Days of the calendar. A service without one has that of the IEP. */
-const DAYS = new Set(['baselineOn', 'startDate', 'endDate']);
+const DAYS = new Set(['baselineOn', 'startDate', 'endDate', 'expectedDate', 'dueDate', 'heldOn']);
+/** What a new part brings, and what goes with one that is taken out, has no other side. */
+const ONE_SIDED = /(Added|Removed)$/;
 
 /** What was done to the IEP, by whom and when, the newest first. It is read again after every change. */
 @Component({
@@ -80,7 +92,14 @@ const DAYS = new Set(['baselineOn', 'startDate', 'endDate']);
                 <bdi>{{ line.item.at | appDate: 'datetime' }}</bdi>
               </div>
               @for (c of line.changes; track $index) {
-                @if (c.isLong) {
+                @if (c.isLong && c.only) {
+                  <details>
+                    <summary>{{ c.label }}</summary>
+                    <p class="text">
+                      <bdi>{{ c.only }}</bdi>
+                    </p>
+                  </details>
+                } @else if (c.isLong) {
                   <details>
                     <summary>{{ c.label }}</summary>
                     <dl class="fields">
@@ -214,15 +233,23 @@ export class HistoryCard {
   private changeText({ field, before, after, of: owner }: HistoryChange, kind: HistoryKind) {
     const label = this.t(`iep.history.fields.${field}`);
     // No subjects means all of them, so an accommodation that is edited can go from or to that.
-    const isWhole = WHOLE.has(field) || (field === 'subjects' && kind !== 'AccommodationChanged');
+    const isWhole =
+      ONE_SIDED.test(kind) ||
+      WHOLE.has(field) ||
+      (field === 'subjects' && kind !== 'AccommodationChanged');
     const only = isWhole && !(before && after) ? (after ?? before) : null;
     return {
       only: only && this.valueText(field, only),
-      label: owner ? `${label} · ${this.valueText(field, owner)}` : label,
+      label: owner ? `${label} · ${this.ownerText(owner)}` : label,
       isLong: LONG.has(field),
       before: this.valueText(field, before),
       after: this.valueText(field, after),
     };
+  }
+
+  /** What a change belongs to: a name in both languages, or a text that somebody wrote. */
+  private ownerText(owner: HistoryValue): string {
+    return localText(this.language.code(), owner) || (owner.value ?? '—');
   }
 
   /** A name in the language of the reader, or the value of a setting in words. */

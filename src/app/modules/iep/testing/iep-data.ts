@@ -17,6 +17,7 @@ import {
   OfferedAccommodation,
   OfferedSessionForm,
 } from '../data-access/accommodation-models';
+import { IepSection, IepSections } from '../data-access/section-models';
 import {
   IepServices,
   IepSessionService,
@@ -270,6 +271,36 @@ export const timetable: IepClassTimetable = {
   replacedAt: null,
 };
 
+/** An optional section that nobody added, as a Supervisor gets it. */
+export const hiddenSection: IepSection = {
+  state: 'Hidden',
+  isShown: false,
+  isAdded: false,
+  hasEntry: false,
+  canAdd: true,
+  canRemove: false,
+};
+/** One that a Supervisor added and nobody wrote in. */
+export const addedSection: IepSection = {
+  ...hiddenSection,
+  isShown: true,
+  isAdded: true,
+  canAdd: false,
+  canRemove: true,
+};
+export const noSections: IepSections = {
+  behaviourPlan: { section: hiddenSection, entries: [] },
+  transitionPlan: { section: hiddenSection, type: null, expectedDate: null, actions: [] },
+  familyRole: {
+    section: hiddenSection,
+    practices: [],
+    contactHow: null,
+    contactHowOften: null,
+    guidance: null,
+  },
+  consultation: { section: hiddenSection, entries: [], canAddEntry: false },
+};
+
 /** A new Draft as a Supervisor gets it: nobody pressed start yet. */
 export const draft: Iep = {
   id: 'i1',
@@ -316,6 +347,7 @@ export const draft: Iep = {
   sessionForms: [],
   classTimetable: null,
   earlierClassTimetables: [],
+  sections: noSections,
   presentLevel: [
     {
       id: 'l1',
@@ -398,6 +430,11 @@ export const readOnly = (iep: Iep): Iep => {
         canDecide: false,
       })),
     }));
+  const closed = <T extends { section: IepSection }>(part: T): T => ({
+    ...part,
+    section: { ...part.section, canAdd: false, canRemove: false },
+  });
+  const { behaviourPlan, transitionPlan, familyRole, consultation } = iep.sections;
   return {
     ...iep,
     academicServices: goals(iep.academicServices),
@@ -405,6 +442,12 @@ export const readOnly = (iep: Iep): Iep => {
     services: { ...iep.services, canSuggest: false },
     accommodations: { ...iep.accommodations, canSuggest: false },
     earlierClassTimetables: null,
+    sections: {
+      behaviourPlan: closed(behaviourPlan),
+      transitionPlan: closed(transitionPlan),
+      familyRole: closed(familyRole),
+      consultation: { ...closed(consultation), canAddEntry: false },
+    },
     canEdit: false,
     canSwitchTemplate: false,
     canAddObjective: false,

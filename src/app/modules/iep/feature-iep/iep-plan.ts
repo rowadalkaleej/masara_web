@@ -31,6 +31,7 @@ import { GoalsCard } from './goals-card';
 import { HistoryCard } from './history-card';
 import { NoteCard } from './note-card';
 import { ObjectiveAdder } from './objective-adder';
+import { OptionalSections } from './optional-sections';
 import { PlacementCard } from './placement-card';
 import { PresentLevelEditor } from './present-level-editor';
 import { ServicesPart } from './services-part';
@@ -39,7 +40,7 @@ import { SettingsCard } from './settings-card';
 
 /**
  * The plan itself: what it is, the present level, the goals with their objectives, the services, the accommodations, the
- * placement, the session forms, the class timetable, the medical texts, the care team, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
+ * placement, the session forms, the class timetable, the optional sections, the medical texts, the care team, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
 @Component({
   selector: 'app-iep-plan',
@@ -60,6 +61,7 @@ import { SettingsCard } from './settings-card';
     GoalsCard,
     HistoryCard,
     NoteCard,
+    OptionalSections,
     PlacementCard,
     PresentLevelEditor,
     ServicesPart,
@@ -191,6 +193,7 @@ import { SettingsCard } from './settings-card';
     <app-placement-card class="block" [placement]="i.placement" [canEdit]="i.canEdit" />
     <app-session-forms-card class="block" [forms]="i.sessionForms" [canEdit]="i.canEdit" />
     <app-class-timetable-card class="block" [iep]="i" />
+    <app-optional-sections class="block" [iep]="i" />
     <app-note-card
       class="block"
       kind="staff-note"
@@ -335,6 +338,7 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly accommodations = viewChildren(AccommodationsPart);
   private readonly placement = viewChildren(PlacementCard);
   private readonly timetable = viewChildren(ClassTimetableCard);
+  private readonly sections = viewChildren(OptionalSections);
   private readonly settings = viewChildren(SettingsCard);
 
   hasUnsavedChanges(): boolean {
@@ -348,6 +352,7 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.accommodations(),
       ...this.placement(),
       ...this.timetable(),
+      ...this.sections(),
       ...this.settings(),
     ].some((part) => part.hasUnsavedChanges());
   }

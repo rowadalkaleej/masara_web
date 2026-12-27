@@ -15,7 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
+import { AppDatePipe, FormField, applyDefinitionErrors, todayIn } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis, ReDiagnosis, StudentRef } from '../data-access/models';
 import {
@@ -24,7 +24,6 @@ import {
   diagnosisErrorKey,
   mustReload,
   notBefore,
-  todayIn,
 } from '../ui/diagnosis-ui';
 import { StartReDiagnosisData, StartReDiagnosisDialog } from './start-re-diagnosis-dialog';
 

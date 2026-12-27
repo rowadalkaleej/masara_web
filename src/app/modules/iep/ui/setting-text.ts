@@ -97,6 +97,14 @@ export function fieldText(
       return value === null ? '—' : t(`iep.services.modes.${value}`);
     case 'placement':
       return value === null ? '—' : t(`iep.placement.kinds.${value}`);
+    case 'section':
+      return value === null ? '—' : t(`iep.sections.names.${value}`);
+    case 'likelyReason':
+      return value === null ? '—' : t(`iep.behaviour.reasons.${value}`);
+    case 'transitionType':
+      return value === null ? '—' : t(`iep.transition.types.${value}`);
+    case 'done':
+      return value === null ? '—' : t(`iep.transition.isDone.${value}`);
     case 'subjects':
       return value === null ? t('iep.accommodations.allSubjects') : String(value);
     case 'sessionMinutes':

@@ -85,7 +85,9 @@ type Details = Pick<
       }
       @for (field of texts(); track field.name) {
         <dt>{{ 'diagnosis.medical.fields.' + field.name | transloco }}</dt>
-        <dd class="text" dir="auto">{{ field.text }}</dd>
+        <dd class="text">
+          <bdi>{{ field.text }}</bdi>
+        </dd>
       }
       <ng-content />
     </dl>

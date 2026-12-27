@@ -16,7 +16,7 @@ import {
 } from '@angular/forms';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone, formatAppDate, inlineApiErrorKey, isScan, scanFileProblem } from '@shared';
+import { Tag, TagTone, inlineApiErrorKey, isScan, scanFileProblem } from '@shared';
 import {
   MEDICAL_FILE_MAX_BYTES,
   MedicalFileKind,
@@ -179,15 +179,6 @@ export function optionalText(max: number): FormControl<string> {
 /** What the API gets for an optional field: null when nothing was filled in. */
 export function textOrNull(value: string): string | null {
   return value.trim() || null;
-}
-
-/** Today as `yyyy-MM-dd` in the school's time zone, which can be a day away from the computer's. */
-export function todayIn(timeZone: string): string {
-  return formatAppDate(new Date(), 'date', {
-    timeZone,
-    dateFormat: 'yyyy-MM-dd',
-    calendar: 'gregorian',
-  });
 }
 
 /** For a `yyyy-MM-dd` date that cannot lie in the future. */

@@ -48,7 +48,9 @@ import { OutsideReportDialog } from './outside-report-dialog';
       @if (section().outsideReport; as report) {
         <dl class="fields">
           <dt>{{ 'diagnosis.sections.outside.centre' | transloco }}</dt>
-          <dd dir="auto">{{ report.centreName }}</dd>
+          <dd>
+            <bdi>{{ report.centreName }}</bdi>
+          </dd>
           @if (section().canOpenOutsideReport) {
             <dt>{{ 'diagnosis.sections.outside.file' | transloco }}</dt>
             <dd>
