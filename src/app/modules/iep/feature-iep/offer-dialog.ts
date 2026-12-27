@@ -15,17 +15,15 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import { Loaded, LocalNamePipe } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { Iep, OfferedObjective } from '../data-access/models';
+import { Iep } from '../data-access/models';
 import { ForPoints, freePoints } from '../ui/free-points';
+import { OfferFinder } from './offer-finder';
 import { OfferList, PickedOffer } from './offer-list';
-import { matchesOffer } from './offer-search';
+import { objectiveWords } from './offer-search';
 
 /**
  * What the catalog offers for some points, or for the student: those of the Age range of the IEP and of all ages, and the
@@ -36,18 +34,14 @@ import { matchesOffer } from './offer-search';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
-    FormField,
-    LoadFailed,
     LocalNamePipe,
+    OfferFinder,
     OfferList,
     MatButton,
     MatDialogActions,
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
-    MatFormField,
-    MatInput,
-    MatSlideToggle,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -64,61 +58,22 @@ import { matchesOffer } from './offer-search';
           }
         </ul>
       }
-      <app-form-field [label]="'iep.offer.search' | transloco" for="offer-search">
-        <mat-form-field>
-          <input
-            #search
-            matInput
-            id="offer-search"
-            type="search"
-            dir="auto"
-            autocomplete="off"
-            (input)="term.set(search.value)"
+      <app-offer-finder
+        textKey="iep.offer"
+        [emptyKey]="points.length > 1 ? 'iep.offer.noneForAll' : 'iep.offer.none'"
+        [offer]="byAge"
+        [wordsOf]="wordsOf"
+      >
+        <ng-template let-objectives>
+          <app-offer-list
+            [objectives]="objectives"
+            [points]="points"
+            [free]="free()"
+            [busy]="store.busy()"
+            (picked)="pick($event)"
           />
-        </mat-form-field>
-      </app-form-field>
-      @if (offer.value(); as o) {
-        <p class="muted">
-          @if (store.iep()?.ageRange; as range) {
-            {{ 'iep.offer.narrowed' | transloco: { range: range | localName } }}
-          } @else {
-            {{ 'iep.offer.noRange' | transloco }}
-          }
-        </p>
-        <p class="muted count" role="status">
-          {{ 'iep.offer.found' | transloco: { n: fitting().length } }}
-        </p>
-        <app-offer-list
-          [objectives]="fitting()"
-          [points]="points"
-          [free]="free()"
-          [busy]="store.busy()"
-          (picked)="pick($event)"
-        />
-        @if (!fitting().length) {
-          <p>{{ emptyKey() | transloco }}</p>
-        }
-        @if (o.otherAgesCount) {
-          <div class="others">
-            <mat-slide-toggle [checked]="showsOthers()" (change)="showsOthers.set($event.checked)">
-              {{ 'iep.offer.showOthers' | transloco: { n: others().length } }}
-            </mat-slide-toggle>
-            @if (showsOthers()) {
-              <app-offer-list
-                [objectives]="others()"
-                [points]="points"
-                [free]="free()"
-                [busy]="store.busy()"
-                (picked)="pick($event)"
-              />
-            }
-          </div>
-        }
-      } @else if (offer.failed()) {
-        <app-load-failed (retry)="offer.reload()" />
-      } @else {
-        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
-      }
+        </ng-template>
+      </app-offer-finder>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
@@ -130,22 +85,10 @@ import { matchesOffer } from './offer-search';
     </mat-dialog-actions>
   `,
   styles: `
-    mat-form-field {
-      inline-size: 100%;
-    }
     .points {
       margin: 0 0 16px;
       padding-inline-start: 20px;
       overflow-wrap: anywhere;
-    }
-    p {
-      margin: 12px 0 0;
-    }
-    .count {
-      margin-block-start: 0;
-    }
-    .others {
-      margin-block-start: 16px;
     }
   `,
 })
@@ -155,31 +98,25 @@ export class OfferDialog {
   protected readonly points = inject<ForPoints>(MAT_DIALOG_DATA).points;
   protected readonly store = inject(IepStore);
 
-  protected readonly term = signal('');
-  protected readonly showsOthers = signal(false);
+  protected readonly wordsOf = objectiveWords;
   protected readonly error = signal<string | null>(null);
   private readonly iepId = this.store.iep()!.id;
   /** Read again after a refusal: it was out of date. */
-  protected readonly offer = Loaded.following(() => {
+  private readonly offer = Loaded.following(() => {
     this.store.outdated();
     return this.api.objectiveOffer(
       this.iepId,
       this.points.map((p) => p.id),
     );
   });
+  protected readonly byAge = this.offer.map((o) => ({
+    fitting: o.objectives,
+    others: o.otherAges,
+  }));
   protected readonly free = computed(() => {
     const iep = this.store.iep();
     return iep ? freePoints(iep) : [];
   });
-  protected readonly fitting = computed(() => this.found(this.offer.value()?.objectives));
-  protected readonly others = computed(() => this.found(this.offer.value()?.otherAges));
-  protected readonly emptyKey = computed(() =>
-    this.term().trim()
-      ? 'iep.offer.noMatch'
-      : this.points.length > 1
-        ? 'iep.offer.noneForAll'
-        : 'iep.offer.none',
-  );
 
   constructor() {
     // The page behind says why.
@@ -202,9 +139,5 @@ export class OfferDialog {
     if (!iep?.canAddObjective) return false;
     const free = new Set(freePoints(iep).map((p) => p.id));
     return this.points.every((p) => free.has(p.id));
-  }
-
-  private found(objectives: readonly OfferedObjective[] = []): OfferedObjective[] {
-    return objectives.filter((o) => matchesOffer(o, this.term()));
   }
 }

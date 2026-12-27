@@ -1,6 +1,7 @@
 import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { wholeNumber } from '@shared';
 import { Direction, IepObjective, MeasurementType, ObjectiveValues } from '../data-access/models';
+import { fillUntouched, numberControl, textControl } from './controls';
 
 /** The limits are those of the API. */
 const HIGHEST_RATING = 10;
@@ -20,22 +21,6 @@ const TARGET_RULES: Record<MeasurementType, ValidatorFn[]> = {
   Quantity: [Validators.min(0), Validators.max(1_000_000)],
 };
 
-const number = (min: number, max: number, ...rest: ValidatorFn[]) =>
-  new FormControl<number | null>(null, [
-    ...rest,
-    wholeNumber,
-    Validators.min(min),
-    Validators.max(max),
-  ]);
-const unit = () =>
-  new FormControl('', {
-    nonNullable: true,
-    validators: [
-      ({ value }) => (value.trim() ? null : { required: true }),
-      Validators.maxLength(MAX_UNIT),
-    ],
-  });
-
 /** With fewer trials than the minimum of attempts, no session would ever count. */
 const enoughTrials: ValidatorFn = ({ value, parent }) =>
   value && value < (parent?.get('minimumAttempts')?.value ?? DEFAULT_MINIMUM_ATTEMPTS)
@@ -47,21 +32,21 @@ export function objectiveValuesForm() {
   return new FormGroup({
     measurementType: new FormControl<MeasurementType>('Rating', { nonNullable: true }),
     target: new FormControl<number | null>(null),
-    unitAr: unit(),
-    unitEn: unit(),
+    unitAr: textControl(MAX_UNIT),
+    unitEn: textControl(MAX_UNIT),
     direction: new FormControl<Direction | null>(null, Validators.required),
-    trials: number(1, MAX_ATTEMPTS, enoughTrials),
-    minimumAttempts: number(1, MAX_ATTEMPTS),
-    masterySessions: number(1, MAX_SESSIONS, Validators.required),
+    trials: numberControl(1, MAX_ATTEMPTS, enoughTrials),
+    minimumAttempts: numberControl(1, MAX_ATTEMPTS),
+    masterySessions: numberControl(1, MAX_SESSIONS, Validators.required),
     masteryConsecutive: new FormControl(true, { nonNullable: true }),
     strategyId: new FormControl<string | null>(null),
-    priority: number(1, MAX_PRIORITY),
+    priority: numberControl(1, MAX_PRIORITY),
   });
 }
 export type ObjectiveValuesForm = ReturnType<typeof objectiveValuesForm>;
 type Key = keyof ObjectiveValuesForm['controls'];
 
-/** Fields that mean something together: what was typed in one of them keeps the others too. */
+/** Fields that mean something together. */
 const GROUPS: readonly (readonly Key[])[] = [
   ['measurementType', 'target', 'unitAr', 'unitEn', 'direction', 'trials', 'minimumAttempts'],
   ['masterySessions', 'masteryConsecutive'],
@@ -104,10 +89,7 @@ export function fillValues(form: ObjectiveValuesForm, o: IepObjective): void {
     strategyId: o.suggestedStrategy?.id ?? null,
     priority: o.priority,
   };
-  for (const group of GROUPS) {
-    if (group.some((key) => form.controls[key].dirty)) continue;
-    for (const key of group) (form.controls[key] as FormControl).reset(values[key]);
-  }
+  fillUntouched(form, values, GROUPS);
   askFor(form, form.controls.measurementType.value);
 }
 

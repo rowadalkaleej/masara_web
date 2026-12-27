@@ -12,13 +12,16 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone, listText, localName, localText } from '@shared';
 import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
 
-/** `{{ objective.responsible | iepPerson }}`: the English name in English when there is one. */
+/** The English name in English when there is one. */
+export const personName = (who: IepPerson, lang: string): string =>
+  (lang === 'en' && who.fullNameEn) || who.fullName;
+
+/** `{{ objective.responsible | iepPerson }}` */
 @Pipe({ name: 'iepPerson', pure: false })
 export class IepPersonPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
   transform(who: IepPerson | null | undefined): string {
-    if (!who) return '—';
-    return (this.language.code() === 'en' && who.fullNameEn) || who.fullName;
+    return who ? personName(who, this.language.code()) : '—';
   }
 }
 

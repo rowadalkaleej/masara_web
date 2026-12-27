@@ -18,7 +18,7 @@ import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
 
-/** A short note on the IEP, written in one language: the family's priorities, or the student's own views. */
+/** A short note on the IEP, written in one language: the family's priorities, the student's own views, or a medical text. */
 @Component({
   selector: 'app-note-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +34,9 @@ import { IEP_STYLES } from '../ui/iep-ui';
           </button>
         }
       </div>
+      @if (aboutKey(); as about) {
+        <p class="muted about">{{ about | transloco }}</p>
+      }
       @if (canEdit() && editing()) {
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -77,6 +80,9 @@ import { IEP_STYLES } from '../ui/iep-ui';
       p {
         margin: 0;
       }
+      .about {
+        margin-block-end: 12px;
+      }
       mat-form-field {
         inline-size: 100%;
       }
@@ -90,6 +96,8 @@ export class NoteCard implements HasUnsavedChanges {
   readonly kind = input.required<NoteKind>();
   readonly text = input.required<string | null>();
   readonly canEdit = input.required<boolean>();
+  /** Says what it is for and who reads it. */
+  readonly aboutKey = input('');
 
   protected readonly max = NOTE_MAX;
   protected readonly editing = signal(false);

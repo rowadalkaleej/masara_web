@@ -1,8 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  Injector,
   afterNextRender,
   computed,
   inject,
@@ -22,6 +20,7 @@ import { Iep, IepCareTeamMember, IepObjective } from '../data-access/models';
 import { objectiveOf } from '../ui/free-points';
 import { IepTextPipe } from '../ui/iep-ui';
 import { ObjectiveView } from '../ui/objective-view';
+import { FormInPlace } from './form-in-place';
 import { ACTION_RIGHTS, ObjectiveAction, ObjectiveActionForm } from './objective-action-form';
 import { ObjectiveForm } from './objective-form';
 import { RewordForm } from './reword-form';
@@ -129,8 +128,6 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
 export class ObjectiveItem implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly confirm = inject(ConfirmService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   protected readonly store = inject(IepStore);
@@ -146,10 +143,10 @@ export class ObjectiveItem implements HasUnsavedChanges {
   private readonly action = viewChild(ObjectiveActionForm);
 
   protected readonly error = signal<string | null>(null);
-  private readonly opened = signal<FormKind | null>(null);
+  private readonly place = new FormInPlace<FormKind>(() => this.view().focus());
   /** The open form, while the API still lets the caller send it. */
   protected readonly form = computed(() => {
-    const form = this.opened();
+    const form = this.place.opened();
     return form && this.objective()[RIGHTS[form]] ? form : null;
   });
   protected readonly buttons = computed(() => {
@@ -171,18 +168,11 @@ export class ObjectiveItem implements HasUnsavedChanges {
 
   protected open(form: FormKind): void {
     this.error.set(null);
-    this.opened.set(form);
-    this.afterRender(() =>
-      this.host.nativeElement
-        .querySelector<HTMLElement>('.form :is(input, textarea, [role=combobox])')
-        ?.focus(),
-    );
+    this.place.open(form);
   }
 
-  /** The button that opened the form is new, so the focus goes to the objective. */
   protected close(): void {
-    this.opened.set(null);
-    this.afterRender(() => this.view().focus());
+    this.place.close();
   }
 
   protected async approve(): Promise<void> {
@@ -214,9 +204,5 @@ export class ObjectiveItem implements HasUnsavedChanges {
       refused: (key) => this.error.set(key),
       stillShown: (iep) => !!objectiveOf(iep, id),
     });
-  }
-
-  private afterRender(then: () => void): void {
-    afterNextRender(then, { injector: this.injector });
   }
 }

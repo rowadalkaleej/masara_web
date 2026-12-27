@@ -56,7 +56,7 @@ export function settingText(
 
 /**
  * One value of a setting in words, by the name it has in the history. There every value is a text, a list with commas, and
- * the length and the mastery rule have a field for each of their parts. Those of an objective are here too.
+ * the length and the mastery rule have a field for each of their parts. Those of an objective and of a service are here too.
  */
 export function fieldText(
   field: string,
@@ -93,6 +93,15 @@ export function fieldText(
       return value === null ? '—' : t(`iep.objectives.statuses.${value}`);
     case 'ownText':
       return value === null ? '—' : t(`iep.ownText.states.${value}`);
+    case 'mode':
+      return value === null ? '—' : t(`iep.services.modes.${value}`);
+    case 'sessionMinutes':
+      return value === null ? '—' : unitText(Number(value), 'minute', lang);
+    case 'startDate':
+    case 'endDate':
+      return value === null ? t('iep.services.ofTheIep') : String(value);
+    case 'totalByHand':
+      return value === null ? t('iep.services.calculated') : String(value);
     case 'guardianSees':
       return value
         ? listText(

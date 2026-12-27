@@ -88,7 +88,8 @@
     "iep_activation_near": "اقتراب موعد تفعيل خطة تربوية فردية",
     "iep_objectives_to_reassign": "أهداف تدريسية تحتاج إلى إعادة إسناد",
     "iep_pending_objective_sent": "هدف بصياغة خاصة بانتظار الاعتماد",
-    "iep_pending_objective_rejected": "رفض هدف بصياغة خاصة"
+    "iep_pending_objective_rejected": "رفض هدف بصياغة خاصة",
+    "iep_suggestion_waiting": "اقتراح لخطة تربوية فردية بانتظار القرار"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",

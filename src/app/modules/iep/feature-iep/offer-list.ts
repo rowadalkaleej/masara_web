@@ -1,13 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  linkedSignal,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { LanguageService } from '@core';
@@ -18,15 +9,12 @@ import { IEP_STYLES, IepNamesPipe, IepTextPipe } from '../ui/iep-ui';
 import { MeasureText } from '../ui/measure-text';
 import { masteryRuleText } from '../ui/setting-text';
 
-/** How many are drawn at first, and how many more on demand. */
-const STEP = 20;
-
 export interface PickedOffer {
   objectiveId: string;
   pointIds: string[];
 }
 
-/** Objectives of the catalog that can be put on the IEP, each with why it is offered. A long list is drawn in steps. */
+/** Objectives of the catalog that can be put on the IEP, each with why it is offered. */
 @Component({
   selector: 'app-offer-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,7 +30,7 @@ export interface PickedOffer {
   ],
   template: `
     <ul>
-      @for (o of drawn(); track o.id) {
+      @for (o of objectives(); track o.id) {
         @let linked = linkedPoints(o);
         <li class="offered">
           <h3 dir="auto">{{ o.performance | iepText }}</h3>
@@ -122,11 +110,6 @@ export interface PickedOffer {
         </li>
       }
     </ul>
-    @if (left(); as n) {
-      <button matButton type="button" (click)="more()">
-        {{ 'iep.offer.more' | transloco: { n } }}
-      </button>
-    }
   `,
   styles: [
     IEP_STYLES,
@@ -185,16 +168,8 @@ export class OfferList {
   readonly busy = input.required<boolean>();
   readonly picked = output<PickedOffer>();
 
-  /** Another search starts from the top again. */
-  private readonly size = linkedSignal({ source: this.objectives, computation: () => STEP });
-  protected readonly drawn = computed(() => this.objectives().slice(0, this.size()));
-  protected readonly left = computed(() => this.objectives().length - this.drawn().length);
   /** The chosen points, by the id of the objective. */
   private readonly ticked = signal<ReadonlyMap<string, ReadonlySet<string>>>(new Map());
-
-  protected more(): void {
-    this.size.update((n) => n + STEP);
-  }
 
   protected linkedPoints(o: OfferedObjective): IepPoint[] {
     return this.points().length ? [] : this.free().filter((p) => o.pointIds.includes(p.id));

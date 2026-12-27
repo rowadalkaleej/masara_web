@@ -11,8 +11,7 @@ import {
   written,
 } from './testing/iep-data';
 import { CONFLICT, IEP, openIep, openPlan } from './testing/open-iep';
-
-type Opened = Awaited<ReturnType<typeof openPlan>>;
+import { Opened, checkboxOf, choose, dialog, dialogGone, typeIn } from './testing/page-actions';
 
 const OFFER = `${IEP}/objective-offer`;
 const OBJECTIVE = `${IEP}/objectives/o1`;
@@ -70,7 +69,6 @@ const offer = (objectives: OfferedObjective[], otherAges: OfferedObjective[] = [
   otherAgesCount: otherAges.length,
 });
 
-const dialog = () => document.querySelector<HTMLElement>('mat-dialog-container');
 const toOffer = (r: HttpRequest<unknown>) => r.url === OFFER;
 const pointRow = (p: Opened, name: string) =>
   [...p.el.querySelectorAll<HTMLElement>('.uncovered li')].find((li) =>
@@ -83,33 +81,6 @@ const buttonsOf = (root: ParentNode) =>
   );
 const names = (root: ParentNode) =>
   [...root.querySelectorAll('.offered h3')].map((h) => h.textContent);
-
-async function typeIn(p: Opened, id: string, value: string) {
-  const input = document.querySelector<HTMLInputElement>(`[id="${id}"]`)!;
-  input.value = value;
-  input.dispatchEvent(new Event('input'));
-  await p.render();
-}
-async function choose(p: Opened, id: string, text: string) {
-  await p.click(document.querySelector<HTMLElement>(`[id="${id}"]`));
-  await p.click(
-    [...document.querySelectorAll<HTMLElement>('mat-option')].find((o) =>
-      o.textContent!.includes(text),
-    ),
-  );
-}
-const checkboxOf = (root: ParentNode, text: string) =>
-  [...root.querySelectorAll('mat-checkbox')]
-    .find((c) => c.textContent!.includes(text))!
-    .querySelector('input')!;
-/** The dialog is gone once its animation has ended. */
-async function dialogGone(p: Opened) {
-  for (let i = 0; i < 100 && dialog(); i++) {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    await p.render();
-  }
-  expect(dialog()).toBeNull();
-}
 
 afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => e.remove()));
 
