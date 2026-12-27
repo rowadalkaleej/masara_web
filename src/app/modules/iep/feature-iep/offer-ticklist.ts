@@ -7,10 +7,10 @@ import {
   input,
   output,
 } from '@angular/core';
-import { MatCheckbox } from '@angular/material/checkbox';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, Tag } from '@shared';
 import { OfferedEntry } from '../data-access/accommodation-models';
+import { Ticklist } from './ticklist';
 
 /** Why an entry of the catalog is offered: what it is linked to, and for which ages it is. */
 @Component({
@@ -41,61 +41,27 @@ export class OfferedMarks {
   readonly linkedKey = input.required<string>();
 }
 
-/** A list of what is offered, each in an element with the class `offered`. */
-export const OFFERED_STYLES = `
-  ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .offered {
-    padding-block: 12px;
-    border-block-end: 1px solid var(--color-border);
-    overflow-wrap: anywhere;
-  }
-`;
-
 /** Entries of the catalog to tick. What else there is to say or to ask about each is for the `ng-template` in it. */
 @Component({
   selector: 'app-offer-ticklist',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, LocalNamePipe, MatCheckbox, OfferedMarks],
+  imports: [NgTemplateOutlet, LocalNamePipe, OfferedMarks, Ticklist],
   template: `
-    <ul>
-      @for (e of entries(); track e.id) {
-        @let isOnTheIep = onTheIep().has(e.id);
-        <li class="offered">
-          <mat-checkbox
-            [checked]="ticked().has(e.id)"
-            [disabled]="isOnTheIep && onlyOnce()"
-            (change)="toggled.emit({ entry: e, checked: $event.checked })"
-            >{{ e | localName }}</mat-checkbox
-          >
-          <div class="about">
-            <app-offered-marks [entry]="e" [linkedKey]="textKey() + '.linked'" />
-            @if (isOnTheIep) {
-              <p class="muted">{{ textKey() + '.onTheIep' | transloco }}</p>
-            }
-            <ng-container *ngTemplateOutlet="details(); context: { $implicit: e }" />
-          </div>
-        </li>
-      }
-    </ul>
+    <app-ticklist
+      [items]="entries()"
+      [ticked]="ticked()"
+      [onTheIep]="onTheIep()"
+      [onlyOnce]="onlyOnce()"
+      [onTheIepKey]="textKey() + '.onTheIep'"
+      (toggled)="toggled.emit($event)"
+    >
+      <ng-template #name let-e>{{ e | localName }}</ng-template>
+      <ng-template #about let-e>
+        <app-offered-marks [entry]="e" [linkedKey]="textKey() + '.linked'" />
+        <ng-container *ngTemplateOutlet="details(); context: { $implicit: e }" />
+      </ng-template>
+    </app-ticklist>
   `,
-  styles: [
-    OFFERED_STYLES,
-    `
-      /* Under the text of the checkbox. */
-      .about {
-        display: grid;
-        gap: 8px;
-        padding-inline-start: 40px;
-      }
-      p {
-        margin: 0;
-      }
-    `,
-  ],
 })
 export class OfferTicklist<T extends OfferedEntry> {
   readonly entries = input.required<readonly T[]>();

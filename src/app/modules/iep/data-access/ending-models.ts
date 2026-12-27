@@ -34,7 +34,8 @@ export interface IepEnding {
 
 /** In which way an IEP ended. */
 export interface IepEnded {
-  how: 'ByItself' | 'ByHand' | 'Cancelled';
+  /** `NextActivated`: it is Completed because `by` activated the next one. */
+  how: 'ByItself' | 'ByHand' | 'Cancelled' | 'NextActivated';
   at: string;
   /** Null when it ended by itself. */
   by: IepPerson | null;

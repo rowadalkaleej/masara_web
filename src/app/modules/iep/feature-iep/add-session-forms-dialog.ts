@@ -21,7 +21,8 @@ import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { OfferFinder } from './offer-finder';
 import { entryWords } from './offer-search';
-import { OFFERED_STYLES, OfferedMarks } from './offer-ticklist';
+import { OfferedMarks } from './offer-ticklist';
+import { OFFERED_STYLES } from './ticklist';
 
 /** Adds session forms to the IEP. There is nothing to fill in, so each is saved at once and the dialog stays for the next. */
 @Component({

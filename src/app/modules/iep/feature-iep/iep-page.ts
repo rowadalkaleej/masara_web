@@ -11,6 +11,7 @@ import {
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges, LoadFailed, PageHeader } from '@shared';
 import { IepStore } from '../data-access/iep.store';
+import { NewDrafts } from '../data-access/new-drafts';
 import { IepSetUp } from '../feature-set-up/iep-set-up';
 import { IepPlan } from './iep-plan';
 
@@ -22,7 +23,7 @@ import { IepPlan } from './iep-plan';
   selector: 'app-iep-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslocoPipe, PageHeader, LoadFailed, IepSetUp, IepPlan],
-  providers: [IepStore],
+  providers: [IepStore, NewDrafts],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     @if (store.iep(); as i) {
@@ -44,6 +45,7 @@ import { IepPlan } from './iep-plan';
   `,
 })
 export class IepPage implements HasUnsavedChanges {
+  private readonly drafts = inject(NewDrafts);
   protected readonly store = inject(IepStore);
 
   readonly id = input.required<string>();
@@ -62,7 +64,10 @@ export class IepPage implements HasUnsavedChanges {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => this.store.open(id));
+      untracked(() => {
+        this.drafts.refusal.set(null);
+        this.store.open(id);
+      });
     });
   }
 

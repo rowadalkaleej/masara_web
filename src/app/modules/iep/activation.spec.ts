@@ -245,15 +245,48 @@ describe('activating an IEP', () => {
     expect(activateButton(page).disabled).toBe(false);
   });
 
-  it('is held back by another Active IEP, and links to it', async () => {
-    const page = await openDialog({ activeIepId: 'i0' });
-    expect(activateButton(page).disabled).toBe(true);
-    expect(dialog()!.textContent).toContain('iep.activation.blocked.anotherActive');
+  const ends: IepActivation['ends'] = {
+    id: 'i0',
+    startDate: '2025-09-01',
+    endDate: '2026-04-30',
+    rejected: [{ kind: 'PendingObjective', id: 'o7', name: written.performance, section: null }],
+    unfinished: [{ kind: 'EmptySection', id: null, name: null, section: 'FamilyRole' }],
+  };
+  const CONFIRM = 'iep.activation.ends.confirm';
+
+  it('completes the Active IEP at the same moment, which is said and has to be confirmed', async () => {
+    const page = await openDialog({ activeIepId: 'i0', ends });
     for (const root of [card(page), dialog()!]) {
-      expect(page.link('iep.activation.openActive', root)!.getAttribute('href')).toBe(
-        '/iep/ieps/i0',
-      );
+      const link = root.querySelector('app-iep-link a')!;
+      expect(link.getAttribute('href')).toBe('/iep/ieps/i0');
+      expect(words(link)).toBe('iep.next.from 01/09/2025 iep.next.until 30/04/2026');
     }
+    expect(dialog()!.querySelector('.obstacles')).toBeNull();
+    // They are on another page, so nothing here leads to them.
+    expect([...dialog()!.querySelectorAll('.ends li')].map(words)).toEqual([
+      'iep.ending.unfinished.PendingObjective Reads the names of friends',
+      'iep.activation.missing.FamilyRole',
+    ]);
+    expect(dialog()!.querySelector('.ends li button')).toBeNull();
+
+    const button = activateButton(page);
+    expect(button.disabled).toBe(true);
+    const why = document.getElementById(button.getAttribute('aria-describedby')!);
+    expect(words(why)).toBe('iep.activation.blocked.confirmEnd');
+    await page.click(checkboxOf(dialog()!, CONFIRM));
+    await page.click(button);
+    expect(page.http.expectOne(`${IEP}/activate`).request.body).toEqual({
+      endDate: '2026-09-11',
+      guardianSees: ['Services', 'Progress'],
+      endsIepId: 'i0',
+    });
+  });
+
+  it('names no IEP to complete when none is Active', async () => {
+    const page = await openDialog();
+    expect(dialog()!.querySelector('.ends')).toBeNull();
+    await page.click(activateButton(page));
+    expect(page.http.expectOne(`${IEP}/activate`).request.body).not.toHaveProperty('endsIepId');
   });
 
   it('shows what a refusal names, before and after the page is read again', async () => {
@@ -283,17 +316,46 @@ describe('activating an IEP', () => {
     expect(isPicked('25/06/2026')).toBe(true);
   });
 
-  it('names the Active IEP that somebody else made meanwhile', async () => {
-    const page = await openDialog();
+  it('asks for the confirmation again when another IEP is Active by now', async () => {
+    const page = await openDialog({ activeIepId: 'i0', ends });
+    await page.click(checkboxOf(dialog()!, CONFIRM));
     await page.click(activateButton(page));
-    await refuse(page, { code: 'iep.activation.another_active', activeIepId: 'i0' }, started, {
-      ...ready,
-      activeIepId: 'i0',
-    });
-    expect(dialog()!.textContent).toContain('iep.errors.activation.another_active');
-    expect(page.link('iep.activation.openActive', dialog()!)!.getAttribute('href')).toBe(
-      '/iep/ieps/i0',
-    );
+    page.http
+      .expectOne(`${IEP}/activate`)
+      .flush(
+        { code: 'iep.activation.another_active', activeIepId: 'i5' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await page.render();
+    // Not before it is known what would end.
+    expect(activateButton(page).disabled).toBe(true);
+    page.http.expectOne(IEP).flush({ ...started, version: 9 });
+    await page.render();
+    page.http
+      .expectOne(ACTIVATION)
+      .flush({ ...ready, activeIepId: 'i5', ends: { ...ends, id: 'i5' } });
+    await page.render();
+    expect(words(dialog()!.querySelector('[role=alert]'))).toBe('iep.activation.ends.confirmAgain');
+    expect(checkboxOf(dialog()!, CONFIRM).checked).toBe(false);
+    expect(activateButton(page).disabled).toBe(true);
+    await page.click(checkboxOf(dialog()!, CONFIRM));
+    await page.click(activateButton(page));
+    expect(page.http.expectOne(`${IEP}/activate`).request.body.endsIepId).toBe('i5');
+  });
+
+  it('asks for it again when something else would be rejected than what was confirmed', async () => {
+    const page = await openDialog({ activeIepId: 'i0', ends });
+    await page.click(checkboxOf(dialog()!, CONFIRM));
+    await page.click(activateButton(page));
+    page.http.expectOne(`${IEP}/activate`).flush(...CONFLICT);
+    await page.render();
+    page.http.expectOne(IEP).flush({ ...started, version: 9 });
+    await page.render();
+    page.http
+      .expectOne(ACTIVATION)
+      .flush({ ...ready, activeIepId: 'i0', ends: { ...ends, rejected: [] } });
+    await page.render();
+    expect(checkboxOf(dialog()!, CONFIRM).checked).toBe(false);
   });
 
   it('is sent again with the newest version after a conflict', async () => {

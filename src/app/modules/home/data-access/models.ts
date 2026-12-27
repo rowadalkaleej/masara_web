@@ -127,7 +127,10 @@ export interface MyPendingObjective {
   performance: { ar: string | null; en: string | null };
   student: Pick<DiagnosisStudent, 'id' | 'studentNumber' | 'fullNameAr' | 'fullNameEn'>;
   state: 'Rejected';
-  rejectReason: string;
+  /** Null when the system rejected it. */
+  rejectReason: string | null;
+  /** In its place then. */
+  rejectCode: 'IepEnded' | null;
   since: string;
 }
 

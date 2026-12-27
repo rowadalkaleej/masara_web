@@ -167,6 +167,7 @@ describe('the parts of the staff home', () => {
         student: line.student,
         state: 'Rejected',
         rejectReason: 'Say how many',
+        rejectCode: null,
         since: '2026-03-05T08:00:00Z',
       };
       http.expectOne(PENDING).flush([rejected]);

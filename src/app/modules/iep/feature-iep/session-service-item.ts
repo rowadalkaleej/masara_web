@@ -18,6 +18,7 @@ import { AccessMark } from '../ui/access-mark';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { IepMinutesPipe, ServiceDaysText } from '../ui/service-text';
 import { FormInPlace } from './form-in-place';
+import { partTitleId } from './iep-titles';
 import { ServiceActionForm, ServiceTask, SessionAction, maySend } from './service-action-form';
 import { SessionServiceForm } from './session-service-form';
 import { TakeOverForm, leftToTakeOver } from './take-over-form';
@@ -46,7 +47,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
   template: `
     @let s = service();
     @let shown = form();
-    <h3 #heading tabindex="-1">
+    <h3 #heading tabindex="-1" [id]="titleId()">
       {{ s.service | localName }}
       @if (s.hasEnded) {
         <app-tag>{{ 'iep.services.ended' | transloco }}</app-tag>
@@ -134,6 +135,7 @@ export class SessionServiceItem implements HasUnsavedChanges {
   /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
+  protected readonly titleId = computed(() => partTitleId(this.service().id));
   protected readonly iepEnded = computed(() => !!this.store.iep()?.ended);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly editor = viewChild(SessionServiceForm);

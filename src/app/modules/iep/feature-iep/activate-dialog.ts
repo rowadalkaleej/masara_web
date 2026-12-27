@@ -11,24 +11,28 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { MatDialogRef } from '@angular/material/dialog';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, HasUnsavedChanges, LoadFailed, LocalNamePipe } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, LoadFailed, LocalNamePipe } from '@shared';
 import { IepActivation, IepTermEnd } from '../data-access/activation-models';
+import { IepUnfinished } from '../data-access/ending-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { GuardianPart } from '../data-access/models';
+import { IepLink } from '../ui/iep-link';
 import { IEP_STYLES, leadTo } from '../ui/iep-ui';
 import { ActivationObstacles, ActivationStanding } from './activation-standing';
 import { fillUntouched } from './controls';
+import { DAY_IN_DIALOG, DayField } from './day-field';
 import { DialogFrame } from './dialog-frame';
 import { GuardianPartsField } from './guardian-parts-field';
 import { closesByButtonOnly } from './iep-dialog';
 import { ABOUT_TITLE } from './iep-titles';
+import { Place, PlaceList } from './place-list';
 import { notBefore } from './service-fields';
+import { placeOfUnfinished } from './unfinished';
 
 /** A day that nobody proposes. */
 const OTHER = 'other';
@@ -54,9 +58,14 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
   ];
 }
 
+/** What is unfinished on the other IEP, only to read: its place is not on this page. */
+const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
+  (unfinished ?? []).map((u) => ({ ...placeOfUnfinished(u), id: null }));
+
 /**
- * Everything there is to know and to choose before a Draft becomes the Active IEP, and the one button that does it. It closes
- * with the id of the place on the page to go to.
+ * Everything there is to know and to choose before a Draft becomes the Active IEP, and the one button that does it. When another
+ * IEP is Active, it is completed at the same moment, which has a confirmation of its own. It closes with the id of the place on
+ * the page to go to.
  */
 @Component({
   selector: 'app-activate-dialog',
@@ -66,15 +75,16 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
     TranslocoPipe,
     ActivationObstacles,
     AppDatePipe,
+    DayField,
     DialogFrame,
-    FormField,
     GuardianPartsField,
+    IepLink,
     LoadFailed,
     LocalNamePipe,
-    MatFormField,
-    MatInput,
+    MatCheckbox,
     MatRadioButton,
     MatRadioGroup,
+    PlaceList,
   ],
   template: `
     @let s = standing.value();
@@ -83,16 +93,36 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
       sendKey="iep.activation.activate"
       [error]="error()"
       [blockedKey]="blockedKey()"
-      [ready]="!!s"
+      [ready]="ready()"
       (sent)="activate()"
     >
       <div [formGroup]="form">
         <p>{{ 'iep.activation.whatItDoes' | transloco }}</p>
         @if (s) {
-          @if (blockedKey()) {
+          @if (s.missing.length) {
             <section class="obstacles">
               <h3>{{ 'iep.activation.obstacles' | transloco }}</h3>
               <app-activation-obstacles [standing]="s" (lead)="ref.close($event)" />
+            </section>
+          }
+          @if (s.ends; as ends) {
+            <section class="ends">
+              <h3>{{ 'iep.activation.ends.title' | transloco }}</h3>
+              <p>
+                <app-iep-link [iep]="ends" />
+              </p>
+              <p>{{ 'iep.activation.ends.whatItDoes' | transloco }}</p>
+              @if (rejected().length) {
+                <p class="label">{{ 'iep.activation.ends.rejected' | transloco }}</p>
+                <app-place-list [places]="rejected()" />
+              }
+              @if (unfinished().length) {
+                <p class="label">{{ 'iep.activation.ends.unfinished' | transloco }}</p>
+                <app-place-list [places]="unfinished()" />
+              }
+              <mat-checkbox formControlName="endsCurrent">{{
+                'iep.activation.ends.confirm' | transloco
+              }}</mat-checkbox>
             </section>
           }
           @if (s.warnings.length) {
@@ -148,23 +178,12 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
               }
             }
             @if (isOther()) {
-              <app-form-field
+              <app-day-field
                 [label]="'iep.activation.lastDay' | transloco"
-                for="iep-end-date"
-                [required]="true"
+                inputId="iep-end-date"
                 [control]="form.controls.otherDay"
-              >
-                <mat-form-field>
-                  <input
-                    matInput
-                    type="date"
-                    id="iep-end-date"
-                    aria-required="true"
-                    [min]="s.startDate"
-                    formControlName="otherDay"
-                  />
-                </mat-form-field>
-              </app-form-field>
+                [min]="s.startDate"
+              />
             }
           </section>
           <section>
@@ -184,6 +203,7 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
   `,
   styles: [
     IEP_STYLES,
+    DAY_IN_DIALOG,
     `
       p {
         margin: 0 0 8px;
@@ -211,13 +231,9 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
         display: grid;
         justify-items: start;
       }
-      app-form-field {
+      app-place-list {
         display: block;
-        max-inline-size: 16rem;
-        margin-block-start: 8px;
-      }
-      mat-form-field {
-        inline-size: 100%;
+        margin-block: 4px 12px;
       }
       .error {
         font-size: 12px;
@@ -243,6 +259,20 @@ export class ActivateDialog implements HasUnsavedChanges {
       validators: [Validators.required, notBefore(() => this.standing.value()?.startDate)],
     }),
     guardianSees: new FormControl<GuardianPart[]>([], { nonNullable: true }),
+    /** Confirms that the Active IEP is completed, as it was shown. */
+    endsCurrent: new FormControl(false, { nonNullable: true }),
+  });
+  private readonly confirmsEnd = toSignal(this.form.controls.endsCurrent.valueChanges, {
+    initialValue: false,
+  });
+  /** What the confirmation is about. When it is another IEP, or something else on it, it is asked for again. */
+  private shownEnds = '';
+  protected readonly rejected = computed(() => toRead(this.standing.value()?.ends?.rejected));
+  protected readonly unfinished = computed(() => toRead(this.standing.value()?.ends?.unfinished));
+  /** A refusal can name another Active IEP before there is more to say about it. */
+  protected readonly ready = computed(() => {
+    const standing = this.standing.value();
+    return !!standing && standing.activeIepId === (standing.ends?.id ?? null);
   });
   protected readonly error = signal<string | null>(null);
   private readonly sent = signal(false);
@@ -260,8 +290,8 @@ export class ActivateDialog implements HasUnsavedChanges {
   /** Why the button cannot be used. */
   protected readonly blockedKey = computed(() => {
     const standing = this.standing.value();
-    if (standing?.activeIepId) return 'iep.activation.blocked.anotherActive';
-    return standing?.missing.length ? 'iep.activation.blocked.missing' : null;
+    if (standing?.missing.length) return 'iep.activation.blocked.missing';
+    return standing?.ends && !this.confirmsEnd() ? 'iep.activation.blocked.confirmEnd' : null;
   });
   private readonly mayActivate = computed(() => !!this.store.iep()?.canActivate);
 
@@ -287,8 +317,9 @@ export class ActivateDialog implements HasUnsavedChanges {
   }
 
   protected activate(): void {
-    if (!this.standing.value() || this.blockedKey()) return;
-    const { end, otherDay, guardianSees } = this.form.controls;
+    if (!this.ready() || this.blockedKey()) return;
+    const ends = this.standing.value()?.ends;
+    const { end, otherDay, guardianSees, endsCurrent } = this.form.controls;
     // The day before which it cannot end can have changed since.
     if (this.isOther()) otherDay.updateValueAndValidity();
     this.sent.set(true);
@@ -301,12 +332,15 @@ export class ActivateDialog implements HasUnsavedChanges {
     const confirmed = {
       endDate: this.isOther() ? otherDay.value : end.value!,
       guardianSees: guardianSees.value,
+      ...(ends && { endsIepId: ends.id }),
     };
     this.store.save((iep) => this.api.activate(iep, confirmed), {
       saidKey: 'iep.activation.done',
       refused: (key, error) => {
+        const isAnother = error.code === 'iep.activation.another_active';
+        if (isAnother) endsCurrent.reset();
         this.standing.refusedWith(error);
-        this.error.set(key);
+        this.error.set(isAnother ? 'iep.activation.ends.confirmAgain' : key);
       },
       stillShown: (iep) => iep.canActivate,
     });
@@ -314,9 +348,13 @@ export class ActivateDialog implements HasUnsavedChanges {
 
   /** What was chosen stays, and the rest is the newest. */
   private show(standing: IepActivation): void {
+    const ends = JSON.stringify(standing.ends);
+    if (ends !== this.shownEnds) this.form.controls.endsCurrent.reset();
+    this.shownEnds = ends;
     fillUntouched(
       this.form,
       {
+        endsCurrent: this.form.controls.endsCurrent.value,
         end: standing.endDate ?? (standing.termEnds.length ? null : OTHER),
         otherDay: '',
         guardianSees: standing.guardianSees,

@@ -3,6 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges, LoadFailed } from '@shared';
 import { Iep } from '../data-access/models';
+import { IepLink } from '../ui/iep-link';
 import { IEP_STYLES } from '../ui/iep-ui';
 import { ActivateDialog } from './activate-dialog';
 import { ActivationObstacles, ActivationStanding } from './activation-standing';
@@ -13,7 +14,7 @@ import { placeLeader } from './place-list';
 @Component({
   selector: 'app-activation-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, ActivationObstacles, LoadFailed, MatButton],
+  imports: [TranslocoPipe, ActivationObstacles, IepLink, LoadFailed, MatButton],
   providers: [ActivationStanding],
   template: `
     @if (iep().canActivate) {
@@ -25,10 +26,16 @@ import { placeLeader } from './place-list';
           </button>
         </div>
         @if (standing.value(); as s) {
-          @if (s.missing.length || s.activeIepId) {
+          @if (s.missing.length) {
             <app-activation-obstacles [standing]="s" (lead)="leadTo($event)" />
           } @else {
             <p>{{ 'iep.activation.ready' | transloco }}</p>
+          }
+          @if (s.ends; as ends) {
+            <p class="ends">
+              {{ 'iep.activation.ends.onTheCard' | transloco }}
+              <app-iep-link [iep]="ends" />
+            </p>
           }
         } @else if (standing.failed()) {
           <app-load-failed (retry)="standing.retry()" />
@@ -38,7 +45,7 @@ import { placeLeader } from './place-list';
       </section>
     }
   `,
-  styles: [IEP_STYLES, 'p { margin: 0; }'],
+  styles: [IEP_STYLES, 'p { margin: 0; } .ends { margin-block-start: 8px; }'],
 })
 export class ActivationCard implements HasUnsavedChanges {
   protected readonly leadTo = placeLeader();

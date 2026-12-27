@@ -109,17 +109,36 @@ export class IepStore {
       saidKey?: string;
     },
   ): void {
+    this.step(send, {
+      ...then,
+      saidKey: then.saidKey ?? 'iep.saved',
+      done: (saved) => {
+        this.iep.set(saved);
+        then.done?.();
+      },
+    });
+  }
+
+  /** The same for a step after which there is no newer version of this IEP. */
+  step<T>(
+    send: (iep: Iep) => Observable<T>,
+    then: {
+      done: (answer: T) => void;
+      refused: (messageKey: string | null, error: ApiError) => void;
+      stillShown?: (iep: Iep) => boolean;
+      saidKey: string;
+    },
+  ): void {
     const iep = this.iep();
     if (!iep || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
     send(iep).subscribe({
-      next: (saved) => {
+      next: (answer) => {
         this.busy.set(false);
-        if (saved.id !== this.id) return;
-        this.iep.set(saved);
-        this.notifications.success(then.saidKey ?? 'iep.saved');
-        then.done?.();
+        if (iep.id !== this.id) return;
+        this.notifications.success(then.saidKey);
+        then.done(answer);
       },
       error: (e: ApiError) => {
         this.busy.set(false);

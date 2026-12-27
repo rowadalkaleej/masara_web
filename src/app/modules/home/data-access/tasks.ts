@@ -29,6 +29,8 @@ export interface HomeTask {
   note?: { key: string; params: Record<string, number> };
   /** What someone wrote about it, shown as it is: why a section was returned, or an objective rejected. */
   reason?: string;
+  /** The text of a reason that nobody wrote (`home.rejectCodes.*`). */
+  reasonKey?: string;
   /** ISO date (yyyy-mm-dd) it is due, or null for "now". */
   due: string | null;
   /** How many items the row stands for (sheets, results, uncovered specializations); 1 for a single item. */
@@ -80,7 +82,8 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
       kind: 'rejectedObjective',
       about: both(o.performance.ar, o.performance.en),
       detail: both(o.student.fullNameAr, o.student.fullNameEn),
-      reason: o.rejectReason,
+      reason: o.rejectReason ?? undefined,
+      ...(o.rejectCode && { reasonKey: `home.rejectCodes.${o.rejectCode}` }),
       due: null,
       count: 1,
       tone: 'red',

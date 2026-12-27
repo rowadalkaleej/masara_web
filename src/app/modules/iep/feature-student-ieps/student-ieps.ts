@@ -1,21 +1,25 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, NotificationService } from '@core';
+import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  PageHeader,
+} from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
-import { iepErrorKey } from '../data-access/iep.store';
+import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { IepSummary } from '../data-access/models';
+import { NewDrafts } from '../data-access/new-drafts';
+import { PartDialog } from '../feature-iep/iep-dialog';
+import { ReopenDialog, ReopenResult } from '../feature-iep/reopen-dialog';
+import { DraftRefusalAlert } from '../ui/draft-refusal';
 import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
 
 /** Every IEP of a student, the newest first, each linking to its own page. */
@@ -26,12 +30,14 @@ import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
     RouterLink,
     TranslocoPipe,
     AppDatePipe,
+    DraftRefusalAlert,
     LoadFailed,
     LocalNamePipe,
     PageHeader,
     IepStatusTag,
     MatButton,
   ],
+  providers: [IepStore, NewDrafts],
   template: `
     <app-page-header [title]="'iep.list.title' | transloco">
       <div actions>
@@ -42,16 +48,7 @@ import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
         }
       </div>
     </app-page-header>
-    @if (refusal(); as r) {
-      <div class="alert alert-danger" role="alert">
-        <span>
-          {{ r.key | transloco }}
-          @if (r.draftIepId) {
-            <a [routerLink]="['/iep/ieps', r.draftIepId]">{{ 'iep.list.openDraft' | transloco }}</a>
-          }
-        </span>
-      </div>
-    }
+    <app-draft-refusal [refusal]="drafts.refusal()" />
     @if (ieps(); as list) {
       @for (i of list; track i.id) {
         <section class="card">
@@ -83,22 +80,56 @@ import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
             <dt>{{ 'iep.template' | transloco }}</dt>
             <dd>{{ i.template | localName }}</dd>
           </dl>
-          @if (i.canMakeNewDraft) {
-            <button
-              class="new-draft"
-              matButton="outlined"
-              type="button"
-              [disabled]="making()"
-              (click)="makeDraft()"
-            >
-              {{ 'iep.list.newDraft.open' | transloco }}
-            </button>
+          @if (i.canMakeNewDraft || i.canPrepareNext || i.canReopen) {
+            <div class="actions">
+              @if (i.canMakeNewDraft) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="drafts.making()"
+                  (click)="makeDraft()"
+                >
+                  {{ 'iep.list.newDraft.open' | transloco }}
+                </button>
+              }
+              @if (i.canPrepareNext) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="drafts.making()"
+                  (click)="drafts.prepareNext(i.id, outdated)"
+                >
+                  {{ 'iep.next.prepare.open' | transloco }}
+                </button>
+              }
+              @if (i.canReopen) {
+                <button matButton="outlined" type="button" (click)="reopen(i.id)">
+                  {{ 'iep.reopen.open' | transloco }}
+                  <!-- Several can have this button. -->
+                  <span class="cdk-visually-hidden">{{ i.createdAt | appDate }}</span>
+                </button>
+              }
+            </div>
           }
         </section>
       } @empty {
         <section class="card">
           <p class="empty">{{ 'iep.list.empty' | transloco }}</p>
           <p class="muted">{{ 'iep.list.emptyHint' | transloco }}</p>
+          @if (newDraft.value()?.canMake) {
+            <div class="actions">
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="drafts.making()"
+                (click)="makeDraft()"
+              >
+                {{ 'iep.list.newDraft.open' | transloco }}
+              </button>
+            </div>
+          } @else if (newDraft.failed()) {
+            <app-load-failed (retry)="newDraft.reload()" />
+          }
         </section>
       }
     } @else if (error(); as e) {
@@ -119,18 +150,22 @@ import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
         margin-block-end: 4px;
         font-weight: 500;
       }
-      .new-draft {
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         margin-block-start: 12px;
       }
     `,
   ],
 })
-export class StudentIeps {
+export class StudentIeps implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
-  private readonly confirm = inject(ConfirmService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  /** Of the IEP that is being reopened. The list itself has none open. */
+  private readonly store = inject(IepStore);
+  protected readonly drafts = inject(NewDrafts);
+  private readonly reopening = new PartDialog<ReopenDialog, null, ReopenResult>(ReopenDialog);
 
   readonly studentId = input.required<string>();
   protected readonly days = ['startDate', 'endDate'] as const;
@@ -139,9 +174,11 @@ export class StudentIeps {
   /** Why this reader gets no list. Trying again is of no use. */
   protected readonly error = signal<string | null>(null);
   protected readonly again = new Subject<void>();
-  protected readonly making = signal(false);
-  /** Why no new Draft was made, and the Draft that is there already. */
-  protected readonly refusal = signal<{ key: string; draftIepId: string | null } | null>(null);
+  protected readonly outdated = (): void => this.again.next();
+  /** Whether a new Draft can be made, when there is no IEP to say it: the only one was deleted. */
+  protected readonly newDraft = new Loaded(() =>
+    this.ieps()?.length === 0 ? this.api.newDraft(this.studentId()) : null,
+  );
 
   constructor() {
     merge(toObservable(this.studentId), this.again)
@@ -160,35 +197,34 @@ export class StudentIeps {
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((list) => this.ieps.set(list));
+      .subscribe((list) => {
+        this.ieps.set(list);
+        this.newDraft.value.set(null);
+        this.newDraft.reload();
+      });
   }
 
-  /** After a cancelled one, from the last approved diagnosis. It opens at once. */
-  protected async makeDraft(): Promise<void> {
-    const sure = await this.confirm.ask({
-      titleKey: 'iep.list.newDraft.title',
-      messageKey: 'iep.list.newDraft.message',
-      acceptKey: 'iep.list.newDraft.send',
+  hasUnsavedChanges(): boolean {
+    return this.reopening.hasUnsavedChanges();
+  }
+
+  /** After a cancelled or a deleted one, from the last approved diagnosis. */
+  protected makeDraft(): void {
+    void this.drafts.fromDiagnosis(this.studentId(), this.outdated);
+  }
+
+  /** The dialog reads the IEP first, to send its newest version. Reopened, it opens at once. */
+  protected reopen(id: string): void {
+    this.drafts.refusal.set(null);
+    this.store.open(id);
+    this.reopening.open(null, (result) => {
+      if (result === 'reopened') {
+        void this.router.navigate(['/iep/ieps', id]);
+        return;
+      }
+      const key = this.store.error();
+      if (key) this.drafts.refusal.set({ key, draftIepId: null });
+      if (key || result) this.outdated();
     });
-    if (!sure || this.making()) return;
-    this.making.set(true);
-    this.refusal.set(null);
-    this.api
-      .makeDraft(this.studentId())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: ({ id }) => {
-          this.notifications.success('iep.list.newDraft.done');
-          void this.router.navigate(['/iep/ieps', id]);
-        },
-        error: (e: ApiError) => {
-          this.making.set(false);
-          const key = iepErrorKey(e);
-          const draftIepId = (e.args?.['draftIepId'] ?? null) as string | null;
-          this.refusal.set(key ? { key, draftIepId } : null);
-          // Something changed since the list was read.
-          if (e.code.startsWith('iep.')) this.again.next();
-        },
-      });
   }
 }

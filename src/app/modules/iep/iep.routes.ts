@@ -17,6 +17,7 @@ export const iepRoutes: Routes = [
     children: [
       {
         path: 'students/:studentId',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./feature-student-ieps/student-ieps').then((c) => c.StudentIeps),
       },

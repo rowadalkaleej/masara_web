@@ -1,14 +1,12 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
-import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, HasUnsavedChanges, todayIn } from '@shared';
+import { AppDatePipe, HasUnsavedChanges } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IEP_STYLES } from '../ui/iep-ui';
+import { DAY_IN_DIALOG, DayField, schoolToday } from './day-field';
 import { DialogFrame } from './dialog-frame';
 import { closesByButtonOnly } from './iep-dialog';
 import { ABOUT_TITLE, END_TITLE } from './iep-titles';
@@ -17,15 +15,7 @@ import { ABOUT_TITLE, END_TITLE } from './iep-titles';
 @Component({
   selector: 'app-extend-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    ReactiveFormsModule,
-    TranslocoPipe,
-    AppDatePipe,
-    DialogFrame,
-    FormField,
-    MatFormField,
-    MatInput,
-  ],
+  imports: [TranslocoPipe, AppDatePipe, DayField, DialogFrame],
   template: `
     <app-dialog-frame
       titleKey="iep.ending.extend.title"
@@ -39,47 +29,21 @@ import { ABOUT_TITLE, END_TITLE } from './iep-titles';
           <bdi>{{ store.iep()?.endDate | appDate }}</bdi>
         </dd>
       </dl>
-      <app-form-field
+      <app-day-field
         [label]="'iep.ending.extend.next' | transloco"
-        for="new-end-date"
-        [required]="true"
+        inputId="new-end-date"
         [control]="endDate"
-      >
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            id="new-end-date"
-            aria-required="true"
-            [min]="store.iep()?.endDate"
-            [formControl]="endDate"
-          />
-        </mat-form-field>
-      </app-form-field>
+        [min]="store.iep()?.endDate ?? null"
+      />
       <p>{{ 'iep.ending.extend.whatItDoes' | transloco }}</p>
     </app-dialog-frame>
   `,
-  styles: [
-    IEP_STYLES,
-    `
-      app-form-field {
-        display: block;
-        max-inline-size: 16rem;
-        margin-block: 12px;
-      }
-      mat-form-field {
-        inline-size: 100%;
-      }
-      p {
-        margin: 0;
-      }
-    `,
-  ],
+  styles: [IEP_STYLES, DAY_IN_DIALOG, 'p { margin: 0; }'],
 })
 export class ExtendDialog implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
-  private readonly settings = inject(EffectiveSettingsService);
   private readonly ref = inject<MatDialogRef<ExtendDialog, string>>(MatDialogRef);
+  private readonly today = schoolToday();
   protected readonly store = inject(IepStore);
 
   protected readonly error = signal<string | null>(null);
@@ -117,10 +81,5 @@ export class ExtendDialog implements HasUnsavedChanges {
       refused: (key) => this.error.set(key),
       stillShown: (iep) => iep.canChangeEndDate,
     });
-  }
-
-  /** Where the school is, which can be a day away from the computer. */
-  private today(): string {
-    return todayIn(this.settings.timeZone());
   }
 }

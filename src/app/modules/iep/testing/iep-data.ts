@@ -335,6 +335,7 @@ export const ready: IepActivation = {
   warnings: [],
   activeIepId: null,
   guardianSees: ['Services', 'Progress'],
+  ends: null,
 };
 
 /** An optional section that nobody added, as a Supervisor gets it. */
@@ -442,6 +443,11 @@ export const draft: Iep = {
   canCancel: true,
   canPrint: true,
   canStartReDiagnosis: false,
+  preparedFrom: null,
+  carriedOver: null,
+  canPrepareNext: false,
+  canReopen: false,
+  canDelete: false,
   version: 5,
 };
 
@@ -515,6 +521,10 @@ export const summary: IepSummary = {
   ageRange: draft.ageRange,
   template: draft.template,
   canMakeNewDraft: false,
+  preparedFromId: null,
+  canPrepareNext: false,
+  canReopen: false,
+  canDelete: false,
 };
 
 /** The same IEP for someone who may only read it. */
@@ -572,6 +582,10 @@ export const readOnly = (iep: Iep): Iep => {
     canCancel: false,
     canPrint: false,
     canStartReDiagnosis: false,
+    carriedOver: null,
+    canPrepareNext: false,
+    canReopen: false,
+    canDelete: false,
   };
 };
 
