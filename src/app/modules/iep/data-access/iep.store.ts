@@ -6,7 +6,20 @@ import { EMPTY, Observable, Subject, catchError, switchMap } from 'rxjs';
 import { IepApi } from './iep.api';
 import { Iep } from './models';
 
-const CONFLICT = 'common.concurrency_conflict';
+export const CONFLICT = 'common.concurrency_conflict';
+/** The change would take away sessions that have a day, and waits for a yes. `SessionsRemoval` asks for it. */
+export const REMOVES_DAYS = 'iep.sessions.removes_days';
+
+/** What follows on a change of the IEP. */
+export interface AfterSave {
+  done?: () => void;
+  /** Gets the message key, null when the user has been told. */
+  refused: (messageKey: string | null, error: ApiError) => void;
+  /** Tells of the IEP that was read again whether the form still stands. Without it, `canEdit` does. */
+  stillShown?: (iep: Iep) => boolean;
+  /** What the user is told when it is saved. */
+  saidKey?: string;
+}
 
 /**
  * The message key of an API error on an IEP screen, or null when the error interceptor has already said all there is to
@@ -32,6 +45,9 @@ export class IepStore {
   readonly busy = signal(false);
   /** Counts how often a refusal made the IEP be read again: what was offered for it is then out of date too. */
   readonly outdated = signal(0);
+
+  /** Counts the days of sessions that were set. They are in the history, and do not move the version of the IEP. */
+  readonly dayChanges = signal(0);
 
   /** The IEP is laid out for paper. */
   readonly isOnPaper = signal(false);
@@ -96,19 +112,9 @@ export class IepStore {
 
   /**
    * Sends a change with the version of the IEP, and takes the answer. One change at a time. When the API refuses because
-   * the page is out of date, the IEP is read again. `refused` gets the message key, null when the user has been told.
-   * `stillShown` tells of the IEP that was read again whether the form still stands. Without it, `canEdit` does.
-   * `saidKey` is what the user is told when it is saved.
+   * the page is out of date, the IEP is read again.
    */
-  save(
-    send: (iep: Iep) => Observable<Iep>,
-    then: {
-      done?: () => void;
-      refused: (messageKey: string | null, error: ApiError) => void;
-      stillShown?: (iep: Iep) => boolean;
-      saidKey?: string;
-    },
-  ): void {
+  save(send: (iep: Iep) => Observable<Iep>, then: AfterSave): void {
     this.step(send, {
       ...then,
       saidKey: then.saidKey ?? 'iep.saved',
@@ -145,6 +151,8 @@ export class IepStore {
         if (iep.id !== this.id) return;
         const key = iepErrorKey(e);
         then.refused(key, e);
+        // The page is not out of date: this is a question.
+        if (e.code === REMOVES_DAYS) return;
         if (e.code === CONFLICT || e.code.startsWith('iep.')) this.refresh(key, then.stillShown);
       },
     });

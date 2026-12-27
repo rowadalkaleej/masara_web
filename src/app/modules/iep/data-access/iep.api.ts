@@ -49,8 +49,11 @@ import {
   SessionServiceValues,
   SupportServiceValues,
 } from './service-models';
+import { IepSession, IepSessionWeek, MyStudentSessions } from './session-models';
 
 type Versioned = Pick<Iep, 'id' | 'version'>;
+/** The days of the sessions that whoever sends a change saw and lets go, one for each session. */
+export type ConfirmedDays = readonly string[];
 
 /** The notes of an IEP, with the end of their address. */
 const NOTES = {
@@ -71,6 +74,9 @@ export type FileKind = keyof typeof FILES;
 export type ServiceKind = 'session-services' | 'support-services';
 
 const ifMatch = ({ version }: Versioned) => ({ headers: { 'If-Match': `"${version}"` } });
+
+/** Nothing is confirmed before the API asks for it. */
+const confirming = (confirmedDays?: ConfirmedDays) => (confirmedDays ? { confirmedDays } : {});
 
 /** HTTP calls of the IEPs. Every change answers with the whole IEP as the caller may see it. */
 @Injectable({ providedIn: 'root' })
@@ -236,14 +242,32 @@ export class IepApi {
     return this.http.post<Iep>(`${this.url(iep.id)}/session-services`, service, ifMatch(iep));
   }
 
-  changeSessionService(iep: Versioned, id: string, service: SessionServiceValues): Observable<Iep> {
-    return this.http.put<Iep>(this.service(iep, 'session-services', id), service, ifMatch(iep));
+  changeSessionService(
+    iep: Versioned,
+    id: string,
+    service: SessionServiceValues,
+    confirmedDays?: ConfirmedDays,
+  ): Observable<Iep> {
+    const body = { ...service, ...confirming(confirmedDays) };
+    return this.http.put<Iep>(this.service(iep, 'session-services', id), body, ifMatch(iep));
   }
 
   /** Null goes back to the calculated one. */
-  setTotalSessions(iep: Versioned, id: string, totalSessions: number | null): Observable<Iep> {
+  setTotalSessions(
+    iep: Versioned,
+    id: string,
+    totalSessions: number | null,
+    confirmedDays?: ConfirmedDays,
+  ): Observable<Iep> {
     const url = `${this.service(iep, 'session-services', id)}/total`;
-    return this.http.put<Iep>(url, { totalSessions }, ifMatch(iep));
+    const body = { totalSessions, ...confirming(confirmedDays) };
+    return this.http.put<Iep>(url, body, ifMatch(iep));
+  }
+
+  /** One more session for a service of an Active IEP. */
+  addExtraSession(iep: Versioned, id: string): Observable<Iep> {
+    const url = `${this.service(iep, 'session-services', id)}/sessions`;
+    return this.http.post<Iep>(url, null, ifMatch(iep));
   }
 
   /** With the provider that it has, it only hands over objectives. */
@@ -258,8 +282,15 @@ export class IepApi {
   }
 
   /** `endDate` is its last day. */
-  endService(iep: Versioned, kind: ServiceKind, id: string, endDate: string): Observable<Iep> {
-    return this.http.post<Iep>(`${this.service(iep, kind, id)}/end`, { endDate }, ifMatch(iep));
+  endService(
+    iep: Versioned,
+    kind: ServiceKind,
+    id: string,
+    endDate: string,
+    confirmedDays?: ConfirmedDays,
+  ): Observable<Iep> {
+    const body = { endDate, ...confirming(confirmedDays) };
+    return this.http.post<Iep>(`${this.service(iep, kind, id)}/end`, body, ifMatch(iep));
   }
 
   /** Takes it off a Draft. */
@@ -420,8 +451,48 @@ export class IepApi {
   }
 
   /** Makes an IEP that ended the Active one again. */
-  reopen(iep: Versioned, reopened: { reason: string; endDate: string }): Observable<Iep> {
-    return this.http.post<Iep>(`${this.url(iep.id)}/reopen`, reopened, ifMatch(iep));
+  reopen(
+    iep: Versioned,
+    reopened: { reason: string; endDate: string },
+    confirmedDays?: ConfirmedDays,
+  ): Observable<Iep> {
+    const body = { ...reopened, ...confirming(confirmedDays) };
+    return this.http.post<Iep>(`${this.url(iep.id)}/reopen`, body, ifMatch(iep));
+  }
+
+  /**
+   * The school week of this day, or that of today without one. For a day outside the weeks of the IEP the answer is its first or
+   * last week. `isQuiet` raises no message when it fails.
+   */
+  sessionWeek(id: string, day: string | null, isQuiet = false): Observable<IepSessionWeek> {
+    return this.http.get<IepSessionWeek>(`${this.url(id)}/sessions`, {
+      params: day ? { week: day } : {},
+      ...(isQuiet ? { context: silentErrors() } : {}),
+    });
+  }
+
+  /** The sessions of a service that have no day, by number. */
+  undatedSessions(
+    id: string,
+    serviceId: string,
+    page: number,
+    pageSize: number,
+  ): Observable<Page<IepSession>> {
+    const url = `${this.url(id)}/session-services/${serviceId}/sessions/undated`;
+    return this.http.get<Page<IepSession>>(url, { params: { page, pageSize } });
+  }
+
+  /** Null takes the day away. It goes by the version of the session, and that of the IEP stays. */
+  setPlannedDate(session: Versioned, plannedDate: string | null): Observable<IepSession> {
+    const url = `${this.base}/sessions/${session.id}/planned-date`;
+    return this.http.put<IepSession>(url, { plannedDate }, ifMatch(session));
+  }
+
+  /** The students with whom the caller has sessions on an Active IEP. */
+  mySessions(page: number, pageSize: number): Observable<Page<MyStudentSessions>> {
+    return this.http.get<Page<MyStudentSessions>>(`${this.base}/sessions/mine`, {
+      params: { page, pageSize },
+    });
   }
 
   /** The Draft is gone. The audit log keeps the reason. */

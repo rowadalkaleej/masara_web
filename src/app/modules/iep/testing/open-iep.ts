@@ -46,6 +46,16 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['activation.warnings.NoLongerEligible', 'outcome'],
   ['activation.warnings.UncoveredSpecialization', 'name'],
   ['services.remove.session.total', 'sessions'],
+  ['sessions.number', 'number', 'total'],
+  ['sessions.numberAlone', 'number'],
+  ['sessions.week.dates', 'start', 'end'],
+  ['sessions.undated.count', 'n', 'total'],
+  ['errors.sessions.day_off', 'name'],
+  ['errors.sessions.day_after_end', 'lastDay'],
+  ['mySessions.withoutDay', 'n'],
+  ['mySessions.moreOnIep', 'n'],
+  ['mySessions.sessions.other', 'n'],
+  ['print.calendar.sessions', 'n'],
   ...[
     ...[...NEEDS_SOMEBODY, ...ENDS_BEFORE, 'AgeRange', 'other'].map(
       (k) => `carriedOver.settle.${k}`,

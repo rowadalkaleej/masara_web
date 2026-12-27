@@ -1,57 +1,30 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { MatIcon } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
-import { LanguageService } from '@core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag } from '@shared';
 import { StudentInClass } from '../data-access/models';
+import { HomeLine } from './home-line';
 
-/** For a teacher: how many students in their groups have accommodations, and whether something is new. It opens the list, and is
- * no task. */
+/** For a teacher: how many students in their groups have accommodations, and whether something is new. It opens the list. */
 @Component({
   selector: 'app-class-accommodations-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, MatIcon, Tag],
+  imports: [TranslocoPipe, HomeLine, Tag],
   template: `
-    <a class="card" routerLink="/iep/accommodations">
-      <mat-icon svgIcon="school" aria-hidden="true" />
-      <span>{{ 'home.classAccommodations.' + form() | transloco: { n: students().length } }}</span>
+    <app-home-line
+      link="/iep/accommodations"
+      icon="school"
+      textKey="home.classAccommodations"
+      [count]="students().length"
+    >
       @if (hasNews()) {
         <app-tag tone="gold">{{ 'home.classAccommodations.news' | transloco }}</app-tag>
       }
-    </a>
-  `,
-  styles: `
-    :host {
-      display: block;
-      margin-block-end: 16px;
-    }
-    a {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 12px;
-      color: var(--color-primary);
-      font-weight: 500;
-      text-decoration: none;
-    }
-    a:hover {
-      background: var(--color-surface-muted);
-    }
-    span {
-      min-inline-size: 0;
-    }
+    </app-home-line>
   `,
 })
 export class ClassAccommodationsLine {
-  private readonly lang = inject(LanguageService).code;
-
   readonly students = input.required<readonly StudentInClass[]>();
 
-  /** The plural form of the language. */
-  protected readonly form = computed(() =>
-    new Intl.PluralRules(this.lang()).select(this.students().length),
-  );
   protected readonly hasNews = computed(() =>
     this.students().some((s) => s.accommodations.some((a) => a.mark)),
   );

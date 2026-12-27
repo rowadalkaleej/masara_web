@@ -130,6 +130,10 @@ export function fieldText(
       return value === null ? t('iep.services.ofTheIep') : String(value);
     case 'totalByHand':
       return value === null ? t('iep.services.calculated') : String(value);
+    case 'extraSessions':
+      return String(value ?? 0);
+    case 'plannedDate':
+      return value === null ? t('iep.sessions.noDay') : String(value);
     case 'guardianSees':
     case 'guardianView':
       return value

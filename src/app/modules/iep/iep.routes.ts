@@ -25,6 +25,11 @@ export const iepRoutes: Routes = [
       { path: 'students/:studentId/accommodations', loadComponent: classView },
       { path: 'accommodations', loadComponent: classView },
       {
+        // The caller's own, and empty for who has none.
+        path: 'sessions',
+        loadComponent: () => import('./feature-my-sessions/my-sessions').then((c) => c.MySessions),
+      },
+      {
         // Notification links.
         path: 'ieps/:id',
         canDeactivate: [unsavedChangesGuard],

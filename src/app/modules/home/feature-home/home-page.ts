@@ -17,6 +17,7 @@ import { badgeCounts, shownBranches } from '../data-access/view';
 import { Bilingual, HomeTask, buildTasks, isoDay } from '../data-access/tasks';
 import { ClassAccommodationsLine } from './class-accommodations-line';
 import { HomeDashboard } from './home-dashboard';
+import { HomeLine } from './home-line';
 import { HomeQueue } from './home-queue';
 
 export { homeLayout };
@@ -29,12 +30,21 @@ export type { HomeLayout };
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, TranslocoPipe, ClassAccommodationsLine, HomeDashboard, HomeQueue],
+  imports: [PageHeader, TranslocoPipe, ClassAccommodationsLine, HomeDashboard, HomeLine, HomeQueue],
   template: `
     <app-page-header [title]="greeting()" [subtitle]="subtitle()" />
     @if (data(); as d) {
       @if (d.classAccommodations.length) {
         <app-class-accommodations-line [students]="d.classAccommodations" />
+      }
+      @if (d.sessionStudents) {
+        <app-home-line
+          class="my-sessions"
+          link="/iep/sessions"
+          icon="event_note"
+          textKey="home.mySessions"
+          [count]="d.sessionStudents"
+        />
       }
       @switch (layout) {
         @case ('dashboard') {

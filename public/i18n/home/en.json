@@ -21,6 +21,14 @@
     "other": "{{n}} students in your groups have accommodations",
     "news": "New or changed"
   },
+  "mySessions": {
+    "zero": "You have sessions with {{n}} students",
+    "one": "You have sessions with {{n}} student",
+    "two": "You have sessions with {{n}} students",
+    "few": "You have sessions with {{n}} students",
+    "many": "You have sessions with {{n}} students",
+    "other": "You have sessions with {{n}} students"
+  },
   "kpi": {
     "students": "Students",
     "inBranches": "In {{n}} branches",

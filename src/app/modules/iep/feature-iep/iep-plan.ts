@@ -44,12 +44,13 @@ import { PresentLevelEditor } from './present-level-editor';
 import { ReviewsCard } from './reviews-card';
 import { ServicesPart } from './services-part';
 import { SessionFormsCard } from './session-forms-card';
+import { SessionsCard } from './sessions-card';
 import { SettingsCard } from './settings-card';
 import { TeamMeetingCard } from './team-meeting-card';
 
 /**
  * The plan itself: its end when that is near or past, what it is, what came from the IEP before it, what its activation needs or what the guardian sees, the
- * present level, the goals with their objectives, the services, the accommodations, the placement, the session forms, the class
+ * present level, the goals with their objectives, the services, the sessions, the accommodations, the placement, the session forms, the class
  * timetable, the optional sections, the medical texts, the care team, the reviews, the team meeting, the settings, the notes and the history.
  * Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
@@ -87,6 +88,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     ReviewsCard,
     ServicesPart,
     SessionFormsCard,
+    SessionsCard,
     SettingsCard,
     Tag,
     TeamMeetingCard,
@@ -247,6 +249,10 @@ import { TeamMeetingCard } from './team-meeting-card';
     }
 
     <app-services-part class="block" [iep]="i" />
+    <!-- A Draft has no sessions, and one that was cancelled never had any. -->
+    @if (i.startDate) {
+      <app-sessions-card class="block" [iep]="i" />
+    }
     <app-accommodations-part class="block" [iep]="i" />
     <app-placement-card class="block" [placement]="i.placement" [canEdit]="i.canEdit" />
     <app-session-forms-card class="block" [forms]="i.sessionForms" [canEdit]="i.canEdit" />
@@ -339,7 +345,13 @@ import { TeamMeetingCard } from './team-meeting-card';
       [text]="i.studentViews"
       [canEdit]="i.canEdit"
     />
-    <app-history-card class="block" [iepId]="i.id" [version]="i.version" [canPrint]="i.canPrint" />
+    <app-history-card
+      class="block"
+      [iepId]="i.id"
+      [version]="i.version"
+      [readAgainOn]="store.dayChanges()"
+      [canPrint]="i.canPrint"
+    />
   `,
   styles: [
     IEP_STYLES,
@@ -432,6 +444,7 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly levels = viewChildren(PresentLevelEditor);
   private readonly notes = viewChildren(NoteCard);
   private readonly services = viewChildren(ServicesPart);
+  private readonly sessions = viewChildren(SessionsCard);
   private readonly accommodations = viewChildren(AccommodationsPart);
   private readonly placement = viewChildren(PlacementCard);
   private readonly timetable = viewChildren(ClassTimetableCard);
@@ -453,6 +466,7 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.levels(),
       ...this.notes(),
       ...this.services(),
+      ...this.sessions(),
       ...this.accommodations(),
       ...this.placement(),
       ...this.timetable(),

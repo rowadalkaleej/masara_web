@@ -36,6 +36,7 @@ import {
   dayControls,
   daysOf,
 } from './service-fields';
+import { SessionsRemoval } from './sessions-removal';
 
 /** The limits are those of the API. */
 const MAX_PER_WEEK = 50;
@@ -165,6 +166,7 @@ const [MIN_MINUTES, MAX_MINUTES] = [5, 240];
 })
 export class SessionServiceForm implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
+  private readonly removal = new SessionsRemoval();
   protected readonly store = inject(IepStore);
 
   /** One that is on the IEP. Without it, a new one is made from the `entry`. */
@@ -246,10 +248,10 @@ export class SessionServiceForm implements HasUnsavedChanges {
       mode: typed.mode!,
       ...daysOf(typed),
     };
-    this.store.save(
-      (iep) =>
+    this.removal.save(
+      (iep, confirmed) =>
         service
-          ? this.api.changeSessionService(iep, service.id, values)
+          ? this.api.changeSessionService(iep, service.id, values, confirmed)
           : this.api.addSessionService(iep, { ...values, providerId: providerId! }),
       {
         done: () => this.saved.emit(),

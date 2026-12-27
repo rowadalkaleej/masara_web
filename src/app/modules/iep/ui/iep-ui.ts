@@ -53,12 +53,24 @@ export class IepAgePipe implements PipeTransform {
   }
 }
 
-/** A student's name and number, where only text can stand. The marks around the number do what `<bdi dir="ltr">` does. */
-export function studentLine(
-  { fullNameAr, fullNameEn, studentNumber }: IepStudent,
+/** The English name of a student in English when there is one. */
+export const studentName = (
+  { fullNameAr, fullNameEn }: Pick<IepStudent, 'fullNameAr' | 'fullNameEn'>,
   lang: string,
-): string {
-  return `${(lang === 'en' && fullNameEn) || fullNameAr} · \u2066${studentNumber}\u2069`;
+): string => (lang === 'en' && fullNameEn) || fullNameAr;
+
+/** `{{ student | iepStudentName }}` */
+@Pipe({ name: 'iepStudentName', pure: false })
+export class IepStudentNamePipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform(student: Pick<IepStudent, 'fullNameAr' | 'fullNameEn'>): string {
+    return studentName(student, this.language.code());
+  }
+}
+
+/** A student's name and number, where only text can stand. The marks around the number do what `<bdi dir="ltr">` does. */
+export function studentLine(student: IepStudent, lang: string): string {
+  return `${studentName(student, lang)} · \u2066${student.studentNumber}\u2069`;
 }
 
 /** `{{ iep.student | iepStudentLine }}`: for a title bar. */

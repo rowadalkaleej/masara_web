@@ -12,6 +12,7 @@ const empty = (): HomeData => ({
   mySections: [],
   myPendingObjectives: [],
   classAccommodations: [],
+  sessionStudents: 0,
   careTeamStudents: { items: [], totalCount: 0 },
 });
 

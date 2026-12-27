@@ -357,6 +357,8 @@
       "Created": "Draft made",
       "ObjectivesCarriedOver": "Objectives carried over",
       "Reopened": "IEP reopened",
+      "ExtraSessionAdded": "Extra session added",
+      "PlannedDateChanged": "Day of a session changed",
       "AgeRangeChosen": "Age range chosen",
       "TemplateSwitched": "Template switched",
       "SetUp": "IEP started",
@@ -473,6 +475,10 @@
       "startDate": "Start date",
       "endDate": "End date",
       "totalByHand": "Total sessions",
+      "extraSessions": "Extra sessions",
+      "sessions": "Number of sessions",
+      "sessionsMoved": "Sessions that moved to the new provider",
+      "plannedDate": "Planned date",
       "goal": "Goal",
       "activities": "Activities",
       "outsideCentre": "Outside centre",
@@ -581,9 +587,21 @@
       "mode_not_offered": "The catalog does not offer this service in this way, individual or group. Choose the other one.",
       "entry_draft_only": "On an active IEP a service stays the one it is. End it and add the right one.",
       "remove_draft_only": "A service is removed from a draft only. On an IEP that was ever active a Supervisor ends it.",
-      "ended": "This service has ended, so it gets no other provider.",
+      "ended": "This service has ended, so it gets no other provider and no more sessions.",
       "provider_not_on_care_team": "Choose a care team member who works in the student's branch.",
       "responsible_not_staff": "Choose someone who works in the student's branch."
+    },
+    "sessions": {
+      "not_found": "This session is no longer there, or you cannot see it.",
+      "active_only": "Sessions are added and get a day only while the IEP is active.",
+      "not_planned": "This session is no longer planned, so its day stays as it is.",
+      "at_limit": "This service has as many sessions as it can have.",
+      "removes_days": "This change would remove sessions that have a day. Confirm it first.",
+      "total_below_recorded": "The total cannot be less than the sessions that are already recorded: these always stay. Enter a higher number.",
+      "day_past": "Choose today or a later day.",
+      "day_after_end": "The IEP is over by then. Choose {{lastDay}} or an earlier day.",
+      "no_school_day": "The branch has no school on this day of the week. Choose a school day.",
+      "day_off": "The branch has a day off then: {{name}}. Choose another day."
     },
     "suggestions": {
       "not_found": "This IEP no longer has this suggestion.",
@@ -831,6 +849,14 @@
     "totalLater": "The total is worked out from the dates and the sessions per week. You can set it by hand once the service is added.",
     "byHand": "set by hand",
     "calculated": "worked out",
+    "withExtra": {
+      "zero": "worked out, {{n}} of them extra",
+      "one": "worked out, {{n}} of them extra",
+      "two": "worked out, {{n}} of them extra",
+      "few": "worked out, {{n}} of them extra",
+      "many": "worked out, {{n}} of them extra",
+      "other": "worked out, {{n}} of them extra"
+    },
     "ended": "Ended",
     "goal": "Goal",
     "activities": "Activities",
@@ -1025,6 +1051,72 @@
       "title": "Remove this accommodation?",
       "message": "\"{{name}}\" is taken off the IEP. The history keeps what it was, and it can be added again."
     }
+  },
+  "sessions": {
+    "title": "Sessions",
+    "number": "Session {{number}} of {{total}}",
+    "numberAlone": "Session {{number}}",
+    "mine": "Yours",
+    "plannedDate": "Planned date",
+    "noDay": "no day",
+    "setDay": "Set the day",
+    "changeDay": "Change the day",
+    "clearDay": "Take the day away",
+    "daySet": "{{service}}, session {{number}}: planned for {{day}}.",
+    "dayCleared": "{{service}}, session {{number}}: it has no day now.",
+    "conflict": "Someone else changed this session meanwhile, so nothing was saved. You see it as it is now. Check it, then try again.",
+    "more": "Show more sessions",
+    "add": "Add an extra session",
+    "added": "One extra session was added. It has no day yet.",
+    "week": {
+      "dates": "Week from {{start}} to {{end}}",
+      "previous": "Previous week",
+      "now": "This week",
+      "next": "Next week",
+      "dayOff": "Day off",
+      "noSchool": "No school on this day",
+      "none": "No sessions",
+      "isFirst": "This is the first week of the IEP.",
+      "isNow": "This week is shown already.",
+      "isLast": "This is the last week in which the IEP can have sessions."
+    },
+    "undated": {
+      "title": "Sessions without a day",
+      "count": "{{n}} of {{total}} without a day",
+      "none": "Each session has a day.",
+      "noSessions": "No session service has a session."
+    },
+    "removal": {
+      "title": "Remove sessions that have a day?",
+      "message": "The change leaves fewer sessions. Those without a day go first, and then these go too: {{sessions}}, on {{days}}. All other sessions stay, with their days.",
+      "again": "The days changed meanwhile, so nothing was saved yet. Now these sessions would go: {{sessions}}, on {{days}}. All other sessions stay, with their days.",
+      "accept": "Save and remove them",
+      "keep": "Do not save"
+    },
+    "unsaved": {
+      "title": "Go on without saving the day?",
+      "message": "The day that you chose for a session is not saved, and will be lost.",
+      "accept": "Go on"
+    }
+  },
+  "mySessions": {
+    "title": "My sessions with students",
+    "sessions": {
+      "zero": "{{n}} sessions are yours",
+      "one": "{{n}} session is yours",
+      "two": "{{n}} sessions are yours",
+      "few": "{{n}} sessions are yours",
+      "many": "{{n}} sessions are yours",
+      "other": "{{n}} sessions are yours"
+    },
+    "withoutDay": "{{n}} without a day",
+    "next": "Next sessions",
+    "earlier": "Earlier days",
+    "earlierHint": "These sessions are still planned. A Supervisor can give them another day.",
+    "moreOnIep": "More sessions with a day, on the IEP: {{n}}",
+    "more": "Show more students",
+    "empty": "You have no sessions with students yet.",
+    "emptyHint": "A student appears here once their IEP is active and one of its session services names you as the provider."
   },
   "classView": {
     "title": "Accommodations in class",
@@ -1544,7 +1636,9 @@
       "week": "Week, and its first day",
       "isCut": "This IEP is longer than the calendar can be. Only its first {{n}} weeks are here.",
       "daysOff": "Days off in week {{n}}:",
+      "sessions": "Sessions with a day in this week: {{n}}",
       "marks": {
+        "sessions": "how many sessions have a day in this week",
         "worked": "worked on in this week",
         "noSchool": "no school in this week",
         "afterEnd": "after the end of the IEP"

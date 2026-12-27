@@ -151,6 +151,7 @@ export const speech: IepSessionService = {
   endDate: null,
   totalSessions: null,
   isTotalByHand: false,
+  extraSessions: 0,
   hasEnded: false,
 };
 

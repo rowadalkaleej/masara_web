@@ -15,7 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, HasUnsavedChanges } from '@shared';
 import { Observable, map } from 'rxjs';
-import { IepApi } from '../data-access/iep.api';
+import { ConfirmedDays, IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep, IepCareTeamMember } from '../data-access/models';
 import {
@@ -27,6 +27,7 @@ import { sessionServiceOf, supportServiceOf } from '../ui/service-text';
 import { numberControl } from './controls';
 import { MemberSelect, withAccess } from './member-select';
 import { notBefore } from './service-fields';
+import { SessionsRemoval } from './sessions-removal';
 
 export type SessionAction = 'provider' | 'total' | 'end';
 export type SupportAction = 'end';
@@ -107,7 +108,8 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
               />
             </mat-form-field>
           </app-form-field>
-          @if (session()?.isTotalByHand) {
+          <!-- The way back takes the extra sessions off too. -->
+          @if (session()?.isTotalByHand || session()?.extraSessions) {
             <button
               class="calculated"
               matButton="outlined"
@@ -176,6 +178,7 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
 })
 export class ServiceActionForm implements OnInit, HasUnsavedChanges {
   private readonly api = inject(IepApi);
+  private readonly removal = new SessionsRemoval();
   protected readonly store = inject(IepStore);
 
   readonly task = input.required<ServiceTask>();
@@ -233,7 +236,7 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
     const task = this.task();
     let changed: ProviderChanged | null = null;
     this.send(
-      (iep, id) => {
+      (iep, id, confirmed) => {
         switch (task.action) {
           case 'provider':
             return this.api.changeProvider(iep, id, providerId!).pipe(
@@ -243,13 +246,14 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
               }),
             );
           case 'total':
-            return this.api.setTotalSessions(iep, id, total);
+            return this.api.setTotalSessions(iep, id, total, confirmed);
           case 'end':
             return this.api.endService(
               iep,
               'session' in task ? 'session-services' : 'support-services',
               id,
               lastDay,
+              confirmed,
             );
         }
       },
@@ -259,16 +263,19 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
 
   protected calculate(): void {
     this.send(
-      (iep, id) => this.api.setTotalSessions(iep, id, null),
+      (iep, id, confirmed) => this.api.setTotalSessions(iep, id, null, confirmed),
       () => this.closed.emit(null),
     );
   }
 
-  private send(change: (iep: Iep, id: string) => Observable<Iep>, done: () => void): void {
+  private send(
+    change: (iep: Iep, id: string, confirmed?: ConfirmedDays) => Observable<Iep>,
+    done: () => void,
+  ): void {
     this.error.set(null);
     const task = this.task();
     const id = this.serviceId();
-    this.store.save((iep) => change(iep, id), {
+    this.removal.save((iep, confirmed) => change(iep, id, confirmed), {
       done,
       refused: (key) => this.error.set(key),
       stillShown: (iep) => {

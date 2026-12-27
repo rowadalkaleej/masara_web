@@ -35,6 +35,8 @@ export interface IepSessionService extends Omit<SessionServiceValues, 'serviceId
   /** Null while a date is not known and nobody set it by hand. */
   totalSessions: number | null;
   isTotalByHand: boolean;
+  /** Those that somebody added to a calculated total, which has them in it. A total by hand grows instead. */
+  extraSessions: number;
   /** Its last day has come. */
   hasEnded: boolean;
 }

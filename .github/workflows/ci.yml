@@ -32,6 +32,9 @@ jobs:
       - name: Translations
         run: npm run i18n:check
 
+      - name: Icons
+        run: npm run icons:check
+
       - name: Lint
         run: npm run lint
 

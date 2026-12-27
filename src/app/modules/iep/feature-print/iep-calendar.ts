@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe } from '@shared';
-import { IepCalendar, IepWeek, IepWeekRow } from '../data-access/print-models';
+import {
+  IepCalendar,
+  IepSessionServiceRow,
+  IepWeek,
+  IepWeekRow,
+} from '../data-access/print-models';
 import { IepTextPipe } from '../ui/iep-ui';
 import { WideTable } from './wide-table';
 
@@ -22,6 +27,9 @@ function markOf(week: IepWeek, { firstWeek, lastWeek }: IepWeekRow): Mark {
   return isWorked ? 'worked' : 'none';
 }
 
+/** A row as it stands in one table. Only a session service has numbers. */
+type Row = IepWeekRow & Partial<Pick<IepSessionServiceRow, 'sessions'>>;
+
 /** The Ministry's calendar of weeks: the weeks are the columns, and what is worked on is the rows. */
 @Component({
   selector: 'app-iep-calendar',
@@ -31,6 +39,12 @@ function markOf(week: IepWeek, { firstWeek, lastWeek }: IepWeekRow): Mark {
     <section class="card">
       <h2 class="card-title">{{ 'iep.print.calendar.title' | transloco }}</h2>
       <p>
+        @if (hasNumbers()) {
+          <span class="legend">
+            <strong aria-hidden="true">1, 2, 3…</strong>
+            {{ 'iep.print.calendar.marks.sessions' | transloco }}
+          </span>
+        }
         @for (mark of legend; track mark) {
           <span class="legend">
             <strong aria-hidden="true">{{ signs[mark] }}</strong>
@@ -81,9 +95,14 @@ function markOf(week: IepWeek, { firstWeek, lastWeek }: IepWeekRow): Mark {
                       <bdi>{{ row.name | iepText }}</bdi>
                     </th>
                     @for (mark of row.marks; track $index) {
-                      <td [attr.data-mark]="mark">
-                        <span aria-hidden="true">{{ signs[mark] }}</span>
-                        @if (mark !== 'none') {
+                      @let n = row.numbers[$index];
+                      <td [attr.data-mark]="n ? 'sessions' : mark">
+                        <span aria-hidden="true">{{ n || signs[mark] }}</span>
+                        @if (n) {
+                          <span class="cdk-visually-hidden">{{
+                            'iep.print.calendar.sessions' | transloco: { n }
+                          }}</span>
+                        } @else if (mark !== 'none') {
                           <span class="cdk-visually-hidden">{{
                             'iep.print.calendar.marks.' + mark | transloco
                           }}</span>
@@ -202,14 +221,19 @@ export class IepCalendarView {
 
   protected readonly signs = SIGNS;
   protected readonly legend = ['worked', 'noSchool', 'afterEnd'] as const;
+  /** The number of sessions stands in place of the mark. Without any day there is nothing to explain. */
+  protected readonly hasNumbers = computed(() =>
+    this.calendar().sessionServices.some((s) => s.sessions.some((n) => n > 0)),
+  );
 
   protected readonly blocks = computed(() => {
     const { weeks, objectives, sessionServices, supportServices } = this.calendar();
-    const groups = [
+    const groups: { key: string; rows: readonly Row[] }[] = [
       { key: 'objectives', rows: objectives },
       { key: 'sessionServices', rows: sessionServices },
       { key: 'supportServices', rows: supportServices },
-    ].filter(({ rows }) => rows.length);
+    ];
+    const shownGroups = groups.filter(({ rows }) => rows.length);
     const count = Math.ceil(weeks.length / WEEKS_IN_BLOCK);
     return Array.from({ length: count }, (_, i) => {
       const ofBlock = weeks.slice(i * WEEKS_IN_BLOCK, (i + 1) * WEEKS_IN_BLOCK);
@@ -222,9 +246,13 @@ export class IepCalendarView {
         last: ofBlock[ofBlock.length - 1].number,
         weeks: ofBlock,
         daysOff: ofBlock.filter((w) => w.isInIep && w.daysOff.length),
-        groups: groups.map(({ key, rows }) => ({
+        groups: shownGroups.map(({ key, rows }) => ({
           key,
-          rows: rows.map((row) => ({ ...row, marks: ofBlock.map((w) => markOf(w, row)) })),
+          rows: rows.map((row) => ({
+            ...row,
+            marks: ofBlock.map((w) => markOf(w, row)),
+            numbers: (row.sessions ?? []).slice(i * WEEKS_IN_BLOCK, (i + 1) * WEEKS_IN_BLOCK),
+          })),
         })),
       };
     });

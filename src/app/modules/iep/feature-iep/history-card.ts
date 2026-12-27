@@ -70,6 +70,7 @@ const WHOLE = new Set([
   'sessionsPerWeek',
   'sessionMinutes',
   'mode',
+  'sessionsMoved',
   'accommodation',
   'placement',
   'sessionForm',
@@ -105,7 +106,10 @@ const DAYS = new Set([
   'reviewedOn',
   'endedOn',
   'preparedFrom',
+  'plannedDate',
 ]);
+/** The API names the session of a planned date by its service and its number: "Speech therapy (Mona), 3". */
+const SESSION_NUMBER = /, (\d+)$/;
 /** They belong to a review, which the API names by its day alone. */
 const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
 /** They belong to a goal or a person within a review. The API always ends the name with the day of the review in brackets. */
@@ -241,6 +245,8 @@ export class HistoryCard {
   readonly iepId = input.required<string>();
   /** Of the IEP: every edit gives it another one. */
   readonly version = input.required<number>();
+  /** Another number has it read again, after what does not give the IEP another version. */
+  readonly readAgainOn = input(0);
   readonly canPrint = input.required<boolean>();
 
   protected readonly items = signal<HistoryItem[] | null>(null);
@@ -288,6 +294,7 @@ export class HistoryCard {
     effect(() => {
       this.iepId();
       this.version();
+      this.readAgainOn();
       untracked(() => this.read.next(1));
     });
   }
@@ -336,6 +343,12 @@ export class HistoryCard {
   private ownerText(field: string, owner: HistoryValue): string {
     if (OF_REVIEW.has(field) && owner.value) return this.dateText(owner.value);
     const name = localText(this.language.code(), owner) || (owner.value ?? '—');
+    if (field === 'plannedDate') {
+      return name.replace(
+        SESSION_NUMBER,
+        (_, number: string) => ` · ${this.t('iep.sessions.numberAlone', { number })}`,
+      );
+    }
     return WITHIN_REVIEW.has(field)
       ? name.replace(REVIEW_DAY, (_, day: string) => `(${this.dateText(day)})`)
       : name;
