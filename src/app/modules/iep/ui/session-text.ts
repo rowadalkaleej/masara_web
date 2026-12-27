@@ -38,12 +38,16 @@ export class IepSessionNamePipe implements PipeTransform {
   }
 }
 
-/** What the text of a refusal has in it: the name of the day off, or the last day that is possible. Call it in an injection context. */
-export function refusalParams(): (refusal: DayRefusal) => Record<string, string> {
+/**
+ * What the text of a refusal has in it: the name of the day off or of the Room, or the last day that is possible. Call it in an
+ * injection context.
+ */
+export function refusalParams(): (refusal: Pick<DayRefusal, 'args'>) => Record<string, string> {
   const dateText = appDateText();
   return ({ args }) => ({
     lastDay: isolated(dateText((args?.['lastDay'] as string) ?? null)),
     name: isolated((args?.['dayOffName'] as string) ?? ''),
+    room: isolated((args?.['roomName'] as string) ?? ''),
   });
 }
 
@@ -51,7 +55,7 @@ export function refusalParams(): (refusal: DayRefusal) => Record<string, string>
 @Pipe({ name: 'iepRefusalParams', pure: false })
 export class IepRefusalParamsPipe implements PipeTransform {
   private readonly params = refusalParams();
-  transform(refusal: DayRefusal): Record<string, string> {
+  transform(refusal: Pick<DayRefusal, 'args'>): Record<string, string> {
     return this.params(refusal);
   }
 }

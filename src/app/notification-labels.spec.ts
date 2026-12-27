@@ -197,6 +197,26 @@ describe('notification template labels, with the real translations', () => {
     { key: 'iep.session_change_accepted', language: 'ar', label: 'قبول تعديل على جلسة' },
     { key: 'iep.session_change_rejected', language: 'en', label: 'Change of a session rejected' },
     { key: 'iep.session_change_rejected', language: 'ar', label: 'رفض تعديل على جلسة' },
+    {
+      key: 'iep.class_schedule_approved',
+      language: 'en',
+      label: 'Class Schedule approved, to the teachers',
+    },
+    {
+      key: 'iep.class_schedule_approved',
+      language: 'ar',
+      label: 'اعتماد الجدول الأسبوعي للجلسات، للمعلمين',
+    },
+    {
+      key: 'iep.class_schedule_changed',
+      language: 'en',
+      label: 'Approved Class Schedule changed, to the teacher',
+    },
+    {
+      key: 'iep.class_schedule_changed',
+      language: 'ar',
+      label: 'تعديل على جدول أسبوعي معتمد، للمعلم',
+    },
     { key: 'iep.to_read', language: 'en', label: 'IEP shown to the guardian' },
     { key: 'iep.to_read', language: 'ar', label: 'إتاحة خطة تربوية فردية لولي الأمر' },
     {
@@ -277,7 +297,9 @@ describe('notification template labels, with the real translations', () => {
 
   /** What the API fills, in one template or another. */
   const FILLED =
-    'student number link code minutes grade group branch what title reason date outcome'.split(' ');
+    'student number link code minutes grade group branch what title reason date outcome from to count'.split(
+      ' ',
+    );
   it.each([ar, en])('lists every placeholder that the API fills, and no other', ({ templates }) => {
     const listed = templates.placeholders.match(/\{\w+\}/g)!;
     expect(listed.sort()).toEqual(FILLED.map((name) => `{${name}}`).sort());

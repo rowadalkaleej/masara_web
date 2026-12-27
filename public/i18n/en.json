@@ -57,7 +57,8 @@
     "notificationTemplates": "Message templates",
     "deliveries": "Message deliveries",
     "diagnosis": "Diagnosis",
-    "sessionsWithStudents": "My sessions with students"
+    "sessionsWithStudents": "My sessions with students",
+    "classSchedule": "Class Schedule"
   },
   "studentActions": {
     "refer": "Refer"
@@ -233,7 +234,8 @@
       "iep": {
         "rooms": "Rooms",
         "absences": "Absences",
-        "specialists": "Specialists"
+        "specialists": "Specialists",
+        "class_schedules": "Class Schedule"
       }
     },
     "identity": {
@@ -393,6 +395,9 @@
       },
       "specialists": {
         "assignable": "Is a specialist in the branch (can be marked absent)"
+      },
+      "class_schedules": {
+        "manage": "Plan and approve the branch's Class Schedule"
       }
     }
   },

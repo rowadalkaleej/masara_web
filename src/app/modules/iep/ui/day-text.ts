@@ -1,12 +1,16 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { EffectiveSettingsService, LanguageService } from '@core';
 
-/** What `appDate` has no form for: "Sunday 8 March", where the year is known, or "Sunday" beside a whole date. */
-export type DayForm = 'dayAndMonth' | 'dayOfWeek';
+/**
+ * What `appDate` has no form for: "Sunday 8 March", where the year is known, "Sunday" beside a whole date, or "8 Mar" under the name
+ * of the day.
+ */
+export type DayForm = 'dayAndMonth' | 'dayOfWeek' | 'shortDay';
 
 const FORMS: Record<DayForm, Intl.DateTimeFormatOptions> = {
   dayAndMonth: { weekday: 'long', day: 'numeric', month: 'long' },
   dayOfWeek: { weekday: 'long' },
+  shortDay: { day: 'numeric', month: 'short' },
 };
 
 /** A day in words, in the language of the reader and the calendar of the school. Call it in an injection context. */

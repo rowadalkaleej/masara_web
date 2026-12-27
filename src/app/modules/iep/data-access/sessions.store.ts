@@ -9,9 +9,19 @@ import { Iep } from './models';
 import { DayRefusal, IepSession, IepSessionWeek, SessionPlace } from './session-models';
 
 const PAGE_SIZE = 20;
-/** Refusals of the day itself. They stand at its field. */
+/** Refusals of the day itself, also for the Room that the session keeps. They stand at its field. */
 const OF_THE_DAY = new Set(
-  ['day_past', 'day_after_end', 'no_school_day', 'day_off'].map((code) => `iep.sessions.${code}`),
+  [
+    'day_past',
+    'day_after_end',
+    'no_school_day',
+    'day_off',
+    'teacher_absent',
+    'teacher_full',
+    'student_full',
+    'room_full',
+    'room_not_offered',
+  ].map((code) => `iep.sessions.${code}`),
 );
 /** The IEP can no longer be changed, or not by this person. */
 const OF_THE_IEP = new Set(['iep.ieps.not_open', 'iep.ieps.supervisor_only']);

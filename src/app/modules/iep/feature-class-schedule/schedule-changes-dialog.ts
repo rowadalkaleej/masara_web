@@ -1,0 +1,188 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import {
+  MAT_DIALOG_DATA,
+  MatDialogActions,
+  MatDialogClose,
+  MatDialogContent,
+  MatDialogTitle,
+} from '@angular/material/dialog';
+import { BranchContextService } from '@core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { AppDatePipe, LoadFailed } from '@shared';
+import { LoggedPlan, ScheduleChange } from '../data-access/class-schedule-models';
+import { ClassScheduleApi } from '../data-access/class-schedule.api';
+import { PagesShown } from '../data-access/pages-shown';
+import { dayInWords } from '../ui/day-text';
+import {
+  IepIsolatedPipe,
+  IepPersonPipe,
+  IepStudentNamePipe,
+  IepTextPipe,
+  isolated,
+} from '../ui/iep-ui';
+import { IepSessionNamePipe } from '../ui/session-text';
+
+/** What changed in an approved week, the newest first and in words: who, when, and from what to what. */
+@Component({
+  selector: 'app-schedule-changes-dialog',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AppDatePipe,
+    IepIsolatedPipe,
+    IepPersonPipe,
+    IepSessionNamePipe,
+    IepStudentNamePipe,
+    IepTextPipe,
+    LoadFailed,
+    MatButton,
+    MatDialogActions,
+    MatDialogClose,
+    MatDialogContent,
+    MatDialogTitle,
+    TranslocoPipe,
+  ],
+  template: `
+    <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
+      {{ 'iep.classSchedule.changes.title' | transloco }}
+    </h2>
+    <mat-dialog-content>
+      @if (changes.items(); as items) {
+        <ul>
+          @for (c of items; track c.id) {
+            <li>
+              @if (c.orderedDay) {
+                <p>
+                  {{
+                    'iep.classSchedule.changes.order'
+                      | transloco
+                        : {
+                            teacher: (c.teacher | iepPerson | iepIsolated),
+                            day: dayOf(c.orderedDay),
+                          }
+                  }}
+                </p>
+              } @else {
+                <p>
+                  @if (c.student) {
+                    <strong
+                      ><bdi>{{ c.student | iepStudentName }}</bdi></strong
+                    >
+                    ·
+                  }
+                  <bdi>{{ c.service | iepText }}</bdi>
+                  @if (c.number) {
+                    · {{ { number: c.number, total: null } | iepSessionName }}
+                  }
+                </p>
+                @for (line of linesOf(c); track line) {
+                  <p>{{ line }}</p>
+                }
+                <p class="muted">
+                  {{
+                    'iep.classSchedule.changes.teacher'
+                      | transloco: { name: (c.teacher | iepPerson | iepIsolated) }
+                  }}
+                </p>
+              }
+              <p class="muted">
+                {{
+                  'iep.classSchedule.changes.byAt'
+                    | transloco
+                      : {
+                          name: (c.by | iepPerson | iepIsolated),
+                          at: (c.at | appDate: 'datetime' | iepIsolated),
+                        }
+                }}
+              </p>
+            </li>
+          } @empty {
+            <li>{{ 'iep.classSchedule.changes.empty' | transloco }}</li>
+          }
+        </ul>
+      } @else if (!changes.failed()) {
+        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      }
+      @if (changes.failed()) {
+        <app-load-failed (retry)="changes.retry()" />
+      } @else if (changes.hasMore()) {
+        <button matButton="outlined" type="button" (click)="changes.more()">
+          {{ 'iep.classSchedule.changes.more' | transloco }}
+        </button>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" mat-dialog-close>{{ 'common.close' | transloco }}</button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    p {
+      margin: 0;
+    }
+    ul {
+      margin: 0 0 12px;
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      padding-block: 12px;
+      border-block-end: 1px solid var(--color-border);
+      overflow-wrap: anywhere;
+    }
+  `,
+})
+export class ScheduleChangesDialog {
+  private readonly api = inject(ClassScheduleApi);
+  private readonly branchId = inject(BranchContextService).activeBranchId()!;
+  private readonly inWords = dayInWords();
+  private readonly transloco = inject(TranslocoService);
+  /** The first day of the week. */
+  private readonly week = inject<string>(MAT_DIALOG_DATA);
+
+  protected readonly changes = new PagesShown<ScheduleChange>(
+    (page, pageSize) => this.api.changes(this.branchId, this.week, page, pageSize),
+    (change) => change.id,
+  );
+
+  protected dayOf(day: string | null): string {
+    return isolated(day ? this.inWords(day, 'dayAndMonth') : '—');
+  }
+
+  protected linesOf({ kind, before, after }: ScheduleChange): string[] {
+    const t = (key: string, params: object) =>
+      this.transloco.translate(`iep.classSchedule.changes.${key}`, params);
+    const [from, to] = [this.dayOf(before?.day ?? null), this.dayOf(after?.day ?? null)];
+    switch (kind) {
+      case 'Placed':
+        return [
+          before?.day ? t('movedIn', { from, to }) : t('placed', { day: to }),
+          ...(after?.room ? [t('inRoom', { to: this.roomOf(after) })] : []),
+          ...(after && after.priority !== 'Normal'
+            ? [t('withPriority', { to: this.priorityOf(after) })]
+            : []),
+        ];
+      case 'Removed':
+        return [after?.day ? t('movedOut', { from, to }) : t('removed', { day: from })];
+      default:
+        return before && after
+          ? [
+              before.day === after.day ? t('on', { day: to }) : t('moved', { from, to }),
+              ...(before.room === after.room
+                ? []
+                : [t('room', { from: this.roomOf(before), to: this.roomOf(after) })]),
+              ...(before.priority === after.priority
+                ? []
+                : [t('priority', { from: this.priorityOf(before), to: this.priorityOf(after) })]),
+            ]
+          : [];
+    }
+  }
+
+  private roomOf({ room }: LoggedPlan): string {
+    return isolated(room ?? this.transloco.translate('iep.classSchedule.noRoom'));
+  }
+
+  private priorityOf({ priority }: LoggedPlan): string {
+    return isolated(this.transloco.translate(`iep.classSchedule.priorities.${priority}`));
+  }
+}

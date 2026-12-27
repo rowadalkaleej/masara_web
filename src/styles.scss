@@ -180,6 +180,25 @@ html {
   --color-neutral: #47525e;
   --color-neutral-soft: #eceff2;
 
+  /* The services on the Class Schedule, and nothing else (design rules §6). They mean no status, and the name of the service
+     always stands on them. scripts/service-colours.test.mjs checks that they can be read and told apart. */
+  --service-1-bg: #d5d9fb;
+  --service-1-text: #2c3283;
+  --service-2-bg: #bdeaec;
+  --service-2-text: #0a5058;
+  --service-3-bg: #f9d3ec;
+  --service-3-text: #7a1c5a;
+  --service-4-bg: #dfe6a4;
+  --service-4-text: #454b0c;
+  --service-5-bg: #e6d0fa;
+  --service-5-text: #572690;
+  --service-6-bg: #e3d2c3;
+  --service-6-text: #56371e;
+  --service-7-bg: #bfe0fb;
+  --service-7-text: #0c4570;
+  --service-8-bg: #c9d3de;
+  --service-8-text: #2c3b4c;
+
   /* Shape and size */
   --radius-sm: 6px;
   --radius-md: 8px;
