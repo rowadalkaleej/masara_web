@@ -423,7 +423,12 @@
       "ReviewCorrected": "Review corrected",
       "ReviewRemoved": "Review removed",
       "ReviewViewWritten": "View on a review written or changed",
-      "ReviewFileAttached": "File of a review attached"
+      "ReviewFileAttached": "File of a review attached",
+      "SessionStarted": "Session started",
+      "SessionStartUndone": "Start of a session undone",
+      "SessionRecorded": "Session recorded by somebody else than before",
+      "SessionSigned": "Session signed",
+      "SessionCompleted": "Session completed"
     },
     "fields": {
       "ageRange": "Age range",
@@ -530,7 +535,8 @@
       "leftOutSessionService": "Session service that did not come along",
       "leftOutSupportService": "Support service that did not come along",
       "leftOutAccommodation": "Accommodation that did not come along",
-      "leftOutSessionForm": "Session form that did not come along"
+      "leftOutSessionForm": "Session form that did not come along",
+      "session": "Session"
     },
     "noObjectiveChosen": "None was chosen."
   },
@@ -574,7 +580,8 @@
       "pending": "This objective is still in own words without approval. Reject it or withdraw it instead of stopping it.",
       "not_pending": "This objective is approved, so its wording no longer changes.",
       "not_waiting": "This objective no longer waits for a decision: somebody else decided first, or it was changed.",
-      "measures_behaviour": "A target behaviour of the behaviour plan is measured by this objective, so it stays a quantity. To measure it in another way, first edit that behaviour and choose no objective or another one."
+      "measures_behaviour": "A target behaviour of the behaviour plan is measured by this objective, so it stays a quantity. To measure it in another way, first edit that behaviour and choose no objective or another one.",
+      "measure_in_use": "A session already has a result for this objective. So its measurement type and its unit stay as they are."
     },
     "goals": {
       "domain_not_offered": "This domain is no longer active in the catalog. Choose another one.",
@@ -601,7 +608,18 @@
       "day_past": "Choose today or a later day.",
       "day_after_end": "The IEP is over by then. Choose {{lastDay}} or an earlier day.",
       "no_school_day": "The branch has no school on this day of the week. Choose a school day.",
-      "day_off": "The branch has a day off then: {{name}}. Choose another day."
+      "day_off": "The branch has a day off then: {{name}}. Choose another day.",
+      "not_yours": "Only the provider of this session or a Supervisor records it.",
+      "already_started": "This session was started already. You see it as it is now.",
+      "not_draft": "This session is no longer a draft, so its start cannot be undone.",
+      "has_record": "Something is recorded in this session already, so its start cannot be undone.",
+      "not_started": "This session is not started, so nothing can be recorded in it.",
+      "already_signed": "This session is signed already.",
+      "not_signed": "This session is not signed yet. Sign it first.",
+      "complete": "This session is complete, so it no longer changes.",
+      "missing": "Something is still missing before this session is complete.",
+      "held_in_future": "The held date cannot be after today.",
+      "held_before_start": "The IEP was not active yet on this day. Choose {{startDate}} or a later day."
     },
     "suggestions": {
       "not_found": "This IEP no longer has this suggestion.",
@@ -717,6 +735,15 @@
       "file_not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
       "file_type": "Choose a PDF, JPEG or PNG file.",
       "file_too_large": "The file is larger than 10 MB."
+    },
+    "session_results": {
+      "not_yours": "Somebody else is responsible for this objective now, so you cannot record it.",
+      "pending": "This objective waits for approval, so it gets no result yet.",
+      "mastered": "This objective is mastered, so it gets no more results.",
+      "stopped": "This objective is stopped, so it gets no more results.",
+      "no_responsible": "Nobody is responsible for this objective, so it cannot be recorded.",
+      "wrong_measure": "This objective is measured in another way by now. Record the result again.",
+      "help_on_rating": "The score of a rating says the help already."
     }
   },
   "measurementTypes": {
@@ -1097,6 +1124,13 @@
       "title": "Go on without saving the day?",
       "message": "The day that you chose for a session is not saved, and will be lost.",
       "accept": "Go on"
+    },
+    "statuses": {
+      "Planned": "Planned",
+      "Draft": "Draft",
+      "Incomplete": "Incomplete",
+      "Complete": "Complete",
+      "NotHeld": "Not held"
     }
   },
   "mySessions": {
@@ -1112,11 +1146,13 @@
     "withoutDay": "{{n}} without a day",
     "next": "Next sessions",
     "earlier": "Earlier days",
-    "earlierHint": "These sessions are still planned. A Supervisor can give them another day.",
+    "earlierHint": "These sessions are still planned. Start one to record it, or a Supervisor can give it another day.",
     "moreOnIep": "More sessions with a day, on the IEP: {{n}}",
     "more": "Show more students",
     "empty": "You have no sessions with students yet.",
-    "emptyHint": "A student appears here once their IEP is active and one of its session services names you as the provider."
+    "emptyHint": "A student appears here once their IEP is active and one of its session services names you as the provider.",
+    "needsAction": "Needs action",
+    "nextWithoutDay": "Next without a day"
   },
   "classView": {
     "title": "Accommodations in class",
@@ -1687,6 +1723,161 @@
     "remove": {
       "title": "Remove this review?",
       "message": "The review of {{name}} is removed, and the views of the care team and the file go with it. The history keeps what was said."
+    }
+  },
+  "record": {
+    "title": "Session",
+    "titles": {
+      "Planned": "Planned session",
+      "Draft": "Draft session",
+      "Incomplete": "Incomplete session",
+      "Complete": "The session is complete",
+      "NotHeld": "This session was not held"
+    },
+    "toMySessions": "My sessions with students",
+    "toIep": "To the IEP",
+    "hidden": "Somebody is recording this session. What is in it can be read once it is signed.",
+    "plannedMinutes": "Planned length",
+    "toRecord": "What you will record",
+    "nothingToRecord": "There is no objective that you can record here. A Supervisor chooses who is responsible for each objective.",
+    "start": "Start",
+    "running": "Running",
+    "runningSince": "Running since {{at}}",
+    "undoStart": "Undo start",
+    "saveForLater": "Save for later",
+    "readyToComplete": "Nothing is missing any more. The session is complete once you press \"Save and complete\".",
+    "completeHint": "It is signed and has everything it needs. What is recorded no longer changes.",
+    "board": "Objectives",
+    "others": "Only to read",
+    "noResponsible": "Nobody is responsible for this objective yet, so it cannot be recorded. A Supervisor chooses somebody on the IEP.",
+    "responsible": "Responsible: {{name}}",
+    "all": "Read all of it",
+    "less": "Show less",
+    "notWorkedOn": "Not worked on",
+    "ofAttempts": "{{correct}} of {{attempts}}",
+    "scores": {
+      "notShown": "Not shown",
+      "fullHelp": "Full help",
+      "partialHelp": "Partial help",
+      "mostlyIndependent": "Mostly independent",
+      "mastered": "Mastered"
+    },
+    "typeNumber": "Type the number",
+    "correct": "Correct",
+    "wrong": "Wrong",
+    "helpAndNote": "Help and note",
+    "note": "Note",
+    "isWritten": "filled in",
+    "resultFirst": "Record a result first. The help given and the note belong to it.",
+    "noteWaits": "This is not saved yet: it is saved together with a result.",
+    "helpGiven": "Help given",
+    "helpOptional": "Help given (optional)",
+    "help": {
+      "NoHelp": "No help",
+      "Gestural": "Gestural",
+      "Verbal": "Verbal",
+      "Visual": "Visual",
+      "Modelling": "Modelling",
+      "Physical": "Physical"
+    },
+    "noteOptional": "Note on the objective (optional)",
+    "notSavedValue": "Not saved:",
+    "undo": "Undo",
+    "saveStates": {
+      "saved": "Saved",
+      "saving": "Saving",
+      "notSaved": "Not saved yet"
+    },
+    "triesAgain": "No connection to the service. Everything stays on this page, and it tries again by itself.",
+    "saveNow": "Try now",
+    "notReached": "The service could not be reached. Nothing on this page is lost. Try again.",
+    "missing": "Still missing:",
+    "gaps": {
+      "Result": "a result for at least one objective",
+      "HeldDate": "the held date",
+      "ActualMinutes": "the actual minutes"
+    },
+    "heldDate": "Held date",
+    "heldAfter": "Held {{days}} after the planned date.",
+    "heldBefore": "Held {{days}} before the planned date.",
+    "plannedWas": "It was planned for {{day}}.",
+    "actualMinutes": "Actual minutes",
+    "sessionNote": "Session note",
+    "sessionNoteHint": "About the session as a whole. It can be left empty.",
+    "internalNote": "Internal note",
+    "internalNoteHint": "For the staff. Guardians never see it.",
+    "results": "Results",
+    "noResults": "No objective has a result.",
+    "about": "About the session",
+    "signed": "Signed",
+    "completedBy": "Completed",
+    "byAt": "{{name}}, {{at}}",
+    "worked": {
+      "zero": "{{n}} objectives were worked on",
+      "one": "{{n}} objective was worked on",
+      "two": "{{n}} objectives were worked on",
+      "few": "{{n}} objectives were worked on",
+      "many": "{{n}} objectives were worked on",
+      "other": "{{n}} objectives were worked on"
+    },
+    "finish": {
+      "title": "Finish session",
+      "missingTitle": "Complete what is missing",
+      "nothingMissing": "Nothing is missing.",
+      "whatLater": "If you sign now, the session is incomplete and does not count until this is added.",
+      "completeLater": "Once this is added, you can save and complete the session.",
+      "signature": "You sign as {{name}}.",
+      "sign": "Sign",
+      "signLater": "Sign and finish later",
+      "completeNow": "Complete now",
+      "complete": "Save and complete",
+      "back": "Back to the session"
+    },
+    "conflict": {
+      "title": "This session was changed somewhere else",
+      "by": "{{name}} changed the record while this page was open. Nothing of yours is lost, and nothing is saved until you choose.",
+      "byYou": "You changed the record in another place while this page was open. Nothing is lost, and nothing is saved until you choose.",
+      "here": "On this page",
+      "there": "Saved there",
+      "takeMine": "Keep what is on this page",
+      "takeTheirs": "Take what is saved there",
+      "show": "Choose"
+    },
+    "moved": {
+      "Planned": "The start of this session was undone meanwhile, so it is planned again.",
+      "Draft": "{{name}} started this session meanwhile.",
+      "Incomplete": "{{name}} signed this session meanwhile. It is incomplete now.",
+      "Complete": "{{name}} signed or completed this session meanwhile. It no longer changes.",
+      "NotHeld": "This session is marked as not held now.",
+      "ended": "The IEP is no longer active, so its sessions are only read.",
+      "notYours": "You can no longer record this session.",
+      "lost": "This was on the page and is not saved:"
+    },
+    "said": {
+      "undone": "Taken back. {{objective}}: {{result}}",
+      "notSaved": "Not saved yet. The page tries again by itself.",
+      "savedAgain": "Saved"
+    },
+    "savedForLater": "Saved for later",
+    "noLongerRecorded": "No longer recorded",
+    "states": {
+      "Mastered": "Mastered",
+      "Stopped": "Stopped"
+    },
+    "nothingToUndo": "There is no tap to take back since this page was opened.",
+    "typeNumbers": "Type the numbers",
+    "numbersDone": "Done",
+    "numbers": {
+      "quantity": "Number",
+      "correct": "Correct answers",
+      "attempts": "Attempts",
+      "tooManyCorrect": "There cannot be more correct answers than attempts."
+    },
+    "loose": {
+      "inSheet": "The help given or the note on these objectives has no result, so it is not kept. Record a result first to keep it:",
+      "title": "Save without these notes?",
+      "message": "The help given or the note on these objectives has no result, so it cannot be saved: {{names}}. Record a result first to keep it.",
+      "accept": "Save without them"
     }
   }
 }

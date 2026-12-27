@@ -1,3 +1,5 @@
+import { westernNumber } from '@shared';
+
 /** What a score cell holds after typing: a mark, absent, exempt or nothing. */
 export interface CellValue {
   mark: number | null;
@@ -14,10 +16,7 @@ export function parseCell(text: string): CellValue | 'invalid' {
   if (!t) return { mark: null, isAbsent: false, isExempt: false };
   if (ABSENT.has(t)) return { mark: null, isAbsent: true, isExempt: false };
   if (EXEMPT.has(t)) return { mark: null, isAbsent: false, isExempt: true };
-  const western = t
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace('٫', '.')
-    .replace(',', '.');
+  const western = westernNumber(t);
   if (!/^\d+(\.\d{1,2})?$/.test(western)) return 'invalid';
   return { mark: Number(western), isAbsent: false, isExempt: false };
 }

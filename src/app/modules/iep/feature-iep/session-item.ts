@@ -12,24 +12,34 @@ import {
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
 import { IepSession, SessionPlace } from '../data-access/session-models';
 import { SessionsStore } from '../data-access/sessions.store';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
-import { IepRefusalParamsPipe, IepSessionNamePipe, refusalParams } from '../ui/session-text';
+import { SessionLink } from '../ui/session-link';
+import {
+  IepRefusalParamsPipe,
+  IepSessionNamePipe,
+  SessionStatusTag,
+  refusalParams,
+} from '../ui/session-text';
 import { DayField, schoolToday } from './day-field';
 import { FormInPlace } from './form-in-place';
 
 /** The id of the button that sets the day, or changes it. */
 export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
 
-/** One session, in the week or in the list of those without a day. Whoever may set days does it where it stands. */
+/**
+ * One session, in the week or in the list of those without a day. It leads to its own page. Whoever may set days does it where it
+ * stands.
+ */
 @Component({
   selector: 'app-session-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
+    AppDatePipe,
     DayField,
     IepMinutesPipe,
     IepPersonPipe,
@@ -37,16 +47,28 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
     IepSessionNamePipe,
     LocalNamePipe,
     MatButton,
+    SessionLink,
+    SessionStatusTag,
     Tag,
   ],
   template: `
     @let s = session();
     @if (place() === 'week') {
       <strong #name tabindex="-1">{{ s.service | localName }}</strong>
-      <span>{{ s | iepSessionName }}</span>
+      <app-session-link [session]="s" />
       <span class="muted">{{ s.provider | iepPerson }} · {{ s.minutes | iepMinutes }}</span>
     } @else {
-      <span #name tabindex="-1">{{ s | iepSessionName }}</span>
+      <span #name tabindex="-1">
+        <app-session-link [session]="s" />
+      </span>
+    }
+    @if (s.status !== 'Planned') {
+      <app-session-status [status]="s.status" />
+    }
+    @if (s.heldDate && s.heldDate !== s.plannedDate) {
+      <span class="muted"
+        >{{ 'iep.record.heldDate' | transloco }}: <bdi>{{ s.heldDate | appDate }}</bdi></span
+      >
     }
     @if (s.isMine) {
       <app-tag tone="primary">{{ 'iep.sessions.mine' | transloco }}</app-tag>

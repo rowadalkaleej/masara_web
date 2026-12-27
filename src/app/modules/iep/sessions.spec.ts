@@ -79,6 +79,32 @@ describe('the week of the sessions on the page of an IEP', () => {
     expect(card(page).textContent).not.toMatch(/\d:\d/);
   });
 
+  it('leads from each session to its page, with its status and another day on which it was held', async () => {
+    const [sunday, monday, ...rest] = week.days;
+    const page = await open({
+      ...week,
+      days: [
+        {
+          ...sunday,
+          sessions: [session(4, { plannedDate: '2026-04-05', heldDate: '2026-04-05' })],
+        },
+        {
+          ...monday,
+          sessions: [
+            session(1, { plannedDate: '2026-04-06', heldDate: '2026-04-07', status: 'Complete' }),
+          ],
+        },
+        ...rest,
+      ],
+    });
+    const [same, other] = [...card(page).querySelectorAll('.days app-session-item')];
+    expect(same.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x4');
+    expect(words(same)).not.toContain('iep.sessions.statuses');
+    expect(words(same)).not.toContain('iep.record.heldDate');
+    expect(words(other)).toContain('iep.sessions.statuses.Complete');
+    expect(words(other)).toContain('iep.record.heldDate: 07/04/2026');
+  });
+
   it('is not there on a Draft, nor on one that was cancelled as a Draft', async () => {
     for (const iep of [started, { ...completed, status: 'Cancelled' as const, startDate: null }]) {
       const page = await openPlan(iep);
@@ -671,5 +697,28 @@ describe('the history of the sessions', () => {
     expect(extra).toContain('iep.history.fields.extraSessions · Speech therapy (Mona): 1');
     expect(extra).toContain('iep.history.fields.sessions · Speech therapy (Mona): iep.history');
     expect(moved).toContain('iep.history.fields.sessionsMoved · Speech therapy (Mona): 12');
+  });
+
+  it('names the session that was started, signed or recorded, with its status in words', async () => {
+    const of = { value: null, ar: 'علاج النطق (منى), 3', en: 'Speech therapy (Mona), 3' };
+    const status = (before: string, after: string) => ({
+      ...{ field: 'status', of },
+      before: { value: before, ar: null, en: null },
+      after: { value: after, ar: null, en: null },
+    });
+    const line = (kind: string, change: object) => ({
+      ...{ id: kind, kind, by: sara, at: '2026-04-07T08:00:00Z' },
+      changes: [change],
+    });
+    const page = await openPlan(activated, [
+      line('SessionStarted', status('Planned', 'Draft')),
+      line('SessionSigned', status('Draft', 'Incomplete')),
+      line('SessionRecorded', { field: 'session', before: null, after: of, of: null }),
+    ] as never[]);
+    const lines = [...page.el.querySelectorAll('app-history-card ol > li')].map(words);
+    const name = 'Speech therapy (Mona) · iep.sessions.numberAlone 3';
+    expect(lines[0]).toContain('iep.history.kinds.SessionStarted');
+    expect(lines[0]).toContain(`iep.history.fields.status · ${name}`);
+    expect(lines[2]).toContain(`iep.history.fields.session: ${name}`);
   });
 });

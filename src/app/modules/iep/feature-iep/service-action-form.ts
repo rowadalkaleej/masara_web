@@ -239,7 +239,7 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
       (iep, id, confirmed) => {
         switch (task.action) {
           case 'provider':
-            return this.api.changeProvider(iep, id, providerId!).pipe(
+            return this.api.changeProvider(iep, id, providerId!, [], confirmed).pipe(
               map((answer) => {
                 changed = answer;
                 return answer.iep;

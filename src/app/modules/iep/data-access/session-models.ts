@@ -1,6 +1,16 @@
-import type { IepEntry, IepPerson, IepStudent } from './models';
+import type {
+  IepEntry,
+  IepPerson,
+  IepStatus,
+  IepStudent,
+  IepText,
+  MeasurementType,
+} from './models';
 
-/** DTOs of the sessions of an IEP (`IepSessionMessages.cs` of the API). A session has a day at most, and never a clock time. */
+/**
+ * DTOs of the sessions of an IEP (`IepSessionMessages.cs` and `IepSessionRecordMessages.cs` of the API). A session has a day at
+ * most, and never a clock time.
+ */
 
 export type SessionStatus = 'Planned' | 'Draft' | 'Incomplete' | 'Complete' | 'NotHeld';
 
@@ -17,10 +27,14 @@ export interface IepSession {
   minutes: number;
   /** Null while it has no day. */
   plannedDate: string | null;
+  /** The day it really took place. Null while nobody said it, and of a Draft that the caller may not read. */
+  heldDate: string | null;
   status: SessionStatus;
   priority: 'High' | 'Normal' | 'Low';
   /** The caller is its provider. */
   isMine: boolean;
+  canStart: boolean;
+  canRecord: boolean;
   /** Of the session alone. That of the IEP does not move with it. */
   version: number;
 }
@@ -80,8 +94,94 @@ export interface MyStudentSessions {
   iepId: string;
   sessions: number;
   withoutDay: number;
-  /** From today on, and the earlier ones that are still Planned. */
+  /** Of the Planned ones, like `withoutDay`. */
   withDay: number;
   /** The first of these: from today on by day, and then the earlier ones. */
   next: IepSession[];
+  /** Of each service the first Planned one without a day. */
+  nextWithoutDay: IepSession[];
+}
+
+/** What a session needs before it is Complete. `Result`: no objective has one. */
+export type SessionGap = 'Result' | 'HeldDate' | 'ActualMinutes';
+
+export const HELP_GIVEN = [
+  'NoHelp',
+  'Gestural',
+  'Verbal',
+  'Visual',
+  'Modelling',
+  'Physical',
+] as const;
+export type HelpGiven = (typeof HELP_GIVEN)[number];
+
+/** The result of an objective: a score, a quantity, or correct answers and attempts, by its measurement type. */
+export interface ResultValues {
+  score: number | null;
+  quantity: number | null;
+  correct: number | null;
+  attempts: number | null;
+  /** Never of a rating, whose score says it. */
+  helpGiven: HelpGiven | null;
+  note: string | null;
+}
+
+/** An objective on the board of a session. */
+export interface SessionObjective {
+  objectiveId: string;
+  performance: IepText;
+  condition: IepText;
+  criterion: IepText;
+  measurementType: MeasurementType;
+  /** Only of a quantity. */
+  unit: IepText | null;
+  target: number | null;
+  /** Only of a percent: how many are planned for a session. */
+  trials: number | null;
+  status: 'NotStarted' | 'Mastered' | 'Stopped';
+  responsible: IepPerson | null;
+  /** Null when it was not worked on. */
+  result: ResultValues | null;
+  canRecord: boolean;
+  /** Null when only the session is in the way. */
+  notRecordedBecause: 'NotYours' | 'Mastered' | 'Stopped' | 'NoResponsible' | null;
+}
+
+/** A session with what is recorded in it. */
+export interface IepSessionRecord extends IepSession {
+  student: IepStudent;
+  iep: { id: string; status: IepStatus; startDate: string | null; endDate: string | null };
+  /** It is a Draft that the caller may not read. Then nothing says what is recorded. */
+  isContentHidden: boolean;
+  /** Null when it does not run. */
+  runningSince: string | null;
+  actualMinutes: number | null;
+  sessionNote: string | null;
+  internalNote: string | null;
+  /** Who changed the record last. */
+  recordedBy: IepPerson | null;
+  signedBy: IepPerson | null;
+  signedAt: string | null;
+  /** Null when the signature itself made it Complete. */
+  completedBy: IepPerson | null;
+  completedAt: string | null;
+  board: SessionObjective[];
+}
+
+/** The whole record of a session, as it is sent. */
+export interface SessionRecordValues {
+  heldDate: string | null;
+  actualMinutes: number | null;
+  sessionNote: string | null;
+  internalNote: string | null;
+  results: (ResultValues & { objectiveId: string })[];
+}
+
+/** A Draft or an Incomplete session of the caller. */
+export interface SessionNeedingAction {
+  student: IepStudent;
+  session: IepSession;
+  runningSince: string | null;
+  /** Null of a Draft. */
+  missing: SessionGap[] | null;
 }

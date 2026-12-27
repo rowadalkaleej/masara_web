@@ -49,7 +49,14 @@ import {
   SessionServiceValues,
   SupportServiceValues,
 } from './service-models';
-import { IepSession, IepSessionWeek, MyStudentSessions } from './session-models';
+import {
+  IepSession,
+  IepSessionRecord,
+  IepSessionWeek,
+  MyStudentSessions,
+  SessionNeedingAction,
+  SessionRecordValues,
+} from './session-models';
 
 type Versioned = Pick<Iep, 'id' | 'version'>;
 /** The days of the sessions that whoever sends a change saw and lets go, one for each session. */
@@ -276,9 +283,11 @@ export class IepApi {
     id: string,
     providerId: string,
     takenOver: readonly ObjectiveTakenOver[] = [],
+    confirmedDays?: ConfirmedDays,
   ): Observable<ProviderChanged> {
     const url = `${this.service(iep, 'session-services', id)}/provider`;
-    return this.http.put<ProviderChanged>(url, { providerId, takenOver }, ifMatch(iep));
+    const body = { providerId, takenOver, ...confirming(confirmedDays) };
+    return this.http.put<ProviderChanged>(url, body, ifMatch(iep));
   }
 
   /** `endDate` is its last day. */
@@ -412,8 +421,9 @@ export class IepApi {
   }
 
   /** It moves to a later day only. */
-  changeEndDate(iep: Versioned, endDate: string): Observable<Iep> {
-    return this.http.put<Iep>(`${this.url(iep.id)}/end-date`, { endDate }, ifMatch(iep));
+  changeEndDate(iep: Versioned, endDate: string, confirmedDays?: ConfirmedDays): Observable<Iep> {
+    const body = { endDate, ...confirming(confirmedDays) };
+    return this.http.put<Iep>(`${this.url(iep.id)}/end-date`, body, ifMatch(iep));
   }
 
   complete(iep: Versioned): Observable<IepCompletion> {
@@ -493,6 +503,57 @@ export class IepApi {
     return this.http.get<Page<MyStudentSessions>>(`${this.base}/sessions/mine`, {
       params: { page, pageSize },
     });
+  }
+
+  /** The caller's Draft and Incomplete sessions, the Drafts first. */
+  mySessionsNeedingAction(page: number, pageSize: number): Observable<Page<SessionNeedingAction>> {
+    return this.http.get<Page<SessionNeedingAction>>(`${this.base}/sessions/mine/needing-action`, {
+      params: { page, pageSize },
+    });
+  }
+
+  /**
+   * With what is recorded in it. This call and those that change the record raise no message when they fail: the page of the session
+   * says it itself, and tries again.
+   */
+  session(id: string): Observable<IepSessionRecord> {
+    return this.http.get<IepSessionRecord>(this.recorded(id), { context: silentErrors() });
+  }
+
+  startSession(session: Versioned): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'start', null);
+  }
+
+  /** It is Planned again. */
+  undoSessionStart(session: Versioned): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'undo-start', null);
+  }
+
+  /** With `keepRunning` when the page saves by itself. Without it the session is saved for later. */
+  recordSession(
+    session: Versioned,
+    record: SessionRecordValues,
+    keepRunning: boolean,
+  ): Observable<IepSessionRecord> {
+    return this.http.put<IepSessionRecord>(
+      `${this.recorded(session.id)}/record`,
+      { record, keepRunning },
+      { ...ifMatch(session), context: silentErrors() },
+    );
+  }
+
+  /** With `finishLater` it is Incomplete while something is missing. Without it that refuses the signature. */
+  signSession(
+    session: Versioned,
+    record: SessionRecordValues,
+    finishLater: boolean,
+  ): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'sign', { record, finishLater });
+  }
+
+  /** "Save and complete" of an Incomplete one. */
+  completeSession(session: Versioned, record: SessionRecordValues): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'complete', { record });
   }
 
   /** The Draft is gone. The audit log keeps the reason. */
@@ -639,6 +700,21 @@ export class IepApi {
 
   private removeEntry(iep: Versioned, list: string, id: string): Observable<Iep> {
     return this.http.delete<Iep>(`${this.url(iep.id)}/${list}/${id}`, ifMatch(iep));
+  }
+
+  private stepOf(
+    session: Versioned,
+    step: 'start' | 'undo-start' | 'sign' | 'complete',
+    body: object | null,
+  ): Observable<IepSessionRecord> {
+    return this.http.post<IepSessionRecord>(`${this.recorded(session.id)}/${step}`, body, {
+      ...ifMatch(session),
+      context: silentErrors(),
+    });
+  }
+
+  private recorded(sessionId: string): string {
+    return `${this.base}/sessions/${sessionId}`;
   }
 
   private objective(iep: Versioned, id: string): string {

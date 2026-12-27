@@ -30,6 +30,7 @@ const data = (): HomeData => ({
   myPendingObjectives: [],
   classAccommodations: [],
   sessionStudents: 0,
+  sessionsNeedingAction: { items: [], totalCount: 0 },
   careTeamStudents: { items: [], totalCount: 0 },
 });
 
@@ -48,6 +49,11 @@ describe('home branch view', () => {
     expect(counts['/students/scores']).toBe(5);
     expect(counts['/students/results']).toBe(1);
     expect(counts['/diagnosis']).toBe(0);
+  });
+
+  it('counts all sessions to finish at "My sessions", also those that the page does not name', () => {
+    const d = { ...data(), sessionsNeedingAction: { items: [], totalCount: 12 } };
+    expect(badgeCounts(d)['/iep/sessions']).toBe(12);
   });
 
   it('counts the sections assigned or returned to the user at Diagnosis', () => {

@@ -1,29 +1,29 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
-import { Subject, catchError, map, of, switchMap } from 'rxjs';
-import { IepApi } from '../data-access/iep.api';
+import { MySessionsStore } from '../data-access/my-sessions.store';
 import { IepSession, MyStudentSessions } from '../data-access/session-models';
 import { schoolToday } from '../feature-iep/day-field';
 import { SESSIONS_TITLE } from '../feature-iep/iep-titles';
+import { JUST_STARTED } from '../feature-session/just-started';
 import { IepDayPipe } from '../ui/day-text';
 import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
+import { SessionLink } from '../ui/session-link';
 import { IepSessionNamePipe } from '../ui/session-text';
 import { countText } from '../ui/setting-text';
-
-const PAGE_SIZE = 20;
+import { SessionsNeedingAction } from './sessions-needing-action';
 
 /**
- * For a care team member: the students with whom they have sessions, how many of these have no day, and the next ones. Each
- * student leads to the sessions on the page of the IEP. Nothing is changed here.
+ * For a care team member: first the sessions that wait for them, and then the students with whom they have sessions, how many of these
+ * have no day, and the next ones, each with its start. Each student leads to the sessions on the page of the IEP.
  */
 @Component({
   selector: 'app-my-sessions',
+  providers: [MySessionsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
@@ -37,9 +37,15 @@ const PAGE_SIZE = 20;
     LocalNamePipe,
     MatButton,
     PageHeader,
+    SessionLink,
+    SessionsNeedingAction,
   ],
   template: `
     <app-page-header [title]="'iep.mySessions.title' | transloco" />
+    <app-sessions-needing-action />
+    @if (refusalAbove(); as e) {
+      <div class="alert alert-danger" role="alert">{{ e.key | transloco }}</div>
+    }
     @if (students(); as list) {
       @for (s of list; track s.iepId) {
         <section class="card">
@@ -64,14 +70,37 @@ const PAGE_SIZE = 20;
               <ul>
                 @for (one of part.sessions; track one.id) {
                   <li>
-                    <strong>
-                      {{ one.plannedDate! | iepDay: 'dayOfWeek' }}
-                      <bdi>{{ one.plannedDate | appDate }}</bdi>
-                    </strong>
+                    @if (one.plannedDate; as day) {
+                      <strong>
+                        {{ day | iepDay: 'dayOfWeek' }}
+                        <bdi>{{ day | appDate }}</bdi>
+                      </strong>
+                    }
                     <span>{{ one.service | localName }}</span>
                     <span class="muted">
-                      {{ one | iepSessionName }} · {{ one.minutes | iepMinutes }}
+                      <app-session-link [session]="one" />
+                      · {{ one.minutes | iepMinutes }}
                     </span>
+                    @if (one.canStart) {
+                      <button
+                        class="start"
+                        matButton="outlined"
+                        type="button"
+                        [disabled]="!!store.starting()"
+                        (click)="start(one)"
+                      >
+                        {{ 'iep.record.start' | transloco }}
+                        <span class="cdk-visually-hidden"
+                          >{{ s.student | iepStudentName }}, {{ one.service | localName }},
+                          {{ one | iepSessionName }}</span
+                        >
+                      </button>
+                    }
+                    @if (store.refusal()?.id === one.id) {
+                      <div class="alert alert-danger" role="alert">
+                        {{ store.refusal()!.key | transloco }}
+                      </div>
+                    }
                   </li>
                 }
               </ul>
@@ -90,12 +119,12 @@ const PAGE_SIZE = 20;
         </section>
       }
     }
-    @if (failed()) {
-      <app-load-failed (retry)="read.next(wanted())" />
+    @if (pages.failed()) {
+      <app-load-failed (retry)="pages.retry()" />
     } @else if (!students()) {
       <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
-    } @else if (students()!.length < total()) {
-      <button class="more" matButton="outlined" type="button" (click)="read.next(wanted() + 1)">
+    } @else if (pages.hasMore()) {
+      <button class="more" matButton="outlined" type="button" (click)="pages.more()">
         {{ 'iep.mySessions.more' | transloco }}
       </button>
     }
@@ -121,7 +150,8 @@ const PAGE_SIZE = 20;
       li {
         display: flex;
         flex-wrap: wrap;
-        gap: 0 12px;
+        align-items: center;
+        gap: 4px 12px;
         padding-block: 8px;
         border-block-start: 1px solid var(--color-border);
       }
@@ -131,58 +161,50 @@ const PAGE_SIZE = 20;
       .more {
         margin-block-start: 16px;
       }
+      /* For a thumb. */
+      .start {
+        --mat-button-outlined-container-height: 44px;
+        margin-inline-start: auto;
+      }
+      .alert {
+        inline-size: 100%;
+        margin: 0;
+      }
     `,
   ],
 })
 export class MySessions {
-  private readonly api = inject(IepApi);
   private readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
   private readonly today = schoolToday();
   private readonly transloco = inject(TranslocoService);
+  protected readonly store = inject(MySessionsStore);
 
   protected readonly sessionsTitle = SESSIONS_TITLE;
-  /** Null before the first page is there. */
-  protected readonly students = signal<readonly MyStudentSessions[] | null>(null);
-  protected readonly total = signal(0);
-  protected readonly failed = signal(false);
-  /** The last page asked for. */
-  protected readonly wanted = signal(1);
-  protected readonly read = new Subject<number>();
+  protected readonly pages = this.store.students;
+  protected readonly students = this.pages.items;
+  /** The session is no longer among those below that would say it. */
+  protected readonly refusalAbove = computed(() => {
+    const refusal = this.store.refusal();
+    const isBelow = this.students()?.some((s) =>
+      this.daysOf(s).some((part) => part.sessions.some(({ id }) => id === refusal?.id)),
+    );
+    return isBelow ? null : refusal;
+  });
 
-  constructor() {
-    this.read
-      .pipe(
-        switchMap((page) => {
-          this.wanted.set(page);
-          this.failed.set(false);
-          return this.api.mySessions(page, PAGE_SIZE).pipe(
-            map((answer) => ({ page, answer })),
-            catchError(() => of(null)),
-          );
-        }),
-        takeUntilDestroyed(),
-      )
-      .subscribe((read) => {
-        this.failed.set(!read);
-        if (!read) return;
-        const { page, answer } = read;
-        this.total.set(answer.totalCount);
-        this.students.update((shown) => {
-          if (page === 1 || !shown) return answer.items;
-          // A student who came or went since moves the others between the pages.
-          const known = new Set(shown.map((s) => s.iepId));
-          return [...shown, ...answer.items.filter((s) => !known.has(s.iepId))];
-        });
-      });
-    this.read.next(1);
-  }
-
-  /** Those from today on, and apart from them the earlier ones, which are still Planned. */
-  protected daysOf({ next }: MyStudentSessions): { key: string; sessions: IepSession[] }[] {
+  /**
+   * Those from today on, apart from them the earlier ones that are still Planned, and the next one without a day of each service. What
+   * waits for the caller stands above.
+   */
+  protected daysOf({
+    next,
+    nextWithoutDay,
+  }: MyStudentSessions): { key: string; sessions: IepSession[] }[] {
     const today = this.today();
     return [
       { key: 'next', sessions: next.filter((s) => s.plannedDate! >= today) },
       { key: 'earlier', sessions: next.filter((s) => s.plannedDate! < today) },
+      { key: 'nextWithoutDay', sessions: nextWithoutDay },
     ];
   }
 
@@ -190,5 +212,12 @@ export class MySessions {
     return countText('iep.mySessions.sessions', sessions, this.language.code(), (key, params) =>
       this.transloco.translate(key, params),
     );
+  }
+
+  /** Opens the board at once. */
+  protected start(session: IepSession): void {
+    this.store.start(session, () => {
+      void this.router.navigate(['/iep/sessions', session.id], { state: JUST_STARTED });
+    });
   }
 }

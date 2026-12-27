@@ -18,6 +18,13 @@ describe('formatAppDate', () => {
         calendar: 'gregorian',
       }),
     ).toBe('2026-11-20 12:30:45');
+    expect(
+      formatAppDate(utcNoon, 'time', {
+        timeZone: 'Asia/Riyadh',
+        dateFormat: 'dd/MM/yyyy',
+        calendar: 'gregorian',
+      }),
+    ).toBe('15:30');
   });
 
   it('crosses midnight with the time zone', () => {

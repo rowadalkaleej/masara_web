@@ -100,6 +100,7 @@ describe('HomeQueue', () => {
       ],
       classAccommodations: [],
       sessionStudents: 0,
+      sessionsNeedingAction: { items: [], totalCount: 0 },
       careTeamStudents: {
         items: [{ student, addedAt: '2026-03-05T08:00:00Z' }],
         totalCount: 7,
@@ -180,6 +181,7 @@ describe('HomeQueue', () => {
       myPendingObjectives: [],
       classAccommodations: [],
       sessionStudents: 0,
+      sessionsNeedingAction: { items: [], totalCount: 0 },
       careTeamStudents: { items: [], totalCount: 0 },
     };
 

@@ -13,6 +13,7 @@ const empty = (): HomeData => ({
   myPendingObjectives: [],
   classAccommodations: [],
   sessionStudents: 0,
+  sessionsNeedingAction: { items: [], totalCount: 0 },
   careTeamStudents: { items: [], totalCount: 0 },
 });
 
@@ -31,6 +32,40 @@ const task = (due: string | null, kind: HomeTask['kind'] = 'enterMarks'): HomeTa
 describe('home tasks', () => {
   it('builds nothing from empty parts', () => {
     expect(buildTasks(empty(), names)).toEqual([]);
+  });
+
+  it('has a task for each session to finish, and one line for those that are left', () => {
+    const student = { fullNameAr: 'ريم', fullNameEn: 'Reem' };
+    const waiting = (id: string, status: 'Draft' | 'Incomplete', number: number) => ({
+      student,
+      session: {
+        ...{ id, status, number, total: 24 },
+        service: { nameAr: 'علاج النطق', nameEn: 'Speech therapy' },
+      },
+    });
+    const sessionsNeedingAction = {
+      // One that was recorded can have a number above the total.
+      items: [waiting('x4', 'Draft', 4), waiting('x30', 'Incomplete', 30)],
+      totalCount: 9,
+    };
+    const tasks = buildTasks({ ...empty(), sessionsNeedingAction }, names);
+    expect(tasks.map((t) => [t.kind, t.link, t.note])).toEqual([
+      [
+        'finishSession',
+        ['/iep/sessions', 'x4'],
+        { key: 'home.notes.session', params: { number: 4, total: 24 } },
+      ],
+      [
+        'completeSession',
+        ['/iep/sessions', 'x30'],
+        { key: 'home.notes.sessionAlone', params: { number: 30 } },
+      ],
+      ['moreSessions', ['/iep/sessions'], { key: 'home.notes.moreSessions', params: { n: 7 } }],
+    ]);
+    expect(tasks[0].about.en).toBe('Reem');
+    expect(tasks[0].detail.ar).toBe('علاج النطق');
+    // Each opens a page of its own, so none is counted together with others.
+    expect(summarizeTasks(tasks)).toEqual(tasks);
   });
 
   it('lists only sheets with marks left, with the number left', () => {

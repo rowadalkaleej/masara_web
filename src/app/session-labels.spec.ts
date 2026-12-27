@@ -226,9 +226,30 @@ describe('the sessions, with the real translations', () => {
       'day_after_end',
       'no_school_day',
       'day_off',
+      'not_yours',
+      'already_started',
+      'not_draft',
+      'has_record',
+      'not_started',
+      'already_signed',
+      'not_signed',
+      'complete',
+      'missing',
+      'held_in_future',
+      'held_before_start',
+    ].sort();
+    const ofResults = [
+      'not_yours',
+      'pending',
+      'mastered',
+      'stopped',
+      'no_responsible',
+      'wrong_measure',
+      'help_on_rating',
     ].sort();
     for (const { errors } of [arIep, enIep]) {
       expect(Object.keys(errors.sessions).sort()).toEqual(codes);
+      expect(Object.keys(errors.session_results).sort()).toEqual(ofResults);
     }
   });
 
@@ -299,7 +320,7 @@ describe('the sessions, with the real translations', () => {
       for (const request of page.http.match(() => true)) {
         const { url } = request.request;
         if (url === MINE) request.flush({ items: [], totalCount: students });
-        else if (url.endsWith('/care-team/my-students'))
+        else if (/\/(care-team\/my-students|needing-action)$/.test(url))
           request.flush({ items: [], totalCount: 0 });
         else request.flush(url.endsWith('/home') ? null : []);
       }

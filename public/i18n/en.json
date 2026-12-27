@@ -132,7 +132,8 @@
     "reference_inactive": "The selected item is inactive.",
     "reference_not_found": "The selected item no longer exists.",
     "too_long": "The value is too long.",
-    "unknown": "Unknown field."
+    "unknown": "Unknown field.",
+    "number": "Enter a number, such as 12 or 2.5."
   },
   "table": {
     "range": "{{first}} – {{last}} of {{total}}",

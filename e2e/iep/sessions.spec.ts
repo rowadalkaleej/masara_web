@@ -163,7 +163,8 @@ test('a Supervisor gives sessions a day, adds one and confirms which go with a l
   }).toPass({ timeout: 30_000 });
   await expect(student).toContainText('1 session is yours');
   await expect(student).toContainText(service.nameEn);
-  await student.getByRole('link').click();
+  // Each of its sessions leads to its own page.
+  await student.getByRole('heading').getByRole('link').click();
   await expect(theirs.getByRole('heading', { name: 'Sessions', exact: true })).toBeFocused();
   await turnTo(theirs, turns);
   await expect(dayOf(theirs, first)).toContainText('Session 1 of 1');

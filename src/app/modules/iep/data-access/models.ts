@@ -475,7 +475,12 @@ export type HistoryKind =
   | 'ObjectivesCarriedOver'
   | 'Reopened'
   | 'ExtraSessionAdded'
-  | 'PlannedDateChanged';
+  | 'PlannedDateChanged'
+  | 'SessionStarted'
+  | 'SessionStartUndone'
+  | 'SessionRecorded'
+  | 'SessionSigned'
+  | 'SessionCompleted';
 
 export interface HistoryItem {
   id: string;

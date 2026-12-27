@@ -146,6 +146,21 @@ export interface StudentInClass {
   accommodations: { mark: 'New' | 'Changed' | null }[];
 }
 
+/** `GET iep/sessions/mine/needing-action`: a page of the sessions that the caller started or signed and did not finish. The Drafts come first. */
+export interface SessionsNeedingAction {
+  items: {
+    student: Pick<DiagnosisStudent, 'fullNameAr' | 'fullNameEn'>;
+    session: {
+      id: string;
+      service: { nameAr: string; nameEn: string };
+      number: number;
+      total: number | null;
+      status: 'Draft' | 'Incomplete';
+    };
+  }[];
+  totalCount: number;
+}
+
 /** Everything the home page shows, each part null when the user has no permission for it or it failed. */
 export interface HomeData {
   students: StudentsHome | null;
@@ -161,4 +176,5 @@ export interface HomeData {
   classAccommodations: StudentInClass[];
   /** `GET iep/sessions/mine`: with how many students the caller has sessions on an Active IEP. */
   sessionStudents: number;
+  sessionsNeedingAction: SessionsNeedingAction;
 }

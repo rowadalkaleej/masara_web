@@ -23,6 +23,8 @@ export function controlErrorKey(errors: ValidationErrors | null): ErrorKey | nul
       return { key: 'validation.both_languages', params: {} };
     case 'email':
       return { key: 'validation.email', params: {} };
+    case 'number':
+      return { key: 'validation.number', params: {} };
     case 'integer':
       return { key: 'validation.integer', params: {} };
     case 'min':

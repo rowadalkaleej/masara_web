@@ -15,6 +15,7 @@ const PENDING = '/api/v1/iep/pending-objectives/mine';
 const STUDENTS = '/api/v1/diagnosis/care-team/my-students?page=1&pageSize=5';
 const CLASSES = '/api/v1/iep/accommodations/mine';
 const SESSIONS = '/api/v1/iep/sessions/mine?page=1&pageSize=1';
+const NEEDING_ACTION = '/api/v1/iep/sessions/mine/needing-action?page=1&pageSize=5';
 const line = {
   student: {
     id: 's1',
@@ -28,6 +29,11 @@ const line = {
 };
 
 describe('the parts of the staff home', () => {
+  let answerAction: (asked: TestRequest) => void;
+  beforeEach(() => {
+    answerAction = (asked) => asked.flush({ items: [], totalCount: 0 });
+  });
+
   /** Of someone without sessions, when they can be on a care team. */
   const setUp = (...systemKeys: string[]) =>
     setUpWith((asked) => asked.flush({ items: [], totalCount: 0 }), ...systemKeys);
@@ -69,8 +75,10 @@ describe('the parts of the staff home', () => {
     http.expectOne('/api/v1/education/home').flush(null);
     if (systemKeys.some((key) => ['teacher', 'specialist'].includes(key))) {
       answerSessions(http.expectOne(SESSIONS));
+      answerAction(http.expectOne(NEEDING_ACTION));
     } else {
       http.expectNone(SESSIONS);
+      http.expectNone(NEEDING_ACTION);
     }
     return { http, data: () => data };
   }
@@ -184,6 +192,21 @@ describe('the parts of the staff home', () => {
     for (const url of [SECTIONS, PENDING]) http.expectOne(url).flush([]);
     http.expectOne(STUDENTS).flush({ items: [], page: 1, pageSize: 5, totalCount: 0 });
     expect(data()!.sessionStudents).toBe(shown);
+  });
+
+  it.each([
+    { answers: 'as they come', fails: false },
+    { answers: 'none when they could not be read', fails: true },
+  ])('have the sessions that need action from a specialist: $answers', ({ fails }) => {
+    const waiting = { items: [{ session: { id: 'x4' } }], totalCount: 9 };
+    answerAction = (asked) =>
+      fails ? asked.flush(null, { status: 503, statusText: 'Unavailable' }) : asked.flush(waiting);
+    const { http, data } = setUp('specialist');
+    for (const url of [SECTIONS, PENDING]) http.expectOne(url).flush([]);
+    http.expectOne(STUDENTS).flush({ items: [line], page: 1, pageSize: 5, totalCount: 1 });
+    expect(data()!.sessionsNeedingAction).toEqual(fails ? { items: [], totalCount: 0 } : waiting);
+    // The rest of the page stands.
+    expect(data()!.careTeamStudents.totalCount).toBe(1);
   });
 
   it.each(['branch_special_education_supervisor', 'special_education_supervisor'])(

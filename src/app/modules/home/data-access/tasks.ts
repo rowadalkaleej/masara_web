@@ -11,6 +11,9 @@ export type TaskKind =
   | 'returnedSection'
   | 'fillSection'
   | 'rejectedObjective'
+  | 'finishSession'
+  | 'completeSession'
+  | 'moreSessions'
   | 'enterMarks'
   | 'approveSheets'
   | 'approveYearResults'
@@ -89,6 +92,37 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
       tone: 'red',
       link: ['/iep/ieps', o.iepId],
       fragment: objectiveFragment(o.objectiveId),
+    });
+  }
+
+  const { items: sessions, totalCount } = data.sessionsNeedingAction;
+  for (const { student, session: s } of sessions) {
+    // One that was recorded keeps its number when the total goes below it.
+    const isWithinTotal = s.total !== null && s.number <= s.total;
+    tasks.push({
+      kind: s.status === 'Draft' ? 'finishSession' : 'completeSession',
+      about: both(student.fullNameAr, student.fullNameEn),
+      detail: both(s.service.nameAr, s.service.nameEn),
+      note: isWithinTotal
+        ? { key: 'home.notes.session', params: { number: s.number, total: s.total! } }
+        : { key: 'home.notes.sessionAlone', params: { number: s.number } },
+      due: null,
+      count: 1,
+      tone: 'gold',
+      link: ['/iep/sessions', s.id],
+    });
+  }
+  const moreSessions = totalCount - sessions.length;
+  if (moreSessions > 0) {
+    tasks.push({
+      kind: 'moreSessions',
+      about: both('', ''),
+      detail: both('', ''),
+      note: { key: 'home.notes.moreSessions', params: { n: moreSessions } },
+      due: null,
+      count: moreSessions,
+      tone: 'gold',
+      link: ['/iep/sessions'],
     });
   }
 
@@ -221,6 +255,9 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'returnedSection',
   'fillSection',
   'rejectedObjective',
+  'finishSession',
+  'completeSession',
+  'moreSessions',
   'uncoveredCareTeam',
 ];
 

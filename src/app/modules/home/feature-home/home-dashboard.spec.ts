@@ -32,6 +32,7 @@ const empty: HomeData = {
   myPendingObjectives: [],
   classAccommodations: [],
   sessionStudents: 0,
+  sessionsNeedingAction: { items: [], totalCount: 0 },
   careTeamStudents: { items: [], totalCount: 0 },
 };
 

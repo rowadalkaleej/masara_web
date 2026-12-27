@@ -1,8 +1,12 @@
-import { MyStudentSessions } from './data-access/session-models';
+import { TestBed } from '@angular/core/testing';
+import { NavBadgesService } from '@core';
+import { MyStudentSessions, SessionNeedingAction } from './data-access/session-models';
 import { API, IEP, answerTeam, openIep, openPlan } from './testing/open-iep';
-import { mine, pageOf, week, withSessions } from './testing/session-data';
+import { mine, pageOf, recording, session, week, withSessions } from './testing/session-data';
+import { arrivedAt } from './testing/page-actions';
 
 const MINE = `${API}/sessions/mine`;
+const NEEDING_ACTION = `${MINE}/needing-action`;
 const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 type Opened = Awaited<ReturnType<typeof openIep>>;
 
@@ -11,6 +15,29 @@ const answer = async (p: Opened, students: MyStudentSessions[], totalCount = stu
   asked.flush(pageOf(students, totalCount));
   await p.render();
   return asked.request.params.toString();
+};
+const answerAction = async (
+  p: Opened,
+  items: SessionNeedingAction[],
+  totalCount = items.length,
+) => {
+  const asked = p.http.expectOne((r) => r.url === NEEDING_ACTION);
+  asked.flush(pageOf(items, totalCount));
+  await p.render();
+  return asked.request.params.toString();
+};
+const action = (p: Opened) => p.el.querySelector('app-sessions-needing-action')!;
+const running: SessionNeedingAction = {
+  student: mine.student,
+  session: session(4, { status: 'Draft', heldDate: '2026-04-07', isMine: true, canRecord: true }),
+  runningSince: '2026-04-07T07:30:00Z',
+  missing: null,
+};
+const incomplete: SessionNeedingAction = {
+  ...running,
+  session: session(5, { status: 'Incomplete', isMine: true, canRecord: true }),
+  runningSince: null,
+  missing: ['HeldDate', 'ActualMinutes'],
 };
 const omar: MyStudentSessions = {
   ...mine,
@@ -94,6 +121,98 @@ describe('"My sessions" of a care team member', () => {
     await page.click(page.button('common.retry'));
     await answer(page, [mine]);
     expect(page.el.querySelectorAll('.card')).toHaveLength(1);
+  });
+});
+
+describe('what needs action from a care team member', () => {
+  it('stands first, each with its status, what is missing, and the way to its page', async () => {
+    const page = await openIep('/iep/sessions');
+    expect(await answerAction(page, [running, incomplete])).toBe('page=1&pageSize=20');
+    await answer(page, [mine]);
+    const [first, second] = [...action(page).querySelectorAll('li')];
+    expect(words(first)).toContain('Reem');
+    expect(words(first)).toContain('iep.sessions.statuses.Draft');
+    expect(words(first)).toContain('iep.record.running');
+    expect(words(first)).toContain('07/04/2026');
+    expect(first.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x4');
+    expect(words(second)).toContain('iep.sessions.statuses.Incomplete');
+    expect(words(second)).not.toContain('iep.record.running');
+    expect(words(second)).toContain('iep.record.gaps.HeldDate and iep.record.gaps.ActualMinutes');
+    expect(page.el.querySelector('.card')!.contains(first)).toBe(true);
+  });
+
+  it('comes in pages, is not there when it is empty, and says when it could not be read', async () => {
+    const page = await openIep('/iep/sessions');
+    await answer(page, [mine]);
+    page.http
+      .expectOne((r) => r.url === NEEDING_ACTION)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    expect(page.el.querySelectorAll('h2 a')).toHaveLength(1);
+    await page.click(page.button('common.retry'));
+    await answerAction(page, [running], 2);
+    await page.click(page.button('iep.sessions.more'));
+    expect(await answerAction(page, [incomplete], 2)).toBe('page=2&pageSize=20');
+    expect(action(page).querySelectorAll('li')).toHaveLength(2);
+    expect(page.button('iep.sessions.more')).toBeUndefined();
+
+    TestBed.resetTestingModule();
+    const other = await openIep('/iep/sessions');
+    await answerAction(other, []);
+    expect(words(action(other))).toBe('');
+  });
+});
+
+describe('the start of a session from "My sessions"', () => {
+  const [coming] = mine.next;
+  const student: MyStudentSessions = {
+    ...mine,
+    next: [{ ...coming, canStart: true }],
+    nextWithoutDay: [session(7, { isMine: true, canStart: true })],
+  };
+  const open = async () => {
+    const page = await openIep('/iep/sessions');
+    await answerAction(page, []);
+    await answer(page, [student]);
+    return page;
+  };
+
+  it('is on each that has a day, and on the next without one, and opens the board', async () => {
+    const page = await open();
+    expect([...page.el.querySelectorAll('h3')].map(words)).toEqual([
+      'iep.mySessions.next',
+      'iep.mySessions.nextWithoutDay',
+    ]);
+    const [, withoutDay] = [...page.el.querySelectorAll<HTMLElement>('.start')];
+    const refresh = vi.spyOn(TestBed.inject(NavBadgesService), 'refresh');
+    await page.click(withoutDay);
+    const start = page.http.expectOne(`${API}/sessions/x7/start`);
+    expect(start.request.headers.get('If-Match')).toBe('"7"');
+    start.flush({ ...recording, id: 'x7' });
+    await page.render();
+    expect(refresh).toHaveBeenCalledWith(true);
+    await arrivedAt(page, '/iep/sessions/x7');
+    page.http.expectOne(`${API}/sessions/x7`).flush({ ...recording, id: 'x7' });
+    await page.render();
+    expect(words(document.activeElement)).toContain('iep.record.runningSince');
+  });
+
+  it('says why it was refused, and reads both lists again', async () => {
+    const page = await open();
+    await page.click(page.el.querySelector<HTMLElement>('.start'));
+    page.http
+      .expectOne(`${API}/sessions/x3/start`)
+      .flush({ code: 'iep.sessions.already_started' }, { status: 409, statusText: 'Conflict' });
+    await page.render();
+    expect(words(page.el.querySelector('li [role=alert]'))).toBe(
+      'iep.errors.sessions.already_started',
+    );
+    await answerAction(page, [running]);
+    await answer(page, [{ ...student, next: [] }]);
+    // Its place is gone, and the reason is not.
+    expect(words(page.el.querySelector('[role=alert]'))).toBe(
+      'iep.errors.sessions.already_started',
+    );
   });
 });
 

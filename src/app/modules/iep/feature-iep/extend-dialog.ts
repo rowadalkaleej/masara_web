@@ -10,6 +10,7 @@ import { DAY_IN_DIALOG, DayField, schoolToday } from './day-field';
 import { DialogFrame } from './dialog-frame';
 import { closesByButtonOnly } from './iep-dialog';
 import { ABOUT_TITLE, END_TITLE } from './iep-titles';
+import { SessionsRemoval } from './sessions-removal';
 
 /** Moves the end date of an Active IEP to a later day. It closes with the id of the place on the page to go to. */
 @Component({
@@ -43,6 +44,7 @@ import { ABOUT_TITLE, END_TITLE } from './iep-titles';
 export class ExtendDialog implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly ref = inject<MatDialogRef<ExtendDialog, string>>(MatDialogRef);
+  private readonly removal = new SessionsRemoval();
   private readonly today = schoolToday();
   protected readonly store = inject(IepStore);
 
@@ -75,7 +77,8 @@ export class ExtendDialog implements HasUnsavedChanges {
     this.endDate.markAsTouched();
     if (this.endDate.invalid) return;
     this.error.set(null);
-    this.store.save((iep) => this.api.changeEndDate(iep, this.endDate.value), {
+    const endDate = this.endDate.value;
+    this.removal.save((iep, confirmed) => this.api.changeEndDate(iep, endDate, confirmed), {
       saidKey: 'iep.ending.extend.done',
       done: () => this.ref.close(ABOUT_TITLE),
       refused: (key) => this.error.set(key),
