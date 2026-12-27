@@ -9,13 +9,15 @@ import { APP_CONFIG, Portal, PortalLinks } from '@core';
 import { NotificationBell } from './notification-bell';
 
 describe('NotificationBell', () => {
-  async function openItem(item: { link: string | null; portal?: Portal | null }) {
-    const open = vi.fn(() => Promise.resolve());
+  const open = vi.fn(() => Promise.resolve());
+
+  function setUp() {
+    open.mockClear();
     TestBed.configureTestingModule({
       imports: [
         NotificationBell,
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: { en: { 'layout.notifications.open': 'Notifications, {{count}} unread' } },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
         }),
       ],
@@ -30,6 +32,11 @@ describe('NotificationBell', () => {
     });
     const controller = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(NotificationBell);
+    return { controller, fixture };
+  }
+
+  async function openItem(item: { link: string | null; portal?: Portal | null }) {
+    const { controller, fixture } = setUp();
     const answer = () =>
       controller
         .match((r) => r.url === '/api/v1/notifications/me')
@@ -58,5 +65,20 @@ describe('NotificationBell', () => {
   it('only marks a notification without a link as read', async () => {
     const open = await openItem({ link: null, portal: 'guardian' });
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [7, '7'],
+    [99, '99'],
+    [120, '99+'],
+  ])('has %i unread, and is named after what its badge shows', (unreadCount, shown) => {
+    const { controller, fixture } = setUp();
+    controller
+      .expectOne((r) => r.url === '/api/v1/notifications/me')
+      .flush({ unreadCount, page: { items: [] } });
+    fixture.detectChanges();
+    const bell = (fixture.nativeElement as HTMLElement).querySelector('button')!;
+    expect(bell.querySelector('.badge')!.textContent).toBe(shown);
+    expect(bell.getAttribute('aria-label')).toBe(`Notifications, ${shown} unread`);
   });
 });
