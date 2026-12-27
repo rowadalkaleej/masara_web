@@ -7,7 +7,7 @@ const items = appConfig.providers
   .flatMap((p) => p.useValue);
 
 describe('main menu portals', () => {
-  /** Holds every permission and supervises: only the portal can hide an entry. */
+  /** Holds every permission and role, and supervises: only the portal can hide an entry. */
   const shownIn = (portal: Portal | null) =>
     items
       .filter((item) =>
@@ -15,6 +15,7 @@ describe('main menu portals', () => {
           hasPermission: () => true,
           hasPermissionAny: () => true,
           isSupervisor: () => true,
+          hasRole: () => true,
           portal: () => portal,
         }),
       )

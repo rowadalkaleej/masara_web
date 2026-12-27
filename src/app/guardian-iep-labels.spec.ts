@@ -293,7 +293,7 @@ describe('the printed IEP, with the real translations', () => {
     calendar: {
       isCut: true,
       objectives: [row('o1')],
-      sessionServices: [row('v1')],
+      sessionServices: [{ ...row('v1'), sessions: [2, 0, 0] }],
       supportServices: [row('w1')],
       weeks: [
         { number: 1, schoolDays: 5, daysOff: [], isInIep: true },

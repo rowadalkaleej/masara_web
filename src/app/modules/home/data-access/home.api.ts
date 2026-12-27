@@ -94,6 +94,14 @@ export class HomeApi {
       classAccommodations: this.branch.holdsRole(TEACHER)
         ? this.get<StudentInClass[]>('/iep/accommodations/mine', [])
         : of([]),
+      // Only their number: the page of the sessions has the rest.
+      sessionStudents: onCareTeams
+        ? this.get<{ totalCount: number }>(
+            '/iep/sessions/mine',
+            { totalCount: 0 },
+            new HttpParams().set('page', 1).set('pageSize', 1),
+          ).pipe(map((p) => p.totalCount))
+        : of(0),
     }).pipe(map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [] })));
   }
 
@@ -117,6 +125,7 @@ export class HomeApi {
         myPendingObjectives: [],
         careTeamStudents: NO_STUDENTS,
         classAccommodations: [],
+        sessionStudents: 0,
       })),
     );
   }

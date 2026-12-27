@@ -18,6 +18,7 @@ import { DAY_IN_DIALOG, DayField, schoolToday } from './day-field';
 import { DialogFrame } from './dialog-frame';
 import { closesByButtonOnly } from './iep-dialog';
 import { WrittenField } from './section-form';
+import { SessionsRemoval } from './sessions-removal';
 
 /** `refused`: it can no longer be reopened, and the store says why. */
 export type ReopenResult = 'reopened' | 'refused';
@@ -68,6 +69,7 @@ export type ReopenResult = 'reopened' | 'refused';
 export class ReopenDialog implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly ref = inject<MatDialogRef<ReopenDialog, ReopenResult>>(MatDialogRef);
+  private readonly removal = new SessionsRemoval();
   protected readonly store = inject(IepStore);
   protected readonly today = schoolToday();
 
@@ -108,14 +110,12 @@ export class ReopenDialog implements HasUnsavedChanges {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     this.error.set(null);
-    this.store.save(
-      (iep) => this.api.reopen(iep, { reason: reason.value.trim(), endDate: endDate.value }),
-      {
-        done: () => (this.isDone = true),
-        saidKey: 'iep.reopen.done',
-        refused: (key) => this.error.set(key),
-        stillShown: (iep) => iep.canReopen,
-      },
-    );
+    const reopened = { reason: reason.value.trim(), endDate: endDate.value };
+    this.removal.save((iep, confirmed) => this.api.reopen(iep, reopened, confirmed), {
+      done: () => (this.isDone = true),
+      saidKey: 'iep.reopen.done',
+      refused: (key) => this.error.set(key),
+      stillShown: (iep) => iep.canReopen,
+    });
   }
 }

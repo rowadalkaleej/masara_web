@@ -7,6 +7,8 @@ export const END_TITLE = 'end-title';
 export const PLACEMENT_TITLE = 'placement-title';
 export const REVIEWS_TITLE = 'reviews-title';
 export const SESSION_SERVICES_TITLE = 'session-services-title';
+/** "My sessions" links to it. */
+export const SESSIONS_TITLE = 'sessions-title';
 
 /** Of a service, or of an entry of an optional section. */
 export const partTitleId = (id: string): string => `part-${id}`;

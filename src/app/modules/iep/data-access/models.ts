@@ -473,7 +473,9 @@ export type HistoryKind =
   | 'Completed'
   | 'Cancelled'
   | 'ObjectivesCarriedOver'
-  | 'Reopened';
+  | 'Reopened'
+  | 'ExtraSessionAdded'
+  | 'PlannedDateChanged';
 
 export interface HistoryItem {
   id: string;

@@ -159,4 +159,6 @@ export interface HomeData {
   myPendingObjectives: MyPendingObjective[];
   careTeamStudents: CareTeamStudents;
   classAccommodations: StudentInClass[];
+  /** `GET iep/sessions/mine`: with how many students the caller has sessions on an Active IEP. */
+  sessionStudents: number;
 }

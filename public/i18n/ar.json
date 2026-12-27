@@ -56,7 +56,8 @@
     "addedConversations": "المحادثات التي أُضفت إليها",
     "notificationTemplates": "قوالب الرسائل",
     "deliveries": "سجل الإرسال",
-    "diagnosis": "التشخيص"
+    "diagnosis": "التشخيص",
+    "sessionsWithStudents": "جلساتي مع الطلاب"
   },
   "studentActions": {
     "refer": "إحالة"

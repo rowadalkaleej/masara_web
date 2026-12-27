@@ -56,7 +56,8 @@
     "addedConversations": "Conversations with me",
     "notificationTemplates": "Message templates",
     "deliveries": "Message deliveries",
-    "diagnosis": "Diagnosis"
+    "diagnosis": "Diagnosis",
+    "sessionsWithStudents": "My sessions with students"
   },
   "studentActions": {
     "refer": "Refer"

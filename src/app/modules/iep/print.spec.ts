@@ -42,7 +42,13 @@ const calendar: IepCalendar = {
   isCut: false,
   objectives: [{ id: 'o1', name: objective.performance, firstWeek: 1, lastWeek: 15 }],
   sessionServices: [
-    { id: 'v1', name: { ar: 'علاج النطق', en: 'Speech therapy' }, firstWeek: 2, lastWeek: 4 },
+    {
+      id: 'v1',
+      name: { ar: 'علاج النطق', en: 'Speech therapy' },
+      firstWeek: 2,
+      lastWeek: 4,
+      sessions: Array(20).fill(0),
+    },
   ],
   supportServices: [
     {
@@ -284,6 +290,36 @@ describe('printing an IEP', () => {
       }
       // 20 for the names, and 5 weeks of 4.
       expect(widths[2].whole).toBeCloseTo(0.4);
+    });
+
+    it('has the number of the sessions with a day in place of the mark, and says what it means', async () => {
+      const [speechRow] = calendar.sessionServices;
+      // In week 2, in the week without school, after the last week of the service, after the end of the IEP and in week 21.
+      const sessions = Array.from(
+        { length: 21 },
+        (_, i) => ({ 1: 2, 2: 1, 5: 1, 16: 3, 20: 4 })[i] ?? 0,
+      );
+      const page = await openPrinted({
+        calendar: {
+          ...calendar,
+          weeks: weeks(21, 15),
+          sessionServices: [{ ...speechRow, sessions }],
+        },
+      });
+      const [first, second] = tables(page);
+      expect(marks(first, 'Speech therapy')).toBe('|2|1|●||1||||||||||×|3|×|×|×');
+      expect(marks(second, 'Speech therapy')).toBe('4');
+      // The other rows have their marks.
+      expect(marks(first, 'Reads ten words')).toMatch(/^●\|●\|–\|●/);
+      expect(first.textContent).toContain('iep.print.calendar.sessions 2');
+      expect(page.el.querySelector('app-iep-calendar .legend')!.textContent).toContain(
+        'iep.print.calendar.marks.sessions',
+      );
+    });
+
+    it('does not speak of numbers while no session has a day', async () => {
+      const page = await openPrinted();
+      expect(page.el.textContent).not.toContain('iep.print.calendar.marks.sessions');
     });
 
     it('goes on in further tables, and says when it is cut', async () => {

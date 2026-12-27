@@ -25,13 +25,18 @@ export interface IepWeekRow {
   lastWeek: number | null;
 }
 
+export interface IepSessionServiceRow extends IepWeekRow {
+  /** For each week of the calendar, in their order: how many of its sessions have a day in it. */
+  sessions: number[];
+}
+
 /** The Ministry's calendar of weeks 1 to 20. That of a longer IEP goes on after week 20. */
 export interface IepCalendar {
   weeks: IepWeek[];
   /** The IEP is longer than the calendar can be. */
   isCut: boolean;
   objectives: IepWeekRow[];
-  sessionServices: IepWeekRow[];
+  sessionServices: IepSessionServiceRow[];
   supportServices: IepWeekRow[];
 }
 

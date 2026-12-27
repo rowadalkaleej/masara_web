@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -12,7 +14,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, Tag, translationChanges } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
@@ -20,7 +22,7 @@ import { IepSessionService, ProviderChanged } from '../data-access/service-model
 import { AccessMark } from '../ui/access-mark';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe, isolated, personName } from '../ui/iep-ui';
 import { IepMinutesPipe, ServiceDaysText, sessionServiceOf } from '../ui/service-text';
-import { sessionsText } from '../ui/setting-text';
+import { countText, sessionsText } from '../ui/setting-text';
 import { EntryRemoval } from './entry-removal';
 import { FormInPlace } from './form-in-place';
 import { partTitleId } from './iep-titles';
@@ -82,13 +84,13 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
           @if (s.totalSessions === null) {
             {{ iepEnded() ? '—' : ('iep.services.totalUnknown' | transloco) }}
           } @else {
-            <bdi>{{ s.totalSessions }}</bdi> ·
-            {{ 'iep.services.' + totalKey() | transloco }}
+            <bdi>{{ s.totalSessions }}</bdi> · {{ 'iep.services.' + totalKey() | transloco
+            }}{{ extra() }}
           }
         </dd>
       }
     </dl>
-    @if (removal.error(); as e) {
+    @if (removal.error() ?? notAdded(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
     @if (shown) {
@@ -130,6 +132,18 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
             <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
           </button>
         }
+        @if (canAddSession()) {
+          <button
+            #adder
+            matButton="outlined"
+            type="button"
+            [disabled]="store.busy()"
+            (click)="addSession()"
+          >
+            {{ 'iep.sessions.add' | transloco }}
+            <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
+          </button>
+        }
         @if (canRemove()) {
           <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="remove()">
             {{ 'common.remove' | transloco }}
@@ -144,7 +158,9 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
 export class SessionServiceItem implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly language = inject(LanguageService);
+  private readonly injector = inject(Injector);
   private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   protected readonly store = inject(IepStore);
 
   readonly service = input.required<IepSessionService>();
@@ -158,6 +174,7 @@ export class SessionServiceItem implements HasUnsavedChanges {
   protected readonly titleId = computed(() => partTitleId(this.service().id));
   protected readonly iepEnded = computed(() => !!this.store.iep()?.ended);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  private readonly adder = viewChild('adder', { read: ElementRef<HTMLElement> });
   private readonly editor = viewChild(SessionServiceForm);
   private readonly action = viewChild(ServiceActionForm);
   private readonly takeOver = viewChild(TakeOverForm);
@@ -180,6 +197,22 @@ export class SessionServiceItem implements HasUnsavedChanges {
     if (isTotalByHand) return 'byHand';
     return totalSessions === 0 ? 'outsideTheIep' : 'calculated';
   });
+  /** ", 2 of them extra": those that were added are in a total that is worked out. */
+  protected readonly extra = computed(() => {
+    this.translations();
+    const { extraSessions } = this.service();
+    return extraSessions
+      ? this.t('iep.services.withExtra', {
+          extra: countText('iep.services.extra', extraSessions, this.language.code(), this.t),
+        })
+      : '';
+  });
+  /** A Draft has no sessions yet, and one that has ended gets no more. */
+  protected readonly canAddSession = computed(
+    () => this.store.iep()?.status === 'Active' && !this.service().hasEnded,
+  );
+  /** Why no session was added. */
+  protected readonly notAdded = signal<string | null>(null);
   protected readonly actions = computed(() => ACTIONS.filter((a) => maySend(this.taskOf(a))));
 
   hasUnsavedChanges(): boolean {
@@ -192,17 +225,29 @@ export class SessionServiceItem implements HasUnsavedChanges {
 
   protected open(form: FormKind): void {
     this.removal.forget();
+    this.notAdded.set(null);
     this.place.open(form);
+  }
+
+  /** One more without a day. It takes a press each, and the focus stays for the next one. */
+  protected addSession(): void {
+    const { id } = this.service();
+    this.notAdded.set(null);
+    this.store.save((iep) => this.api.addExtraSession(iep, id), {
+      saidKey: 'iep.sessions.added',
+      done: () =>
+        afterNextRender(() => this.adder()?.nativeElement.focus(), { injector: this.injector }),
+      refused: (key) => this.notAdded.set(key),
+      stillShown: (iep) => !!sessionServiceOf(iep, id),
+    });
   }
 
   protected remove(): void {
     const { id, service, provider, isTotalByHand, totalSessions } = this.service();
-    const t = (key: string, params?: Record<string, unknown>) =>
-      this.transloco.translate<string>(key, params);
     const also =
       isTotalByHand &&
-      t('iep.services.remove.session.total', {
-        sessions: sessionsText(totalSessions ?? 0, this.language.code(), t),
+      this.t('iep.services.remove.session.total', {
+        sessions: sessionsText(totalSessions ?? 0, this.language.code(), this.t),
       });
     void this.removal.ask(
       service,
@@ -226,6 +271,9 @@ export class SessionServiceItem implements HasUnsavedChanges {
     if (this.asks(changed)) this.place.open('takeOver');
     else this.place.close();
   }
+
+  private readonly t = (key: string, params?: Record<string, unknown>): string =>
+    this.transloco.translate(key, params);
 
   private asks(changed: ProviderChanged | null): boolean {
     const iep = this.store.iep();

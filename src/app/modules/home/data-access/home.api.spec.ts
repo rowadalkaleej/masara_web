@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { APP_CONFIG, AuthService, BranchContextService } from '@core';
 import { HomeApi } from './home.api';
@@ -10,6 +14,7 @@ const SECTIONS = '/api/v1/diagnosis/sections/mine';
 const PENDING = '/api/v1/iep/pending-objectives/mine';
 const STUDENTS = '/api/v1/diagnosis/care-team/my-students?page=1&pageSize=5';
 const CLASSES = '/api/v1/iep/accommodations/mine';
+const SESSIONS = '/api/v1/iep/sessions/mine?page=1&pageSize=1';
 const line = {
   student: {
     id: 's1',
@@ -23,7 +28,11 @@ const line = {
 };
 
 describe('the parts of the staff home', () => {
-  function setUp(...systemKeys: string[]) {
+  /** Of someone without sessions, when they can be on a care team. */
+  const setUp = (...systemKeys: string[]) =>
+    setUpWith((asked) => asked.flush({ items: [], totalCount: 0 }), ...systemKeys);
+
+  function setUpWith(answerSessions: (asked: TestRequest) => void, ...systemKeys: string[]) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -58,6 +67,11 @@ describe('the parts of the staff home', () => {
       .subscribe((d) => (data = d));
     http.expectOne('/api/v1/students/home').flush(null);
     http.expectOne('/api/v1/education/home').flush(null);
+    if (systemKeys.some((key) => ['teacher', 'specialist'].includes(key))) {
+      answerSessions(http.expectOne(SESSIONS));
+    } else {
+      http.expectNone(SESSIONS);
+    }
     return { http, data: () => data };
   }
 
@@ -154,6 +168,22 @@ describe('the parts of the staff home', () => {
       http.expectOne(CLASSES).flush(null, { status: 503, statusText: 'Unavailable' });
       expect(data()!.classAccommodations).toEqual([]);
     });
+  });
+
+  it.each([
+    { answers: 'their number', students: 4, shown: 4 },
+    { answers: 'none when that could not be read', students: null, shown: 0 },
+  ])('have with how many students a specialist has sessions: $answers', ({ students, shown }) => {
+    const { http, data } = setUpWith(
+      (asked) =>
+        students === null
+          ? asked.flush(null, { status: 503, statusText: 'Unavailable' })
+          : asked.flush({ items: [{}], totalCount: students }),
+      'specialist',
+    );
+    for (const url of [SECTIONS, PENDING]) http.expectOne(url).flush([]);
+    http.expectOne(STUDENTS).flush({ items: [], page: 1, pageSize: 5, totalCount: 0 });
+    expect(data()!.sessionStudents).toBe(shown);
   });
 
   it.each(['branch_special_education_supervisor', 'special_education_supervisor'])(
