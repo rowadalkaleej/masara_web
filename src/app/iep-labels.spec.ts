@@ -320,6 +320,11 @@ const KINDS: HistoryKind[] = [
   'Reopened',
   'ExtraSessionAdded',
   'PlannedDateChanged',
+  'SessionStarted',
+  'SessionStartUndone',
+  'SessionRecorded',
+  'SessionSigned',
+  'SessionCompleted',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,

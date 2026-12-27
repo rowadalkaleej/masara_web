@@ -73,7 +73,10 @@
     "returnedSection": "تصحيح قسم تشخيص معاد",
     "fillSection": "تعبئة قسم تشخيص",
     "answerQuestions": "الإجابة عن أسئلة المدرسة",
-    "rejectedObjective": "تعديل هدف مرفوض في خطة"
+    "rejectedObjective": "تعديل هدف مرفوض في خطة",
+    "finishSession": "إنهاء جلسة بدأت",
+    "completeSession": "إكمال جلسة غير مكتملة",
+    "moreSessions": "جلسات أخرى بانتظارك"
   },
   "actions": {
     "enterMarks": "إدخال",
@@ -84,7 +87,10 @@
     "returnedSection": "تصحيح",
     "fillSection": "تعبئة",
     "answerQuestions": "إجابة",
-    "rejectedObjective": "فتح"
+    "rejectedObjective": "فتح",
+    "finishSession": "فتح",
+    "completeSession": "إكمال",
+    "moreSessions": "عرض الكل"
   },
   "rejectCodes": {
     "IepEnded": "انتهت الخطة"
@@ -94,7 +100,10 @@
     "sheets": "{{n}} كشف",
     "yearResults": "{{n}} نتيجة",
     "uncovered": "غير مغطى: {{n}}",
-    "questions": "عدد الأسئلة: {{n}}"
+    "questions": "عدد الأسئلة: {{n}}",
+    "session": "الجلسة {{number}} من {{total}}",
+    "sessionAlone": "الجلسة {{number}}",
+    "moreSessions": "عدد الجلسات: {{n}}"
   },
   "numbers": {
     "myStudents": "طلابي",

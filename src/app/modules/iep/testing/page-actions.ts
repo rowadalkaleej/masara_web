@@ -42,6 +42,18 @@ export async function requestTo(
   throw new Error('There was no such request.');
 }
 
+/** The page is there once its code has loaded. */
+export async function arrivedAt(
+  { router, render }: Pick<Opened, 'router' | 'render'>,
+  url: string,
+): Promise<void> {
+  for (let i = 0; i < 300 && router.url !== url; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await render();
+  }
+  if (router.url !== url) throw new Error(`The page is still ${router.url}.`);
+}
+
 /** The dialog is gone once its animation has ended. */
 export async function dialogGone(p: Opened) {
   for (let i = 0; i < 100 && dialog(); i++) {

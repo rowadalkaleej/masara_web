@@ -1,8 +1,8 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { CalendarSystem, EffectiveSettingsService } from '@core';
 
-/** `date` (default), `datetime` (hours and minutes) or `datetime-seconds`. */
-export type AppDateMode = 'date' | 'datetime' | 'datetime-seconds';
+/** `date` (default), `datetime` (hours and minutes), `datetime-seconds`, or `time` alone, where the day is known. */
+export type AppDateMode = 'date' | 'datetime' | 'datetime-seconds' | 'time';
 
 export interface AppDateSettings {
   timeZone: string;
@@ -72,7 +72,7 @@ export function formatAppDate(
     return day;
   }
   const time = `${part('hour')}:${part('minute')}${mode === 'datetime-seconds' ? ':' + part('second') : ''}`;
-  return `${day} ${time}`;
+  return mode === 'time' ? time : `${day} ${time}`;
 }
 
 /** Today as `yyyy-MM-dd` in the school's time zone, which can be a day away from the computer's. */

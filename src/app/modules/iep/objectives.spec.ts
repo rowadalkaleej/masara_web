@@ -529,6 +529,24 @@ describe('editing an objective where it stands', () => {
     expect(document.activeElement!.textContent).toBe('Reads ten words');
   });
 
+  it('says at the form that a session already has a result in the old measure, and keeps what was typed', async () => {
+    const iep = withParts([objective]);
+    const page = await edit(iep);
+    await choose(page, 'type-o1', 'PercentCorrect');
+    await typeIn(page, 'target-o1', '80');
+    await save(page);
+    page.http
+      .expectOne(OBJECTIVE)
+      .flush({ code: 'iep.objectives.measure_in_use' }, { status: 409, statusText: 'Conflict' });
+    await page.render();
+    page.http.expectOne(IEP).flush(iep);
+    await page.render();
+    expect(item(page).querySelector('[role=alert]')!.textContent).toContain(
+      'iep.errors.objectives.measure_in_use',
+    );
+    expect(page.el.querySelector<HTMLInputElement>('#target-o1')!.value).toBe('80');
+  });
+
   it('asks for a unit and a direction of a quantity only', async () => {
     const page = await edit(withParts([objective]));
     expect(page.el.querySelector('#unitAr-o1, #trials-o1')).toBeNull();

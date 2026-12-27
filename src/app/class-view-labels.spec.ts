@@ -96,7 +96,7 @@ describe('the accommodations in class, with the real translations', () => {
         expect(request.request.method).toBe('GET');
         const { url } = request.request;
         if (url === MINE) request.flush(mine.map((a) => ({ accommodations: [a] })));
-        else if (url.endsWith('/care-team/my-students'))
+        else if (/\/(care-team\/my-students|needing-action)$/.test(url))
           request.flush({ items: [], totalCount: 0 });
         else request.flush(url.endsWith('/home') ? null : []);
       }

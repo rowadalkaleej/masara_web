@@ -132,7 +132,8 @@
     "reference_inactive": "العنصر المختار غير نشط.",
     "reference_not_found": "العنصر المختار لم يعد موجودًا.",
     "too_long": "القيمة أطول من المسموح.",
-    "unknown": "حقل غير معروف."
+    "unknown": "حقل غير معروف.",
+    "number": "اكتب عددًا، مثل 12 أو 2.5."
   },
   "table": {
     "range": "{{first}} – {{last}} من {{total}}",

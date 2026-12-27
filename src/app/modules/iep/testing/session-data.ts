@@ -1,11 +1,15 @@
 import { Iep, IepStudent, Page } from '../data-access/models';
+import { NO_RESULT, hasResult, percentOf } from '../data-access/session-values';
 import {
   IepServiceSessions,
   IepSession,
+  IepSessionRecord,
   IepSessionWeek,
   MyStudentSessions,
+  SessionObjective,
+  SessionRecordValues,
 } from '../data-access/session-models';
-import { activated, draft, mona, speech } from './iep-data';
+import { activated, draft, mona, sara, speech } from './iep-data';
 
 /** Speech therapy with 24 sessions, on an Active IEP from 12 March to 25 June 2026 with 7 days of grace. */
 export const withSessions: Iep = {
@@ -25,9 +29,12 @@ export const session = (number: number, extra: Partial<IepSession> = {}): IepSes
   provider: mona,
   minutes: 45,
   plannedDate: null,
+  heldDate: null,
   status: 'Planned',
   priority: 'Normal',
   isMine: false,
+  canStart: false,
+  canRecord: false,
   version: number,
   ...extra,
 });
@@ -94,4 +101,98 @@ export const mine: MyStudentSessions = {
     session(3, { plannedDate: '2026-04-09', isMine: true }),
     session(2, { plannedDate: '2026-04-01', isMine: true }),
   ],
+  nextWithoutDay: [],
 };
+
+const onBoard = (
+  objectiveId: string,
+  en: string,
+  extra: Partial<SessionObjective>,
+): SessionObjective => ({
+  objectiveId,
+  performance: { ar: null, en },
+  condition: { ar: null, en: 'From cards' },
+  criterion: { ar: null, en: 'Without help' },
+  measurementType: 'Rating',
+  unit: null,
+  target: 10,
+  trials: null,
+  status: 'NotStarted',
+  responsible: sara,
+  result: null,
+  canRecord: true,
+  notRecordedBecause: null,
+  ...extra,
+});
+/** One of each measurement type. */
+export const asks = onBoard('o1', 'Asks with two words', {});
+export const greets = onBoard('o2', 'Greets by itself', {
+  measurementType: 'Quantity',
+  unit: { ar: 'مرات', en: 'times' },
+  target: 5,
+});
+export const names = onBoard('o3', 'Names animals', {
+  measurementType: 'PercentCorrect',
+  target: 80,
+});
+
+/** Session 3 of Speech therapy, planned for Monday 6 April 2026, as Sara records it: a Draft that runs and has no result. */
+export const recording: IepSessionRecord = {
+  ...session(3, {
+    provider: sara,
+    plannedDate: '2026-04-06',
+    heldDate: '2026-04-06',
+    status: 'Draft',
+    isMine: true,
+    canRecord: true,
+    version: 10,
+  }),
+  student,
+  iep: { id: 'i1', status: 'Active', startDate: '2026-03-12', endDate: '2026-06-25' },
+  isContentHidden: false,
+  runningSince: '2026-04-07T07:30:00Z',
+  actualMinutes: 45,
+  sessionNote: null,
+  internalNote: null,
+  recordedBy: sara,
+  signedBy: null,
+  signedAt: null,
+  completedBy: null,
+  completedAt: null,
+  board: [asks, greets, names],
+};
+export const planned: IepSessionRecord = {
+  ...recording,
+  status: 'Planned',
+  heldDate: null,
+  runningSince: null,
+  actualMinutes: null,
+  recordedBy: null,
+  canStart: true,
+  canRecord: false,
+  board: recording.board.map((o) => ({ ...o, canRecord: false })),
+  version: 9,
+};
+/** The next version of a session, after somebody sent this record. A result that was left out stays. */
+export function withRecord(
+  before: IepSessionRecord,
+  { results, ...details }: SessionRecordValues,
+  extra: Partial<IepSessionRecord> = {},
+): IepSessionRecord {
+  return {
+    ...before,
+    ...details,
+    version: before.version + 1,
+    board: before.board.map((o) => {
+      const sent = results.find((r) => r.objectiveId === o.objectiveId);
+      if (!sent) return o;
+      const { score, quantity, correct, attempts, helpGiven, note } = sent;
+      const value = { ...NO_RESULT, score, quantity, correct, attempts, helpGiven, note };
+      return {
+        ...o,
+        result: hasResult(value) ? { ...value, percentage: percentOf(value) } : null,
+      };
+    }),
+    ...extra,
+  };
+}

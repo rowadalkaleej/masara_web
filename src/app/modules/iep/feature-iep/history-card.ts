@@ -92,6 +92,7 @@ const WHOLE = new Set([
   'leftOutSupportService',
   'leftOutAccommodation',
   'leftOutSessionForm',
+  'session',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
@@ -108,8 +109,16 @@ const DAYS = new Set([
   'preparedFrom',
   'plannedDate',
 ]);
-/** The API names the session of a planned date by its service and its number: "Speech therapy (Mona), 3". */
+/** The API names a session by its service and its number: "Speech therapy (Mona), 3". */
 const SESSION_NUMBER = /, (\d+)$/;
+/** They are about one session, like a planned date, and their status is that of the session. */
+const OF_SESSION = new Set<HistoryKind>([
+  'SessionStarted',
+  'SessionStartUndone',
+  'SessionRecorded',
+  'SessionSigned',
+  'SessionCompleted',
+]);
 /** They belong to a review, which the API names by its day alone. */
 const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
 /** They belong to a goal or a person within a review. The API always ends the name with the day of the review in brackets. */
@@ -330,12 +339,22 @@ export class HistoryCard {
       WHOLE.has(field) ||
       (field === 'subjects' && kind !== 'AccommodationChanged');
     const only = isWhole && !(before && after) ? (after ?? before) : null;
+    const isOfSession = OF_SESSION.has(kind) || field === 'plannedDate';
+    const ownerName = owner && this.ownerText(field, owner);
+    const inWords = (value: HistoryValue | null) => {
+      if (!isOfSession) return this.valueText(field, value);
+      return field === 'status' && value?.value
+        ? this.t(`iep.sessions.statuses.${value.value}`)
+        : this.withSessionNumber(this.valueText(field, value));
+    };
     return {
-      only: only && this.valueText(field, only),
-      label: owner ? `${label} · ${this.ownerText(field, owner)}` : label,
+      only: only && inWords(only),
+      label: ownerName
+        ? `${label} · ${isOfSession ? this.withSessionNumber(ownerName) : ownerName}`
+        : label,
       isLong: LONG.has(field),
-      before: this.valueText(field, before),
-      after: this.valueText(field, after),
+      before: inWords(before),
+      after: inWords(after),
     };
   }
 
@@ -343,15 +362,17 @@ export class HistoryCard {
   private ownerText(field: string, owner: HistoryValue): string {
     if (OF_REVIEW.has(field) && owner.value) return this.dateText(owner.value);
     const name = localText(this.language.code(), owner) || (owner.value ?? '—');
-    if (field === 'plannedDate') {
-      return name.replace(
-        SESSION_NUMBER,
-        (_, number: string) => ` · ${this.t('iep.sessions.numberAlone', { number })}`,
-      );
-    }
     return WITHIN_REVIEW.has(field)
       ? name.replace(REVIEW_DAY, (_, day: string) => `(${this.dateText(day)})`)
       : name;
+  }
+
+  /** "Speech therapy (Mona) · Session 3". */
+  private withSessionNumber(name: string): string {
+    return name.replace(
+      SESSION_NUMBER,
+      (_, number: string) => ` · ${this.t('iep.sessions.numberAlone', { number })}`,
+    );
   }
 
   /** A name in the language of the reader, or the value of a setting in words. */

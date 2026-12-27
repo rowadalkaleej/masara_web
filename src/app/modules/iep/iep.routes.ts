@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { moduleTexts } from '@core';
 import { unsavedChangesGuard } from '@shared';
+import { leaveSessionGuard } from './feature-session/leave-session.guard';
 
 const iepPage = () => import('./feature-iep/iep-page').then((c) => c.IepPage);
 const classView = () => import('./feature-class-view/class-view').then((c) => c.ClassView);
@@ -28,6 +29,11 @@ export const iepRoutes: Routes = [
         // The caller's own, and empty for who has none.
         path: 'sessions',
         loadComponent: () => import('./feature-my-sessions/my-sessions').then((c) => c.MySessions),
+      },
+      {
+        path: 'sessions/:id',
+        canDeactivate: [leaveSessionGuard],
+        loadComponent: () => import('./feature-session/session-page').then((c) => c.SessionPage),
       },
       {
         // Notification links.

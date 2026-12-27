@@ -21,6 +21,7 @@ import {
   StudentInClass,
   StudentsHome,
   UncoveredCareTeam,
+  SessionsNeedingAction,
 } from './models';
 import { HP } from './permissions';
 
@@ -38,6 +39,9 @@ const OBJECTIVE_AUTHORS = [
 ];
 
 const NO_STUDENTS: CareTeamStudents = { items: [], totalCount: 0 };
+const NO_SESSIONS: SessionsNeedingAction = { items: [], totalCount: 0 };
+/** How many sessions have a task of their own. */
+const MOST_SESSIONS = 5;
 
 /**
  * Reads the parts of the home page (role dashboards W0). Every part is asked only when the user holds a permission
@@ -102,6 +106,13 @@ export class HomeApi {
             new HttpParams().set('page', 1).set('pageSize', 1),
           ).pipe(map((p) => p.totalCount))
         : of(0),
+      sessionsNeedingAction: onCareTeams
+        ? this.get<SessionsNeedingAction>(
+            '/iep/sessions/mine/needing-action',
+            NO_SESSIONS,
+            new HttpParams().set('page', 1).set('pageSize', MOST_SESSIONS),
+          )
+        : of(NO_SESSIONS),
     }).pipe(map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [] })));
   }
 
@@ -126,6 +137,7 @@ export class HomeApi {
         careTeamStudents: NO_STUDENTS,
         classAccommodations: [],
         sessionStudents: 0,
+        sessionsNeedingAction: NO_SESSIONS,
       })),
     );
   }
