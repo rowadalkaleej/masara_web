@@ -54,7 +54,7 @@ import { StartRefusalAlert } from '../ui/start-refusal';
 import { ChangeNotSent } from './change-not-sent';
 import { ChangeSession } from './change-session';
 import { FinishSheet, SheetResult } from './finish-sheet';
-import { isJustStarted } from './just-started';
+import { isFromToday, isJustStarted } from './just-started';
 import { LostRecordText } from './lost-record';
 import { NotHeldForm, NotHeldStep } from './not-held-form';
 import { RecordBar } from './record-bar';
@@ -166,7 +166,7 @@ import { undoer } from './undone-text';
                 {{ 'iep.record.titles.Incomplete' | transloco }}
               } @else if (s.runningSince) {
                 {{
-                  (s.isOpenTooLong ? 'iep.record.openSince' : 'iep.record.runningSince')
+                  (s.isLeftOpenTooLong ? 'iep.record.openSince' : 'iep.record.runningSince')
                     | transloco: { at: (since(s.runningSince) | iepIsolated) }
                 }}
               } @else {
@@ -177,11 +177,11 @@ import { undoer } from './undone-text';
           </div>
           <app-session-status [status]="s.status" />
         </div>
-        @if (s.isOpenTooLong) {
+        @if (s.isLeftOpenTooLong) {
           <div class="alert alert-warning too-long">
             <div>
-              <strong>{{ 'iep.record.openTooLong.title' | transloco }}</strong>
-              <p>{{ 'iep.record.openTooLong.hint' | transloco }}</p>
+              <strong>{{ 'iep.record.leftOpenTooLong.title' | transloco }}</strong>
+              <p>{{ 'iep.record.leftOpenTooLong.hint' | transloco }}</p>
             </div>
           </div>
         }
@@ -569,7 +569,11 @@ export class SessionPage implements HasUnsavedChanges {
   protected readonly isChanged = computed(() =>
     this.past().some((c) => c.status === 'Accepted' || c.status === 'Applied'),
   );
+  private readonly isFromToday = isFromToday(this.router);
   protected readonly back = computed(() => {
+    if (this.isFromToday) {
+      return { key: 'iep.record.toToday', link: ['/iep/today'], fragment: undefined };
+    }
     const s = this.store.session();
     return s?.isMine
       ? { key: 'iep.record.toMySessions', link: ['/iep/sessions'], fragment: undefined }

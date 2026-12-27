@@ -188,11 +188,11 @@ describe('a Planned session', () => {
 });
 
 describe('the board', () => {
-  it('warns that the session is open too long, and still saves it', async () => {
-    const page = await openSession({ ...recording, isOpenTooLong: true });
+  it('warns that the session is left open too long, and still saves it', async () => {
+    const page = await openSession({ ...recording, isLeftOpenTooLong: true });
     expect(page.title()).toBe('iep.record.openSince 10:30');
     expect(words(page.el.querySelector('.alert-warning'))).toContain(
-      'iep.record.openTooLong.title',
+      'iep.record.leftOpenTooLong.title',
     );
     await page.tap(ASKS, '7');
     await page.pass(2000);

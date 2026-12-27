@@ -50,9 +50,9 @@ export type { HomeLayout };
     @if (!isFilled()) {
       <app-page-header [title]="greeting()" [subtitle]="subtitle()" />
     }
-    @if (holdsSessions()) {
+    @if (canHoldSessions()) {
       <app-today-outlet
-        [hasList]="isOnCareTeams()"
+        [hasList]="!isSupervisor()"
         (filled)="isFilled.set($event)"
         (left)="sessionsLeft.set($event)"
         (changed)="load()"
@@ -61,12 +61,11 @@ export type { HomeLayout };
     @if (isFilled()) {
       <!-- The session that runs is all there is. -->
     } @else if (data(); as d) {
-      @if (!isOnCareTeams() && sessionsLeft()) {
+      @if (isSupervisor() && sessionsLeft()) {
         <app-home-line
-          class="today"
           link="/iep/today"
           icon="today"
-          textKey="home.sessionsToday"
+          textKey="home.sessionsLeft"
           [count]="sessionsLeft()"
         />
       }
@@ -111,14 +110,12 @@ export class HomePage implements OnInit {
 
   protected readonly layout = homeLayout(this.auth);
   protected readonly data = signal<HomeData | null>(null);
-  /** Their Today list is on top. */
-  protected readonly isOnCareTeams = computed(() => this.context.holdsRole(CARE_TEAM_ROLES));
-  /** A Supervisor can hold sessions too. They have one line for them. */
-  protected readonly holdsSessions = computed(
-    () =>
-      this.layout !== 'parent' &&
-      (this.isOnCareTeams() || this.context.holdsRole(SUPERVISOR_ROLES)),
+  /** Whoever holds sessions has a role of the care team, a Supervisor too. */
+  protected readonly canHoldSessions = computed(
+    () => this.layout !== 'parent' && this.context.holdsRole(CARE_TEAM_ROLES),
   );
+  /** Their own sessions are one line. For everybody else the Today list is on top. */
+  protected readonly isSupervisor = computed(() => this.context.holdsRole(SUPERVISOR_ROLES));
   /** A session that they run takes the whole page. */
   protected readonly isFilled = signal(false);
   protected readonly sessionsLeft = signal(0);

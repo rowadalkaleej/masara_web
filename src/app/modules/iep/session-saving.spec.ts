@@ -125,6 +125,71 @@ describe('the board of a session saves by itself', () => {
   });
 });
 
+describe('a session that is left open too long', () => {
+  const tooLong = { ...recording, isLeftOpenTooLong: true };
+  const warning = (page: { el: HTMLElement }) => words(page.el.querySelector('.alert-warning'));
+  const HOUR = 60 * 60_000;
+
+  it('is noticed at twice its length', async () => {
+    const page = await openSession(recording);
+    // It is 45 minutes long and began half an hour ago, so an hour is left.
+    await page.pass(HOUR - 60_000);
+    page.http.expectNone(SESSION);
+    await page.pass(60_000);
+    page.http.expectOne(SESSION).flush(tooLong);
+    await page.render();
+    expect(warning(page)).toContain('iep.record.leftOpenTooLong.title');
+    await page.pass(HOUR);
+    page.http.expectNone(SESSION);
+  });
+
+  it('is asked for once more when there is no connection at that moment', async () => {
+    const page = await openSession(recording);
+    await page.pass(HOUR);
+    page.http.expectOne(SESSION).flush(...NO_ANSWER);
+    await page.pass(30_000);
+    page.http.expectOne(SESSION).flush(tooLong);
+    await page.render();
+    expect(warning(page)).toContain('iep.record.leftOpenTooLong.title');
+  });
+
+  it('is noticed when the page is seen again, without losing what is tapped meanwhile', async () => {
+    const page = await openSession(recording);
+    visibility('visible');
+    const asked = page.http.expectOne(SESSION);
+    await page.tap(ASKS, '7');
+    asked.flush(tooLong);
+    await page.render();
+    expect(warning(page)).toContain('iep.record.leftOpenTooLong.title');
+    expect(page.result(ASKS)).toContain('7');
+    await page.pass(2_000);
+    expect(page.sent(page.save())).toEqual({ o1: 7 });
+  });
+
+  it('sends what is not saved in place of reading the session, and the answer says it', async () => {
+    const page = await openSession(recording);
+    await page.tap(ASKS, '7');
+    visibility('visible');
+    page.http.expectNone(SESSION);
+    await page.take(page.save(), recording, { isLeftOpenTooLong: true });
+    expect(warning(page)).toContain('iep.record.leftOpenTooLong.title');
+    expect(page.result(ASKS)).toContain('7');
+  });
+
+  it('lets the person choose when somebody else recorded it while they tapped', async () => {
+    const page = await openSession(recording);
+    visibility('visible');
+    const asked = page.http.expectOne(SESSION);
+    await page.tap(ASKS, '7');
+    asked.flush(withRecord({ ...recording, recordedBy: mona }, given({ o1: 4 })));
+    await page.render();
+    expect(words(page.el.querySelector('app-session-changed'))).toContain(
+      'iep.record.conflict.by Mona',
+    );
+    expect(page.result(ASKS)).toContain('7');
+  });
+});
+
 /** A record with these scores. */
 function given(scores: Record<string, number>) {
   const { heldDate, actualMinutes, sessionNote, internalNote } = recording;

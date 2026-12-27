@@ -14,7 +14,9 @@ import { isolated } from './iep-ui';
     <div class="alert alert-danger" role="alert">
       <p>{{ r.key | transloco: { room: roomOf(r) } }}</p>
       @if (r.runningSessionId; as id) {
-        <a [routerLink]="['/iep/sessions', id]">{{ 'iep.record.openRunning' | transloco }}</a>
+        <a [routerLink]="['/iep/sessions', id]" [state]="from()">{{
+          'iep.record.openRunning' | transloco
+        }}</a>
       }
     </div>
   `,
@@ -39,6 +41,8 @@ import { isolated } from './iep-ui';
 })
 export class StartRefusalAlert {
   readonly refusal = input.required<StartRefusal>();
+  /** The state of the navigation to the other session. */
+  readonly from = input<object>({});
 
   /** The sentence reads well without the name too. */
   protected readonly roomOf = ({ roomName }: StartRefusal): string =>

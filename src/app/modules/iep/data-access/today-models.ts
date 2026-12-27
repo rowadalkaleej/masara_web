@@ -22,7 +22,7 @@ export interface MyToday {
   /** Those of today, then those of earlier days, and last those whose student or Room is busy now. */
   sessions: TodaySession[];
   running: SessionNeedingAction | null;
-  /** Those that are open too long. */
+  /** Those that are left open too long. */
   leftOpen: SessionNeedingAction[];
   /** Complete or Not held, today. */
   done: TodaySession[];

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  viewChild,
+} from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -37,7 +44,7 @@ import { InPlaceOf, sinceText } from '../ui/session-text';
         </h2>
         <app-in-place-of [session]="r.session" />
       </div>
-      <a matButton="filled" [routerLink]="['/iep/sessions', r.session.id]" [state]="state">
+      <a matButton="filled" [routerLink]="['/iep/sessions', r.session.id]" [state]="state()">
         <mat-icon svgIcon="edit_note" aria-hidden="true" />
         {{ 'iep.today.record' | transloco }}
       </a>
@@ -76,10 +83,12 @@ import { InPlaceOf, sinceText } from '../ui/session-text';
 })
 export class RunningNow {
   readonly running = input.required<SessionNeedingAction>();
+  /** `FROM_TODAY` where the way back from the board leads to the Today list. */
+  readonly from = input<object>({});
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   protected readonly since = sinceText();
-  protected readonly state = JUST_STARTED;
+  protected readonly state = computed(() => ({ ...JUST_STARTED, ...this.from() }));
 
   focus(): void {
     this.title().nativeElement.focus();

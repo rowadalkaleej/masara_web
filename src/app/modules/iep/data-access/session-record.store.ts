@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiError, AuthService, NavBadgesService } from '@core';
 import { Observable, firstValueFrom, fromEvent } from 'rxjs';
 import { IepApi } from './iep.api';
 import { CONFLICT, iepErrorKey } from './iep.store';
+import { untilLeftOpen } from './longest-run';
 import { MISSING, RecordEditing, isAway } from './record-editing';
 import {
   IepSessionRecord,
@@ -27,7 +28,7 @@ import {
   sameResult,
   toSend,
 } from './session-values';
-import { StartRefusal, busyRefusalOf } from './start-refusal';
+import { StartRefusal, isBusyCode, startRefusalOf } from './start-refusal';
 
 /** How long after the last tap the page saves by itself. */
 const SAVE_AFTER = 2_000;
@@ -173,6 +174,8 @@ export class SessionRecordStore extends RecordEditing {
   /** `timer` waits to try again, and not for the next tap. */
   private isPausing = false;
   private failures = 0;
+  /** Until the session was left open too long. */
+  private endTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
     super();
@@ -182,6 +185,7 @@ export class SessionRecordStore extends RecordEditing {
       .subscribe(() => {
         // The browser can end a page that is out of sight.
         if (this.document.visibilityState === 'hidden') void this.save();
+        else if (this.session()?.runningSince) void this.look();
         else this.tryNow();
       });
     fromEvent(window!, 'online')
@@ -190,7 +194,9 @@ export class SessionRecordStore extends RecordEditing {
     inject(DestroyRef).onDestroy(() => {
       this.isClosed = true;
       clearTimeout(this.timer);
+      clearTimeout(this.endTimer);
     });
+    effect(() => this.watchTheEnd(this.session()));
   }
 
   async open(id: string): Promise<void> {
@@ -241,6 +247,38 @@ export class SessionRecordStore extends RecordEditing {
   /** After a lost connection, without waiting for the pause to end. */
   tryNow(): void {
     if (this.failing()) void this.save();
+  }
+
+  /** Only the API says that the session was left open too long, and nothing else on the page would ask. */
+  private watchTheEnd(session: IepSessionRecord | null): void {
+    clearTimeout(this.endTimer);
+    if (this.isClosed || !session?.runningSince || session.isLeftOpenTooLong) return;
+    this.endTimer = setTimeout(
+      () => void this.look().then(() => this.watchTheEnd(this.session())),
+      untilLeftOpen(session.runningSince, session),
+    );
+  }
+
+  /**
+   * Finds out how the open session is now: it can have been left open too long, or saved on another device. What is not saved is sent instead, and
+   * the answer says the same. Nothing that is on the page and not saved is replaced.
+   */
+  private async look(): Promise<void> {
+    if (this.running || this.step() || this.conflict()) return;
+    if (this.failing() || (this.isDirty() && !this.refusal())) return this.save();
+    const { id } = this;
+    await this.run(async () => {
+      try {
+        const now = await firstValueFrom(this.api.session(id));
+        if (this.isLeft(id)) return;
+        // Something can have been tapped since it was asked for.
+        if (now.canRecord && !this.isUnsaved()) this.adopt(now, this.saved());
+        else this.reconcile(now);
+      } catch (e) {
+        // Without a connection it is asked for once more later.
+        if (!this.isLeft(id) && !isAway(e as ApiError)) this.lose(e as ApiError);
+      }
+    });
   }
 
   /** Saves before the page is left. Whoever has to wait too long is asked instead. */
@@ -631,8 +669,11 @@ export class SessionRecordStore extends RecordEditing {
       }
       // The page knew its own record again. Another day of a Planned session is for the person to see first.
       if (error.code === CONFLICT && (hasRecord || step === 'undoStart')) return 'again';
-      this.stepError.set(error.code === CONFLICT ? 'iep.sessions.conflict' : key);
-      this.startRefusal.set(busyRefusalOf(error));
+      const refusal = startRefusalOf(error);
+      this.stepError.set(refusal.key);
+      if (refusal.key && isBusyCode(error.code)) {
+        this.startRefusal.set({ ...refusal, key: refusal.key });
+      }
       return 'refused';
     }
   }

@@ -27,6 +27,8 @@ type Language = typeof arabic | typeof english;
 /** A key without a translation would show as itself, and a sentence without its value as a mark. */
 const RAW = /(iep|home|common|errors|validation)\.\w|[{}]|undefined|null/;
 const TODAY = '/api/v1/iep/sessions/mine/today';
+/** Whoever holds sessions has a role of the care team too. */
+const SUPERVISOR = ['branch_special_education_supervisor', 'teacher'];
 const words = (el: Element) =>
   el
     .textContent!.replace(/[\u2066-\u2069]/g, '')
@@ -35,7 +37,7 @@ const words = (el: Element) =>
 
 const running = {
   ...{ student: recording.student, session: recording, missing: null },
-  ...{ runningSince: '2026-04-07T07:30:00Z', isOpenTooLong: false },
+  ...{ runningSince: '2026-04-07T07:30:00Z', isLeftOpenTooLong: false },
 };
 const busy = (number: number, code: string) =>
   ofToday(number, 'Omar', { canStart: false }, { blockedBy: [`iep.sessions.${code}`] });
@@ -48,7 +50,11 @@ afterEach(() => {
   document.querySelectorAll('.cdk-overlay-container').forEach((e) => e.remove());
 });
 
-async function open(url: string, { language, translations }: Language, role = 'specialist') {
+async function open(
+  url: string,
+  { language, translations }: Language,
+  roles: string[] = ['specialist'],
+) {
   TestBed.overrideProvider(AuthService, {
     useValue: {
       accessToken: () => null,
@@ -66,7 +72,7 @@ async function open(url: string, { language, translations }: Language, role = 's
       branches: () => [],
       activeBranchId: () => null,
       activeBranch: () => null,
-      holdsRole: (keys: readonly string[]) => keys.includes(role),
+      holdsRole: (keys: readonly string[]) => keys.some((key) => roles.includes(key)),
     },
   });
   const opened = await openCatalog(
@@ -110,7 +116,7 @@ describe('the day and the week of who holds sessions, with the real translations
       ...english,
       left: '5 sessions left',
       texts: [
-        'Open too long',
+        'Left open too long',
         'Earlier days',
         'Busy now',
         'The student is in another running session now',
@@ -133,7 +139,7 @@ describe('the day and the week of who holds sessions, with the real translations
           ofToday(5, 'Sami'),
         ],
         {
-          leftOpen: [{ ...running, isOpenTooLong: true }],
+          leftOpen: [{ ...running, isLeftOpenTooLong: true }],
           done: [ofToday(6, 'Lina', { status: 'Complete' })],
         },
       );
@@ -183,10 +189,12 @@ describe('the day and the week of who holds sessions, with the real translations
     { ...arabic, warning: 'لم تعد هذه الجلسة تُعد جارية', since: 'مفتوحة منذ 10:30' },
     { ...english, warning: 'no longer counts as running', since: 'Open since 10:30' },
   ])(
-    'warn on the board of what is open too long ($language)',
+    'warn on the board of what is left open too long ($language)',
     async ({ warning, since, ...given }) => {
       const page = await open('/iep/sessions/x3', given as Language);
-      page.http.expectOne('/api/v1/iep/sessions/x3').flush({ ...recording, isOpenTooLong: true });
+      page.http
+        .expectOne('/api/v1/iep/sessions/x3')
+        .flush({ ...recording, isLeftOpenTooLong: true });
       await page.tick();
       expect(words(page.el)).toContain(warning);
       expect(words(page.el.querySelector('h2')!)).toBe(since);
@@ -203,8 +211,8 @@ describe('the home page of who holds sessions', () => {
       else request.flush(url.endsWith('/home') ? null : []);
     }
   };
-  async function openHome(day: MyToday | null, given: Language, role?: string) {
-    const page = await open('/home', given, role);
+  async function openHome(day: MyToday | null, given: Language, roles?: string[]) {
+    const page = await open('/home', given, roles);
     const today = await page.requestTo(TODAY);
     if (day) today.flush(day);
     else today.flush(null, { status: 503, statusText: 'Unavailable' });
@@ -220,7 +228,7 @@ describe('the home page of who holds sessions', () => {
     const list = el.querySelector('app-today .card')!;
     expect(words(list)).toContain(given.language === 'ar' ? 'بقيت جلسة واحدة' : '1 session left');
     expect(isBefore(list, el.querySelector('app-home-queue')!)).toBe(true);
-    expect(el.querySelector('app-home-line.today')).toBeNull();
+    expect(el.querySelector('app-home-line')).toBeNull();
     expect(el.textContent).not.toMatch(RAW);
   });
 
@@ -262,24 +270,31 @@ describe('the home page of who holds sessions', () => {
   });
 
   it.each([
-    { ...arabic, n: 1, says: 'لديك جلسة واحدة اليوم' },
-    { ...arabic, n: 2, says: 'لديك جلستان اليوم' },
-    { ...arabic, n: 3, says: 'لديك 3 جلسات اليوم' },
-    { ...arabic, n: 11, says: 'لديك 11 جلسة اليوم' },
-    { ...english, n: 1, says: 'You have 1 session today' },
-    { ...english, n: 3, says: 'You have 3 sessions today' },
+    { ...arabic, n: 1, says: 'بقيت لك جلسة واحدة' },
+    { ...arabic, n: 2, says: 'بقيت لك جلستان' },
+    { ...arabic, n: 3, says: 'بقيت لك 3 جلسات' },
+    { ...arabic, n: 11, says: 'بقيت لك 11 جلسة' },
+    { ...english, n: 1, says: 'You have 1 session left' },
+    { ...english, n: 3, says: 'You have 3 sessions left' },
   ])('has one line for a Supervisor with $n ($language)', async ({ n, says, ...given }) => {
     const sessions = Array.from({ length: n }, (_, i) => ofToday(i + 1, 'Reem'));
-    const role = 'branch_special_education_supervisor';
-    const { el } = await openHome(dayWith(sessions), given as Language, role);
-    const line = el.querySelector('app-home-line.today')!;
+    const { el } = await openHome(dayWith(sessions), given as Language, SUPERVISOR);
+    const line = el.querySelector('app-home-line')!;
     expect(words(line)).toBe(says);
     expect(line.querySelector('a')!.getAttribute('href')).toBe('/iep/today');
     expect(el.querySelector('app-today .card')).toBeNull();
   });
 
-  it('asks nothing of it for anybody else', async () => {
-    const page = await open('/home', english, 'branch_manager');
+  it('is filled by the session that a Supervisor runs too', async () => {
+    const { el } = await openHome(dayWith([], { running }), english, SUPERVISOR);
+    expect(words(el)).toMatch(/Speech therapy ?Running since 10:30 ?Record$/);
+  });
+
+  it.each([
+    ['a Branch Manager', 'branch_manager'],
+    ['a Supervisor who can hold none', 'branch_special_education_supervisor'],
+  ])('asks nothing of it for %s', async (_, role) => {
+    const page = await open('/home', english, [role]);
     answerRest(page);
     await page.tick();
     expect(page.el.querySelector('app-today-outlet')).toBeNull();

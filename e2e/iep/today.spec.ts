@@ -173,10 +173,8 @@ test('a teacher runs the day: the order of the list, a blocked start with its re
       await expect(phone).toHaveURL(new RegExp(`/iep/sessions/${ofFirst}$`));
       await expect(phone.locator('app-session-board')).toBeVisible();
       await press(phone, 'Save for later');
-      await expect(phone).toHaveURL(/\/iep\/sessions$/);
+      await expect(phone).toHaveURL(/\/iep\/today$/);
       await expect(running(phone)).toHaveCount(0);
-
-      await phone.goto('/iep/today');
       await expect(rows(phone)).toHaveText([new RegExp(SECOND)]);
       await row(phone, SECOND).tap();
       await press(sheet, 'Not held');

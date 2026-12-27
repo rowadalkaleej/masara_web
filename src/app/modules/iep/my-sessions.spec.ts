@@ -42,7 +42,7 @@ const running: SessionNeedingAction = {
   student: mine.student,
   session: session(4, { status: 'Draft', heldDate: '2026-04-07', isMine: true, canRecord: true }),
   runningSince: '2026-04-07T07:30:00Z',
-  isOpenTooLong: false,
+  isLeftOpenTooLong: false,
   missing: null,
 };
 const incomplete: SessionNeedingAction = {
@@ -173,10 +173,10 @@ describe('what needs action from a care team member', () => {
     expect(words(second)).not.toContain('iep.sessions.inPlaceOf');
   });
 
-  it('marks one that is open too long, and does not say that it runs', async () => {
+  it('marks one that is left open too long, and does not say that it runs', async () => {
     const page = await openIep('/iep/sessions');
-    await answerAction(page, [{ ...running, isOpenTooLong: true }]);
-    expect(words(action(page))).toContain('iep.record.openTooLong.title');
+    await answerAction(page, [{ ...running, isLeftOpenTooLong: true }]);
+    expect(words(action(page))).toContain('iep.record.leftOpenTooLong.title');
     expect(words(action(page))).not.toContain('iep.record.running');
   });
 
@@ -248,6 +248,7 @@ describe('the start of a session from "My sessions"', () => {
     page.http.expectOne(`${API}/sessions/x7`).flush({ ...recording, id: 'x7' });
     await page.render();
     expect(page.el.querySelector('app-session-board')).not.toBeNull();
+    expect(page.el.querySelector('.back')!.getAttribute('href')).toBe('/iep/sessions');
     expect(words(document.activeElement)).toContain('iep.record.runningSince');
   });
 

@@ -205,7 +205,7 @@ export const recording: IepSessionRecord = {
   iep: { id: 'i1', status: 'Active', startDate: '2026-03-12', endDate: '2026-06-25' },
   isContentHidden: false,
   runningSince: '2026-04-07T07:30:00Z',
-  isOpenTooLong: false,
+  isLeftOpenTooLong: false,
   actualMinutes: 45,
   sessionNote: null,
   internalNote: null,

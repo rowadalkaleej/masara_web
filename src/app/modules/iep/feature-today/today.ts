@@ -16,10 +16,11 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, LocalNamePipe } from '@shared';
-import { iepErrorKey } from '../data-access/iep.store';
+import { blockedOf } from '../data-access/start-refusal';
 import { TodaySession } from '../data-access/today-models';
 import { TodayStore } from '../data-access/today.store';
 import { PartDialog } from '../feature-iep/iep-dialog';
+import { FROM_TODAY } from '../feature-session/just-started';
 import { IepCountPipe } from '../ui/count-text';
 import { IepDayPipe } from '../ui/day-text';
 import { IEP_STYLES, IepStudentNamePipe, isolated } from '../ui/iep-ui';
@@ -56,7 +57,7 @@ const isBusy = ({ blockedBy }: TodaySession): boolean =>
   providers: [TodayStore],
   template: `
     @if (running(); as r) {
-      <app-running-now [running]="r" />
+      <app-running-now [running]="r" [from]="fromToday" />
     } @else if (hasList()) {
       @if (store.failed()) {
         <section class="card">
@@ -68,9 +69,9 @@ const isBusy = ({ blockedBy }: TodaySession): boolean =>
         @if (d.today) {
           @if (d.leftOpen.length) {
             <div class="alert alert-warning">
-              <strong>{{ 'iep.record.openTooLong.title' | transloco }}</strong>
+              <strong>{{ 'iep.record.leftOpenTooLong.title' | transloco }}</strong>
               @for (open of d.leftOpen; track open.session.id) {
-                <a [routerLink]="['/iep/sessions', open.session.id]">
+                <a [routerLink]="['/iep/sessions', open.session.id]" [state]="fromToday">
                   <bdi>{{ open.student | iepStudentName }}</bdi> ·
                   {{ open.session.service | localName }}
                 </a>
@@ -115,7 +116,7 @@ const isBusy = ({ blockedBy }: TodaySession): boolean =>
                 <ul>
                   @for (one of d.done; track one.session.id) {
                     <li class="done">
-                      <a [routerLink]="['/iep/sessions', one.session.id]">
+                      <a [routerLink]="['/iep/sessions', one.session.id]" [state]="fromToday">
                         <bdi>{{ one.student | iepStudentName }}</bdi>
                       </a>
                       <app-session-status [status]="one.session.status" />
@@ -240,6 +241,7 @@ export class Today {
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
   private readonly runningNow = viewChild(RunningNow);
   protected readonly rowId = rowId;
+  protected readonly fromToday = FROM_TODAY;
   protected readonly running = computed(() => this.store.day()?.running ?? null);
   /** The API has them in this order already. */
   protected readonly groups = computed(() => {
@@ -264,8 +266,11 @@ export class Today {
 
   /** One is enough here. The details have each of them. */
   protected reasonOf({ blockedBy, room }: TodaySession): { key: string; room: string } {
-    const code = blockedBy.find((one) => one !== TEACHER_BUSY)!;
-    return { key: iepErrorKey({ status: 409, code })!, room: room ? isolated(room.name) : '' };
+    const { key } = blockedOf(
+      blockedBy.find((one) => one !== TEACHER_BUSY)!,
+      room,
+    );
+    return { key, room: room ? isolated(room.name) : '' };
   }
 
   protected open(one: TodaySession): void {

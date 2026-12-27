@@ -4,13 +4,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiError, NavBadgesService } from '@core';
 import { Observable, Subject, catchError, fromEvent, of, switchMap } from 'rxjs';
 import { IepApi } from './iep.api';
-import { CONFLICT, iepErrorKey } from './iep.store';
+import { untilLeftOpen } from './longest-run';
 import { IepSession, IepSessionRecord, NotHeldReason } from './session-models';
-import { StartRefusal, busyRefusalOf } from './start-refusal';
+import { StartRefusal, isBusyCode, startRefusalOf } from './start-refusal';
 import { MyToday } from './today-models';
-
-/** The least time before the day is read again by itself, for a clock that differs from that of the API. */
-const SOON = 30_000;
 
 const NOTHING: MyToday = {
   today: null,
@@ -35,7 +32,7 @@ export class TodayStore {
   readonly day = signal<MyToday | null>(null);
   readonly failed = signal(false);
   /** The id of the session with a step on its way. */
-  readonly busy = signal<string | null>(null);
+  readonly sending = signal<string | null>(null);
   /** Why the last step was not taken, and with which session. */
   readonly refusal = signal<(StartRefusal & { id: string }) | null>(null);
   /** Counts how often what other lists show of these sessions became out of date. */
@@ -70,8 +67,8 @@ export class TodayStore {
   async start(session: IepSession, alreadyHeld: boolean): Promise<IepSessionRecord | null> {
     const started = await this.go(session, this.api.startSession(session, alreadyHeld));
     if (started?.runningSince) {
-      const { student, runningSince, isOpenTooLong } = started;
-      const running = { student, session: started, runningSince, isOpenTooLong, missing: null };
+      const { student, runningSince, isLeftOpenTooLong } = started;
+      const running = { student, session: started, runningSince, isLeftOpenTooLong, missing: null };
       this.day.update((day) => ({ ...(day ?? NOTHING), running }));
       this.load();
     }
@@ -92,19 +89,21 @@ export class TodayStore {
     session: IepSession,
     call: Observable<IepSessionRecord>,
   ): Promise<IepSessionRecord | null> {
-    if (this.busy()) return Promise.resolve(null);
-    this.busy.set(session.id);
+    if (this.sending()) return Promise.resolve(null);
+    this.sending.set(session.id);
     this.refusal.set(null);
     return new Promise((resolve) =>
       call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (now) => {
-          this.busy.set(null);
+          this.sending.set(null);
           this.badges.refresh(true);
           resolve(now);
         },
         error: (e: ApiError) => {
-          this.busy.set(null);
-          this.refusal.set({ id: session.id, ...refusalOf(e) });
+          this.sending.set(null);
+          const refusal = startRefusalOf(e);
+          const key = refusal.key ?? 'iep.record.notReached';
+          this.refusal.set({ ...refusal, key, id: session.id });
           // It was started, moved or removed meanwhile, something is busy, or only the answer was lost.
           if (e.status !== 0 && e.status < 500) this.readAll();
           resolve(null);
@@ -123,9 +122,19 @@ export class TodayStore {
     if (day) {
       const hasEnded = !!this.day()?.running && !day.running;
       this.day.set(day);
+      this.dropRefusal(day);
       if (hasEnded) this.outdated.update((n) => n + 1);
     }
     this.readAtTheEnd();
+  }
+
+  /** Whoever was busy is free by now. The list says nothing of any other reason, nor of a session that is not in it. */
+  private dropRefusal({ sessions }: MyToday): void {
+    const refusal = this.refusal();
+    const now = sessions.find(({ session }) => session.id === refusal?.id);
+    if (refusal && now && isBusyCode(refusal.code) && !now.blockedBy.includes(refusal.code)) {
+      this.refusal.set(null);
+    }
   }
 
   /** After twice its length the session no longer runs. Only the API says so, and nothing else on the page would ask. */
@@ -133,15 +142,7 @@ export class TodayStore {
     clearTimeout(this.timer);
     const running = this.day()?.running;
     if (!running?.runningSince) return;
-    const end = Date.parse(running.runningSince) + 2 * running.session.minutes * 60_000;
-    this.timer = setTimeout(() => this.load(), Math.max(end - Date.now(), SOON));
+    const pause = untilLeftOpen(running.runningSince, running.session);
+    this.timer = setTimeout(() => this.load(), pause);
   }
-}
-
-function refusalOf(error: ApiError): StartRefusal {
-  const key =
-    error.code === CONFLICT
-      ? 'iep.sessions.conflict'
-      : (iepErrorKey(error) ?? 'iep.record.notReached');
-  return busyRefusalOf(error) ?? { key, roomName: null, runningSessionId: null };
 }

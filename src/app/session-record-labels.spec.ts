@@ -248,7 +248,13 @@ describe('recording a session, with the real translations', () => {
     },
     {
       ...english,
-      texts: ['Needs action', 'Draft', 'Running', 'Open too long', 'Still missing: the held date'],
+      texts: [
+        'Needs action',
+        'Draft',
+        'Running',
+        'Left open too long',
+        'Still missing: the held date',
+      ],
     },
   ])('has every text of what needs action ($language)', async ({ texts, ...given }) => {
     const page = await open('/iep/sessions', given as Language);
@@ -260,17 +266,17 @@ describe('recording a session, with the real translations', () => {
           {
             student,
             session: session(4, { status: 'Draft', heldDate: '2026-04-07' }),
-            ...{ runningSince: '2026-04-07T07:30:00Z', isOpenTooLong: false, missing: null },
+            ...{ runningSince: '2026-04-07T07:30:00Z', isLeftOpenTooLong: false, missing: null },
           },
           {
             student,
             session: session(6, { status: 'Draft', heldDate: '2026-04-06' }),
-            ...{ runningSince: '2026-04-06T07:30:00Z', isOpenTooLong: true, missing: null },
+            ...{ runningSince: '2026-04-06T07:30:00Z', isLeftOpenTooLong: true, missing: null },
           },
           {
             student,
             session: session(5, { status: 'Incomplete' }),
-            ...{ runningSince: null, isOpenTooLong: false, missing: ['HeldDate'] },
+            ...{ runningSince: null, isLeftOpenTooLong: false, missing: ['HeldDate'] },
           },
         ]),
       );

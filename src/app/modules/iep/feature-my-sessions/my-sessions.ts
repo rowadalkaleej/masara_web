@@ -58,7 +58,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
     StartRefusalAlert,
   ],
   template: `
-    @if (day.day()?.running; as running) {
+    @if (todayStore.day()?.running; as running) {
       <app-running-now [running]="running" />
     } @else {
       <app-page-header [title]="'iep.mySessions.title' | transloco">
@@ -112,7 +112,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
                             class="start"
                             [matButton]="way.alreadyHeld ? 'text' : 'outlined'"
                             type="button"
-                            [disabled]="!!day.busy()"
+                            [disabled]="!!todayStore.sending()"
                             (click)="start(one, way.alreadyHeld)"
                           >
                             {{ way.key | transloco }}
@@ -123,8 +123,8 @@ import { SessionsNeedingAction } from './sessions-needing-action';
                           </button>
                         }
                       </span>
-                      @if (day.refusal()?.id === one.id) {
-                        <app-start-refusal [refusal]="day.refusal()!" />
+                      @if (todayStore.refusal()?.id === one.id) {
+                        <app-start-refusal [refusal]="todayStore.refusal()!" />
                       }
                     </li>
                   }
@@ -215,7 +215,7 @@ export class MySessions {
   private readonly today = schoolToday();
   private readonly transloco = inject(TranslocoService);
   protected readonly store = inject(MySessionsStore);
-  protected readonly day = inject(TodayStore);
+  protected readonly todayStore = inject(TodayStore);
   private readonly runningNow = viewChild(RunningNow);
 
   protected readonly sessionsTitle = SESSIONS_TITLE;
@@ -223,7 +223,7 @@ export class MySessions {
   protected readonly students = this.pages.items;
   /** The session is no longer among those below that would say it. */
   protected readonly refusalAbove = computed(() => {
-    const refusal = this.day.refusal();
+    const refusal = this.todayStore.refusal();
     const isBelow = this.students()?.some((s) =>
       this.daysOf(s).some((part) => part.sessions.some(({ id }) => id === refusal?.id)),
     );
@@ -232,7 +232,7 @@ export class MySessions {
 
   constructor() {
     effect(() => {
-      if (this.day.outdated()) untracked(() => this.store.readAgain());
+      if (this.todayStore.outdated()) untracked(() => this.store.readAgain());
     });
   }
 
@@ -267,7 +267,7 @@ export class MySessions {
 
   /** One that runs fills the page. One that was held already opens its board at once. */
   protected async start(session: IepSession, alreadyHeld: boolean): Promise<void> {
-    const started = await this.day.start(session, alreadyHeld);
+    const started = await this.todayStore.start(session, alreadyHeld);
     if (started?.runningSince) {
       afterNextRender(() => this.runningNow()?.focus(), { injector: this.injector });
     } else if (started) {

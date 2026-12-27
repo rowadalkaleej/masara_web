@@ -1,8 +1,9 @@
 import { ApiError } from '@core';
-import { iepErrorKey } from './iep.store';
+import { CONFLICT, iepErrorKey } from './iep.store';
 
-/** Why a session does not start, with what the API says beside the code. */
+/** Why a step out of Planned was refused, with what the API says beside the code. */
 export interface StartRefusal {
+  code: string;
   key: string;
   /** Only when a Room is busy. */
   roomName: string | null;
@@ -12,15 +13,29 @@ export interface StartRefusal {
 
 const BUSY = /^iep\.sessions\.(student|teacher|room)_busy$/;
 
-/** Null when it is something else than that somebody or the Room is busy. */
-export function busyRefusalOf({
+/** The student, who holds the session or its Room is in another running session. The Today list has the same codes in `blockedBy`. */
+export const isBusyCode = (code: string): boolean => BUSY.test(code);
+
+/** The key is null when the user has been told already. */
+export function startRefusalOf({
+  status,
   code,
   args,
-}: Pick<ApiError, 'code' | 'args'>): StartRefusal | null {
-  if (!BUSY.test(code)) return null;
+}: Pick<ApiError, 'status' | 'code' | 'args'>): Omit<StartRefusal, 'key'> & {
+  key: string | null;
+} {
   return {
-    key: iepErrorKey({ status: 409, code })!,
+    code,
+    key: code === CONFLICT ? 'iep.sessions.conflict' : iepErrorKey({ status, code }),
     roomName: (args?.['roomName'] as string | undefined) ?? null,
     runningSessionId: (args?.['runningSessionId'] as string | undefined) ?? null,
   };
 }
+
+/** What the Today list knows before anybody presses. The Room that is busy is that of the session. */
+export const blockedOf = (code: string, room: { name: string } | null): StartRefusal => ({
+  code,
+  key: iepErrorKey({ status: 409, code })!,
+  roomName: room?.name ?? null,
+  runningSessionId: null,
+});

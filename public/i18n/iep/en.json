@@ -1904,6 +1904,7 @@
       "Complete": "The session is complete",
       "NotHeld": "This session was not held"
     },
+    "toToday": "Today",
     "toMySessions": "My sessions with students",
     "toIep": "To the IEP",
     "hidden": "Somebody is recording this session. What is in it can be read once it is signed.",
@@ -1916,8 +1917,8 @@
     "running": "Running",
     "runningSince": "Running since {{at}}",
     "openSince": "Open since {{at}}",
-    "openTooLong": {
-      "title": "Open too long",
+    "leftOpenTooLong": {
+      "title": "Left open too long",
       "hint": "This session no longer counts as running. What is recorded stays. Save it for later, or finish it."
     },
     "undoStart": "Undo start",

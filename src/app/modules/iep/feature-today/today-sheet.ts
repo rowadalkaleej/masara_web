@@ -6,6 +6,7 @@ import {
   effect,
   forwardRef,
   inject,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
@@ -22,11 +23,11 @@ import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, HasUnsavedChanges, LocalNamePipe } from '@shared';
 import { NotHeldReason } from '../data-access/session-models';
-import { busyRefusalOf } from '../data-access/start-refusal';
+import { blockedOf } from '../data-access/start-refusal';
 import { TodaySession } from '../data-access/today-models';
 import { TodayStore } from '../data-access/today.store';
 import { FormInPlace } from '../feature-iep/form-in-place';
-import { openBoard } from '../feature-session/just-started';
+import { FROM_TODAY, openBoard } from '../feature-session/just-started';
 import { NotHeldForm, NotHeldStep } from '../feature-session/not-held-form';
 import { IepDayPipe } from '../ui/day-text';
 import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
@@ -62,7 +63,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
   providers: [{ provide: NotHeldStep, useExisting: forwardRef(() => TodaySheet) }],
   template: `
     @let s = shown().session;
-    <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
+    <h2 #title mat-dialog-title cdkFocusInitial tabindex="-1">
       <bdi>{{ shown().student | iepStudentName }}</bdi>
     </h2>
     <mat-dialog-content>
@@ -86,7 +87,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
         }
       </dl>
       @if (refusal(); as r) {
-        <app-start-refusal [refusal]="r" />
+        <app-start-refusal [refusal]="r" [from]="fromToday" />
       } @else {
         @for (reason of reasons(); track reason.key) {
           <app-start-refusal [refusal]="reason" />
@@ -172,11 +173,13 @@ export class TodaySheet implements HasUnsavedChanges, NotHeldStep {
 
   private readonly form = viewChild(NotHeldForm);
   private readonly notHeldButton = viewChild('notHeldButton', { read: ElementRef<HTMLElement> });
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
   protected readonly place = new FormInPlace<'notHeld'>(() =>
-    this.notHeldButton()?.nativeElement.focus(),
+    (this.notHeldButton() ?? this.title()).nativeElement.focus(),
   );
+  protected readonly fromToday = FROM_TODAY;
 
-  readonly step = this.store.busy;
+  readonly step = this.store.sending;
   /** Null once it is no longer in the list. */
   protected readonly now = computed(
     () =>
@@ -187,17 +190,20 @@ export class TodaySheet implements HasUnsavedChanges, NotHeldStep {
     const refusal = this.store.refusal();
     return refusal?.id === this.opened.session.id ? refusal : null;
   });
-  /** What the list knows before anybody presses. The Room that is busy is that of the session. */
+  /** What the list knows before anybody presses. */
   protected readonly reasons = computed(() =>
-    (this.now()?.blockedBy ?? []).flatMap(
-      (code) => busyRefusalOf({ code, args: { roomName: this.shown().room?.name } }) ?? [],
-    ),
+    (this.now()?.blockedBy ?? []).map((code) => blockedOf(code, this.shown().room)),
   );
 
   constructor() {
     this.store.refusal.set(null);
     // What was busy can be free by now.
     if (this.opened.blockedBy.length) this.store.load();
+    // It left the list, or can no longer be marked. The form goes with that, and holds the dialog open no longer.
+    effect(() => {
+      const canMark = !!this.now()?.session.canMarkNotHeld;
+      if (!canMark && untracked(this.place.opened)) untracked(() => this.place.close());
+    });
     // Only the buttons close it over a reason that was chosen.
     effect(() => (this.ref.disableClose = !!this.place.opened()));
   }
@@ -213,6 +219,6 @@ export class TodaySheet implements HasUnsavedChanges, NotHeldStep {
   protected async start(alreadyHeld: boolean): Promise<void> {
     const started = await this.store.start(this.shown().session, alreadyHeld);
     if (started?.runningSince) this.ref.close('started');
-    else if (started) openBoard(this.router, started.id);
+    else if (started) openBoard(this.router, started.id, FROM_TODAY);
   }
 }

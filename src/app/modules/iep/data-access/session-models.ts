@@ -255,7 +255,7 @@ export interface IepSessionRecord extends IepSession {
   /** Null when it is not open. */
   runningSince: string | null;
   /** It is open for twice its planned length or longer. It no longer counts as running, and is saved as before. */
-  isOpenTooLong: boolean;
+  isLeftOpenTooLong: boolean;
   actualMinutes: number | null;
   sessionNote: string | null;
   internalNote: string | null;
@@ -281,7 +281,7 @@ export interface SessionNeedingAction {
   student: IepStudent;
   session: IepSession;
   runningSince: string | null;
-  isOpenTooLong: boolean;
+  isLeftOpenTooLong: boolean;
   /** Only of an Incomplete one. */
   missing: SessionGap[] | null;
 }

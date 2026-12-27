@@ -9,7 +9,7 @@ const TODAY = `${API}/sessions/mine/today`;
 const NOW = new Date('2026-04-07T08:00:00Z');
 const running = {
   ...{ student: recording.student, session: recording, missing: null },
-  ...{ runningSince: '2026-04-07T07:30:00Z', isOpenTooLong: false },
+  ...{ runningSince: '2026-04-07T07:30:00Z', isLeftOpenTooLong: false },
 };
 
 type Opened = Awaited<ReturnType<typeof open>>;
@@ -76,10 +76,10 @@ describe('the Today list', () => {
     expect(words(details)).toMatch(/Omar ?iep\.sessions\.statuses\.NotHeld/);
   });
 
-  it('warns on top of a session that is open too long, and leads to it', async () => {
-    const page = await open(dayWith([], { leftOpen: [{ ...running, isOpenTooLong: true }] }));
+  it('warns on top of a session that is left open too long, and leads to it', async () => {
+    const page = await open(dayWith([], { leftOpen: [{ ...running, isLeftOpenTooLong: true }] }));
     const alert = page.el.querySelector('.alert')!;
-    expect(words(alert)).toContain('iep.record.openTooLong.title');
+    expect(words(alert)).toContain('iep.record.leftOpenTooLong.title');
     expect(alert.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x3');
     expect(page.el.querySelector('app-running-now')).toBeNull();
   });
@@ -138,6 +138,9 @@ describe('the details of a session in the Today list', () => {
     expect(page.el.querySelectorAll('a, button')).toHaveLength(1);
     await page.click(page.link('iep.today.record'));
     await arrivedAt(page, '/iep/sessions/x3');
+    page.http.expectOne(`${API}/sessions/x3`).flush(recording);
+    await page.render();
+    expect(page.el.querySelector('.back')!.getAttribute('href')).toBe('/iep/today');
   });
 
   it('open the board at once of one that was held already', async () => {
@@ -183,6 +186,47 @@ describe('the details of a session in the Today list', () => {
     expect(inSheet(page, 'iep.record.start')).toBeDefined();
   });
 
+  it('forget a refusal once the list was read again and nobody is busy any more', async () => {
+    const page = await open(dayWith([ofToday(1, 'Reem')]));
+    await openSheet(page, 'Reem');
+    await page.click(inSheet(page, 'iep.record.start'));
+    page.http
+      .expectOne(`${API}/sessions/x1/start`)
+      .flush(...refusedWith('iep.sessions.student_busy'));
+    await page.render();
+    await page.answer(
+      dayWith([
+        ofToday(1, 'Reem', { canStart: false }, { blockedBy: ['iep.sessions.student_busy'] }),
+      ]),
+    );
+    expect(dialog()!.querySelector('[role=alert]')).not.toBeNull();
+    document.dispatchEvent(new Event('visibilitychange'));
+    await page.answer(dayWith([ofToday(1, 'Reem')]));
+    expect(dialog()!.querySelector('[role=alert]')).toBeNull();
+    expect(inSheet(page, 'iep.record.start')).toBeDefined();
+  });
+
+  it('close the form of one that left the list meanwhile, so that Escape works again', async () => {
+    const page = await open(dayWith([ofToday(1, 'Reem')]));
+    await openSheet(page, 'Reem');
+    await page.click(inSheet(page, 'iep.record.notHeld.open'));
+    await page.click(dialog()!.querySelector<HTMLElement>('mat-radio-button input'));
+    await page.click(inSheet(page, 'iep.record.notHeld.send'));
+    page.http
+      .expectOne(`${API}/sessions/x1/not-held`)
+      .flush(...refusedWith('iep.sessions.not_planned'));
+    await page.render();
+    await page.answer(dayWith([]));
+    expect(dialog()!.querySelector('app-not-held-form')).toBeNull();
+    // The list says nothing of this reason, so it stays.
+    expect(words(dialog()!.querySelector('[role=alert]'))).toBe('iep.errors.sessions.not_planned');
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+    );
+    await page.render();
+    await dialogGone(page);
+  });
+
   it('mark it as not held, which takes it out of the list', async () => {
     const page = await open(dayWith([ofToday(1, 'Reem')]));
     await openSheet(page, 'Reem');
@@ -219,10 +263,10 @@ describe('a session that runs', () => {
     page.http.expectNone(TODAY);
     await vi.advanceTimersByTimeAsync(60_000);
     await page.answer(
-      dayWith([ofToday(1, 'Omar')], { leftOpen: [{ ...running, isOpenTooLong: true }] }),
+      dayWith([ofToday(1, 'Omar')], { leftOpen: [{ ...running, isLeftOpenTooLong: true }] }),
     );
     expect(page.el.querySelector('app-running-now')).toBeNull();
-    expect(words(page.el.querySelector('.alert'))).toContain('iep.record.openTooLong.title');
+    expect(words(page.el.querySelector('.alert'))).toContain('iep.record.leftOpenTooLong.title');
   });
 });
 

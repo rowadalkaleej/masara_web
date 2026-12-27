@@ -30,13 +30,13 @@
     "many": "You have sessions with {{n}} students",
     "other": "You have sessions with {{n}} students"
   },
-  "sessionsToday": {
-    "zero": "You have {{n}} sessions today",
-    "one": "You have {{n}} session today",
-    "two": "You have {{n}} sessions today",
-    "few": "You have {{n}} sessions today",
-    "many": "You have {{n}} sessions today",
-    "other": "You have {{n}} sessions today"
+  "sessionsLeft": {
+    "zero": "You have {{n}} sessions left",
+    "one": "You have {{n}} session left",
+    "two": "You have {{n}} sessions left",
+    "few": "You have {{n}} sessions left",
+    "many": "You have {{n}} sessions left",
+    "other": "You have {{n}} sessions left"
   },
   "kpi": {
     "students": "Students",
