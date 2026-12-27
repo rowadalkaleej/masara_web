@@ -1,5 +1,6 @@
 import type { AccommodationType, IepPlacement } from './accommodation-models';
 import type { Direction, IepStudent, IepText, MeasurementType, ObjectiveWording } from './models';
+import type { LatestResult, ProgressAverage } from './progress-models';
 import type { FamilyContact, LikelyReason, TransitionType } from './section-models';
 import type { SessionMode } from './service-models';
 import type { NotHeldReason, ResultValues } from './session-models';
@@ -35,6 +36,25 @@ export interface GuardianGoal {
   /** Only of an Academic goal that has one. */
   subject: IepText | null;
   objectives: GuardianObjective[];
+}
+
+/** How far the child is with one objective. */
+export interface GuardianObjectiveProgress extends Pick<
+  GuardianObjective,
+  'performance' | 'status' | 'measurementType' | 'unit'
+> {
+  percent: number | null;
+  latest: LatestResult | null;
+}
+
+export interface GuardianGoalProgress
+  extends ProgressAverage, Pick<GuardianGoal, 'domain' | 'subject'> {
+  objectives: GuardianObjectiveProgress[];
+}
+
+/** With the wording of the objectives, also when the goals are not shown. */
+export interface GuardianProgress extends ProgressAverage {
+  goals: GuardianGoalProgress[];
 }
 
 /** The first and the last day. Those of the IEP when the service has none of its own. */
@@ -114,6 +134,7 @@ export interface GuardianIep {
   goalsAndObjectives?: GuardianGoal[];
   services?: GuardianService[];
   accommodations?: GuardianAccommodation[];
+  progress?: GuardianProgress;
   placement?: IepPlacement;
   supportServices?: GuardianSupportService[];
   transitionPlan?: GuardianTransitionPlan;

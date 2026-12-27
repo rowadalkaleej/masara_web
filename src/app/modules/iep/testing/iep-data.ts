@@ -18,6 +18,7 @@ import {
   OfferedSessionForm,
 } from '../data-access/accommodation-models';
 import { IepActivation, IepTeamMeeting } from '../data-access/activation-models';
+import { ObjectiveChartData } from '../data-access/progress-models';
 import { IepReview } from '../data-access/review-models';
 import { IepSection, IepSections } from '../data-access/section-models';
 import {
@@ -105,6 +106,7 @@ export const objective: IepObjective = {
   canStop: false,
   canRemove: true,
   canDecide: false,
+  progress: null,
 };
 
 /** One that Mona wrote for the same point, as a Supervisor gets it. */
@@ -392,6 +394,7 @@ export const draft: Iep = {
       subject: entry('ar', 'لغتي', 'Arabic language'),
       objectives: [objective],
       pointsWithoutObjective: [],
+      progress: null,
     },
   ],
   skillServices: [
@@ -410,6 +413,7 @@ export const draft: Iep = {
           waitsFor: 'Pick',
         },
       ],
+      progress: null,
     },
   ],
   services: noServices,
@@ -450,6 +454,7 @@ export const draft: Iep = {
   canPrepareNext: false,
   canReopen: false,
   canDelete: false,
+  progress: null,
   version: 5,
 };
 
@@ -476,6 +481,51 @@ export const activated: Iep = {
   canChangeEndDate: true,
   canComplete: true,
   version: 7,
+};
+
+/** The objective after two sessions that count, the last of them on 9 April. */
+export const worked: IepObjective = {
+  ...objective,
+  status: 'InProgress',
+  canRemove: false,
+  canStop: true,
+  progress: { percent: 58.3, basedOn: 2, latest: { value: 8, date: '2026-04-09' } },
+};
+/** The Active IEP with these objectives under its subject. */
+export const inProgress = (...objectives: IepObjective[]): Iep => ({
+  ...activated,
+  academicServices: [
+    {
+      ...activated.academicServices[0],
+      objectives,
+      progress: { percent: 58.3, mastered: 1, of: 2 },
+    },
+  ],
+  progress: { percent: 41.7, mastered: 3, of: 5 },
+});
+/** What its chart is drawn from: two sessions of one day, one of them below the minimum of attempts. */
+export const chartOfWorked: ObjectiveChartData = {
+  objectiveId: 'o1',
+  measurementType: 'Rating',
+  unit: null,
+  direction: 'HigherIsBetter',
+  baseline: 4,
+  target: 10,
+  points: [
+    { sessionId: 'x1', heldDate: '2026-04-02', value: 5, belowMinimum: false },
+    { sessionId: 'x2', heldDate: '2026-04-09', value: 6, belowMinimum: true },
+    { sessionId: 'x3', heldDate: '2026-04-09', value: 8, belowMinimum: false },
+  ],
+  changes: [
+    { date: '2026-04-05', what: 'Target', value: 10, masteryRule: null },
+    {
+      date: '2026-04-05',
+      what: 'MasteryRule',
+      value: null,
+      masteryRule: { sessions: 2, consecutive: false },
+    },
+    { date: '2026-04-08', what: 'Baseline', value: 4, masteryRule: null },
+  ],
 };
 
 export const template = (of: IepEntry, extra: Partial<OfferedTemplate> = {}): OfferedTemplate => ({

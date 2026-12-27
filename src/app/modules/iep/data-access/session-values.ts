@@ -1,4 +1,4 @@
-import { IepPerson } from './models';
+import { IepPerson, MeasurementType } from './models';
 import {
   IepSessionRecord,
   KeptRecord,
@@ -47,12 +47,20 @@ export function lastActor(s: IepSessionRecord): IepPerson | null {
   return s.status === 'Draft' ? s.recordedBy : (s.completedBy ?? s.signedBy);
 }
 
+/** Mastered or Stopped: it gets no more results. */
+export const isOver = ({ status }: Pick<SessionObjective, 'status'>): boolean =>
+  status === 'Mastered' || status === 'Stopped';
+
 /** With at most one decimal. */
 export const percentOf = ({
   correct,
   attempts,
 }: Pick<ResultValues, 'correct' | 'attempts'>): number =>
   attempts ? Math.round((1000 * (correct ?? 0)) / attempts) / 10 : 0;
+
+/** A result of an objective as it is shown: a percent has at most one decimal, as on the board. */
+export const shownResult = (value: number, type: MeasurementType): number =>
+  type === 'PercentCorrect' ? Math.round(10 * value) / 10 : value;
 
 /** A text as the API keeps it. */
 const written = (text: string | null): string | null => text?.trim() || null;

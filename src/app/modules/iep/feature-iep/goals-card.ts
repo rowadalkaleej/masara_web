@@ -6,6 +6,7 @@ import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember, IepGoal, IepPoint } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
+import { ProgressAverageText } from '../ui/objective-progress';
 import { PointView } from '../ui/point-view';
 import { ObjectiveAdder } from './objective-adder';
 import { ObjectiveItem } from './objective-item';
@@ -18,7 +19,16 @@ import { ObjectiveItem } from './objective-item';
 @Component({
   selector: 'app-goals-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe, MatButton, MatCheckbox, ObjectiveItem, PointView, Tag],
+  imports: [
+    TranslocoPipe,
+    LocalNamePipe,
+    MatButton,
+    MatCheckbox,
+    ObjectiveItem,
+    PointView,
+    ProgressAverageText,
+    Tag,
+  ],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'iep.goals.' + kind() + '.title' | transloco }}</h2>
@@ -33,6 +43,9 @@ import { ObjectiveItem } from './objective-item';
               {{ 'iep.goals.noSubject' | transloco }}
             }
           </h3>
+          @if (g.progress?.of) {
+            <p class="muted"><app-progress-average [average]="g.progress" /></p>
+          }
           @for (o of g.objectives; track o.id) {
             <app-objective-item [objective]="o" [members]="members()" />
           }

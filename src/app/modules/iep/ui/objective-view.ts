@@ -16,14 +16,19 @@ import {
   ObjectiveStatus,
   OwnTextState,
 } from '../data-access/models';
+import { IepStore } from '../data-access/iep.store';
 import { AccessMark } from './access-mark';
 import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe, leadTo } from './iep-ui';
 import { ObjectiveFacts, StopFacts } from './objective-facts';
+import { ObjectiveProgressView } from './objective-progress';
 import { PointView } from './point-view';
 import { masteryRuleText } from './setting-text';
 
 const STATUS_TONES: Record<ObjectiveStatus, TagTone> = {
   NotStarted: 'neutral',
+  InProgress: 'primary',
+  // It waits for a Supervisor.
+  RuleMet: 'gold',
   Mastered: 'success',
   Stopped: 'neutral',
 };
@@ -33,7 +38,10 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
   Approved: 'success',
 };
 
-/** An objective of an IEP: its wording, where it stands, where the student starts and has to get to, who works on it, and what it covers. */
+/**
+ * An objective of an IEP: its wording, where it stands and how far it is, where the student starts and has to get to, who works on it, and what
+ * it covers. What is put in it stands under the progress.
+ */
 @Component({
   selector: 'app-objective-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +54,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
     IepPersonPipe,
     IepTextPipe,
     ObjectiveFacts,
+    ObjectiveProgressView,
     PointView,
     StopFacts,
     Tag,
@@ -69,6 +78,11 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         }
       </div>
     }
+    @if (o.status === 'RuleMet' && store.asksForWork()) {
+      <p>{{ 'iep.progress.ruleMet' | transloco }}</p>
+    }
+    <app-objective-progress [objective]="o" />
+    <ng-content />
     @if (o.stop || o.ownText) {
       <app-stop-facts [stop]="o.stop">
         @if (o.ownText; as own) {
@@ -159,6 +173,12 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         gap: 8px;
         margin-block-end: 8px;
       }
+      p {
+        margin: 0 0 8px;
+      }
+      app-objective-progress {
+        margin-block-end: 8px;
+      }
       app-stop-facts + app-objective-facts {
         margin-block-start: 8px;
       }
@@ -175,6 +195,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
   ],
 })
 export class ObjectiveView {
+  protected readonly store = inject(IepStore);
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
@@ -183,7 +204,7 @@ export class ObjectiveView {
   /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
-  /** The wording and where it stands only, above a form with the rest. */
+  /** The wording, where it stands and how far it is only, above a form with the rest. */
   readonly brief = input(false);
 
   protected readonly statusTones = STATUS_TONES;

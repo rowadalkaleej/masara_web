@@ -12,9 +12,7 @@ import { localText } from '@shared';
 import { ResultValues, SessionObjective } from '../data-access/session-models';
 import { hasResult, percentOf } from '../data-access/session-values';
 import { IEP_STYLES } from './iep-ui';
-
-/** The marks do what `<bdi dir="ltr">` does. */
-const leftToRight = (text: string): string => `\u2066${text}\u2069`;
+import { leftToRight } from './measure-text';
 
 /**
  * A result in the measure of its objective, as scores are written elsewhere: "7 / 10", "7 of 10 · 70%" or "3 times". Without one it was

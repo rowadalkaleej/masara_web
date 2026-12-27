@@ -21,7 +21,7 @@ import { FormField, Tag } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { RecordEditing } from '../data-access/record-editing';
 import { HELP_GIVEN, HelpGiven, SessionObjective } from '../data-access/session-models';
-import { hasResult } from '../data-access/session-values';
+import { hasResult, isOver } from '../data-access/session-values';
 import { FormInPlace } from '../feature-iep/form-in-place';
 import { HIGHEST } from '../feature-iep/objective-values-form';
 import { IepTextPipe } from '../ui/iep-ui';
@@ -62,7 +62,7 @@ const SCORES = [
     @let o = objective();
     @let id = o.objectiveId;
     @let v = value();
-    @if (o.status !== 'NotStarted') {
+    @if (isOver(o)) {
       <!-- In a Complete session a result that it has can still be corrected. -->
       <app-tag>{{ 'iep.record.states.' + o.status | transloco }}</app-tag>
     }
@@ -341,6 +341,7 @@ export class ObjectiveCard {
     this.typeIt()?.nativeElement.focus(),
   );
 
+  protected readonly isOver = isOver;
   protected readonly groups = SCORES;
   protected readonly helps = HELP_GIVEN;
   protected readonly noteMax = NOTE_MAX;

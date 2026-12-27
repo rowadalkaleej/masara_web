@@ -33,6 +33,7 @@ import {
 } from './models';
 import { IepCarryOver } from './next-models';
 import { IepPrint, IepPrinting } from './print-models';
+import { ObjectiveChartData } from './progress-models';
 import { ReviewValues } from './review-models';
 import {
   BehaviourValues,
@@ -195,6 +196,11 @@ export class IepApi {
   /** The objectives linked to each of these points; without points, all that count for the student. */
   objectiveOffer(id: string, points: readonly string[]): Observable<ObjectiveOffer> {
     return this.http.get<ObjectiveOffer>(`${this.url(id)}/objective-offer`, { params: { points } });
+  }
+
+  /** What the results of an objective of the IEP were over time. */
+  objectiveChart(id: string, objectiveId: string): Observable<ObjectiveChartData> {
+    return this.http.get<ObjectiveChartData>(`${this.url(id)}/objectives/${objectiveId}/chart`);
   }
 
   /** `objectiveId` is that of the catalog. */

@@ -10,6 +10,7 @@ import {
   activated,
   completed,
   draft,
+  inProgress,
   longerTime,
   noSections,
   readOnly,
@@ -17,6 +18,7 @@ import {
   social,
   speech,
   teamMeeting,
+  worked,
 } from '@modules/iep/testing/iep-data';
 import {
   childIep,
@@ -85,8 +87,12 @@ describe("the guardian's page of an IEP, with the real translations", () => {
         'مدة الجلسة 45 دقيقة، ضمن مجموعة.',
         'من 12/03/2026 إلى 01/05/2026.',
         'في: رياضيات وعلوم',
+        'إلى أين وصل طفلك',
+        'في المتوسط، هذا 41.7% من الطريق إلى المطلوب. ما تعلّمه طفلك حتى الآن: 1 من 4.',
+        'هذا 58.3% من الطريق بين البداية والمطلوب. أحدث نتيجة: 7 من 10، في 09/04/2026.',
+        'أحدث نتيجة: 66.7% من الإجابات صحيحة، في 10/04/2026.',
       ],
-      staffWords: /خط الأساس|المعيار|الظرف|معيار|مشرف|مخفي|مستوى الأداء/,
+      staffWords: /قاعدة|خط الأساس|المعيار|الظرف|معيار|مشرف|مخفي|مستوى الأداء/,
     },
     {
       ...english,
@@ -105,8 +111,12 @@ describe("the guardian's page of an IEP, with the real translations", () => {
         '2 sessions a week, 45 minutes a session, in a group.',
         'From 12/03/2026 to 01/05/2026.',
         'in Math and Science',
+        'How far your child has come',
+        'On average, this is 41.7% of the way to the aims. Learned so far: 1 of 4.',
+        'This is 58.3% of the way from the start to the aim. The latest result: 7 out of 10, on 09/04/2026.',
+        'The latest result: 66.7% correct, on 10/04/2026.',
       ],
-      staffWords: /baseline|criterion|mastery|supervisor|hidden|present level/i,
+      staffWords: /rule|minimum|baseline|criterion|mastery|supervisor|hidden|present level/i,
     },
   ])('has every part in plain words ($language)', async (given) => {
     const page = await open([fullChildIep], given);
@@ -206,7 +216,7 @@ describe('the printed IEP, with the real translations', () => {
   const section = { ...noSections.familyRole.section, isShown: true, hasEntry: true };
   const full: Iep = {
     ...readOnly({
-      ...activated,
+      ...inProgress(worked),
       services: {
         ...activated.services,
         sessionServices: [{ ...speech, hasEnded: true }],

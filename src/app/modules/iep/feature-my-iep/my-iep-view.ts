@@ -13,6 +13,7 @@ import { IepTextPipe, isolated, personName } from '../ui/iep-ui';
 import { sessionsText } from '../ui/setting-text';
 import { MyIepSessions } from './my-iep-sessions';
 import { MyObjective } from './my-objective';
+import { MyProgress } from './my-progress';
 
 /**
  * One IEP of a child for their guardian, in plain words: how it stands, where the child is and what matters to them, then the goals,
@@ -21,7 +22,7 @@ import { MyObjective } from './my-objective';
 @Component({
   selector: 'app-my-iep-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepTextPipe, MatIcon, MyIepSessions, MyObjective],
+  imports: [TranslocoPipe, IepTextPipe, MatIcon, MyIepSessions, MyObjective, MyProgress],
   template: `
     @let i = iep();
     <p class="card standing">{{ standing() }}</p>
@@ -81,6 +82,17 @@ import { MyObjective } from './my-objective';
           }
         }
       </section>
+    }
+
+    @if (i.progress; as p) {
+      @if (p.goals.length) {
+        <app-my-progress
+          class="card"
+          [progress]="p"
+          [hasEnded]="hasEnded()"
+          [explainsRating]="!hasRating()"
+        />
+      }
     }
 
     @if (i.familyRole; as f) {
@@ -391,6 +403,7 @@ export class MyIepView {
     const lists = [
       i.presentLevel,
       i.goalsAndObjectives,
+      i.progress?.goals,
       i.services,
       i.supportServices,
       i.accommodations,

@@ -23,10 +23,12 @@ import { iepRoutes } from '@modules/iep/iep.routes';
 import {
   activated,
   addedSection,
+  chartOfWorked,
   completed,
   draft,
   entry,
   inPrimary,
+  inProgress,
   longerTime,
   mona,
   noSections,
@@ -48,8 +50,10 @@ import {
   summary,
   teamMeeting,
   timetable,
+  worked,
   written,
 } from '@modules/iep/testing/iep-data';
+import { drawnAt } from '@modules/iep/testing/drawing-width';
 import { answerTeam } from '@modules/iep/testing/open-iep';
 import { appConfig } from './app.config';
 import arDiagnosis from '../../public/i18n/diagnosis/ar.json';
@@ -156,6 +160,8 @@ const CHANGES: HistoryChange[] = [
   change('baseline', '4', '5.5'),
   change('baselineOn', null, '2026-03-04'),
   change('status', 'NotStarted', 'Stopped'),
+  change('status', 'InProgress', 'Stopped'),
+  change('status', 'RuleMet', 'Stopped'),
   change('ownText', 'Waiting', 'Approved'),
   ...['service', 'provider'].map((field) => ({ field, before: both, after: both, of: both })),
   change('sessionsPerWeek', '2', '3'),
@@ -1604,6 +1610,53 @@ describe('the IEP screens, with the real translations', () => {
       arIep.rejectCodes,
       enIep.rejectCodes,
     ]);
+  });
+
+  it.each([
+    {
+      ...arabic,
+      status: 'تحققت القاعدة',
+      progress: 'التقدم: 58.3% أحدث نتيجة: 8 / 10 · 09/04/2026',
+      basedOn: 'بناءً على جلستين',
+      average: 'متوسط التقدم: 41.7% · الأهداف التدريسية المتقنة: 3 من 5',
+      changes: ['أصبحت القيمة المستهدفة 10 / 10.', 'أصبحت قاعدة الإتقان: جلستان'],
+      target: ['القيمة', 'المستهدفة'],
+    },
+    {
+      ...english,
+      status: 'Rule met',
+      progress: 'Progress: 58.3% Latest result: 8 / 10 · 09/04/2026',
+      basedOn: 'Based on 2 sessions',
+      average: 'Average progress: 41.7% · 3 of 5 objectives mastered',
+      changes: ['The target became 10 / 10.', 'The mastery rule became: 2 sessions'],
+      target: ['Target'],
+    },
+  ])('have every text of the progress and of its chart ($language)', async (given) => {
+    drawnAt(300);
+    const page = await openPlan(inProgress({ ...worked, status: 'RuleMet' }), given);
+    const { chart, progress } = given.translations.iep;
+    const item = page.el.querySelector('app-objective-item')!;
+    expect(words(item.querySelector('.marks')!)).toBe(given.status);
+    for (const text of [progress.ruleMet, given.progress, given.basedOn])
+      expect(words(item)).toContain(text);
+    expect(words(page.el.querySelector('.facts')!)).toContain(given.average);
+    await pressIn(page, item, chart.open);
+    page.http.expectOne(`${IEP}/objectives/o1/chart`).flush({
+      ...chartOfWorked,
+      changes: [
+        ...chartOfWorked.changes,
+        { date: '2026-04-09', what: 'Baseline', value: null, masteryRule: null },
+      ],
+    });
+    await page.tick();
+    expect(document.documentElement.dir).toBe(given.dir);
+    const drawing = inDialog().querySelector('svg')!;
+    expect(drawing.closest('[dir]')!.getAttribute('dir')).toBe('ltr');
+    expect([...drawing.querySelector('.end')!.children].map(words)).toEqual(given.target);
+    for (const text of [...given.changes, chart.changes.NoBaseline, chart.belowMinimum])
+      expect(words(inDialog())).toContain(text);
+    expect(inDialog().textContent).not.toMatch(RAW);
+    vi.unstubAllGlobals();
   });
 
   it.each([arabic, english])('have every text of a new Draft ($language)', async (given) => {

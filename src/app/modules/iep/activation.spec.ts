@@ -646,6 +646,7 @@ describe('what the guardian sees', () => {
     const page = await openPlan(activated);
     await page.click(page.button('iep.edit', view(page)));
     expect(view(page).textContent).toContain('iep.guardianView.nothingYet');
+    expect(view(page).textContent).toContain('iep.guardianView.progress');
     expect(view(page).textContent).toContain('iep.guardianView.sessionDetails');
     expect(view(page).textContent).toContain('iep.guardianView.readPresentLevel');
     expect(view(page).textContent).not.toContain('iep.guardianView.willBeTold');

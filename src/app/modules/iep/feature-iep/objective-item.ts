@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { LanguageService, objectiveFragment } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -21,7 +22,9 @@ import { objectiveOf, sectionsWith } from '../ui/free-points';
 import { IepTextPipe } from '../ui/iep-ui';
 import { ObjectiveView } from '../ui/objective-view';
 import { FormInPlace } from './form-in-place';
+import { IEP_DIALOG } from './iep-dialog';
 import { ACTION_RIGHTS, ObjectiveAction, ObjectiveActionForm } from './objective-action-form';
+import { ObjectiveChartDialog, ObjectiveChartOf } from './objective-chart-dialog';
 import { ObjectiveForm } from './objective-form';
 import { RewordForm } from './reword-form';
 
@@ -59,7 +62,14 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
       [objective]="o"
       [members]="members()"
       [brief]="shown === 'edit' || shown === 'wording'"
-    />
+    >
+      @if (o.progress?.latest) {
+        <button class="chart" matButton="outlined" type="button" (click)="showChart()">
+          {{ 'iep.chart.open' | transloco }}
+          <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
+        </button>
+      }
+    </app-objective-view>
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
@@ -119,6 +129,9 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
       gap: 8px;
       margin-block-start: 12px;
     }
+    .chart {
+      margin-block-end: 12px;
+    }
     .form,
     .alert {
       margin-block-start: 12px;
@@ -128,6 +141,7 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
 export class ObjectiveItem implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly confirm = inject(ConfirmService);
+  private readonly dialog = inject(MatDialog);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
@@ -169,6 +183,14 @@ export class ObjectiveItem implements HasUnsavedChanges {
   protected open(form: FormKind): void {
     this.error.set(null);
     this.place.open(form);
+  }
+
+  protected showChart(): void {
+    const { id: iepId } = this.store.iep()!;
+    this.dialog.open<ObjectiveChartDialog, ObjectiveChartOf>(ObjectiveChartDialog, {
+      ...IEP_DIALOG,
+      data: { iepId, objective: this.objective() },
+    });
   }
 
   protected close(): void {

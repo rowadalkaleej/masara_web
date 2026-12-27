@@ -63,6 +63,18 @@ function emptyResult() {
 
 useSessionClock();
 
+describe('an objective on the board', () => {
+  it.each(['InProgress', 'RuleMet'] as const)(
+    'that is %s is recorded as one that is not started',
+    async (status) => {
+      const board = recording.board.map((o) => (o === asks ? { ...o, status } : o));
+      const page = await openSession({ ...recording, board });
+      expect(page.el.querySelectorAll('app-objective-card')).toHaveLength(3);
+      expect(page.el.textContent).not.toContain('iep.record.states');
+    },
+  );
+});
+
 describe('a Planned session', () => {
   it('says whose it is, its day and what will be recorded, and starts with one press', async () => {
     const page = await openSession(planned);

@@ -22,6 +22,7 @@ import {
   IepTextPipe,
 } from '../ui/iep-ui';
 import { ObjectiveView } from '../ui/objective-view';
+import { ProgressAverageText } from '../ui/objective-progress';
 import { PointView } from '../ui/point-view';
 import { IepMinutesPipe, ServiceDaysText } from '../ui/service-text';
 import { IepCalendarView } from './iep-calendar';
@@ -51,6 +52,7 @@ import { WideTable } from './wide-table';
     LocalNamePipe,
     ObjectiveView,
     PointView,
+    ProgressAverageText,
     ServiceDaysText,
     SettingsCard,
     Tag,
@@ -102,6 +104,10 @@ import { WideTable } from './wide-table';
           <dd>
             <bdi>{{ i.activateBy | appDate }}</bdi>
           </dd>
+        }
+        @if (i.progress?.of) {
+          <dt>{{ 'iep.progress.title' | transloco }}</dt>
+          <dd><app-progress-average [average]="i.progress" /></dd>
         }
         <dt>{{ 'iep.createdAt' | transloco }}</dt>
         <dd>
@@ -172,6 +178,9 @@ import { WideTable } from './wide-table';
               {{ 'iep.goals.noSubject' | transloco }}
             }
           </h3>
+          @if (g.progress?.of) {
+            <p><app-progress-average [average]="g.progress" /></p>
+          }
           @for (o of g.objectives; track o.id) {
             <app-objective-view class="objective" [objective]="o" [members]="i.careTeam" />
           }

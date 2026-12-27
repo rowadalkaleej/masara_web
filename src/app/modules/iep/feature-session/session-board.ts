@@ -2,16 +2,12 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
-import { SessionObjective } from '../data-access/session-models';
+import { isOver } from '../data-access/session-values';
 import { IepPersonPipe } from '../ui/iep-ui';
 import { ResultText } from '../ui/result-text';
 import { ObjectiveCard } from './objective-card';
 import { ObjectiveWording } from './objective-wording';
 import { RefusedResultText } from './refused-result';
-
-/** Mastered or Stopped: it gets no more results. */
-const isOver = ({ status }: SessionObjective): boolean =>
-  status === 'Mastered' || status === 'Stopped';
 
 /** The live board: a card for each objective that the person records, and apart from them those that are only read. */
 @Component({

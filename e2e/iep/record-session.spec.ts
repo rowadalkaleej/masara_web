@@ -62,7 +62,7 @@ test('a session is recorded on a phone, also without a connection for a while, a
   // A Rating, a Quantity and a Percent correct objective.
   const iep = `/api/v1/iep/ieps/${iepId}`;
   const rest = { masteryRule: { sessions: 3, consecutive: true }, strategyId: null, pointIds: [] };
-  await writeWithResponsible(head, iepId, ASKS, specialistId);
+  const asks = await writeWithResponsible(head, iepId, ASKS, specialistId);
   const greets = await writeWithResponsible(head, iepId, GREETS, specialistId);
   await head.send('put', `${iep}/objectives/${greets}`, {
     objective: {
@@ -242,6 +242,19 @@ test('a session is recorded on a phone, also without a connection for a while, a
     await expect(history).toContainText('Session started');
     await expect(history).toContainText('Session signed');
     await expect(history).toContainText('from "Draft" to "Complete"');
+
+    // 7 and 10 out of 10 so far, on the way from 4 to 10.
+    const baseline = { baseline: 4, baselineOn: dayFromNow(0), reason: 'Counted by hand' };
+    await head.send('put', `${iep}/objectives/${asks}/baseline`, baseline);
+    await page.reload();
+    const objective = page.locator('app-objective-item').filter({ hasText: ASKS });
+    await expect(objective).toContainText('In progress');
+    await expect(objective.locator('app-objective-progress')).toContainText(
+      /Progress: \W*75%.*Latest result:\s+10 \/ 10.*Based on 2 sessions/s,
+    );
+    await objective.getByRole('button', { name: 'Results over time' }).click();
+    await expect(sheet.locator('circle.point[role=img]')).toHaveCount(2);
+    await expectNoViolations(page, 'chart of an objective');
   });
 
   await test.step('in Arabic', async () => {

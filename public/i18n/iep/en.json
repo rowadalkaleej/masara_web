@@ -195,6 +195,8 @@
     "stopReason": "Reason it was stopped",
     "statuses": {
       "NotStarted": "Not started",
+      "InProgress": "In progress",
+      "RuleMet": "Rule met",
       "Mastered": "Mastered, no longer changes",
       "Stopped": "Stopped, no longer changes"
     },
@@ -213,12 +215,49 @@
     "trials": "Trials per session",
     "trialsHint": "How many are planned. It can be left empty.",
     "minimumAttempts": "Minimum attempts per session",
-    "minimumAttemptsHint": "A session with fewer does not count toward mastery. Empty means 5.",
+    "minimumAttemptsHint": "A session with fewer counts neither toward mastery nor in the progress. Empty means 5.",
     "tooFewTrials": "Plan at least as many trials as the minimum attempts.",
     "priorityHint": "1 comes first. It can be left empty.",
     "coversHint": "A point that you take away waits for an objective again.",
     "noPoints": "No point of the diagnosis.",
     "pointsUnknown": "The list of points could not be read, so nobody knows whether this objective can cover a point that you ticked. Read it again before you save."
+  },
+  "progress": {
+    "title": "Progress",
+    "percent": "Progress: {{percent}}",
+    "latest": "Latest result:",
+    "basedOn": {
+      "zero": "Based on {{n}} sessions",
+      "one": "Based on {{n}} session",
+      "two": "Based on {{n}} sessions",
+      "few": "Based on {{n}} sessions",
+      "many": "Based on {{n}} sessions",
+      "other": "Based on {{n}} sessions"
+    },
+    "noneCounts": "No session had enough attempts to count yet.",
+    "ruleMet": "The mastery rule is met. A Supervisor confirms it.",
+    "average": "Average progress: {{percent}}",
+    "mastered": "{{mastered}} of {{of}} objectives mastered"
+  },
+  "chart": {
+    "open": "Results over time",
+    "title": "Results over time",
+    "drawing": "Results by held date, the oldest on the left. The arrow keys go from one result to the next.",
+    "empty": "No complete session has a result of this objective now.",
+    "date": "Held on",
+    "result": "Result",
+    "inProgress": "In the progress",
+    "counts": "Counts",
+    "belowMinimum": "Below the minimum attempts, does not count",
+    "changed": "What changed",
+    "changes": {
+      "Target": "The target became {{value}}.",
+      "MasteryRule": "The mastery rule became: {{value}}.",
+      "Baseline": "The baseline became {{value}}.",
+      "NoBaseline": "The baseline was taken away."
+    },
+    "showTable": "Show as a table",
+    "hideTable": "Hide the table"
   },
   "points": {
     "strength": "Strength",
@@ -1546,11 +1585,11 @@
       "fromSettings": "Selected by the settings",
       "offByDefault": "Shown only if you select it"
     },
-    "nothingYet": "Progress and photos, videos and files have nothing to show yet.",
+    "nothingYet": "Photos, videos and files have nothing to show yet.",
     "never": "A guardian is never shown consultations, internal notes or media from group sessions.",
     "willBeTold": "The guardians are told once you show them a part.",
     "confirmedBy": "Confirmed by",
-    "nothingToShow": "Progress and photos, videos and files have nothing to show.",
+    "nothingToShow": "Photos, videos and files have nothing to show.",
     "isCancelledShown": {
       "true": "Shown",
       "false": "Hidden"
@@ -1581,6 +1620,7 @@
       }
     },
     "readPresentLevel": "Read the present level before you show it: the guardian reads it as it was written.",
+    "progress": "Progress: the guardian reads the status of each objective, how far it is, its latest result, and the averages. They never read that a mastery rule is met, that a session had too few attempts, or the chart.",
     "sessionDetails": "Session details and notes: the guardian reads each session that is complete or was not held, with its day, who held it, the minutes, the results and the session note. They never read internal notes, notes on a result, or files. A single session can be hidden on its own page."
   },
   "teamMeeting": {
@@ -1640,6 +1680,13 @@
         "Mastered": "Your child has learned this",
         "Stopped": "Stopped before the end"
       }
+    },
+    "progress": {
+      "title": "How far your child has come",
+      "percent": "This is {{percent}} of the way from the start to the aim.",
+      "latest": "The latest result: {{value}}, on {{on}}.",
+      "average": "On average, this is {{percent}} of the way to the aims.",
+      "learned": "Learned so far: {{learned}} of {{of}}."
     },
     "measure": {
       "began": "It began at {{value}}.",
