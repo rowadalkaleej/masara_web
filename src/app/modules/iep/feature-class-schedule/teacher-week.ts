@@ -45,21 +45,34 @@ export const teacherDayId = ({ teacherId, day }: TeacherDay): string => `day-${t
               @for (cell of row.cells; track cell.day) {
                 <td [class.closed]="!cell.isOpen">
                   @if (cell.hasList) {
+                    @let list =
+                      'iep.classSchedule.day.open'
+                        | transloco
+                          : {
+                              teacher: (row.teacher | iepPerson),
+                              day: (cell.day | iepDay: 'dayAndMonth'),
+                              sessions: (cell.sessions | iepCount: 'iep.sessionCount'),
+                            };
+                    @let fullToo =
+                      cell.isFull
+                        ? ('iep.classSchedule.cell.also'
+                          | transloco
+                            : { label: list, more: ('iep.classSchedule.day.full' | transloco) })
+                        : list;
+                    @let label =
+                      cell.isAbsent
+                        ? ('iep.classSchedule.cell.also'
+                          | transloco
+                            : {
+                                label: fullToo,
+                                more: ('iep.classSchedule.day.absent' | transloco),
+                              })
+                        : fullToo;
                     <button
                       type="button"
                       class="day"
                       [id]="idOf(cell)"
-                      [attr.aria-label]="
-                        ('iep.classSchedule.day.open'
-                          | transloco
-                            : {
-                                teacher: (row.teacher | iepPerson),
-                                day: (cell.day | iepDay: 'dayAndMonth'),
-                                sessions: (cell.sessions | iepCount: 'iep.sessionCount'),
-                              }) +
-                        (cell.isFull ? '. ' + ('iep.classSchedule.day.full' | transloco) : '') +
-                        (cell.isAbsent ? '. ' + ('iep.classSchedule.day.absent' | transloco) : '')
-                      "
+                      [attr.aria-label]="label"
                       (click)="opened.emit(cell)"
                     >
                       <span>{{ cell.sessions | iepCount: 'iep.sessionCount' }}</span>
@@ -97,7 +110,7 @@ export const teacherDayId = ({ teacherId, day }: TeacherDay): string => `day-${t
         background: var(--color-primary-soft);
         color: var(--color-primary-ink);
         font-size: 13px;
-        line-height: 18px;
+        line-height: 20px;
         text-align: start;
       }
       .day:hover {
@@ -105,9 +118,9 @@ export const teacherDayId = ({ teacherId, day }: TeacherDay): string => `day-${t
       }
       .none {
         display: block;
-        padding: 13px 8px;
+        padding: 12px 8px;
         font-size: 13px;
-        line-height: 18px;
+        line-height: 20px;
         color: var(--color-text-muted);
       }
     `,

@@ -202,6 +202,7 @@ export const approved: ScheduleWeek = {
 
 export const edit = (extra: Partial<ScheduleEdit>): ScheduleEdit => ({
   schedule: { ...header, version: 6 },
+  versionBefore: header.version,
   item: null,
   around: [],
   student: null,

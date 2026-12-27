@@ -96,7 +96,7 @@ describe('planning in the Class Schedule', () => {
       expect(words(service)).toBe('Speech therapy Mona iep.classSchedule.why.absent');
     });
 
-    it('places a session beyond what is left behind "Place an extra session"', async () => {
+    it('places a session beyond what is left behind "Place another session"', async () => {
       const p = await openCell(salem.id, [choice('v-salem-speech'), choice('v-salem-motor')]);
       await p.click(p.buttonIn(p.dialog()!, 'iep.classSchedule.place.extra'));
       await p.click(p.buttonIn(p.dialog()!, 'Motor skills Rami'));

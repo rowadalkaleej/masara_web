@@ -214,7 +214,16 @@ export class ClassScheduleStore {
     return this.queue(send, (edit) => {
       if (!this.isShown(branchId, edit.schedule.startDate)) return;
       this.notice.set(null);
-      this.week.update((week) => week && withEdit(week, edit, before(edit)));
+      this.week.update((week) => {
+        if (!week) return week;
+        const { version } = week.schedule;
+        const next = withEdit(week, edit, before(edit));
+        if (edit.versionBefore === version) return next;
+        // Somebody else changed the week too, and this answer does not have it. Until it is read, the version stays that of what is
+        // shown: nobody approves what they did not see.
+        this.isOutdated = true;
+        return { ...next, schedule: { ...next.schedule, version } };
+      });
     });
   }
 

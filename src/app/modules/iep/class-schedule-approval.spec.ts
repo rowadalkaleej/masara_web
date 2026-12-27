@@ -7,6 +7,7 @@ import {
   THURSDAY,
   TUESDAY,
   approved,
+  edit,
   header,
   huda,
   mona,
@@ -105,6 +106,19 @@ describe('approving the Class Schedule', () => {
     expect(p.router.url).toBe(`${PAGE}?grade=g1`);
     await p.send();
     expect(p.asked('POST', '/approve').request.headers.get('If-Match')).toBe('"9"');
+  });
+
+  it('does not take the version of what somebody else did for its own, and reads the week again', async () => {
+    const p = await openClassSchedule({ url: `${PAGE}?grade=g1` });
+    await p.click(p.session('x-salem'));
+    await p.click(p.buttonIn(p.dialog()!, 'iep.classSchedule.session.remove'));
+    const removed = edit({ schedule: { ...header, version: 8 }, versionBefore: 7 });
+    await p.answer('DELETE', '/places/x-salem', removed);
+    // Until the week is there again, an approval is of the one that was seen.
+    await p.click(p.button(APPROVE));
+    await p.click(p.buttonIn(p.dialog()!, APPROVE));
+    expect(p.asked('POST', '/approve').request.headers.get('If-Match')).toBe(`"${header.version}"`);
+    p.asked('GET', '');
   });
 
   it('says that somebody else approved it', async () => {

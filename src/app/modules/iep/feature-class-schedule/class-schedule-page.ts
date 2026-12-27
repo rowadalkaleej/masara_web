@@ -46,6 +46,7 @@ import {
 import { ClassScheduleStore } from '../data-access/class-schedule.store';
 import { addDays } from '../data-access/days';
 import { IepCountPipe } from '../ui/count-text';
+import { monthInWords } from '../ui/day-text';
 import { IepIsolatedPipe, IepPersonPipe, studentName } from '../ui/iep-ui';
 import { ApproveScheduleDialog } from './approve-schedule-dialog';
 import { PlaceDialog } from './place-dialog';
@@ -230,6 +231,7 @@ function addMonths(month: string, months: number): string {
               }}</span>
               <mat-form-field>
                 <mat-select
+                  canSelectNullableOptions
                   id="schedule-program"
                   [ngModel]="filters().programId"
                   (ngModelChange)="go({ program: $event })"
@@ -252,6 +254,7 @@ function addMonths(month: string, months: number): string {
                 }}</span>
                 <mat-form-field>
                   <mat-select
+                    canSelectNullableOptions
                     id="schedule-grade"
                     [ngModel]="filters().grade"
                     (ngModelChange)="go({ grade: $event })"
@@ -278,6 +281,7 @@ function addMonths(month: string, months: number): string {
               }}</span>
               <mat-form-field>
                 <mat-select
+                  canSelectNullableOptions
                   id="schedule-teacher"
                   [ngModel]="filters().teacherId"
                   (ngModelChange)="go({ teacher: $event })"
@@ -459,12 +463,8 @@ export class ClassSchedulePage {
     () =>
       monthFrom(this.month()) ?? (this.askedDay() ?? todayIn(this.settings.timeZone())).slice(0, 7),
   );
-  protected readonly monthInWords = computed(() =>
-    new Intl.DateTimeFormat(
-      `${this.language.code() === 'ar' ? 'ar-SA' : 'en-GB'}-u-nu-latn-ca-gregory`,
-      { month: 'long', year: 'numeric', timeZone: 'UTC' },
-    ).format(new Date(`${this.shownMonth()}-01T00:00:00Z`)),
-  );
+  private readonly inWords = monthInWords();
+  protected readonly monthInWords = computed(() => this.inWords(this.shownMonth()));
   protected readonly turnKeys = computed(() => {
     const of = this.isMonth() ? 'iep.classSchedule.month' : 'iep.sessions.week';
     return { previous: `${of}.previous`, now: `${of}.now`, next: `${of}.next` };

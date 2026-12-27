@@ -124,6 +124,8 @@ export interface ScheduleWeek {
 /** What a change leaves: everything of the week that can be another by it. */
 export interface ScheduleEdit {
   schedule: ScheduleHeader;
+  /** That of the week before this change. Another one than the page has: somebody else changed the week too. */
+  versionBefore: number | null;
   /** Null when it left the week, and of an order. */
   item: ScheduleItem | null;
   /** The sessions beside it. Of an order it is the whole day of the teacher. */

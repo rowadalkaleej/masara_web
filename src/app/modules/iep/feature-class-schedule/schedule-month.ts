@@ -91,6 +91,7 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
                 @for (d of row.days; track d.date) {
                   <td [class.closed]="!d.day?.isSchoolDay || d.day?.dayOffName">
                     @if (d.day; as day) {
+                      @let sessions = day.sessions | iepCount: 'iep.sessionCount';
                       <a
                         class="day"
                         [routerLink]="[]"
@@ -102,9 +103,10 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
                             | transloco
                               : {
                                   day: (day.date | iepDay: 'dayAndMonth'),
-                                  sessions:
-                                    (day.sessions | iepCount: 'iep.sessionCount') +
-                                    (day.dayOffName ? '. ' + day.dayOffName : ''),
+                                  sessions: day.dayOffName
+                                    ? ('iep.classSchedule.cell.also'
+                                      | transloco: { label: sessions, more: day.dayOffName })
+                                    : sessions,
                                 }
                         "
                       >

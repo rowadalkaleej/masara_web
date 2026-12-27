@@ -119,6 +119,17 @@ describe('the Class Schedule', () => {
       expect(el.querySelector('app-teacher-week')).not.toBeNull();
     });
 
+    it('says in each filter that nothing is chosen', async () => {
+      const { el } = await openClassSchedule({ url: `${PAGE}?by=teacher` });
+      expect(
+        ['program', 'grade', 'teacher'].map((id) => words(el.querySelector(`#schedule-${id}`))),
+      ).toEqual([
+        'iep.classSchedule.filters.allPrograms',
+        'iep.classSchedule.filters.allGrades',
+        'iep.classSchedule.filters.allTeachers',
+      ]);
+    });
+
     it('says that the week could not be read, and reads it again', async () => {
       const { answer, el, button, click } = await openClassSchedule({ week: null });
       await answer('GET', '', {}, 503);

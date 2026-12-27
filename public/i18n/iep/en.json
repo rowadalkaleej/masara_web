@@ -2156,7 +2156,7 @@
     "place": {
       "nothingLeft": "Nothing is left to place for this week.",
       "noneWithoutDay": "Every session of this student has a day.",
-      "extra": "Place an extra session"
+      "extra": "Place another session"
     },
     "session": {
       "substitute": "substitute",

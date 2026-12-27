@@ -179,6 +179,7 @@ interface Refusal {
           <app-form-field [label]="'iep.classSchedule.room' | transloco" for="place-room">
             <mat-form-field>
               <mat-select
+                canSelectNullableOptions
                 id="place-room"
                 aria-labelledby="place-room-label"
                 [aria-describedby]="roomError() ? 'room-refused' : ''"
@@ -271,11 +272,11 @@ interface Refusal {
     legend {
       padding: 0 0 8px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
     }
     .days {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
       gap: 8px;
       margin-block-end: 8px;
     }
@@ -295,7 +296,7 @@ interface Refusal {
     }
     .days small {
       font-size: 12px;
-      line-height: 16px;
+      line-height: 18px;
       font-weight: 400;
     }
     .days button:disabled {

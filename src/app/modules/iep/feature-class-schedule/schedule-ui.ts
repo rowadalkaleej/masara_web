@@ -18,12 +18,12 @@ const REASONS: Readonly<Record<string, string>> = {
   'iep.sessions.room_not_offered': 'roomGone',
   'iep.sessions.not_planned': 'notPlanned',
 };
-const OF_A_ROOM = new Set(['roomFull', 'roomGone', 'notPlanned']);
+const NOT_OF_A_DAY = new Set(['roomFull', 'roomGone', 'notPlanned']);
 
 /** Under a day that cannot be chosen. A Room or a status is no reason there. */
 export function whyKey(code: string): string {
   const reason = REASONS[code] ?? 'other';
-  return `iep.classSchedule.why.${OF_A_ROOM.has(reason) ? 'other' : reason}`;
+  return `iep.classSchedule.why.${NOT_OF_A_DAY.has(reason) ? 'other' : reason}`;
 }
 /** Of a place that holds no more. The API gives its code alone, so the sentence has no name or date in it. */
 export const problemKey = (code: string): string =>
@@ -38,7 +38,7 @@ export const isOpenDay = (day: ScheduleDay): boolean =>
   day.isSchoolDay && !day.dayOffName && !day.isPast;
 
 export const SCHEDULE_DIALOG = {
-  width: '32rem',
+  width: '36rem',
   maxWidth: 'calc(100vw - 32px)',
   // The page puts it where the session is now.
   restoreFocus: false,

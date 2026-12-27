@@ -134,7 +134,7 @@ export interface FreeCell {
         gap: 4px;
         border: 2px solid transparent;
         font-size: 13px;
-        line-height: 18px;
+        line-height: 20px;
         font-weight: 500;
         text-align: start;
       }
