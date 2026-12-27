@@ -22,7 +22,7 @@ import {
 } from '@shared';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
-import { HistoryChange, HistoryItem, HistoryValue } from '../data-access/models';
+import { HistoryChange, HistoryItem, HistoryKind, HistoryValue } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { fieldText } from '../ui/setting-text';
 
@@ -38,6 +38,8 @@ const LONG = new Set([
   'goal',
   'activities',
   'staffNote',
+  'note',
+  'sharedActivities',
 ]);
 /** What came or went as a whole: "from nothing to it" says no more than itself. */
 const WHOLE = new Set([
@@ -49,7 +51,14 @@ const WHOLE = new Set([
   'sessionsPerWeek',
   'sessionMinutes',
   'mode',
+  'accommodation',
+  'placement',
+  'sessionForm',
+  'sessionForms',
+  'classTimetable',
 ]);
+/** Names, a line for each. */
+const NAMES = new Set(['points', 'subjects', 'sessionForms']);
 /** Days of the calendar. A service without one has that of the IEP. */
 const DAYS = new Set(['baselineOn', 'startDate', 'endDate']);
 
@@ -76,9 +85,13 @@ const DAYS = new Set(['baselineOn', 'startDate', 'endDate']);
                     <summary>{{ c.label }}</summary>
                     <dl class="fields">
                       <dt>{{ 'iep.history.before' | transloco }}</dt>
-                      <dd class="text" dir="auto">{{ c.before }}</dd>
+                      <dd class="text">
+                        <bdi>{{ c.before }}</bdi>
+                      </dd>
                       <dt>{{ 'iep.history.after' | transloco }}</dt>
-                      <dd class="text" dir="auto">{{ c.after }}</dd>
+                      <dd class="text">
+                        <bdi>{{ c.after }}</bdi>
+                      </dd>
                     </dl>
                   </details>
                 } @else if (c.only) {
@@ -158,7 +171,7 @@ export class HistoryCard {
     this.translations();
     return this.items()?.map((item) => ({
       item,
-      changes: item.changes.map((c) => this.changeText(c)),
+      changes: item.changes.map((c) => this.changeText(c, item.kind)),
     }));
   });
 
@@ -198,9 +211,11 @@ export class HistoryCard {
     this.read.next(this.wanted() + 1);
   }
 
-  private changeText({ field, before, after, of: owner }: HistoryChange) {
+  private changeText({ field, before, after, of: owner }: HistoryChange, kind: HistoryKind) {
     const label = this.t(`iep.history.fields.${field}`);
-    const only = WHOLE.has(field) && !(before && after) ? (after ?? before) : null;
+    // No subjects means all of them, so an accommodation that is edited can go from or to that.
+    const isWhole = WHOLE.has(field) || (field === 'subjects' && kind !== 'AccommodationChanged');
+    const only = isWhole && !(before && after) ? (after ?? before) : null;
     return {
       only: only && this.valueText(field, only),
       label: owner ? `${label} · ${this.valueText(field, owner)}` : label,
@@ -213,8 +228,8 @@ export class HistoryCard {
   /** A name in the language of the reader, or the value of a setting in words. */
   private valueText(field: string, value: HistoryValue | null): string {
     const lang = this.language.code();
-    if (field === 'points') return listText(localText(lang, value).split('\n'), lang) || '—';
     const name = localText(lang, value);
+    if (name && NAMES.has(field)) return listText(name.split('\n'), lang);
     if (name) return name;
     if (DAYS.has(field) && value?.value) return this.dateText(value.value);
     return fieldText(field, value?.value ?? null, lang, this.t);

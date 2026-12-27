@@ -19,11 +19,16 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, applyDefinitionErrors } from '@shared';
+import {
+  FilePicker,
+  FormField,
+  HasUnsavedChanges,
+  SCAN_FILE_ACCEPT,
+  applyDefinitionErrors,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
-import { SCAN_FILE_ACCEPT, EducationalDiagnosis } from '../data-access/models';
+import { EducationalDiagnosis } from '../data-access/models';
 import { scanFileError, diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
-import { FilePicker } from '../ui/file-picker';
 import { ConsentRecord } from './consent-record';
 
 /**
@@ -79,7 +84,7 @@ import { ConsentRecord } from './consent-record';
               [label]="'diagnosis.consent.file' | transloco"
               for="consent-file"
               [required]="true"
-              [hint]="'diagnosis.scanHint' | transloco"
+              [hint]="'common.files.scanHint' | transloco"
               [control]="form.controls.file"
             >
               <app-file-picker

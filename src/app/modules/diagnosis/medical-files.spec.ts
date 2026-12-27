@@ -275,7 +275,7 @@ describe('the files of a medical diagnosis', () => {
 
   describe('who opened a file', () => {
     const OPENINGS = `${API}/medical-files/f1/openings`;
-    const SHOW = 'diagnosis.files.openings.show';
+    const SHOW = 'common.files.openings.show';
     const dialog = () => document.querySelector('app-file-openings-dialog')!;
 
     it('shows a Supervisor who opened it and when, the newest first', async () => {
@@ -307,7 +307,7 @@ describe('the files of a medical diagnosis', () => {
       button('common.retry', dialog())!.click();
       http.expectOne(OPENINGS).flush([]);
       await render();
-      expect(dialog().textContent).toContain('diagnosis.files.openings.none');
+      expect(dialog().textContent).toContain('common.files.openings.none');
     });
 
     it('is not offered to someone who opens files without being a Supervisor', async () => {

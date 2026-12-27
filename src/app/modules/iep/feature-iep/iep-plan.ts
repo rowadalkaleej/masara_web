@@ -23,19 +23,23 @@ import {
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe, IepStatusTag, IepStudentLinePipe } from '../ui/iep-ui';
+import { AccommodationsPart } from './accommodations-part';
 import { AddPresentLevel } from './add-present-level';
 import { CareTeamOutlet } from './care-team-outlet';
+import { ClassTimetableCard } from './class-timetable-card';
 import { GoalsCard } from './goals-card';
 import { HistoryCard } from './history-card';
 import { NoteCard } from './note-card';
 import { ObjectiveAdder } from './objective-adder';
+import { PlacementCard } from './placement-card';
 import { PresentLevelEditor } from './present-level-editor';
 import { ServicesPart } from './services-part';
+import { SessionFormsCard } from './session-forms-card';
 import { SettingsCard } from './settings-card';
 
 /**
- * The plan itself: what it is, the present level, the goals with their objectives, the services, the medical texts, the care
- * team, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
+ * The plan itself: what it is, the present level, the goals with their objectives, the services, the accommodations, the
+ * placement, the session forms, the class timetable, the medical texts, the care team, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
 @Component({
   selector: 'app-iep-plan',
@@ -49,13 +53,17 @@ import { SettingsCard } from './settings-card';
     IepPersonPipe,
     IepStatusTag,
     IepStudentLinePipe,
+    AccommodationsPart,
     AddPresentLevel,
     CareTeamOutlet,
+    ClassTimetableCard,
     GoalsCard,
     HistoryCard,
     NoteCard,
+    PlacementCard,
     PresentLevelEditor,
     ServicesPart,
+    SessionFormsCard,
     SettingsCard,
     Tag,
     MatButton,
@@ -179,6 +187,10 @@ import { SettingsCard } from './settings-card';
     }
 
     <app-services-part class="block" [iep]="i" />
+    <app-accommodations-part class="block" [iep]="i" />
+    <app-placement-card class="block" [placement]="i.placement" [canEdit]="i.canEdit" />
+    <app-session-forms-card class="block" [forms]="i.sessionForms" [canEdit]="i.canEdit" />
+    <app-class-timetable-card class="block" [iep]="i" />
     <app-note-card
       class="block"
       kind="staff-note"
@@ -320,6 +332,9 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly levels = viewChildren(PresentLevelEditor);
   private readonly notes = viewChildren(NoteCard);
   private readonly services = viewChildren(ServicesPart);
+  private readonly accommodations = viewChildren(AccommodationsPart);
+  private readonly placement = viewChildren(PlacementCard);
+  private readonly timetable = viewChildren(ClassTimetableCard);
   private readonly settings = viewChildren(SettingsCard);
 
   hasUnsavedChanges(): boolean {
@@ -330,6 +345,9 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.levels(),
       ...this.notes(),
       ...this.services(),
+      ...this.accommodations(),
+      ...this.placement(),
+      ...this.timetable(),
       ...this.settings(),
     ].some((part) => part.hasUnsavedChanges());
   }

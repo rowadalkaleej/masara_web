@@ -12,14 +12,16 @@ import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError, NotificationService, SpecialEducationScopeService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
-import { SectionDetails } from '../data-access/section-models';
-import { SectionsApi } from '../data-access/sections.api';
 import {
+  AppDatePipe,
+  FILE_OPENINGS_DIALOG,
   FileOpeningsData,
   FileOpeningsDialog,
-} from '../feature-student-diagnosis/file-openings-dialog';
-import { DX_STYLES, DialogResult, DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
+  saveAs,
+} from '@shared';
+import { SectionDetails } from '../data-access/section-models';
+import { SectionsApi } from '../data-access/sections.api';
+import { DX_STYLES, DialogResult, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { OutsideReportDialog } from './outside-report-dialog';
 
 /** The outside centre's report that a section is completed from, with its file for those who may open it. */
@@ -58,7 +60,7 @@ import { OutsideReportDialog } from './outside-report-dialog';
               </button>
               @if (canSeeOpenings()) {
                 <button matButton type="button" (click)="showOpenings()">
-                  {{ 'diagnosis.files.openings.show' | transloco }}
+                  {{ 'common.files.openings.show' | transloco }}
                 </button>
               }
             </dd>
@@ -142,12 +144,12 @@ export class OutsideReportCard {
   protected showOpenings(): void {
     const { id, outsideReport } = this.section();
     this.dialog.open<FileOpeningsDialog, FileOpeningsData>(FileOpeningsDialog, {
-      width: '32rem',
-      maxWidth: 'calc(100vw - 32px)',
+      ...FILE_OPENINGS_DIALOG,
       data: {
         fileName: outsideReport?.fileName ?? '',
         hintKey: 'diagnosis.sections.outside.openingsOfReplaced',
         load: () => this.api.outsideReportOpenings(id),
+        errorKey: diagnosisErrorKey,
       },
     });
   }

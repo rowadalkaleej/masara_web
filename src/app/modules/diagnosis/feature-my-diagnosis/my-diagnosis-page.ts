@@ -6,11 +6,11 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Tag } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Tag, saveAs } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosisPage, GuardianFile } from '../data-access/guardian-models';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
-import { DX_STYLES, DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
+import { DX_STYLES, DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
 
 /**

@@ -28,6 +28,20 @@ export async function make(api: ApiAs, segment: string, prefix: string, rest: ob
   return { id, nameEn };
 }
 
+/** Makes a catalog entry of this run that is offered to students with a diagnosis of this category. */
+export async function makeLinked(
+  api: ApiAs,
+  segment: string,
+  prefix: string,
+  categoryId: string,
+  attributes: object,
+) {
+  const made = await make(api, segment, prefix, { attributes });
+  const link = `/api/v1/catalog/medical-categories/${categoryId}/links/${made.id}`;
+  await api.send('put', link, null);
+  return made;
+}
+
 /** Mohamed fills and signs the only section, and the Supervisor approves the diagnosis as Eligible. */
 export async function approveEligible(
   supervisor: Page,

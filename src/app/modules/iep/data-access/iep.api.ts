@@ -1,7 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG } from '@core';
+import { FileOpening } from '@shared';
 import { Observable } from 'rxjs';
+import {
+  AccommodationOffer,
+  AccommodationValues,
+  IepPlacement,
+  NewAccommodation,
+  SessionFormOffer,
+} from './accommodation-models';
 import {
   AgeRangeChosen,
   HistoryItem,
@@ -228,6 +236,77 @@ export class IepApi {
   /** Without a text the note is taken away. */
   changeNote(iep: Versioned, note: NoteKind, text: string | null): Observable<Iep> {
     return this.http.put<Iep>(`${this.url(iep.id)}/${NOTES[note]}`, { text }, ifMatch(iep));
+  }
+
+  accommodationOffer(id: string): Observable<AccommodationOffer> {
+    return this.http.get<AccommodationOffer>(`${this.url(id)}/accommodations/offer`);
+  }
+
+  addAccommodation(iep: Versioned, added: NewAccommodation): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/accommodations`, added, ifMatch(iep));
+  }
+
+  /** It stays the same entry of the catalog. */
+  changeAccommodation(
+    iep: Versioned,
+    id: string,
+    accommodation: AccommodationValues,
+  ): Observable<Iep> {
+    const url = `${this.url(iep.id)}/accommodations/${id}`;
+    return this.http.put<Iep>(url, accommodation, ifMatch(iep));
+  }
+
+  removeAccommodation(iep: Versioned, id: string): Observable<Iep> {
+    return this.http.delete<Iep>(`${this.url(iep.id)}/accommodations/${id}`, ifMatch(iep));
+  }
+
+  /** It is not part of the IEP until a Supervisor approves it. */
+  suggestAccommodation(iep: Versioned, suggested: NewAccommodation): Observable<Iep> {
+    const url = `${this.url(iep.id)}/suggestions/accommodations`;
+    return this.http.post<Iep>(url, suggested, ifMatch(iep));
+  }
+
+  /** It takes the place of the one before, with all its values. */
+  choosePlacement(iep: Versioned, placement: IepPlacement): Observable<Iep> {
+    return this.http.put<Iep>(`${this.url(iep.id)}/placement`, placement, ifMatch(iep));
+  }
+
+  /** Only for who may change the IEP. */
+  sessionFormOffer(id: string): Observable<SessionFormOffer> {
+    return this.http.get<SessionFormOffer>(`${this.url(id)}/session-forms/offer`);
+  }
+
+  /** `sessionFormId` is that of the catalog. */
+  addSessionForm(iep: Versioned, sessionFormId: string): Observable<Iep> {
+    return this.http.post<Iep>(
+      `${this.url(iep.id)}/session-forms`,
+      { sessionFormId },
+      ifMatch(iep),
+    );
+  }
+
+  /** `id` is that of the form on the IEP. */
+  removeSessionForm(iep: Versioned, id: string): Observable<Iep> {
+    return this.http.delete<Iep>(`${this.url(iep.id)}/session-forms/${id}`, ifMatch(iep));
+  }
+
+  /** One that is there is replaced and kept. */
+  attachClassTimetable(iep: Versioned, file: File): Observable<Iep> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.put<Iep>(`${this.url(iep.id)}/class-timetable`, form, ifMatch(iep));
+  }
+
+  /** The file itself. The API logs each opening, so ask only when the user does. */
+  classTimetableFile(id: string, timetableId: string): Observable<Blob> {
+    return this.http.get(`${this.url(id)}/class-timetables/${timetableId}/file`, {
+      responseType: 'blob',
+    });
+  }
+
+  /** Who opened the file and when, the newest first. For Supervisors only. */
+  classTimetableOpenings(id: string, timetableId: string): Observable<FileOpening[]> {
+    return this.http.get<FileOpening[]>(`${this.url(id)}/class-timetables/${timetableId}/openings`);
   }
 
   private objective(iep: Versioned, id: string): string {

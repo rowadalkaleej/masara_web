@@ -1,5 +1,4 @@
 import { IepEntry, OfferedObjective } from '../data-access/models';
-import { OfferedService } from '../data-access/service-models';
 
 /** Without the marks and the letter forms that people leave out when they type Arabic. */
 const plain = (text: string): string =>
@@ -23,7 +22,8 @@ export const objectiveWords = (o: OfferedObjective): Words => [
   ...o.sourceDiagnoses.flatMap(names),
 ];
 
-export const serviceWords = (s: OfferedService): Words => [...names(s), s.code];
+/** The texts of any other entry that are searched. */
+export const entryWords = (entry: IepEntry): Words => [...names(entry), entry.code];
 
 /** Whether every word that was typed is in the texts. */
 export function hasWords(texts: Words, term: string): boolean {

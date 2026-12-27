@@ -17,7 +17,7 @@ import { FormField, HasUnsavedChanges } from '@shared';
 import { Observable, map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { Iep, IepCareTeamMember, NOTE_MAX } from '../data-access/models';
+import { Iep, IepCareTeamMember } from '../data-access/models';
 import {
   IepSessionService,
   IepSupportService,
@@ -29,7 +29,7 @@ import { MemberSelect, withAccess } from './member-select';
 import { notBefore } from './service-fields';
 
 export type SessionAction = 'provider' | 'total' | 'end';
-export type SupportAction = 'end' | 'reject';
+export type SupportAction = 'end';
 
 /** What a form is about: a service, with what is done with it. */
 export type ServiceTask =
@@ -42,9 +42,7 @@ const MAX_TOTAL = 10_000;
 /** Whether the API still takes this. The IEP itself has to be open to changes too. */
 export function maySend(task: ServiceTask): boolean {
   if ('session' in task) return task.action === 'total' || !task.session.hasEnded;
-  return task.action === 'reject'
-    ? task.support.suggestion?.status === 'Waiting'
-    : !task.support.hasEnded;
+  return !task.support.hasEnded;
 }
 
 /** The same task with the service as it is now, or null when the IEP no longer has it. */
@@ -58,7 +56,7 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
 }
 
 /**
- * What a Supervisor does with one service: another provider, another total, an end, or the rejection of a suggested one.
+ * What a Supervisor does with one service: another provider, another total, or an end.
  * Closes with what the change of the provider leaves to ask.
  */
 @Component({
@@ -143,36 +141,13 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
             <p class="muted note">{{ 'iep.services.noRemoving.' + iep.status | transloco }}</p>
           }
         }
-        @case ('reject') {
-          <app-form-field
-            [label]="'iep.services.actions.reject.reason' | transloco"
-            [for]="'reason-' + id"
-            [hint]="'iep.actions.reasonHint' | transloco: { max }"
-            [control]="form.controls.reason"
-          >
-            <mat-form-field>
-              <textarea
-                matInput
-                rows="3"
-                dir="auto"
-                [id]="'reason-' + id"
-                formControlName="reason"
-              ></textarea>
-            </mat-form-field>
-          </app-form-field>
-        }
       }
       <div class="form-actions">
         <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit(null)">
           {{ 'common.cancel' | transloco }}
         </button>
         @if (action !== 'provider' || hasOthers()) {
-          <button
-            matButton="filled"
-            type="submit"
-            [class.danger]="action === 'reject'"
-            [disabled]="store.busy()"
-          >
+          <button matButton="filled" type="submit" [disabled]="store.busy()">
             {{ 'iep.services.actions.' + action + '.send' | transloco }}
           </button>
         }
@@ -197,10 +172,6 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
     .calculated {
       margin-block-start: 12px;
     }
-    .danger {
-      --mat-button-filled-container-color: var(--color-danger);
-      --mat-button-filled-label-text-color: #fff;
-    }
   `,
 })
 export class ServiceActionForm implements OnInit, HasUnsavedChanges {
@@ -213,7 +184,6 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
   /** With what became of another provider; null without it. */
   readonly closed = output<ProviderChanged | null>();
 
-  protected readonly max = NOTE_MAX;
   protected readonly error = signal<string | null>(null);
   protected readonly session = computed(() => {
     const task = this.task();
@@ -235,15 +205,11 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
       nonNullable: true,
       validators: [Validators.required, notBefore(() => this.startDate())],
     }),
-    reason: new FormControl('', {
-      nonNullable: true,
-      validators: Validators.maxLength(NOTE_MAX),
-    }),
   });
 
   ngOnInit(): void {
-    const { providerId, total, lastDay, reason } = this.form.controls;
-    const asked = { provider: providerId, total, end: lastDay, reject: reason };
+    const { providerId, total, lastDay } = this.form.controls;
+    const asked = { provider: providerId, total, end: lastDay };
     const { action } = this.task();
     for (const control of Object.values(asked)) if (control !== asked[action]) control.disable();
     if (action === 'total') total.reset(this.session()?.totalSessions ?? null);
@@ -263,7 +229,7 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
       this.closed.emit(null);
       return;
     }
-    const { providerId, total, lastDay, reason } = this.form.getRawValue();
+    const { providerId, total, lastDay } = this.form.getRawValue();
     const task = this.task();
     let changed: ProviderChanged | null = null;
     this.send(
@@ -284,12 +250,6 @@ export class ServiceActionForm implements OnInit, HasUnsavedChanges {
               'session' in task ? 'session-services' : 'support-services',
               id,
               lastDay,
-            );
-          case 'reject':
-            return this.api.rejectSuggestion(
-              iep,
-              (task as { support: IepSupportService }).support.suggestion!.id,
-              reason.trim() || null,
             );
         }
       },

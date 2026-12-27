@@ -68,7 +68,9 @@ import { IEP_STYLES } from '../ui/iep-ui';
           </div>
         </form>
       } @else if (text()) {
-        <p class="text" dir="auto">{{ text() }}</p>
+        <p class="text">
+          <bdi>{{ text() }}</bdi>
+        </p>
       } @else {
         <p class="muted">{{ 'iep.notes.' + kind() + '.empty' | transloco }}</p>
       }

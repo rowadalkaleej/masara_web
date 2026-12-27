@@ -13,8 +13,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors } from '@shared';
-import { SCAN_FILE_ACCEPT } from '../data-access/models';
+import { FilePicker, FormField, SCAN_FILE_ACCEPT, applyDefinitionErrors } from '@shared';
 import { CENTRE_NAME_MAX, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import {
@@ -24,7 +23,6 @@ import {
   requiredText,
   scanFileError,
 } from '../ui/diagnosis-ui';
-import { FilePicker } from '../ui/file-picker';
 
 /**
  * Completes a section from the report of an outside licensed centre: the centre's name and the report itself, both
@@ -72,7 +70,7 @@ import { FilePicker } from '../ui/file-picker';
             [hint]="
               (section.outsideReport
                 ? 'diagnosis.sections.outside.keepsFile'
-                : 'diagnosis.scanHint'
+                : 'common.files.scanHint'
               ) | transloco
             "
             [control]="form.controls.file"

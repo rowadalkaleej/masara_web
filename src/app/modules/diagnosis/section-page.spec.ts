@@ -760,7 +760,7 @@ describe('a section from the report of an outside centre', () => {
 
   describe('who opened it', () => {
     const OPENINGS = `${REPORT}/openings`;
-    const SHOW = 'diagnosis.files.openings.show';
+    const SHOW = 'common.files.openings.show';
     const branch = (id: string) => ({ id, code: id, nameAr: id, nameEn: id, isActive: true });
     /** Approved, so that no button of a Supervisor is left on the section itself. */
     const approved: SectionDetails = {

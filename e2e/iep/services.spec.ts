@@ -15,7 +15,7 @@ import {
   test,
   uniqueEmail,
 } from '../support';
-import { approveEligible, draftOf, make } from './iep-support';
+import { approveEligible, draftOf, make, makeLinked } from './iep-support';
 
 const PASSWORD = 'Services#2026-pass';
 const MEDICATION = 'Ventolin, 2 puffs';
@@ -50,12 +50,8 @@ test('a Supervisor adds services from the ticklist, changes a provider and names
     },
     links: { skillItems: [rating.id] },
   });
-  const service = async (prefix: string, attributes: object) => {
-    const made = await make(head, '/api/v1/catalog/services', prefix, { attributes });
-    const linked = `/api/v1/catalog/medical-categories/${category.id}/links/${made.id}`;
-    await head.send('put', linked, null);
-    return made;
-  };
+  const service = (prefix: string, attributes: object) =>
+    makeLinked(head, '/api/v1/catalog/services', prefix, category.id, attributes);
   const speech = await service('E2EIESA', { mode: 'Both', sessionMinutes: 45, sessionsPerWeek: 2 });
   const room = await service('E2EIESB', { mode: 'Group', sessionMinutes: 30, sessionsPerWeek: 5 });
   const social = await service('E2EIESC', { mode: 'Individual' });

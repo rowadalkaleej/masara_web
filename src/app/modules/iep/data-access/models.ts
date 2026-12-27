@@ -1,3 +1,9 @@
+import type {
+  IepAccommodations,
+  IepClassTimetable,
+  IepPlacement,
+  IepSessionForm,
+} from './accommodation-models';
 import type { IepServices } from './service-models';
 
 /** DTOs of the IEPs in the Iep module of the API (`Iep.Contracts.Ieps`). */
@@ -282,6 +288,14 @@ export interface Iep extends IepSummary {
   academicServices: IepGoal[];
   skillServices: IepGoal[];
   services: IepServices;
+  accommodations: IepAccommodations;
+  /** Null while none was chosen. */
+  placement: IepPlacement | null;
+  /** What the sessions of this IEP will ask. */
+  sessionForms: IepSessionForm[];
+  classTimetable: IepClassTimetable | null;
+  /** Those that were replaced, the newest first. Null for who may not open them. */
+  earlierClassTimetables: IepClassTimetable[] | null;
   presentLevel: IepPresentLevel[];
   familyPriorities: string | null;
   studentViews: string | null;
@@ -335,7 +349,7 @@ export interface HistoryChange {
   field: string;
   before: HistoryValue | null;
   after: HistoryValue | null;
-  /** The domain of a present level, the performance of an objective, or the name of a service. */
+  /** The domain of a present level, the performance of an objective, or the name of a service or an accommodation. */
   of: HistoryValue | null;
 }
 
@@ -367,7 +381,14 @@ export type HistoryKind =
   | 'SupportServiceChanged'
   | 'SupportServiceEnded'
   | 'StaffMedicalNoteChanged'
-  | 'MedicationsChanged';
+  | 'MedicationsChanged'
+  | 'AccommodationAdded'
+  | 'AccommodationChanged'
+  | 'AccommodationRemoved'
+  | 'PlacementChosen'
+  | 'SessionFormAdded'
+  | 'SessionFormRemoved'
+  | 'ClassTimetableAttached';
 
 export interface HistoryItem {
   id: string;

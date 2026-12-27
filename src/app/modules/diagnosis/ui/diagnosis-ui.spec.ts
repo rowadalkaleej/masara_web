@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { SCAN_FILE_MAX_BYTES } from '../data-access/models';
+import { SCAN_FILE_MAX_BYTES } from '@shared';
 import {
   scanFileError,
   diagnosisErrorKey,
