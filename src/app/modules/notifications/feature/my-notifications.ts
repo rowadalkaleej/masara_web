@@ -18,7 +18,7 @@ const EMPTY: MyNotifications = {
 };
 
 /** The signed-in user's notifications (F3, G1): newest first, unread and handled ones marked; opening one marks it
- * read. */
+ * read, and so does its button, which does not open it. */
 @Component({
   selector: 'app-my-notifications',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,7 +45,7 @@ const EMPTY: MyNotifications = {
     <ul class="list">
       @for (n of data().page.items; track n.id) {
         <li [class.unread]="!n.readAt && !n.handledAt">
-          <button type="button" class="item" (click)="open(n)">
+          <button #item type="button" class="item" (click)="open(n)">
             <strong>{{ title(n) }}</strong>
             <span>{{ body(n) }}</span>
             <span class="muted">{{ n.createdAt | appDate: 'datetime' }}</span>
@@ -53,6 +53,13 @@ const EMPTY: MyNotifications = {
               <app-tag>{{ 'notifications.handled' | transloco }}</app-tag>
             }
           </button>
+          @if (!n.readAt && !n.handledAt) {
+            <!-- The button goes, so the message takes the focus. -->
+            <button matButton type="button" (click)="item.focus(); markRead(n)">
+              {{ 'notifications.markRead' | transloco }}
+              <span class="cdk-visually-hidden">{{ title(n) }}</span>
+            </button>
+          }
         </li>
       }
     </ul>
@@ -90,8 +97,16 @@ const EMPTY: MyNotifications = {
       display: grid;
       gap: 8px;
     }
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px 8px;
+    }
     .item {
-      inline-size: 100%;
+      flex: 1 1 20rem;
+      min-inline-size: 0;
       display: grid;
       gap: 4px;
       text-align: start;
@@ -150,6 +165,12 @@ export class MyNotificationsPage {
       return;
     }
     this.api.markRead(n.id).subscribe({ next: go, error: go });
+  }
+
+  /** Dismisses it without following its link. */
+  protected markRead(n: NotificationItem): void {
+    const again = () => this.reload.update((x) => x + 1);
+    this.api.markRead(n.id).subscribe({ next: again, error: again });
   }
 
   protected readAll(): void {

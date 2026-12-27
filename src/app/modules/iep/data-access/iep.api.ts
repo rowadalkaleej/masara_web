@@ -31,6 +31,7 @@ import {
   SetUpOptions,
 } from './models';
 import { IepPrint, IepPrinting } from './print-models';
+import { ReviewValues } from './review-models';
 import {
   BehaviourValues,
   ConsultationValues,
@@ -59,9 +60,10 @@ const NOTES = {
 export type NoteKind = keyof typeof NOTES;
 /** The files of an IEP, with the end of the address of the one it has now, and of all of them. */
 const FILES = {
-  classTimetable: { one: 'class-timetable', all: 'class-timetables' },
-  signedCopy: { one: 'team-meeting/signed-copy', all: 'team-meeting/signed-copies' },
-} as const;
+  classTimetable: { one: () => 'class-timetable', all: 'class-timetables' },
+  signedCopy: { one: () => 'team-meeting/signed-copy', all: 'team-meeting/signed-copies' },
+  reviewFile: { one: (reviewId: string) => `reviews/${reviewId}/file`, all: 'review-files' },
+};
 export type FileKind = keyof typeof FILES;
 /** The two kinds of services, by the end of their address. */
 export type ServiceKind = 'session-services' | 'support-services';
@@ -326,11 +328,11 @@ export class IepApi {
     return this.http.delete<Iep>(`${this.url(iep.id)}/session-forms/${id}`, ifMatch(iep));
   }
 
-  /** One that is there is replaced and kept. */
-  attachFile(iep: Versioned, kind: FileKind, file: File): Observable<Iep> {
+  /** One that is there is replaced and kept. `of` is the id of what it belongs to, when an IEP can have several. */
+  attachFile(iep: Versioned, kind: FileKind, of: string, file: File): Observable<Iep> {
     const form = new FormData();
     form.append('file', file, file.name);
-    return this.http.put<Iep>(`${this.url(iep.id)}/${FILES[kind].one}`, form, ifMatch(iep));
+    return this.http.put<Iep>(`${this.url(iep.id)}/${FILES[kind].one(of)}`, form, ifMatch(iep));
   }
 
   /** The file itself. The API logs each opening, so ask only when the user does. */
@@ -400,6 +402,22 @@ export class IepApi {
   /** Records the one team meeting of the IEP, or corrects it. */
   saveTeamMeeting(iep: Versioned, meeting: TeamMeetingValues): Observable<Iep> {
     return this.http.put<Iep>(`${this.url(iep.id)}/team-meeting`, meeting, ifMatch(iep));
+  }
+
+  /** Without an `id` it is a new one, on an Active IEP. */
+  saveReview(iep: Versioned, id: string | null, review: ReviewValues): Observable<Iep> {
+    return this.saveEntry(iep, 'reviews', id, review);
+  }
+
+  /** The views and the file go with it. */
+  removeReview(iep: Versioned, id: string): Observable<Iep> {
+    return this.removeEntry(iep, 'reviews', id);
+  }
+
+  /** The caller adds their own view to a review, or changes it. */
+  writeReviewView(iep: Versioned, reviewId: string, text: string): Observable<Iep> {
+    const url = `${this.url(iep.id)}/reviews/${reviewId}/my-view`;
+    return this.http.put<Iep>(url, { text }, ifMatch(iep));
   }
 
   /** Adds a hidden section. */

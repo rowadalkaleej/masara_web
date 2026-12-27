@@ -18,6 +18,7 @@ import {
   OfferedSessionForm,
 } from '../data-access/accommodation-models';
 import { IepActivation, IepTeamMeeting } from '../data-access/activation-models';
+import { IepReview } from '../data-access/review-models';
 import { IepSection, IepSections } from '../data-access/section-models';
 import {
   IepServices,
@@ -284,6 +285,44 @@ export const teamMeeting: IepTeamMeeting = {
   earlierCopies: [],
 };
 
+/** Of the two goals of `draft`, as a Supervisor gets it. Mona, of the care team, added her view. */
+export const review: IepReview = {
+  id: 'r1',
+  reviewedOn: '2026-04-20',
+  decisions: [
+    {
+      goal: {
+        id: 'g1',
+        domain: entry('acd', 'الأكاديمي', 'Academic'),
+        subject: entry('ar', 'لغتي', 'Arabic language'),
+      },
+      decision: 'Continue',
+    },
+    {
+      goal: { id: 'g2', domain: entry('com', 'التواصل', 'Communication'), subject: null },
+      decision: 'Stop',
+    },
+  ],
+  recommendations: 'More reading at home',
+  recordedBy: sara,
+  recordedAt: '2026-04-20T08:00:00Z',
+  correctedBy: null,
+  correctedAt: null,
+  file: null,
+  earlierFiles: [],
+  views: [
+    {
+      author: mona,
+      text: 'She asks for help now',
+      writtenAt: '2026-04-21T08:00:00Z',
+      changedAt: null,
+      canEdit: false,
+    },
+  ],
+  canChange: true,
+  canAddView: false,
+};
+
 /** A Draft that can be activated: six months from the day, or to the end of a term. */
 export const ready: IepActivation = {
   startDate: '2026-03-12',
@@ -378,6 +417,7 @@ export const draft: Iep = {
   earlierClassTimetables: [],
   sections: noSections,
   teamMeeting: null,
+  reviews: { items: [], canRecord: false },
   guardianView: null,
   presentLevel: [
     {
@@ -401,6 +441,7 @@ export const draft: Iep = {
   canComplete: false,
   canCancel: true,
   canPrint: true,
+  canStartReDiagnosis: false,
   version: 5,
 };
 
@@ -420,6 +461,7 @@ export const activated: Iep = {
     canChange: true,
     isCancelledShown: null,
   },
+  reviews: { items: [], canRecord: true },
   canSwitchTemplate: false,
   canActivate: false,
   canChangeEndDate: true,
@@ -513,12 +555,23 @@ export const readOnly = (iep: Iep): Iep => {
     canSwitchTemplate: false,
     canActivate: false,
     teamMeeting: iep.teamMeeting && { ...iep.teamMeeting, earlierCopies: null },
+    reviews: {
+      items: iep.reviews.items.map((r) => ({
+        ...r,
+        earlierFiles: null,
+        views: r.views.map((v) => ({ ...v, canEdit: false })),
+        canChange: false,
+        canAddView: false,
+      })),
+      canRecord: false,
+    },
     guardianView: iep.guardianView && { ...iep.guardianView, canChange: false },
     canAddObjective: false,
     canChangeEndDate: false,
     canComplete: false,
     canCancel: false,
     canPrint: false,
+    canStartReDiagnosis: false,
   };
 };
 

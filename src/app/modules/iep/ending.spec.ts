@@ -288,7 +288,7 @@ describe('completing an IEP by hand', () => {
     await page.click(send(page, 'complete'));
     const post = page.http.expectOne(COMPLETE);
     expect(post.request.headers.get('If-Match')).toBe('"7"');
-    post.flush({ iep: completed, canStartReDiagnosis: false });
+    post.flush({ iep: completed });
     await page.render();
     await dialogGone(page);
     await page.render();
@@ -360,7 +360,7 @@ describe('completing an IEP by hand', () => {
     page.confirms.answer = answer;
     await choose(page, 'complete');
     await page.click(send(page, 'complete'));
-    page.http.expectOne(COMPLETE).flush({ iep: completed, canStartReDiagnosis: true });
+    page.http.expectOne(COMPLETE).flush({ iep: { ...completed, canStartReDiagnosis: true } });
     await page.render();
     await dialogGone(page).catch(() => undefined);
     await page.render();

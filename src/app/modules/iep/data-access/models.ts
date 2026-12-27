@@ -6,6 +6,7 @@ import type {
 } from './accommodation-models';
 import type { IepGuardianView, IepTeamMeeting } from './activation-models';
 import type { IepEnded, IepEnding, RejectCode } from './ending-models';
+import type { IepReviews } from './review-models';
 import type { IepSections } from './section-models';
 import type { IepServices } from './service-models';
 
@@ -312,6 +313,8 @@ export interface Iep extends Omit<IepSummary, 'canMakeNewDraft'> {
   sections: IepSections;
   /** Null while none was recorded. */
   teamMeeting: IepTeamMeeting | null;
+  /** None is needed. */
+  reviews: IepReviews;
   /** Null until the activation: the guardian sees nothing before. */
   guardianView: IepGuardianView | null;
   presentLevel: IepPresentLevel[];
@@ -336,6 +339,8 @@ export interface Iep extends Omit<IepSummary, 'canMakeNewDraft'> {
   canCancel: boolean;
   /** In any status. Each print is logged. */
   canPrint: boolean;
+  /** Now, whatever the status of the IEP. Nothing starts by itself. */
+  canStartReDiagnosis: boolean;
   version: number;
 }
 
@@ -441,6 +446,11 @@ export type HistoryKind =
   | 'GuardianViewChanged'
   | 'TeamMeetingRecorded'
   | 'MeetingCopyAttached'
+  | 'ReviewRecorded'
+  | 'ReviewCorrected'
+  | 'ReviewRemoved'
+  | 'ReviewViewWritten'
+  | 'ReviewFileAttached'
   | 'EndDateChanged'
   | 'Completed'
   | 'Cancelled';

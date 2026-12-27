@@ -51,10 +51,10 @@ export class FormFrame {
 /** Today where the school is, which can be a day away from the computer. Call it in an injection context. */
 const today = () => todayIn(inject(EffectiveSettingsService).timeZone());
 
-/** The day that something took place: today at the latest. Create it in an injection context. */
-export function heldOnControl(inFutureKey: string) {
+/** The day that something took place: today at the latest. It is empty at first, or today. Create it in an injection context. */
+export function heldOnControl(inFutureKey: string, startsToday = false) {
   const last = today();
-  return new FormControl('', {
+  return new FormControl(startsToday ? last : '', {
     nonNullable: true,
     validators: [
       Validators.required,
@@ -135,7 +135,7 @@ export class WrittenField {
   readonly rows = input(2);
 }
 
-/** What the forms of the optional sections, of the team meeting and of the guardian's parts do alike: a new entry, or one that is changed where it stands. */
+/** What the forms of the optional sections, of the team meeting, of the reviews and of the guardian's parts do alike: a new entry, or one that is changed where it stands. */
 @Directive()
 export abstract class SectionForm implements HasUnsavedChanges {
   protected readonly api = inject(IepApi);

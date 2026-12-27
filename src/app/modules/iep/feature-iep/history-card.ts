@@ -55,6 +55,8 @@ const LONG = new Set([
   'attendees',
   'outcome',
   'notes',
+  'recommendations',
+  'view',
 ]);
 /** What came or went as a whole: "from nothing to it" says no more than itself. */
 const WHOLE = new Set([
@@ -77,11 +79,29 @@ const WHOLE = new Set([
   'heldOn',
   'attendees',
   'section',
+  'reviewedOn',
+  'recommendations',
+  'decision',
+  'view',
+  'reviewFile',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
 /** Days of the calendar. A service without one has that of the IEP. */
-const DAYS = new Set(['baselineOn', 'startDate', 'endDate', 'expectedDate', 'dueDate', 'heldOn']);
+const DAYS = new Set([
+  'baselineOn',
+  'startDate',
+  'endDate',
+  'expectedDate',
+  'dueDate',
+  'heldOn',
+  'reviewedOn',
+]);
+/** They belong to a review, which the API names by its day alone. */
+const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
+/** They belong to a goal or a person within a review. The API always ends the name with the day of the review in brackets. */
+const WITHIN_REVIEW = new Set(['decision', 'view']);
+const REVIEW_DAY = /\((\d{4}-\d{2}-\d{2})\)$/;
 /** What a new part or the activation brings, and what goes with one that is taken out, has no other side. */
 const ONE_SIDED = /(Added|Removed|^Activated)$/;
 
@@ -287,7 +307,7 @@ export class HistoryCard {
     const only = isWhole && !(before && after) ? (after ?? before) : null;
     return {
       only: only && this.valueText(field, only),
-      label: owner ? `${label} · ${this.ownerText(owner)}` : label,
+      label: owner ? `${label} · ${this.ownerText(field, owner)}` : label,
       isLong: LONG.has(field),
       before: this.valueText(field, before),
       after: this.valueText(field, after),
@@ -295,8 +315,12 @@ export class HistoryCard {
   }
 
   /** What a change belongs to: a name in both languages, or a text that somebody wrote. */
-  private ownerText(owner: HistoryValue): string {
-    return localText(this.language.code(), owner) || (owner.value ?? '—');
+  private ownerText(field: string, owner: HistoryValue): string {
+    if (OF_REVIEW.has(field) && owner.value) return this.dateText(owner.value);
+    const name = localText(this.language.code(), owner) || (owner.value ?? '—');
+    return WITHIN_REVIEW.has(field)
+      ? name.replace(REVIEW_DAY, (_, day: string) => `(${this.dateText(day)})`)
+      : name;
   }
 
   /** A name in the language of the reader, or the value of a setting in words. */

@@ -47,6 +47,4 @@ export type RejectCode = 'IepEnded';
 
 export interface IepCompletion {
   iep: Iep;
-  /** Nothing starts by itself. */
-  canStartReDiagnosis: boolean;
 }
