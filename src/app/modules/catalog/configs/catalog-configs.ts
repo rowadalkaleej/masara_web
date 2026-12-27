@@ -87,6 +87,9 @@ export const V = {
     'PhotosVideosAndFiles',
     'BehaviourPlan',
     'MedicalInformation',
+    'PresentLevel',
+    'FamilyPriorities',
+    'StudentViews',
   ],
 } as const;
 

@@ -162,7 +162,8 @@
     "empty": "The diagnosis gave no present level.",
     "add": "Add a present level for another domain",
     "allAdded": "Every active domain has a present level.",
-    "writeOne": "Write a strength or a need, in one language at least."
+    "writeOne": "Write a strength or a need, in one language at least.",
+    "guardianReads": "The guardian reads it too, without the points that are not on this IEP and without what is hidden from them in the diagnosis."
   },
   "goals": {
     "academic": {
@@ -298,7 +299,10 @@
     "SessionDetailsAndNotes": "Session details and notes",
     "PhotosVideosAndFiles": "Photos, videos and files",
     "BehaviourPlan": "Behaviour plan",
-    "MedicalInformation": "Medical information"
+    "MedicalInformation": "Medical information",
+    "PresentLevel": "Present level",
+    "FamilyPriorities": "The family's priorities",
+    "StudentViews": "The student's own views"
   },
   "guardianSeesNothing": "Nothing",
   "off": "Off",
@@ -319,17 +323,21 @@
     "hint": "At most {{max}} characters. Save it empty to take the note away.",
     "family-priorities": {
       "title": "The family's priorities",
-      "empty": "Nothing written yet."
+      "empty": "Nothing written yet.",
+      "guardianReads": "The guardian reads them too."
     },
     "student-views": {
       "title": "The student's own views",
-      "empty": "Nothing written yet. This note is optional."
+      "empty": "Nothing written yet. This note is optional.",
+      "guardianReads": "The guardian reads them too."
     },
     "staff-note": {
       "title": "Medical note: what staff need to know",
       "about": "Everyone who reads this IEP sees it.",
       "aboutForWriter": "Everyone who reads this IEP sees it. Names and doses of medications do not belong here.",
-      "empty": "Nothing written yet."
+      "empty": "Nothing written yet.",
+      "aboutWithGuardian": "Everyone who reads this IEP sees it. The guardian reads it too, because medical information is shown to them.",
+      "aboutForWriterWithGuardian": "Everyone who reads this IEP sees it. The guardian reads it too, because medical information is shown to them. Names and doses of medications do not belong here."
     },
     "medications": {
       "title": "Medications: names and doses",
@@ -1367,7 +1375,8 @@
         "message": "The guardian will read it, marked as cancelled, with these parts: {{parts}}. They are told about it.",
         "withMedical": "The guardian will read it, marked as cancelled, with these parts: {{parts}}. The medical information has the names and doses of the medications. They are told about it."
       }
-    }
+    },
+    "readPresentLevel": "Read the present level before you show it: the guardian reads it as it was written."
   },
   "teamMeeting": {
     "title": "Team meeting",
@@ -1496,14 +1505,21 @@
       "title": "Your child's health",
       "needToKnow": "What the staff know, to take good care of your child",
       "medications": "Medications"
-    }
+    },
+    "presentLevel": {
+      "title": "Where your child is now",
+      "strengths": "What your child does well",
+      "needs": "What your child needs"
+    },
+    "familyPriorities": "What matters most to your family",
+    "studentViews": "What your child says"
   },
   "print": {
     "title": "Print the IEP",
     "print": "Print",
     "back": "Back to the IEP",
     "isLogged": "Each print of an IEP is logged with your name and the time. It is logged when you prepare the pages here. Printing them again while this page stays open is not logged again.",
-    "whatIsLeftOut": "The medications are never printed. Neither are the suggestions, the objectives that wait for a Supervisor, and the reviews.",
+    "whatIsLeftOut": "The medications are never printed. Neither are the suggestions, the objectives that wait for a Supervisor, the consultations and the reviews.",
     "prepare": "Prepare the pages",
     "supervisorOnly": "Only a Supervisor in the student's branch or the Head Supervisor prints an IEP.",
     "isDraft": "This is a draft. It is not in force.",

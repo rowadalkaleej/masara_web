@@ -158,10 +158,11 @@ describe('activating an IEP', () => {
     expect(words(radio('11/09/2026'))).toContain('iep.activation.proposed');
     expect(words(radio('30/04/2026'))).toContain('Second term');
     const groups = [...dialog()!.querySelectorAll('[role=group]')];
-    expect(groups.map((g) => g.querySelectorAll('mat-checkbox').length)).toEqual([2, 10]);
+    expect(groups.map((g) => g.querySelectorAll('mat-checkbox').length)).toEqual([2, 13]);
     expect(isTicked('Services') && isTicked('Progress')).toBe(true);
     expect(isTicked('MedicalInformation')).toBe(false);
     expect(dialog()!.textContent).toContain('iep.guardianView.never');
+    expect(dialog()!.textContent).toContain('iep.guardianView.readPresentLevel');
 
     await page.click(activateButton(page));
     const post = page.http.expectOne(`${IEP}/activate`);
@@ -624,6 +625,7 @@ describe('what the guardian sees', () => {
     const page = await openPlan(activated);
     await page.click(page.button('iep.edit', view(page)));
     expect(view(page).textContent).toContain('iep.guardianView.nothingYet');
+    expect(view(page).textContent).toContain('iep.guardianView.readPresentLevel');
     expect(view(page).textContent).not.toContain('iep.guardianView.willBeTold');
     await page.click(checkboxOf(view(page), 'iep.guardianParts.Progress'));
     await page.click(checkboxOf(view(page), 'iep.guardianParts.Services'));

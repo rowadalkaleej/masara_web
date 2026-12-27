@@ -29,8 +29,8 @@ import { WideTable } from './wide-table';
 
 /**
  * The IEP as it is printed: its head, then every part in the order of the page of the IEP, and the calendar of weeks on sheets
- * of its own. An empty part is left out. It has no part for the medications, the reviews and what is only suggested, because
- * the API never gives them for paper.
+ * of its own. An empty part is left out. It has no part for the medications, the consultation, the reviews and what is only
+ * suggested, because the API never gives them for paper: a copy can reach the guardians.
  */
 @Component({
   selector: 'app-printed-iep',
@@ -471,31 +471,6 @@ import { WideTable } from './wide-table';
       }
     }
 
-    @if (i.sections.consultation.entries.length) {
-      <section class="card consultation">
-        <h2 class="card-title">{{ 'iep.sections.names.Consultation' | transloco }}</h2>
-        @for (c of i.sections.consultation.entries; track c.id) {
-          <div class="entry">
-            <h3>
-              <bdi>{{ c.topic }}</bdi> · <bdi>{{ c.heldOn | appDate }}</bdi>
-            </h3>
-            <dl class="fields">
-              @for (name of consultationTexts; track name) {
-                @if (c[name]; as text) {
-                  <dt>{{ 'iep.consultation.' + name | transloco }}</dt>
-                  <dd class="text">
-                    <bdi>{{ text }}</bdi>
-                  </dd>
-                }
-              }
-              <dt>{{ 'iep.consultation.addedBy' | transloco }}</dt>
-              <dd>{{ c.addedBy | iepPerson }}</dd>
-            </dl>
-          </div>
-        }
-      </section>
-    }
-
     @if (i.services.medicalSupport.staffNote; as text) {
       <section class="card staff-note">
         <h2 class="card-title">{{ 'iep.notes.staff-note.title' | transloco }}</h2>
@@ -702,7 +677,6 @@ export class PrintedIep {
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   protected readonly familyTexts = ['contactHow', 'contactHowOften', 'guidance'] as const;
-  protected readonly consultationTexts = ['participants', 'outcome', 'notes'] as const;
   protected readonly goals = computed(() => {
     const { academicServices, skillServices } = this.print().iep;
     return [

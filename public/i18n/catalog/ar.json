@@ -725,7 +725,10 @@
       "SessionDetailsAndNotes": "تفاصيل الجلسات وملاحظاتها",
       "PhotosVideosAndFiles": "الصور والفيديوهات والملفات",
       "BehaviourPlan": "خطة السلوك",
-      "MedicalInformation": "المعلومات الطبية"
+      "MedicalInformation": "المعلومات الطبية",
+      "PresentLevel": "مستوى الأداء الحالي",
+      "FamilyPriorities": "أولويات الأسرة",
+      "StudentViews": "رأي الطالب"
     }
   },
   "errors": {

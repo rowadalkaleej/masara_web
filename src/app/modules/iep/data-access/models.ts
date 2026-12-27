@@ -72,6 +72,9 @@ export const GUARDIAN_PARTS = [
   'PhotosVideosAndFiles',
   'BehaviourPlan',
   'MedicalInformation',
+  'PresentLevel',
+  'FamilyPriorities',
+  'StudentViews',
 ] as const;
 
 export type IepLength = (typeof IEP_LENGTHS)[number];

@@ -188,10 +188,14 @@ export class SettingsCard implements HasUnsavedChanges {
     }
     return shown;
   });
-  /** Only the activation uses these. They change nothing after it, so they are gone from the page then. They are sent as they were. */
-  protected readonly hidden = computed(() =>
-    this.isDraft() ? [] : ['length', 'lengthMonths', 'guardianSees'],
-  );
+  /**
+   * Only the activation uses the first three. They change nothing after it, so they are gone from the page then. They are sent as they
+   * were. The consultation is not on paper at all: a copy can reach the guardians, who are never shown it.
+   */
+  protected readonly hidden = computed(() => [
+    ...(this.isDraft() ? [] : ['length', 'lengthMonths', 'guardianSees']),
+    ...(this.store.isOnPaper() ? ['consultation'] : []),
+  ]);
   protected readonly groups = computed(() =>
     SETTING_FIELDS.map(({ key, fields }) => ({
       key,

@@ -725,7 +725,10 @@
       "SessionDetailsAndNotes": "session details and notes",
       "PhotosVideosAndFiles": "photos, videos and files",
       "BehaviourPlan": "behaviour plan",
-      "MedicalInformation": "medical information"
+      "MedicalInformation": "medical information",
+      "PresentLevel": "present level",
+      "FamilyPriorities": "the family's priorities",
+      "StudentViews": "the student's own views"
     }
   },
   "errors": {

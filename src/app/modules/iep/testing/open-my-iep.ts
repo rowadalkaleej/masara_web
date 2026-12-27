@@ -36,6 +36,19 @@ export const childIep: GuardianIep = {
   startDate: '2026-03-12',
   endDate: '2026-06-25',
   endedOn: null,
+  presentLevel: [
+    {
+      domain: { ar: 'التواصل', en: 'Communication' },
+      strengths: { ar: 'يتواصل بالنظر', en: 'Makes eye contact' },
+      needs: { ar: null, en: 'Needs more words' },
+    },
+    {
+      domain: { ar: 'الحركي', en: 'Motor' },
+      strengths: null,
+      needs: { ar: 'يحتاج إلى توازن', en: 'Needs balance' },
+    },
+  ],
+  familyPriorities: 'Asks for water',
   goalsAndObjectives: [
     {
       domain: { ar: 'التواصل', en: 'Communication' },
@@ -60,6 +73,7 @@ export const childIep: GuardianIep = {
 /** With something in every part. */
 export const fullChildIep: GuardianIep = {
   ...childIep,
+  studentViews: 'I like to draw',
   goalsAndObjectives: [
     {
       domain: { ar: 'الأكاديمي', en: 'Academic' },

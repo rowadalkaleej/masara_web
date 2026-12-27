@@ -705,6 +705,17 @@ describe('the medical texts', () => {
     );
   });
 
+  it.each([
+    ['who writes it', activated, false, 'aboutForWriter'],
+    ['who writes it', activated, true, 'aboutForWriterWithGuardian'],
+    ['who only reads it', readOnly(activated), false, 'about'],
+    ['who only reads it', readOnly(activated), true, 'aboutWithGuardian'],
+  ])('say to %s whether the guardian reads the note for staff', async (_, iep, isRead, key) => {
+    const page = await openPlan(isRead ? withMedical(iep) : iep);
+    const note = noteWith(page, 'iep.notes.staff-note.title')!;
+    expect(words(note.querySelector('.about')!)).toBe(`iep.notes.staff-note.${key}`);
+  });
+
   it('say that the medications are empty to who does get them', async () => {
     const page = await openPlan(
       readOnly(withServices({ medicalSupport: { staffNote: null, medications: { text: null } } })),

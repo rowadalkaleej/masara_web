@@ -89,6 +89,13 @@ export interface GuardianMedicalInformation {
   medications: string | null;
 }
 
+/** What the child can do in a domain, and what they need. One of the two is there. */
+export interface GuardianPresentLevel {
+  domain: IepText;
+  strengths: IepText | null;
+  needs: IepText | null;
+}
+
 /** An IEP of the child. A part that the guardian is not shown is not in the answer, and nothing says so. */
 export interface GuardianIep {
   id: string;
@@ -106,6 +113,10 @@ export interface GuardianIep {
   familyRole?: GuardianFamilyRole;
   behaviourPlan?: GuardianBehaviour[];
   medicalInformation?: GuardianMedicalInformation;
+  presentLevel?: GuardianPresentLevel[];
+  familyPriorities?: string;
+  /** The child's own. */
+  studentViews?: string;
 }
 
 export interface GuardianIepPage {

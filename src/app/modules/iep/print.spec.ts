@@ -183,6 +183,40 @@ describe('printing an IEP', () => {
     expect(page.el.textContent).not.toMatch(/waitsFor|leftTeam|noAccess|withoutObjectiveHint/);
   });
 
+  it('has nothing of a consultation, also when the answer has one, and does not say that it is left out', async () => {
+    const page = await openPrinted({
+      iep: {
+        ...onPaper.iep,
+        sections: {
+          ...noSections,
+          consultation: {
+            canAddEntry: false,
+            section: { ...noSections.consultation.section, isShown: true, hasEntry: true },
+            entries: [
+              {
+                id: 'c1',
+                heldOn: '2026-04-01',
+                participants: 'Mona',
+                topic: 'Seating',
+                outcome: 'In front',
+                notes: null,
+                addedBy: sara,
+                addedAt: '2026-04-01T08:00:00Z',
+                correctedBy: null,
+                correctedAt: null,
+                canEdit: false,
+              },
+            ],
+          },
+        },
+      },
+    });
+    const paper = page.el.querySelector('app-printed-iep')!;
+    expect(paper.textContent).not.toMatch(/consultation|Seating|In front/i);
+    // The settings of the other sections are there.
+    expect(paper.textContent).toContain('iep.settings.familyRole');
+  });
+
   it('says of a Draft that it is one, and has no calendar', async () => {
     const page = await openPrinted({ iep: readOnly(draft), calendar: null });
     expect(words(page.el.querySelector('.draft'))).toBe('iep.print.isDraft');
@@ -295,6 +329,6 @@ describe('printing an IEP', () => {
       },
     });
     expect(words(page.el.querySelector('.family-role'))).toContain('Praise him');
-    expect(page.el.querySelector('.behaviour-plan, .transition-plan, .consultation')).toBeNull();
+    expect(page.el.querySelector('.behaviour-plan, .transition-plan')).toBeNull();
   });
 });

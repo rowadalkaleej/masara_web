@@ -58,6 +58,7 @@ export class GuardianPartsChoice {
         }
       </div>
     }
+    <p>{{ 'iep.guardianView.readPresentLevel' | transloco }}</p>
     <p class="muted">
       {{
         (hasEnded() ? 'iep.guardianView.nothingRecorded' : 'iep.guardianView.nothingYet')

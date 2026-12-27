@@ -1207,7 +1207,8 @@ describe('the IEP screens, with the real translations', () => {
         await pressIn(page, card, texts.edit);
         expect(card.textContent).not.toMatch(RAW);
       }
-      expect(view.querySelectorAll('mat-checkbox')).toHaveLength(12);
+      expect(view.querySelectorAll('mat-checkbox')).toHaveLength(15);
+      expect(words(view)).toContain(texts.guardianView.readPresentLevel);
     },
   );
 
