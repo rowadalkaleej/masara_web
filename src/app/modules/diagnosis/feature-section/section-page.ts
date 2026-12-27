@@ -27,6 +27,7 @@ import {
   PageHeader,
   Tag,
   clearApiErrors,
+  todayIn,
 } from '@shared';
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
 import { ParentAnswer } from '../data-access/parent-item-models';
@@ -40,7 +41,6 @@ import {
   DxStudentLinePipe,
   diagnosisErrorKey,
   isOutdated,
-  todayIn,
 } from '../ui/diagnosis-ui';
 import { focusFirstInvalid } from '../ui/item-forms';
 import { NoteFields, NoteText } from '../ui/note-fields';

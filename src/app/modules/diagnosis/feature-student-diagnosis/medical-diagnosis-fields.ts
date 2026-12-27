@@ -6,7 +6,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DefinitionApis, DefinitionDetails, FormField, LocalNamePipe } from '@shared';
+import { DefinitionApis, DefinitionDetails, FormField, LocalNamePipe, todayIn } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, merge, of, switchMap } from 'rxjs';
 import {
@@ -23,7 +23,7 @@ import {
   Severity,
   Subtype,
 } from '../data-access/models';
-import { notAfter, optionalText, textOrNull, todayIn } from '../ui/diagnosis-ui';
+import { notAfter, optionalText, textOrNull } from '../ui/diagnosis-ui';
 
 const MEDICAL_DIAGNOSIS = 'catalog.medical_diagnosis';
 

@@ -4,7 +4,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField } from '@shared';
-import { IepCareTeamMember } from '../data-access/models';
+import { IepCareTeamMember, IepPerson } from '../data-access/models';
 import { IepPersonPipe } from '../ui/iep-ui';
 
 /** The care team members who work in the student's branch: only they can be given something on the IEP. */
@@ -42,8 +42,8 @@ export const withAccess = (members: readonly IepCareTeamMember[]): IepCareTeamMe
             @if (noneText(); as text) {
               <mat-option [value]="null">{{ text }}</mat-option>
             }
-            @for (m of candidates(); track m.user.id) {
-              <mat-option [value]="m.user.id">{{ m.user | iepPerson }}</mat-option>
+            @for (who of candidates(); track who.id) {
+              <mat-option [value]="who.id">{{ who | iepPerson }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -68,13 +68,21 @@ export class MemberSelect {
   readonly members = input.required<readonly IepCareTeamMember[]>();
   /** The id of someone who is not offered: they have it already. */
   readonly except = input<string | null>(null);
+  /** Who has it now. They can stay, also when they left the care team. */
+  readonly current = input<IepPerson | null>(null);
   readonly inputId = input.required<string>();
   readonly label = input.required<string>();
   readonly control = input.required<FormControl<string | null>>();
   /** What it means to choose nobody. Without it somebody has to be chosen. */
   readonly noneText = input('');
 
-  protected readonly candidates = computed(() =>
-    withAccess(this.members()).filter((m) => m.user.id !== this.except()),
-  );
+  protected readonly candidates = computed(() => {
+    const current = this.current();
+    const offered = withAccess(this.members())
+      .map((m) => m.user)
+      .filter((who) => who.id !== this.except());
+    return current && offered.every((who) => who.id !== current.id)
+      ? [current, ...offered]
+      : offered;
+  });
 }

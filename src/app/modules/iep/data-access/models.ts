@@ -4,6 +4,7 @@ import type {
   IepPlacement,
   IepSessionForm,
 } from './accommodation-models';
+import type { IepSections } from './section-models';
 import type { IepServices } from './service-models';
 
 /** DTOs of the IEPs in the Iep module of the API (`Iep.Contracts.Ieps`). */
@@ -296,6 +297,7 @@ export interface Iep extends IepSummary {
   classTimetable: IepClassTimetable | null;
   /** Those that were replaced, the newest first. Null for who may not open them. */
   earlierClassTimetables: IepClassTimetable[] | null;
+  sections: IepSections;
   presentLevel: IepPresentLevel[];
   familyPriorities: string | null;
   studentViews: string | null;
@@ -349,7 +351,7 @@ export interface HistoryChange {
   field: string;
   before: HistoryValue | null;
   after: HistoryValue | null;
-  /** The domain of a present level, the performance of an objective, or the name of a service or an accommodation. */
+  /** The domain of a present level, the performance of an objective, or the name of any other part or entry. */
   of: HistoryValue | null;
 }
 
@@ -388,7 +390,24 @@ export type HistoryKind =
   | 'PlacementChosen'
   | 'SessionFormAdded'
   | 'SessionFormRemoved'
-  | 'ClassTimetableAttached';
+  | 'ClassTimetableAttached'
+  | 'SectionAdded'
+  | 'SectionRemoved'
+  | 'BehaviourAdded'
+  | 'BehaviourChanged'
+  | 'BehaviourRemoved'
+  | 'TransitionPlanChanged'
+  | 'TransitionPlanRemoved'
+  | 'TransitionActionAdded'
+  | 'TransitionActionChanged'
+  | 'TransitionActionRemoved'
+  | 'FamilyRoleChanged'
+  | 'FamilyPracticeAdded'
+  | 'FamilyPracticeChanged'
+  | 'FamilyPracticeRemoved'
+  | 'ConsultationAdded'
+  | 'ConsultationChanged'
+  | 'ConsultationRemoved';
 
 export interface HistoryItem {
   id: string;

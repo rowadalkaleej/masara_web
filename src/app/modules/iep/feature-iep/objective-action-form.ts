@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, formatAppDate } from '@shared';
+import { FormField, HasUnsavedChanges, todayIn } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -182,11 +182,7 @@ export class ObjectiveActionForm implements OnInit, HasUnsavedChanges {
 
   protected readonly max = NOTE_MAX;
   /** Where the school is, which can be a day away from the computer. */
-  protected readonly today = formatAppDate(new Date(), 'date', {
-    timeZone: this.settings.timeZone(),
-    dateFormat: 'yyyy-MM-dd',
-    calendar: 'gregorian',
-  });
+  protected readonly today = todayIn(this.settings.timeZone());
   protected readonly error = signal<string | null>(null);
   protected readonly candidates = computed(() => withAccess(this.members()));
   protected readonly form = new FormGroup({

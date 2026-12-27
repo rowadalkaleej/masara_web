@@ -11,12 +11,16 @@ import {
   IepObjective,
 } from '@modules/iep/data-access/models';
 import { ACCOMMODATION_TYPES } from '@modules/iep/data-access/accommodation-models';
+import { LIKELY_REASONS } from '@modules/iep/data-access/section-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import {
+  addedSection,
   draft,
   entry,
   inPrimary,
   longerTime,
+  mona,
+  noSections,
   objective,
   offeredAccommodation,
   offeredForm,
@@ -158,6 +162,35 @@ const CHANGES: HistoryChange[] = [
   change('periodsPerWeek', null, '6'),
   change('sharedActivities', null, 'Art'),
   change('classTimetable', 'a.pdf', 'b.pdf'),
+  change('section', null, 'FamilyRole'),
+  change('behaviour', 'Shouts', 'Leaves his seat'),
+  // What somebody wrote is the name of the entry.
+  { ...change('likelyReason', 'Attention', 'Sensory'), of: value('Shouts') },
+  {
+    field: 'strategies',
+    before: null,
+    after: { value: null, ar: 'أ\nب', en: 'A\nB' },
+    of: value('Shouts'),
+  },
+  { ...change('done', 'false', 'true'), of: value('Visit') },
+  { ...change('dueDate', '2026-03-10', '2026-03-12'), of: value('Visit') },
+  { field: 'linkedObjective', before: both, after: null, of: value('Shouts') },
+  { field: 'instruction', before: null, after: both, of: both },
+  change('transitionType', 'NextStage', 'Work'),
+  change('expectedDate', null, '2026-09-01'),
+  change('heldOn', '2026-03-10', '2026-03-12'),
+  ...[
+    'replacementBehaviour',
+    'whatToDo',
+    'action',
+    'contactHow',
+    'contactHowOften',
+    'guidance',
+    'topic',
+    'participants',
+    'outcome',
+    'notes',
+  ].map((field) => change(field, null, 'Words')),
 ];
 const KINDS: HistoryKind[] = [
   'Created',
@@ -195,6 +228,23 @@ const KINDS: HistoryKind[] = [
   'SessionFormAdded',
   'SessionFormRemoved',
   'ClassTimetableAttached',
+  'SectionAdded',
+  'SectionRemoved',
+  'BehaviourAdded',
+  'BehaviourChanged',
+  'BehaviourRemoved',
+  'TransitionPlanChanged',
+  'TransitionPlanRemoved',
+  'TransitionActionAdded',
+  'TransitionActionChanged',
+  'TransitionActionRemoved',
+  'FamilyRoleChanged',
+  'FamilyPracticeAdded',
+  'FamilyPracticeChanged',
+  'FamilyPracticeRemoved',
+  'ConsultationAdded',
+  'ConsultationChanged',
+  'ConsultationRemoved',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,
@@ -307,6 +357,9 @@ describe('the IEP screens, with the real translations', () => {
         'من «20» إلى «محسوب»',
         'المواد · يقرأ: أ وب',
         'من «صف خاص» إلى «دمج جزئي»',
+        'السبب المرجح · Shouts: من «لفت الانتباه» إلى «حسي»',
+        'الإنجاز · Visit: من «لم يتم» إلى «تم»',
+        'القسم: دور الأسرة',
       ],
     },
     {
@@ -325,6 +378,9 @@ describe('the IEP screens, with the real translations', () => {
         'from "20" to "worked out"',
         'Subjects · Reads: A and B',
         'from "Special class" to "Partial inclusion"',
+        'Likely reason · Shouts: from "To get attention" to "Sensory"',
+        'Done · Visit: from "Not done" to "Done"',
+        'Section: Family role',
       ],
     },
   ])('have every text on the plan, its forms and its history ($language)', async (given) => {
@@ -710,6 +766,160 @@ describe('the IEP screens, with the real translations', () => {
     },
   );
 
+  const measured = { id: 'o1', performance: objective.performance, status: null, isPending: true };
+  const inSection = { ...addedSection, hasEntry: true };
+  /** The four sections with an entry in every state. */
+  const withSections: Iep = {
+    ...started,
+    status: 'Active',
+    sections: {
+      behaviourPlan: {
+        section: inSection,
+        entries: LIKELY_REASONS.map((likelyReason) => ({
+          id: likelyReason,
+          behaviour: 'Shouts',
+          likelyReason,
+          strategies: [entry('st1', 'النمذجة', 'Modelling')],
+          responsible: mona,
+          replacementBehaviour: 'Asks',
+          whatToDo: 'Wait',
+          objective: measured,
+        })),
+      },
+      transitionPlan: {
+        section: inSection,
+        type: 'NextStage',
+        expectedDate: '2026-09-01',
+        actions: [false, true].map((isDone) => ({
+          id: `a-${isDone}`,
+          description: 'Visit',
+          responsible: sara,
+          dueDate: '2026-03-10',
+          isDone,
+          doneAt: isDone ? '2026-03-09T08:00:00Z' : null,
+          doneBy: isDone ? sara : null,
+        })),
+      },
+      familyRole: {
+        section: inSection,
+        practices: [
+          {
+            id: 'p1',
+            objective: { ...measured, id: 'other', status: 'Stopped', isPending: false },
+            instruction: { ar: 'اقرأ', en: 'Read' },
+            isPrefilled: true,
+          },
+        ],
+        contactHow: 'Phone',
+        contactHowOften: null,
+        guidance: null,
+      },
+      consultation: {
+        section: inSection,
+        entries: [
+          {
+            id: 'n1',
+            heldOn: '2026-03-20',
+            participants: 'Mona',
+            topic: 'Seating',
+            outcome: 'Front row',
+            notes: 'Try it',
+            addedBy: mona,
+            addedAt: '2026-03-20T08:00:00Z',
+            correctedBy: sara,
+            correctedAt: '2026-03-21T08:00:00Z',
+          },
+        ],
+        canAddEntry: true,
+      },
+    },
+  };
+
+  it.each([
+    {
+      ...arabic,
+      texts: ['متأخر', 'مأخوذ من الدليل', 'لا يراه ولي الأمر أبدًا', 'بصياغة خاصة، غير معتمد'],
+    },
+    {
+      ...english,
+      texts: ['Overdue', 'Filled in from the catalog', 'guardian never sees it', 'not approved'],
+    },
+  ])('have every text of the optional sections and of their forms ($language)', async (given) => {
+    const page = await openPlan(withSections, given);
+    const part = page.el.querySelector('app-optional-sections')!;
+    for (const text of given.texts) expect(part.textContent).toContain(text);
+    expect(part.textContent).not.toMatch(RAW);
+    const { iep: texts } = given.translations;
+    let forms = 0;
+    const tryForm = async (root: Element, button: HTMLElement) => {
+      button.click();
+      await page.tick();
+      expect(root.textContent).not.toMatch(RAW);
+      root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await page.tick();
+      expect(root.textContent).not.toMatch(RAW);
+      forms++;
+      root.querySelector<HTMLElement>('.form-actions button[type=button]')?.click();
+      await page.tick();
+    };
+    for (const button of [
+      texts.behaviour.add,
+      texts.transition.addAction,
+      texts.family.add,
+      texts.consultation.add,
+    ]) {
+      const found = [...part.querySelectorAll<HTMLElement>('.title button')].find((b) =>
+        words(b).startsWith(button),
+      )!;
+      await tryForm(found.closest('app-section-card')!, found);
+    }
+    for (const item of part.querySelectorAll('app-section-entry')) {
+      await tryForm(item, item.querySelector<HTMLElement>('.actions button')!);
+    }
+    // Four new entries, and the four behaviours, the plan, its two actions, the contact, the practice and the consultation.
+    expect(forms).toBe(14);
+  });
+
+  it.each([arabic, english])(
+    'have every text of sections that are empty or hidden ($language)',
+    async (given) => {
+      const required = { ...addedSection, state: 'Required' as const };
+      const page = await openPlan(
+        {
+          ...started,
+          sections: {
+            ...noSections,
+            transitionPlan: { ...noSections.transitionPlan, section: required },
+            consultation: { ...noSections.consultation, section: required },
+          },
+        },
+        given,
+      );
+      const part = page.el.querySelector('app-optional-sections')!;
+      const { sections, transition, consultation } = given.translations.iep;
+      for (const text of [
+        sections.needed,
+        sections.hide,
+        sections.add.FamilyRole,
+        transition.empty,
+        consultation.fromActive,
+      ]) {
+        expect(part.textContent).toContain(text);
+      }
+      expect(part.textContent).not.toMatch(RAW);
+    },
+  );
+
+  it('say in both languages that the actions go with the plan, and what an objective leaves', () => {
+    expect(arIep.transition.remove.message).toContain('كل إجراءاتها');
+    expect(enIep.transition.remove.message).toContain('all its actions');
+    for (const { actions, ownText } of [arIep, enIep]) {
+      expect(actions.remove.message).toContain('{{also}}');
+      expect(ownText.withdrawal.message).toContain('{{also}}');
+      expect(Object.keys(actions.remove.also)).toEqual(['both', 'family', 'behaviour']);
+    }
+  });
+
   it.each([arabic, english])('have every text of the other statuses ($language)', async (given) => {
     const page = await open('/iep/students/s1', given);
     const statuses = ['Draft', 'Active', 'Completed', 'Cancelled'] as const;
@@ -774,6 +984,24 @@ describe('the IEP screens, with the real translations', () => {
     'iep.class_timetable.not_found',
     'iep.class_timetable.file_type',
     'iep.class_timetable.file_too_large',
+    'iep.sections.not_added',
+    'iep.sections.in_settings',
+    'iep.sections.not_empty',
+    'iep.behaviour_plan.not_found',
+    'iep.behaviour_plan.strategy_not_offered',
+    'iep.behaviour_plan.responsible_not_on_care_team',
+    'iep.behaviour_plan.objective_not_quantity',
+    'iep.transition_plan.not_found',
+    'iep.transition_plan.action_not_found',
+    'iep.transition_plan.responsible_not_staff',
+    'iep.family_role.not_found',
+    'iep.family_role.already_added',
+    'iep.family_role.objective_pending',
+    'iep.consultation.not_found',
+    'iep.consultation.active_only',
+    'iep.consultation.care_team_only',
+    'iep.consultation.in_future',
+    'iep.objectives.measures_behaviour',
   ])('say in both languages what %s means', (code) => {
     const path = code.split('.').slice(1);
     for (const { errors } of [arIep, enIep]) {

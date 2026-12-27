@@ -75,6 +75,15 @@ export function formatAppDate(
   return `${day} ${time}`;
 }
 
+/** Today as `yyyy-MM-dd` in the school's time zone, which can be a day away from the computer's. */
+export function todayIn(timeZone: string): string {
+  return formatAppDate(new Date(), 'date', {
+    timeZone,
+    dateFormat: 'yyyy-MM-dd',
+    calendar: 'gregorian',
+  });
+}
+
 /** `{{ value | appDate }}`, `{{ value | appDate: 'datetime' }}`. Follows setting changes at once. */
 @Pipe({ name: 'appDate', pure: false })
 export class AppDatePipe implements PipeTransform {

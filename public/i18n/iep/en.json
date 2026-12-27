@@ -282,7 +282,24 @@
       "PlacementChosen": "Placement chosen",
       "SessionFormAdded": "Session form added",
       "SessionFormRemoved": "Session form removed",
-      "ClassTimetableAttached": "Regular class timetable attached"
+      "ClassTimetableAttached": "Regular class timetable attached",
+      "SectionAdded": "Optional section added",
+      "SectionRemoved": "Optional section hidden",
+      "BehaviourAdded": "Target behaviour added",
+      "BehaviourChanged": "Target behaviour changed",
+      "BehaviourRemoved": "Target behaviour removed",
+      "TransitionPlanChanged": "Transition plan started or changed",
+      "TransitionPlanRemoved": "Transition plan removed",
+      "TransitionActionAdded": "Transition action added",
+      "TransitionActionChanged": "Transition action changed",
+      "TransitionActionRemoved": "Transition action removed",
+      "FamilyRoleChanged": "Contact with the family changed",
+      "FamilyPracticeAdded": "Objective to practise at home added",
+      "FamilyPracticeChanged": "Instruction for home changed",
+      "FamilyPracticeRemoved": "Objective to practise at home removed",
+      "ConsultationAdded": "Consultation added",
+      "ConsultationChanged": "Consultation corrected",
+      "ConsultationRemoved": "Consultation removed"
     },
     "fields": {
       "ageRange": "Age range",
@@ -346,7 +363,28 @@
       "sharedActivities": "Shared subjects or activities",
       "sessionForm": "Session form",
       "sessionForms": "Session forms",
-      "classTimetable": "Timetable file"
+      "classTimetable": "Timetable file",
+      "section": "Section",
+      "behaviour": "Target behaviour",
+      "likelyReason": "Likely reason",
+      "strategies": "Strategies",
+      "replacementBehaviour": "What to do instead",
+      "whatToDo": "What to do when it happens",
+      "linkedObjective": "Objective that measures it",
+      "transitionType": "The student moves to",
+      "expectedDate": "Expected date",
+      "action": "Action",
+      "dueDate": "Due date",
+      "done": "Done",
+      "contactHow": "How the school contacts the family",
+      "contactHowOften": "How often the school contacts the family",
+      "guidance": "Guidance given to the family",
+      "instruction": "What the family does at home",
+      "topic": "Topic",
+      "heldOn": "Date of the consultation",
+      "participants": "Who took part",
+      "outcome": "Outcome",
+      "notes": "Notes"
     }
   },
   "errors": {
@@ -388,7 +426,8 @@
       "remove_draft_only": "An objective is removed from a draft only. On an active IEP a Supervisor stops it.",
       "pending": "This objective is still in own words without approval. Reject it or withdraw it instead of stopping it.",
       "not_pending": "This objective is approved, so its wording no longer changes.",
-      "not_waiting": "This objective no longer waits for a decision: somebody else decided first, or it was changed."
+      "not_waiting": "This objective no longer waits for a decision: somebody else decided first, or it was changed.",
+      "measures_behaviour": "A target behaviour of the behaviour plan is measured by this objective, so it stays a quantity. To measure it in another way, first edit that behaviour and choose no objective or another one."
     },
     "goals": {
       "domain_not_offered": "This domain is no longer active in the catalog. Choose another one.",
@@ -424,6 +463,33 @@
       "not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
       "file_type": "Choose a PDF, JPEG or PNG file.",
       "file_too_large": "The file is larger than 10 MB."
+    },
+    "sections": {
+      "not_added": "This section was not added by hand, so it cannot be hidden here.",
+      "in_settings": "The settings of this IEP show this section. Change it in the settings.",
+      "not_empty": "Somebody wrote in this section, so it stays."
+    },
+    "behaviour_plan": {
+      "not_found": "The behaviour plan no longer has this behaviour.",
+      "strategy_not_offered": "One of these strategies is no longer active in the catalog. Take it out or choose another one.",
+      "responsible_not_on_care_team": "Choose a care team member who works in the student's branch.",
+      "objective_not_quantity": "This objective is no longer measured as a quantity. Choose another one, or no objective."
+    },
+    "transition_plan": {
+      "not_found": "This IEP no longer has a transition plan.",
+      "action_not_found": "The transition plan no longer has this action.",
+      "responsible_not_staff": "Choose someone who works in the student's branch."
+    },
+    "family_role": {
+      "not_found": "The family role no longer has this objective.",
+      "already_added": "The family role has this objective already. Edit it there.",
+      "objective_pending": "This objective is in own words and not approved yet. It can be practised at home after the approval."
+    },
+    "consultation": {
+      "not_found": "The log no longer has this consultation.",
+      "active_only": "A consultation is logged only while the IEP is active.",
+      "care_team_only": "Only a care team member or a Supervisor adds a consultation.",
+      "in_future": "The date of a consultation cannot be after today."
     }
   },
   "measurementTypes": {
@@ -466,7 +532,7 @@
     "withdraw": "Withdraw",
     "withdrawal": {
       "title": "Withdraw this objective?",
-      "message": "\"{{name}}\" is taken off the IEP, and its points wait for an objective again."
+      "message": "\"{{name}}\" is taken off the IEP, and its points wait for an objective again.{{also}}"
     }
   },
   "actions": {
@@ -474,7 +540,12 @@
     "reasonHint": "At most {{max}} characters.",
     "remove": {
       "title": "Remove this objective?",
-      "message": "\"{{name}}\" is taken off this draft, and its points wait for an objective again. It can be added again later."
+      "message": "\"{{name}}\" is taken off this draft, and its points wait for an objective again. It can be added again later.{{also}}",
+      "also": {
+        "both": "It also leaves the family role, and the behaviour plan no longer measures a behaviour by it.",
+        "family": "It also leaves the family role.",
+        "behaviour": "The behaviour plan no longer measures a behaviour by it."
+      }
     },
     "responsible": {
       "open": "Change the responsible person",
@@ -786,5 +857,116 @@
     "replace": "Replace the file",
     "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
     "earlier": "Earlier files"
+  },
+  "sections": {
+    "title": "Extra sections",
+    "hide": "Hide this section",
+    "needed": "Needed before activation",
+    "pending": "Own words, not approved",
+    "names": {
+      "BehaviourPlan": "Behaviour plan",
+      "TransitionPlan": "Transition plan",
+      "FamilyRole": "Family role",
+      "Consultation": "Consultation"
+    },
+    "add": {
+      "BehaviourPlan": "Add a behaviour plan",
+      "TransitionPlan": "Add a transition plan",
+      "FamilyRole": "Add a family role",
+      "Consultation": "Add the consultation log"
+    }
+  },
+  "behaviour": {
+    "add": "Add a behaviour",
+    "empty": "No target behaviour yet.",
+    "behaviour": "Target behaviour",
+    "likelyReason": "Likely reason",
+    "reasons": {
+      "Attention": "To get attention",
+      "ItemOrActivity": "To get an item or an activity",
+      "Avoidance": "To avoid or stop something",
+      "Sensory": "Sensory"
+    },
+    "replacementBehaviour": "What the student learns to do instead",
+    "strategies": "Strategies",
+    "strategiesHint": "Search in the teaching strategies of the catalog. Choose one at least.",
+    "whatToDo": "What to do when it happens",
+    "responsible": "Responsible person",
+    "objective": "Measured by",
+    "objectiveHint": "Optional: an objective of this IEP that is measured as a quantity.",
+    "noObjective": "No objective",
+    "remove": {
+      "title": "Remove this behaviour?",
+      "message": "\"{{name}}\" is taken off the behaviour plan. The history keeps what it said."
+    }
+  },
+  "transition": {
+    "start": "Start the plan",
+    "addAction": "Add an action",
+    "empty": "No transition plan yet.",
+    "noActions": "No action yet.",
+    "type": "The student moves to",
+    "types": {
+      "NextStage": "Next stage",
+      "Inclusion": "Inclusion",
+      "VocationalTraining": "Vocational training",
+      "Work": "Work"
+    },
+    "expectedDate": "Expected date",
+    "description": "Action",
+    "responsible": "Responsible person",
+    "dueDate": "Due date",
+    "done": "Done",
+    "doneBy": "Done, ticked by",
+    "overdue": "Overdue",
+    "isDone": {
+      "true": "Done",
+      "false": "Not done"
+    },
+    "remove": {
+      "title": "Remove the transition plan?",
+      "message": "The plan \"{{name}}\" is taken off the IEP, and all its actions go with it. The history keeps what they said."
+    },
+    "removeAction": {
+      "title": "Remove this action?",
+      "message": "\"{{name}}\" is taken off the transition plan. The history keeps what it said."
+    }
+  },
+  "family": {
+    "add": "Add an objective to practise",
+    "empty": "No objective to practise at home yet.",
+    "objective": "Objective to practise at home",
+    "instruction": "What the family does at home",
+    "instructionHint": "In Arabic, in English or in both.",
+    "prefilled": "Filled in from the catalog",
+    "contact": "Contact with the family",
+    "contactHow": "How the school contacts them",
+    "contactHowHint": "For example by phone.",
+    "contactHowOften": "How often",
+    "contactHowOftenHint": "For example every week.",
+    "guidance": "Guidance given to the family",
+    "remove": {
+      "title": "Take this objective out of the family role?",
+      "message": "The family no longer practises \"{{name}}\" at home. The objective itself stays on the IEP."
+    }
+  },
+  "consultation": {
+    "add": "Add a consultation",
+    "empty": "No consultation yet.",
+    "fromActive": "The log starts when the IEP is active.",
+    "notForGuardian": "For staff only: the guardian never sees it.",
+    "heldOn": "Date",
+    "topic": "Topic",
+    "participants": "Who took part",
+    "outcome": "Outcome",
+    "outcomeField": "Outcome (optional)",
+    "notes": "Notes",
+    "notesField": "Notes (optional)",
+    "addedBy": "Added by",
+    "correctedBy": "Corrected by",
+    "remove": {
+      "title": "Remove this consultation?",
+      "message": "\"{{name}}\" is taken off the log. The history keeps what it said."
+    }
   }
 }

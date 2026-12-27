@@ -13,16 +13,10 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
+import { AppDatePipe, FormField, applyDefinitionErrors, todayIn } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, ReportExpectation } from '../data-access/models';
-import {
-  diagnosisErrorKey,
-  isOutOfReach,
-  isOutdated,
-  notBefore,
-  todayIn,
-} from '../ui/diagnosis-ui';
+import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/diagnosis-ui';
 
 /**
  * What is expected of a report that is not on file: the date it should arrive, or that it is not required. A
