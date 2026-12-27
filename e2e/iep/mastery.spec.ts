@@ -14,7 +14,7 @@ const button = (root: Page | Locator, name: string | RegExp) =>
 /** Starts the session of this address, as somebody at a computer. */
 async function start(page: Page, session: string): Promise<void> {
   await page.goto(session);
-  await button(page, 'Start').click();
+  await button(page, 'Start now').click();
   await expect(running(page)).toBeFocused();
 }
 
