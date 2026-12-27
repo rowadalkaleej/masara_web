@@ -4,7 +4,7 @@ import { Iep } from './data-access/models';
 import { IepSession, IepSessionWeek } from './data-access/session-models';
 import { activated, completed, readOnly, sara, started } from './testing/iep-data';
 import { CONFLICT, HISTORY, IEP, openPlan } from './testing/open-iep';
-import { Opened, typeIn } from './testing/page-actions';
+import { Opened, dialog, dialogGone, typeIn } from './testing/page-actions';
 import { counts, emptyWeek, pageOf, session, week, withSessions } from './testing/session-data';
 
 const WEEK = `${IEP}/sessions`;
@@ -60,8 +60,8 @@ describe('the week of the sessions on the page of an IEP', () => {
       ...week,
       days: week.days.map((d) => (d.sessions.length ? { ...d, sessions: [own] } : d)),
     });
-    expect(title(page)).toContain('5 April');
-    expect(title(page)).toContain('9 April 2026');
+    expect(title(page)).toContain('05/04/2026');
+    expect(title(page)).toContain('09/04/2026');
     const [sunday, monday, , wednesday] = days(page);
     expect(words(sunday.querySelector('h4'))).toMatch(/^Sunday,? 5 April$/);
     expect(words(sunday)).toContain('iep.sessions.week.none');
@@ -106,17 +106,21 @@ describe('the week of the sessions on the page of an IEP', () => {
   it('turns to the next and the previous week, and shows the one that the API gives', async () => {
     const page = await open();
     const press = (key: string) => page.click(page.button(`iep.sessions.week.${key}`, card(page)));
-    expect(isOff(page.button('iep.sessions.week.now', card(page)))).toBe(true);
+    const now = page.button('iep.sessions.week.now', card(page))!;
+    expect(isOff(now)).toBe(true);
+    expect(document.getElementById(now.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'iep.sessions.week.isNow',
+    );
     await press('next');
     expect(await answerWeek(page, emptyWeek('2026-04-12'))).toBe('2026-04-12');
-    expect(title(page)).toContain('12 April');
+    expect(title(page)).toContain('12/04/2026');
     await press('previous');
     // Another one than was asked for.
     expect(await answerWeek(page, emptyWeek('2026-03-29'))).toBe('2026-04-05');
-    expect(title(page)).toContain('29 March');
+    expect(title(page)).toContain('29/03/2026');
     await press('now');
     expect(await answerWeek(page, week)).toBeNull();
-    expect(title(page)).toContain('5 April');
+    expect(title(page)).toContain('05/04/2026');
   });
 
   it.each([
@@ -130,6 +134,13 @@ describe('the week of the sessions on the page of an IEP', () => {
     const page = await open({ ...emptyWeek(start), services: [none] });
     expect(isOff(page.button('iep.sessions.week.previous', card(page)))).toBe(a);
     expect(isOff(page.button('iep.sessions.week.next', card(page)))).toBe(b);
+    // A button that is off says why.
+    const reasonOf = (key: string) =>
+      document.getElementById(
+        page.button(`iep.sessions.week.${key}`, card(page))!.getAttribute('aria-describedby') ?? '',
+      )?.textContent;
+    expect(reasonOf('previous')).toBe(a ? 'iep.sessions.week.isFirst' : undefined);
+    expect(reasonOf('next')).toBe(b ? 'iep.sessions.week.isLast' : undefined);
     if (b) {
       await page.click(page.button('iep.sessions.week.next', card(page)));
       page.http.expectNone((r) => r.url === WEEK);
@@ -142,7 +153,7 @@ describe('the week of the sessions on the page of an IEP', () => {
     expect(isOff(page.button('iep.sessions.week.next', card(page)))).toBe(true);
     expect(await answerWeek(page, emptyWeek('2026-07-05'))).toBe('2026-07-05');
     // It was only looked for.
-    expect(title(page)).toContain('28 June');
+    expect(title(page)).toContain('28/06/2026');
     expect(isOff(page.button('iep.sessions.week.next', card(page)))).toBe(false);
   });
 
@@ -297,6 +308,8 @@ describe('setting the day of a session', () => {
     const page = await open();
     await page.click(page.button('iep.sessions.changeDay', days(page)[1]));
     expect(document.querySelector<HTMLInputElement>('#planned-date-x1')!.value).toBe('2026-04-06');
+    const buttons = [...days(page)[1].querySelectorAll('.form-actions button')].map(words);
+    expect(buttons).toEqual(['common.cancel', 'iep.sessions.clearDay', 'common.save']);
     await typeIn(page, 'planned-date-x1', '2026-04-09');
     await page.click(page.button('common.save', days(page)[1]));
     page.http.expectOne(dayOf('x1')).flush(session(1, { plannedDate: '2026-04-09', version: 9 }));
@@ -379,7 +392,9 @@ describe('setting the day of a session', () => {
     await page.render();
     await answerWeek(page, week);
     await answerList(page, [session(3)]);
-    expect(words(card(page).querySelector('.card > [role=alert]'))).toBe('iep.sessions.conflict');
+    expect(words(card(page).querySelector('.card > [role=alert]'))).toContain(
+      'iep.sessions.conflict',
+    );
     expect(document.activeElement!.id).toBe('sessions-title');
   });
 
@@ -426,6 +441,190 @@ describe('setting the day of a session', () => {
     await page.router.navigateByUrl('/iep/students/s1');
     expect(page.asked).toHaveLength(1);
     expect(page.router.url).toBe('/iep/ieps/i1');
+  });
+});
+
+describe('a day that is being saved while the session goes out of sight', () => {
+  const lastMessage = () => TestBed.inject(NotificationService).notifications().at(-1);
+  const refusal = [
+    { code: 'iep.sessions.day_off', dayOffName: 'Founding day' },
+    { status: 400, statusText: 'Bad Request' },
+  ] as const;
+
+  /** Session 2 of the list, which is closed before the answer comes. */
+  async function closedList() {
+    const page = await openList([session(2), session(3)], 23);
+    await setDay(page, inList(page)[0], 'x2', '2026-04-09');
+    await page.click(page.button('iep.sessions.undated.count', card(page)));
+    // It was sent, so nothing is lost and nothing is asked.
+    expect(page.asked).toHaveLength(0);
+    expect(inList(page)).toHaveLength(0);
+    return page;
+  }
+  /** Session 1 of the week, which is turned before the answer comes. */
+  async function turnedWeek() {
+    const page = await open();
+    await setDay(page, days(page)[1], 'x1', '2026-04-09');
+    await page.click(page.button('iep.sessions.week.next', card(page)));
+    expect(page.asked).toHaveLength(0);
+    await answerWeek(page, emptyWeek('2026-04-12'));
+    return page;
+  }
+
+  it('is saved, said and in the week and the history when the list was closed', async () => {
+    const page = await closedList();
+    page.http.expectOne(dayOf('x2')).flush(session(2, { plannedDate: '2026-04-09' }));
+    await page.render();
+    expect(words(days(page)[4])).toContain('iep.sessions.number 2 24');
+    expect(words(card(page))).toContain('iep.sessions.undated.count 22 24');
+    expect(lastMessage()).toMatchObject({ messageKey: 'iep.sessions.daySet' });
+    page.http.expectOne((r) => r.url === HISTORY);
+    expect(await answerWeek(page, week)).toBe('2026-04-05');
+  });
+
+  it('is saved, said and in the counts and the history when the week was turned', async () => {
+    const page = await turnedWeek();
+    page.http.expectOne(dayOf('x1')).flush(session(1, { plannedDate: '2026-04-09' }));
+    await page.render();
+    expect(lastMessage()).toMatchObject({ messageKey: 'iep.sessions.daySet' });
+    page.http.expectOne((r) => r.url === HISTORY);
+    // The week that was turned to stays.
+    expect(await answerWeek(page, emptyWeek('2026-04-12'))).toBe('2026-04-12');
+    expect(title(page)).toContain('12/04/2026');
+  });
+
+  it.each([
+    ['the list was closed', closedList, 'x2', 'iep.sessions.number 2 24'],
+    ['the week was turned', turnedWeek, 'x1', 'iep.sessions.number 1 24'],
+  ])(
+    'is refused on the card, with the name of the session, when %s',
+    async (_, leave, id, name) => {
+      const page = await leave();
+      page.http.expectOne(dayOf(id)).flush(...refusal);
+      await page.render();
+      const alert = words(card(page).querySelector('.card > [role=alert]'));
+      expect(alert).toContain('iep.errors.sessions.day_off \u2068Founding day');
+      expect(alert).toContain('Speech therapy');
+      expect(alert).toContain(name);
+    },
+  );
+
+  it('is refused beside the session when the list was opened again', async () => {
+    const page = await closedList();
+    await page.click(page.button('iep.sessions.undated.count', card(page)));
+    const lists = page.http.match((r) => r.url === UNDATED);
+    lists.at(-1)!.flush(pageOf([session(2), session(3)], 23));
+    await page.render();
+    page.http.expectOne(dayOf('x2')).flush(...refusal);
+    await page.render();
+    expect(words(inList(page)[0].querySelector('[role=alert]'))).toContain(
+      'iep.errors.sessions.day_off',
+    );
+  });
+});
+
+describe('a day that was typed and not saved', () => {
+  const typed = async (p: Opened, item: HTMLElement, id: string) => {
+    await p.click(p.button('iep.sessions.', item));
+    await typeIn(p, `planned-date-${id}`, '2026-04-09');
+  };
+
+  it.each(['next', 'previous'])('is asked about before the %s week', async (way) => {
+    const page = await open();
+    await typed(page, days(page)[1], 'x1');
+    page.confirms.answer = false;
+    await page.click(page.button(`iep.sessions.week.${way}`, card(page)));
+    expect(page.asked).toHaveLength(1);
+    page.http.expectNone((r) => r.url === WEEK);
+    expect(document.querySelector<HTMLInputElement>('#planned-date-x1')!.value).toBe('2026-04-09');
+    page.confirms.answer = true;
+    await page.click(page.button(`iep.sessions.week.${way}`, card(page)));
+    page.http.expectOne((r) => r.url === WEEK);
+  });
+
+  it('is asked about before "This week"', async () => {
+    const page = await open();
+    await page.click(page.button('iep.sessions.week.next', card(page)));
+    const later = emptyWeek('2026-04-12');
+    later.days[1].sessions = [session(1, { plannedDate: '2026-04-13' })];
+    await answerWeek(page, later);
+    await typed(page, days(page)[1], 'x1');
+    page.confirms.answer = false;
+    await page.click(page.button('iep.sessions.week.now', card(page)));
+    expect(page.asked).toHaveLength(1);
+    page.http.expectNone((r) => r.url === WEEK);
+  });
+
+  it('is asked about before its list is closed', async () => {
+    const page = await openList([session(2), session(3)]);
+    await typed(page, inList(page)[0], 'x2');
+    page.confirms.answer = false;
+    await page.click(page.button('iep.sessions.undated.count', card(page)));
+    expect(page.asked).toHaveLength(1);
+    expect(document.querySelector<HTMLInputElement>('#planned-date-x2')!.value).toBe('2026-04-09');
+    page.confirms.answer = true;
+    await page.click(page.button('iep.sessions.undated.count', card(page)));
+    expect(inList(page)).toHaveLength(0);
+  });
+
+  it('stays in the list without a question when only the week is turned, and nothing is asked without one', async () => {
+    const page = await openList([session(2), session(3)]);
+    await typed(page, inList(page)[0], 'x2');
+    await page.click(page.button('iep.sessions.week.next', card(page)));
+    await answerWeek(page, emptyWeek('2026-04-12'));
+    expect(page.asked).toHaveLength(0);
+    expect(document.querySelector<HTMLInputElement>('#planned-date-x2')!.value).toBe('2026-04-09');
+  });
+});
+
+describe('"This week" after a change of the IEP', () => {
+  it('is the week that is shown after a reopening', async () => {
+    vi.setSystemTime(new Date('2026-07-21T08:00:00Z'));
+    const page = await open(
+      { ...emptyWeek('2026-06-28'), services: [{ ...counts, withDay: 0 }], canSetDays: false },
+      { ...completed, endDate: '2026-06-25', canReopen: true },
+    );
+    expect(page.button('iep.sessions.week.now', card(page))).toBeUndefined();
+    await page.click(page.button('iep.reopen.open'));
+    await typeIn(page, 'reopen-reason', 'Too early');
+    await typeIn(page, 'reopen-end-date', '2026-12-31');
+    await page.click(page.button('iep.reopen.send', dialog()!));
+    page.http
+      .expectOne(`${IEP}/reopen`)
+      .flush({ ...withSessions, endDate: '2026-12-31', version: 9 });
+    await page.render();
+    expect(await answerWeek(page, emptyWeek('2026-07-19'))).toBeNull();
+    expect(title(page)).toContain('19/07/2026');
+    expect(isOff(page.button('iep.sessions.week.now', card(page)))).toBe(true);
+    await dialogGone(page);
+  });
+
+  it('is read again after another end date, and the week that was shown stays', async () => {
+    vi.setSystemTime(new Date('2026-07-07T08:00:00Z'));
+    const near = { ...withSessions, endDate: '2026-06-25' };
+    const none = [{ ...counts, withDay: 0, withoutDay: 24 }];
+    const page = await open({ ...emptyWeek('2026-06-28'), services: none }, near);
+    await page.click(page.button('iep.sessions.week.previous', card(page)));
+    await answerWeek(page, { ...emptyWeek('2026-06-21'), services: none });
+    expect(page.button('iep.sessions.week.now', card(page))).toBeUndefined();
+    await page.click(page.button('iep.ending.menu'));
+    await page.click(
+      [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')].find((i) =>
+        i.textContent!.includes('iep.ending.extend.open'),
+      ),
+    );
+    await typeIn(page, 'new-end-date', '2026-12-31');
+    await page.click(page.button('iep.ending.extend.send', dialog()!));
+    page.http.expectOne(`${IEP}/end-date`).flush({ ...near, endDate: '2026-12-31', version: 9 });
+    await page.render();
+    const asked = page.http.match((r) => r.url === WEEK);
+    expect(asked.map((r) => r.request.params.get('week'))).toEqual(['2026-06-21', null]);
+    asked[0].flush({ ...emptyWeek('2026-06-21'), services: none });
+    asked[1].flush({ ...emptyWeek('2026-07-05'), services: none });
+    await page.render();
+    expect(title(page)).toContain('21/06/2026');
+    expect(isOff(page.button('iep.sessions.week.now', card(page)))).toBe(false);
+    await dialogGone(page);
   });
 });
 

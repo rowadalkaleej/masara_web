@@ -4,15 +4,14 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
-import { IepStudent } from '../data-access/models';
 import { IepSession, MyStudentSessions } from '../data-access/session-models';
 import { schoolToday } from '../feature-iep/day-field';
 import { SESSIONS_TITLE } from '../feature-iep/iep-titles';
 import { IepDayPipe } from '../ui/day-text';
-import { IEP_STYLES } from '../ui/iep-ui';
+import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
 import { IepSessionNamePipe } from '../ui/session-text';
 import { countText } from '../ui/setting-text';
@@ -29,9 +28,11 @@ const PAGE_SIZE = 20;
   imports: [
     RouterLink,
     TranslocoPipe,
+    AppDatePipe,
     IepDayPipe,
     IepMinutesPipe,
     IepSessionNamePipe,
+    IepStudentNamePipe,
     LoadFailed,
     LocalNamePipe,
     MatButton,
@@ -44,7 +45,7 @@ const PAGE_SIZE = 20;
         <section class="card">
           <h2 class="card-title">
             <a [routerLink]="['/iep/ieps', s.iepId]" [fragment]="sessionsTitle">
-              <bdi>{{ nameOf(s.student) }}</bdi>
+              <bdi>{{ s.student | iepStudentName }}</bdi>
             </a>
           </h2>
           <p>
@@ -63,7 +64,10 @@ const PAGE_SIZE = 20;
               <ul>
                 @for (one of part.sessions; track one.id) {
                   <li>
-                    <strong>{{ one.plannedDate! | iepDay: 'whole' }}</strong>
+                    <strong>
+                      {{ one.plannedDate! | iepDay: 'dayOfWeek' }}
+                      <bdi>{{ one.plannedDate | appDate }}</bdi>
+                    </strong>
                     <span>{{ one.service | localName }}</span>
                     <span class="muted">
                       {{ one | iepSessionName }} · {{ one.minutes | iepMinutes }}
@@ -171,10 +175,6 @@ export class MySessions {
         });
       });
     this.read.next(1);
-  }
-
-  protected nameOf(student: IepStudent): string {
-    return (this.language.code() === 'en' && student.fullNameEn) || student.fullNameAr;
   }
 
   /** Those from today on, and apart from them the earlier ones, which are still Planned. */

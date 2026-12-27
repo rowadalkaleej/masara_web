@@ -41,7 +41,7 @@ describe('an extra session', () => {
     expect(post.request.body).toBeNull();
     post.flush(withService({ totalSessions: 25, extraSessions: 1 }, 8));
     await page.render();
-    expect(total(page)).toBe('25 · iep.services.calculatediep.services.withExtra');
+    expect(total(page)).toBe('25 · iep.services.withExtra.one');
     expect(TestBed.inject(NotificationService).notifications().at(-1)!.messageKey).toBe(
       'iep.sessions.added',
     );

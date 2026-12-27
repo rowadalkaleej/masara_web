@@ -251,7 +251,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     <app-services-part class="block" [iep]="i" />
     <!-- A Draft has no sessions, and one that was cancelled never had any. -->
     @if (i.startDate) {
-      <app-sessions-card class="block" [iep]="i" (dayChanged)="dayChanged()" />
+      <app-sessions-card class="block" [iep]="i" />
     }
     <app-accommodations-part class="block" [iep]="i" />
     <app-placement-card class="block" [placement]="i.placement" [canEdit]="i.canEdit" />
@@ -349,7 +349,7 @@ import { TeamMeetingCard } from './team-meeting-card';
       class="block"
       [iepId]="i.id"
       [version]="i.version"
-      [readAgainOn]="dayChanges()"
+      [readAgainOn]="store.dayChanges()"
       [canPrint]="i.canPrint"
     />
   `,
@@ -473,13 +473,6 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.sections(),
       ...this.settings(),
     ].some((part) => part.hasUnsavedChanges());
-  }
-
-  /** Raised to have the history read again: the day of a session is in it, and does not move the version of the IEP. */
-  protected readonly dayChanges = signal(0);
-
-  protected dayChanged(): void {
-    this.dayChanges.update((n) => n + 1);
   }
 
   /** Who is on the team decides what the IEP says of it. */

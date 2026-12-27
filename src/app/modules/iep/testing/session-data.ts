@@ -41,7 +41,6 @@ export const counts: IepServiceSessions = {
   withDay: 1,
   withoutDay: 23,
   hasEnded: false,
-  canAddSession: true,
 };
 
 const day = (date: string, sessions: IepSession[] = []) => ({

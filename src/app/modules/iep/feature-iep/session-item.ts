@@ -6,21 +6,18 @@ import {
   effect,
   inject,
   input,
-  output,
   untracked,
   viewChild,
 } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { LanguageService } from '@core';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag, appDateText, localName } from '@shared';
-import { IepSession } from '../data-access/session-models';
-import { SessionPlace, SessionsStore } from '../data-access/sessions.store';
-import { dayInWords } from '../ui/day-text';
-import { IEP_STYLES, IepPersonPipe, isolated } from '../ui/iep-ui';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { IepSession, SessionPlace } from '../data-access/session-models';
+import { SessionsStore } from '../data-access/sessions.store';
+import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
-import { IepSessionNamePipe } from '../ui/session-text';
+import { IepRefusalParamsPipe, IepSessionNamePipe, refusalParams } from '../ui/session-text';
 import { DayField, schoolToday } from './day-field';
 import { FormInPlace } from './form-in-place';
 
@@ -36,6 +33,7 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
     DayField,
     IepMinutesPipe,
     IepPersonPipe,
+    IepRefusalParamsPipe,
     IepSessionNamePipe,
     LocalNamePipe,
     MatButton,
@@ -54,7 +52,9 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
       <app-tag tone="primary">{{ 'iep.sessions.mine' | transloco }}</app-tag>
     }
     @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      <div class="alert alert-danger" role="alert">
+        {{ e.key | transloco: (e | iepRefusalParams) }}
+      </div>
     }
     @if (isOpen()) {
       <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
@@ -65,17 +65,17 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
           [min]="today()"
           [max]="store.lastDay()"
         />
-        <div class="actions">
-          <button matButton="filled" type="submit" [disabled]="store.busy()">
-            {{ 'common.save' | transloco }}
+        <div class="form-actions">
+          <button matButton type="button" [disabled]="isBusy()" (click)="close()">
+            {{ 'common.cancel' | transloco }}
           </button>
           @if (s.plannedDate) {
-            <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="clear()">
+            <button matButton="outlined" type="button" [disabled]="isBusy()" (click)="clear()">
               {{ 'iep.sessions.clearDay' | transloco }}
             </button>
           }
-          <button matButton type="button" [disabled]="store.busy()" (click)="close()">
-            {{ 'common.cancel' | transloco }}
+          <button matButton="filled" type="submit" [disabled]="isBusy()">
+            {{ 'common.save' | transloco }}
           </button>
         </div>
       </form>
@@ -112,29 +112,22 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
         display: block;
         max-inline-size: 16rem;
       }
-      .actions {
-        display: flex;
+      /* Beside each other the days are narrow. */
+      .form-actions {
         flex-wrap: wrap;
-        gap: 8px;
-        margin-block-start: 8px;
       }
     `,
   ],
   host: { '[class.in-list]': "place() === 'list'" },
 })
 export class SessionItem implements HasUnsavedChanges {
-  private readonly dateText = appDateText();
-  private readonly inWords = dayInWords();
-  private readonly language = inject(LanguageService);
-  private readonly transloco = inject(TranslocoService);
+  private readonly paramsOf = refusalParams();
   protected readonly store = inject(SessionsStore);
   protected readonly today = schoolToday();
 
   readonly session = input.required<IepSession>();
   readonly place = input.required<SessionPlace>();
   readonly canSetDays = input.required<boolean>();
-  /** With the session as it is now. It is told before the session leaves its place. */
-  readonly saved = output<IepSession>();
 
   private readonly name = viewChild.required<ElementRef<HTMLElement>>('name');
   private readonly form = new FormInPlace<'day'>(() => this.name().nativeElement.focus());
@@ -144,9 +137,15 @@ export class SessionItem implements HasUnsavedChanges {
     () => this.canSetDays() && this.session().status === 'Planned',
   );
   protected readonly isOpen = computed(() => !!this.form.opened() && this.canSet());
-  protected readonly error = computed(() => {
+  protected readonly isBusy = computed(() => !!this.store.saving());
+  private readonly refusal = computed(() => {
     const refusal = this.store.refusal();
-    return refusal?.session.id === this.session().id ? refusal.key : null;
+    return refusal?.session.id === this.session().id ? refusal : null;
+  });
+  /** A day that is refused is said at its field. The form is gone when the list was closed and opened again. */
+  protected readonly error = computed(() => {
+    const refusal = this.refusal();
+    return refusal?.isOfTheDay && this.isOpen() ? null : refusal;
   });
   protected readonly day = new FormControl('', {
     nonNullable: true,
@@ -165,10 +164,21 @@ export class SessionItem implements HasUnsavedChanges {
         if (!this.day.dirty) this.day.reset(plannedDate ?? '');
       });
     });
+    effect(() => {
+      const refusal = this.refusal();
+      if (!refusal?.isOfTheDay || !this.isOpen()) return;
+      const api = { code: refusal.key, args: this.paramsOf(refusal) };
+      untracked(() => this.day.setErrors({ api }));
+    });
   }
 
   hasUnsavedChanges(): boolean {
     return this.isOpen() && this.day.dirty;
+  }
+
+  /** Whether a typed day is lost when the session goes out of sight. One that is on its way is not. */
+  losesDay(): boolean {
+    return this.hasUnsavedChanges() && this.store.saving() !== this.session().id;
   }
 
   protected open(): void {
@@ -198,32 +208,6 @@ export class SessionItem implements HasUnsavedChanges {
   }
 
   private send(day: string | null): void {
-    this.store.setDay(this.session(), this.place(), day, {
-      saved: (session) => {
-        this.close();
-        this.say(session);
-        this.saved.emit(session);
-      },
-      refusedDay: ({ code, args }) => {
-        this.day.setErrors({
-          api: {
-            code: code.replace('.', '.errors.'),
-            args: {
-              lastDay: isolated(this.dateText((args?.['lastDay'] as string) ?? null)),
-              name: isolated((args?.['dayOffName'] as string) ?? ''),
-            },
-          },
-        });
-      },
-    });
-  }
-
-  private say({ service, number, plannedDate }: IepSession): void {
-    const lang = this.language.code();
-    this.store.say(plannedDate ? 'iep.sessions.daySet' : 'iep.sessions.dayCleared', {
-      service: isolated(localName(lang, service.nameAr, service.nameEn)),
-      number,
-      day: plannedDate && isolated(this.inWords(plannedDate, 'weekday')),
-    });
+    this.store.setDay(this.session(), this.place(), day);
   }
 }

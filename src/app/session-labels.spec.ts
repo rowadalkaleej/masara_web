@@ -115,7 +115,7 @@ describe('the sessions, with the real translations', () => {
     {
       ...arabic,
       texts: [
-        'الأسبوع من 5 أبريل إلى 9 أبريل 2026',
+        'الأسبوع من 05/04/2026 إلى 09/04/2026',
         'الأحد، 5 أبريل',
         'لا جلسات',
         'علاج النطق',
@@ -129,7 +129,7 @@ describe('the sessions, with the real translations', () => {
     {
       ...english,
       texts: [
-        'Week from 5 April to 9 April 2026',
+        'Week from 05/04/2026 to 09/04/2026',
         'No sessions',
         'Speech therapy',
         'Session 1 of 24',
@@ -147,6 +147,12 @@ describe('the sessions, with the real translations', () => {
       for (const text of texts) expect(words(card)).toContain(text);
       expect(card.textContent).not.toMatch(RAW);
       expect(words(el.querySelector('app-session-service-item')!)).toContain(total);
+      const now = [...card.querySelectorAll('.turn button')].find((b) =>
+        words(b).includes(given.translations.iep.sessions.week.now),
+      )!;
+      expect(document.getElementById(now.getAttribute('aria-describedby')!)!.textContent).toBe(
+        given.translations.iep.sessions.week.isNow,
+      );
     },
   );
 
@@ -201,6 +207,10 @@ describe('the sessions, with the real translations', () => {
         expect(words(item)).toContain(refused[i]);
         expect(item.textContent).not.toMatch(RAW);
       }
+      // The list is not closed with the typed day in it before somebody says so.
+      await press(card, given.language === 'ar' ? '23 من 24' : '23 of 24');
+      const dialog = document.querySelector('mat-dialog-container')!;
+      for (const text of Object.values(t.sessions.unsaved)) expect(words(dialog)).toContain(text);
     },
   );
 
@@ -262,17 +272,17 @@ describe('the sessions, with the real translations', () => {
   it.each([
     {
       ...arabic,
-      texts: [
-        '24 جلسة لك',
-        '20 بلا يوم',
-        'الخميس، 9 أبريل 2026',
-        'أيام سابقة',
-        'تجدها في الخطة: 2',
-      ],
+      texts: ['24 جلسة لك', '20 بلا يوم', 'الخميس 09/04/2026', 'أيام سابقة', 'تجدها في الخطة: 2'],
     },
     {
       ...english,
-      texts: ['24 sessions are yours', '20 without a day', 'Earlier days', 'on the IEP: 2'],
+      texts: [
+        '24 sessions are yours',
+        '20 without a day',
+        'Thursday 09/04/2026',
+        'Earlier days',
+        'on the IEP: 2',
+      ],
     },
   ])('have every text of "My sessions" ($language)', async ({ texts, ...given }) => {
     const page = await open('/iep/sessions', given as Language);

@@ -1,22 +1,13 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { EffectiveSettingsService, LanguageService } from '@core';
 
-/** How a day of the calendar is said: "Sunday 8 March", "8 March", "8 March 2026" or all of it. */
-export type DayForm = 'weekday' | 'dayMonth' | 'date' | 'whole';
+/** What `appDate` has no form for: "Sunday 8 March", where the year is known, or "Sunday" beside a whole date. */
+export type DayForm = 'dayAndMonth' | 'dayOfWeek';
 
 const FORMS: Record<DayForm, Intl.DateTimeFormatOptions> = {
-  weekday: { weekday: 'long', day: 'numeric', month: 'long' },
-  dayMonth: { day: 'numeric', month: 'long' },
-  date: { day: 'numeric', month: 'long', year: 'numeric' },
-  whole: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+  dayAndMonth: { weekday: 'long', day: 'numeric', month: 'long' },
+  dayOfWeek: { weekday: 'long' },
 };
-
-/** This many days after a day like `2026-03-08`, or before it. */
-export function addDays(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 /** A day in words, in the language of the reader and the calendar of the school. Call it in an injection context. */
 export function dayInWords(): (day: string, form: DayForm) => string {
@@ -33,7 +24,7 @@ export function dayInWords(): (day: string, form: DayForm) => string {
   };
 }
 
-/** `{{ day.date | iepDay: 'weekday' }}` */
+/** `{{ day.date | iepDay: 'dayAndMonth' }}` */
 @Pipe({ name: 'iepDay', pure: false })
 export class IepDayPipe implements PipeTransform {
   private readonly inWords = dayInWords();

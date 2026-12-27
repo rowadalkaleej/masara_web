@@ -33,7 +33,10 @@ export interface IepSessionDay {
   sessions: IepSession[];
 }
 
-/** How many sessions a session service has. */
+/**
+ * How many sessions a session service has. The API says `canAddSession` too. It is left out: the button is on the service, which has
+ * all of that rule in the IEP itself and does not wait for this answer.
+ */
 export interface IepServiceSessions {
   /** The session service on the IEP. */
   id: string;
@@ -44,7 +47,6 @@ export interface IepServiceSessions {
   withDay: number;
   withoutDay: number;
   hasEnded: boolean;
-  canAddSession: boolean;
 }
 
 /** One school week. */
@@ -55,6 +57,21 @@ export interface IepSessionWeek {
   days: IepSessionDay[];
   services: IepServiceSessions[];
   canSetDays: boolean;
+}
+
+/** A session stands in the week, or in the list of those without a day. */
+export type SessionPlace = 'week' | 'list';
+
+/** Why the day of a session was not saved. */
+export interface DayRefusal {
+  session: IepSession;
+  /** Where it stood when its day was sent. */
+  place: SessionPlace;
+  key: string;
+  /** What the API says beside the code. */
+  args?: Record<string, unknown>;
+  /** The session cannot have this day. It is said at the field while that is there. */
+  isOfTheDay: boolean;
 }
 
 /** The caller's sessions with one student. */

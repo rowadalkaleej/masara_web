@@ -46,6 +46,9 @@ export class IepStore {
   /** Counts how often a refusal made the IEP be read again: what was offered for it is then out of date too. */
   readonly outdated = signal(0);
 
+  /** Counts the days of sessions that were set. They are in the history, and do not move the version of the IEP. */
+  readonly dayChanges = signal(0);
+
   /** The IEP is laid out for paper. */
   readonly isOnPaper = signal(false);
   /** Whether anybody is asked to do something. On an IEP that ended, and on paper, nobody is. */

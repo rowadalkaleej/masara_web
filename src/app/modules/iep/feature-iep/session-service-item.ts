@@ -84,8 +84,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
           @if (s.totalSessions === null) {
             {{ iepEnded() ? '—' : ('iep.services.totalUnknown' | transloco) }}
           } @else {
-            <bdi>{{ s.totalSessions }}</bdi> · {{ 'iep.services.' + totalKey() | transloco
-            }}{{ extra() }}
+            <bdi>{{ s.totalSessions }}</bdi> · {{ totalText() }}
           }
         </dd>
       }
@@ -191,21 +190,15 @@ export class SessionServiceItem implements HasUnsavedChanges {
     if (form === 'takeOver') return this.asks(this.question()) ? form : null;
     return maySend(this.taskOf(form)) ? form : null;
   });
-  /** Only the days within the IEP count, so a service that lies outside them gets none. */
-  protected readonly totalKey = computed(() => {
-    const { isTotalByHand, totalSessions } = this.service();
-    if (isTotalByHand) return 'byHand';
-    return totalSessions === 0 ? 'outsideTheIep' : 'calculated';
-  });
-  /** ", 2 of them extra": those that were added are in a total that is worked out. */
-  protected readonly extra = computed(() => {
+  /** How the total came about. Only the days within the IEP count, so a service that lies outside them gets none. */
+  protected readonly totalText = computed(() => {
     this.translations();
-    const { extraSessions } = this.service();
+    const { isTotalByHand, totalSessions, extraSessions } = this.service();
+    if (isTotalByHand) return this.t('iep.services.byHand');
+    if (totalSessions === 0) return this.t('iep.services.outsideTheIep');
     return extraSessions
-      ? this.t('iep.services.withExtra', {
-          extra: countText('iep.services.extra', extraSessions, this.language.code(), this.t),
-        })
-      : '';
+      ? countText('iep.services.withExtra', extraSessions, this.language.code(), this.t)
+      : this.t('iep.services.calculated');
   });
   /** A Draft has no sessions yet, and one that has ended gets no more. */
   protected readonly canAddSession = computed(

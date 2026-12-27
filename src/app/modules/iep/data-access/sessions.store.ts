@@ -1,11 +1,12 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ApiError, NotificationService } from '@core';
+import { ApiError } from '@core';
 import { Subject, Subscription, catchError, forkJoin, map, of, switchMap } from 'rxjs';
-import { addDays } from '../ui/day-text';
+import { addDays } from './days';
 import { IepApi } from './iep.api';
 import { CONFLICT, IepStore, iepErrorKey } from './iep.store';
-import { IepSession, IepSessionWeek } from './session-models';
+import { Iep } from './models';
+import { DayRefusal, IepSession, IepSessionWeek, SessionPlace } from './session-models';
 
 const PAGE_SIZE = 20;
 /** Refusals of the day itself. They stand at its field. */
@@ -14,9 +15,6 @@ const OF_THE_DAY = new Set(
 );
 /** The IEP can no longer be changed, or not by this person. */
 const OF_THE_IEP = new Set(['iep.ieps.not_open', 'iep.ieps.supervisor_only']);
-
-/** A session stands in the week, or in the list of those without a day. */
-export type SessionPlace = 'week' | 'list';
 
 /** The sessions of one service that have no day. */
 export interface UndatedList {
@@ -38,11 +36,11 @@ const CLOSED: UndatedList = {
   failed: false,
 };
 
-/** Why the day of a session was not saved. */
-interface Refusal {
-  session: IepSession;
+/** A day that was saved, with the session as it was and as it is now. */
+export interface DaySaved {
+  before: IepSession;
+  after: IepSession;
   place: SessionPlace;
-  key: string;
 }
 
 /** The sessions of the open IEP: the week that is shown, and those without a day. Provided by their card. */
@@ -51,15 +49,17 @@ export class SessionsStore {
   private readonly api = inject(IepApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly ieps = inject(IepStore);
-  private readonly notifications = inject(NotificationService);
 
   /** The last one read. It stays while another one is read. */
   readonly week = signal<IepSessionWeek | null>(null);
   readonly failed = signal(false);
-  readonly busy = signal(false);
+  /** The id of the session whose day is being saved. One at a time. */
+  readonly saving = signal<string | null>(null);
   /** By the id of the service. */
   private readonly lists = signal<Readonly<Record<string, UndatedList>>>({});
-  readonly refusal = signal<Refusal | null>(null);
+  readonly refusal = signal<DayRefusal | null>(null);
+  /** Told before the session leaves its place in the week and the lists. */
+  readonly saved = new Subject<DaySaved>();
 
   /** The last day that a new day of a session can be. */
   readonly lastDay = computed(() => {
@@ -80,16 +80,16 @@ export class SessionsStore {
   /** The week that the API gives for today. */
   readonly thisWeek = signal<IepSessionWeek | null>(null);
   readonly isThisWeek = computed(() => this.week()?.startDate === this.thisWeek()?.startDate);
-  /** The place of the session that was refused is gone, so the card says why. */
+  /** The session is no longer where its day was refused, so the card says why. */
   readonly refusalWithoutPlace = computed(() => {
     const refusal = this.refusal();
     if (!refusal) return null;
-    const { session, place, key } = refusal;
+    const { session, place } = refusal;
     const there =
       place === 'week'
         ? this.week()?.days.flatMap((d) => d.sessions)
         : this.listOf(session.sessionServiceId).items;
-    return there?.some((s) => s.id === session.id) ? null : key;
+    return there?.some((s) => s.id === session.id) ? null : refusal;
   });
 
   private readonly asked = new Subject<string | null>();
@@ -98,6 +98,9 @@ export class SessionsStore {
   /** A session can have a day after the last one that is allowed now: the end date or the grace period was later before. */
   private readonly hasLater = signal(false);
   private lookingAhead?: Subscription;
+  private readingThisWeek?: Subscription;
+  /** The IEP as it was when the sessions were read last. */
+  private followed?: Iep;
   private readonly reading = new Map<string, Subscription>();
 
   constructor() {
@@ -118,9 +121,30 @@ export class SessionsStore {
         const { day, week } = answer;
         this.week.set(week);
         this.wanted = week.startDate;
-        if (day === null) this.thisWeek.set(week);
+        if (day === null) {
+          this.readingThisWeek?.unsubscribe();
+          this.thisWeek.set(week);
+        }
         this.lookAhead(week);
       });
+  }
+
+  /**
+   * Reads what the newest version of the IEP has. The week that is shown stays, but at the start and after a reopening it is that of
+   * today. Other dates or another status can make that another week.
+   */
+  follow(iep: Iep): void {
+    const before = this.followed;
+    this.followed = iep;
+    const isReopened = iep.status === 'Active' && before?.status !== 'Active';
+    const hasNewDates =
+      iep.status !== before?.status ||
+      iep.startDate !== before.startDate ||
+      iep.endDate !== before.endDate ||
+      iep.settings.graceDays !== before.settings.graceDays;
+    if (!before || isReopened || (hasNewDates && this.isThisWeek())) this.wanted = null;
+    this.reload();
+    if (hasNewDates && this.wanted !== null) this.readThisWeek();
   }
 
   listOf(serviceId: string): UndatedList {
@@ -144,23 +168,23 @@ export class SessionsStore {
   /** The week and the open lists once more. */
   reload(): void {
     this.asked.next(this.wanted);
-    for (const [id, list] of Object.entries(this.lists())) if (list.isOpen) this.read(id);
+    for (const [id, list] of Object.entries(this.lists())) if (list.isOpen) this.readList(id);
   }
 
   toggle(serviceId: string): void {
     this.refusal.set(null);
     const { isOpen } = this.listOf(serviceId);
     this.change(serviceId, isOpen ? CLOSED : { isOpen: true });
-    if (!isOpen) this.read(serviceId);
+    if (!isOpen) this.readList(serviceId);
   }
 
   more(serviceId: string): void {
     this.change(serviceId, { pages: this.listOf(serviceId).pages + 1 });
-    this.read(serviceId);
+    this.readList(serviceId);
   }
 
   /** All the pages that are shown, because each day that is set moves the later ones up. */
-  read(serviceId: string): void {
+  readList(serviceId: string): void {
     this.reading.get(serviceId)?.unsubscribe();
     this.change(serviceId, { loading: true, failed: false });
     const pages = Array.from({ length: this.listOf(serviceId).pages }, (_, i) =>
@@ -183,45 +207,33 @@ export class SessionsStore {
   }
 
   /**
-   * Sets the day of a session, or takes it away with null. The version of the IEP does not move. `saved` is told before the
-   * session leaves its place, and `refusedDay` of a day that it cannot have. Every other refusal is in `refusal`.
+   * Sets the day of a session, or takes it away with null. The version of the IEP does not move. What follows does not need the
+   * place where it was asked for: the list can be closed and the week turned before the answer.
    */
-  setDay(
-    session: IepSession,
-    place: SessionPlace,
-    day: string | null,
-    then: { saved: (session: IepSession) => void; refusedDay: (error: ApiError) => void },
-  ): void {
-    if (this.busy()) return;
-    this.busy.set(true);
+  setDay(session: IepSession, place: SessionPlace, day: string | null): void {
+    if (this.saving()) return;
+    this.saving.set(session.id);
     this.refusal.set(null);
     this.api
       .setPlannedDate(session, day)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (saved) => {
-          this.busy.set(false);
-          then.saved(saved);
-          this.move(session, saved);
+        next: (after) => {
+          this.saving.set(null);
+          this.saved.next({ before: session, after, place });
+          this.move(session, after);
           this.reload();
+          this.ieps.dayChanges.update((n) => n + 1);
         },
         error: (e: ApiError) => {
-          this.busy.set(false);
-          if (OF_THE_DAY.has(e.code)) {
-            then.refusedDay(e);
-            return;
-          }
+          this.saving.set(null);
+          const isOfTheDay = OF_THE_DAY.has(e.code);
           const key = e.code === CONFLICT ? 'iep.sessions.conflict' : iepErrorKey(e);
           if (OF_THE_IEP.has(e.code)) this.ieps.refresh(key, () => false);
-          else if (key) this.refusal.set({ session, place, key });
-          if (e.code === CONFLICT || e.code.startsWith('iep.')) this.reload();
+          else if (key) this.refusal.set({ session, place, key, args: e.args, isOfTheDay });
+          if (!isOfTheDay && (e.code === CONFLICT || e.code.startsWith('iep.'))) this.reload();
         },
       });
-  }
-
-  /** What the user is told when a day was saved. */
-  say(key: string, params: Record<string, unknown>): void {
-    this.notifications.success(key, params);
   }
 
   /** Shows the session where it belongs now. What is read again right after it has the last word. */
@@ -269,6 +281,15 @@ export class SessionsStore {
         next: (next) => this.hasLater.set((next.startDate ?? '') > startDate),
         error: () => undefined,
       });
+  }
+
+  /** Beside the week that is shown. Without an answer the button for it stays as it was. */
+  private readThisWeek(): void {
+    this.readingThisWeek?.unsubscribe();
+    this.readingThisWeek = this.api
+      .sessionWeek(this.iepId, null, true)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (week) => this.thisWeek.set(week), error: () => undefined });
   }
 
   private change(serviceId: string, list: Partial<UndatedList>): void {

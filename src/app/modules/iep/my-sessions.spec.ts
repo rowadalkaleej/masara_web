@@ -35,11 +35,11 @@ describe('"My sessions" of a care team member', () => {
     expect(words(reem)).toContain('iep.mySessions.sessions.other 24');
     expect(words(reem)).toContain('iep.mySessions.withoutDay 20');
     const [next, earlier] = [...reem.querySelectorAll('ul')].map(words);
-    expect(next).toMatch(/Thursday,? 9 April 2026/);
+    expect(next).toContain('Thursday 09/04/2026');
     expect(next).toContain('Speech therapy');
     expect(next).toContain('iep.sessions.number 3 24 · 45 minutes');
     // The one whose day has passed stands apart.
-    expect(earlier).toMatch(/Wednesday,? 1 April 2026/);
+    expect(earlier).toContain('Wednesday 01/04/2026');
     expect([...reem.querySelectorAll('h3')].map(words)).toEqual([
       'iep.mySessions.next',
       'iep.mySessions.earlier',

@@ -8,14 +8,14 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { ApiError, LanguageService } from '@core';
+import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadFailed, LocalNamePipe, PageHeader, Tag } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { ClassAccommodations } from '../data-access/class-view-models';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
-import { IEP_STYLES, IepNamesPipe } from '../ui/iep-ui';
+import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
 
 /**
  * The accommodations that a teacher applies in class: of one student, which notifications link to, or of all students in their
@@ -24,14 +24,22 @@ import { IEP_STYLES, IepNamesPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-class-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepNamesPipe, LoadFailed, LocalNamePipe, PageHeader, Tag],
+  imports: [
+    TranslocoPipe,
+    IepNamesPipe,
+    IepStudentNamePipe,
+    LoadFailed,
+    LocalNamePipe,
+    PageHeader,
+    Tag,
+  ],
   template: `
     <app-page-header [title]="'iep.classView.title' | transloco" />
     @if (shown(); as students) {
       @for (s of students; track s.student.id) {
         <section class="card">
           <h2 class="card-title">
-            <bdi>{{ nameOf(s) }}</bdi>
+            <bdi>{{ s.student | iepStudentName }}</bdi>
           </h2>
           @for (a of s.accommodations; track a.accommodation.id) {
             <div class="accommodation">
@@ -104,7 +112,6 @@ import { IEP_STYLES, IepNamesPipe } from '../ui/iep-ui';
 export class ClassView {
   private readonly api = inject(IepApi);
   private readonly injector = inject(Injector);
-  private readonly language = inject(LanguageService);
 
   /** From the route. Without it, all students in the groups of the caller who have accommodations. */
   readonly studentId = input<string>();
@@ -136,10 +143,6 @@ export class ClassView {
         this.shown.set(students);
         afterNextRender(() => this.reportSeen(students), { injector: this.injector });
       });
-  }
-
-  protected nameOf({ student }: ClassAccommodations): string {
-    return (this.language.code() === 'en' && student.fullNameEn) || student.fullNameAr;
   }
 
   private read() {

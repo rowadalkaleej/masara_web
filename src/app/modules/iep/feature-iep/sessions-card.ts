@@ -8,21 +8,31 @@ import {
   effect,
   inject,
   input,
-  output,
   untracked,
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
+import { LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed, LocalNamePipe, Tag } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  HasUnsavedChanges,
+  LoadFailed,
+  LocalNamePipe,
+  Tag,
+  localName,
+} from '@shared';
 import { Iep } from '../data-access/models';
-import { IepSession } from '../data-access/session-models';
-import { SessionPlace, SessionsStore } from '../data-access/sessions.store';
-import { IepDayPipe } from '../ui/day-text';
-import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, leadTo } from '../ui/iep-ui';
+import { DaySaved, SessionsStore } from '../data-access/sessions.store';
+import { IepDayPipe, dayInWords } from '../ui/day-text';
+import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, isolated, leadTo } from '../ui/iep-ui';
+import { IepRefusalParamsPipe, IepSessionNamePipe } from '../ui/session-text';
 import { schoolToday } from './day-field';
 import { SESSIONS_TITLE } from './iep-titles';
 import { SessionItem, setDayId } from './session-item';
@@ -39,13 +49,17 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
+    AppDatePipe,
     IepDayPipe,
     IepIsolatedPipe,
     IepPersonPipe,
+    IepRefusalParamsPipe,
+    IepSessionNamePipe,
     LoadFailed,
     LocalNamePipe,
     MatButton,
     MatIcon,
+    MatTooltip,
     SessionItem,
     Tag,
   ],
@@ -56,7 +70,12 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
         {{ 'iep.sessions.title' | transloco }}
       </h2>
       @if (store.refusalWithoutPlace(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+        <div class="alert alert-danger" role="alert">
+          <div>
+            <strong>{{ e.session.service | localName }}, {{ e.session | iepSessionName }}</strong>
+            <p>{{ e.key | transloco: (e | iepRefusalParams) }}</p>
+          </div>
+        </div>
       }
       @if (store.failed()) {
         <app-load-failed (retry)="store.reload()" />
@@ -69,8 +88,8 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                 'iep.sessions.week.dates'
                   | transloco
                     : {
-                        start: (week.startDate | iepDay: 'dayMonth' | iepIsolated),
-                        end: (week.endDate | iepDay: 'date' | iepIsolated),
+                        start: (week.startDate | appDate | iepIsolated),
+                        end: (week.endDate | appDate | iepIsolated),
                       }
               }}
             }
@@ -81,7 +100,8 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
               type="button"
               disabledInteractive
               [disabled]="store.isFirst()"
-              (click)="store.turn(-1)"
+              [matTooltip]="store.isFirst() ? ('iep.sessions.week.isFirst' | transloco) : ''"
+              (click)="turn(-1)"
             >
               <mat-icon svgIcon="chevron_left" aria-hidden="true" />
               {{ 'iep.sessions.week.previous' | transloco }}
@@ -92,6 +112,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                 type="button"
                 disabledInteractive
                 [disabled]="store.isThisWeek()"
+                [matTooltip]="store.isThisWeek() ? ('iep.sessions.week.isNow' | transloco) : ''"
                 (click)="toThisWeek()"
               >
                 {{ 'iep.sessions.week.now' | transloco }}
@@ -102,7 +123,8 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
               type="button"
               disabledInteractive
               [disabled]="store.isLast()"
-              (click)="store.turn(1)"
+              [matTooltip]="store.isLast() ? ('iep.sessions.week.isLast' | transloco) : ''"
+              (click)="turn(1)"
             >
               {{ 'iep.sessions.week.next' | transloco }}
               <mat-icon iconPositionEnd svgIcon="chevron_right" aria-hidden="true" />
@@ -112,7 +134,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
         <ol class="days" [style.--days]="week.days.length">
           @for (day of week.days; track day.date) {
             <li class="day">
-              <h4>{{ day.date | iepDay: 'weekday' }}</h4>
+              <h4>{{ day.date | iepDay: 'dayAndMonth' }}</h4>
               @if (day.dayOffName) {
                 <p class="off">
                   {{ 'iep.sessions.week.dayOff' | transloco }}: <bdi>{{ day.dayOffName }}</bdi>
@@ -124,12 +146,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                 <ul>
                   @for (s of day.sessions; track s.id) {
                     <li>
-                      <app-session-item
-                        [session]="s"
-                        place="week"
-                        [canSetDays]="week.canSetDays"
-                        (saved)="afterSaving(s, $event, 'week')"
-                      />
+                      <app-session-item [session]="s" place="week" [canSetDays]="week.canSetDays" />
                     </li>
                   }
                 </ul>
@@ -158,7 +175,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                   type="button"
                   [attr.aria-expanded]="list.isOpen"
                   [attr.aria-controls]="list.isOpen ? undatedIdOf(s.id) + '-list' : null"
-                  (click)="store.toggle(s.id)"
+                  (click)="toggle(s.id)"
                 >
                   <mat-icon
                     [svgIcon]="list.isOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"
@@ -182,14 +199,13 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                             [session]="one"
                             place="list"
                             [canSetDays]="week.canSetDays"
-                            (saved)="afterSaving(one, $event, 'list')"
                           />
                         </li>
                       }
                     </ul>
                   }
                   @if (list.failed) {
-                    <app-load-failed (retry)="store.read(s.id)" />
+                    <app-load-failed (retry)="store.readList(s.id)" />
                   } @else if (!list.items) {
                     <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
                   } @else if (list.items.length < list.total) {
@@ -320,14 +336,16 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
 })
 export class SessionsCard implements HasUnsavedChanges {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly confirm = inject(ConfirmService);
   private readonly injector = inject(Injector);
+  private readonly inWords = dayInWords();
+  private readonly language = inject(LanguageService);
+  private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly today = schoolToday();
   protected readonly store = inject(SessionsStore);
 
   readonly iep = input.required<Iep>();
-  /** A session has another day. The IEP has the same version as before. */
-  readonly dayChanged = output<void>();
 
   protected readonly titleId = SESSIONS_TITLE;
   protected readonly undatedIdOf = undatedId;
@@ -345,20 +363,16 @@ export class SessionsCard implements HasUnsavedChanges {
   );
 
   constructor() {
-    let isRead = false;
     // The number of sessions, their provider and their length can change with every edit of the IEP.
     effect(() => {
       this.iepVersion();
-      untracked(() => {
-        if (isRead) this.store.reload();
-        else this.store.show(null);
-        isRead = true;
-      });
+      untracked(() => this.store.follow(this.iep()));
     });
-    // The form that would say it is gone, and the focus with it.
+    this.store.saved.pipe(takeUntilDestroyed()).subscribe((saved) => this.afterSaving(saved));
+    // The form that would say it is gone, and the focus can be gone with it.
     effect(() => {
       if (this.store.refusalWithoutPlace()) {
-        untracked(() => this.focusAfterRender(() => this.title().nativeElement));
+        untracked(() => this.focusWhenLost(() => this.title().nativeElement));
       }
     });
     // "My sessions" leads here, and the page is long.
@@ -374,17 +388,45 @@ export class SessionsCard implements HasUnsavedChanges {
     return this.items().some((item) => item.hasUnsavedChanges());
   }
 
-  protected toThisWeek(): void {
-    if (!this.store.isThisWeek()) this.store.show(null);
+  protected async turn(weeks: 1 | -1): Promise<void> {
+    if (weeks < 0 ? this.store.isFirst() : this.store.isLast()) return;
+    if (await this.maySkip((item) => item.place() === 'week')) this.store.turn(weeks);
+  }
+
+  protected async toThisWeek(): Promise<void> {
+    if (this.store.isThisWeek()) return;
+    if (await this.maySkip((item) => item.place() === 'week')) this.store.show(null);
+  }
+
+  protected async toggle(serviceId: string): Promise<void> {
+    const isInList = (item: SessionItem) =>
+      item.place() === 'list' && item.session().sessionServiceId === serviceId;
+    if (await this.maySkip(isInList)) this.store.toggle(serviceId);
+  }
+
+  /** Asks before sessions go out of sight with a day that was typed and not saved, as before the page is left. */
+  private async maySkip(goes: (item: SessionItem) => boolean): Promise<boolean> {
+    if (!this.items().some((item) => goes(item) && item.losesDay())) return true;
+    return this.confirm.ask({
+      titleKey: 'iep.sessions.unsaved.title',
+      messageKey: 'iep.sessions.unsaved.message',
+      acceptKey: 'iep.sessions.unsaved.accept',
+      danger: true,
+    });
   }
 
   /** The next session of the list is one key away. One of the week keeps the focus while the week still has it. */
-  protected afterSaving(before: IepSession, after: IepSession, place: SessionPlace): void {
-    this.dayChanged.emit();
+  private afterSaving({ before, after, place }: DaySaved): void {
+    const { service, number, plannedDate } = after;
+    this.notifications.success(plannedDate ? 'iep.sessions.daySet' : 'iep.sessions.dayCleared', {
+      service: isolated(localName(this.language.code(), service.nameAr, service.nameEn)),
+      number,
+      day: plannedDate && isolated(this.inWords(plannedDate, 'dayAndMonth')),
+    });
     const list = this.store.listOf(before.sessionServiceId).items ?? [];
     const at = list.findIndex((s) => s.id === before.id);
     const next = place === 'week' ? after : (list[at + 1] ?? list[at - 1]);
-    this.focusAfterRender(
+    this.focusWhenLost(
       () =>
         (next && this.find(setDayId(next.id))) ||
         (place === 'week'
@@ -397,7 +439,13 @@ export class SessionsCard implements HasUnsavedChanges {
     return this.host.nativeElement.querySelector<HTMLElement>(`[id="${id}"]`);
   }
 
-  private focusAfterRender(place: () => HTMLElement | null | undefined): void {
-    afterNextRender(() => place()?.focus(), { injector: this.injector });
+  /** Whoever went on to something else meanwhile keeps the focus there. */
+  private focusWhenLost(place: () => HTMLElement | null | undefined): void {
+    afterNextRender(
+      () => {
+        if (document.activeElement === document.body) place()?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

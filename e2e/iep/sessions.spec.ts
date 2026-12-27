@@ -123,7 +123,7 @@ test('a Supervisor gives sessions a day, adds one and confirms which go with a l
 
   // One more. The card follows.
   const item = page.locator('app-session-service-item');
-  await item.getByRole('button', { name: 'Add a session' }).click();
+  await item.getByRole('button', { name: 'Add an extra session' }).click();
   await expect(item).toContainText('19 · worked out, 1 of them extra');
   await expect(undated.getByRole('button', { name: '17 of 19 without a day' })).toBeVisible();
 
@@ -169,7 +169,7 @@ test('a Supervisor gives sessions a day, adds one and confirms which go with a l
   await expect(dayOf(theirs, first)).toContainText('Session 1 of 1');
   await expect(dayOf(theirs, first)).toContainText('Yours');
   await expect(card(theirs).locator('app-session-item').getByRole('button')).toHaveCount(0);
-  await expect(theirs.getByRole('button', { name: 'Add a session' })).toHaveCount(0);
+  await expect(theirs.getByRole('button', { name: 'Add an extra session' })).toHaveCount(0);
 
   // In Arabic, on a phone.
   const phone = await newSession(browser, 'ar');
