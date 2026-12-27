@@ -27,13 +27,13 @@ import { IepNonePipe } from '../ui/none-text';
             {{ m.mark.by | iepPerson }} · <bdi>{{ m.mark.at | appDate: 'datetime' }}</bdi>
           </span>
           @if (m.mark.note) {
-            <span class="text">
+            <span class="labelled">
               <span class="muted">{{ 'iep.family.doneMarks.note' | transloco }}</span>
-              <bdi>{{ m.mark.note }}</bdi>
+              <bdi class="text">{{ m.mark.note }}</bdi>
             </span>
           }
           @if (m.photo) {
-            <span class="photo">
+            <span class="labelled">
               <span class="muted">{{ 'iep.family.doneMarks.photo' | transloco }}</span>
               <app-stored-file [file]="m.photo" />
             </span>
@@ -71,7 +71,7 @@ import { IepNonePipe } from '../ui/none-text';
       .text {
         white-space: pre-line;
       }
-      .photo {
+      .labelled {
         display: flex;
         flex-wrap: wrap;
         gap: 4px 8px;
