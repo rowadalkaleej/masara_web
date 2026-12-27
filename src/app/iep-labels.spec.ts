@@ -31,6 +31,7 @@ import {
   options,
   primaryOptions,
   ready,
+  review,
   sara,
   social,
   speech,
@@ -186,7 +187,19 @@ const CHANGES: HistoryChange[] = [
   change('heldOn', '2026-03-10', '2026-03-12'),
   change('status', 'Draft', 'Active'),
   change('guardianView', null, 'Services,Progress'),
+  change('cancelledShown', 'false', 'true'),
   change('signedCopy', 'a.pdf', 'b.pdf'),
+  { ...change('reviewedOn', '2026-04-20', '2026-04-19'), of: value('2026-04-20') },
+  { ...change('recommendations', null, 'Words'), of: value('2026-04-20') },
+  ...(['Continue', 'Change', 'Stop'] as const).map((decision) => ({
+    ...change('decision', null, decision),
+    of: { value: null, ar: 'التواصل (2026-04-20)', en: 'Communication (2026-04-20)' },
+  })),
+  {
+    ...change('view', null, 'Words'),
+    of: { value: null, ar: 'منى (2026-04-20)', en: 'Mona (2026-04-20)' },
+  },
+  { ...change('reviewFile', 'a.pdf', 'b.pdf'), of: value('2026-04-20') },
   change('status', 'Active', 'Completed'),
   change('how', null, 'ByItself'),
   change('how', null, 'ByHand'),
@@ -262,6 +275,11 @@ const KINDS: HistoryKind[] = [
   'GuardianViewChanged',
   'TeamMeetingRecorded',
   'MeetingCopyAttached',
+  'ReviewRecorded',
+  'ReviewCorrected',
+  'ReviewRemoved',
+  'ReviewViewWritten',
+  'ReviewFileAttached',
   'EndDateChanged',
   'Completed',
   'Cancelled',
@@ -382,6 +400,7 @@ describe('the IEP screens, with the real translations', () => {
         'القسم: دور الأسرة',
         'السبب · يقرأ: انتهت الخطة',
         'اكتمال الخطة النظام ·',
+        'القرار · التواصل (20/04/2026): إيقاف',
       ],
     },
     {
@@ -405,6 +424,7 @@ describe('the IEP screens, with the real translations', () => {
         'Section: Family role',
         'Reason · Reads: The IEP ended',
         'IEP completed By the system ·',
+        'Decision · Communication (20/04/2026): Stop',
       ],
     },
   ])('have every text on the plan, its forms and its history ($language)', async (given) => {
@@ -1026,6 +1046,64 @@ describe('the IEP screens, with the real translations', () => {
     },
   );
 
+  it.each([
+    { ...arabic, goal: 'الأكاديمي - لغتي', decision: 'استمرار' },
+    { ...english, goal: 'Academic - Arabic language', decision: 'Continue' },
+  ])('have every text of the reviews and of their forms ($language)', async (given) => {
+    const file = { ...timetable, id: 'v2', fileName: 'notes.pdf' };
+    const full = {
+      ...review,
+      correctedBy: mona,
+      correctedAt: '2026-04-22T08:00:00Z',
+      file,
+      earlierFiles: [{ ...file, id: 'v1', replacedAt: '2026-04-20T08:00:00Z' }],
+      views: [{ ...review.views[0], changedAt: '2026-04-23T08:00:00Z', canEdit: true }],
+    };
+    const page = await openPlan(
+      {
+        ...activated,
+        reviews: {
+          items: [full, { ...review, id: 'r0', views: [], canAddView: true }],
+          canRecord: true,
+        },
+        canStartReDiagnosis: true,
+      },
+      given,
+    );
+    const card = page.el.querySelector('app-reviews-card')!;
+    const { edit, reviews } = given.translations.iep;
+    expect(words(card)).toContain(given.goal);
+    expect(words(card)).toContain(given.decision);
+    expect(card.textContent).not.toMatch(RAW);
+    for (const [root, open] of [
+      [card, reviews.record],
+      [card.querySelector('app-review-views')!, reviews.view.change],
+      [card.querySelectorAll('app-review-views')[1], reviews.view.add],
+      [card.querySelector('app-review-item')!, edit],
+    ] as const) {
+      await pressIn(page, root, open);
+      const form = root.querySelector('.form form')!;
+      form.dispatchEvent(new Event('submit'));
+      await page.tick();
+      expect(root.textContent).not.toMatch(RAW);
+      root.querySelector<HTMLElement>('.form .form-actions button[type=button]')?.click();
+      await page.tick();
+    }
+  });
+
+  it.each([arabic, english])(
+    'say on an Active IEP that a review is optional ($language)',
+    async (given) => {
+      const page = await openPlan(activated, given);
+      const card = page.el.querySelector('app-reviews-card')!;
+      expect(words(card)).toContain(given.translations.iep.reviews.optional);
+      expect(card.textContent).not.toMatch(RAW);
+      for (const { reviews } of [arIep, enIep]) {
+        expect(reviews.remove.message).toContain('{{name}}');
+      }
+    },
+  );
+
   it.each([arabic, english])(
     'say on a Draft that the guardian sees nothing yet, and that the meeting is optional ($language)',
     async (given) => {
@@ -1301,11 +1379,21 @@ describe('the IEP screens, with the real translations', () => {
     'iep.activation.another_active',
     'iep.guardian_view.active_only',
     'iep.guardian_view.never_shown',
+    'iep.guardian_view.cancelled_only',
+    'iep.guardian_terms.not_found',
     'iep.team_meeting.not_found',
     'iep.team_meeting.in_future',
     'iep.team_meeting.copy_not_found',
     'iep.team_meeting.file_type',
     'iep.team_meeting.file_too_large',
+    'iep.reviews.not_found',
+    'iep.reviews.active_only',
+    'iep.reviews.in_future',
+    'iep.reviews.decision_per_goal',
+    'iep.reviews.care_team_only',
+    'iep.reviews.file_not_found',
+    'iep.reviews.file_type',
+    'iep.reviews.file_too_large',
     'iep.end_date.active_only',
     'iep.end_date.not_later',
     'iep.grace_period.over',

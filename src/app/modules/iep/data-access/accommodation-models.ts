@@ -103,7 +103,7 @@ export interface SessionFormOffer {
   otherAges: OfferedSessionForm[];
 }
 
-/** A file on the IEP that can be replaced: the timetable of the regular class, or the signed copy of the team meeting. */
+/** A file on the IEP that can be replaced: the timetable of the regular class, the signed copy of the team meeting, or that of a review. */
 export interface IepFile {
   id: string;
   fileName: string;

@@ -10,18 +10,23 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { EffectiveSettingsService, LanguageService } from '@core';
+import { MatDialog } from '@angular/material/dialog';
+import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AppDatePipe,
+  FILE_OPENINGS_DIALOG,
+  FileOpeningsData,
+  FileOpeningsDialog,
   LoadFailed,
-  formatAppDate,
+  appDateText,
   listText,
   localText,
   translationChanges,
 } from '@shared';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
+import { iepErrorKey } from '../data-access/iep.store';
 import { HistoryChange, HistoryItem, HistoryKind, HistoryValue } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { fieldText } from '../ui/setting-text';
@@ -50,6 +55,8 @@ const LONG = new Set([
   'attendees',
   'outcome',
   'notes',
+  'recommendations',
+  'view',
 ]);
 /** What came or went as a whole: "from nothing to it" says no more than itself. */
 const WHOLE = new Set([
@@ -72,22 +79,50 @@ const WHOLE = new Set([
   'heldOn',
   'attendees',
   'section',
+  'reviewedOn',
+  'recommendations',
+  'decision',
+  'view',
+  'reviewFile',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
 /** Days of the calendar. A service without one has that of the IEP. */
-const DAYS = new Set(['baselineOn', 'startDate', 'endDate', 'expectedDate', 'dueDate', 'heldOn']);
+const DAYS = new Set([
+  'baselineOn',
+  'startDate',
+  'endDate',
+  'expectedDate',
+  'dueDate',
+  'heldOn',
+  'reviewedOn',
+]);
+/** They belong to a review, which the API names by its day alone. */
+const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
+/** They belong to a goal or a person within a review. The API always ends the name with the day of the review in brackets. */
+const WITHIN_REVIEW = new Set(['decision', 'view']);
+const REVIEW_DAY = /\((\d{4}-\d{2}-\d{2})\)$/;
 /** What a new part or the activation brings, and what goes with one that is taken out, has no other side. */
 const ONE_SIDED = /(Added|Removed|^Activated)$/;
 
-/** What was done to the IEP, by whom and when, the newest first. It is read again after every change. */
+/**
+ * What was done to the IEP, by whom and when, the newest first. It is read again after every change. A print changes nothing, so it
+ * has a log of its own, for who may print.
+ */
 @Component({
   selector: 'app-history-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, LoadFailed, MatButton],
   template: `
     <section class="card">
-      <h2 class="card-title">{{ 'iep.history.title' | transloco }}</h2>
+      <div class="title">
+        <h2 class="card-title">{{ 'iep.history.title' | transloco }}</h2>
+        @if (canPrint()) {
+          <button matButton="outlined" type="button" (click)="showPrintings()">
+            {{ 'iep.print.log.show' | transloco }}
+          </button>
+        }
+      </div>
       @if (lines(); as list) {
         <ol>
           @for (line of list; track line.item.id) {
@@ -181,14 +216,16 @@ const ONE_SIDED = /(Added|Removed|^Activated)$/;
 })
 export class HistoryCard {
   private readonly api = inject(IepApi);
+  private readonly dialog = inject(MatDialog);
   private readonly language = inject(LanguageService);
-  private readonly settings = inject(EffectiveSettingsService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
+  private readonly dateText = appDateText();
 
   readonly iepId = input.required<string>();
   /** Of the IEP: every edit gives it another one. */
   readonly version = input.required<number>();
+  readonly canPrint = input.required<boolean>();
 
   protected readonly items = signal<HistoryItem[] | null>(null);
   protected readonly total = signal(0);
@@ -241,6 +278,25 @@ export class HistoryCard {
     this.read.next(this.wanted() + 1);
   }
 
+  protected showPrintings(): void {
+    const id = this.iepId();
+    this.dialog.open<FileOpeningsDialog, FileOpeningsData>(FileOpeningsDialog, {
+      ...FILE_OPENINGS_DIALOG,
+      data: {
+        fileName: null,
+        titleKey: 'iep.print.log.title',
+        noneKey: 'iep.print.log.none',
+        load: () =>
+          this.api
+            .printings(id)
+            .pipe(
+              map((list) => list.map((p) => ({ openedBy: p.printedBy, openedAt: p.printedAt }))),
+            ),
+        errorKey: iepErrorKey,
+      },
+    });
+  }
+
   private changeText({ field, before, after, of: owner }: HistoryChange, kind: HistoryKind) {
     const label = this.t(`iep.history.fields.${field}`);
     // No subjects means all of them, so an accommodation that is edited can go from or to that.
@@ -251,7 +307,7 @@ export class HistoryCard {
     const only = isWhole && !(before && after) ? (after ?? before) : null;
     return {
       only: only && this.valueText(field, only),
-      label: owner ? `${label} · ${this.ownerText(owner)}` : label,
+      label: owner ? `${label} · ${this.ownerText(field, owner)}` : label,
       isLong: LONG.has(field),
       before: this.valueText(field, before),
       after: this.valueText(field, after),
@@ -259,8 +315,12 @@ export class HistoryCard {
   }
 
   /** What a change belongs to: a name in both languages, or a text that somebody wrote. */
-  private ownerText(owner: HistoryValue): string {
-    return localText(this.language.code(), owner) || (owner.value ?? '—');
+  private ownerText(field: string, owner: HistoryValue): string {
+    if (OF_REVIEW.has(field) && owner.value) return this.dateText(owner.value);
+    const name = localText(this.language.code(), owner) || (owner.value ?? '—');
+    return WITHIN_REVIEW.has(field)
+      ? name.replace(REVIEW_DAY, (_, day: string) => `(${this.dateText(day)})`)
+      : name;
   }
 
   /** A name in the language of the reader, or the value of a setting in words. */
@@ -271,14 +331,6 @@ export class HistoryCard {
     if (name) return name;
     if (DAYS.has(field) && value?.value) return this.dateText(value.value);
     return fieldText(field, value?.value ?? null, lang, this.t);
-  }
-
-  private dateText(day: string): string {
-    return formatAppDate(day, 'date', {
-      timeZone: this.settings.timeZone(),
-      dateFormat: this.settings.dateFormat(),
-      calendar: this.settings.calendar(),
-    });
   }
 
   private readonly t = (key: string, params?: Record<string, unknown>): string =>

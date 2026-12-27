@@ -23,7 +23,8 @@ import { placeOfUnfinished, waitingOf } from './unfinished';
 export interface CompleteResult {
   /** The id of the place on the page to go to. */
   place: string;
-  canStartReDiagnosis: boolean;
+  /** False when it only leads to a place, or somebody else ended the IEP. */
+  isDone: boolean;
 }
 
 /** Completes an Active IEP by hand. While something waits for a Supervisor it only leads to where that is decided. */
@@ -63,7 +64,7 @@ export class CompleteDialog implements HasUnsavedChanges {
     if (!iep) return [];
     return (named?.iep === iep ? named.waiting : waitingOf(iep)).map(placeOfUnfinished);
   });
-  private canStartReDiagnosis = false;
+  private isDone = false;
 
   constructor() {
     // It is Completed now, or the page behind says why it can no longer be.
@@ -77,31 +78,23 @@ export class CompleteDialog implements HasUnsavedChanges {
   }
 
   protected leave(place: string): void {
-    this.ref.close({ place, canStartReDiagnosis: this.canStartReDiagnosis });
+    this.ref.close({ place, isDone: this.isDone });
   }
 
   protected complete(): void {
     if (this.waiting().length) return;
     this.error.set(null);
-    this.store.save(
-      (iep) =>
-        this.api.complete(iep).pipe(
-          map((answer) => {
-            this.canStartReDiagnosis = answer.canStartReDiagnosis;
-            return answer.iep;
-          }),
-        ),
-      {
-        saidKey: 'iep.ending.complete.done',
-        refused: (key, { code, args }) => {
-          const iep = this.store.iep();
-          if (iep && code === 'iep.completion.waiting') {
-            this.named.set({ iep, waiting: (args?.['waiting'] ?? []) as IepUnfinished[] });
-          }
-          this.error.set(key);
-        },
-        stillShown: (iep) => iep.canComplete,
+    this.store.save((iep) => this.api.complete(iep).pipe(map((answer) => answer.iep)), {
+      done: () => (this.isDone = true),
+      saidKey: 'iep.ending.complete.done',
+      refused: (key, { code, args }) => {
+        const iep = this.store.iep();
+        if (iep && code === 'iep.completion.waiting') {
+          this.named.set({ iep, waiting: (args?.['waiting'] ?? []) as IepUnfinished[] });
+        }
+        this.error.set(key);
       },
-    );
+      stillShown: (iep) => iep.canComplete,
+    });
   }
 }

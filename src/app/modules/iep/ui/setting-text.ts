@@ -103,6 +103,8 @@ export function fieldText(
       return value === null ? '—' : t(`iep.ended.how.${value}`);
     case 'reasonCode':
       return value === null ? '—' : t(`iep.rejectCodes.${value}`);
+    case 'decision':
+      return value === null ? '—' : t(`iep.reviews.decisions.${value}`);
     case 'ownText':
       return value === null ? '—' : t(`iep.ownText.states.${value}`);
     case 'mode':
@@ -117,6 +119,8 @@ export function fieldText(
       return value === null ? '—' : t(`iep.transition.types.${value}`);
     case 'done':
       return value === null ? '—' : t(`iep.transition.isDone.${value}`);
+    case 'cancelledShown':
+      return value === null ? '—' : t(`iep.guardianView.isCancelledShown.${value}`);
     case 'subjects':
       return value === null ? t('iep.accommodations.allSubjects') : String(value);
     case 'sessionMinutes':

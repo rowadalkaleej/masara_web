@@ -16,13 +16,21 @@ async function fromMenu(page: Page, menu: string, item: string) {
   await page.getByRole('menuitem', { name: item }).click();
 }
 
-/** The page of an IEP that ended has nothing that changes it. Only older lines of the history can be asked for. */
+/**
+ * The page of an IEP that ended has nothing that changes it, but for what the guardian sees. Only older lines of the history, and
+ * who printed it, can be asked for.
+ */
 async function expectReadOnly(page: Page) {
   const plan = page.locator('app-iep-plan');
   await expect(plan.locator('app-history-card li').first()).toBeVisible();
-  await expect(plan.getByRole('button').filter({ hasNotText: 'Show older changes' })).toHaveCount(
-    0,
+  const rest = page.locator(
+    'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button)',
   );
+  await expect(rest).toHaveCount(0);
+  const log = plan.locator('app-history-card').getByRole('button');
+  await expect(
+    log.filter({ hasNotText: /^\s*(Show older changes|Who printed it)\s*$/ }),
+  ).toHaveCount(0);
   await expect(plan.locator('form, input, textarea, mat-select')).toHaveCount(0);
   await expect(plan.getByRole('link', { name: /^Change the age range/ })).toHaveCount(0);
 }

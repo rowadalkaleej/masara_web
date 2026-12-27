@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   inject,
   input,
   signal,
@@ -9,20 +8,18 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { ApiError, LanguageService } from '@core';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import {
-  AppDatePipe,
-  HasUnsavedChanges,
-  LocalNamePipe,
-  PageHeader,
-  Tag,
-  ageInWords,
-  translationChanges,
-} from '@shared';
+import { ApiError } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag } from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
-import { IEP_STYLES, IepPersonPipe, IepStatusTag, IepStudentLinePipe } from '../ui/iep-ui';
+import {
+  IEP_STYLES,
+  IepAgePipe,
+  IepPersonPipe,
+  IepStatusTag,
+  IepStudentLinePipe,
+} from '../ui/iep-ui';
 import { AccommodationsPart } from './accommodations-part';
 import { ActivationCard } from './activation-card';
 import { AddPresentLevel } from './add-present-level';
@@ -39,6 +36,7 @@ import { ObjectiveAdder } from './objective-adder';
 import { OptionalSections } from './optional-sections';
 import { PlacementCard } from './placement-card';
 import { PresentLevelEditor } from './present-level-editor';
+import { ReviewsCard } from './reviews-card';
 import { ServicesPart } from './services-part';
 import { SessionFormsCard } from './session-forms-card';
 import { SettingsCard } from './settings-card';
@@ -47,7 +45,7 @@ import { TeamMeetingCard } from './team-meeting-card';
 /**
  * The plan itself: its end when that is near or past, what it is, what its activation needs or what the guardian sees, the
  * present level, the goals with their objectives, the services, the accommodations, the placement, the session forms, the class
- * timetable, the optional sections, the medical texts, the care team, the team meeting, the settings, the notes and the history.
+ * timetable, the optional sections, the medical texts, the care team, the reviews, the team meeting, the settings, the notes and the history.
  * Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
 @Component({
@@ -59,6 +57,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     PageHeader,
     AppDatePipe,
     LocalNamePipe,
+    IepAgePipe,
     IepPersonPipe,
     IepStatusTag,
     IepStudentLinePipe,
@@ -76,6 +75,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     OptionalSections,
     PlacementCard,
     PresentLevelEditor,
+    ReviewsCard,
     ServicesPart,
     SessionFormsCard,
     SettingsCard,
@@ -94,6 +94,11 @@ import { TeamMeetingCard } from './team-meeting-card';
         @if (i.canEdit) {
           <a matButton="outlined" [routerLink]="['/iep/ieps', i.id, 'set-up']">{{
             (i.canSwitchTemplate ? 'iep.changeRangeOrTemplate' : 'iep.changeRange') | transloco
+          }}</a>
+        }
+        @if (i.canPrint) {
+          <a matButton="outlined" [routerLink]="['/iep/ieps', i.id, 'print']">{{
+            'iep.print.print' | transloco
           }}</a>
         }
         <app-end-menu />
@@ -137,7 +142,7 @@ import { TeamMeetingCard } from './team-meeting-card';
         </dd>
         <dt>{{ 'iep.age' | transloco }}</dt>
         <dd>
-          {{ age() }} <span class="muted">{{ 'iep.ageHint' | transloco }}</span>
+          {{ i.ageInMonths | iepAge }} <span class="muted">{{ 'iep.ageHint' | transloco }}</span>
         </dd>
         <dt>{{ 'iep.ageRange' | transloco }}</dt>
         <dd>
@@ -157,7 +162,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     </section>
     <app-activation-card [class.block]="i.canActivate" [iep]="i" />
     @if (i.guardianView; as view) {
-      <app-guardian-view-card class="block" [view]="view" />
+      <app-guardian-view-card class="block" [view]="view" [status]="i.status" />
     }
 
     <section class="card block">
@@ -276,6 +281,9 @@ import { TeamMeetingCard } from './team-meeting-card';
       </section>
     }
 
+    @if (i.reviews.items.length || i.reviews.canRecord) {
+      <app-reviews-card class="block" [iep]="i" />
+    }
     @if (i.teamMeeting || i.canEdit) {
       <app-team-meeting-card class="block" [iep]="i" />
     }
@@ -297,7 +305,7 @@ import { TeamMeetingCard } from './team-meeting-card';
       [text]="i.studentViews"
       [canEdit]="i.canEdit"
     />
-    <app-history-card class="block" [iepId]="i.id" [version]="i.version" />
+    <app-history-card class="block" [iepId]="i.id" [version]="i.version" [canPrint]="i.canPrint" />
   `,
   styles: [
     IEP_STYLES,
@@ -356,9 +364,6 @@ import { TeamMeetingCard } from './team-meeting-card';
   ],
 })
 export class IepPlan implements HasUnsavedChanges {
-  private readonly language = inject(LanguageService);
-  private readonly transloco = inject(TranslocoService);
-  private readonly translations = translationChanges();
   protected readonly store = inject(IepStore);
   protected readonly adder = inject(ObjectiveAdder);
 
@@ -368,18 +373,11 @@ export class IepPlan implements HasUnsavedChanges {
   /** Raised to have the care team read again. */
   protected readonly teamReads = signal(0);
   protected readonly teamError = signal<string | null>(null);
-  protected readonly age = computed(() => {
-    this.translations();
-    return ageInWords(
-      this.iep().ageInMonths,
-      this.language.code(),
-      this.transloco.translate('iep.newborn'),
-    );
-  });
 
   private readonly end = viewChildren(EndMenu);
   private readonly activation = viewChildren(ActivationCard);
   private readonly guardianView = viewChildren(GuardianViewCard);
+  private readonly reviews = viewChildren(ReviewsCard);
   private readonly teamMeeting = viewChildren(TeamMeetingCard);
   private readonly goals = viewChildren(GoalsCard);
   private readonly newLevels = viewChildren(AddPresentLevel);
@@ -398,6 +396,7 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.end(),
       ...this.activation(),
       ...this.guardianView(),
+      ...this.reviews(),
       ...this.teamMeeting(),
       ...this.goals(),
       ...this.newLevels(),

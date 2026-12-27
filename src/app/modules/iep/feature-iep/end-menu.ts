@@ -10,15 +10,15 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { loadReDiagnosisStarter } from '@modules/diagnosis';
 import { ConfirmService, HasUnsavedChanges } from '@shared';
-import { IepStore, iepErrorKey } from '../data-access/iep.store';
+import { IepStore } from '../data-access/iep.store';
 import { CancelDialog } from './cancel-dialog';
 import { CompleteDialog, CompleteResult } from './complete-dialog';
 import { ExtendDialog } from './extend-dialog';
 import { PartDialog } from './iep-dialog';
 import { END_TITLE } from './iep-titles';
 import { placeLeader } from './place-list';
+import { reDiagnosisOpener } from './re-diagnosis';
 
 /**
  * What is rarely done with the whole IEP: moving its end date, and ending it. It is one quiet button in the title bar, and each
@@ -61,6 +61,7 @@ export class EndMenu implements HasUnsavedChanges {
   /** Of the route: the screen that has the menu can be gone when a dialog closes. */
   private readonly injector = inject(EnvironmentInjector);
   private readonly leadTo = placeLeader();
+  private readonly openReDiagnosis = reDiagnosisOpener();
   protected readonly store = inject(IepStore);
   private readonly trigger = viewChild(MatMenuTrigger);
 
@@ -83,7 +84,7 @@ export class EndMenu implements HasUnsavedChanges {
 
   protected readonly completed = (result: CompleteResult | undefined): void => {
     this.back(result?.place);
-    if (result?.canStartReDiagnosis) void this.offerReDiagnosis();
+    if (result?.isDone && this.store.iep()?.canStartReDiagnosis) void this.offerReDiagnosis();
   };
 
   private async offerReDiagnosis(): Promise<void> {
@@ -95,12 +96,6 @@ export class EndMenu implements HasUnsavedChanges {
       acceptKey: 'iep.ending.reDiagnosis.start',
       cancelKey: 'iep.ending.reDiagnosis.notNow',
     });
-    if (!starts) return;
-    try {
-      const starter = this.injector.get(await loadReDiagnosisStarter());
-      starter.start(studentId, null).subscribe((error) => this.store.error.set(iepErrorKey(error)));
-    } catch {
-      this.store.error.set('iep.ending.reDiagnosis.failed');
-    }
+    if (starts) await this.openReDiagnosis(studentId, (key) => this.store.error.set(key));
   }
 }

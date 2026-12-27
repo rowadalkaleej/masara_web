@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiError, NotificationService } from '@core';
 import { inlineApiErrorKey } from '@shared';
@@ -32,6 +32,11 @@ export class IepStore {
   readonly busy = signal(false);
   /** Counts how often a refusal made the IEP be read again: what was offered for it is then out of date too. */
   readonly outdated = signal(0);
+
+  /** The IEP is laid out for paper. */
+  readonly isOnPaper = signal(false);
+  /** Whether anybody is asked to do something. On an IEP that ended, and on paper, nobody is. */
+  readonly asksForWork = computed(() => !this.iep()?.ended && !this.isOnPaper());
 
   private readonly opened = new Subject<string>();
   private id = '';

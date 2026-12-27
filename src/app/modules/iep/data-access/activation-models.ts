@@ -44,7 +44,10 @@ export interface IepGuardianView {
   /** The last time. */
   confirmedBy: IepPerson;
   confirmedAt: string;
+  /** The caller changes it, also on an IEP that ended. */
   canChange: boolean;
+  /** Only of a Cancelled IEP, which the guardian does not see until a Supervisor shows it. Null for the others. */
+  isCancelledShown: boolean | null;
 }
 
 export interface TeamMeetingValues {

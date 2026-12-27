@@ -15,6 +15,7 @@ import {
 import { IepFile } from '../data-access/accommodation-models';
 import { FileKind, IepApi } from '../data-access/iep.api';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
+import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { IepNonePipe } from '../ui/none-text';
 
@@ -30,11 +31,17 @@ const KEYS: Record<FileKind, { texts: string; errors: string; gone: string }> = 
     errors: 'iep.errors.team_meeting',
     gone: 'iep.errors.team_meeting.copy_not_found',
   },
+  reviewFile: {
+    texts: 'iep.reviews.file',
+    errors: 'iep.errors.reviews',
+    gone: 'iep.errors.reviews.file_not_found',
+  },
 };
-/** The ids of the fields. */
+/** The ids of the fields. The id of what the file belongs to follows, when an IEP can have several. */
 const INPUTS: Record<FileKind, string> = {
   classTimetable: 'class-timetable',
   signedCopy: 'signed-copy',
+  reviewFile: 'review-file',
 };
 
 /** One file, the one the IEP has now or one that was replaced. */
@@ -186,9 +193,16 @@ export class AttachedFile implements HasUnsavedChanges {
   /** Those that were replaced, the newest first. Null for who may not open them. */
   readonly earlier = input.required<readonly IepFile[] | null>();
   readonly canEdit = input.required<boolean>();
+  /** The id of what the file belongs to, when an IEP can have several. */
+  readonly of = input('');
+  /** Whether it can still be attached to an IEP that was read again. */
+  readonly stillShown = input<(iep: Iep) => boolean>((iep) => iep.canEdit);
 
   protected readonly keys = computed(() => KEYS[this.kind()]);
-  protected readonly inputId = computed(() => INPUTS[this.kind()]);
+  protected readonly inputId = computed(() => {
+    const [id, of] = [INPUTS[this.kind()], this.of()];
+    return of ? `${id}-${of}` : id;
+  });
   protected readonly accept = SCAN_FILE_ACCEPT;
   protected readonly error = signal<string | null>(null);
   protected readonly control = new FormControl<File | null>(null, [
@@ -208,9 +222,10 @@ export class AttachedFile implements HasUnsavedChanges {
     const file = this.control.value;
     if (!file || this.control.invalid) return;
     this.error.set(null);
-    this.store.save((iep) => this.api.attachFile(iep, this.kind(), file), {
+    this.store.save((iep) => this.api.attachFile(iep, this.kind(), this.of(), file), {
       done: () => this.control.reset(),
       refused: (key) => this.error.set(key),
+      stillShown: this.stillShown(),
     });
   }
 }
