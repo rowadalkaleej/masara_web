@@ -10,6 +10,14 @@ import {
   SetUpOptions,
 } from '../data-access/models';
 import {
+  IepAccommodation,
+  IepAccommodations,
+  IepClassTimetable,
+  IepSessionForm,
+  OfferedAccommodation,
+  OfferedSessionForm,
+} from '../data-access/accommodation-models';
+import {
   IepServices,
   IepSessionService,
   IepSupportService,
@@ -195,6 +203,73 @@ export const noServices: IepServices = {
   canSuggest: true,
 };
 
+/** Longer time in tests, in all subjects. */
+export const longerTime: IepAccommodation = {
+  id: 'a1',
+  accommodation: entry('lt', 'وقت أطول', 'Longer time'),
+  type: 'Tests',
+  forAllSubjects: true,
+  subjects: [],
+  note: null,
+  suggestion: null,
+};
+
+/** One that Mona suggested for one subject, and that waits for a Supervisor. */
+export const suggestedAccommodation: IepAccommodation = {
+  id: 'a9',
+  accommodation: entry('fs', 'مقعد أمامي', 'Front seat'),
+  type: 'ClassroomEnvironment',
+  forAllSubjects: false,
+  subjects: [entry('sm', 'رياضيات', 'Math')],
+  note: 'Near the board',
+  suggestion: { ...suggested.suggestion!, id: 'z2' },
+};
+
+export const offeredAccommodation = (
+  id: string,
+  nameEn: string,
+  extra: Partial<OfferedAccommodation> = {},
+): OfferedAccommodation => ({
+  ...entry(id, `${nameEn} ar`, nameEn),
+  type: 'Tests',
+  isLinked: false,
+  ageRanges: [],
+  ...extra,
+});
+
+/** As a Supervisor gets them on a new Draft. */
+export const noAccommodations: IepAccommodations = { items: [], suggested: [], canSuggest: true };
+
+/** One that the system attached. */
+export const speechForm: IepSessionForm = {
+  id: 'f1',
+  sessionForm: entry('sf', 'نموذج النطق', 'Speech form'),
+  addedBy: null,
+  addedAt: '2026-03-10T08:00:00Z',
+};
+
+export const offeredForm = (
+  id: string,
+  nameEn: string,
+  extra: Partial<OfferedSessionForm> = {},
+): OfferedSessionForm => ({
+  ...entry(id, `${nameEn} ar`, nameEn),
+  discipline: null,
+  isLinked: false,
+  ageRanges: [],
+  ...extra,
+});
+
+export const timetable: IepClassTimetable = {
+  id: 'c2',
+  fileName: 'class.pdf',
+  contentType: 'application/pdf',
+  sizeBytes: 1200,
+  attachedBy: sara,
+  attachedAt: '2026-03-12T08:00:00Z',
+  replacedAt: null,
+};
+
 /** A new Draft as a Supervisor gets it: nobody pressed start yet. */
 export const draft: Iep = {
   id: 'i1',
@@ -236,6 +311,11 @@ export const draft: Iep = {
     },
   ],
   services: noServices,
+  accommodations: noAccommodations,
+  placement: null,
+  sessionForms: [],
+  classTimetable: null,
+  earlierClassTimetables: [],
   presentLevel: [
     {
       id: 'l1',
@@ -323,6 +403,8 @@ export const readOnly = (iep: Iep): Iep => {
     academicServices: goals(iep.academicServices),
     skillServices: goals(iep.skillServices),
     services: { ...iep.services, canSuggest: false },
+    accommodations: { ...iep.accommodations, canSuggest: false },
+    earlierClassTimetables: null,
     canEdit: false,
     canSwitchTemplate: false,
     canAddObjective: false,

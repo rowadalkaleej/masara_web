@@ -163,7 +163,7 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
   });
 
   describe('its consents, for a Supervisor', () => {
-    const SHOW = 'diagnosis.files.openings.show';
+    const SHOW = 'common.files.openings.show';
     /** Closed, so that no other button of a Supervisor is left on the page. */
     const replaced: EducationalDiagnosis = {
       ...diagnosis,

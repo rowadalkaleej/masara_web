@@ -1,20 +1,11 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  Injector,
-  OnDestroy,
-  inject,
-  input,
-  viewChildren,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, viewChildren } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges } from '@shared';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { AddServicesData, AddServicesDialog } from './add-services-dialog';
-import { IEP_DIALOG } from './iep-dialog';
+import { PartDialog } from './iep-dialog';
 import { SessionServiceItem } from './session-service-item';
 import { SupportServiceItem } from './support-service-item';
 
@@ -126,11 +117,8 @@ import { SupportServiceItem } from './support-service-item';
     `,
   ],
 })
-export class ServicesPart implements HasUnsavedChanges, OnDestroy {
-  private readonly dialog = inject(MatDialog);
-  /** So that the dialog gets the store of the page. */
-  private readonly injector = inject(Injector);
-  private adding?: MatDialogRef<AddServicesDialog>;
+export class ServicesPart implements HasUnsavedChanges {
+  private readonly adding = new PartDialog<AddServicesDialog, AddServicesData>(AddServicesDialog);
 
   readonly iep = input.required<Iep>();
 
@@ -138,33 +126,17 @@ export class ServicesPart implements HasUnsavedChanges, OnDestroy {
   private readonly support = viewChildren(SupportServiceItem);
 
   hasUnsavedChanges(): boolean {
-    return [this.adding?.componentInstance, ...this.sessions(), ...this.support()].some((part) =>
-      part?.hasUnsavedChanges(),
+    return [this.adding, ...this.sessions(), ...this.support()].some((part) =>
+      part.hasUnsavedChanges(),
     );
-  }
-
-  ngOnDestroy(): void {
-    this.adding?.close();
   }
 
   /** @param providerId Who gives the new session service, when somebody is without one. */
   protected add(providerId: string | null = null): void {
-    this.open({ suggests: false, providerId });
+    this.adding.open({ suggests: false, providerId });
   }
 
   protected suggest(): void {
-    this.open({ suggests: true, providerId: null });
-  }
-
-  private open(data: AddServicesData): void {
-    const opened = this.dialog.open<AddServicesDialog, AddServicesData>(AddServicesDialog, {
-      ...IEP_DIALOG,
-      injector: this.injector,
-      // The guard of the page asks first when something was ticked in it.
-      closeOnNavigation: false,
-      data,
-    });
-    this.adding = opened;
-    opened.afterClosed().subscribe(() => (this.adding = undefined));
+    this.adding.open({ suggests: true, providerId: null });
   }
 }

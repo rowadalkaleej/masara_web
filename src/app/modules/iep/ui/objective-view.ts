@@ -64,7 +64,9 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         @if (o.stop; as stop) {
           <dt>{{ 'iep.objectives.stopReason' | transloco }}</dt>
           <dd>
-            <p class="text" dir="auto">{{ stop.reason }}</p>
+            <p class="text">
+              <bdi>{{ stop.reason }}</bdi>
+            </p>
             <span class="muted"
               >{{ stop.by | iepPerson }} · <bdi>{{ stop.at | appDate }}</bdi></span
             >
@@ -74,7 +76,9 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
           @if (own.rejectReason) {
             <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
             <dd>
-              <p class="text" dir="auto">{{ own.rejectReason }}</p>
+              <p class="text">
+                <bdi>{{ own.rejectReason }}</bdi>
+              </p>
               <span class="muted"
                 >{{ own.decidedBy | iepPerson }} · <bdi>{{ own.decidedAt | appDate }}</bdi></span
               >
@@ -91,11 +95,15 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
       <dl class="fields">
         @if (o.condition | iepText; as condition) {
           <dt>{{ 'iep.objectives.condition' | transloco }}</dt>
-          <dd>{{ condition }}</dd>
+          <dd>
+            <bdi>{{ condition }}</bdi>
+          </dd>
         }
         @if (o.criterion | iepText; as criterion) {
           <dt>{{ 'iep.objectives.criterion' | transloco }}</dt>
-          <dd>{{ criterion }}</dd>
+          <dd>
+            <bdi>{{ criterion }}</bdi>
+          </dd>
         }
         <dt>{{ 'iep.objectives.baseline' | transloco }}</dt>
         <dd>

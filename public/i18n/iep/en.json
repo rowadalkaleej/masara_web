@@ -275,7 +275,14 @@
       "SupportServiceChanged": "Support service changed",
       "SupportServiceEnded": "Support service ended",
       "StaffMedicalNoteChanged": "Medical note for staff changed",
-      "MedicationsChanged": "Medications changed"
+      "MedicationsChanged": "Medications changed",
+      "AccommodationAdded": "Accommodation added",
+      "AccommodationChanged": "Accommodation changed",
+      "AccommodationRemoved": "Accommodation removed",
+      "PlacementChosen": "Placement chosen",
+      "SessionFormAdded": "Session form added",
+      "SessionFormRemoved": "Session form removed",
+      "ClassTimetableAttached": "Regular class timetable attached"
     },
     "fields": {
       "ageRange": "Age range",
@@ -330,7 +337,16 @@
       "goal": "Goal",
       "activities": "Activities",
       "outsideCentre": "Outside centre",
-      "staffNote": "Medical note for staff"
+      "staffNote": "Medical note for staff",
+      "accommodation": "Accommodation",
+      "subjects": "Subjects",
+      "note": "Note",
+      "placement": "Placement",
+      "periodsPerWeek": "Periods per week in the general class",
+      "sharedActivities": "Shared subjects or activities",
+      "sessionForm": "Session form",
+      "sessionForms": "Session forms",
+      "classTimetable": "Timetable file"
     }
   },
   "errors": {
@@ -392,6 +408,22 @@
       "not_found": "This IEP no longer has this suggestion.",
       "care_team_only": "Only a care team member or a Supervisor suggests something for an IEP.",
       "decided": "Somebody else has already approved or rejected this suggestion."
+    },
+    "accommodations": {
+      "not_found": "This IEP no longer has this accommodation.",
+      "not_offered": "The catalog no longer offers this accommodation for the student. Choose another one.",
+      "already_added": "This IEP has this accommodation already. Edit its subjects or its note there.",
+      "subject_not_offered": "One of these subjects is no longer active. Check the subjects and try again."
+    },
+    "session_forms": {
+      "not_found": "This IEP no longer has this session form.",
+      "not_offered": "The catalog no longer offers this session form for the IEP. Choose another one.",
+      "already_added": "This IEP has this session form already."
+    },
+    "class_timetable": {
+      "not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
+      "file_type": "Choose a PDF, JPEG or PNG file.",
+      "file_too_large": "The file is larger than 10 MB."
     }
   },
   "measurementTypes": {
@@ -629,5 +661,130 @@
       "later": "Not now",
       "send": "Save who takes over"
     }
+  },
+  "accommodations": {
+    "title": "Accommodations",
+    "empty": "No accommodation yet.",
+    "type": "Type",
+    "types": {
+      "Curriculum": "Curriculum",
+      "TeachingMethod": "Teaching method",
+      "ClassroomEnvironment": "Classroom environment",
+      "Homework": "Homework",
+      "Tests": "Tests",
+      "AssistiveTechnology": "Assistive technology"
+    },
+    "subjects": "Subjects",
+    "allSubjects": "All subjects",
+    "someSubjects": "Some subjects",
+    "chooseSubjects": "Which subjects?",
+    "noSubjects": "There is no active subject to choose.",
+    "subjectNeeded": "Choose one subject at least, or all subjects.",
+    "note": "Note",
+    "noteHint": "Optional. At most {{max}} characters.",
+    "add": {
+      "open": "Add accommodations",
+      "title": "Add accommodations",
+      "dialogHint": "Tick what the student needs. You then choose the subjects of each, one after the other. Nothing is added by itself.",
+      "send": "Add the accommodation"
+    },
+    "suggest": {
+      "open": "Suggest an accommodation",
+      "title": "Suggest accommodations",
+      "dialogHint": "Tick what would help the student. You then choose the subjects of each, one after the other. A Supervisor decides on each.",
+      "send": "Send to the Supervisors"
+    },
+    "offer": {
+      "narrowed": "Accommodations for the age range \"{{range}}\" and for all ages. Those linked to the student's diagnoses come first.",
+      "noRange": "This IEP has no age range, so only the accommodations for all ages are listed. Those linked to the student's diagnoses come first.",
+      "found": "Accommodations: {{n}}",
+      "none": "The catalog has no accommodation to offer here.",
+      "noMatch": "No accommodation here has these words.",
+      "showOthers": "Show other ages ({{n}})",
+      "linked": "Linked to a diagnosis",
+      "onTheIep": "This IEP has it already. Edit its subjects or its note there.",
+      "ticked": "Ticked: {{n}}",
+      "fillIn": "Choose the subjects",
+      "step": "{{n}} of {{of}}:",
+      "skip": "Skip this accommodation",
+      "leaveRest": "Leave the rest"
+    },
+    "suggestions": {
+      "title": "Suggested accommodations",
+      "hint": "These are not part of the IEP. One becomes part of it when a Supervisor approves it.",
+      "by": "Suggested by",
+      "rejectedBy": "Rejected by",
+      "states": {
+        "Waiting": "Waiting for a Supervisor",
+        "Rejected": "Rejected",
+        "Approved": "Approved"
+      },
+      "approve": "Approve",
+      "approval": {
+        "title": "Make it part of the IEP?",
+        "message": "\"{{name}}\" becomes an accommodation of this IEP. It can be edited or removed after that."
+      },
+      "alreadyAdded": "This IEP has this accommodation already, so the suggestion cannot be approved. Edit the subjects or the note of the one on the IEP if you need to, then reject this suggestion."
+    },
+    "remove": {
+      "title": "Remove this accommodation?",
+      "message": "\"{{name}}\" is taken off the IEP. The history keeps what it was, and it can be added again."
+    }
+  },
+  "placement": {
+    "title": "Placement",
+    "none": "No placement chosen yet.",
+    "choose": "Choose the placement",
+    "hint": "Where the student mainly learns. An IEP has one placement.",
+    "kinds": {
+      "SpecialClass": "Special class",
+      "ResourceRoom": "Resource room",
+      "PartialInclusion": "Partial inclusion",
+      "FullInclusion": "Full inclusion"
+    },
+    "periodsPerWeek": "Periods per week in the general class",
+    "sharedActivities": "Shared subjects or activities",
+    "optional": "Optional.",
+    "sharedActivitiesHint": "Optional. At most {{max}} characters."
+  },
+  "sessionForms": {
+    "title": "Session forms",
+    "hint": "The sessions of this IEP will ask the questions of these forms.",
+    "empty": "No session form.",
+    "bySystem": "Attached by the system when the draft was made",
+    "addedBy": "Added by",
+    "discipline": "Discipline",
+    "add": {
+      "open": "Add session forms",
+      "title": "Add session forms",
+      "dialogHint": "Each form is added at once.",
+      "send": "Add this form"
+    },
+    "offer": {
+      "narrowed": "Session forms for the age range \"{{range}}\" and for all ages. The linked ones come first.",
+      "noRange": "This IEP has no age range, so only the session forms for all ages are listed. The linked ones come first.",
+      "found": "Session forms: {{n}}",
+      "none": "The catalog has no session form to offer here.",
+      "noMatch": "No session form here has these words.",
+      "showOthers": "Show other ages ({{n}})",
+      "linked": "Linked to a diagnosis or a discipline",
+      "onTheIep": "This IEP has it."
+    },
+    "remove": {
+      "title": "Remove this session form?",
+      "message": "The sessions of this IEP will no longer ask the questions of \"{{name}}\". It can be added again."
+    }
+  },
+  "classTimetable": {
+    "title": "Regular class timetable",
+    "none": "No file attached. It is optional.",
+    "file": "Timetable file",
+    "newFile": "New timetable file",
+    "attachedBy": "Attached by",
+    "replacedAt": "Replaced on",
+    "attach": "Attach the file",
+    "replace": "Replace the file",
+    "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
+    "earlier": "Earlier files"
   }
 }

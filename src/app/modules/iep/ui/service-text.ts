@@ -52,31 +52,3 @@ export class ServiceDaysText {
   readonly service = input.required<ServiceDays>();
   protected readonly days = ['startDate', 'endDate'] as const;
 }
-
-/** A service in a card, with its form or its buttons. */
-export const SERVICE_ITEM_STYLES = `
-  :host {
-    display: block;
-    padding-block: 12px;
-  }
-  :host + :host {
-    border-block-start: 1px solid var(--color-border);
-  }
-  h3 {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    overflow-wrap: anywhere;
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-block-start: 12px;
-  }
-  .form,
-  .alert {
-    margin-block-start: 12px;
-  }
-`;

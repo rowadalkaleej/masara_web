@@ -5,11 +5,11 @@ import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed } from '@shared';
+import { AppDatePipe, LoadFailed, saveAs } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import { MedicalDiagnosisItem, WaitingUpload } from '../data-access/models';
-import { DxNamePipe, diagnosisErrorKey, isOutOfReach, saveAs } from '../ui/diagnosis-ui';
+import { DxNamePipe, diagnosisErrorKey, isOutOfReach } from '../ui/diagnosis-ui';
 import { AcceptUploadData, AcceptUploadDialog, AcceptUploadResult } from './accept-upload-dialog';
 
 /**

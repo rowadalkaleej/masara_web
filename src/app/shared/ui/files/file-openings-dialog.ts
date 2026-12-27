@@ -7,19 +7,28 @@ import {
   MatDialogContent,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { ApiError } from '@core';
+import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
 import { Observable } from 'rxjs';
-import { MedicalFileOpening } from '../data-access/models';
-import { DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { AppDatePipe } from '../../pipes/app-date';
+import { localName } from '../../pipes/local-name';
+
+export interface FileOpening {
+  openedBy: { fullName: string; fullNameEn: string | null };
+  openedAt: string;
+}
 
 export interface FileOpeningsData {
   fileName: string;
   /** What to know about the list, as a translation key. */
   hintKey?: string;
-  load: () => Observable<MedicalFileOpening[]>;
+  load: () => Observable<FileOpening[]>;
+  /** The message key of an error, or null when it needs no words of its own. */
+  errorKey: (error: ApiError) => string | null;
 }
+
+/** The size of the dialog. */
+export const FILE_OPENINGS_DIALOG = { width: '32rem', maxWidth: 'calc(100vw - 32px)' } as const;
 
 /** Who opened a file and when, the newest first. For Supervisors. */
 @Component({
@@ -28,7 +37,6 @@ export interface FileOpeningsData {
   imports: [
     TranslocoPipe,
     AppDatePipe,
-    DxNamePipe,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -36,7 +44,7 @@ export interface FileOpeningsData {
     MatButton,
   ],
   template: `
-    <h2 mat-dialog-title>{{ 'diagnosis.files.openings.title' | transloco }}</h2>
+    <h2 mat-dialog-title>{{ 'common.files.openings.title' | transloco }}</h2>
     <mat-dialog-content>
       <p class="name">
         <bdi>{{ data.fileName }}</bdi>
@@ -49,13 +57,13 @@ export interface FileOpeningsData {
           <ul>
             @for (o of list; track $index) {
               <li>
-                <span>{{ o.openedBy | dxName }}</span>
+                <span>{{ nameOf(o) }}</span>
                 <bdi class="muted">{{ o.openedAt | appDate: 'datetime' }}</bdi>
               </li>
             }
           </ul>
           @if (!list.length) {
-            <p class="muted">{{ 'diagnosis.files.openings.none' | transloco }}</p>
+            <p class="muted">{{ 'common.files.openings.none' | transloco }}</p>
           }
         } @else if (failed(); as key) {
           <p>
@@ -98,8 +106,9 @@ export interface FileOpeningsData {
   `,
 })
 export class FileOpeningsDialog {
+  private readonly language = inject(LanguageService);
   protected readonly data = inject<FileOpeningsData>(MAT_DIALOG_DATA);
-  protected readonly openings = signal<MedicalFileOpening[] | null>(null);
+  protected readonly openings = signal<FileOpening[] | null>(null);
   /** A translation key. */
   protected readonly failed = signal<string | null>(null);
 
@@ -107,11 +116,16 @@ export class FileOpeningsDialog {
     this.load();
   }
 
+  /** The English name in English when there is one. */
+  protected nameOf({ openedBy: who }: FileOpening): string {
+    return localName(this.language.code(), who.fullName, who.fullNameEn || who.fullName);
+  }
+
   protected load(): void {
     this.failed.set(null);
     this.data.load().subscribe({
       next: (openings) => this.openings.set(openings),
-      error: (e: ApiError) => this.failed.set(diagnosisErrorKey(e) ?? 'common.loadFailed'),
+      error: (e: ApiError) => this.failed.set(this.data.errorKey(e) ?? 'common.loadFailed'),
     });
   }
 }

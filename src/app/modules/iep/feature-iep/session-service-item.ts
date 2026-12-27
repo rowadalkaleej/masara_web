@@ -14,8 +14,8 @@ import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
 import { IepSessionService, ProviderChanged } from '../data-access/service-models';
-import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
-import { IepMinutesPipe, SERVICE_ITEM_STYLES, ServiceDaysText } from '../ui/service-text';
+import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IepMinutesPipe, ServiceDaysText } from '../ui/service-text';
 import { FormInPlace } from './form-in-place';
 import { ServiceActionForm, ServiceTask, SessionAction, maySend } from './service-action-form';
 import { SessionServiceForm } from './session-service-form';
@@ -122,7 +122,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
       </div>
     }
   `,
-  styles: [IEP_STYLES, SERVICE_ITEM_STYLES],
+  styles: [IEP_STYLES, IEP_ITEM_STYLES],
 })
 export class SessionServiceItem implements HasUnsavedChanges {
   private readonly store = inject(IepStore);

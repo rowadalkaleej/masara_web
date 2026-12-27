@@ -5,13 +5,18 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe } from '@shared';
+import {
+  AppDatePipe,
+  FILE_OPENINGS_DIALOG,
+  FileOpeningsData,
+  FileOpeningsDialog,
+  saveAs,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, MedicalFile } from '../data-access/models';
 import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
-import { DxNamePipe, diagnosisErrorKey, saveAs } from '../ui/diagnosis-ui';
+import { DxNamePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { AttachFileDialog, AttachFileResult, AttachedFile } from './attach-file-dialog';
-import { FileOpeningsData, FileOpeningsDialog } from './file-openings-dialog';
 
 /** The files of one medical diagnosis, the oldest first. Nothing at all for someone who may not list them. */
 @Component({
@@ -84,7 +89,7 @@ import { FileOpeningsData, FileOpeningsDialog } from './file-openings-dialog';
               />
               @if (canSeeOpenings()) {
                 <button matButton type="button" (click)="showOpenings(f)">
-                  {{ 'diagnosis.files.openings.show' | transloco }}
+                  {{ 'common.files.openings.show' | transloco }}
                   <span class="cdk-visually-hidden">{{ f.fileName }}</span>
                 </button>
               }
@@ -219,11 +224,11 @@ export class MedicalFiles {
 
   protected showOpenings(file: MedicalFile): void {
     this.dialog.open<FileOpeningsDialog, FileOpeningsData>(FileOpeningsDialog, {
-      width: '32rem',
-      maxWidth: 'calc(100vw - 32px)',
+      ...FILE_OPENINGS_DIALOG,
       data: {
         fileName: file.fileName,
         load: () => this.api.medicalFileOpenings(file.id),
+        errorKey: diagnosisErrorKey,
       },
     });
   }

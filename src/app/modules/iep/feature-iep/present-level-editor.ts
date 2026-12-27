@@ -55,9 +55,13 @@ import {
     } @else {
       <dl class="fields">
         <dt>{{ 'iep.presentLevel.strengths' | transloco }}</dt>
-        <dd class="text" dir="auto">{{ (l.strengths | iepText) || '—' }}</dd>
+        <dd class="text">
+          <bdi>{{ (l.strengths | iepText) || '—' }}</bdi>
+        </dd>
         <dt>{{ 'iep.presentLevel.needs' | transloco }}</dt>
-        <dd class="text" dir="auto">{{ (l.needs | iepText) || '—' }}</dd>
+        <dd class="text">
+          <bdi>{{ (l.needs | iepText) || '—' }}</bdi>
+        </dd>
       </dl>
     }
   `,

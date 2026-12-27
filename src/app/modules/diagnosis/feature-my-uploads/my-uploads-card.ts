@@ -19,6 +19,7 @@ import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
 import {
   AppDatePipe,
+  FilePicker,
   FormField,
   HasUnsavedChanges,
   LoadFailed,
@@ -29,7 +30,6 @@ import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import { GuardianUpload, REPORT_UPLOAD_ACCEPT } from '../data-access/models';
 import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
-import { FilePicker } from '../ui/file-picker';
 
 /**
  * On a child's page in the parent area: the guardian sends the school a medical report, and sees what they sent and

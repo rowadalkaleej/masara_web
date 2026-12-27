@@ -1,3 +1,4 @@
+import type { OfferedEntry } from './accommodation-models';
 import type { Iep, IepEntry, IepPerson, IepText, OwnTextState } from './models';
 
 /** DTOs of the services of an IEP (`IepServiceMessages.cs` of the API). */
@@ -93,15 +94,11 @@ export interface IepServices {
 }
 
 /** An entry of the catalog's Services list that can be put on the IEP. */
-export interface OfferedService extends IepEntry {
+export interface OfferedService extends OfferedEntry {
   mode: OfferedMode;
   /** Null, like the sessions per week, for one that is meant to be given without sessions. */
   sessionMinutes: number | null;
   sessionsPerWeek: number | null;
-  /** Linked to a diagnosis of the student. */
-  isLinked: boolean;
-  /** None: it is for all ages. */
-  ageRanges: IepEntry[];
 }
 
 /** The linked ones come first in both lists. */

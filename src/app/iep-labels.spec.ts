@@ -10,21 +10,28 @@ import {
   Iep,
   IepObjective,
 } from '@modules/iep/data-access/models';
+import { ACCOMMODATION_TYPES } from '@modules/iep/data-access/accommodation-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import {
   draft,
   entry,
   inPrimary,
+  longerTime,
   objective,
+  offeredAccommodation,
+  offeredForm,
   offeredService,
   options,
   primaryOptions,
   sara,
   social,
   speech,
+  speechForm,
   started,
   suggested,
+  suggestedAccommodation,
   summary,
+  timetable,
   written,
 } from '@modules/iep/testing/iep-data';
 import { answerTeam } from '@modules/iep/testing/open-iep';
@@ -138,6 +145,19 @@ const CHANGES: HistoryChange[] = [
   change('activities', 'Weekly', 'Daily'),
   change('outsideCentre', null, 'Hope'),
   change('staffNote', null, 'Inhaler'),
+  ...['accommodation', 'sessionForm'].map((field) => ({
+    field,
+    before: null,
+    after: both,
+    of: null,
+  })),
+  { field: 'subjects', before: null, after: { value: null, ar: 'أ\nب', en: 'A\nB' }, of: both },
+  { field: 'sessionForms', before: null, after: { value: null, ar: 'أ\nب', en: 'A\nB' }, of: null },
+  change('note', null, 'Near the board'),
+  change('placement', 'SpecialClass', 'PartialInclusion'),
+  change('periodsPerWeek', null, '6'),
+  change('sharedActivities', null, 'Art'),
+  change('classTimetable', 'a.pdf', 'b.pdf'),
 ];
 const KINDS: HistoryKind[] = [
   'Created',
@@ -168,6 +188,13 @@ const KINDS: HistoryKind[] = [
   'SupportServiceEnded',
   'StaffMedicalNoteChanged',
   'MedicationsChanged',
+  'AccommodationAdded',
+  'AccommodationChanged',
+  'AccommodationRemoved',
+  'PlacementChosen',
+  'SessionFormAdded',
+  'SessionFormRemoved',
+  'ClassTimetableAttached',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,
@@ -278,6 +305,8 @@ describe('the IEP screens, with the real translations', () => {
         'تاريخ البداية · يقرأ: من «كما في الخطة» إلى «05/03/2026»',
         'من «30 دقيقة» إلى «45 دقيقة»',
         'من «20» إلى «محسوب»',
+        'المواد · يقرأ: أ وب',
+        'من «صف خاص» إلى «دمج جزئي»',
       ],
     },
     {
@@ -294,6 +323,8 @@ describe('the IEP screens, with the real translations', () => {
         'Start date · Reads: from "that of the IEP" to "05/03/2026"',
         'from "30 minutes" to "45 minutes"',
         'from "20" to "worked out"',
+        'Subjects · Reads: A and B',
+        'from "Special class" to "Partial inclusion"',
       ],
     },
   ])('have every text on the plan, its forms and its history ($language)', async (given) => {
@@ -558,6 +589,127 @@ describe('the IEP screens, with the real translations', () => {
     expect(dialog().textContent).not.toMatch(RAW);
   });
 
+  /** Accommodations of every type and state, a placement, and session forms and files of each origin. */
+  const withParts: Iep = {
+    ...started,
+    accommodations: {
+      items: ACCOMMODATION_TYPES.map((type) => ({
+        ...longerTime,
+        id: type,
+        type,
+        note: 'Half more',
+      })),
+      suggested: [
+        suggestedAccommodation,
+        {
+          ...suggestedAccommodation,
+          id: 'no',
+          suggestion: {
+            ...suggestedAccommodation.suggestion!,
+            id: 'z3',
+            status: 'Rejected',
+            decidedBy: sara,
+            decidedAt: '2026-03-13T08:00:00Z',
+          },
+        },
+      ],
+      canSuggest: true,
+    },
+    placement: { kind: 'PartialInclusion', periodsPerWeek: 6, sharedActivities: null },
+    sessionForms: [speechForm, { ...speechForm, id: 'f2', addedBy: sara }],
+    classTimetable: timetable,
+    earlierClassTimetables: [{ ...timetable, id: 'c1', replacedAt: '2026-03-12T08:00:00Z' }],
+  };
+  const pressIn = async (
+    page: Awaited<ReturnType<typeof open>>,
+    root: ParentNode,
+    text: string,
+  ) => {
+    [...root.querySelectorAll<HTMLElement>('button')]
+      .find((b) => words(b).startsWith(text))!
+      .click();
+    await page.tick();
+  };
+  const inDialog = () => document.querySelector('mat-dialog-container')!;
+
+  it.each([
+    { ...arabic, texts: ['التقنية المساعدة', 'بانتظار قرار مشرف', 'دمج جزئي', 'أرفقه النظام'] },
+    {
+      ...english,
+      texts: [
+        'Assistive technology',
+        'Waiting for a Supervisor',
+        'Partial inclusion',
+        'by the system',
+      ],
+    },
+  ])(
+    'have every text of the accommodations, the placement, the session forms and the timetable ($language)',
+    async (given) => {
+      const page = await openPlan(withParts, given);
+      const texts = given.translations.iep;
+      for (const text of given.texts) expect(page.el.textContent).toContain(text);
+      expect(page.el.textContent).not.toMatch(RAW);
+      const item = page.el.querySelector('app-accommodation-item')!;
+      await pressIn(page, item, texts.edit);
+      item.querySelector<HTMLElement>('input[value=false]')!.click();
+      await page.tick();
+      page.http.expectOne((r) => r.url === '/api/v1/education/subjects/lookup').flush([]);
+      await page.tick();
+      item.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await page.tick();
+      expect(words(item)).toContain(texts.accommodations.subjectNeeded);
+      expect(item.textContent).not.toMatch(RAW);
+
+      const placement = page.el.querySelector('app-placement-card')!;
+      await pressIn(page, placement, texts.edit);
+      expect(placement.querySelectorAll('mat-radio-button')).toHaveLength(4);
+      expect(placement.textContent).not.toMatch(RAW);
+    },
+  );
+
+  it.each([
+    { ...arabic, count: 'عرض تسهيلات الأعمار الأخرى (1)', step: '1 من 1:' },
+    { ...english, count: 'Show other ages (1)', step: '1 of 1:' },
+  ])('have every text of adding accommodations ($language)', async (given) => {
+    const page = await openPlan(started, given);
+    const texts = given.translations.iep.accommodations;
+    expect(page.el.textContent).toContain(texts.empty);
+    await pressIn(page, page.el, texts.add.open);
+    page.http.expectOne(`${IEP}/accommodations/offer`).flush({
+      accommodations: [offeredAccommodation('lt', 'Longer time', { isLinked: true })],
+      otherAges: [offeredAccommodation('ca', 'Calculator')],
+      otherAgesCount: 1,
+    });
+    await page.tick();
+    expect(words(inDialog())).toContain(given.count);
+    inDialog().querySelector<HTMLElement>('input[type=checkbox]')!.click();
+    await page.tick();
+    expect(inDialog().textContent).not.toMatch(RAW);
+    await pressIn(page, inDialog(), texts.offer.fillIn);
+    expect(words(inDialog())).toContain(given.step);
+    expect(inDialog().textContent).not.toMatch(RAW);
+  });
+
+  it.each([arabic, english])(
+    'have every text of adding session forms ($language)',
+    async (given) => {
+      const page = await openPlan(withParts, given);
+      await pressIn(page, page.el, given.translations.iep.sessionForms.add.open);
+      page.http.expectOne(`${IEP}/session-forms/offer`).flush({
+        sessionForms: [
+          offeredForm('sf', 'Speech form', { discipline: entry('di', 'نطق', 'Speech') }),
+          offeredForm('mf', 'Motor form', { isLinked: true }),
+        ],
+        otherAges: [offeredForm('of', 'Other form')],
+        otherAgesCount: 1,
+      });
+      await page.tick();
+      expect(inDialog().querySelectorAll('.offered button')).toHaveLength(1);
+      expect(inDialog().textContent).not.toMatch(RAW);
+    },
+  );
+
   it.each([arabic, english])('have every text of the other statuses ($language)', async (given) => {
     const page = await open('/iep/students/s1', given);
     const statuses = ['Draft', 'Active', 'Completed', 'Cancelled'] as const;
@@ -612,6 +764,16 @@ describe('the IEP screens, with the real translations', () => {
     'iep.suggestions.not_found',
     'iep.suggestions.care_team_only',
     'iep.suggestions.decided',
+    'iep.accommodations.not_found',
+    'iep.accommodations.not_offered',
+    'iep.accommodations.already_added',
+    'iep.accommodations.subject_not_offered',
+    'iep.session_forms.not_found',
+    'iep.session_forms.not_offered',
+    'iep.session_forms.already_added',
+    'iep.class_timetable.not_found',
+    'iep.class_timetable.file_type',
+    'iep.class_timetable.file_too_large',
   ])('say in both languages what %s means', (code) => {
     const path = code.split('.').slice(1);
     for (const { errors } of [arIep, enIep]) {
