@@ -210,11 +210,17 @@ interface IepAnswer {
   skillServices: Goals[];
 }
 
-/** Somebody on the care team, or a Supervisor, writes an objective in own words for a domain. It waits for a Supervisor. */
-export async function writePending(author: ApiAs, iepId: string, words: string): Promise<string> {
-  const domains = await author.get<{ id: string; code: string }[]>(
-    '/api/v1/catalog/domains/lookup',
-  );
+/**
+ * Somebody on the care team, or a Supervisor, writes an objective in own words for a domain. It waits for a Supervisor. `head`
+ * looks up the domain: a specialist of several branches reads the catalog only while working in one of them.
+ */
+export async function writePending(
+  head: ApiAs,
+  author: ApiAs,
+  iepId: string,
+  words: string,
+): Promise<string> {
+  const domains = await head.get<{ id: string; code: string }[]>('/api/v1/catalog/domains/lookup');
   const inBoth = (text: string) => ({ ar: text, en: text });
   const answer = await author.post<IepAnswer>(`/api/v1/iep/ieps/${iepId}/pending-objectives`, {
     wording: {
@@ -234,7 +240,7 @@ export async function writePending(author: ApiAs, iepId: string, words: string):
 
 /** A Supervisor writes an objective in own words for a domain, and approves it. Nobody is responsible for it yet. */
 export async function writeApproved(head: ApiAs, iepId: string, words: string): Promise<string> {
-  const id = await writePending(head, iepId, words);
+  const id = await writePending(head, head, iepId, words);
   await head.post(`/api/v1/iep/ieps/${iepId}/objectives/${id}/approve`, null);
   return id;
 }

@@ -46,7 +46,7 @@ test('a Supervisor cannot complete an IEP while an objective waits, is led to it
   );
   await activate(head, iepId, { providerId: specialistId, serviceId: service.id });
   const words = `Asks for help ${run}`;
-  await writePending(await ApiAs.signIn(request, MOHAMED), iepId, words);
+  await writePending(head, await ApiAs.signIn(request, MOHAMED), iepId, words);
 
   await page.goto(`/iep/ieps/${iepId}`);
   const plan = page.locator('app-iep-plan');

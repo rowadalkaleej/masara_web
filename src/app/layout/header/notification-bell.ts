@@ -1,6 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { MatIconButton, MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatDivider } from '@angular/material/divider';
@@ -54,11 +61,11 @@ const REFRESH_MS = 60_000;
       class="bell"
       [matMenuTriggerFor]="menu"
       (menuOpened)="load()"
-      [attr.aria-label]="'layout.notifications.open' | transloco: { count: unread() }"
+      [attr.aria-label]="'layout.notifications.open' | transloco: { count: shown() }"
     >
       <mat-icon svgIcon="notifications" />
       @if (unread() > 0) {
-        <span class="badge" aria-hidden="true">{{ unread() > 99 ? '99+' : unread() }}</span>
+        <span class="badge" aria-hidden="true">{{ shown() }}</span>
       }
     </button>
     <mat-menu #menu="matMenu" xPosition="before" class="bell-menu">
@@ -123,6 +130,8 @@ export class NotificationBell {
   protected readonly language = inject(LanguageService);
 
   protected readonly unread = signal(0);
+  /** On the badge and in the name of the button, which has to contain what the button shows (WCAG 2.5.3). */
+  protected readonly shown = computed(() => (this.unread() > 99 ? '99+' : `${this.unread()}`));
   protected readonly items = signal<BellItem[]>([]);
 
   private readonly document = inject(DOCUMENT);
