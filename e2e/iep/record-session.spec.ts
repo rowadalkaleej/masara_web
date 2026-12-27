@@ -253,7 +253,7 @@ test('a session is recorded on a phone, also without a connection for a while, a
       /Progress: \W*75%.*Latest result:\s+10 \/ 10.*Based on 2 sessions/s,
     );
     await objective.getByRole('button', { name: 'Results over time' }).click();
-    await expect(sheet.locator('circle.point[role=img]')).toHaveCount(2);
+    await expect(sheet.locator('.point[role=img]')).toHaveCount(2);
     await expectNoViolations(page, 'chart of an objective');
   });
 

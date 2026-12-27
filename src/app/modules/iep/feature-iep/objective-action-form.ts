@@ -5,8 +5,8 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -24,17 +24,18 @@ import { textControl } from './controls';
 import { MemberSelect, withAccess } from './member-select';
 import { HIGHEST } from './objective-values-form';
 
-export type ObjectiveAction = 'responsible' | 'baseline' | 'stop' | 'reject';
+export type ObjectiveAction = 'responsible' | 'baseline' | 'master' | 'stop' | 'reject';
 
 /** What the API says of each of them, by the caller. */
 export const ACTION_RIGHTS = {
   responsible: 'canChangeResponsible',
   baseline: 'canCorrectBaseline',
+  master: 'canMaster',
   stop: 'canStop',
   reject: 'canDecide',
 } as const satisfies Record<ObjectiveAction, keyof IepObjective>;
 
-/** What a Supervisor does with one objective: another responsible person, a corrected baseline, a stop or a rejection. */
+/** What a Supervisor does with one objective: another responsible person, a corrected baseline, a mastery, a stop or a rejection. */
 @Component({
   selector: 'app-objective-action-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -166,12 +167,14 @@ export class ObjectiveActionForm implements OnInit, HasUnsavedChanges {
   readonly objective = input.required<IepObjective>();
   readonly action = input.required<ObjectiveAction>();
   readonly members = input.required<readonly IepCareTeamMember[]>();
+  /** Why the form is open, when the API asked for what is typed in it. */
+  readonly askedBy = input<string | null>(null);
   readonly closed = output<void>();
 
   protected readonly max = NOTE_MAX;
   /** Where the school is, which can be a day away from the computer. */
   protected readonly today = todayIn(this.settings.timeZone());
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = linkedSignal<string | null>(() => this.askedBy());
   protected readonly candidates = computed(() => withAccess(this.members()));
   protected readonly form = new FormGroup({
     userId: new FormControl<string | null>(null, Validators.required),
@@ -242,6 +245,8 @@ export class ObjectiveActionForm implements OnInit, HasUnsavedChanges {
         return this.api.changeResponsible(iep, id, userId!);
       case 'baseline':
         return this.api.correctBaseline(iep, id, { baseline: baseline!, baselineOn, reason });
+      case 'master':
+        return this.api.masterObjective(iep, id, reason);
       case 'stop':
         return this.api.stopObjective(iep, id, reason);
       case 'reject':

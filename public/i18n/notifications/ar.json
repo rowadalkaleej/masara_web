@@ -95,6 +95,8 @@
     "iep_pending_objective_rejected": "رفض هدف بصياغة خاصة",
     "iep_suggestion_waiting": "اقتراح لخطة تربوية فردية بانتظار القرار",
     "iep_rule_met": "تحقق قاعدة الإتقان لهدف، بانتظار تأكيد المشرف",
+    "iep_rule_no_longer_met": "قاعدة الإتقان لم تعد محقّقة لهدف متقن",
+    "iep_check_not_reached": "فحص متابعة لم يبلغ القيمة المستهدفة",
     "iep_session_change_proposed": "تعديل على جلسة بانتظار القرار",
     "iep_session_change_accepted": "قبول تعديل على جلسة",
     "iep_session_change_rejected": "رفض تعديل على جلسة",

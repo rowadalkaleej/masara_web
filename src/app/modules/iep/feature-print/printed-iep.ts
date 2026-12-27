@@ -179,7 +179,7 @@ import { WideTable } from './wide-table';
             }
           </h3>
           @if (g.progress?.of) {
-            <p><app-progress-average [average]="g.progress" /></p>
+            <p><app-progress-average [average]="g.progress" [isMastered]="g.isMastered" /></p>
           }
           @for (o of g.objectives; track o.id) {
             <app-objective-view class="objective" [objective]="o" [members]="i.careTeam" />

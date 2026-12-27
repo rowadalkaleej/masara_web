@@ -41,7 +41,7 @@ export interface ObjectiveChartOf {
         <bdi>{{ of.objective.performance | iepText }}</bdi>
       </p>
       @if (chart.value(); as c) {
-        @if (c.points.length) {
+        @if (c.points.length || c.followUpChecks.length) {
           <app-objective-chart [chart]="c" />
         } @else {
           <p class="muted">{{ 'iep.chart.empty' | transloco }}</p>

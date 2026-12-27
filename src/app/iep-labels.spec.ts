@@ -30,6 +30,7 @@ import {
   inPrimary,
   inProgress,
   longerTime,
+  mastered,
   mona,
   noSections,
   objective,
@@ -162,6 +163,8 @@ const CHANGES: HistoryChange[] = [
   change('status', 'NotStarted', 'Stopped'),
   change('status', 'InProgress', 'Stopped'),
   change('status', 'RuleMet', 'Stopped'),
+  change('status', 'RuleMet', 'Mastered'),
+  change('followUpCheckOn', null, '2026-05-08'),
   change('ownText', 'Waiting', 'Approved'),
   ...['service', 'provider'].map((field) => ({ field, before: both, after: both, of: both })),
   change('sessionsPerWeek', '2', '3'),
@@ -270,6 +273,8 @@ const KINDS: HistoryKind[] = [
   'ResponsibleChanged',
   'BaselineCorrected',
   'ObjectiveStopped',
+  'ObjectiveMastered',
+  'ObjectiveReopened',
   'ObjectiveRemoved',
   'PendingObjectiveWritten',
   'PendingObjectiveChanged',
@@ -513,6 +518,7 @@ describe('the IEP screens, with the real translations', () => {
     sourceDiagnoses: [entry('d1', 'توحد', 'Autism')],
     canEditWording: true,
     canStop: true,
+    canMaster: true,
     canDecide: true,
   };
   const own = (id: string, state: 'Waiting' | 'Rejected' | 'Approved'): IepObjective => ({
@@ -523,7 +529,7 @@ describe('the IEP screens, with the real translations', () => {
   const states: IepObjective[] = [
     everything,
     { ...objective, id: 'percent', measurementType: 'PercentCorrect', minimumAttempts: 5 },
-    { ...objective, id: 'mastered', status: 'Mastered', points: [] },
+    { ...mastered, id: 'mastered', points: [] },
     {
       ...objective,
       id: 'stopped',
@@ -571,7 +577,7 @@ describe('the IEP screens, with the real translations', () => {
 
       const item = services.querySelector('app-objective-item')!;
       const count = item.querySelectorAll('.actions button').length;
-      expect(count).toBe(8);
+      expect(count).toBe(9);
       // All but the first and the last open a form.
       for (let i = 1; i < count - 1; i++) {
         item.querySelectorAll<HTMLElement>('.actions button')[i].click();
@@ -1643,6 +1649,7 @@ describe('the IEP screens, with the real translations', () => {
     await pressIn(page, item, chart.open);
     page.http.expectOne(`${IEP}/objectives/o1/chart`).flush({
       ...chartOfWorked,
+      followUpChecks: [{ ...chartOfWorked.points[0], sessionId: 'x4' }],
       changes: [
         ...chartOfWorked.changes,
         { date: '2026-04-09', what: 'Baseline', value: null, masteryRule: null },
@@ -1653,10 +1660,83 @@ describe('the IEP screens, with the real translations', () => {
     const drawing = inDialog().querySelector('svg')!;
     expect(drawing.closest('[dir]')!.getAttribute('dir')).toBe('ltr');
     expect([...drawing.querySelector('.end')!.children].map(words)).toEqual(given.target);
-    for (const text of [...given.changes, chart.changes.NoBaseline, chart.belowMinimum])
+    for (const text of [
+      ...given.changes,
+      chart.changes.NoBaseline,
+      chart.belowMinimum,
+      chart.followUpCheck,
+    ])
       expect(words(inDialog())).toContain(text);
     expect(inDialog().textContent).not.toMatch(RAW);
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    {
+      ...arabic,
+      shown: [
+        'فحص المتابعة في 08/05/2026',
+        'حان فحص المتابعة',
+        'المهارة ما زالت ثابتة 7 / 10 · 10/05/2026',
+        'أقل من القيمة المستهدفة في فحص المتابعة 7 / 10 · 10/05/2026',
+        'أعلى من القيمة المستهدفة في فحص المتابعة',
+        'فحص المتابعة 7 / 10 · 10/05/2026 المحاولات أقل من أن',
+      ],
+      question: 'ولا تُحسب لقاعدة الإتقان بعد ذلك إلا الجلسات الجديدة.',
+    },
+    {
+      ...english,
+      shown: [
+        'Check again on 08/05/2026',
+        'Follow-up check due',
+        'Still holding 7 / 10 · 10/05/2026',
+        'Below the target in the follow-up check 7 / 10 · 10/05/2026',
+        'Above the target in the follow-up check',
+        'Follow-up check 7 / 10 · 10/05/2026 Too few attempts',
+      ],
+      question: 'only new sessions count toward the mastery rule',
+    },
+  ])('have every text of a Mastered objective and of its check ($language)', async (given) => {
+    const waiting = mastered.mastery!.followUpCheck!;
+    const result = { value: 7, date: '2026-05-10' };
+    const checks = [
+      waiting,
+      { ...waiting, isDue: true },
+      { ...waiting, result, isHolding: true },
+      { ...waiting, result, isHolding: false },
+      { ...waiting, result, isHolding: false },
+      { ...waiting, result, isBelowMinimum: true },
+    ];
+    const objectives = checks.map((followUpCheck, i): IepObjective => ({
+      ...mastered,
+      id: `m${i}`,
+      direction: i === 4 ? 'LowerIsBetter' : null,
+      mastery: { ...mastered.mastery!, reason: 'At home', followUpCheck },
+    }));
+    const iep = inProgress(...objectives, { ...worked, status: 'RuleMet' });
+    const goal = { ...iep.academicServices[0], isMastered: true };
+    const page = await openPlan({ ...iep, academicServices: [goal] }, given);
+    const { objectives: texts, actions } = given.translations.iep;
+    const items = [...page.el.querySelectorAll('app-objective-item')];
+    given.shown.forEach((text, i) => {
+      const check = items[i].querySelector('app-follow-up-check')!;
+      expect([...check.children].map(words).join(' ') || words(check)).toContain(text);
+      expect(words(items[i])).toContain(texts.masteryReason);
+    });
+    expect(words(page.el.querySelector('.goal app-progress-average app-tag')!)).toBe(
+      texts.statuses.Mastered,
+    );
+    expect(page.el.textContent).not.toMatch(RAW);
+
+    await pressIn(page, items[0], actions.reopen.open);
+    expect(words(inDialog())).toContain(given.question);
+    expect(inDialog().textContent).not.toMatch(RAW);
+    inDialog().querySelector<HTMLElement>('button')!.click();
+    await pressIn(page, items[0], given.translations.iep.edit);
+    expect(words(items[0])).toContain(texts.staysMastered);
+    expect(items[0].textContent).not.toMatch(RAW);
+    await pressIn(page, items[6], actions.confirm.open);
+    expect(words(document.body)).toContain(actions.confirm.title);
   });
 
   it.each([arabic, english])('have every text of a new Draft ($language)', async (given) => {
@@ -1710,6 +1790,10 @@ describe('the IEP screens, with the real translations', () => {
     'iep.objectives.stop_active_only',
     'iep.objectives.remove_draft_only',
     'iep.objectives.pending',
+    'iep.objectives.master_active_only',
+    'iep.objectives.mastery_reason_needed',
+    'iep.objectives.not_mastered',
+    'iep.session_results.before_check',
     'iep.objectives.not_pending',
     'iep.objectives.not_waiting',
     'iep.goals.domain_not_offered',

@@ -292,6 +292,16 @@ export async function activate(
   await head.post(`${iep}/activate`, { endDate, guardianSees });
 }
 
+/** The addresses of the first sessions of the only service, by number. None of them has a day. */
+export async function sessionPaths(head: ApiAs, iepId: string): Promise<string[]> {
+  const iep = `/api/v1/iep/ieps/${iepId}`;
+  const { services } = await head.get<{ services: { id: string }[] }>(`${iep}/sessions`);
+  const { items } = await head.get<{ items: { id: string }[] }>(
+    `${iep}/session-services/${services[0].id}/sessions/undated`,
+  );
+  return items.map(({ id }) => `/iep/sessions/${id}`);
+}
+
 /** Records a review of an Active IEP through the API, with the same decision for each of its goals. */
 export async function recordReview(
   head: ApiAs,

@@ -80,6 +80,7 @@ export const objective: IepObjective = {
   isPending: false,
   ownText: null,
   stop: null,
+  mastery: null,
   sourceDiagnoses: [],
   performance: { ar: 'يقرأ عشر كلمات', en: 'Reads ten words' },
   condition: { ar: 'من بطاقات', en: 'From cards' },
@@ -100,10 +101,13 @@ export const objective: IepObjective = {
   suggestedFamilyActivity: null,
   points: [point],
   canEdit: true,
+  canEditTarget: true,
   canEditWording: false,
   canChangeResponsible: true,
   canCorrectBaseline: true,
   canStop: false,
+  canMaster: false,
+  canReopen: false,
   canRemove: true,
   canDecide: false,
   progress: null,
@@ -395,6 +399,7 @@ export const draft: Iep = {
       objectives: [objective],
       pointsWithoutObjective: [],
       progress: null,
+      isMastered: false,
     },
   ],
   skillServices: [
@@ -414,6 +419,7 @@ export const draft: Iep = {
         },
       ],
       progress: null,
+      isMastered: false,
     },
   ],
   services: noServices,
@@ -489,7 +495,37 @@ export const worked: IepObjective = {
   status: 'InProgress',
   canRemove: false,
   canStop: true,
-  progress: { percent: 58.3, basedOn: 2, latest: { value: 8, date: '2026-04-09' } },
+  canMaster: true,
+  progress: {
+    percent: 58.3,
+    basedOn: 2,
+    latest: { value: 8, date: '2026-04-09' },
+    hasResults: true,
+  },
+};
+/** The same after Sara confirmed it on 10 April, with a follow-up check four weeks later. */
+export const mastered: IepObjective = {
+  ...worked,
+  status: 'Mastered',
+  mastery: {
+    by: sara,
+    at: '2026-04-10T08:00:00Z',
+    reason: null,
+    followUpCheck: {
+      checkOn: '2026-05-08',
+      isDue: false,
+      result: null,
+      isBelowMinimum: false,
+      isHolding: null,
+    },
+  },
+  canEdit: false,
+  canChangeResponsible: false,
+  canCorrectBaseline: false,
+  canStop: false,
+  canMaster: false,
+  canReopen: true,
+  progress: { ...worked.progress!, percent: null, basedOn: 0 },
 };
 /** The Active IEP with these objectives under its subject. */
 export const inProgress = (...objectives: IepObjective[]): Iep => ({
@@ -516,6 +552,7 @@ export const chartOfWorked: ObjectiveChartData = {
     { sessionId: 'x2', heldDate: '2026-04-09', value: 6, belowMinimum: true },
     { sessionId: 'x3', heldDate: '2026-04-09', value: 8, belowMinimum: false },
   ],
+  followUpChecks: [],
   changes: [
     { date: '2026-04-05', what: 'Target', value: 10, masteryRule: null },
     {
@@ -588,10 +625,13 @@ export const readOnly = (iep: Iep): Iep => {
       objectives: g.objectives.map((o) => ({
         ...o,
         canEdit: false,
+        canEditTarget: false,
         canEditWording: false,
         canChangeResponsible: false,
         canCorrectBaseline: false,
         canStop: false,
+        canMaster: false,
+        canReopen: false,
         canRemove: false,
         canDecide: false,
       })),

@@ -42,6 +42,9 @@ import { RefusedResultText } from './refused-result';
               }
               <app-objective-wording [objective]="o" />
               <app-refused-result [objectiveId]="o.objectiveId" />
+              @if (o.notRecordedBecause === 'BeforeCheck' && !refused().has(o.objectiveId)) {
+                <p>{{ 'iep.errors.session_results.before_check' | transloco }}</p>
+              }
               @if (o.notRecordedBecause === 'NoResponsible') {
                 <p>{{ 'iep.record.noResponsible' | transloco }}</p>
               } @else if (part.key === 'others') {
@@ -86,6 +89,7 @@ export class SessionBoard {
   private readonly store = inject(RecordEditing);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  protected readonly refused = this.store.refused;
   protected readonly results = computed(() => this.store.record().results);
   protected readonly recorded = computed(() => this.store.board().filter((o) => o.canRecord));
   protected readonly toRead = computed(() => {

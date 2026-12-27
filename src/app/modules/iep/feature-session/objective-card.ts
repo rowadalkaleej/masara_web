@@ -66,6 +66,12 @@ const SCORES = [
       <!-- In a Complete session a result that it has can still be corrected. -->
       <app-tag>{{ 'iep.record.states.' + o.status | transloco }}</app-tag>
     }
+    @if (o.isFollowUpCheck) {
+      <p class="check">
+        <strong>{{ 'iep.record.followUpCheck.question' | transloco }}</strong>
+        <span class="hint">{{ 'iep.record.followUpCheck.notCounted' | transloco }}</span>
+      </p>
+    }
     <app-objective-wording [objective]="o" />
     <app-refused-result [objectiveId]="id" />
     <p class="result" [id]="'result-' + id" [class.none]="!isRecorded()">
@@ -231,6 +237,9 @@ const SCORES = [
     }
     p {
       margin: 0;
+    }
+    .check {
+      display: grid;
     }
     .result {
       font-size: 30px;
