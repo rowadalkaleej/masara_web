@@ -3,14 +3,15 @@ import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges } from '@shared';
 import { Iep } from '../data-access/models';
-import { IepToSettle, LEFT_OUT, NEEDS_SOMEBODY } from '../data-access/next-models';
+import { ENDS_BEFORE, IepToSettle, LEFT_OUT, NEEDS_SOMEBODY } from '../data-access/next-models';
 import { IepLink } from '../ui/iep-link';
-import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
+import { IEP_STYLES, IepIsolatedPipe, IepTextPipe } from '../ui/iep-ui';
 import { CarryObjectivesDialog } from './carry-objectives-dialog';
 import { PartDialog } from './iep-dialog';
 import { CARRIED_OVER_TITLE, partTitleId } from './iep-titles';
 import { Place, PlaceList, placeLeader } from './place-list';
 
+const TO_SETTLE = [...NEEDS_SOMEBODY, ...ENDS_BEFORE, 'AgeRange'];
 const staysBehind = ({ kind }: IepToSettle): boolean => kind.startsWith('LeftOut');
 /** The kind when there are words for it. The API can name something that this page does not know yet. */
 const wordFor = (known: readonly string[], { kind }: IepToSettle): string =>
@@ -23,7 +24,7 @@ const wordFor = (known: readonly string[], { kind }: IepToSettle): string =>
 @Component({
   selector: 'app-carried-over-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepLink, IepTextPipe, MatButton, PlaceList],
+  imports: [TranslocoPipe, IepIsolatedPipe, IepLink, IepTextPipe, MatButton, PlaceList],
   template: `
     @let i = iep();
     @let from = i.preparedFrom;
@@ -56,7 +57,7 @@ const wordFor = (known: readonly string[], { kind }: IepToSettle): string =>
           <ul>
             @for (part of leftOut(); track $index) {
               <li>
-                {{ part.textKey | transloco }} <bdi>{{ part.name | iepText }}</bdi>
+                {{ part.textKey | transloco: { name: (part.name | iepText | iepIsolated) } }}
               </li>
             }
           </ul>
@@ -82,15 +83,18 @@ const wordFor = (known: readonly string[], { kind }: IepToSettle): string =>
         display: grid;
         gap: 4px;
         margin: 0;
-        padding-inline-start: 20px;
+        padding-inline-start: 24px;
         overflow-wrap: anywhere;
       }
       .ask {
-        margin-block: 12px;
-        padding: 16px;
-        border: 2px solid var(--color-gold);
-        border-radius: var(--radius-md);
-        background: var(--color-gold-soft);
+        margin-block: 16px;
+        padding-block: 16px;
+        border-block: 1px solid var(--color-border);
+      }
+      .ask:last-child {
+        margin-block-end: 0;
+        padding-block-end: 0;
+        border-block-end: 0;
       }
       .ask h3 {
         margin-block-start: 0;
@@ -120,7 +124,7 @@ export class CarriedOverCard implements HasUnsavedChanges {
           id: s.id && partTitleId(s.id),
           // The Age range is chosen on a screen of its own.
           route: isAge ? ['/iep/ieps', this.iep().id, 'set-up'] : undefined,
-          textKey: `iep.carriedOver.settle.${wordFor([...NEEDS_SOMEBODY, 'AgeRange'], s)}`,
+          textKey: `iep.carriedOver.settle.${wordFor(TO_SETTLE, s)}`,
           name: s.name,
         };
       }),

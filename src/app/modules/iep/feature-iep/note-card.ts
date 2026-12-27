@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -18,6 +21,7 @@ import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
 import { IepNonePipe } from '../ui/none-text';
+import { FormInPlace } from './form-in-place';
 
 /** A short note on the IEP, written in one language: the family's priorities, the student's own views, or a medical text. */
 @Component({
@@ -36,9 +40,9 @@ import { IepNonePipe } from '../ui/none-text';
     @let title = 'iep.notes.' + kind() + '.title' | transloco;
     <section class="card">
       <div class="title">
-        <h2 class="card-title">{{ title }}</h2>
-        @if (canEdit() && !editing()) {
-          <button matButton="outlined" type="button" (click)="editing.set(true)">
+        <h2 #heading class="card-title" tabindex="-1">{{ title }}</h2>
+        @if (canEdit() && !edits()) {
+          <button matButton="outlined" type="button" (click)="place.open('edit')">
             {{ 'iep.edit' | transloco }} <span class="cdk-visually-hidden">{{ title }}</span>
           </button>
         }
@@ -46,11 +50,11 @@ import { IepNonePipe } from '../ui/none-text';
       @if (aboutKey(); as about) {
         <p class="muted about">{{ about | transloco }}</p>
       }
-      @if (canEdit() && editing()) {
+      @if (edits()) {
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
-        <form (submit)="$event.preventDefault(); save()" novalidate>
+        <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
           <app-form-field
             [label]="title"
             [for]="kind()"
@@ -111,7 +115,9 @@ export class NoteCard implements HasUnsavedChanges {
   readonly aboutKey = input('');
 
   protected readonly max = NOTE_MAX;
-  protected readonly editing = signal(false);
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  protected readonly place = new FormInPlace<'edit'>(() => this.heading().nativeElement.focus());
+  protected readonly edits = computed(() => this.canEdit() && !!this.place.opened());
   protected readonly error = signal<string | null>(null);
   protected readonly control = new FormControl('', {
     nonNullable: true,
@@ -150,7 +156,7 @@ export class NoteCard implements HasUnsavedChanges {
   protected close(): void {
     this.control.reset(this.text() ?? '');
     this.error.set(null);
-    this.editing.set(false);
+    this.place.close();
   }
 
   /** Null for none, as the API answers it. */

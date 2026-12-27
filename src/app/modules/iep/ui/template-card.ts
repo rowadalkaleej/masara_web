@@ -20,22 +20,26 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TranslocoPipe, MatIcon, LocalNamePipe, IepTextPipe, Tag],
   template: `
-    <article class="card" [class.is-chosen]="chosen()">
-      <h3>{{ template() | localName }}</h3>
+    <article class="card">
+      <h3>
+        <bdi>{{ template() | localName }}</bdi>
+      </h3>
       <p class="marks">
         @if (chosen()) {
-          <app-tag class="chosen" tone="gold">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
+          <app-tag class="chosen" tone="primary">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
         }
         @if (isDefault()) {
-          <span>{{ 'iep.setUp.default' | transloco }}</span>
+          <app-tag>{{ 'iep.setUp.default' | transloco }}</app-tag>
         } @else if (offered()?.isStandard) {
-          <span>{{ 'iep.setUp.standard' | transloco }}</span>
+          <app-tag>{{ 'iep.setUp.standard' | transloco }}</app-tag>
         } @else if (offered() && !offered()!.fitsAgeRange) {
-          <span class="other-age">{{ 'iep.setUp.otherAge' | transloco }}</span>
+          <app-tag>{{ 'iep.setUp.otherAge' | transloco }}</app-tag>
         }
       </p>
       @if (offered(); as o) {
-        <p class="note">{{ (o.whenToUse | iepText) || ('iep.setUp.noNote' | transloco) }}</p>
+        <p class="note">
+          <bdi>{{ (o.whenToUse | iepText) || ('iep.setUp.noNote' | transloco) }}</bdi>
+        </p>
         <dl>
           <dt>{{ 'iep.settings.length' | transloco }}</dt>
           <dd>{{ facts().length }}</dd>
@@ -61,10 +65,6 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
       display: flex;
       flex-direction: column;
       block-size: 100%;
-      border-block-start: 4px solid var(--color-primary);
-    }
-    .card.is-chosen {
-      border-block-start-color: var(--color-gold);
     }
     h3 {
       margin: 0;
@@ -79,12 +79,6 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
       align-items: center;
       gap: 4px 8px;
       margin: 4px 0 0;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--color-success);
-    }
-    .marks .other-age {
-      color: var(--color-warning);
     }
     .note {
       margin: 8px 0 12px;

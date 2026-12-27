@@ -1,5 +1,5 @@
 import { GuardianPart, Iep } from './data-access/models';
-import { activated, completed, readOnly, sara } from './testing/iep-data';
+import { activated, completed, readOnly, sara, started } from './testing/iep-data';
 import { CONFLICT, HISTORY, IEP, openPlan } from './testing/open-iep';
 import { Opened, checkboxOf } from './testing/page-actions';
 
@@ -115,6 +115,33 @@ describe('what the guardian sees of an IEP that ended', () => {
   it('is not there on a Draft that was cancelled', async () => {
     const page = await openPlan({ ...cancelled(false), guardianView: null });
     expect(card(page)).toBeNull();
+  });
+});
+
+describe('what the page says beside a text that the guardian reads', () => {
+  const PARTS: GuardianPart[] = ['PresentLevel', 'FamilyPriorities', 'StudentViews'];
+  const HINTS = [
+    'iep.presentLevel.guardianReads',
+    'iep.notes.family-priorities.guardianReads',
+    'iep.notes.student-views.guardianReads',
+  ];
+  const seeing = (iep: Iep, ...parts: GuardianPart[]): Iep => ({
+    ...iep,
+    guardianView: { ...iep.guardianView!, parts },
+  });
+
+  it.each([
+    ['nothing on a Draft', started, []],
+    ['nothing while the parts are off', activated, []],
+    ['that they read the present level', seeing(activated, PARTS[0]), [HINTS[0]]],
+    ['that they read the priorities', seeing(activated, PARTS[1]), [HINTS[1]]],
+    ["that they read the student's views", seeing(activated, PARTS[2]), [HINTS[2]]],
+    ['so to a reader and after the end too', readOnly(seeing(completed, ...PARTS)), HINTS],
+    ['so of a Cancelled IEP that is shown', cancelled(true, PARTS), HINTS],
+    ['nothing of a Cancelled IEP that is hidden', cancelled(false, PARTS), []],
+  ])('is %s', async (_, iep, hints) => {
+    const page = await openPlan(iep);
+    expect(HINTS.filter((hint) => page.el.textContent!.includes(hint))).toEqual(hints);
   });
 });
 

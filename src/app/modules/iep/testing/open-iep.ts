@@ -16,6 +16,8 @@ import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { ConfirmOptions, ConfirmService } from '@shared';
 import { HistoryItem, Iep, SetUpOptions } from '../data-access/models';
 import { IepActivation } from '../data-access/activation-models';
+import { WAITING_KINDS } from '../data-access/ending-models';
+import { ENDS_BEFORE, LEFT_OUT, NEEDS_SOMEBODY } from '../data-access/next-models';
 import { iepRoutes } from '../iep.routes';
 import { ready } from './iep-data';
 
@@ -35,6 +37,30 @@ export const readOnlyTeam = {
   requiredSpecializations: [] as object[],
 };
 
+/** Every other text is its key alone. These have a value in the sentence, which the specs look for. */
+const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
+  ['next.link', 'start', 'end'],
+  ['list.titleOf', 'student'],
+  ['ending.completesOn', 'date'],
+  ['activation.endOf', 'term'],
+  ['activation.warnings.NoLongerEligible', 'outcome'],
+  ['activation.warnings.UncoveredSpecialization', 'name'],
+  ['services.remove.session.total', 'sessions'],
+  ...[
+    ...[...NEEDS_SOMEBODY, ...ENDS_BEFORE, 'AgeRange', 'other'].map(
+      (k) => `carriedOver.settle.${k}`,
+    ),
+    ...[...LEFT_OUT, 'other'].map((k) => `carriedOver.leftOut.${k}`),
+    ...[...WAITING_KINDS, 'ObjectiveWithoutResponsible'].map((k) => `ending.unfinished.${k}`),
+  ].map((key) => [key, 'name'] as const),
+];
+const texts = Object.fromEntries(
+  SENTENCES.map(([key, ...params]) => [
+    `iep.${key}`,
+    [`iep.${key}`, ...params.map((param) => `{{${param}}}`)].join(' '),
+  ]),
+);
+
 /** The answer to a save that somebody else was faster with. */
 export const CONFLICT = [
   { code: 'common.concurrency_conflict' },
@@ -50,7 +76,7 @@ export async function openIep(url: string) {
   TestBed.configureTestingModule({
     imports: [
       TranslocoTestingModule.forRoot({
-        langs: { en: {} },
+        langs: { en: texts },
         translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
       }),
     ],

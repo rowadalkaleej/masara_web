@@ -1,15 +1,18 @@
-import { AGE_RANGES, IEP_TEMPLATES } from '@modules/catalog/configs/catalog-configs';
+import { AGE_RANGES, IEP_TEMPLATES, V } from '@modules/catalog/configs/catalog-configs';
 import {
   MAINTAINER,
   detailsOf,
   listItem,
   openCatalog,
 } from '@modules/catalog/testing/open-catalog';
+import { GUARDIAN_PARTS } from '@modules/iep/data-access/models';
 import { definitionRoutes } from '@shared';
 import arRoot from '../../public/i18n/ar.json';
 import arCatalog from '../../public/i18n/catalog/ar.json';
 import enCatalog from '../../public/i18n/catalog/en.json';
 import enRoot from '../../public/i18n/en.json';
+import arIep from '../../public/i18n/iep/ar.json';
+import enIep from '../../public/i18n/iep/en.json';
 
 const arabic = { language: 'ar' as const, translations: { ...arRoot, catalog: arCatalog } };
 const english = { language: 'en' as const, translations: { ...enRoot, catalog: enCatalog } };
@@ -26,6 +29,16 @@ const ROUTES = [
 // Here and not beside the screens, because files in a module may not reach the real translations outside it.
 describe('Age ranges and IEP templates, with the real translations', () => {
   afterEach(() => localStorage.removeItem('masara.lang'));
+
+  it('offer the same parts for the guardian as an IEP does, each with a name in both languages', () => {
+    expect(V.guardianParts).toEqual(GUARDIAN_PARTS);
+    for (const { values } of [arCatalog, enCatalog]) {
+      expect(Object.keys(values.guardianParts)).toEqual(GUARDIAN_PARTS);
+    }
+    for (const { guardianParts } of [arIep, enIep]) {
+      expect(Object.keys(guardianParts)).toEqual(GUARDIAN_PARTS);
+    }
+  });
 
   it.each([
     {

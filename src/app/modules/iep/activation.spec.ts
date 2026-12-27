@@ -1,5 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import { IepActivation } from './data-access/activation-models';
-import { Iep } from './data-access/models';
+import { GuardianPart, Iep } from './data-access/models';
 import {
   activated,
   addedSection,
@@ -20,7 +21,12 @@ import {
 import { ACTIVATION, API, CONFLICT, HISTORY, IEP, openIep, openPlan } from './testing/open-iep';
 import { Opened, checkboxOf, dialog, dialogGone, typeIn } from './testing/page-actions';
 
-const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+/** Without the marks that keep a value in its place in the sentence. */
+const words = (el: Element | null | undefined) =>
+  el?.textContent
+    ?.replace(/[\u2066-\u2069]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 const valueOf = (root: ParentNode, label: string) =>
   words(
     [...root.querySelectorAll('dt')].find((dt) => words(dt) === label)?.nextElementSibling ?? null,
@@ -152,10 +158,11 @@ describe('activating an IEP', () => {
     expect(words(radio('11/09/2026'))).toContain('iep.activation.proposed');
     expect(words(radio('30/04/2026'))).toContain('Second term');
     const groups = [...dialog()!.querySelectorAll('[role=group]')];
-    expect(groups.map((g) => g.querySelectorAll('mat-checkbox').length)).toEqual([2, 10]);
+    expect(groups.map((g) => g.querySelectorAll('mat-checkbox').length)).toEqual([2, 13]);
     expect(isTicked('Services') && isTicked('Progress')).toBe(true);
     expect(isTicked('MedicalInformation')).toBe(false);
     expect(dialog()!.textContent).toContain('iep.guardianView.never');
+    expect(dialog()!.textContent).toContain('iep.guardianView.readPresentLevel');
 
     await page.click(activateButton(page));
     const post = page.http.expectOne(`${IEP}/activate`);
@@ -330,7 +337,7 @@ describe('activating an IEP', () => {
     for (const root of [card(page), dialog()!]) {
       const link = root.querySelector('app-iep-link a')!;
       expect(link.getAttribute('href')).toBe('/iep/ieps/i0');
-      expect(words(link)).toBe('iep.next.from 01/09/2025 iep.next.until 30/04/2026');
+      expect(words(link)).toBe('iep.next.link 01/09/2025 30/04/2026');
     }
     expect(dialog()!.querySelector('.obstacles')).toBeNull();
     // They are on another page, so nothing here leads to them.
@@ -446,6 +453,26 @@ describe('activating an IEP', () => {
     const again = page.http.expectOne(`${IEP}/activate`);
     expect(again.request.headers.get('If-Match')).toBe('"9"');
     expect(again.request.body).toEqual({ endDate: '2026-10-11', guardianSees: ['Services'] });
+  });
+
+  it('keeps only the parts that were toggled, when the settings select others by now', async () => {
+    const page = await openDialog();
+    await page.click(checkboxOf(dialog()!, 'iep.guardianParts.Placement'));
+    await page.click(activateButton(page));
+    page.http.expectOne(`${IEP}/activate`).flush(...CONFLICT);
+    await page.render();
+    page.http.expectOne(IEP).flush({ ...started, version: 9 });
+    await page.render();
+    page.http
+      .expectOne(ACTIVATION)
+      .flush({ ...ready, guardianSees: ['Services', 'Accommodations'] });
+    await page.render();
+    await page.click(activateButton(page));
+    expect(page.http.expectOne(`${IEP}/activate`).request.body.guardianSees).toEqual([
+      'Services',
+      'Accommodations',
+      'Placement',
+    ]);
   });
 
   it('gives way to the Active IEP when somebody else activated it first', async () => {
@@ -598,6 +625,7 @@ describe('what the guardian sees', () => {
     const page = await openPlan(activated);
     await page.click(page.button('iep.edit', view(page)));
     expect(view(page).textContent).toContain('iep.guardianView.nothingYet');
+    expect(view(page).textContent).toContain('iep.guardianView.readPresentLevel');
     expect(view(page).textContent).not.toContain('iep.guardianView.willBeTold');
     await page.click(checkboxOf(view(page), 'iep.guardianParts.Progress'));
     await page.click(checkboxOf(view(page), 'iep.guardianParts.Services'));
@@ -627,6 +655,66 @@ describe('what the guardian sees', () => {
     await page.render();
     expect(view(page).querySelector('[role=alert]')!.textContent).toContain('iep.errors.conflict');
     expect(checkboxOf(view(page), 'iep.guardianParts.Placement').checked).toBe(true);
+  });
+
+  describe('changed by two Supervisors at once', () => {
+    const seeing = (parts: GuardianPart[], version = 7): Iep => ({
+      ...activated,
+      guardianView: { ...activated.guardianView!, parts },
+      version,
+    });
+    /** One of them toggles these parts and saves. Meanwhile the other has saved `newest`. */
+    async function bothSave(
+      before: GuardianPart[],
+      toggled: GuardianPart[],
+      newest: GuardianPart[],
+    ) {
+      const page = await openPlan(seeing(before));
+      await page.click(page.button('iep.edit', view(page)));
+      for (const part of toggled) {
+        await page.click(checkboxOf(view(page), `iep.guardianParts.${part}`));
+      }
+      await page.click(page.button('common.save', view(page)));
+      page.http.expectOne(`${IEP}/guardian-view`).flush(...CONFLICT);
+      await page.render();
+      page.http.expectOne(IEP).flush(seeing(newest, 9));
+      await page.render();
+      return page;
+    }
+
+    it('keeps the parts that this one toggled, and takes the newest of the others', async () => {
+      const page = await bothSave(
+        ['Services', 'Progress', 'FamilyRole'],
+        ['Placement', 'FamilyRole'],
+        ['Services', 'Accommodations', 'FamilyRole'],
+      );
+      await page.click(page.button('common.save', view(page)));
+      expect(page.http.expectOne(`${IEP}/guardian-view`).request.body).toEqual({
+        guardianSees: ['Services', 'Accommodations', 'Placement'],
+      });
+    });
+
+    it('does not show medical information again that the other has hidden, nor asks about it', async () => {
+      const page = await bothSave(['Services', 'MedicalInformation'], ['Placement'], ['Services']);
+      await page.click(page.button('common.save', view(page)));
+      expect(page.asked).toEqual([]);
+      expect(page.http.expectOne(`${IEP}/guardian-view`).request.body).toEqual({
+        guardianSees: ['Services', 'Placement'],
+      });
+    });
+
+    it('asks about medical information as long as the newest IEP hides it', async () => {
+      const toggled: GuardianPart[] = ['Placement', 'MedicalInformation'];
+      const hidden = await bothSave(['Services'], toggled, ['Progress']);
+      expect(hidden.asked).toHaveLength(1);
+      await hidden.click(hidden.button('common.save', view(hidden)));
+      expect(hidden.asked).toHaveLength(2);
+      TestBed.resetTestingModule();
+
+      const shown = await bothSave(['Services'], toggled, ['MedicalInformation']);
+      await shown.click(shown.button('common.save', view(shown)));
+      expect(shown.asked).toHaveLength(1);
+    });
   });
 });
 

@@ -13,8 +13,8 @@ import { sessionsText } from '../ui/setting-text';
 import { MyObjective } from './my-objective';
 
 /**
- * One IEP of a child for their guardian, in plain words: how it stands, then the goals, what the family can do, and how the
- * school helps. What the answer does not have, or has empty, is not on the page.
+ * One IEP of a child for their guardian, in plain words: how it stands, where the child is and what matters to them, then the goals,
+ * what the family can do, and how the school helps. What the answer does not have, or has empty, is not on the page.
  */
 @Component({
   selector: 'app-my-iep-view',
@@ -25,6 +25,43 @@ import { MyObjective } from './my-objective';
     <p class="card standing">{{ standing() }}</p>
     @if (isEmpty()) {
       <p class="card empty">{{ 'iep.myIep.nothingInIt' | transloco }}</p>
+    }
+
+    @if (i.presentLevel?.length) {
+      <section class="card present-level">
+        <h2 class="card-title">{{ 'iep.myIep.presentLevel.title' | transloco }}</h2>
+        @for (level of i.presentLevel; track $index) {
+          <h3>
+            <bdi>{{ level.domain | iepText }}</bdi>
+          </h3>
+          @for (part of levelTexts; track part) {
+            @if (level[part] | iepText; as text) {
+              <h4>{{ 'iep.myIep.presentLevel.' + part | transloco }}</h4>
+              <p class="written">
+                <bdi>{{ text }}</bdi>
+              </p>
+            }
+          }
+        }
+      </section>
+    }
+
+    @if (i.familyPriorities; as text) {
+      <section class="card family-priorities">
+        <h2 class="card-title">{{ 'iep.myIep.familyPriorities' | transloco }}</h2>
+        <p class="written">
+          <bdi>{{ text }}</bdi>
+        </p>
+      </section>
+    }
+
+    @if (i.studentViews; as text) {
+      <section class="card student-views">
+        <h2 class="card-title">{{ 'iep.myIep.studentViews' | transloco }}</h2>
+        <p class="written">
+          <bdi>{{ text }}</bdi>
+        </p>
+      </section>
     }
 
     @if (i.goalsAndObjectives?.length) {
@@ -271,6 +308,12 @@ import { MyObjective } from './my-objective';
       font-weight: 700;
       color: var(--color-primary-ink);
     }
+    h4 {
+      margin: 8px 0 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+    }
     ul {
       margin: 0;
       padding: 0;
@@ -294,8 +337,8 @@ import { MyObjective } from './my-objective';
     }
     mat-icon {
       flex: none;
-      inline-size: 20px;
-      block-size: 20px;
+      inline-size: 18px;
+      block-size: 18px;
     }
   `,
 })
@@ -307,6 +350,7 @@ export class MyIepView {
 
   readonly iep = input.required<GuardianIep>();
 
+  protected readonly levelTexts = ['strengths', 'needs'] as const;
   protected readonly medicalTexts = ['needToKnow', 'medications'] as const;
   protected readonly hasEnded = computed(() => this.iep().status !== 'Active');
   protected readonly standing = computed(() => {
@@ -327,13 +371,21 @@ export class MyIepView {
   protected readonly isEmpty = computed(() => {
     const i = this.iep();
     const lists = [
+      i.presentLevel,
       i.goalsAndObjectives,
       i.services,
       i.supportServices,
       i.accommodations,
       i.behaviourPlan,
     ];
-    const others = [i.placement, i.transitionPlan, i.familyRole, i.medicalInformation];
+    const others = [
+      i.familyPriorities,
+      i.studentViews,
+      i.placement,
+      i.transitionPlan,
+      i.familyRole,
+      i.medicalInformation,
+    ];
     return !lists.some((list) => list?.length) && !others.some((part) => part);
   });
 

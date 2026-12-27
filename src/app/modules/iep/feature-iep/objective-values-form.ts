@@ -4,7 +4,11 @@ import { Direction, IepObjective, MeasurementType, ObjectiveValues } from '../da
 import { fillUntouched, numberControl, textControl } from './controls';
 
 /** The limits are those of the API. */
-const HIGHEST_RATING = 10;
+export const HIGHEST: Record<MeasurementType, number> = {
+  Rating: 10,
+  PercentCorrect: 100,
+  Quantity: 1_000_000,
+};
 const MAX_ATTEMPTS = 1000;
 const MAX_SESSIONS = 100;
 const MAX_PRIORITY = 999;
@@ -13,12 +17,12 @@ const MAX_UNIT = 50;
 const DEFAULT_MINIMUM_ATTEMPTS = 5;
 
 const TARGET_RULES: Record<MeasurementType, ValidatorFn[]> = {
-  Rating: [wholeNumber, Validators.min(1), Validators.max(HIGHEST_RATING)],
+  Rating: [wholeNumber, Validators.min(1), Validators.max(HIGHEST.Rating)],
   PercentCorrect: [
     ({ value }) => (value !== null && value <= 0 ? { min: true } : null),
-    Validators.max(100),
+    Validators.max(HIGHEST.PercentCorrect),
   ],
-  Quantity: [Validators.min(0), Validators.max(1_000_000)],
+  Quantity: [Validators.min(0), Validators.max(HIGHEST.Quantity)],
 };
 
 /** With fewer trials than the minimum of attempts, no session would ever count. */
@@ -68,7 +72,7 @@ function askFor({ controls: c }: ObjectiveValuesForm, type: MeasurementType): vo
 export function measureBy(form: ObjectiveValuesForm, type: MeasurementType, o: IepObjective): void {
   const { target } = form.controls;
   target.setValue(
-    type === o.measurementType ? o.target : type === 'Rating' ? HIGHEST_RATING : null,
+    type === o.measurementType ? o.target : type === 'Rating' ? HIGHEST.Rating : null,
   );
   target.markAsUntouched();
   askFor(form, type);

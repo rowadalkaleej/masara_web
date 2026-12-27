@@ -72,6 +72,9 @@ export const GUARDIAN_PARTS = [
   'PhotosVideosAndFiles',
   'BehaviourPlan',
   'MedicalInformation',
+  'PresentLevel',
+  'FamilyPriorities',
+  'StudentViews',
 ] as const;
 
 export type IepLength = (typeof IEP_LENGTHS)[number];
@@ -481,6 +484,8 @@ export interface HistoryItem {
   changes: HistoryChange[];
 }
 
+/** The most entries that a lookup of the API gives. */
+export const ALL_ENTRIES = 500;
 /** The longest a note can be, and a reason. */
 export const NOTE_MAX = 2000;
 /** The longest the name of an outside centre can be. */

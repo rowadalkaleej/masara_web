@@ -30,12 +30,6 @@ async function expectReadOnly(page: Page, { canReopen }: { canReopen: boolean })
   await expect(plan.getByRole('link', { name: /^Change the age range/ })).toHaveCount(0);
 }
 
-/** `days` from today in the branch of the student, which can be a day ahead of UTC. */
-const branchDay = (days: number) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(
-    new Date(Date.now() + days * 86_400_000),
-  );
-
 /** The end of an IEP (masara_docs#83). Every name and number here is made up. */
 test('a Supervisor cannot complete an IEP while an objective waits, is led to it, decides, completes the IEP and is offered a re-diagnosis; then nobody can change it', async ({
   page,
@@ -184,7 +178,7 @@ test('everyone who reads an IEP sees how many days are left and what is unfinish
   const words = `Tidies the desk ${run}`;
   await writeApproved(head, iepId, words);
   // The standard template gives notice 14 days before the end.
-  const endDate = branchDay(5);
+  const endDate = dayFromNow(5);
   await activate(head, iepId, { providerId: specialistId, serviceId: service.id, endDate });
 
   await theirs.goto(`/iep/ieps/${iepId}`);
@@ -204,7 +198,7 @@ test('everyone who reads an IEP sees how many days are left and what is unfinish
   await fromMenu(page, 'End or extend', 'Extend the end date');
   const dialog = page.locator('app-extend-dialog');
   await expect(dialog).toContainText(shown(endDate));
-  await dialog.locator('#new-end-date').fill(branchDay(1));
+  await dialog.locator('#new-end-date').fill(dayFromNow(1));
   const send = dialog.getByRole('button', { name: 'Extend', exact: true });
   await send.click();
   await expect(dialog).toContainText('Choose a day after the end date');

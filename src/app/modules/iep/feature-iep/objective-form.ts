@@ -248,6 +248,11 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
         }
         @if (offer.failed()) {
           <app-load-failed (retry)="offer.reload()" />
+          @if (hasUnknown()) {
+            <p class="unknown" [id]="'unknown-' + id">
+              {{ 'iep.objectives.pointsUnknown' | transloco }}
+            </p>
+          }
         } @else if (offer.loading()) {
           <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
         }
@@ -263,7 +268,12 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
           {{ 'common.cancel' | transloco }}
         </button>
         <!-- A point that was ticked is known again only when the offer is there. -->
-        <button matButton="filled" type="submit" [disabled]="store.busy() || offer.loading()">
+        <button
+          matButton="filled"
+          type="submit"
+          [disabled]="store.busy() || offer.loading() || hasUnknown()"
+          [attr.aria-describedby]="hasUnknown() ? 'unknown-' + id : null"
+        >
           {{ 'common.save' | transloco }}
         </button>
       </div>
@@ -282,10 +292,14 @@ import { fillValues, measureBy, objectiveValuesForm, toValues } from './objectiv
       legend {
         padding: 0;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 500;
       }
       p {
         margin: 4px 0;
+      }
+      .unknown {
+        font-size: 12px;
+        color: var(--color-danger);
       }
     `,
   ],
@@ -329,6 +343,12 @@ export class ObjectiveForm implements HasUnsavedChanges {
   });
   /** What was ticked or unticked here, and not saved: what somebody else changes meanwhile stays. */
   private readonly changed = signal<ReadonlyMap<string, boolean>>(new Map());
+  /** A point that was ticked still waits, and without the offer nobody knows whether the objective can take it. */
+  protected readonly hasUnknown = computed(() => {
+    if (!this.offer.failed()) return false;
+    const known = new Set(this.points().map((p) => p.id));
+    return this.free().some((p) => this.changed().get(p.id) && !known.has(p.id));
+  });
 
   constructor() {
     const { minimumAttempts, trials } = this.form.controls;
@@ -363,6 +383,7 @@ export class ObjectiveForm implements HasUnsavedChanges {
   }
 
   protected save(): void {
+    if (this.offer.loading() || this.hasUnknown()) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.error.set('validation.failed');

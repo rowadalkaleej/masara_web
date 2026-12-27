@@ -77,9 +77,9 @@ export type PlacementKind = (typeof PLACEMENT_KINDS)[number];
 /** Where the student mainly learns. The two other values are only of a partial inclusion, and optional there. */
 export interface IepPlacement {
   kind: PlacementKind;
-  /** In the general class. */
+  /** In the regular class. */
   periodsPerWeek: number | null;
-  /** The subjects or activities shared with the general class. */
+  /** The subjects or activities shared with the regular class. */
   sharedActivities: string | null;
 }
 

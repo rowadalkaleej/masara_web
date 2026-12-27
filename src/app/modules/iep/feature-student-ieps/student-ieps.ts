@@ -20,7 +20,7 @@ import { NewDrafts } from '../data-access/new-drafts';
 import { PartDialog } from '../feature-iep/iep-dialog';
 import { ReopenDialog, ReopenResult } from '../feature-iep/reopen-dialog';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
-import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
+import { IEP_STYLES, IepIsolatedPipe, IepStatusTag, IepStudentLinePipe } from '../ui/iep-ui';
 
 /** Every IEP of a student, the newest first, each linking to its own page. */
 @Component({
@@ -34,12 +34,21 @@ import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
     LoadFailed,
     LocalNamePipe,
     PageHeader,
+    IepIsolatedPipe,
     IepStatusTag,
+    IepStudentLinePipe,
     MatButton,
   ],
   providers: [IepStore, NewDrafts],
   template: `
-    <app-page-header [title]="'iep.list.title' | transloco">
+    @let who = student.value();
+    <app-page-header
+      [title]="
+        who
+          ? ('iep.list.titleOf' | transloco: { student: (who | iepStudentLine | iepIsolated) })
+          : ('iep.list.title' | transloco)
+      "
+    >
       <div actions>
         @if (ieps()) {
           <a matButton="outlined" [routerLink]="['/diagnosis/students', studentId()]">{{
@@ -169,6 +178,8 @@ export class StudentIeps implements HasUnsavedChanges {
 
   readonly studentId = input.required<string>();
   protected readonly days = ['startDate', 'endDate'] as const;
+  /** For the title, which does without the name when it cannot be read. */
+  protected readonly student = Loaded.following(() => this.api.student(this.studentId()));
   protected readonly ieps = signal<IepSummary[] | null>(null);
   protected readonly failed = signal(false);
   /** Why this reader gets no list. Trying again is of no use. */

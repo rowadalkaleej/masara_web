@@ -19,7 +19,7 @@ import { MeasureText } from './measure-text';
         (p.isStrength ? 'iep.points.strength' : 'iep.points.weakPoint') | transloco
       }}</app-tag>
       @if (waitsFor(); as wait) {
-        <app-tag [tone]="wait === 'Pick' ? 'primary' : 'danger'">{{
+        <app-tag [tone]="wait === 'Pick' ? 'primary' : 'gold'">{{
           'iep.points.waitsFor.' + wait | transloco
         }}</app-tag>
       }

@@ -151,7 +151,7 @@ interface Card {
 
       <div aria-live="polite">
         @if (question(); as other) {
-          <section class="question" role="group" aria-labelledby="template-question">
+          <section class="card question" role="group" aria-labelledby="template-question">
             <h2 class="card-title" id="template-question">
               {{ 'iep.setUp.question.title' | transloco }}
             </h2>
@@ -257,17 +257,10 @@ interface Card {
     }
     .question {
       margin-block-start: 16px;
-      padding: 16px;
-      border: 2px solid var(--color-gold);
-      border-radius: var(--radius-md);
-      background: var(--color-gold-soft);
     }
     .question p {
       margin: 0 0 8px;
       overflow-wrap: anywhere;
-    }
-    .question .muted {
-      color: var(--color-text-secondary);
     }
     .heading {
       margin: 24px 0 4px;
@@ -286,7 +279,6 @@ interface Card {
     .start {
       margin-block-start: 24px;
       font-weight: 500;
-      color: var(--color-warning);
     }
   `,
 })

@@ -1,5 +1,14 @@
 import { HistoryItem, Iep } from './data-access/models';
-import { draft, mona, objective, point, readOnly, sara, started } from './testing/iep-data';
+import {
+  addedSection,
+  draft,
+  mona,
+  objective,
+  point,
+  readOnly,
+  sara,
+  started,
+} from './testing/iep-data';
 import {
   answerTeam,
   CONFLICT,
@@ -298,6 +307,27 @@ describe('editing an IEP in place', () => {
     expect(valueOf(card, 'iep.settings.guardianSees')).toBe('iep.guardianParts.Progress');
   });
 
+  it('does not call a section hidden that is on the IEP all the same, and says why it is', async () => {
+    const { behaviourPlan, consultation } = started.sections;
+    const page = await openPlan({
+      ...started,
+      sections: {
+        ...started.sections,
+        behaviourPlan: { ...behaviourPlan, section: addedSection },
+        consultation: {
+          ...consultation,
+          section: { ...addedSection, isAdded: false, hasEntry: true },
+        },
+      },
+    });
+    const card = settingsCard(page);
+    const T = 'iep.settingsCard.shownAnyway';
+    expect(valueOf(card, 'iep.settings.behaviourPlan')).toBe(`${T}.added`);
+    expect(valueOf(card, 'iep.settings.consultation')).toBe(`${T}.written`);
+    expect(valueOf(card, 'iep.settings.transitionPlan')).toBe('iep.sectionStates.Hidden');
+    expect(valueOf(card, 'iep.settings.familyRole')).toBe('iep.sectionStates.Shown');
+  });
+
   it('sends all settings together, without the marks', async () => {
     const page = await openPlan(started);
     await page.click(page.button('iep.edit', settingsCard(page)));
@@ -409,6 +439,45 @@ describe('editing an IEP in place', () => {
     await leaves(page);
     expect(page.asked).toHaveLength(0);
     expect(page.router.url).toBe('/iep/students/s1');
+  });
+});
+
+describe('the focus of a form on the page', () => {
+  const focused = () => document.activeElement!;
+
+  it.each([
+    ['the present level', 'app-present-level-editor', 'textarea', 'Communication'],
+    ['the settings', 'app-settings-card', '#length', 'iep.settingsCard.title'],
+    ['a note', 'app-note-card', '#staff-note', 'iep.notes.staff-note.title'],
+  ])('goes into %s, and back to its title', async (_, selector, field, title) => {
+    const page = await openPlan(started);
+    const card = part(page, selector);
+    await page.click(page.button('iep.edit', card));
+    expect(focused()).toBe(card.querySelector(field));
+    await page.click(page.button('common.cancel', card));
+    expect(focused().matches('h2, h3')).toBe(true);
+    expect(focused().textContent!.trim()).toBe(title);
+  });
+
+  it('goes back to the title after a save too', async () => {
+    const page = await openPlan(started);
+    await page.click(page.button('iep.edit', familyNote(page)));
+    await page.type('#family-priorities', 'New');
+    await page.click(page.button('common.save', familyNote(page)));
+    page.http
+      .expectOne(`${IEP}/family-priorities`)
+      .flush({ ...started, familyPriorities: 'New', version: 7 });
+    await page.render();
+    expect(focused().textContent!.trim()).toBe('iep.notes.family-priorities.title');
+  });
+
+  it('goes into a new present level, and back to the button that adds one', async () => {
+    const page = await openPlan(started);
+    const adder = part(page, 'app-add-present-level');
+    await page.click(page.button('iep.presentLevel.add', adder));
+    expect(focused()).toBe(adder.querySelector('#level-domain'));
+    await page.click(page.button('common.cancel', adder));
+    expect(focused()).toBe(page.button('iep.presentLevel.add', adder));
   });
 });
 

@@ -14,6 +14,8 @@ const DEFAULT_PARTS = [
   'SupportServices',
   'TransitionPlan',
   'FamilyRole',
+  'PresentLevel',
+  'FamilyPriorities',
 ];
 const guardianView = (page: Page) => page.locator('app-guardian-view-card');
 
@@ -32,6 +34,16 @@ test('a guardian reads the parts of the IEP that a Supervisor confirmed, and the
   const iep = `/api/v1/iep/ieps/${iepId}`;
   const note = `Has asthma ${run}`;
   await head.send('put', `${iep}/medical-support/staff-note`, { text: note });
+  const priorities = `To ask for water ${run}`;
+  const views = `I like to draw ${run}`;
+  const strength = `Makes eye contact ${run}`;
+  await head.send('put', `${iep}/family-priorities`, { text: priorities });
+  await head.send('put', `${iep}/student-views`, { text: views });
+  const { presentLevel } = await head.get<{ presentLevel: { id: string; needs: object }[] }>(iep);
+  await head.send('put', `${iep}/present-levels/${presentLevel[0].id}`, {
+    strengths: { ar: strength, en: strength },
+    needs: presentLevel[0].needs,
+  });
 
   const guardian = await newSession(browser, 'ar');
   await guardian.setViewportSize(PHONE);
@@ -68,18 +80,32 @@ test('a guardian reads the parts of the IEP that a Supervisor confirmed, and the
   await expect(goals).toContainText('لم يبدأ العمل عليه بعد');
   await expect(guardian.locator('app-my-iep-view .services')).toContainText('45');
   await expect(guardian.locator('app-my-iep-view .placement')).toContainText('غرفة المصادر');
+  const child = guardian.locator('app-my-iep-view');
+  await expect(child.locator('.present-level')).toContainText(strength);
+  await expect(child.locator('.family-priorities')).toContainText(priorities);
+  // Where the child is and what matters to the family come before the goals.
+  await expect(child.locator('h2').nth(0)).toHaveText('مستوى طفلك الآن');
+  await expect(child.locator('h2').nth(1)).toHaveText('ما يهم أسرتك أكثر من غيره');
+  await expect(child.locator('h2').nth(2)).toHaveText('ما يتعلمه طفلك');
   // Neither the parts that are off, nor what is never shown, nor how the staff name what they choose.
-  for (const text of [note, topic, 'صحة طفلك', 'التقدم', 'الاستشارة', 'المعلومات الطبية']) {
+  for (const text of [note, topic, views, 'صحة طفلك', 'التقدم', 'الاستشارة', 'المعلومات الطبية']) {
     await expect(main).not.toContainText(text);
   }
   await expect(main.getByRole('button')).toHaveCount(0);
   expect(await overflow(guardian)).toBe(0);
   await expectNoViolations(guardian, "a guardian's page of an IEP");
 
-  // One part off and another on. Medical information is shown only after a question.
+  // One part off and others on. Medical information is shown only after a question.
   await page.goto(`/iep/ieps/${iepId}`);
+  const noteCard = (title: string) => page.locator('app-note-card').filter({ hasText: title });
+  const staffNote = noteCard('Medical note: what staff need to know');
+  await expect(noteCard("The family's priorities")).toContainText('The guardian reads them too.');
+  await expect(noteCard("The student's own views")).not.toContainText('guardian');
+  await expect(staffNote).not.toContainText('guardian');
   await guardianView(page).getByRole('button', { name: 'Edit' }).click();
+  await expect(guardianView(page)).toContainText('Read the present level before you show it');
   await guardianView(page).getByRole('checkbox', { name: 'Placement' }).uncheck();
+  await guardianView(page).getByRole('checkbox', { name: "The student's own views" }).check();
   await guardianView(page).getByRole('checkbox', { name: 'Medical information' }).check();
   await guardianView(page).getByRole('button', { name: 'Save' }).click();
   const question = page.getByRole('dialog');
@@ -87,8 +113,11 @@ test('a guardian reads the parts of the IEP that a Supervisor confirmed, and the
   await expectNoViolations(page, 'question before medical information is shown');
   await question.getByRole('button', { name: 'Show it to the guardian' }).click();
   await expect(guardianView(page).getByRole('checkbox')).toHaveCount(0);
+  await expect(staffNote).toContainText('The guardian reads it too');
+  await expect(noteCard("The student's own views")).toContainText('The guardian reads them too.');
   await guardian.reload();
-  await expect(guardian.locator('app-my-iep-view .medical')).toContainText(note);
+  await expect(child.locator('.medical')).toContainText(note);
+  await expect(child.locator('.student-views')).toContainText(views);
   await expect(goals).toContainText('Counts to ten');
   await expect(guardian.locator('app-my-iep-view .placement')).toHaveCount(0);
 
@@ -121,7 +150,7 @@ test('a guardian reads the parts of the IEP that a Supervisor confirmed, and the
   await theirs.context().close();
 });
 
-test('a Supervisor prints an IEP with its 20 weeks and without the medications, and the print is in the log once', async ({
+test('a Supervisor prints an IEP with its 20 weeks and without the medications and the consultation, and the print is in the log once', async ({
   page,
   request,
   browser,
@@ -140,6 +169,15 @@ test('a Supervisor prints an IEP with its 20 weeks and without the medications, 
     providerId: specialistId,
     serviceId: service.id,
     endDate: dayFromNow(70),
+  });
+  // A printed copy can reach the guardians, who are never shown it.
+  const topic = `Seating ${run}`;
+  await head.post(`/api/v1/iep/ieps/${iepId}/consultations`, {
+    heldOn: dayFromNow(-1),
+    participants: 'Mohamed',
+    topic,
+    outcome: null,
+    notes: null,
   });
 
   let asked = 0;
@@ -165,6 +203,8 @@ test('a Supervisor prints an IEP with its 20 weeks and without the medications, 
   await expect(sheet.locator('.head')).toContainText('IepPrint');
   await expect(sheet).toContainText('Counts to ten');
   await expect(sheet).not.toContainText(medications);
+  await expect(sheet).not.toContainText(topic);
+  await expect(sheet).not.toContainText('Consultation');
   await expectNoViolations(page, 'the printed IEP on the screen');
 
   const calendar = sheet.locator('app-iep-calendar');

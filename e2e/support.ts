@@ -335,9 +335,11 @@ export async function applicant(api: ApiAs, about: string): Promise<string> {
   return student.id;
 }
 
-/** A day as `yyyy-MM-dd`, this many days from today. */
+/** A day as `yyyy-MM-dd`, this many days from today where the school is, which can be a day ahead of UTC. */
 export const dayFromNow = (days: number): string =>
-  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh' }).format(
+    new Date(Date.now() + days * 86_400_000),
+  );
 
 interface OpenYear {
   id: string;

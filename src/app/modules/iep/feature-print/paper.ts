@@ -10,7 +10,7 @@ const sheet = (head: string, dir: string): string => `
   size: A4;
   margin: 18mm 12mm 16mm;
   @top-center { content: ${quoted(head)}; direction: ${dir}; font: 9pt sans-serif; color: #000; }
-  @bottom-center { content: counter(page) " / " counter(pages); font: 9pt sans-serif; color: #000; }
+  @bottom-center { content: counter(page) " / " counter(pages); direction: ltr; font: 9pt sans-serif; color: #000; }
 }
 @page iep-calendar { size: A4 landscape; }
 @media print {

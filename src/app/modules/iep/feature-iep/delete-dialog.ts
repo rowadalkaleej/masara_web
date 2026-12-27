@@ -69,7 +69,7 @@ export type DeleteResult = 'deleted' | 'cancel' | 'refused';
     }
     ul {
       margin: 0 0 12px;
-      padding-inline-start: 20px;
+      padding-inline-start: 24px;
     }
   `,
 })

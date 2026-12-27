@@ -755,6 +755,21 @@ describe('the history of parts that come and go', () => {
     for (const line of [support, bare, removed]) expect(line).not.toContain('iep.history.change');
   });
 
+  it('says the name of a service that was added once', async () => {
+    const of = name('Speech therapy (Mona)');
+    const [added] = await linesOf(
+      item('SessionServiceAdded', [
+        { field: 'service', before: null, after: name('Speech therapy'), of },
+        { field: 'provider', before: null, after: name('Mona'), of },
+        { field: 'sessionsPerWeek', before: null, after: value('2'), of },
+      ]),
+    );
+    expect(added).toContain('iep.history.fields.service: Speech therapy');
+    expect(added).toContain('iep.history.fields.provider: Mona');
+    expect(added).toContain('iep.history.fields.sessionsPerWeek: 2');
+    expect(added.match(/Speech therapy/g)).toHaveLength(1);
+  });
+
   it('names a service that was removed, and shows what it said', async () => {
     const speech = name('Speech therapy (Mona)');
     const social = name('Social support');

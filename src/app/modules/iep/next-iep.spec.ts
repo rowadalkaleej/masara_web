@@ -37,7 +37,12 @@ const CARRY = `${IEP}/carry-over`;
 const PREPARE = 'iep.next.prepare.open';
 const conflict = { status: 409, statusText: 'Conflict' };
 
-const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+/** Without the marks that keep a value in its place in the sentence. */
+const words = (el: Element | null | undefined) =>
+  el?.textContent
+    ?.replace(/[\u2066-\u2069]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 const valueOf = (root: ParentNode, label: string) =>
   words(
     [...root.querySelectorAll('dt')].find((dt) => words(dt) === label)?.nextElementSibling ?? null,
@@ -159,7 +164,7 @@ describe('a Draft that was prepared from another IEP', () => {
   it('says to every reader which IEP that was', async () => {
     const page = await openPlan(readOnly(next()));
     expect(valueOf(facts(page), 'iep.next.preparedFrom')).toBe(
-      'iep.next.from 12/03/2026 iep.next.until 25/06/2026',
+      'iep.next.link 12/03/2026 25/06/2026',
     );
     expect(facts(page).querySelector('app-iep-link a')!.getAttribute('href')).toBe('/iep/ieps/i0');
     expect(card(page).querySelector('section')).toBeNull();
@@ -234,6 +239,32 @@ describe('a Draft that was prepared from another IEP', () => {
     }
     expect(places).toEqual(['Speech therapy', 'Social support', 'Shouts', 'Visit']);
     expect(settle.querySelector('a')!.getAttribute('href')).toBe('/iep/ieps/i1/set-up');
+  });
+
+  it('names a service that has ended by the start of this IEP, and leads to it', async () => {
+    const text = (name: string) => ({ ar: name, en: name });
+    const iep = next([
+      { kind: 'SessionServiceEnds', id: 'v1', name: text('Speech therapy') },
+      { kind: 'SupportServiceEnds', id: 'w1', name: text('Social support') },
+    ]);
+    const page = await openPlan({
+      ...iep,
+      services: {
+        ...iep.services,
+        sessionServices: [{ ...speech, endDate: '2026-03-01', hasEnded: true }],
+        supportServices: [{ ...social, endDate: '2026-03-01', hasEnded: true }],
+      },
+    });
+    const settle = card(page).querySelector('app-place-list')!;
+    expect([...settle.querySelectorAll('li')].map(words)).toEqual([
+      'iep.carriedOver.settle.SessionServiceEnds Speech therapy',
+      'iep.carriedOver.settle.SupportServiceEnds Social support',
+    ]);
+    const [session, support] = settle.querySelectorAll('button');
+    await page.click(session);
+    expect(document.activeElement!.id).toBe('part-v1');
+    await page.click(support);
+    expect(document.activeElement!.id).toBe('part-w1');
   });
 
   it('tells what did not come along, which is nothing to do', async () => {

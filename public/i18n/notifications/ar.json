@@ -28,7 +28,7 @@
     "bodyEn": "النص (إنجليزي)",
     "active": "مفعل",
     "off": "متوقف",
-    "placeholders": "المتغيرات: {student}، {number}، {code}، {minutes}، {grade}، {group}، {year}، {term}، {outcome}، {date}، {link}",
+    "placeholders": "المتغيرات. في كل الرسائل تقريبًا: {student}، {link}، وكذلك {number} ما عدا المحادثات. رمز التحقق: {code}، {minutes}. تسجيل الطالب في فصل أو نقله: {grade}، {group}، {branch}. تعديل ملف الطالب: {what}. المحادثات: {title}. القسم المعاد والهدف المرفوض: {reason}. مواعيد الخطة التربوية الفردية: {date}. إعادة التشخيص والخطة مفعّلة: {outcome}.",
     "saved": "تم حفظ القالب.",
     "manage": "تعديل"
   },

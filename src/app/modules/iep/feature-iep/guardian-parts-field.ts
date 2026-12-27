@@ -6,6 +6,37 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { startWith, switchMap } from 'rxjs';
 import { GUARDIAN_PARTS, GuardianPart } from '../data-access/models';
 
+/**
+ * The parts that a person chooses for the guardian. Only what they toggled is theirs: every other part takes the newest value, so
+ * that a save undoes nothing that somebody else changed meanwhile.
+ */
+export class GuardianPartsChoice {
+  readonly control = new FormControl<GuardianPart[]>([], { nonNullable: true });
+  private newest: readonly GuardianPart[] = [];
+  private readonly toggled = new Map<GuardianPart, boolean>();
+
+  /** Shows the parts as they are now, but for those that were toggled and not saved. */
+  follow(newest: readonly GuardianPart[]): void {
+    this.newest = newest;
+    this.show();
+  }
+
+  toggle(part: GuardianPart, isShown: boolean): void {
+    if (isShown === this.newest.includes(part)) this.toggled.delete(part);
+    else this.toggled.set(part, isShown);
+    this.show();
+  }
+
+  private show(): void {
+    // Before the value, whose listeners ask for it.
+    if (this.toggled.size) this.control.markAsDirty();
+    else this.control.markAsPristine();
+    this.control.setValue(
+      GUARDIAN_PARTS.filter((p) => this.toggled.get(p) ?? this.newest.includes(p)),
+    );
+  }
+}
+
 /** Which parts of the IEP the guardian sees, with what a guardian is never shown. */
 @Component({
   selector: 'app-guardian-parts-field',
@@ -18,12 +49,16 @@ import { GUARDIAN_PARTS, GuardianPart } from '../data-access/models';
           {{ 'iep.guardianView.groups.' + group.key | transloco }}
         </p>
         @for (part of group.parts; track part) {
-          <mat-checkbox [checked]="chosen().includes(part)" (change)="toggle(part, $event.checked)">
+          <mat-checkbox
+            [checked]="chosen().includes(part)"
+            (change)="choice().toggle(part, $event.checked)"
+          >
             {{ 'iep.guardianParts.' + part | transloco }}
           </mat-checkbox>
         }
       </div>
     }
+    <p>{{ 'iep.guardianView.readPresentLevel' | transloco }}</p>
     <p class="muted">
       {{
         (hasEnded() ? 'iep.guardianView.nothingRecorded' : 'iep.guardianView.nothingYet')
@@ -52,7 +87,7 @@ import { GUARDIAN_PARTS, GuardianPart } from '../data-access/models';
   `,
 })
 export class GuardianPartsField {
-  readonly control = input.required<FormControl<GuardianPart[]>>();
+  readonly choice = input.required<GuardianPartsChoice>();
   /** The parts that the settings select. Those that are off by default then stand apart. */
   readonly fromSettings = input<readonly GuardianPart[] | null>(null);
 
@@ -60,7 +95,9 @@ export class GuardianPartsField {
   readonly hasEnded = input(false);
 
   protected readonly chosen = toSignal(
-    toObservable(this.control).pipe(switchMap((c) => c.valueChanges.pipe(startWith(c.value)))),
+    toObservable(this.choice).pipe(
+      switchMap(({ control }) => control.valueChanges.pipe(startWith(control.value))),
+    ),
     { initialValue: [] as GuardianPart[] },
   );
   protected readonly groups = computed(() => {
@@ -71,12 +108,4 @@ export class GuardianPartsField {
       { key: 'offByDefault', parts: GUARDIAN_PARTS.filter((p) => !selected.includes(p)) },
     ].filter((group) => group.parts.length);
   });
-
-  protected toggle(part: GuardianPart, isShown: boolean): void {
-    const control = this.control();
-    control.markAsDirty();
-    control.setValue(
-      GUARDIAN_PARTS.filter((p) => (p === part ? isShown : control.value.includes(p))),
-    );
-  }
 }

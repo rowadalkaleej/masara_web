@@ -30,13 +30,12 @@ import {
 import { merge } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
+import { ALL_ENTRIES } from '../data-access/models';
 import { ForPoints } from '../ui/free-points';
 import { WordingFields, wordingForm, wordingOf } from './wording-fields';
 
 /** The domain whose goals name a subject. */
 const ACADEMIC = 'ACD';
-/** The most that the API gives. */
-const ALL = 500;
 
 /**
  * Writes an objective in own words: for the points it is opened with, or a goal for a domain. It is a Pending objective until
@@ -124,7 +123,7 @@ const ALL = 500;
       margin: 0 0 12px;
     }
     ul {
-      padding-inline-start: 20px;
+      padding-inline-start: 24px;
       overflow-wrap: anywhere;
     }
     h3 {
@@ -153,10 +152,14 @@ export class WriteObjectiveDialog implements HasUnsavedChanges {
   protected readonly error = signal<string | null>(null);
   protected readonly isAcademic = signal(false);
   protected readonly domains = Loaded.following<DefinitionSummary[]>(() =>
-    this.points.length ? null : this.definitions.for('catalog.domain').lookup({ limit: ALL }),
+    this.points.length
+      ? null
+      : this.definitions.for('catalog.domain').lookup({ limit: ALL_ENTRIES }),
   );
   protected readonly subjects = Loaded.following<DefinitionSummary[]>(() =>
-    this.isAcademic() ? this.definitions.for('education.subject').lookup({ limit: ALL }) : null,
+    this.isAcademic()
+      ? this.definitions.for('education.subject').lookup({ limit: ALL_ENTRIES })
+      : null,
   );
   private readonly mayAdd = computed(() => !!this.store.iep()?.canAddObjective);
 

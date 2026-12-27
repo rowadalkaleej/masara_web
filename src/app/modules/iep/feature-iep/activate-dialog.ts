@@ -21,14 +21,13 @@ import { IepActivation, IepTermEnd } from '../data-access/activation-models';
 import { IepUnfinished } from '../data-access/ending-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { GuardianPart } from '../data-access/models';
 import { IepLink } from '../ui/iep-link';
-import { IEP_STYLES, leadTo } from '../ui/iep-ui';
+import { IEP_STYLES, IepIsolatedPipe, leadTo } from '../ui/iep-ui';
 import { ActivationObstacles, ActivationStanding, hasStudentLeft } from './activation-standing';
 import { fillUntouched } from './controls';
 import { DAY_IN_DIALOG, DayField } from './day-field';
 import { DialogFrame } from './dialog-frame';
-import { GuardianPartsField } from './guardian-parts-field';
+import { GuardianPartsChoice, GuardianPartsField } from './guardian-parts-field';
 import { closesByButtonOnly } from './iep-dialog';
 import { ABOUT_TITLE } from './iep-titles';
 import { Place, PlaceList } from './place-list';
@@ -79,6 +78,7 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
     DayField,
     DialogFrame,
     GuardianPartsField,
+    IepIsolatedPipe,
     IepLink,
     LoadFailed,
     LocalNamePipe,
@@ -133,13 +133,19 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
               <ul>
                 @for (w of s.warnings; track $index) {
                   <li>
-                    {{ 'iep.activation.warnings.' + w.kind | transloco }}
-                    @if (w.specialization; as specialization) {
-                      <bdi>{{ specialization | localName }}</bdi>
-                    }
+                    {{
+                      'iep.activation.warnings.' + w.kind
+                        | transloco
+                          : {
+                              name: w.specialization
+                                ? (w.specialization | localName | iepIsolated)
+                                : '',
+                              outcome: w.diagnosis
+                                ? ('diagnosis.approval.outcomes.' + w.diagnosis.outcome | transloco)
+                                : '',
+                            }
+                    }}
                     @if (w.diagnosis; as d) {
-                      <strong>{{ 'diagnosis.approval.outcomes.' + d.outcome | transloco }}</strong>
-                      ·
                       <a [routerLink]="['/diagnosis/educational-diagnoses', d.id]">{{
                         'iep.activation.warnings.openDiagnosis' | transloco
                       }}</a>
@@ -171,7 +177,11 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
                   <mat-radio-button [value]="end.date">
                     <bdi>{{ end.date | appDate }}</bdi>
                     @if (end.term; as term) {
-                      · {{ 'iep.activation.endOf' | transloco }} {{ term | localName }}
+                      ·
+                      {{
+                        'iep.activation.endOf'
+                          | transloco: { term: (term | localName | iepIsolated) }
+                      }}
                     }
                     @if (end.isProposed) {
                       · {{ 'iep.activation.proposed' | transloco }}
@@ -197,10 +207,7 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
           </section>
           <section>
             <h3>{{ 'iep.guardianView.title' | transloco }}</h3>
-            <app-guardian-parts-field
-              [control]="form.controls.guardianSees"
-              [fromSettings]="s.guardianSees"
-            />
+            <app-guardian-parts-field [choice]="guardianSees" [fromSettings]="s.guardianSees" />
           </section>
         } @else if (standing.failed()) {
           <app-load-failed (retry)="standing.retry()" />
@@ -226,7 +233,7 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
         display: grid;
         gap: 4px;
         margin: 0;
-        padding-inline-start: 20px;
+        padding-inline-start: 24px;
       }
       .fields {
         margin-block-end: 12px;
@@ -260,6 +267,7 @@ export class ActivateDialog implements HasUnsavedChanges {
   private readonly dates = viewChild<ElementRef<HTMLElement>>('dates');
 
   protected readonly other = OTHER;
+  protected readonly guardianSees = new GuardianPartsChoice();
   protected readonly form = new FormGroup({
     /** A day that can be chosen, or `OTHER`. */
     end: new FormControl<string | null>(null),
@@ -267,7 +275,7 @@ export class ActivateDialog implements HasUnsavedChanges {
       nonNullable: true,
       validators: [Validators.required, notBefore(() => this.standing.value()?.startDate)],
     }),
-    guardianSees: new FormControl<GuardianPart[]>([], { nonNullable: true }),
+    guardianSees: this.guardianSees.control,
     /** Confirms that the Active IEP is completed, as it was shown. */
     endsCurrent: new FormControl(false, { nonNullable: true }),
   });
@@ -367,9 +375,10 @@ export class ActivateDialog implements HasUnsavedChanges {
         endsCurrent: this.form.controls.endsCurrent.value,
         end: standing.endDate ?? (standing.termEnds.length ? null : OTHER),
         otherDay: '',
-        guardianSees: standing.guardianSees,
+        guardianSees: this.guardianSees.control.value,
       },
-      [['end', 'otherDay'], ['guardianSees']],
+      [['end', 'otherDay']],
     );
+    this.guardianSees.follow(standing.guardianSees);
   }
 }

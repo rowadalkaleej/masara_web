@@ -12,7 +12,7 @@ import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag } from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
-import { Iep } from '../data-access/models';
+import { GuardianPart, Iep } from '../data-access/models';
 import { NewDrafts } from '../data-access/new-drafts';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
 import { IepLink } from '../ui/iep-link';
@@ -167,7 +167,9 @@ import { TeamMeetingCard } from './team-meeting-card';
           {{ i.template | localName }}
           @if (i.status === 'Active' && i.canEdit) {
             <p class="muted">{{ 'iep.templateStays' | transloco }}</p>
-            <app-prepare-next />
+            @if (i.canPrepareNext) {
+              <app-prepare-next />
+            }
           }
         </dd>
         @if (i.preparedFrom; as from) {
@@ -184,6 +186,9 @@ import { TeamMeetingCard } from './team-meeting-card';
 
     <section class="card block">
       <h2 class="card-title">{{ 'iep.presentLevel.title' | transloco }}</h2>
+      @if (guardianReads('PresentLevel')) {
+        <p class="muted read-by">{{ 'iep.presentLevel.guardianReads' | transloco }}</p>
+      }
       @for (level of i.presentLevel; track level.id) {
         <app-present-level-editor [level]="level" [canEdit]="i.canEdit" />
       } @empty {
@@ -250,7 +255,11 @@ import { TeamMeetingCard } from './team-meeting-card';
     <app-note-card
       class="block"
       kind="staff-note"
-      [aboutKey]="'iep.notes.staff-note.' + (i.canEdit ? 'aboutForWriter' : 'about')"
+      [aboutKey]="
+        'iep.notes.staff-note.' +
+        (i.canEdit ? 'aboutForWriter' : 'about') +
+        (guardianReads('MedicalInformation') ? 'WithGuardian' : '')
+      "
       [text]="i.services.medicalSupport.staffNote"
       [canEdit]="i.canEdit"
     />
@@ -259,7 +268,10 @@ import { TeamMeetingCard } from './team-meeting-card';
       <app-note-card
         class="block"
         kind="medications"
-        aboutKey="iep.notes.medications.about"
+        [aboutKey]="
+          'iep.notes.medications.' +
+          (guardianReads('MedicalInformation') ? 'aboutWithGuardian' : 'about')
+        "
         [text]="medications.text"
         [canEdit]="i.canEdit"
       />
@@ -309,16 +321,21 @@ import { TeamMeetingCard } from './team-meeting-card';
       [settings]="i.settings"
       [canEdit]="i.canEdit"
       [isDraft]="i.status === 'Draft'"
+      [sections]="i.sections"
     />
     <app-note-card
       class="block"
       kind="family-priorities"
+      [aboutKey]="
+        guardianReads('FamilyPriorities') ? 'iep.notes.family-priorities.guardianReads' : ''
+      "
       [text]="i.familyPriorities"
       [canEdit]="i.canEdit"
     />
     <app-note-card
       class="block"
       kind="student-views"
+      [aboutKey]="guardianReads('StudentViews') ? 'iep.notes.student-views.guardianReads' : ''"
       [text]="i.studentViews"
       [canEdit]="i.canEdit"
     />
@@ -350,7 +367,8 @@ import { TeamMeetingCard } from './team-meeting-card';
         align-items: center;
         gap: 8px;
       }
-      .add p {
+      .add p,
+      .read-by {
         margin: 0 0 12px;
       }
       .activate-by {
@@ -360,6 +378,10 @@ import { TeamMeetingCard } from './team-meeting-card';
       }
       dd p {
         margin: 4px 0 0;
+      }
+      dd app-prepare-next {
+        display: block;
+        margin-block-start: 8px;
       }
       .team-error {
         margin-block: 16px 0;
@@ -387,6 +409,12 @@ export class IepPlan implements HasUnsavedChanges {
 
   readonly iep = input.required<Iep>();
   protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
+
+  /** Whether a part is shown to the guardian now. The medical information is the note for staff and the medications. */
+  protected guardianReads(part: GuardianPart): boolean {
+    const view = this.iep().guardianView;
+    return !!view?.parts.includes(part) && view.isCancelledShown !== false;
+  }
 
   /** Raised to have the care team read again. */
   protected readonly teamReads = signal(0);

@@ -26,7 +26,12 @@ import { Opened, dialog, dialogGone, typeIn } from './testing/page-actions';
 
 type Page = Pick<Opened, 'el' | 'render' | 'click' | 'button' | 'http'>;
 
-const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+/** Without the marks that keep a value in its place in the sentence. */
+const words = (el: Element | null | undefined) =>
+  el?.textContent
+    ?.replace(/[\u2066-\u2069]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 const valueOf = (root: ParentNode, label: string) =>
   words(
     [...root.querySelectorAll('dt')].find((dt) => words(dt) === label)?.nextElementSibling ?? null,
@@ -139,8 +144,8 @@ describe('where an Active IEP stands', () => {
       'iep.ending.waiting',
       'iep.ending.rest',
     ]);
-    // A name is in a language of its own.
-    expect(words(leads[0].querySelector('bdi'))).toBe('Reads the names of friends');
+    // A name is in a language of its own, so it is kept apart in the sentence.
+    expect(leads[0].textContent).toContain('\u2068Reads the names of friends\u2069');
     const places = [];
     for (const lead of leads) {
       await page.click(lead);

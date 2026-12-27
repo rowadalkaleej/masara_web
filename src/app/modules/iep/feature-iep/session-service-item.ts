@@ -20,6 +20,7 @@ import { IepSessionService, ProviderChanged } from '../data-access/service-model
 import { AccessMark } from '../ui/access-mark';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe, isolated, personName } from '../ui/iep-ui';
 import { IepMinutesPipe, ServiceDaysText, sessionServiceOf } from '../ui/service-text';
+import { sessionsText } from '../ui/setting-text';
 import { EntryRemoval } from './entry-removal';
 import { FormInPlace } from './form-in-place';
 import { partTitleId } from './iep-titles';
@@ -196,9 +197,13 @@ export class SessionServiceItem implements HasUnsavedChanges {
 
   protected remove(): void {
     const { id, service, provider, isTotalByHand, totalSessions } = this.service();
+    const t = (key: string, params?: Record<string, unknown>) =>
+      this.transloco.translate<string>(key, params);
     const also =
       isTotalByHand &&
-      this.transloco.translate('iep.services.remove.session.total', { total: totalSessions });
+      t('iep.services.remove.session.total', {
+        sessions: sessionsText(totalSessions ?? 0, this.language.code(), t),
+      });
     void this.removal.ask(
       service,
       'iep.services.remove.session',

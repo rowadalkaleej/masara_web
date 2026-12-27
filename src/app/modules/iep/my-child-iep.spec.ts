@@ -18,11 +18,17 @@ const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/
 const terms = [secondTerm, firstTerm];
 
 describe("a guardian's page of their child's IEP", () => {
-  it('has the goals first, and the services and the placement after them', async () => {
+  it('has where the child is and what matters to the family first, then the goals, and the help after them', async () => {
     const page = await openMyIep();
     await page.answer(childIeps);
     const titles = [...page.el.querySelectorAll('h2')].map(words);
-    expect(titles).toEqual([`${T}.goals.title`, `${T}.services.title`, `${T}.placement.title`]);
+    expect(titles).toEqual([
+      `${T}.presentLevel.title`,
+      `${T}.familyPriorities`,
+      `${T}.goals.title`,
+      `${T}.services.title`,
+      `${T}.placement.title`,
+    ]);
     const goals = page.el.querySelector('.goals')!;
     expect(words(goals.querySelector('h3'))).toBe('Communication');
     expect(words(goals.querySelector('h4'))).toBe('Reads ten words');
@@ -30,6 +36,55 @@ describe("a guardian's page of their child's IEP", () => {
     expect(words(goals)).toContain('Without help');
     expect(words(page.el.querySelector('.services'))).toContain('Mona');
     expect(words(page.el.querySelector('.placement'))).toContain(`${T}.placement.ResourceRoom`);
+  });
+
+  it('has the strengths and the needs by domain, without a label for what is not there', async () => {
+    const page = await openMyIep();
+    await page.answer(childIeps);
+    const level = page.el.querySelector('.present-level')!;
+    expect([...level.querySelectorAll('h3')].map(words)).toEqual(['Communication', 'Motor']);
+    expect([...level.querySelectorAll('h4, p')].map(words)).toEqual([
+      `${T}.presentLevel.strengths`,
+      'Makes eye contact',
+      `${T}.presentLevel.needs`,
+      'Needs more words',
+      `${T}.presentLevel.needs`,
+      'Needs balance',
+    ]);
+    expect(words(page.el.querySelector('.family-priorities'))).toContain('Asks for water');
+  });
+
+  it("has the child's own views before the goals, only when they are in the answer", async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    const titles = [...page.el.querySelectorAll('h2')].map(words);
+    expect(titles.slice(0, 4)).toEqual([
+      `${T}.presentLevel.title`,
+      `${T}.familyPriorities`,
+      `${T}.studentViews`,
+      `${T}.goals.title`,
+    ]);
+    expect(words(page.el.querySelector('.student-views'))).toContain('I like to draw');
+    TestBed.resetTestingModule();
+
+    const without = await openMyIep();
+    await without.answer(childIeps);
+    expect(without.el.querySelector('.student-views')).toBeNull();
+  });
+
+  it.each([
+    { presentLevel: childIep.presentLevel },
+    { familyPriorities: 'Asks for water' },
+    { studentViews: 'I like to draw' },
+  ])('has something to read when that is all there is: %o', async (part) => {
+    const page = await openMyIep();
+    const { id, status, startDate, endDate, endedOn } = childIep;
+    await page.answer({
+      ...childIeps,
+      ieps: [{ id, status, startDate, endDate, endedOn, ...part }],
+    });
+    expect(page.el.textContent).not.toContain(`${T}.nothingInIt`);
+    expect(page.el.querySelectorAll('h2')).toHaveLength(1);
   });
 
   it('says the status of an objective in words with an icon', async () => {
@@ -42,6 +97,15 @@ describe("a guardian's page of their child's IEP", () => {
     for (const status of statuses) expect(status.querySelector('mat-icon')).not.toBeNull();
   });
 
+  it('has the status in a label of its own, and not as coloured text', async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    const labels = [...page.el.querySelectorAll('app-my-objective .status app-tag .tag')];
+    expect(labels.map((label) => label.className)).toEqual(
+      ['neutral', 'neutral', 'success', 'neutral'].map((tone) => `tag tag-${tone}`),
+    );
+  });
+
   it('leaves out the baseline and the target that are not known, and whatever is empty', async () => {
     const page = await openMyIep();
     const unknown = { ...childObjective, baseline: null, baselineOn: null, target: null };
@@ -50,6 +114,8 @@ describe("a guardian's page of their child's IEP", () => {
       ieps: [
         {
           ...childIep,
+          presentLevel: [],
+          familyPriorities: '',
           goalsAndObjectives: [{ ...childIep.goalsAndObjectives![0], objectives: [unknown] }],
           services: [],
           supportServices: [],

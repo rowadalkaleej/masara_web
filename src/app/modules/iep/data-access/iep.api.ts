@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, silentErrors } from '@core';
 import { FileOpening } from '@shared';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   AccommodationOffer,
   AccommodationValues,
@@ -21,6 +21,7 @@ import {
   IepPerson,
   IepPresentLevel,
   IepSettingsValues,
+  IepStudent,
   IepSummary,
   IepText,
   NewPendingObjective,
@@ -75,11 +76,24 @@ const ifMatch = ({ version }: Versioned) => ({ headers: { 'If-Match': `"${versio
 @Injectable({ providedIn: 'root' })
 export class IepApi {
   private readonly http = inject(HttpClient);
-  private readonly base = `${inject(APP_CONFIG).apiBaseUrl}/v1/iep`;
+  private readonly root = `${inject(APP_CONFIG).apiBaseUrl}/v1`;
+  private readonly base = `${this.root}/iep`;
 
   /** Every IEP of the student, the newest first. */
   ofStudent(studentId: string): Observable<IepSummary[]> {
     return this.http.get<IepSummary[]>(`${this.base}/students/${studentId}/ieps`);
+  }
+
+  /**
+   * Who the student is, which the list of their IEPs does not say. The care team of Diagnosis has the same readers and does. Raises
+   * no message when it fails.
+   */
+  student(studentId: string): Observable<IepStudent> {
+    return this.http
+      .get<{ student: IepStudent }>(`${this.root}/diagnosis/students/${studentId}/care-team`, {
+        context: silentErrors(),
+      })
+      .pipe(map(({ student }) => student));
   }
 
   /** What a teacher of the student's group sees, and nothing else of the IEP. */

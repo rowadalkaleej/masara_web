@@ -18,16 +18,11 @@ import { FormField, HasUnsavedChanges, todayIn } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import {
-  Iep,
-  IepCareTeamMember,
-  IepObjective,
-  MeasurementType,
-  NOTE_MAX,
-} from '../data-access/models';
+import { Iep, IepCareTeamMember, IepObjective, NOTE_MAX } from '../data-access/models';
 import { objectiveOf } from '../ui/free-points';
 import { textControl } from './controls';
 import { MemberSelect, withAccess } from './member-select';
+import { HIGHEST } from './objective-values-form';
 
 export type ObjectiveAction = 'responsible' | 'baseline' | 'stop' | 'reject';
 
@@ -38,13 +33,6 @@ export const ACTION_RIGHTS = {
   stop: 'canStop',
   reject: 'canDecide',
 } as const satisfies Record<ObjectiveAction, keyof IepObjective>;
-
-/** The limits are those of the API. */
-const HIGHEST: Record<MeasurementType, number> = {
-  Rating: 10,
-  PercentCorrect: 100,
-  Quantity: 1_000_000,
-};
 
 /** What a Supervisor does with one objective: another responsible person, a corrected baseline, a stop or a rejection. */
 @Component({

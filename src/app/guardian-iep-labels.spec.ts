@@ -72,6 +72,11 @@ describe("the guardian's page of an IEP, with the real translations", () => {
       ...arabic,
       texts: [
         'تمتد هذه الخطة من 12/03/2026 إلى 25/06/2026.',
+        'مستوى طفلك الآن',
+        'ما يجيده طفلك',
+        'ما يحتاج إليه طفلك',
+        'ما يهم أسرتك أكثر من غيره',
+        'ما يقوله طفلك',
         'يعمل عليه طفلك الآن',
         'كانت البداية 4 من 10 في 02/03/2026. والمطلوب 8 من 10.',
         'والمطلوب 8% من الإجابات صحيحة.',
@@ -81,12 +86,17 @@ describe("the guardian's page of an IEP, with the real translations", () => {
         'من 12/03/2026 إلى 01/05/2026.',
         'في: رياضيات وعلوم',
       ],
-      staffWords: /خط الأساس|المعيار|الظرف|معيار|مشرف|مخفي/,
+      staffWords: /خط الأساس|المعيار|الظرف|معيار|مشرف|مخفي|مستوى الأداء/,
     },
     {
       ...english,
       texts: [
         'This IEP runs from 12/03/2026 to 25/06/2026.',
+        'Where your child is now',
+        'What your child does well',
+        'What your child needs',
+        'What matters most to your family',
+        'What your child says',
         'Your child is working on it',
         'It began at 4 out of 10 on 02/03/2026. The aim is 8 out of 10.',
         'The aim is 8% correct.',
@@ -96,7 +106,7 @@ describe("the guardian's page of an IEP, with the real translations", () => {
         'From 12/03/2026 to 01/05/2026.',
         'in Math and Science',
       ],
-      staffWords: /baseline|criterion|mastery|supervisor|hidden/i,
+      staffWords: /baseline|criterion|mastery|supervisor|hidden|present level/i,
     },
   ])('has every part in plain words ($language)', async (given) => {
     const page = await open([fullChildIep], given);
@@ -312,6 +322,10 @@ describe('the printed IEP, with the real translations', () => {
     expect(words(page.el).includes(t.print.isDraft)).toBe(status === 'Draft');
     expect(words(page.el)).not.toMatch(RAW);
     expect(page.el.textContent).not.toContain(t.notes.medications.title);
+    // A copy can reach the family, so it does not even name the consultation.
+    const paper = page.el.querySelector('app-printed-iep')!;
+    expect(paper.textContent).not.toContain(t.sections.names.Consultation);
+    expect(paper.textContent).not.toContain('Seating');
   });
 
   it.each([arabic, english])('has every text of its log ($language)', async (given) => {

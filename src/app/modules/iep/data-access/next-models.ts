@@ -26,8 +26,11 @@ export const NEEDS_SOMEBODY = [
   'TransitionActionResponsible',
 ] as const;
 
+/** What came along with an end date of its own, and has ended or ends before this IEP starts. The id is that of the service. */
+export const ENDS_BEFORE = ['SessionServiceEnds', 'SupportServiceEnds'] as const;
+
 export interface IepToSettle {
-  /** One of the two lists above, or `AgeRange` when the student has grown out of it. The API can add others. */
+  /** One of the lists above, or `AgeRange` when the student has grown out of it. The API can add others. */
   kind: string;
   /** Null for what stayed behind, and for the Age range. */
   id: string | null;

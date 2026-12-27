@@ -113,6 +113,10 @@ const WITHIN_REVIEW = new Set(['decision', 'view']);
 const REVIEW_DAY = /\((\d{4}-\d{2}-\d{2})\)$/;
 /** What a new part or the activation brings, and what goes with one that is taken out, has no other side. */
 const ONE_SIDED = /(Added|Removed|^Activated|^ObjectivesCarriedOver)$/;
+/** A new service has a line with its name, so the lines about it do not repeat it. */
+const namesItself = ({ kind, changes }: HistoryItem): boolean =>
+  /ServiceAdded$/.test(kind) && changes.some(({ field }) => field === 'service');
+const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of: null });
 
 /**
  * What was done to the IEP, by whom and when, the newest first. It is read again after every change. A print changes nothing, so it
@@ -250,7 +254,9 @@ export class HistoryCard {
     this.translations();
     return this.items()?.map((item) => ({
       item,
-      changes: item.changes.map((c) => this.changeText(c, item.kind)),
+      changes: item.changes.map((c) =>
+        this.changeText(namesItself(item) ? withoutOwner(c) : c, item.kind),
+      ),
     }));
   });
 

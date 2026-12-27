@@ -28,7 +28,7 @@
     "bodyEn": "Text (English)",
     "active": "Active",
     "off": "Off",
-    "placeholders": "Placeholders: {student}, {number}, {code}, {minutes}, {grade}, {group}, {year}, {term}, {outcome}, {date}, {link}",
+    "placeholders": "Placeholders. In almost every message: {student}, {link} and, but for the conversations, {number}. One-time code: {code}, {minutes}. Student enrolled or moved: {grade}, {group}, {branch}. Student file changed: {what}. Conversations: {title}. Returned section and rejected objective: {reason}. Dates of an IEP: {date}. Re-diagnosis with an Active IEP: {outcome}.",
     "saved": "Template saved.",
     "manage": "Edit"
   },

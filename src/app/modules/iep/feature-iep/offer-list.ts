@@ -33,24 +33,32 @@ export interface PickedOffer {
       @for (o of objectives(); track o.id) {
         @let linked = linkedPoints(o);
         <li class="offered">
-          <h3 dir="auto">{{ o.performance | iepText }}</h3>
+          <h3>
+            <bdi>{{ o.performance | iepText }}</bdi>
+          </h3>
           <div class="marks">
             @for (r of o.ageRanges; track r.id) {
-              <app-tag tone="primary">{{ r | localName }}</app-tag>
+              <app-tag tone="primary"
+                ><bdi>{{ r | localName }}</bdi></app-tag
+              >
             } @empty {
               <app-tag>{{ 'iep.offer.allAges' | transloco }}</app-tag>
             }
           </div>
           <dl class="fields">
             <dt>{{ 'iep.objectives.condition' | transloco }}</dt>
-            <dd>{{ o.condition | iepText }}</dd>
+            <dd>
+              <bdi>{{ o.condition | iepText }}</bdi>
+            </dd>
             <dt>{{ 'iep.objectives.criterion' | transloco }}</dt>
-            <dd>{{ o.criterion | iepText }}</dd>
+            <dd>
+              <bdi>{{ o.criterion | iepText }}</bdi>
+            </dd>
             <dt>{{ 'iep.offer.goal' | transloco }}</dt>
             <dd>
-              {{ o.domain | localName }}
+              <bdi>{{ o.domain | localName }}</bdi>
               @if (o.subject) {
-                · {{ o.subject | localName }}
+                · <bdi>{{ o.subject | localName }}</bdi>
               }
             </dd>
             <dt>{{ 'iep.objectives.target' | transloco }}</dt>
@@ -66,12 +74,14 @@ export interface PickedOffer {
             }
             @if (o.suggestedStrategy; as strategy) {
               <dt>{{ 'iep.objectives.strategy' | transloco }}</dt>
-              <dd>{{ strategy | localName }}</dd>
+              <dd>
+                <bdi>{{ strategy | localName }}</bdi>
+              </dd>
             }
             <dt>{{ 'iep.objectives.sourceDiagnoses' | transloco }}</dt>
             <dd>
               @if (o.sourceDiagnoses.length) {
-                {{ o.sourceDiagnoses | iepNames }}
+                <bdi>{{ o.sourceDiagnoses | iepNames }}</bdi>
               } @else {
                 {{ 'iep.offer.noDiagnosis' | transloco }}
               }
@@ -88,7 +98,7 @@ export interface PickedOffer {
                     <mat-checkbox
                       [checked]="isTicked(o.id, p.id)"
                       (change)="tick(o.id, p.id, $event.checked)"
-                      >{{ p | localName }}</mat-checkbox
+                      ><bdi>{{ p | localName }}</bdi></mat-checkbox
                     >
                   </div>
                 }

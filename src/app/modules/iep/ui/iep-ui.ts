@@ -20,6 +20,14 @@ export const personName = (who: IepPerson, lang: string): string =>
 /** A value in a sentence that is put together in code: the words around it do not move it, as with `<bdi>`. */
 export const isolated = (value: string | number): string => `\u2068${value}\u2069`;
 
+/** `{{ 'iep.next.link' | transloco: { start: (iep.startDate | appDate | iepIsolated) } }}`: the same in a template. */
+@Pipe({ name: 'iepIsolated' })
+export class IepIsolatedPipe implements PipeTransform {
+  transform(value: string): string {
+    return isolated(value);
+  }
+}
+
 /** Brings a place on a long page into view, with the focus on it. */
 export function leadTo(place: HTMLElement | null | undefined): void {
   place?.focus({ preventScroll: true });

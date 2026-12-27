@@ -7,6 +7,8 @@ import { WideTable } from './wide-table';
 
 /** What the Ministry's calendar has. A longer IEP goes on in another table below. */
 const WEEKS_IN_BLOCK = 20;
+/** Of the names of what is worked on, in percent of the first table. */
+const NAME_WIDTH = 20;
 
 /** What a week is for a row. Each has a sign of its own: a printer can have no colour, and paper no backgrounds. */
 const SIGNS = { afterEnd: '×', noSchool: '–', worked: '●', none: '' } as const;
@@ -47,7 +49,7 @@ function markOf(week: IepWeek, { firstWeek, lastWeek }: IepWeekRow): Mark {
         <app-wide-table
           [name]="'iep.print.calendar.weeks' | transloco: { first: block.first, last: block.last }"
         >
-          <table>
+          <table [style.--of-first]="block.width / 100">
             <caption>
               {{
                 'iep.print.calendar.weeks' | transloco: { first: block.first, last: block.last }
@@ -55,7 +57,9 @@ function markOf(week: IepWeek, { firstWeek, lastWeek }: IepWeekRow): Mark {
             </caption>
             <thead>
               <tr>
-                <th scope="col">{{ 'iep.print.calendar.week' | transloco }}</th>
+                <th scope="col" [style.inline-size.%]="block.nameWidth">
+                  {{ 'iep.print.calendar.week' | transloco }}
+                </th>
                 @for (w of block.weeks; track w.number) {
                   <th scope="col" class="week">
                     <span class="number">{{ w.number }}</span>&ngsp;
@@ -121,9 +125,10 @@ function markOf(week: IepWeek, { firstWeek, lastWeek }: IepWeekRow): Mark {
     app-wide-table {
       margin-block-start: 12px;
     }
+    /* A shorter table is narrower, so that a week is as wide in each. */
     table {
-      inline-size: 100%;
-      min-inline-size: 60rem;
+      inline-size: calc(100% * var(--of-first));
+      min-inline-size: calc(60rem * var(--of-first));
       border-collapse: collapse;
       table-layout: fixed;
     }
@@ -140,9 +145,7 @@ function markOf(week: IepWeek, { firstWeek, lastWeek }: IepWeekRow): Mark {
       vertical-align: middle;
       overflow-wrap: anywhere;
     }
-    thead th:first-child {
-      inline-size: 20%;
-    }
+    /* Centred, as in the form of the Ministry. */
     .week,
     td {
       text-align: center;
@@ -210,7 +213,11 @@ export class IepCalendarView {
     const count = Math.ceil(weeks.length / WEEKS_IN_BLOCK);
     return Array.from({ length: count }, (_, i) => {
       const ofBlock = weeks.slice(i * WEEKS_IN_BLOCK, (i + 1) * WEEKS_IN_BLOCK);
+      const inFirst = Math.min(weeks.length, WEEKS_IN_BLOCK);
+      const width = NAME_WIDTH + (100 - NAME_WIDTH) * (ofBlock.length / inFirst);
       return {
+        width,
+        nameWidth: (NAME_WIDTH / width) * 100,
         first: ofBlock[0].number,
         last: ofBlock[ofBlock.length - 1].number,
         weeks: ofBlock,
