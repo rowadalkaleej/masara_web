@@ -105,6 +105,74 @@ describe('the week of the sessions on the page of an IEP', () => {
     expect(words(other)).toContain('iep.record.heldDate: 07/04/2026');
   });
 
+  it('has one mark at most beside the status, that of what matters most', async () => {
+    const at = '2026-04-07T08:00:00Z';
+    const planned = { plannedDate: '2026-04-06' };
+    const late = { status: 'Complete', isEnteredLate: true, substitute: sara } as const;
+    const sessions = [
+      session(1, {
+        ...planned,
+        status: 'NotHeld',
+        notHeld: { reason: 'StaffAbsent', text: null, by: sara, at },
+        substitute: sara,
+      }),
+      session(2, { ...planned, needsRecording: true, substitute: sara }),
+      session(3, { ...late, hasWaitingChange: true }),
+      session(4, late),
+      session(5, { ...planned, substitute: sara }),
+      session(6, { ...planned, status: 'Draft', isUnfinished: true }),
+      session(7, planned),
+    ];
+    const page = await open({
+      ...week,
+      days: week.days.map((d) => (d.sessions.length ? { ...d, sessions } : d)),
+    });
+    const marks = [...card(page).querySelectorAll('app-session-mark')];
+    expect(marks.map((mark) => [...mark.children].map(words).join(' '))).toEqual([
+      'iep.sessions.statuses.NotHeld iep.sessions.notHeld.StaffAbsent',
+      'iep.sessions.marks.needsRecording',
+      'iep.sessions.statuses.Complete iep.sessions.marks.waitingChange',
+      'iep.sessions.statuses.Complete iep.sessions.marks.enteredLate',
+      'iep.sessions.marks.substitute \u2068Sara\u2069',
+      'iep.sessions.statuses.Draft iep.sessions.marks.unfinished',
+      '',
+    ]);
+    const labels = (tone: string) =>
+      [...card(page).querySelectorAll(`app-session-mark > app-tag .tag-${tone}`)].map(words);
+    expect(labels('gold')).toEqual([
+      'iep.sessions.marks.needsRecording',
+      'iep.sessions.marks.waitingChange',
+    ]);
+    expect(labels('neutral')).toEqual(['iep.sessions.marks.enteredLate']);
+  });
+
+  it('says of each service how many are held of its total', async () => {
+    const page = await open({ ...week, services: [{ ...counts, held: 18 }] });
+    expect(words(card(page).querySelector('.service'))).toContain('iep.sessions.held 18 24');
+  });
+
+  it('leads whoever may decide to each session with a change that waits, whatever the week', async () => {
+    const waitingChanges = [
+      {
+        ...{ sessionId: 'x9', changeId: 'c1', service: counts.service, number: 9 },
+        ...{ heldDate: '2026-03-20', by: sara, at: '2026-04-07T08:00:00Z' },
+      },
+    ];
+    const page = await open({ ...week, waitingChanges });
+    const list = card(page).querySelector('.to-decide')!;
+    expect(list.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x9');
+    expect(words(list)).toContain('Speech therapy');
+    expect(words(list)!.replace(/[\u2066-\u2069]/g, '')).toContain(
+      'iep.sessions.toDecide.by 20/03/2026 Sara',
+    );
+    TestBed.resetTestingModule();
+    const reader = await open({ ...week, waitingChanges }, readOnly(withSessions));
+    expect(card(reader).querySelector('.to-decide')).toBeNull();
+    TestBed.resetTestingModule();
+    const none = await open();
+    expect(card(none).querySelector('.to-decide')).toBeNull();
+  });
+
   it('is not there on a Draft, nor on one that was cancelled as a Draft', async () => {
     for (const iep of [started, { ...completed, status: 'Cancelled' as const, startDate: null }]) {
       const page = await openPlan(iep);
@@ -720,5 +788,49 @@ describe('the history of the sessions', () => {
     expect(lines[0]).toContain('iep.history.kinds.SessionStarted');
     expect(lines[0]).toContain(`iep.history.fields.status · ${name}`);
     expect(lines[2]).toContain(`iep.history.fields.session: ${name}`);
+  });
+
+  it('says what happened around a session, with the reasons in words', async () => {
+    const of = { value: null, ar: 'علاج النطق (منى), 3', en: 'Speech therapy (Mona), 3' };
+    const plain = (text: string | null) => text && { value: text, ar: null, en: null };
+    const change = (field: string, before: string | null, after: string | null) => ({
+      ...{ field, of, before: plain(before), after: plain(after) },
+    });
+    const line = (kind: string, ...changes: object[]) => ({
+      ...{ id: kind, kind, by: sara, at: '2026-04-07T08:00:00Z', changes },
+    });
+    const named = { field: 'session', before: null, after: of, of: null };
+    const kinds = ['Proposed', 'Accepted', 'Applied'].map((k) => `SessionChange${k}`);
+    const page = await openPlan(activated, [
+      line(
+        'SessionNotHeld',
+        change('status', 'Planned', 'NotHeld'),
+        change('notHeldReason', null, 'Other'),
+        change('reason', null, 'A trip'),
+      ),
+      line('SessionSetBack', change('status', 'NotHeld', 'Planned')),
+      line('SubstituteChanged', {
+        ...change('substitute', null, null),
+        after: { value: null, ar: 'منى', en: 'Mona' },
+      }),
+      line('SessionGuardianViewChanged', change('sessionShown', 'true', 'false')),
+      ...kinds.map((kind) => line(kind, named)),
+      line('SessionChangeRejected', change('reasonCode', null, 'IepEnded')),
+      line('Completed', { ...change('sessionsNotHeld', null, '12'), of: null }),
+    ] as never[]);
+    const lines = [...page.el.querySelectorAll('app-history-card ol > li')].map((li) =>
+      [...li.querySelectorAll('div:not(.muted)')].map(words),
+    );
+    const name = 'Speech therapy (Mona) · iep.sessions.numberAlone 3';
+    expect(lines[0].slice(1)).toEqual([
+      `iep.history.fields.notHeldReason · ${name}: iep.sessions.notHeld.Other`,
+      `iep.history.fields.reason · ${name}: A trip`,
+    ]);
+    expect(lines[1][0]).toContain(`iep.history.fields.status · ${name}`);
+    expect(lines[2][0]).toContain(`iep.history.fields.substitute · ${name}`);
+    expect(lines[3][0]).toContain(`iep.history.fields.sessionShown · ${name}`);
+    for (const i of [4, 5, 6]) expect(lines[i]).toEqual([`iep.history.fields.session: ${name}`]);
+    expect(lines[7]).toEqual([`iep.history.fields.reasonCode · ${name}: iep.rejectCodes.IepEnded`]);
+    expect(lines[8]).toEqual(['iep.history.fields.sessionsNotHeld: 12']);
   });
 });

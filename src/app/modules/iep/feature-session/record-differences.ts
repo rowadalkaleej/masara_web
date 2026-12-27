@@ -3,11 +3,29 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { appDateText, localText, unitText } from '@shared';
 import { SessionObjective } from '../data-access/session-models';
-import { RecordDetail, RecordOnPage, differences, looksSame } from '../data-access/session-values';
+import {
+  RecordDetail,
+  RecordOnPage,
+  differences,
+  looksSame,
+  sameResult,
+} from '../data-access/session-values';
 import { IEP_STYLES, isolated } from '../ui/iep-ui';
 import { ResultText } from '../ui/result-text';
 
-/** Where the record on the page says something else than another one, each with its value here and, when it is asked for, there. */
+/** A record whose values are shown, and what they are called. */
+export interface RecordSide {
+  labelKey: string;
+  record: RecordOnPage;
+}
+
+/** What was recorded beside what the change makes of it. */
+export const beforeAndAfter = (before: RecordOnPage, after: RecordOnPage): RecordSide[] => [
+  { labelKey: 'iep.record.change.before', record: before },
+  { labelKey: 'iep.record.change.after', record: after },
+];
+
+/** Where one record says something else than another, each time with the values of the given sides beside each other. */
 @Component({
   selector: 'app-record-differences',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,18 +41,20 @@ import { ResultText } from '../ui/result-text';
               {{ row.name | transloco }}
             }
           </span>
-          <dl class="fields">
-            @for (side of row.sides; track side.key) {
-              <dt>{{ 'iep.record.conflict.' + side.key | transloco }}</dt>
-              <dd>
-                @if (row.objective; as o) {
-                  <app-result-text [value]="side.record.results[o.objectiveId]" [objective]="o" />
-                } @else {
-                  <span class="text"
-                    ><bdi>{{ side.text }}</bdi></span
-                  >
-                }
-              </dd>
+          <dl>
+            @for (side of row.sides; track side.labelKey) {
+              <div>
+                <dt>{{ side.labelKey | transloco }}</dt>
+                <dd>
+                  @if (row.objective; as o) {
+                    <app-result-text [value]="side.record.results[o.objectiveId]" [objective]="o" />
+                  } @else {
+                    <span class="text"
+                      ><bdi>{{ side.text }}</bdi></span
+                    >
+                  }
+                </dd>
+              </div>
             }
           </dl>
         </li>
@@ -51,6 +71,12 @@ import { ResultText } from '../ui/result-text';
         margin: 8px 0;
         padding: 0;
       }
+      dl {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+        gap: 4px 12px;
+        margin: 4px 0 0;
+      }
       .name {
         font-weight: 700;
         overflow-wrap: anywhere;
@@ -64,17 +90,21 @@ export class RecordDifferences {
 
   readonly page = input.required<RecordOnPage>();
   readonly other = input.required<RecordOnPage>();
-  readonly board = input.required<readonly SessionObjective[]>();
-  /** Without it only what the page has is said. */
-  readonly showsOther = input(true);
+  /** To name the objectives. */
+  readonly board =
+    input.required<readonly Pick<SessionObjective, 'objectiveId' | 'performance' | 'unit'>[]>();
+  readonly sides = input.required<readonly RecordSide[]>();
+  /** Whether a help given or a note counts that waits for a result. It is never sent. */
+  readonly withLoose = input(true);
 
   protected readonly rows = computed(() => {
     const lang = this.language.code();
-    const { details, objectives } = differences(this.page(), this.other(), looksSame);
-    const records = [
-      { key: 'here', record: this.page() },
-      ...(this.showsOther() ? [{ key: 'there', record: this.other() }] : []),
-    ];
+    const { details, objectives } = differences(
+      this.page(),
+      this.other(),
+      this.withLoose() ? looksSame : sameResult,
+    );
+    const records = this.sides();
     const byId = new Map(this.board().map((o) => [o.objectiveId, o]));
     return [
       ...objectives.flatMap((id) => {

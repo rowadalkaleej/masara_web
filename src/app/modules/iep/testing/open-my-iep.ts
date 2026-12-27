@@ -11,7 +11,12 @@ import {
   provideHttp,
   provideTheme,
 } from '@core';
-import { GuardianIep, GuardianIepPage, GuardianObjective } from '../data-access/guardian-models';
+import {
+  GuardianIep,
+  GuardianIepPage,
+  GuardianObjective,
+  GuardianSession,
+} from '../data-access/guardian-models';
 import { myChildIepRoutes } from '../my-child-iep.routes';
 
 export const MY_IEPS = '/api/v1/iep/my-children/s1/ieps';
@@ -248,6 +253,13 @@ export async function openMyIep(
     answer: async (page: GuardianIepPage, term: string | null = null) => {
       http.expectOne((r) => r.url === MY_IEPS && r.params.get('termId') === term).flush(page);
       await render();
+    },
+    /** Answers the request for a page of the sessions of an IEP, and gives what it asked for. */
+    answerSessions: async (sessions: GuardianSession[], total = sessions.length, iepId = 'i1') => {
+      const asked = http.expectOne((r) => r.url === `${MY_IEPS}/${iepId}/sessions`);
+      asked.flush({ items: sessions, page: 1, pageSize: 20, totalCount: total });
+      await render();
+      return asked.request.params.toString();
     },
   };
 }

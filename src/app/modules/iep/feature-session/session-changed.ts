@@ -9,7 +9,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { SessionRecordStore } from '../data-access/session-record.store';
+import { MovedOn, SessionRecordStore } from '../data-access/session-record.store';
 import { IepSessionRecord, SessionObjective } from '../data-access/session-models';
 import { lastActor, recordOf } from '../data-access/session-values';
 import { IepPersonPipe, leadTo } from '../ui/iep-ui';
@@ -44,6 +44,10 @@ import { RecordDifferences } from './record-differences';
           [page]="store.record()"
           [other]="theirs()"
           [board]="objectives(now)"
+          [sides]="[
+            { labelKey: 'iep.record.conflict.here', record: store.record() },
+            { labelKey: 'iep.record.conflict.there', record: theirs() },
+          ]"
         />
         <div class="actions">
           <button matButton="outlined" type="button" (click)="store.choose('theirs')">
@@ -58,7 +62,7 @@ import { RecordDifferences } from './record-differences';
     @if (store.movedOn(); as moved) {
       @let s = moved.session;
       <section class="card" role="alert">
-        <p>{{ key(s) | transloco: { name: (lastOf(s) | iepPerson) } }}</p>
+        <p>{{ key(moved) | transloco: { name: (lastOf(s) | iepPerson) } }}</p>
         @if (moved.lost; as lost) {
           <app-lost-record [lost]="lost" />
         }
@@ -112,9 +116,12 @@ export class SessionChanged {
     return [...this.known.values()];
   }
 
-  protected key(session: IepSessionRecord): string {
+  protected key({ session, from }: MovedOn): string {
+    const { status } = session;
     if (session.iep.status !== 'Active') return 'iep.record.moved.ended';
-    const isSameStatus = !session.canRecord && ['Draft', 'Incomplete'].includes(session.status);
-    return `iep.record.moved.${isSameStatus ? 'notYours' : session.status}`;
+    if (status === 'Planned' && from === 'NotHeld') return 'iep.record.moved.setBack';
+    const isSameStatus =
+      status === from || (!session.canRecord && ['Draft', 'Incomplete'].includes(status));
+    return `iep.record.moved.${isSameStatus ? 'notYours' : status}`;
   }
 }

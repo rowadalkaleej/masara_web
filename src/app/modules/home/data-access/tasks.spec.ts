@@ -36,7 +36,7 @@ describe('home tasks', () => {
 
   it('has a task for each session to finish, and one line for those that are left', () => {
     const student = { fullNameAr: 'ريم', fullNameEn: 'Reem' };
-    const waiting = (id: string, status: 'Draft' | 'Incomplete', number: number) => ({
+    const waiting = (id: string, status: 'Planned' | 'Draft' | 'Incomplete', number: number) => ({
       student,
       session: {
         ...{ id, status, number, total: 24 },
@@ -45,11 +45,20 @@ describe('home tasks', () => {
     });
     const sessionsNeedingAction = {
       // One that was recorded can have a number above the total.
-      items: [waiting('x4', 'Draft', 4), waiting('x30', 'Incomplete', 30)],
-      totalCount: 9,
+      items: [
+        waiting('x2', 'Planned', 2),
+        waiting('x4', 'Draft', 4),
+        waiting('x30', 'Incomplete', 30),
+      ],
+      totalCount: 10,
     };
     const tasks = buildTasks({ ...empty(), sessionsNeedingAction }, names);
     expect(tasks.map((t) => [t.kind, t.link, t.note])).toEqual([
+      [
+        'recordSession',
+        ['/iep/sessions', 'x2'],
+        { key: 'home.notes.session', params: { number: 2, total: 24 } },
+      ],
       [
         'finishSession',
         ['/iep/sessions', 'x4'],

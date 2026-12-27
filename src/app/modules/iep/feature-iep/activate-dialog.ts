@@ -58,7 +58,7 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
   ];
 }
 
-/** What is unfinished on the other IEP, only to read: its place is not on this page. */
+/** What is unfinished on the other IEP. Its place is not on this page, so it is only to read. A session has a page of its own. */
 const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
   (unfinished ?? []).map((u) => ({ ...placeOfUnfinished(u), id: null }));
 
@@ -114,6 +114,7 @@ const toRead = (unfinished: IepUnfinished[] | undefined): Place[] =>
                 <app-iep-link [iep]="ends" />
               </p>
               <p>{{ 'iep.activation.ends.whatItDoes' | transloco }}</p>
+              <p>{{ 'iep.ending.plannedNotHeld' | transloco }}</p>
               @if (rejected().length) {
                 <p class="label">{{ 'iep.activation.ends.rejected' | transloco }}</p>
                 <app-place-list [places]="rejected()" />

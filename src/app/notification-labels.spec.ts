@@ -183,6 +183,20 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'نهاية الفصل الدراسي، ويمكن مراجعة خطة تربوية فردية',
     },
+    {
+      key: 'iep.session_change_proposed',
+      language: 'en',
+      label: 'Change of a session waiting for a Supervisor',
+    },
+    {
+      key: 'iep.session_change_proposed',
+      language: 'ar',
+      label: 'تعديل على جلسة بانتظار القرار',
+    },
+    { key: 'iep.session_change_accepted', language: 'en', label: 'Change of a session accepted' },
+    { key: 'iep.session_change_accepted', language: 'ar', label: 'قبول تعديل على جلسة' },
+    { key: 'iep.session_change_rejected', language: 'en', label: 'Change of a session rejected' },
+    { key: 'iep.session_change_rejected', language: 'ar', label: 'رفض تعديل على جلسة' },
     { key: 'iep.to_read', language: 'en', label: 'IEP shown to the guardian' },
     { key: 'iep.to_read', language: 'ar', label: 'إتاحة خطة تربوية فردية لولي الأمر' },
     {

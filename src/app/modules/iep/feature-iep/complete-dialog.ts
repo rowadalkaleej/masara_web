@@ -17,7 +17,7 @@ import { Iep } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
 import { DialogFrame } from './dialog-frame';
 import { END_TITLE } from './iep-titles';
-import { PlaceList } from './place-list';
+import { Place, PlaceList } from './place-list';
 import { placeOfUnfinished, waitingOf } from './unfinished';
 
 export interface CompleteResult {
@@ -27,7 +27,10 @@ export interface CompleteResult {
   isDone: boolean;
 }
 
-/** Completes an Active IEP by hand. While something waits for a Supervisor it only leads to where that is decided. */
+/**
+ * Completes an Active IEP by hand. While something waits for a Supervisor it only leads to where that is decided. The sessions that
+ * nobody finished are named by the API when it is asked: then the Supervisor waits for them, or ends the IEP all the same.
+ */
 @Component({
   selector: 'app-complete-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,20 +38,37 @@ export interface CompleteResult {
   template: `
     <app-dialog-frame
       titleKey="iep.ending.complete.title"
-      sendKey="iep.ending.complete.send"
-      dismissKey="iep.ending.keep"
+      [sendKey]="unfinished().length ? 'iep.ending.complete.endAnyway' : 'iep.ending.complete.send'"
+      [dismissKey]="unfinished().length ? 'iep.ending.complete.wait' : 'iep.ending.keep'"
       [error]="error()"
-      [blockedKey]="waiting().length ? 'iep.ending.complete.blocked' : null"
+      [blockedKey]="isBlocked() ? 'iep.ending.complete.blocked' : null"
       (sent)="complete()"
     >
       <p>{{ 'iep.ending.complete.whatItDoes' | transloco }}</p>
+      <p>{{ 'iep.ending.plannedNotHeld' | transloco }}</p>
       @if (waiting().length) {
         <h3>{{ 'iep.ending.complete.decideFirst' | transloco }}</h3>
         <app-place-list [places]="waiting()" (lead)="leave($event)" />
       }
+      @if (unfinished().length) {
+        <h3>{{ 'iep.ending.complete.unfinished' | transloco }}</h3>
+        <app-place-list class="unfinished" [places]="unfinished()" />
+        <p>{{ 'iep.ending.unfinishedStay' | transloco }}</p>
+      }
     </app-dialog-frame>
   `,
-  styles: [IEP_STYLES, 'p { margin: 0 0 16px; }'],
+  styles: [
+    IEP_STYLES,
+    `
+      p {
+        margin: 0 0 16px;
+      }
+      .unfinished {
+        display: block;
+        margin-block-end: 12px;
+      }
+    `,
+  ],
 })
 export class CompleteDialog implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
@@ -58,12 +78,23 @@ export class CompleteDialog implements HasUnsavedChanges {
   protected readonly error = signal<string | null>(null);
   /** What a refusal named, and of which IEP. It holds until the IEP was read again. */
   private readonly named = signal<{ iep: Iep; waiting: IepUnfinished[] } | null>(null);
-  protected readonly waiting = computed(() => {
+  /** What the IEP itself says, or the refusal until then. While there is any the button is off. */
+  private readonly known = computed(() => {
     const iep = this.store.iep();
     const named = this.named();
     if (!iep) return [];
-    return (named?.iep === iep ? named.waiting : waitingOf(iep)).map(placeOfUnfinished);
+    return named?.iep === iep ? named.waiting : waitingOf(iep);
   });
+  protected readonly isBlocked = computed(() => this.known().length > 0);
+  /** The IEP does not say whether a change of a session still waits. So one that was named stays to be read, and holds nothing back. */
+  protected readonly waiting = computed(() => {
+    const changes = this.named()?.waiting.filter((w) => w.kind === 'SessionChange') ?? [];
+    return [...this.known().filter((w) => w.kind !== 'SessionChange'), ...changes].map(
+      placeOfUnfinished,
+    );
+  });
+  /** The Draft and Incomplete sessions that refused it. */
+  protected readonly unfinished = signal<Place[]>([]);
   private isDone = false;
 
   constructor() {
@@ -82,17 +113,21 @@ export class CompleteDialog implements HasUnsavedChanges {
   }
 
   protected complete(): void {
-    if (this.waiting().length) return;
+    if (this.isBlocked()) return;
     this.error.set(null);
-    this.store.save((iep) => this.api.complete(iep).pipe(map((answer) => answer.iep)), {
+    const endAnyway = this.unfinished().length > 0;
+    this.store.save((iep) => this.api.complete(iep, endAnyway).pipe(map((answer) => answer.iep)), {
       done: () => (this.isDone = true),
       saidKey: 'iep.ending.complete.done',
       refused: (key, { code, args }) => {
-        const iep = this.store.iep();
-        if (iep && code === 'iep.completion.waiting') {
-          this.named.set({ iep, waiting: (args?.['waiting'] ?? []) as IepUnfinished[] });
-        }
         this.error.set(key);
+        // Without an answer about the IEP the lists are as true as before.
+        if (!code.startsWith('iep.')) return;
+        const iep = this.store.iep();
+        const waiting = (args?.['waiting'] ?? []) as IepUnfinished[];
+        const unfinished = (args?.['unfinished'] ?? []) as IepUnfinished[];
+        this.named.set(iep && waiting.length ? { iep, waiting } : null);
+        this.unfinished.set(unfinished.map(placeOfUnfinished));
       },
       stillShown: (iep) => iep.canComplete,
     });

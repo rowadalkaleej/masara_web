@@ -13,7 +13,7 @@ import { IepDayPipe } from '../ui/day-text';
 import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
 import { SessionLink } from '../ui/session-link';
-import { IepSessionNamePipe } from '../ui/session-text';
+import { IepSessionNamePipe, InPlaceOf } from '../ui/session-text';
 import { countText } from '../ui/setting-text';
 import { SessionsNeedingAction } from './sessions-needing-action';
 
@@ -33,6 +33,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
     IepMinutesPipe,
     IepSessionNamePipe,
     IepStudentNamePipe,
+    InPlaceOf,
     LoadFailed,
     LocalNamePipe,
     MatButton,
@@ -81,6 +82,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
                       <app-session-link [session]="one" />
                       · {{ one.minutes | iepMinutes }}
                     </span>
+                    <app-in-place-of [session]="one" />
                     @if (one.canStart) {
                       <button
                         class="start"

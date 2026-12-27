@@ -491,6 +491,7 @@ describe('reopening an IEP', () => {
     const page = await openPlan(ended);
     await page.click(page.button(OPEN, page.el.querySelector('app-end-card')!));
     expect(dialog()!.textContent).toContain('iep.reopen.comesBack');
+    expect(dialog()!.textContent).toContain('iep.reopen.sessions');
     expect(dialog()!.textContent).toContain('iep.reopen.staysRejected');
     await page.click(page.button(SEND, dialog()!));
     expect(dialog()!.textContent!.match(/validation\.required/g)).toHaveLength(2);

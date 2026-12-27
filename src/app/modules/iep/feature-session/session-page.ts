@@ -24,42 +24,60 @@ import {
   LoadFailed,
   LocalNamePipe,
   PageHeader,
+  Tag,
   appDateText,
   listText,
   localText,
 } from '@shared';
-import { SessionRecordStore } from '../data-access/session-record.store';
+import { RecordEditing } from '../data-access/record-editing';
+import { NotSent, SessionChangeStore } from '../data-access/session-change.store';
+import { AROUND_RECORD, SessionRecordStore } from '../data-access/session-record.store';
+import { FormInPlace } from '../feature-iep/form-in-place';
 import { PartDialog } from '../feature-iep/iep-dialog';
 import { SESSIONS_TITLE } from '../feature-iep/iep-titles';
 import {
   IEP_STYLES,
   IepIsolatedPipe,
+  IepPersonPipe,
   IepStudentNamePipe,
   IepTextPipe,
   isolated,
+  leadTo,
 } from '../ui/iep-ui';
-import { resultWords } from '../ui/result-text';
-import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session-text';
+import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag, notHeldKey } from '../ui/session-text';
+import { ChangeNotSent } from './change-not-sent';
+import { ChangeSession } from './change-session';
 import { FinishSheet, SheetResult } from './finish-sheet';
 import { isJustStarted } from './just-started';
 import { LostRecordText } from './lost-record';
+import { NotHeldForm } from './not-held-form';
 import { RecordBar } from './record-bar';
+import { SaveState } from './save-state';
 import { SessionBoard } from './session-board';
 import { SessionChanged } from './session-changed';
+import { PastChanges, WaitingChange } from './session-changes';
 import { SessionFacts } from './session-facts';
+import { SessionGuardian } from './session-guardian';
+import { ObjectivesOf, SESSION_LINE } from './session-line';
 import { SessionRecordView } from './session-record-view';
+import { SubstitutePart } from './substitute-part';
+import { undoer } from './undone-text';
 
 /**
- * The page of one session. Before the start it says what there is to know. Whoever records it has the live board, and everybody else
- * reads what was recorded. Made for one hand on a phone.
+ * The page of one session. Before the start it says what there is to know, and that it was not held can be said there. Whoever records it
+ * has the live board, and everybody else reads what was recorded. A Complete one is changed on a copy, with a reason. Made for one hand on
+ * a phone.
  */
 @Component({
   selector: 'app-session-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AppDatePipe,
+    ChangeNotSent,
+    ChangeSession,
     IepGapsPipe,
     IepIsolatedPipe,
+    IepPersonPipe,
     IepSessionNamePipe,
     IepStudentNamePipe,
     IepTextPipe,
@@ -68,17 +86,29 @@ import { SessionRecordView } from './session-record-view';
     LostRecordText,
     MatButton,
     MatIcon,
+    NotHeldForm,
+    ObjectivesOf,
     PageHeader,
+    PastChanges,
     RecordBar,
     RouterLink,
+    SaveState,
     SessionBoard,
     SessionChanged,
     SessionFacts,
+    SessionGuardian,
     SessionRecordView,
     SessionStatusTag,
+    SubstitutePart,
+    Tag,
     TranslocoPipe,
+    WaitingChange,
   ],
-  providers: [SessionRecordStore],
+  providers: [
+    SessionRecordStore,
+    { provide: RecordEditing, useExisting: SessionRecordStore },
+    SessionChangeStore,
+  ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     @if (store.session(); as s) {
@@ -86,13 +116,21 @@ import { SessionRecordView } from './session-record-view';
         [title]="s.student | iepStudentName"
         [subtitle]="(s.service | localName) + ' · ' + (s | iepSessionName)"
       >
-        @if (!s.canRecord) {
+        @if (!s.canRecord && !change.isOpen()) {
           <a actions matButton="outlined" [routerLink]="back().link" [fragment]="back().fragment">
             {{ back().key | transloco }}
           </a>
         }
       </app-page-header>
+      @if (change.notSent(); as notSent) {
+        <app-change-not-sent class="above" [notSent]="notSent" (closed)="toTop()" />
+      }
       <app-session-changed />
+      @if (aroundError(); as e) {
+        <div #around class="alert alert-danger above" role="alert" tabindex="-1">
+          {{ e | transloco }}
+        </div>
+      }
       @if (store.refusedDay(); as refused) {
         <div class="alert alert-danger" role="alert">
           {{
@@ -101,7 +139,9 @@ import { SessionRecordView } from './session-record-view';
           }}
         </div>
       }
-      @if (s.canRecord) {
+      @if (change.isOpen()) {
+        <app-change-session (undone)="said.set($event)" />
+      } @else if (s.canRecord) {
         <!-- One line, and then the board: that is what the student is waiting for. -->
         <div class="line">
           <a
@@ -112,15 +152,18 @@ import { SessionRecordView } from './session-record-view';
           >
             <mat-icon svgIcon="arrow_back" aria-hidden="true" />
           </a>
-          <h2 #top tabindex="-1">
-            @if (s.status === 'Incomplete') {
-              {{ 'iep.record.titles.Incomplete' | transloco }}
-            } @else if (s.runningSince) {
-              {{ 'iep.record.runningSince' | transloco: { at: (since() | iepIsolated) } }}
-            } @else {
-              {{ 'iep.record.savedForLater' | transloco }}
-            }
-          </h2>
+          <div class="where">
+            <h2 #top tabindex="-1">
+              @if (s.status === 'Incomplete') {
+                {{ 'iep.record.titles.Incomplete' | transloco }}
+              } @else if (s.runningSince) {
+                {{ 'iep.record.runningSince' | transloco: { at: (since() | iepIsolated) } }}
+              } @else {
+                {{ 'iep.record.savedForLater' | transloco }}
+              }
+            </h2>
+            <app-objectives-of [session]="s" />
+          </div>
           <app-session-status [status]="s.status" />
         </div>
         @if (s.status === 'Incomplete') {
@@ -133,10 +176,10 @@ import { SessionRecordView } from './session-record-view';
           </p>
         }
         <app-session-board [attr.inert]="store.isHeld() ? '' : null" />
-        <section class="card about">
+        <section class="card below">
           <h2 class="card-title">{{ 'iep.record.about' | transloco }}</h2>
           <app-session-facts [session]="s" />
-          @if (store.stepError(); as e) {
+          @if (stepError(); as e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
           <div class="actions">
@@ -162,8 +205,22 @@ import { SessionRecordView } from './session-record-view';
             }
           </div>
         </section>
-        <app-record-bar (undo)="undo()" (finish)="finish()" (toConflict)="changed()?.focus()" />
+        @if (s.canSetGuardianView) {
+          <app-session-guardian class="below" [session]="s" />
+        }
+        <app-record-bar
+          [finishKey]="
+            s.status === 'Incomplete' ? 'iep.record.finish.missingTitle' : 'iep.record.finish.title'
+          "
+          (undo)="said.set(undo(store))"
+          (finish)="finish()"
+        >
+          <app-save-state (toConflict)="changed()?.focus()" />
+        </app-record-bar>
       } @else {
+        @if (waiting(); as c) {
+          <app-waiting-change class="above" [session]="s" [change]="c" (decided)="toTop()" />
+        }
         <section class="card">
           <div class="title">
             <h2 #top class="card-title" tabindex="-1">
@@ -171,17 +228,78 @@ import { SessionRecordView } from './session-record-view';
             </h2>
             <app-session-status [status]="s.status" />
           </div>
+          @if (s.needsRecording) {
+            <p class="needs">
+              <app-tag tone="gold">{{ 'iep.sessions.marks.needsRecording' | transloco }}</app-tag>
+              {{
+                (s.canStart
+                  ? 'iep.record.needsRecording.yours'
+                  : 'iep.record.needsRecording.others'
+                ) | transloco
+              }}
+            </p>
+          }
+          @if (s.isUnfinished) {
+            <p>{{ 'iep.record.unfinished' | transloco }}</p>
+          }
           @if (s.isContentHidden) {
-            <p>{{ 'iep.record.hidden' | transloco }}</p>
+            <p>
+              {{
+                (s.isUnfinished ? 'iep.record.unfinishedHidden' : 'iep.record.hidden') | transloco
+              }}
+            </p>
           }
           @if (s.status === 'Incomplete' && store.missing().length) {
             <p>{{ 'iep.record.missing' | transloco }} {{ store.missing() | iepGaps }}</p>
           }
           @if (s.status === 'Complete') {
-            <p>{{ 'iep.record.completeHint' | transloco }}</p>
+            @if (s.isEnteredLate) {
+              <p>
+                <app-tag>{{ 'iep.sessions.marks.enteredLate' | transloco }}</app-tag>
+                {{ 'iep.record.enteredLate' | transloco }}
+              </p>
+            }
+            <p>
+              {{
+                (isChanged() ? 'iep.record.changes.wasChanged' : 'iep.record.completeHint')
+                  | transloco
+              }}
+              @if (s.iep.status === 'Active') {
+                {{ 'iep.record.onlyWithReason' | transloco }}
+              }
+            </p>
+          }
+          @if (s.notHeld; as n) {
+            <dl class="fields">
+              <dt>{{ 'iep.record.notHeld.reason' | transloco }}</dt>
+              <dd>
+                {{ notHeldKey(n) | transloco }}
+                @if (n.text) {
+                  <p class="text">
+                    <bdi>{{ n.text }}</bdi>
+                  </p>
+                }
+              </dd>
+              @if (n.by) {
+                <dt>{{ 'iep.record.notHeld.by' | transloco }}</dt>
+                <dd>
+                  {{
+                    'iep.record.byAt'
+                      | transloco
+                        : {
+                            name: (n.by | iepPerson | iepIsolated),
+                            at: (n.at | appDate: 'datetime' | iepIsolated),
+                          }
+                  }}
+                </dd>
+              }
+            </dl>
+            @if (n.reason === 'IepEnded') {
+              <p>{{ 'iep.record.notHeld.iepEnded' | transloco }}</p>
+            }
           }
           <app-session-facts [session]="s" />
-          @if (store.stepError(); as e) {
+          @if (stepError(); as e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
           @if (s.canStart) {
@@ -195,24 +313,80 @@ import { SessionRecordView } from './session-record-view';
                 <li>{{ 'iep.record.nothingToRecord' | transloco }}</li>
               }
             </ul>
-            <button
-              class="start"
-              matButton="filled"
-              type="button"
-              [disabled]="!!store.step()"
-              (click)="start()"
-            >
-              <mat-icon svgIcon="play_arrow" aria-hidden="true" />
-              {{ 'iep.record.start' | transloco }}
-            </button>
+          }
+          @if (place.opened() && s.canMarkNotHeld) {
+            <app-not-held-form class="form" (closed)="place.close()" (marked)="toTop()" />
+          } @else {
+            <div class="ways">
+              @if (s.canStart) {
+                <button
+                  class="start"
+                  matButton="filled"
+                  type="button"
+                  [disabled]="!!store.step()"
+                  (click)="start()"
+                >
+                  <mat-icon svgIcon="play_arrow" aria-hidden="true" />
+                  {{ 'iep.record.start' | transloco }}
+                </button>
+              }
+              @if (s.canMarkNotHeld) {
+                <button
+                  #notHeldButton
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="!!store.step()"
+                  (click)="place.open('notHeld')"
+                >
+                  {{ 'iep.record.notHeld.open' | transloco }}
+                </button>
+              }
+              @if (s.canSetBack) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="!!store.step()"
+                  (click)="setBack()"
+                >
+                  {{ 'iep.record.notHeld.setBack' | transloco }}
+                </button>
+              }
+              @if (s.canChange || s.canPropose) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="!!store.step()"
+                  (click)="change.open()"
+                >
+                  {{
+                    (s.canChange
+                      ? 'iep.record.change.change.open'
+                      : 'iep.record.change.propose.open'
+                    ) | transloco
+                  }}
+                </button>
+              }
+            </div>
+          }
+          @if (s.canSetSubstitute) {
+            <app-substitute-part class="part" [session]="s" />
           }
         </section>
         @if (!s.isContentHidden && hasRecord()) {
-          <app-session-record-view class="view" [session]="s" />
+          <app-session-record-view class="below" [session]="s" />
+        }
+        @if (past().length) {
+          <app-past-changes class="below" [changes]="past()" />
+        }
+        @if (s.canSetGuardianView) {
+          <app-session-guardian class="below" [session]="s" />
         }
       }
     } @else {
       <app-page-header [title]="'iep.record.title' | transloco" />
+      @if (change.notSent(); as notSent) {
+        <app-change-not-sent class="above" [notSent]="notSent" />
+      }
       @if (store.error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         @if (store.lost(); as lost) {
@@ -230,6 +404,7 @@ import { SessionRecordView } from './session-record-view';
   `,
   styles: [
     IEP_STYLES,
+    SESSION_LINE,
     `
       /* For a thumb. */
       :host {
@@ -249,35 +424,39 @@ import { SessionRecordView } from './session-record-view';
       h3 {
         margin-block-start: 16px;
       }
+      .fields + app-session-facts {
+        display: block;
+        margin-block-start: 8px;
+      }
       .alert {
         margin-block: 12px 0;
       }
-      .line {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-block: -8px 8px;
+      .above {
+        display: block;
+        margin-block: 0 16px;
       }
-      .line h2 {
-        flex: 1;
-        min-inline-size: 0;
-        margin: 0;
-        font-size: 17px;
-        line-height: 24px;
-        color: var(--color-primary-ink);
-      }
-      .back {
-        display: grid;
-        place-items: center;
-        inline-size: 44px;
-        block-size: 44px;
-        color: var(--color-primary);
-      }
-      .back mat-icon:dir(rtl) {
-        transform: scaleX(-1);
-      }
-      .about {
+      .below {
+        display: block;
         margin-block-start: 16px;
+      }
+      .part {
+        margin-block-start: 16px;
+        padding-block-start: 16px;
+        border-block-start: 1px solid var(--color-border);
+      }
+      .form {
+        margin-block-start: 16px;
+      }
+      /* Below each other on a phone, with room between them for a thumb. */
+      .ways {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+        margin-block-start: 12px;
+      }
+      .ways:empty {
+        display: none;
       }
       .start {
         --mat-button-filled-container-height: 64px;
@@ -291,13 +470,6 @@ import { SessionRecordView } from './session-record-view';
         gap: 8px;
         margin-block-start: 12px;
       }
-      .view {
-        margin-block-start: 16px;
-      }
-      /* The bar stands at the end of the screen, not above the end of the page. */
-      app-record-bar {
-        margin-block-end: calc(-1 * var(--page-pad-block-end, 0px));
-      }
     `,
   ],
 })
@@ -308,19 +480,40 @@ export class SessionPage implements HasUnsavedChanges {
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
-  private readonly words = resultWords();
   private readonly sheet = new PartDialog<FinishSheet, null, SheetResult>(FinishSheet);
+  protected readonly undo = undoer();
+  protected readonly notHeldKey = notHeldKey;
   protected readonly store = inject(SessionRecordStore);
+  protected readonly change = inject(SessionChangeStore);
 
   /** From the route. */
   readonly id = input.required<string>();
   private readonly top = viewChild<ElementRef<HTMLElement>>('top');
+  private readonly around = viewChild<ElementRef<HTMLElement>>('around');
+  private readonly notHeldButton = viewChild('notHeldButton', { read: ElementRef<HTMLElement> });
   private readonly board = viewChild(SessionBoard);
+  private readonly changing = viewChild(ChangeSession);
+  private readonly notHeldForm = viewChild(NotHeldForm);
+  private readonly substitute = viewChild(SubstitutePart);
+  private readonly decision = viewChild(WaitingChange);
   protected readonly changed = viewChild(SessionChanged);
+  protected readonly place = new FormInPlace<'notHeld'>(() =>
+    this.notHeldButton()?.nativeElement.focus(),
+  );
 
   /** For who does not see the page: what was taken back, and when the connection goes and comes. A tap says nothing here. */
   protected readonly said = signal('');
 
+  private readonly isAround = computed(() => {
+    const step = this.store.lastStep();
+    return !!step && AROUND_RECORD.has(step);
+  });
+  /** Why a step of the recording was not taken. */
+  protected readonly stepError = computed(() => (this.isAround() ? null : this.store.stepError()));
+  /** Why another one was not. What it was about can be gone from the page. */
+  protected readonly aroundError = computed(() =>
+    this.isAround() ? this.store.stepError() : null,
+  );
   protected readonly hasRecord = computed(() => {
     const status = this.store.session()?.status;
     return status === 'Draft' || status === 'Incomplete' || status === 'Complete';
@@ -335,6 +528,16 @@ export class SessionPage implements HasUnsavedChanges {
   protected readonly toRecord = computed(() =>
     this.store.board().filter((o) => !o.notRecordedBecause),
   );
+  protected readonly waiting = computed(() =>
+    this.store.session()?.changes.find((c) => c.status === 'Waiting'),
+  );
+  protected readonly past = computed(
+    () => this.store.session()?.changes.filter((c) => c.status !== 'Waiting') ?? [],
+  );
+  /** What is recorded is not what was signed. */
+  protected readonly isChanged = computed(() =>
+    this.past().some((c) => c.status === 'Accepted' || c.status === 'Applied'),
+  );
   protected readonly back = computed(() => {
     const s = this.store.session();
     return s?.isMine
@@ -347,6 +550,8 @@ export class SessionPage implements HasUnsavedChanges {
     effect(() => {
       const id = this.id();
       untracked(() => {
+        this.change.leave();
+        this.place.close();
         void this.store.open(id).then(() => {
           if (isStarted) this.toTop();
         });
@@ -367,10 +572,31 @@ export class SessionPage implements HasUnsavedChanges {
         untracked(() => this.say('iep.record.said.savedAgain'));
       }
     });
+    effect(() => {
+      if (this.aroundError()) untracked(() => this.afterRender(() => leadTo(this.aroundEl())));
+    });
+    effect(() => {
+      if (!this.store.session()?.canMarkNotHeld) untracked(() => this.place.close());
+    });
+    // The copy went: it was sent, or the person let go of it. When it was not sent, what was entered has the focus.
+    let wasOpen = false;
+    let entered: NotSent | null = null;
+    effect(() => {
+      const isOpen = this.change.isOpen();
+      const notSent = untracked(this.change.notSent);
+      if (wasOpen && !isOpen && (!notSent || notSent === entered)) untracked(() => this.toTop());
+      wasOpen = isOpen;
+      entered = notSent;
+    });
   }
 
   hasUnsavedChanges(): boolean {
-    return this.store.isUnsaved() || this.sheet.hasUnsavedChanges();
+    const parts = [this.changing(), this.notHeldForm(), this.substitute(), this.decision()];
+    return (
+      this.store.isUnsaved() ||
+      this.sheet.hasUnsavedChanges() ||
+      parts.some((part) => part?.hasUnsavedChanges())
+    );
   }
 
   /** For the guard of the route. */
@@ -390,6 +616,10 @@ export class SessionPage implements HasUnsavedChanges {
 
   protected async undoStart(): Promise<void> {
     if (await this.store.undoStart()) this.toTop();
+  }
+
+  protected async setBack(): Promise<void> {
+    if (await this.store.setBack()) this.toTop();
   }
 
   protected async saveForLater(): Promise<void> {
@@ -416,16 +646,6 @@ export class SessionPage implements HasUnsavedChanges {
     if (await this.store.saveForLater()) await this.router.navigate(link, { fragment });
   }
 
-  protected undo(): void {
-    const objective = this.store.undo();
-    if (!objective) return;
-    const now = this.store.record().results[objective.objectiveId];
-    this.say('iep.record.said.undone', {
-      objective: isolated(localText(this.language.code(), objective.performance)),
-      result: this.words(now, objective),
-    });
-  }
-
   protected finish(): void {
     this.store.stepError.set(null);
     this.sheet.open(null, (result) => {
@@ -436,8 +656,16 @@ export class SessionPage implements HasUnsavedChanges {
   }
 
   /** The title says where the session is now. */
-  private toTop(): void {
-    afterNextRender(() => this.top()?.nativeElement.focus(), { injector: this.injector });
+  protected toTop(): void {
+    this.afterRender(() => (this.changing() ?? this.top()?.nativeElement)?.focus());
+  }
+
+  private aroundEl(): HTMLElement | undefined {
+    return this.around()?.nativeElement;
+  }
+
+  private afterRender(then: () => void): void {
+    afterNextRender(then, { injector: this.injector });
   }
 
   private say(key: string, params?: Record<string, string>): void {

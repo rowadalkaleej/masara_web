@@ -15,7 +15,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, NumberText } from '@shared';
-import { SessionRecordStore } from '../data-access/session-record.store';
+import { RecordEditing } from '../data-access/record-editing';
 import { SessionObjective } from '../data-access/session-models';
 import { numberControl } from '../feature-iep/controls';
 import { HIGHEST } from '../feature-iep/objective-values-form';
@@ -84,7 +84,7 @@ const MOST = HIGHEST.Quantity;
 })
 export class TypedResult {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly store = inject(SessionRecordStore);
+  private readonly store = inject(RecordEditing);
 
   readonly objective = input.required<SessionObjective>();
   readonly closed = output<void>();

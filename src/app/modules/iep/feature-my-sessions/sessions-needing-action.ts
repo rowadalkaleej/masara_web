@@ -5,9 +5,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, LocalNamePipe, Tag } from '@shared';
 import { MySessionsStore } from '../data-access/my-sessions.store';
 import { IEP_STYLES, IepStudentNamePipe } from '../ui/iep-ui';
-import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session-text';
+import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '../ui/session-text';
 
-/** What waits for the caller: the sessions they started and did not sign, and those signed with something missing. Nothing without any. */
+/**
+ * What waits for the caller: the sessions whose day has passed, then those they started and did not sign, and those signed with something
+ * missing. Each leads to its page, where the first are started or marked as Not held. Nothing without any.
+ */
 @Component({
   selector: 'app-sessions-needing-action',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,6 +19,7 @@ import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session
     IepGapsPipe,
     IepSessionNamePipe,
     IepStudentNamePipe,
+    InPlaceOf,
     LoadFailed,
     LocalNamePipe,
     MatButton,
@@ -36,7 +40,17 @@ import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session
                 <span>{{ n.session.service | localName }} · {{ n.session | iepSessionName }}</span>
               </a>
               <span class="state">
-                <app-session-status [status]="n.session.status" />
+                @if (n.session.needsRecording) {
+                  <app-tag tone="gold">{{
+                    'iep.sessions.marks.needsRecording' | transloco
+                  }}</app-tag>
+                  <span class="muted"
+                    >{{ 'iep.sessions.plannedDate' | transloco }}:
+                    <bdi>{{ n.session.plannedDate | appDate }}</bdi></span
+                  >
+                } @else {
+                  <app-session-status [status]="n.session.status" />
+                }
                 @if (n.runningSince) {
                   <app-tag tone="primary">{{ 'iep.record.running' | transloco }}</app-tag>
                 }
@@ -46,6 +60,7 @@ import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag } from '../ui/session
                   >
                 }
               </span>
+              <app-in-place-of [session]="n.session" />
               @if (n.missing?.length) {
                 <span>{{ 'iep.record.missing' | transloco }} {{ n.missing! | iepGaps }}</span>
               }

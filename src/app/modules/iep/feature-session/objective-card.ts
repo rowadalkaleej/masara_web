@@ -17,9 +17,9 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, Tag } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
-import { SessionRecordStore } from '../data-access/session-record.store';
+import { RecordEditing } from '../data-access/record-editing';
 import { HELP_GIVEN, HelpGiven, SessionObjective } from '../data-access/session-models';
 import { hasResult } from '../data-access/session-values';
 import { FormInPlace } from '../feature-iep/form-in-place';
@@ -55,12 +55,17 @@ const SCORES = [
     MatInput,
     ObjectiveWording,
     RefusedResultText,
+    Tag,
     TypedResult,
   ],
   template: `
     @let o = objective();
     @let id = o.objectiveId;
     @let v = value();
+    @if (o.status !== 'NotStarted') {
+      <!-- In a Complete session a result that it has can still be corrected. -->
+      <app-tag>{{ 'iep.record.states.' + o.status | transloco }}</app-tag>
+    }
     <app-objective-wording [objective]="o" />
     <app-refused-result [objectiveId]="id" />
     <p class="result" [id]="'result-' + id" [class.none]="!isRecorded()">
@@ -326,7 +331,7 @@ const SCORES = [
   `,
 })
 export class ObjectiveCard {
-  protected readonly store = inject(SessionRecordStore);
+  protected readonly store = inject(RecordEditing);
 
   readonly objective = input.required<SessionObjective>();
 

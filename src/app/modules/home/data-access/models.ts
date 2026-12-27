@@ -146,7 +146,7 @@ export interface StudentInClass {
   accommodations: { mark: 'New' | 'Changed' | null }[];
 }
 
-/** `GET iep/sessions/mine/needing-action`: a page of the sessions that the caller started or signed and did not finish. The Drafts come first. */
+/** `GET iep/sessions/mine/needing-action`: a page of the sessions that wait for the caller. Those whose day has passed come first, then the Drafts. */
 export interface SessionsNeedingAction {
   items: {
     student: Pick<DiagnosisStudent, 'fullNameAr' | 'fullNameEn'>;
@@ -155,7 +155,8 @@ export interface SessionsNeedingAction {
       service: { nameAr: string; nameEn: string };
       number: number;
       total: number | null;
-      status: 'Draft' | 'Incomplete';
+      /** `Planned`: its day has passed, and nobody said what became of it. */
+      status: 'Planned' | 'Draft' | 'Incomplete';
     };
   }[];
   totalCount: number;

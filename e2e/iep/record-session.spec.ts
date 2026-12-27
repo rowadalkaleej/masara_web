@@ -1,4 +1,4 @@
-import { Browser, Locator, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import {
   ApiAs,
   MOHAMED,
@@ -11,34 +11,12 @@ import {
   uniqueEmail,
 } from '../support';
 import { activate, startedDraft, writeWithResponsible } from './iep-support';
+import { card, newPhone, press, running, shown, studentIn } from './session-support';
 
 const ASKS = `Asks with two words ${run}`;
 const GREETS = `Greets by itself ${run}`;
 const NAMES = `Names animals ${run}`;
 
-/** A phone in one hand, with a finger and no mouse. */
-async function newPhone(browser: Browser, language: 'ar' | 'en' = 'en'): Promise<Page> {
-  const context = await browser.newContext({
-    locale: 'en-US',
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-  });
-  await context.addInitScript((lang) => localStorage.setItem('masara.lang', lang), language);
-  return context.newPage();
-}
-
-const card = (page: Page, objective: string) =>
-  page.locator('app-objective-card').filter({ hasText: objective });
-const press = (root: Page | Locator, name: string | RegExp) =>
-  root.getByRole('button', { name, exact: typeof name === 'string' }).tap();
-/** A text whose parts are apart for the direction they are read in, with marks that nobody sees. */
-const shown = (text: string) =>
-  new RegExp(text.split(' ').map(escaped).join('[\\s\\u2066-\\u2069]+'));
-const escaped = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** The line above the board. */
-const running = (page: Page) =>
-  page.getByRole('heading', { name: /^Running since \W*\d\d:\d\d\W*$/ });
 const state = (page: Page) => page.locator('app-record-bar .saved');
 
 /** Does something on the board, and waits until the page has saved it by itself. */
@@ -49,26 +27,13 @@ async function savedAfter(page: Page, act: () => Promise<void>): Promise<void> {
   await expect(state(page)).toHaveText('Saved');
 }
 
-/** The card of the student of this run under "My sessions", which other specs fill too. */
-async function studentIn(page: Page): Promise<Locator> {
-  await page.goto('/iep/sessions');
-  const student = page.locator('section.card').filter({
-    has: page.locator('h2').filter({ hasText: `RecordSession ${run}` }),
-  });
-  const more = page.getByRole('button', { name: 'Show more students' });
-  await expect(async () => {
-    if (!(await student.count()) && (await more.count())) await more.tap({ timeout: 1000 });
-    await expect(student).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
-  return student;
-}
 const needingAction = (page: Page) =>
   page.locator('app-sessions-needing-action li').filter({ hasText: `RecordSession ${run}` });
 
 /** Starts the next session of the student without a day, and answers with the address of its board. */
 async function startNext(page: Page): Promise<string> {
   await (
-    await studentIn(page)
+    await studentIn(page, 'RecordSession')
   )
     .getByRole('button', { name: /^Start/ })
     .first()
@@ -272,7 +237,7 @@ test('a session is recorded on a phone, also without a connection for a while, a
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('button', { name: 'Sign', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'The session is complete' })).toBeFocused();
-    await page.getByRole('link', { name: 'To the IEP' }).click();
+    await page.locator('app-page-header').getByRole('link', { name: 'To the IEP' }).click();
     const history = page.locator('app-history-card');
     await expect(history).toContainText('Session started');
     await expect(history).toContainText('Session signed');

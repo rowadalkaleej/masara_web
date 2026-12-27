@@ -1,6 +1,7 @@
 import { IepPerson } from './models';
 import {
   IepSessionRecord,
+  KeptRecord,
   ResultValues,
   SessionGap,
   SessionObjective,
@@ -41,11 +42,16 @@ export const isLoose = (value: ResultValues | null | undefined): boolean =>
   !!value && !hasResult(value) && !!(value.helpGiven || value.note?.trim());
 
 /** Who brought the session to where it is now. */
-export const lastActor = (s: IepSessionRecord): IepPerson | null =>
-  s.status === 'Draft' ? s.recordedBy : (s.completedBy ?? s.signedBy);
+export function lastActor(s: IepSessionRecord): IepPerson | null {
+  if (s.status === 'NotHeld') return s.notHeld?.by ?? null;
+  return s.status === 'Draft' ? s.recordedBy : (s.completedBy ?? s.signedBy);
+}
 
 /** With at most one decimal. */
-export const percentOf = ({ correct, attempts }: ResultValues): number =>
+export const percentOf = ({
+  correct,
+  attempts,
+}: Pick<ResultValues, 'correct' | 'attempts'>): number =>
   attempts ? Math.round((1000 * (correct ?? 0)) / attempts) / 10 : 0;
 
 /** A text as the API keeps it. */
@@ -73,6 +79,12 @@ export function recordOf(session: IepSessionRecord): RecordOnPage {
     ),
   };
 }
+
+/** What a change kept of the record. */
+export const recordKept = ({ results, ...details }: KeptRecord): RecordOnPage => ({
+  ...details,
+  results: Object.fromEntries(results.map((r) => [r.objectiveId, ofResult(r.result)])),
+});
 
 /**
  * What is sent: each objective that the person records, blank when it has no result, because only that clears one. What they do not

@@ -12,19 +12,25 @@ import {
 } from './iep-support';
 
 /**
- * The page of an IEP that ended has nothing that changes it, but for what the guardian sees. Only older lines of the history, and
- * who printed it, can be asked for. A Supervisor can reopen one that was Active.
+ * The page of an IEP that ended has nothing that changes it, but for what the guardian sees. Only older lines of the history, who
+ * printed it, and its sessions of another week or without a day can be asked for. A Supervisor can reopen one that was Active.
  */
 async function expectReadOnly(page: Page, { canReopen }: { canReopen: boolean }) {
   const plan = page.locator('app-iep-plan');
   await expect(plan.locator('app-history-card li').first()).toBeVisible();
   const rest = page.locator(
-    'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button)',
+    'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button):not(app-sessions-card button)',
   );
   await expect(rest).toHaveText(canReopen ? ['Reopen this IEP'] : []);
   const log = plan.locator('app-history-card').getByRole('button');
   await expect(
     log.filter({ hasNotText: /^\s*(Show older changes|Who printed it)\s*$/ }),
+  ).toHaveCount(0);
+  const sessions = plan.locator('app-sessions-card').getByRole('button');
+  await expect(
+    sessions.filter({
+      hasNotText: /^\s*(Previous week|This week|Next week|\d+ of \d+ without a day\b.*)\s*$/,
+    }),
   ).toHaveCount(0);
   await expect(plan.locator('form, input, textarea, mat-select')).toHaveCount(0);
   await expect(plan.getByRole('link', { name: /^Change the age range/ })).toHaveCount(0);

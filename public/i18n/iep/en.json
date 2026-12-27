@@ -100,7 +100,8 @@
     "staysRejected": "What was rejected when it ended stays rejected. It can be sent or suggested again.",
     "dateInPast": "Choose today or a later day.",
     "send": "Reopen",
-    "done": "The IEP is active again."
+    "done": "The IEP is active again.",
+    "sessions": "Sessions that were still planned when it ended are planned again, and those that were not finished can go on."
   },
   "deletion": {
     "open": "Delete this draft",
@@ -428,7 +429,15 @@
       "SessionStartUndone": "Start of a session undone",
       "SessionRecorded": "Session recorded by somebody else than before",
       "SessionSigned": "Session signed",
-      "SessionCompleted": "Session completed"
+      "SessionCompleted": "Session completed",
+      "SessionNotHeld": "Session marked as not held",
+      "SessionSetBack": "Session set back to planned",
+      "SubstituteChanged": "Substitute of a session changed",
+      "SessionGuardianViewChanged": "Session shown to the guardian or hidden",
+      "SessionChangeProposed": "Change of a session proposed",
+      "SessionChangeAccepted": "Change of a session accepted",
+      "SessionChangeApplied": "Complete session changed by a Supervisor",
+      "SessionChangeRejected": "Change of a session rejected"
     },
     "fields": {
       "ageRange": "Age range",
@@ -536,7 +545,11 @@
       "leftOutSupportService": "Support service that did not come along",
       "leftOutAccommodation": "Accommodation that did not come along",
       "leftOutSessionForm": "Session form that did not come along",
-      "session": "Session"
+      "session": "Session",
+      "notHeldReason": "Why it was not held",
+      "substitute": "Substitute",
+      "sessionShown": "The session, for the guardian",
+      "sessionsNotHeld": "Planned sessions that became \"Not held\""
     },
     "noObjectiveChosen": "None was chosen."
   },
@@ -601,7 +614,7 @@
     "sessions": {
       "not_found": "This session is no longer there, or you cannot see it.",
       "active_only": "Sessions are added and get a day only while the IEP is active.",
-      "not_planned": "This session is no longer planned, so its day stays as it is.",
+      "not_planned": "This session is no longer planned, so nothing was changed. You see it as it is now.",
       "at_limit": "This service has as many sessions as it can have.",
       "removes_days": "This change would remove sessions that have a day. Confirm it first.",
       "total_below_recorded": "The total cannot be less than the sessions that are already recorded: these always stay. Enter a higher number.",
@@ -609,17 +622,20 @@
       "day_after_end": "The IEP is over by then. Choose {{lastDay}} or an earlier day.",
       "no_school_day": "The branch has no school on this day of the week. Choose a school day.",
       "day_off": "The branch has a day off then: {{name}}. Choose another day.",
-      "not_yours": "Only the provider of this session or a Supervisor records it.",
+      "not_yours": "Only who holds this session or a Supervisor records it.",
       "already_started": "This session was started already. You see it as it is now.",
       "not_draft": "This session is no longer a draft, so its start cannot be undone.",
       "has_record": "Something is recorded in this session already, so its start cannot be undone.",
       "not_started": "This session is not started, so nothing can be recorded in it.",
       "already_signed": "This session is signed already.",
       "not_signed": "This session is not signed yet. Sign it first.",
-      "complete": "This session is complete, so it no longer changes.",
+      "complete": "This session is complete, so what is recorded changes only with a reason.",
       "missing": "Something is still missing before this session is complete.",
       "held_in_future": "The held date cannot be after today.",
-      "held_before_start": "The IEP was not active yet on this day. Choose {{startDate}} or a later day."
+      "held_before_start": "The IEP was not active yet on this day. Choose {{startDate}} or a later day.",
+      "not_marked_not_held": "This session is no longer marked as not held. You see it as it is now.",
+      "substitute_is_provider": "This is the provider of the session. Choose somebody else as the substitute.",
+      "substitute_not_on_care_team": "Choose a care team member who works in the student's branch as the substitute."
     },
     "suggestions": {
       "not_found": "This IEP no longer has this suggestion.",
@@ -697,7 +713,8 @@
     },
     "completion": {
       "active_only": "Only an active IEP ends as completed.",
-      "waiting": "The IEP was not completed, because something waits for a Supervisor. The list below is up to date."
+      "waiting": "The IEP was not completed, because something waits for a Supervisor. The list below is up to date.",
+      "unfinished_sessions": "The IEP was not completed, because some of its sessions are not finished. Look at them below."
     },
     "new_draft": {
       "draft_exists": "No new draft was made, because the student has a draft already.",
@@ -744,6 +761,13 @@
       "no_responsible": "Nobody is responsible for this objective, so it cannot be recorded.",
       "wrong_measure": "This objective is measured in another way by now. Record the result again.",
       "help_on_rating": "The score of a rating says the help already."
+    },
+    "session_changes": {
+      "not_found": "This change is no longer there.",
+      "complete_only": "Only a complete session is changed in this way. You see the session as it is now.",
+      "waiting": "Another change of this session waits for a Supervisor. That one is decided first.",
+      "not_waiting": "Somebody has decided on this change already. You see what became of it.",
+      "nothing_changed": "Nothing in it differs from what is recorded now."
     }
   },
   "measurementTypes": {
@@ -1131,7 +1155,28 @@
       "Incomplete": "Incomplete",
       "Complete": "Complete",
       "NotHeld": "Not held"
-    }
+    },
+    "held": "Held {{held}} of {{total}}",
+    "toDecide": {
+      "title": "Changes that wait for your decision",
+      "by": "held on {{day}}, proposed by {{name}}"
+    },
+    "marks": {
+      "needsRecording": "Needs recording",
+      "waitingChange": "Change waits",
+      "enteredLate": "Entered late",
+      "substitute": "Substitute: {{name}}",
+      "unfinished": "Never finished, does not count"
+    },
+    "notHeld": {
+      "StudentAbsent": "The student was absent",
+      "StaffAbsent": "The staff member was absent",
+      "SchoolClosed": "The school was closed",
+      "Other": "Another reason",
+      "IepEnded": "The IEP ended"
+    },
+    "inPlaceOf": "In place of {{name}}",
+    "noSubstitute": "nobody"
   },
   "mySessions": {
     "title": "My sessions with students",
@@ -1146,11 +1191,11 @@
     "withoutDay": "{{n}} without a day",
     "next": "Next sessions",
     "earlier": "Earlier days",
-    "earlierHint": "These sessions are still planned. Start one to record it, or a Supervisor can give it another day.",
+    "earlierHint": "These sessions are still planned, though their day has passed. Start one to record it, or open it to say that it was not held.",
     "moreOnIep": "More sessions with a day, on the IEP: {{n}}",
     "more": "Show more students",
     "empty": "You have no sessions with students yet.",
-    "emptyHint": "A student appears here once their IEP is active and one of its session services names you as the provider.",
+    "emptyHint": "A student appears here once their IEP is active and one of its session services names you as the provider, or you hold a session as a substitute.",
     "needsAction": "Needs action",
     "nextWithoutDay": "Next without a day"
   },
@@ -1354,7 +1399,10 @@
       "PendingObjective": "Objective in own words: {{name}}",
       "SupportServiceSuggestion": "Suggested support service: {{name}}",
       "AccommodationSuggestion": "Suggested accommodation: {{name}}",
-      "ObjectiveWithoutResponsible": "Objective without a responsible person: {{name}}"
+      "ObjectiveWithoutResponsible": "Objective without a responsible person: {{name}}",
+      "SessionChange": "Proposed change of a session: {{name}}, session {{number}}",
+      "DraftSession": "Draft session: {{name}}, session {{number}}",
+      "IncompleteSession": "Incomplete session: {{name}}, session {{number}}"
     },
     "extend": {
       "open": "Extend the end date",
@@ -1372,7 +1420,10 @@
       "decideFirst": "Approve or reject these first",
       "blocked": "It cannot be completed while something waits for a Supervisor.",
       "send": "End as completed",
-      "done": "The IEP is completed."
+      "done": "The IEP is completed.",
+      "unfinished": "These sessions are not finished",
+      "wait": "Wait",
+      "endAnyway": "End anyway"
     },
     "cancel": {
       "open": "End as cancelled",
@@ -1388,7 +1439,9 @@
       "start": "Start a re-diagnosis",
       "notNow": "Not now",
       "failed": "The re-diagnosis could not be opened. Start it on the diagnosis page."
-    }
+    },
+    "plannedNotHeld": "Sessions that are still planned become \"Not held\", with the reason \"The IEP ended\".",
+    "unfinishedStay": "Draft sessions and incomplete sessions stay as they are. They can be read, and they never count."
   },
   "ended": {
     "title": {
@@ -1470,11 +1523,11 @@
       "fromSettings": "Selected by the settings",
       "offByDefault": "Shown only if you select it"
     },
-    "nothingYet": "Progress, session details and photos have nothing to show before sessions are recorded.",
+    "nothingYet": "Progress and photos, videos and files have nothing to show yet.",
     "never": "A guardian is never shown consultations, internal notes or media from group sessions.",
     "willBeTold": "The guardians are told once you show them a part.",
     "confirmedBy": "Confirmed by",
-    "nothingRecorded": "Progress, session details and photos have nothing to show: nothing was recorded.",
+    "nothingToShow": "Progress and photos, videos and files have nothing to show.",
     "isCancelledShown": {
       "true": "Shown",
       "false": "Hidden"
@@ -1504,7 +1557,8 @@
         "withMedical": "The guardian will read it, marked as cancelled, with these parts: {{parts}}. The medical information has the names and doses of the medications. They are told about it."
       }
     },
-    "readPresentLevel": "Read the present level before you show it: the guardian reads it as it was written."
+    "readPresentLevel": "Read the present level before you show it: the guardian reads it as it was written.",
+    "sessionDetails": "Session details and notes: the guardian reads each session that is complete or was not held, with its day, who held it, the minutes, the results and the session note. They never read internal notes, notes on a result, or files. A single session can be hidden on its own page."
   },
   "teamMeeting": {
     "title": "Team meeting",
@@ -1640,7 +1694,29 @@
       "needs": "What your child needs"
     },
     "familyPriorities": "What matters most to your family",
-    "studentViews": "What your child says"
+    "studentViews": "What your child says",
+    "sessions": {
+      "title": "Your child's sessions",
+      "noDay": "No day was set",
+      "held": "With {{name}}, {{minutes}}.",
+      "correct": "Correct answers: {{correct}} of {{attempts}} ({{share}}).",
+      "note": "A note from the school:",
+      "more": "Show more",
+      "notHeld": {
+        "StudentAbsent": "It was not held: your child was absent.",
+        "StaffAbsent": "It was not held: the staff member was absent.",
+        "SchoolClosed": "It was not held: the school was closed.",
+        "Other": "It was not held."
+      },
+      "help": {
+        "NoHelp": "Without help.",
+        "Gestural": "With a gesture as help.",
+        "Verbal": "With spoken help.",
+        "Visual": "With something to look at as help.",
+        "Modelling": "After somebody showed how.",
+        "Physical": "With a helping hand."
+      }
+    }
   },
   "print": {
     "title": "Print the IEP",
@@ -1746,7 +1822,7 @@
     "undoStart": "Undo start",
     "saveForLater": "Save for later",
     "readyToComplete": "Nothing is missing any more. The session is complete once you press \"Save and complete\".",
-    "completeHint": "It is signed and has everything it needs. What is recorded no longer changes.",
+    "completeHint": "It is signed and has everything it needs.",
     "board": "Objectives",
     "others": "Only to read",
     "noResponsible": "Nobody is responsible for this objective yet, so it cannot be recorded. A Supervisor chooses somebody on the IEP.",
@@ -1847,11 +1923,12 @@
       "Planned": "The start of this session was undone meanwhile, so it is planned again.",
       "Draft": "{{name}} started this session meanwhile.",
       "Incomplete": "{{name}} signed this session meanwhile. It is incomplete now.",
-      "Complete": "{{name}} signed or completed this session meanwhile. It no longer changes.",
+      "Complete": "{{name}} signed or completed this session meanwhile. From now on it changes only with a reason.",
       "NotHeld": "This session is marked as not held now.",
       "ended": "The IEP is no longer active, so its sessions are only read.",
       "notYours": "You can no longer record this session.",
-      "lost": "This was on the page and is not saved:"
+      "lost": "This was on the page and is not saved:",
+      "setBack": "This session was set back meanwhile, so it is planned again."
     },
     "said": {
       "undone": "Taken back. {{objective}}: {{result}}",
@@ -1878,6 +1955,112 @@
       "title": "Save without these notes?",
       "message": "The help given or the note on these objectives has no result, so it cannot be saved: {{names}}. Record a result first to keep it.",
       "accept": "Save without them"
-    }
+    },
+    "needsRecording": {
+      "yours": "Its day has passed, and nobody has said what became of it. Start it to record it, or say that it was not held.",
+      "others": "Its day has passed, and nobody has said what became of it yet."
+    },
+    "unfinished": "This session was never finished, because the IEP ended. It stays to be read and does not count.",
+    "unfinishedHidden": "What is in it can be read only by who could record it.",
+    "enteredLate": "It was signed more than 7 days after it was held.",
+    "notHeld": {
+      "open": "Not held",
+      "why": "Why was this session not held?",
+      "chooseReason": "Choose a reason.",
+      "text": "The other reason",
+      "hint": "No result and no signature are needed. This is not an attendance record.",
+      "send": "Mark as not held",
+      "reason": "Reason",
+      "by": "Marked by",
+      "iepEnded": "The IEP ended while this session was still planned.",
+      "setBack": "Set back to planned"
+    },
+    "substitute": {
+      "title": "Substitute",
+      "hint": "A care team member can hold this one session in place of {{provider}}. They record the objectives that {{provider}} stays responsible for.",
+      "who": "Who holds this session",
+      "set": "Set a substitute",
+      "change": "Change the substitute",
+      "takeOff": "Take the substitute off",
+      "done": "The substitute is set.",
+      "takenOff": "The session has no substitute any more.",
+      "holds": "{{name}} holds this session in place of {{provider}}.",
+      "youHold": "You hold this session in place of {{provider}}. The objectives are those that {{provider}} is responsible for.",
+      "replaced": "So you cannot start or record it. A Supervisor can take the substitute off.",
+      "objectivesOf": "Objectives of {{name}}"
+    },
+    "guardian": {
+      "title": "The guardian and this session",
+      "read": "The guardian reads this session.",
+      "hidden": "This session is hidden from the guardian.",
+      "later": "The guardian reads it once it is complete or marked as not held.",
+      "off": "The guardian reads no session of this IEP: session details are turned off for the whole IEP.",
+      "cancelled": "The guardian sees nothing of this cancelled IEP.",
+      "ended": "The guardian does not see sessions that were still planned when the IEP ended.",
+      "unfinished": "The guardian never sees a session that was not finished.",
+      "noEffect": "Hiding this session has no effect until that changes. A Supervisor decides it on the IEP, under \"What the guardian sees\".",
+      "what": "They read the day, who held it, the minutes, the results and the session note, or why it was not held. They never read the internal note, a note on a result, or that something was changed.",
+      "hide": "Hide it from the guardian",
+      "show": "Show it to the guardian"
+    },
+    "change": {
+      "change": {
+        "open": "Change",
+        "title": "Change the session",
+        "send": "Change",
+        "done": "The session is changed."
+      },
+      "propose": {
+        "open": "Propose a change",
+        "title": "Propose a change",
+        "send": "Send to a Supervisor",
+        "done": "The change is sent to a Supervisor."
+      },
+      "byItself": "Nothing is saved by itself here.",
+      "next": "Check and send",
+      "leave": "Leave without changing the session",
+      "count": "Changed: {{n}}",
+      "nothing": "Nothing is changed yet.",
+      "differs": "What changes",
+      "before": "Before",
+      "after": "After",
+      "reason": "Reason for the change",
+      "missingHint": "A complete session needs this, so the change cannot be sent without it.",
+      "oldCounts": "The old values count until a Supervisor decides.",
+      "lose": {
+        "title": "Leave without sending the change?",
+        "message": "What you changed here is not sent, and will be lost.",
+        "accept": "Leave"
+      },
+      "notSent": {
+        "title": "Your change was not sent",
+        "entered": "This is what you entered:",
+        "yours": "You entered",
+        "now": "It says now"
+      }
+    },
+    "changes": {
+      "waits": "A change waits for a Supervisor",
+      "decide": "A change waits for your decision",
+      "yours": "You proposed this change. It waits for a Supervisor, and the old values count until then.",
+      "oldCounts": "The old values count until a Supervisor decides.",
+      "proposedBy": "Proposed by {{name}}, {{at}}",
+      "madeBy": "Changed by {{name}}, {{at}}",
+      "decidedBy": "Decided by {{name}}, {{at}}",
+      "accept": "Accept",
+      "reject": "Reject",
+      "rejectReason": "Reason for the rejection",
+      "sendRejection": "Reject the change",
+      "accepted": "The change is accepted. The new values count now.",
+      "rejected": "The change is rejected. The old values stay.",
+      "past": "Earlier changes: {{n}}",
+      "outcomes": {
+        "Accepted": "Accepted",
+        "Rejected": "Rejected",
+        "Applied": "Changed by a Supervisor"
+      },
+      "wasChanged": "What is recorded was changed after the signature. The changes stand below."
+    },
+    "onlyWithReason": "What is recorded changes only with a reason."
   }
 }

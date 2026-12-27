@@ -16,10 +16,13 @@ export class PagesShown<T> {
   private wanted = 1;
   private readonly read = new Subject<number>();
 
-  /** @param keyOf What came or went since moves the others between the pages, so one can come twice. */
+  /**
+   * @param keyOf What came or went since moves the others between the pages, so one can come twice. Without it nothing tells two
+   * apart, and both stay.
+   */
   constructor(
     load: (page: number, pageSize: number) => Observable<Page<T>>,
-    keyOf: (item: T) => string,
+    keyOf?: (item: T) => string,
   ) {
     this.read
       .pipe(
@@ -40,6 +43,7 @@ export class PagesShown<T> {
         this.total.set(answer.totalCount);
         this.items.update((shown) => {
           if (page === 1 || !shown) return answer.items;
+          if (!keyOf) return [...shown, ...answer.items];
           const known = new Set(shown.map(keyOf));
           return [...shown, ...answer.items.filter((item) => !known.has(keyOf(item)))];
         });

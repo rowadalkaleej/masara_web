@@ -5,19 +5,23 @@ import { ApiError, AuthService, NavBadgesService } from '@core';
 import { Observable, firstValueFrom, fromEvent } from 'rxjs';
 import { IepApi } from './iep.api';
 import { CONFLICT, iepErrorKey } from './iep.store';
-import { IepSessionRecord, ResultValues, SessionGap, SessionObjective } from './session-models';
+import { MISSING, RecordEditing, isAway } from './record-editing';
+import {
+  IepSessionRecord,
+  NotHeldReason,
+  ResultValues,
+  SessionGap,
+  SessionObjective,
+  SessionStatus,
+} from './session-models';
 import {
   NOT_RECORDED,
-  NO_RECORD,
-  NO_RESULT,
-  RecordDetail,
   RecordOnPage,
   follow,
   hasResult,
   isLoose,
   lastActor,
   looksSame,
-  missingOf,
   recordOf,
   sameRecord,
   sameResult,
@@ -33,33 +37,36 @@ const LEAVE_AFTER = 5_000;
 /** After so many refusals in a row something else is wrong, and it waits like after a lost connection. */
 const MOST_REFUSALS = 10;
 
-const MISSING = 'iep.sessions.missing';
-/** The held date is refused, and nothing else of the record. */
-const OF_THE_HELD_DATE = new Set(['iep.sessions.held_in_future', 'iep.sessions.held_before_start']);
-
 /** What the person does with the session as a whole. */
-export type SessionStep = 'start' | 'undoStart' | 'later' | 'sign' | 'complete';
-
-/** What somebody did on a card, to take it back. */
-interface Tap {
-  objectiveId: string;
-  before: ResultValues | undefined;
-  /** It took everything away, the note too. */
-  isClear: boolean;
-}
-
-/** A result that the API does not take, because of its objective. */
-export interface RefusedResult {
-  /** As it was on the board. It can be gone from there. */
-  objective: SessionObjective;
-  key: string;
-  /** What was tapped and is not saved. */
-  value: ResultValues | null;
-}
+export type SessionStep =
+  | 'start'
+  | 'undoStart'
+  | 'later'
+  | 'sign'
+  | 'complete'
+  | 'notHeld'
+  | 'setBack'
+  | 'substitute'
+  | 'accept'
+  | 'reject'
+  | 'guardianView';
+/** These send the record too. */
+const WITH_RECORD: ReadonlySet<SessionStep> = new Set(['later', 'sign', 'complete']);
+/** These are about what stands around the record. Why one was refused is said on top of the page. */
+export const AROUND_RECORD: ReadonlySet<SessionStep> = new Set([
+  'notHeld',
+  'setBack',
+  'substitute',
+  'accept',
+  'reject',
+  'guardianView',
+]);
 
 /** Somebody else changed the status of the session. */
 export interface MovedOn {
   session: IepSessionRecord;
+  /** The status that the page had. */
+  from: SessionStatus;
   /** Null when nothing was lost. */
   lost: LostRecord | null;
 }
@@ -69,16 +76,12 @@ export interface LostRecord {
   page: RecordOnPage;
   saved: RecordOnPage;
   /** To name the objectives. */
-  board: readonly SessionObjective[];
+  board: readonly Pick<SessionObjective, 'objectiveId' | 'performance' | 'unit'>[];
 }
 
 type StepCall = (session: IepSessionRecord, record: RecordOnPage) => Observable<IepSessionRecord>;
 /** `again`: only an answer was lost before, and the step can be taken now. */
 type StepOutcome = 'taken' | 'again' | 'refused';
-
-/** The API was not reached or cannot answer now. The same request can work later. */
-const isAway = ({ status }: ApiError): boolean =>
-  status === 0 || status >= 500 || [401, 408, 429].includes(status);
 
 /**
  * The open session and its record. It saves by itself a moment after the last tap: always the whole record, one request at a time.
@@ -88,20 +91,16 @@ const isAway = ({ status }: ApiError): boolean =>
  * since it was asked for.
  */
 @Injectable()
-export class SessionRecordStore {
+export class SessionRecordStore extends RecordEditing {
   private readonly api = inject(IepApi);
   private readonly auth = inject(AuthService);
   private readonly badges = inject(NavBadgesService);
   private readonly document = inject(DOCUMENT);
 
-  /** As the API said it last. */
-  readonly session = signal<IepSessionRecord | null>(null);
   readonly loading = signal(true);
   /** Why there is no session to show. Null with neither a session nor loading means that it can be tried again. */
   readonly error = signal<string | null>(null);
 
-  readonly record = signal<RecordOnPage>(NO_RECORD);
-  private readonly saved = signal<RecordOnPage>(NO_RECORD);
   /** What was sent and never answered. The API can have it all the same. */
   private readonly unanswered = signal<readonly RecordOnPage[]>([]);
 
@@ -112,22 +111,13 @@ export class SessionRecordStore {
   readonly refusal = signal<string | null>(null);
   /** The step that is on its way. */
   readonly step = signal<SessionStep | null>(null);
-  /** Why the last step was not taken. */
-  readonly stepError = signal<string | null>(null);
-  /** What the API said is missing when it refused a step. Any change forgets it. */
-  readonly refusedFor = signal<readonly SessionGap[] | null>(null);
+  /** The one that `stepError` is about. */
+  readonly lastStep = signal<SessionStep | null>(null);
   /** Somebody else changed the record. It is as they left it, and nothing is saved before the person has chosen. */
   readonly conflict = signal<IepSessionRecord | null>(null);
   readonly movedOn = signal<MovedOn | null>(null);
   /** What was not saved when the session itself was lost: it is gone, or no longer for this person. */
   readonly lost = signal<LostRecord | null>(null);
-  /** By the id of the objective. */
-  readonly refused = signal<ReadonlyMap<string, RefusedResult>>(new Map());
-  readonly refusedDay = signal<{ day: string | null; key: string; startDate: string } | null>(null);
-  private readonly taps = signal<readonly Tap[]>([]);
-
-  readonly canUndo = computed(() => this.taps().length > 0);
-  readonly missing = computed(() => this.refusedFor() ?? missingOf(this.record()));
   /** The cards: those of the API, and those that went from the board with a result that is not saved. */
   readonly board = computed(() => {
     const board = this.session()?.board ?? [];
@@ -149,10 +139,6 @@ export class SessionRecordStore {
   });
   private readonly isDirty = computed(
     () => this.unanswered().length > 0 || !sameRecord(this.sendable(), this.saved()),
-  );
-  /** The objectives with a help given or a note whose result was taken back. */
-  readonly loose = computed(() =>
-    this.board().filter((o) => isLoose(this.record().results[o.objectiveId])),
   );
   readonly isUnsaved = computed(
     () =>
@@ -186,6 +172,7 @@ export class SessionRecordStore {
   private failures = 0;
 
   constructor() {
+    super();
     const { defaultView: window } = this.document;
     fromEvent(this.document, 'visibilitychange')
       .pipe(takeUntilDestroyed())
@@ -225,76 +212,8 @@ export class SessionRecordStore {
     void this.open(this.id);
   }
 
-  // ---- what the person does
-
-  /** Records a result. One tap is one step to take back. */
-  tap(objectiveId: string, change: Partial<ResultValues>): void {
-    if (this.isHeld()) return;
-    const before = this.record().results[objectiveId];
-    const after = { ...(before ?? NO_RESULT), ...change };
-    if (JSON.stringify(after) === JSON.stringify(before)) return;
-    this.taps.update((taps) => [...taps, { objectiveId, before, isClear: false }]);
-    this.put(objectiveId, after);
-  }
-
-  /** The objective was not worked on. */
-  clear(objectiveId: string): void {
-    const before = this.record().results[objectiveId];
-    if (!before || this.isHeld()) return;
-    this.taps.update((taps) => [...taps, { objectiveId, before, isClear: true }]);
-    this.put(objectiveId, undefined);
-  }
-
-  /** Lets go of what waits for a result, once the person has said so. */
-  dropLoose(): void {
-    for (const { objectiveId } of this.loose()) this.write(objectiveId, undefined);
-  }
-
-  /** Typing is no tap. */
-  setNote(objectiveId: string, note: string): void {
-    if (this.isHeld()) return;
-    this.put(objectiveId, { ...(this.record().results[objectiveId] ?? NO_RESULT), note });
-  }
-
-  /** Takes the last tap back, and says on which objective. */
-  undo(): SessionObjective | null {
-    const tap = this.taps().at(-1);
-    if (!tap || this.isHeld()) return null;
-    this.taps.update((taps) => taps.slice(0, -1));
-    const now = this.record().results[tap.objectiveId];
-    // What was typed since is no part of the tap.
-    const note = tap.isClear ? (now?.note ?? tap.before?.note) : now?.note;
-    const before = { ...(tap.before ?? NO_RESULT), note: note || null };
-    this.put(tap.objectiveId, hasResult(before) || before.helpGiven || note ? before : undefined);
-    return this.board().find((o) => o.objectiveId === tap.objectiveId) ?? null;
-  }
-
-  setDetail<K extends RecordDetail>(key: K, value: RecordOnPage[K]): void {
-    if (this.record()[key] === value) return;
-    if (key === 'heldDate') this.refusedDay.set(null);
-    this.record.update((record) => ({ ...record, [key]: value }));
-    this.touched();
-  }
-
-  private write(objectiveId: string, value: ResultValues | undefined): void {
-    this.record.update((record) => {
-      const results = { ...record.results };
-      if (value) results[objectiveId] = value;
-      else delete results[objectiveId];
-      return { ...record, results };
-    });
-  }
-
-  private put(objectiveId: string, value: ResultValues | undefined): void {
-    this.write(objectiveId, value);
-    this.refused.update((all) => new Map([...all].filter(([id]) => id !== objectiveId)));
-    this.touched();
-  }
-
-  private touched(): void {
+  protected touched(): void {
     this.refusal.set(null);
-    this.refusedFor.set(null);
-    this.stepError.set(null);
     // It goes with the next try, which does not come sooner for it.
     if (this.isPausing || this.conflict()) return;
     this.wait(SAVE_AFTER);
@@ -376,26 +295,6 @@ export class SessionRecordStore {
     this.adopt(answer, sent);
   }
 
-  /**
-   * One value stands in the way of all the others. It is taken out and shown as refused.
-   *
-   * @returns Whether that was so.
-   */
-  private isRefusedInPart(error: ApiError, sent: RecordOnPage): boolean {
-    const saved = this.saved();
-    if (OF_THE_HELD_DATE.has(error.code) && sent.heldDate !== saved.heldDate) {
-      const startDate = (error.args?.['startDate'] as string) ?? '';
-      this.refusedDay.set({ day: sent.heldDate, key: iepErrorKey(error)!, startDate });
-      return true;
-    }
-    const id = error.args?.['objectiveId'] as string | undefined;
-    if (!id || sameResult(sent.results[id], saved.results[id])) return false;
-    this.refuse(id, iepErrorKey(error)!);
-    this.write(id, saved.results[id]);
-    this.taps.update((taps) => taps.filter((t) => t.objectiveId !== id));
-    return true;
-  }
-
   /** The session is not as the page has it, or the person may no longer record it. */
   private async readAgain(error: ApiError): Promise<boolean> {
     const isOfSession =
@@ -447,7 +346,9 @@ export class SessionRecordStore {
       now.status !== before.status ||
       (before.canRecord && !now.canRecord) ||
       (before.canStart && !now.canStart);
-    if (lost || (isMoved && !isOwn)) this.movedOn.set({ session: now, lost });
+    if (lost || (isMoved && !isOwn)) {
+      this.movedOn.set({ session: now, from: before.status, lost });
+    }
     this.reached();
     this.adopt(now, known ?? this.saved());
     return now.canRecord && this.isDirty();
@@ -455,7 +356,8 @@ export class SessionRecordStore {
 
   /** The person did it, and only the answer did not arrive. */
   private isOwnStep(now: IepSessionRecord): boolean {
-    if (now.status === 'Planned') return this.step() === 'undoStart';
+    const step = this.step();
+    if (now.status === 'Planned') return step === 'undoStart' || step === 'setBack';
     return now.iep.status === 'Active' && lastActor(now)?.id === this.auth.user()?.id;
   }
 
@@ -469,7 +371,12 @@ export class SessionRecordStore {
   /** @param known What the API had, or got, when it gave this answer. */
   private adopt(now: IepSessionRecord, known: RecordOnPage): void {
     // The menu counts the sessions that wait for the person, however this page learns of it.
-    if (now.status !== this.session()?.status) this.badges.refresh(true);
+    const shown = this.session();
+    const isAnother =
+      now.status !== shown?.status ||
+      now.isMine !== shown.isMine ||
+      now.needsRecording !== shown.needsRecording;
+    if (isAnother) this.badges.refresh(true);
     const theirs = recordOf(now);
     const before = this.record();
     const saved = this.saved();
@@ -505,15 +412,6 @@ export class SessionRecordStore {
     this.session.set(now);
   }
 
-  private refuse(id: string, key: string): void {
-    // A second refusal of the same tap says no more.
-    const objective =
-      this.session()?.board.find((o) => o.objectiveId === id) ?? this.refused().get(id)?.objective;
-    if (!objective) return;
-    const value = this.record().results[id] ?? null;
-    this.refused.update((all) => new Map(all).set(id, { objective, key, value }));
-  }
-
   /** @param whose The page's own values replace those that are there, or those that are there replace the page's. */
   choose(whose: 'mine' | 'theirs'): void {
     const now = this.conflict();
@@ -532,46 +430,134 @@ export class SessionRecordStore {
   // ---- the steps
 
   start(): Promise<boolean> {
-    return this.go('start', (session) => this.api.startSession(session));
+    return this.go(
+      'start',
+      (session) => this.api.startSession(session),
+      ({ status }) => status === 'Draft',
+    );
   }
 
   undoStart(): Promise<boolean> {
-    return this.go('undoStart', (session) => this.api.undoSessionStart(session));
+    return this.go(
+      'undoStart',
+      (session) => this.api.undoSessionStart(session),
+      ({ status }) => status === 'Planned',
+    );
   }
 
   saveForLater(): Promise<boolean> {
-    return this.go('later', (session, record) =>
-      this.api.recordSession(session, toSend(record, session.board), false),
+    return this.go(
+      'later',
+      (session, record) => this.api.recordSession(session, toSend(record, session.board), false),
+      ({ status, runningSince }) => status === 'Draft' && !runningSince && !this.isDirty(),
     );
   }
 
   sign(finishLater: boolean): Promise<boolean> {
-    return this.go('sign', (session, record) =>
-      this.api.signSession(session, toSend(record, session.board), finishLater),
+    return this.go(
+      'sign',
+      (session, record) =>
+        this.api.signSession(session, toSend(record, session.board), finishLater),
+      ({ status }) => status === 'Incomplete' || status === 'Complete',
     );
   }
 
   complete(): Promise<boolean> {
-    return this.go('complete', (session, record) =>
-      this.api.completeSession(session, toSend(record, session.board)),
+    return this.go(
+      'complete',
+      (session, record) => this.api.completeSession(session, toSend(record, session.board)),
+      ({ status }) => status === 'Complete',
     );
   }
 
-  /** @returns Whether the session is where the step leads. */
-  private async go(step: SessionStep, call: StepCall): Promise<boolean> {
+  // ---- the steps around the record
+
+  markNotHeld(reason: NotHeldReason, text: string | null): Promise<boolean> {
+    return this.go(
+      'notHeld',
+      (session) => this.api.markNotHeld(session, reason, text),
+      ({ status }) => status === 'NotHeld',
+    );
+  }
+
+  setBack(): Promise<boolean> {
+    return this.go(
+      'setBack',
+      (session) => this.api.setSessionBack(session),
+      ({ status }) => status === 'Planned',
+    );
+  }
+
+  /** Null for nobody. */
+  setSubstitute(userId: string | null): Promise<boolean> {
+    return this.go(
+      'substitute',
+      (session) => this.api.setSubstitute(session, userId),
+      ({ substitute }) => (substitute?.id ?? null) === userId,
+    );
+  }
+
+  accept(changeId: string): Promise<boolean> {
+    return this.go(
+      'accept',
+      (session) => this.api.acceptSessionChange(session, changeId),
+      this.isDecided(changeId, 'Accepted'),
+    );
+  }
+
+  reject(changeId: string, reason: string): Promise<boolean> {
+    return this.go(
+      'reject',
+      (session) => this.api.rejectSessionChange(session, changeId, reason),
+      this.isDecided(changeId, 'Rejected'),
+    );
+  }
+
+  setGuardianView(isHidden: boolean): Promise<boolean> {
+    return this.go(
+      'guardianView',
+      (session) => this.api.setSessionGuardianView(session, isHidden),
+      ({ isHiddenFromGuardian }) => isHiddenFromGuardian === isHidden,
+    );
+  }
+
+  /** By this person. */
+  private isDecided(changeId: string, status: 'Accepted' | 'Rejected') {
+    return ({ changes }: IepSessionRecord): boolean =>
+      changes.some(
+        (c) => c.id === changeId && c.status === status && c.decidedBy?.id === this.auth.user()?.id,
+      );
+  }
+
+  /** Takes an answer that another part of the page got. */
+  show(now: IepSessionRecord): void {
+    if (now.id === this.id) this.adopt(now, this.saved());
+  }
+
+  /**
+   * @param isTaken Tells of the session as it is after a refusal whether the step was taken before, and only its answer was lost.
+   * @returns Whether the session is where the step leads.
+   */
+  private async go(
+    step: SessionStep,
+    call: StepCall,
+    isTaken: (session: IepSessionRecord) => boolean,
+  ): Promise<boolean> {
     // The held date that was refused is not signed as another one.
     const isHeldBack =
       (step === 'sign' || step === 'complete') &&
       this.record().heldDate !== this.sendable().heldDate;
     if (this.step() || !this.session() || isHeldBack) return false;
     this.step.set(step);
+    this.lastStep.set(step);
     this.stepError.set(null);
     this.refusedFor.set(null);
     this.movedOn.set(null);
     while (this.running) await this.running;
     this.stopWaiting();
-    let outcome = await this.run(() => this.sendStep(step, call));
-    if (outcome === 'again') outcome = await this.run(() => this.sendStep(step, call));
+    const send = () => this.sendStep(step, call, isTaken);
+    let outcome = await this.run(send);
+    if (outcome === 'again') outcome = await this.run(send);
     if (outcome === 'again') this.stepError.set('iep.sessions.conflict');
     this.step.set(null);
     if (!this.isClosed && this.isDirty() && !this.isPausing) this.wait(SAVE_AFTER);
@@ -587,15 +573,22 @@ export class SessionRecordStore {
     return false;
   }
 
-  private async sendStep(step: SessionStep, call: StepCall): Promise<StepOutcome> {
+  private async sendStep(
+    step: SessionStep,
+    call: StepCall,
+    isTaken: (session: IepSessionRecord) => boolean,
+  ): Promise<StepOutcome> {
     if (!this.session() || this.conflict() || this.isClosed) return 'refused';
     if (step === 'undoStart' && !(await this.isCleared())) return 'refused';
     const session = this.session()!;
     const sent = this.sendable();
+    const hasRecord = WITH_RECORD.has(step);
     try {
       const answer = await firstValueFrom(call(session, sent));
       if (this.isLeft(session.id)) return 'refused';
-      this.take(answer, sent);
+      if (hasRecord) this.take(answer, sent);
+      // What was tapped meanwhile is not saved by it.
+      else this.adopt(answer, this.saved());
       return 'taken';
     } catch (e) {
       if (this.isLeft(session.id)) return 'refused';
@@ -603,7 +596,7 @@ export class SessionRecordStore {
       const key = iepErrorKey(error);
       if (isAway(error)) {
         this.stepError.set('iep.record.notReached');
-        if (step !== 'start' && step !== 'undoStart') {
+        if (hasRecord) {
           this.unanswered.update((all) => [...all, sent]);
           this.tryLater();
         }
@@ -614,39 +607,27 @@ export class SessionRecordStore {
         return 'refused';
       }
       // Nothing is signed without a value that the person has not seen refused.
-      if (this.isRefusedInPart(error, sent)) {
+      if (hasRecord && this.isRefusedInPart(error, sent)) {
+        this.stepError.set(key);
+        return 'refused';
+      }
+      // What was sent is not right, and the session is as it was.
+      if (AROUND_RECORD.has(step) && error.code === 'validation.failed') {
         this.stepError.set(key);
         return 'refused';
       }
       await this.readAgain(error);
-      if (this.isDone(step)) return 'taken';
+      const now = this.session();
+      if (now && !this.conflict() && !this.movedOn() && isTaken(now)) return 'taken';
       if (!this.session() || this.conflict() || this.movedOn() || this.refusal()) return 'refused';
       if (this.failing()) {
         this.stepError.set('iep.record.notReached');
         return 'refused';
       }
       // The page knew its own record again. Another day of a Planned session is for the person to see first.
-      if (error.code === CONFLICT && step !== 'start') return 'again';
+      if (error.code === CONFLICT && (hasRecord || step === 'undoStart')) return 'again';
       this.stepError.set(error.code === CONFLICT ? 'iep.sessions.conflict' : key);
       return 'refused';
-    }
-  }
-
-  /** The step was taken before, and its answer was lost. */
-  private isDone(step: SessionStep): boolean {
-    const session = this.session();
-    if (!session || this.conflict() || this.movedOn()) return false;
-    switch (step) {
-      case 'start':
-        return session.status === 'Draft';
-      case 'undoStart':
-        return session.status === 'Planned';
-      case 'later':
-        return session.status === 'Draft' && !session.runningSince && !this.isDirty();
-      case 'sign':
-        return session.status === 'Incomplete' || session.status === 'Complete';
-      case 'complete':
-        return session.status === 'Complete';
     }
   }
 
@@ -686,20 +667,14 @@ export class SessionRecordStore {
     );
   }
 
-  private forget(): void {
+  protected override forget(): void {
+    super.forget();
     this.stopWaiting();
     this.reached();
-    this.record.set(NO_RECORD);
-    this.saved.set(NO_RECORD);
-    this.taps.set([]);
     this.refusal.set(null);
-    this.stepError.set(null);
-    this.refusedFor.set(null);
     this.conflict.set(null);
     this.movedOn.set(null);
     this.lost.set(null);
-    this.refused.set(new Map());
-    this.refusedDay.set(null);
   }
 
   /** The page was closed, or shows another session. */

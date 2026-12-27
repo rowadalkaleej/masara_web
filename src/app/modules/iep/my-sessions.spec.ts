@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
 import { MyStudentSessions, SessionNeedingAction } from './data-access/session-models';
 import { API, IEP, answerTeam, openIep, openPlan } from './testing/open-iep';
+import { mona, sara } from './testing/iep-data';
 import { mine, pageOf, recording, session, week, withSessions } from './testing/session-data';
 import { arrivedAt } from './testing/page-actions';
 
@@ -141,6 +142,26 @@ describe('what needs action from a care team member', () => {
     expect(page.el.querySelector('.card')!.contains(first)).toBe(true);
   });
 
+  it('begins with those whose day has passed, which lead to the page where they are started or not held', async () => {
+    const past: SessionNeedingAction = {
+      ...running,
+      session: session(2, {
+        ...{ plannedDate: '2026-04-01', needsRecording: true, isMine: true, canStart: true },
+        ...{ provider: sara, substitute: mona, canMarkNotHeld: true },
+      }),
+      runningSince: null,
+    };
+    const page = await openIep('/iep/sessions');
+    await answerAction(page, [past, running]);
+    const [first, second] = [...action(page).querySelectorAll('li')];
+    expect(words(first)).toContain('iep.sessions.marks.needsRecording');
+    expect(words(first)).toContain('iep.sessions.plannedDate: 01/04/2026');
+    expect(words(first)).toContain('iep.sessions.inPlaceOf \u2068Sara\u2069');
+    expect(first.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x2');
+    expect(words(second)).not.toContain('iep.sessions.marks');
+    expect(words(second)).not.toContain('iep.sessions.inPlaceOf');
+  });
+
   it('comes in pages, is not there when it is empty, and says when it could not be read', async () => {
     const page = await openIep('/iep/sessions');
     await answer(page, [mine]);
@@ -176,6 +197,16 @@ describe('the start of a session from "My sessions"', () => {
     await answer(page, [student]);
     return page;
   };
+
+  it('says of one that is held as a substitute for whom', async () => {
+    const page = await openIep('/iep/sessions');
+    const [next] = mine.next;
+    const held = { ...next, provider: sara, substitute: mona, canStart: true };
+    await answer(page, [{ ...mine, next: [held] }]);
+    expect(words(page.el.querySelector('.card li'))).toContain(
+      'iep.sessions.inPlaceOf \u2068Sara\u2069',
+    );
+  });
 
   it('is on each that has a day, and on the next without one, and opens the board', async () => {
     const page = await open();

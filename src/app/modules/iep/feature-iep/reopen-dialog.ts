@@ -41,6 +41,7 @@ export type ReopenResult = 'reopened' | 'refused';
       (sent)="reopen()"
     >
       <p>{{ 'iep.reopen.comesBack' | transloco }}</p>
+      <p>{{ 'iep.reopen.sessions' | transloco }}</p>
       <p>{{ 'iep.reopen.staysRejected' | transloco }}</p>
       @if (store.iep()) {
         <app-written-field

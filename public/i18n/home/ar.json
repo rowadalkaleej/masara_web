@@ -76,7 +76,8 @@
     "rejectedObjective": "تعديل هدف مرفوض في خطة",
     "finishSession": "إنهاء جلسة بدأت",
     "completeSession": "إكمال جلسة غير مكتملة",
-    "moreSessions": "جلسات أخرى بانتظارك"
+    "moreSessions": "جلسات أخرى بانتظارك",
+    "recordSession": "تسجيل جلسة مضى يومها"
   },
   "actions": {
     "enterMarks": "إدخال",

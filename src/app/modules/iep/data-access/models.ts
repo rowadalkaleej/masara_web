@@ -480,7 +480,15 @@ export type HistoryKind =
   | 'SessionStartUndone'
   | 'SessionRecorded'
   | 'SessionSigned'
-  | 'SessionCompleted';
+  | 'SessionCompleted'
+  | 'SessionNotHeld'
+  | 'SessionSetBack'
+  | 'SubstituteChanged'
+  | 'SessionGuardianViewChanged'
+  | 'SessionChangeProposed'
+  | 'SessionChangeAccepted'
+  | 'SessionChangeApplied'
+  | 'SessionChangeRejected';
 
 export interface HistoryItem {
   id: string;

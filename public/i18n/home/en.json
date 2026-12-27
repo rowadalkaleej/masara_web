@@ -76,7 +76,8 @@
     "rejectedObjective": "Change a rejected objective of an IEP",
     "finishSession": "Finish a started session",
     "completeSession": "Complete an incomplete session",
-    "moreSessions": "More sessions that wait for you"
+    "moreSessions": "More sessions that wait for you",
+    "recordSession": "Record a session whose day has passed"
   },
   "actions": {
     "enterMarks": "Enter",

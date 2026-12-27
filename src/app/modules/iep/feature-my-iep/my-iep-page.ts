@@ -95,15 +95,20 @@ const NO_TERM = 'iep.guardian_terms.not_found';
       }
       @for (iep of p.ieps; track iep.id) {
         @if (p.ieps.length === 1) {
-          <app-my-iep-view [iep]="iep" />
+          <app-my-iep-view [iep]="iep" [studentId]="p.student.id" [termId]="p.termId" />
         } @else {
-          <details [open]="$first">
+          <details #folded [open]="$first" (toggle)="folded.open && open(iep.id)">
             <summary>
               {{ 'iep.title' | transloco }}: <bdi>{{ iep.startDate | appDate }}</bdi> –
               <bdi>{{ iep.endedOn ?? iep.endDate | appDate }}</bdi>
               ({{ 'iep.statuses.' + iep.status | transloco }})
             </summary>
-            <app-my-iep-view [iep]="iep" />
+            <app-my-iep-view
+              [iep]="iep"
+              [studentId]="p.student.id"
+              [termId]="p.termId"
+              [isOpen]="$first || opened().has(iep.id)"
+            />
           </details>
         }
       }
@@ -174,6 +179,8 @@ export class MyIepPage {
   /** A translation key. */
   protected readonly error = signal<string | null>(null);
   protected readonly again = new Subject<void>();
+  /** The ids of the folded IEPs that were opened. */
+  protected readonly opened = signal<ReadonlySet<string>>(new Set());
 
   protected readonly chosen = computed(() => {
     const terms = this.page()?.terms ?? [];
@@ -184,6 +191,10 @@ export class MyIepPage {
     studentId: this.studentId(),
     term: this.term() ?? null,
   }));
+
+  protected open(iepId: string): void {
+    this.opened.update((ids) => new Set(ids).add(iepId));
+  }
 
   constructor() {
     merge(toObservable(this.address), this.again)

@@ -290,9 +290,11 @@ describe('completing an IEP by hand', () => {
     const page = await openPlan(activated);
     await choose(page, 'complete');
     expect(dialog()!.textContent).toContain('iep.ending.complete.whatItDoes');
+    expect(dialog()!.textContent).toContain('iep.ending.plannedNotHeld');
     await page.click(send(page, 'complete'));
     const post = page.http.expectOne(COMPLETE);
     expect(post.request.headers.get('If-Match')).toBe('"7"');
+    expect(post.request.body).toEqual({ endAnyway: false });
     post.flush({ iep: completed });
     await page.render();
     await dialogGone(page);
@@ -343,6 +345,64 @@ describe('completing an IEP by hand', () => {
     page.http.expectOne(IEP).flush({ ...waiting, version: 9 });
     await page.render();
     expect(dialog()!.querySelectorAll('li')).toHaveLength(3);
+  });
+
+  const ofSession = (kind: 'DraftSession' | 'IncompleteSession' | 'SessionChange', n: number) => ({
+    ...{ kind, id: `${kind}-${n}`, name: { ar: 'نطق', en: 'Speech therapy' } },
+    ...{ section: null, sessionId: `x${n}`, sessionNumber: n },
+  });
+  const refuse = async (page: Page, body: object) => {
+    page.http.expectOne(COMPLETE).flush(body, { status: 409, statusText: 'Conflict' });
+    await page.render();
+    page.http.expectOne(IEP).flush({ ...activated, version: 9 });
+    await page.render();
+  };
+
+  it('names the sessions that are not finished, and ends all the same when the Supervisor says so', async () => {
+    const page = await openPlan(activated);
+    await choose(page, 'complete');
+    await page.click(send(page, 'complete'));
+    await refuse(page, {
+      code: 'iep.completion.unfinished_sessions',
+      unfinished: [ofSession('DraftSession', 3), ofSession('IncompleteSession', 5)],
+    });
+    const links = [...dialog()!.querySelectorAll('li a')];
+    expect(links.map(words)).toEqual([
+      'iep.ending.unfinished.DraftSession Speech therapy 3',
+      'iep.ending.unfinished.IncompleteSession Speech therapy 5',
+    ]);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/iep/sessions/x3',
+      '/iep/sessions/x5',
+    ]);
+    expect(dialog()!.textContent).toContain('iep.ending.unfinishedStay');
+    expect([...dialog()!.querySelectorAll('mat-dialog-actions button')].map(words)).toEqual([
+      'iep.ending.complete.wait',
+      'iep.ending.complete.endAnyway',
+    ]);
+    await page.click(page.button('iep.ending.complete.endAnyway', dialog()!));
+    const again = page.http.expectOne(COMPLETE);
+    expect(again.request.headers.get('If-Match')).toBe('"9"');
+    expect(again.request.body).toEqual({ endAnyway: true });
+    again.flush({ iep: completed });
+    await page.render();
+    await dialogGone(page);
+    expect(words(card(page).querySelector('h2'))).toBe('iep.ended.title.Completed');
+  });
+
+  it('leads to a change of a session that waits, and can be tried again once the IEP was read again', async () => {
+    const page = await openPlan(activated);
+    await choose(page, 'complete');
+    await page.click(send(page, 'complete'));
+    await refuse(page, {
+      code: 'iep.completion.waiting',
+      waiting: [ofSession('SessionChange', 4)],
+    });
+    const link = dialog()!.querySelector('li a')!;
+    expect(words(link)).toBe('iep.ending.unfinished.SessionChange Speech therapy 4');
+    expect(link.getAttribute('href')).toBe('/iep/sessions/x4');
+    // Somebody can have decided since, which the IEP does not say.
+    expect(send(page, 'complete').disabled).toBe(false);
   });
 
   it('gives way when somebody else ended the IEP first, and the page says so', async () => {
@@ -420,6 +480,8 @@ describe('ending an IEP as cancelled', () => {
     const page = await openPlan(activated);
     await choose(page, 'cancel');
     expect(dialog()!.textContent).toContain('iep.ending.cancel.whatItDoes');
+    expect(dialog()!.textContent).toContain('iep.ending.plannedNotHeld');
+    expect(dialog()!.textContent).toContain('iep.ending.unfinishedStay');
     expect([...dialog()!.querySelectorAll('button')].map(words)).toEqual([
       'iep.ending.keep',
       'iep.ending.cancel.send',

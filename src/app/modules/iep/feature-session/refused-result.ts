@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { SessionRecordStore } from '../data-access/session-record.store';
+import { RecordEditing } from '../data-access/record-editing';
 import { hasResult } from '../data-access/session-values';
 import { IepResultPipe } from '../ui/result-text';
 
@@ -27,7 +27,7 @@ import { IepResultPipe } from '../ui/result-text';
   styles: '.alert { margin: 0; }',
 })
 export class RefusedResultText {
-  private readonly store = inject(SessionRecordStore);
+  private readonly store = inject(RecordEditing);
 
   readonly objectiveId = input.required<string>();
   protected readonly refused = computed(() => this.store.refused().get(this.objectiveId()));

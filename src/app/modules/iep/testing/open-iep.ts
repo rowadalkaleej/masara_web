@@ -16,7 +16,7 @@ import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { ConfirmOptions, ConfirmService } from '@shared';
 import { HistoryItem, Iep, SetUpOptions } from '../data-access/models';
 import { IepActivation } from '../data-access/activation-models';
-import { WAITING_KINDS } from '../data-access/ending-models';
+import { SESSION_KINDS, WAITING_KINDS } from '../data-access/ending-models';
 import { ENDS_BEFORE, LEFT_OUT, NEEDS_SOMEBODY } from '../data-access/next-models';
 import { iepRoutes } from '../iep.routes';
 import { ready } from './iep-data';
@@ -70,6 +70,18 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['record.moved.Complete', 'name'],
   ['record.said.undone', 'objective', 'result'],
   ['record.finish.signature', 'name'],
+  ['sessions.held', 'held', 'total'],
+  ['sessions.toDecide.by', 'day', 'name'],
+  ['sessions.marks.substitute', 'name'],
+  ['sessions.inPlaceOf', 'name'],
+  ['record.substitute.holds', 'name', 'provider'],
+  ['record.substitute.youHold', 'provider'],
+  ['record.substitute.objectivesOf', 'name'],
+  ['record.change.count', 'n'],
+  ['record.changes.proposedBy', 'name', 'at'],
+  ['record.changes.madeBy', 'name', 'at'],
+  ['record.changes.decidedBy', 'name', 'at'],
+  ['record.changes.past', 'n'],
   ...[
     ...[...NEEDS_SOMEBODY, ...ENDS_BEFORE, 'AgeRange', 'other'].map(
       (k) => `carriedOver.settle.${k}`,
@@ -77,6 +89,9 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
     ...[...LEFT_OUT, 'other'].map((k) => `carriedOver.leftOut.${k}`),
     ...[...WAITING_KINDS, 'ObjectiveWithoutResponsible'].map((k) => `ending.unfinished.${k}`),
   ].map((key) => [key, 'name'] as const),
+  ...['SessionChange', ...SESSION_KINDS].map(
+    (k) => [`ending.unfinished.${k}`, 'name', 'number'] as const,
+  ),
 ];
 const texts = Object.fromEntries(
   SENTENCES.map(([key, ...params]) => [

@@ -29,6 +29,10 @@ import { WrittenField } from './section-form';
       (sent)="cancel()"
     >
       <p>{{ 'iep.ending.cancel.whatItDoes' | transloco }}</p>
+      @if (store.iep()?.status === 'Active') {
+        <p>{{ 'iep.ending.plannedNotHeld' | transloco }}</p>
+        <p>{{ 'iep.ending.unfinishedStay' | transloco }}</p>
+      }
       @if (store.iep()?.canDelete) {
         <p>{{ 'iep.ending.cancel.orDelete' | transloco }}</p>
       }
