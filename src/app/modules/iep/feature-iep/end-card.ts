@@ -14,7 +14,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, HasUnsavedChanges, translationChanges } from '@shared';
 import { Iep } from '../data-access/models';
 import { EndFacts } from '../ui/end-facts';
-import { IEP_STYLES } from '../ui/iep-ui';
+import { IEP_STYLES, IepIsolatedPipe } from '../ui/iep-ui';
 import { countText } from '../ui/setting-text';
 import { PartDialog } from './iep-dialog';
 import { ABOUT_TITLE, END_TITLE } from './iep-titles';
@@ -31,7 +31,16 @@ import { placeOfUnfinished, waitsForSupervisor } from './unfinished';
 @Component({
   selector: 'app-end-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, AppDatePipe, EndFacts, MatButton, PlaceList, PrepareNext],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    AppDatePipe,
+    EndFacts,
+    IepIsolatedPipe,
+    MatButton,
+    PlaceList,
+    PrepareNext,
+  ],
   template: `
     @let i = iep();
     @if (i.ended; as end) {
@@ -54,8 +63,10 @@ import { placeOfUnfinished, waitsForSupervisor } from './unfinished';
       <section class="card ending" [class.past]="ending.period === 'Grace'">
         <h2 class="card-title" tabindex="-1" [id]="titleId">{{ headline() }}</h2>
         <p>
-          {{ 'iep.ending.completesOn' | transloco }}
-          <bdi>{{ ending.completesOn | appDate }}</bdi>
+          {{
+            'iep.ending.completesOn'
+              | transloco: { date: (ending.completesOn | appDate | iepIsolated) }
+          }}
         </p>
         @if (i.canPrepareNext) {
           <p class="after">{{ 'iep.next.nearTheEnd' | transloco }}</p>

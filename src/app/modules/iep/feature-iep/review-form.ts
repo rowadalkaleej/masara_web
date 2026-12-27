@@ -90,7 +90,7 @@ type Decisions = Readonly<Record<string, ReviewDecision>>;
       margin: 0;
     }
     .name {
-      font-weight: 600;
+      font-weight: 500;
       font-size: 13px;
     }
     .goal {

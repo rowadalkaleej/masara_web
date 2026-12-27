@@ -564,7 +564,12 @@ import { WideTable } from './wide-table';
       </section>
     }
 
-    <app-settings-card [settings]="i.settings" [canEdit]="false" [isDraft]="i.status === 'Draft'" />
+    <app-settings-card
+      [settings]="i.settings"
+      [canEdit]="false"
+      [isDraft]="i.status === 'Draft'"
+      [sections]="i.sections"
+    />
 
     @for (note of notes(); track note.kind) {
       <section class="card note">
@@ -599,7 +604,8 @@ import { WideTable } from './wide-table';
       }
       .name {
         margin: 0 0 12px;
-        font-size: 20px;
+        font-size: 22px;
+        line-height: 30px;
         overflow-wrap: anywhere;
       }
       .draft {
@@ -609,7 +615,7 @@ import { WideTable } from './wide-table';
       }
       h3 {
         margin: 16px 0 8px;
-        font-size: 16px;
+        font-size: 14px;
         overflow-wrap: anywhere;
       }
       h4 {
@@ -618,6 +624,8 @@ import { WideTable } from './wide-table';
       }
       .objective,
       .point {
+        /* A part that is not a block is cut where a sheet ends. */
+        display: block;
         padding-block: 8px;
       }
       .objective + .objective,
@@ -660,6 +668,7 @@ import { WideTable } from './wide-table';
         }
         .name {
           font-size: 15pt;
+          line-height: 1.4;
         }
         .fields {
           gap: 1mm 4mm;

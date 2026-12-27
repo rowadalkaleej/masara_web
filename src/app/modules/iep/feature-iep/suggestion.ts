@@ -189,6 +189,8 @@ export class SuggestionDecision implements HasUnsavedChanges {
   /** Keeps the ids of the page apart. */
   readonly itemId = input.required<string>();
   readonly textKey = input.required<string>();
+  /** What the approval means, when it is not the same on every IEP. */
+  readonly approvalKey = input<string>();
   /** The form closed: the focus goes back to the suggestion. */
   readonly closed = output<void>();
 
@@ -220,7 +222,7 @@ export class SuggestionDecision implements HasUnsavedChanges {
     const { id } = this.suggestion();
     const sure = await this.confirm.ask({
       titleKey: `${this.textKey()}.approval.title`,
-      messageKey: `${this.textKey()}.approval.message`,
+      messageKey: this.approvalKey() ?? `${this.textKey()}.approval.message`,
       params: { name: this.name() },
       acceptKey: `${this.textKey()}.approve`,
     });

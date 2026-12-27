@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -12,11 +21,9 @@ import {
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { IepPresentLevel } from '../data-access/models';
+import { ALL_ENTRIES, IepPresentLevel } from '../data-access/models';
+import { FormInPlace } from './form-in-place';
 import { PresentLevelFields, levelTexts, presentLevelForm } from './present-level-fields';
-
-/** The most that the API gives. */
-const ALL = 500;
 
 /** Adds the present level of a domain that has none, such as the one that an added objective brought in. */
 @Component({
@@ -31,12 +38,12 @@ const ALL = 500;
     MatButton,
   ],
   template: `
-    @if (adding()) {
+    @if (place.opened()) {
       <h3>{{ 'iep.presentLevel.add' | transloco }}</h3>
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
-      <form (submit)="$event.preventDefault(); save()" novalidate>
+      <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
         <app-form-field
           class="domain"
           [label]="'iep.ownText.domain' | transloco"
@@ -62,7 +69,7 @@ const ALL = 500;
         </div>
       </form>
     } @else {
-      <button matButton="outlined" type="button" (click)="open()">
+      <button #adder matButton="outlined" type="button" (click)="open()">
         {{ 'iep.presentLevel.add' | transloco }}
       </button>
     }
@@ -92,13 +99,17 @@ export class AddPresentLevel implements HasUnsavedChanges {
   /** Those that the IEP has. */
   readonly levels = input.required<readonly IepPresentLevel[]>();
 
-  protected readonly adding = signal(false);
+  private readonly adder = viewChild<unknown, ElementRef<HTMLElement>>('adder', {
+    read: ElementRef,
+  });
+  /** Closed, all that is left is the button. */
+  protected readonly place = new FormInPlace<'add'>(() => this.adder()?.nativeElement.focus());
   protected readonly error = signal<string | null>(null);
   protected readonly domainId = new FormControl<string | null>(null, Validators.required);
   protected readonly form = presentLevelForm();
   private readonly taken = computed(() => new Set(this.levels().map((l) => l.domain.id)));
   private readonly all = new Loaded<DefinitionSummary[]>(() =>
-    this.definitions.for('catalog.domain').lookup({ limit: ALL }),
+    this.definitions.for('catalog.domain').lookup({ limit: ALL_ENTRIES }),
   );
   protected readonly domains = this.all.map((list) => list.filter((d) => !this.taken().has(d.id)));
 
@@ -107,7 +118,7 @@ export class AddPresentLevel implements HasUnsavedChanges {
   }
 
   protected open(): void {
-    this.adding.set(true);
+    this.place.open('add');
     this.all.reload();
   }
 
@@ -115,7 +126,7 @@ export class AddPresentLevel implements HasUnsavedChanges {
     this.domainId.reset();
     this.form.reset();
     this.error.set(null);
-    this.adding.set(false);
+    this.place.close();
   }
 
   protected save(): void {

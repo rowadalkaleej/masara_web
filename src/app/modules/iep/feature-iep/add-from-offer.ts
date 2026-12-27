@@ -112,7 +112,8 @@ export interface Ticked<E extends IepEntry> {
     }
     h3 {
       margin: 0 0 4px;
-      font-size: 16px;
+      font-size: 17px;
+      line-height: 24px;
       font-weight: 700;
       overflow-wrap: anywhere;
     }

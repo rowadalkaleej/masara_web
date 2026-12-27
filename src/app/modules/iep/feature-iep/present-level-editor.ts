@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -14,6 +17,7 @@ import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepPresentLevel } from '../data-access/models';
 import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
+import { FormInPlace } from './form-in-place';
 import {
   LEVEL_TEXTS,
   PresentLevelFields,
@@ -29,19 +33,19 @@ import {
   template: `
     @let l = level();
     <div class="title">
-      <h3>{{ l.domain | localName }}</h3>
-      @if (canEdit() && !editing()) {
-        <button matButton="outlined" type="button" (click)="editing.set(true)">
+      <h3 #heading tabindex="-1">{{ l.domain | localName }}</h3>
+      @if (canEdit() && !edits()) {
+        <button matButton="outlined" type="button" (click)="place.open('edit')">
           {{ 'iep.edit' | transloco }}
           <span class="cdk-visually-hidden">{{ l.domain | localName }}</span>
         </button>
       }
     </div>
-    @if (canEdit() && editing()) {
+    @if (edits()) {
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
-      <form (submit)="$event.preventDefault(); save()" novalidate>
+      <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
         <app-present-level-fields [form]="form" [idSuffix]="l.id" />
         <div class="form-actions">
           <button matButton type="button" [disabled]="store.busy()" (click)="close()">
@@ -92,7 +96,9 @@ export class PresentLevelEditor implements HasUnsavedChanges {
   readonly level = input.required<IepPresentLevel>();
   readonly canEdit = input.required<boolean>();
 
-  protected readonly editing = signal(false);
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  protected readonly place = new FormInPlace<'edit'>(() => this.heading().nativeElement.focus());
+  protected readonly edits = computed(() => this.canEdit() && !!this.place.opened());
   protected readonly error = signal<string | null>(null);
   protected readonly form = presentLevelForm();
 
@@ -134,7 +140,7 @@ export class PresentLevelEditor implements HasUnsavedChanges {
   protected close(): void {
     this.fill(this.level(), true);
     this.error.set(null);
-    this.editing.set(false);
+    this.place.close();
   }
 
   private fill(level: IepPresentLevel, all: boolean): void {

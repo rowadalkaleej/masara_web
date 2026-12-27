@@ -294,8 +294,8 @@ import { MyObjective } from './my-objective';
     }
     mat-icon {
       flex: none;
-      inline-size: 20px;
-      block-size: 20px;
+      inline-size: 18px;
+      block-size: 18px;
     }
   `,
 })

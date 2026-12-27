@@ -206,6 +206,8 @@ describe('printing an IEP', () => {
     const page = await openPrinted({ iep: { ...onPaper.iep, skillServices: [goal] } });
     expect(page.el.textContent).toContain('iep.goals.withoutObjective');
     expect(page.el.textContent).toContain('Reads a word');
+    // Only a block is kept whole on one sheet.
+    expect(getComputedStyle(page.el.querySelector('app-point-view.point')!).display).toBe('block');
   });
 
   describe('the calendar of weeks', () => {
@@ -233,6 +235,23 @@ describe('printing an IEP', () => {
       expect(page.el.textContent).not.toContain('iep.print.calendar.isCut');
     });
 
+    it('has weeks as wide in the last, shorter table as in the first', async () => {
+      const page = await openPrinted({ calendar: { ...calendar, weeks: weeks(45) } });
+      const widths = tables(page).map((table) => {
+        const whole = Number(table.style.getPropertyValue('--of-first'));
+        const names = parseFloat(table.querySelector<HTMLElement>('thead th')!.style.inlineSize);
+        const count = table.querySelectorAll('thead .week').length;
+        return { whole, names: whole * names, week: (whole * (100 - names)) / count };
+      });
+      expect(widths[0]).toEqual({ whole: 1, names: 20, week: 4 });
+      for (const { names, week } of widths) {
+        expect(names).toBeCloseTo(20);
+        expect(week).toBeCloseTo(4);
+      }
+      // 20 for the names, and 5 weeks of 4.
+      expect(widths[2].whole).toBeCloseTo(0.4);
+    });
+
     it('goes on in further tables, and says when it is cut', async () => {
       const page = await openPrinted({
         calendar: { ...calendar, weeks: weeks(45), isCut: true, supportServices: [] },
@@ -243,6 +262,15 @@ describe('printing an IEP', () => {
       expect(page.el.textContent).toContain('iep.print.calendar.isCut');
       expect(page.el.textContent).not.toContain('iep.print.calendar.groups.supportServices');
     });
+  });
+
+  it('keeps the number of the sheet left to right in Arabic too', async () => {
+    const page = await openPrinted();
+    await TestBed.inject(LanguageService).use('ar');
+    localStorage.removeItem('masara.lang');
+    await page.render();
+    expect(sheetRules()).toMatch(/@top-center [^}]*direction: rtl/);
+    expect(sheetRules()).toMatch(/@bottom-center [^}]*direction: ltr/);
   });
 
   it('is in a log that is read when it is opened', async () => {

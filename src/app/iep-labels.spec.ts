@@ -12,7 +12,12 @@ import {
 } from '@modules/iep/data-access/models';
 import { IepActivation } from '@modules/iep/data-access/activation-models';
 import { ACCOMMODATION_TYPES } from '@modules/iep/data-access/accommodation-models';
-import { LEFT_OUT, NEEDS_SOMEBODY, ObjectiveToCarry } from '@modules/iep/data-access/next-models';
+import {
+  ENDS_BEFORE,
+  LEFT_OUT,
+  NEEDS_SOMEBODY,
+  ObjectiveToCarry,
+} from '@modules/iep/data-access/next-models';
 import { LIKELY_REASONS } from '@modules/iep/data-access/section-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import {
@@ -80,7 +85,12 @@ const team = {
   members: [],
   requiredSpecializations: [],
 };
-const words = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
+/** Without the marks that keep a value in its place in the sentence. */
+const words = (el: Element) =>
+  el
+    .textContent!.replace(/[\u2066-\u2069]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const value = (text: string) => ({ value: text, ar: null, en: null });
 const change = (field: string, before: string | null, after: string | null): HistoryChange => ({
@@ -676,10 +686,40 @@ describe('the IEP screens, with the real translations', () => {
   });
 
   it.each([
-    { ...arabic, session: ['علاج النطق', 'منى', '20'], support: 'دعم اجتماعي' },
-    { ...english, session: ['Speech therapy', 'Mona', '20'], support: 'Social support' },
+    {
+      ...arabic,
+      session: ['علاج النطق', 'منى'],
+      support: 'دعم اجتماعي',
+      totals: [
+        [1, 'ويُزال معها الإجمالي المحدد يدويًا: جلسة واحدة.'],
+        [2, 'ويُزال معها الإجمالي المحدد يدويًا: جلستان.'],
+        [3, 'ويُزال معها الإجمالي المحدد يدويًا: 3 جلسات.'],
+        [20, 'ويُزال معها الإجمالي المحدد يدويًا: 20 جلسة.'],
+      ] as const,
+    },
+    {
+      ...english,
+      session: ['Speech therapy', 'Mona'],
+      support: 'Social support',
+      totals: [
+        [1, 'The total set by hand, 1 session, goes with it.'],
+        [20, 'The total set by hand, 20 sessions, goes with it.'],
+      ] as const,
+    },
   ])('ask in words before a service is removed ($language)', async (given) => {
-    const page = await openPlan(withServices, given);
+    const byHand = given.totals.map(([totalSessions]) => ({
+      ...speech,
+      id: `hand-${totalSessions}`,
+      totalSessions,
+      isTotalByHand: true,
+    }));
+    const page = await openPlan(
+      {
+        ...withServices,
+        services: { ...withServices.services, sessionServices: [speech, ...byHand] },
+      },
+      given,
+    );
     const question = async (item: Element) => {
       const { common } = given.translations;
       await pressIn(page, item, common.remove);
@@ -692,12 +732,16 @@ describe('the IEP screens, with the real translations', () => {
       }
       return text;
     };
-    const [calculated, byHand] = page.el.querySelectorAll('app-session-service-item');
+    const [calculated, ...items] = page.el.querySelectorAll('app-session-service-item');
     const texts = given.translations.iep.services.remove;
-    const also = texts.session.total.replace('{{total}}', '20');
-    expect(await question(calculated)).not.toContain(also);
-    const asked = await question(byHand);
-    for (const text of [texts.session.title, also, ...given.session]) expect(asked).toContain(text);
+    const [start] = texts.session.total.split('{{sessions}}');
+    expect(await question(calculated)).not.toContain(start);
+    for (const [i, [, also]] of given.totals.entries()) {
+      const asked = await question(items[i]);
+      for (const text of [texts.session.title, also, ...given.session]) {
+        expect(asked).toContain(text);
+      }
+    }
     const support = page.el.querySelector('.support app-support-service-item')!;
     expect(await question(support)).toContain(given.support);
   });
@@ -1377,7 +1421,8 @@ describe('the IEP screens, with the real translations', () => {
         ['هذه الخطة مكتملة', 'انتهت تلقائيًا بعد فترة السماح', 'انتهت الخطة · 01/06/2026'],
         ['هذه الخطة ملغاة', 'سارة', 'لم يُسجل شيء.'],
       ],
-      toCome: /بعد\.|اختياري/,
+      // But for the heading of the optional sections.
+      toCome: /بعد\.|(?<!الأقسام ال)اختياري/,
     },
     {
       ...english,
@@ -1385,7 +1430,7 @@ describe('the IEP screens, with the real translations', () => {
         ['This IEP is completed', 'By itself, after the grace', 'The IEP ended · 01/06/2026'],
         ['This IEP is cancelled', 'Sara', 'Nothing was recorded.'],
       ],
-      toCome: /\byet\b|optional/i,
+      toCome: /\byet\b|optional(?! sections)/i,
     },
   ])('have every text of an IEP that ended ($language)', async (given) => {
     for (const [i, iep] of ended.entries()) {
@@ -1423,7 +1468,15 @@ describe('the IEP screens, with the real translations', () => {
     { ...arabic, from: 'الخطة من 01/09/2025 إلى 30/04/2026' },
     { ...english, from: 'IEP from 01/09/2025 to 30/04/2026' },
   ])('have every text of what came from the IEP before ($language)', async (given) => {
-    const kinds = [...LEFT_OUT, ...NEEDS_SOMEBODY, 'AgeRange', 'LeftOutToy', 'Something'];
+    const kinds = [
+      ...LEFT_OUT,
+      ...NEEDS_SOMEBODY,
+      ...ENDS_BEFORE,
+      'AgeRange',
+      'LeftOutToy',
+      'Something',
+    ];
+    const name = given.language === 'ar' ? 'يقرأ عشر كلمات' : 'Reads ten words';
     const page = await openPlan(
       {
         ...started,
@@ -1440,8 +1493,9 @@ describe('the IEP screens, with the real translations', () => {
     const card = page.el.querySelector('app-carried-over-card')!;
     expect(words(card)).toContain(given.from);
     expect(card.querySelectorAll('li')).toHaveLength(kinds.length);
-    expect(words(card)).toContain(settle.other);
-    expect(words(card)).toContain(leftOut.other);
+    for (const text of [settle.other, leftOut.other, settle.SessionServiceEnds]) {
+      expect(words(card)).toContain(text.replace('{{name}}', name));
+    }
     expect(card.textContent).not.toMatch(RAW);
     await pressIn(page, card, objectives.open);
     page.http.expectOne(`${IEP}/carry-over`).flush({

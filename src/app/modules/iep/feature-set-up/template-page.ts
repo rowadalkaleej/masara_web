@@ -52,12 +52,14 @@ import { SETTING_GROUPS } from '../ui/setting-text';
         <h2 class="card-title">{{ 'iep.settingsCard.groups.about' | transloco }}</h2>
         @if (chosen()) {
           <p>
-            <app-tag tone="gold">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
+            <app-tag tone="primary">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
           </p>
         }
         <dl class="fields">
           <dt>{{ 'iep.setUp.whenToUse' | transloco }}</dt>
-          <dd>{{ (o.whenToUse | iepText) || ('iep.setUp.noNote' | transloco) }}</dd>
+          <dd>
+            <bdi>{{ (o.whenToUse | iepText) || ('iep.setUp.noNote' | transloco) }}</bdi>
+          </dd>
         </dl>
         @if (o.isStandard) {
           <p class="muted">{{ 'iep.setUp.standardNote' | transloco }}</p>

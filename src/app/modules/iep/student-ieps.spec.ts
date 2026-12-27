@@ -1,6 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import { IEP_STUDENT_LINKS } from './iep.extensions';
 import { draft, summary } from './testing/iep-data';
-import { API, openIep } from './testing/open-iep';
+import { API, TEAM, openIep, readOnlyTeam } from './testing/open-iep';
 
 const LIST = `${API}/students/s1/ieps`;
 
@@ -20,6 +21,25 @@ describe("the student's IEPs", () => {
     expect(second.textContent).toContain('iep.setUp.noRange');
     // It is a date to activate a Draft by.
     expect(second.textContent).not.toContain('iep.activateBy');
+  });
+
+  it('names the student in its title, and does without the name when it cannot be read', async () => {
+    const page = await openIep('/iep/students/s1');
+    const title = () => page.el.querySelector('h1')!.textContent!.trim();
+    page.http.expectOne(LIST).flush([summary]);
+    expect(title()).toBe('iep.list.title');
+    page.http.expectOne(TEAM).flush({ ...readOnlyTeam, student: draft.student });
+    await page.render();
+    expect(title()).toMatch(/^iep\.list\.titleOf .*Reem · .*RA-1/);
+    TestBed.resetTestingModule();
+
+    const nameless = await openIep('/iep/students/s1');
+    nameless.http.expectOne(LIST).flush([summary]);
+    nameless.http.expectOne(TEAM).flush(null, { status: 503, statusText: 'Unavailable' });
+    await nameless.render();
+    expect(nameless.el.querySelector('h1')!.textContent).toContain('iep.list.title');
+    expect(nameless.el.querySelector('[role=alert]')).toBeNull();
+    expect(nameless.el.querySelectorAll('.card')).toHaveLength(1);
   });
 
   it('says how an IEP comes to be when there is none', async () => {

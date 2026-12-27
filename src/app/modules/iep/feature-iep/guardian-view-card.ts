@@ -9,7 +9,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { FormControl, FormGroup } from '@angular/forms';
+import { FormGroup } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -18,12 +18,11 @@ import { Observable } from 'rxjs';
 import { IepGuardianView } from '../data-access/activation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { GuardianPart, Iep } from '../data-access/models';
+import { Iep } from '../data-access/models';
 import { IepPersonPipe } from '../ui/iep-ui';
 import { fieldText } from '../ui/setting-text';
-import { fillUntouched } from './controls';
 import { EditCard } from './edit-card';
-import { GuardianPartsField } from './guardian-parts-field';
+import { GuardianPartsChoice, GuardianPartsField } from './guardian-parts-field';
 import { FormFrame, SectionForm } from './section-form';
 
 /** Changes what the guardian sees of an IEP that was activated, also after it ended. */
@@ -33,7 +32,7 @@ import { FormFrame, SectionForm } from './section-form';
   imports: [TranslocoPipe, FormFrame, GuardianPartsField],
   template: `
     <app-form-frame [error]="error()" (sent)="save()" (closed)="closed.emit()">
-      <app-guardian-parts-field [control]="form.controls.parts" [hasEnded]="hasEnded()" />
+      <app-guardian-parts-field [choice]="choice" [hasEnded]="hasEnded()" />
       @if (view().isCancelledShown === false) {
         <p class="muted">{{ 'iep.guardianView.cancelled.partsLater' | transloco }}</p>
       } @else if (!view().parts.length) {
@@ -49,15 +48,14 @@ export class GuardianViewForm extends SectionForm {
   readonly view = input.required<IepGuardianView>();
   readonly hasEnded = input.required<boolean>();
 
-  protected readonly form = new FormGroup({
-    parts: new FormControl<GuardianPart[]>([], { nonNullable: true }),
-  });
+  protected readonly choice = new GuardianPartsChoice();
+  protected readonly form = new FormGroup({ parts: this.choice.control });
 
   constructor() {
     super();
     effect(() => {
       const { parts } = this.view();
-      untracked(() => fillUntouched(this.form, { parts }, [['parts']]));
+      untracked(() => this.choice.follow(parts));
     });
   }
 

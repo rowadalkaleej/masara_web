@@ -1,3 +1,5 @@
+import { HttpRequest } from '@angular/common/http';
+import { TestRequest } from '@angular/common/http/testing';
 import { openPlan } from './open-iep';
 
 /** What the specs of the plan do on its page and in its dialogs. */
@@ -25,6 +27,20 @@ export const checkboxOf = (root: ParentNode, text: string) =>
   [...root.querySelectorAll('mat-checkbox')]
     .find((c) => c.textContent!.includes(text))!
     .querySelector('input')!;
+
+/** The request that goes out a moment after what was typed. */
+export async function requestTo(
+  p: Opened,
+  matches: (request: HttpRequest<unknown>) => boolean,
+): Promise<TestRequest> {
+  for (let i = 0; i < 300; i++) {
+    const [asked] = p.http.match(matches);
+    if (asked) return asked;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await p.render();
+  }
+  throw new Error('There was no such request.');
+}
 
 /** The dialog is gone once its animation has ended. */
 export async function dialogGone(p: Opened) {

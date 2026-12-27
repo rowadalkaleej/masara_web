@@ -261,8 +261,11 @@ describe('notification template labels, with the real translations', () => {
     expect(el.querySelector('.key')?.textContent?.trim()).toBe(label);
   });
 
-  it.each([ar, en])('lists the placeholders {outcome} and {date}', ({ templates }) => {
-    expect(templates.placeholders).toContain('{outcome}');
-    expect(templates.placeholders).toContain('{date}');
+  /** What the API fills, in one template or another. */
+  const FILLED =
+    'student number link code minutes grade group branch what title reason date outcome'.split(' ');
+  it.each([ar, en])('lists every placeholder that the API fills, and no other', ({ templates }) => {
+    const listed = templates.placeholders.match(/\{\w+\}/g)!;
+    expect(listed.sort()).toEqual(FILLED.map((name) => `{${name}}`).sort());
   });
 });

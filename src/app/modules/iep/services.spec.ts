@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Iep, IepObjective } from './data-access/models';
 import { IepServices, IepSessionService, ProviderChanged } from './data-access/service-models';
 import {
+  activated,
+  completed,
   entry,
   mona,
   noServices,
@@ -15,7 +17,7 @@ import {
   suggested,
 } from './testing/iep-data';
 import { CONFLICT, IEP, openPlan } from './testing/open-iep';
-import { Opened, choose, typeIn } from './testing/page-actions';
+import { Opened, choose, requestTo, typeIn } from './testing/page-actions';
 
 const SESSION = `${IEP}/session-services/v1`;
 const SUPPORT = `${IEP}/support-services/w1`;
@@ -547,9 +549,7 @@ describe('a support service on the IEP', () => {
     await page.click(page.button('common.save', card(page, 'support')));
     page.http.expectNone(SUPPORT);
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    await page.render();
-    const search = page.http.expectOne((r) => r.url === STAFF);
+    const search = await requestTo(page, (r) => r.url === STAFF);
     expect(search.request.params.get('search')).toBe('al');
     search.flush({ items: [ali], page: 1, pageSize: 20, totalCount: 1 });
     await page.render();
@@ -625,6 +625,18 @@ describe('a suggested support service', () => {
     expect(card(page, 'suggested')).toBeNull();
   });
 
+  it.each(['Draft', 'Active'] as const)(
+    'says before the approval what can be done with it later: %s',
+    async (status) => {
+      const page = await openPlan(
+        withServices({ suggestedSupportServices: [suggested] }, { status }),
+      );
+      page.confirms.answer = false;
+      await page.click(page.button('iep.services.suggestions.approve'));
+      expect(page.asked[0].messageKey).toBe(`iep.services.suggestions.approval.message.${status}`);
+    },
+  );
+
   it.each([
     ['', null],
     [' Too much for now ', 'Too much for now'],
@@ -653,6 +665,18 @@ describe('a suggested support service', () => {
 });
 
 describe('the medical texts', () => {
+  const withMedical = (iep: Iep): Iep => ({
+    ...iep,
+    guardianView: { ...iep.guardianView!, parts: ['MedicalInformation'] },
+  });
+  const cancelledIep = (isCancelledShown: boolean): Iep => {
+    const iep = withMedical(completed);
+    return {
+      ...iep,
+      status: 'Cancelled',
+      guardianView: { ...iep.guardianView!, isCancelledShown },
+    };
+  };
   const noteWith = (p: Opened, title: string) =>
     [...p.el.querySelectorAll<HTMLElement>('app-note-card')].find((c) =>
       c.textContent!.includes(title),
@@ -664,6 +688,21 @@ describe('the medical texts', () => {
     );
     expect(noteWith(page, 'iep.notes.staff-note.title')!.textContent).toContain('Has an inhaler');
     expect(page.el.textContent).not.toContain('iep.notes.medications');
+  });
+
+  it.each([
+    ['not on a Draft', started, false],
+    ['not while medical information is hidden', activated, false],
+    ['once medical information is shown', withMedical(activated), true],
+    ['also after the end', withMedical(completed), true],
+    ['not of a Cancelled IEP that is hidden', cancelledIep(false), false],
+    ['of a Cancelled IEP that is shown', cancelledIep(true), true],
+  ])('say whether the guardian reads the medications: %s', async (_, iep, isRead) => {
+    const page = await openPlan(iep);
+    const note = noteWith(page, 'iep.notes.medications.title')!;
+    expect(words(note.querySelector('.about')!)).toBe(
+      `iep.notes.medications.${isRead ? 'aboutWithGuardian' : 'about'}`,
+    );
   });
 
   it('say that the medications are empty to who does get them', async () => {

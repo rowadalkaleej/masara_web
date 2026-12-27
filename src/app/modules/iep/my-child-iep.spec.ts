@@ -42,6 +42,15 @@ describe("a guardian's page of their child's IEP", () => {
     for (const status of statuses) expect(status.querySelector('mat-icon')).not.toBeNull();
   });
 
+  it('has the status in a label of its own, and not as coloured text', async () => {
+    const page = await openMyIep();
+    await page.answer({ ...childIeps, ieps: [fullChildIep] });
+    const labels = [...page.el.querySelectorAll('app-my-objective .status app-tag .tag')];
+    expect(labels.map((label) => label.className)).toEqual(
+      ['neutral', 'neutral', 'success', 'neutral'].map((tone) => `tag tag-${tone}`),
+    );
+  });
+
   it('leaves out the baseline and the target that are not known, and whatever is empty', async () => {
     const page = await openMyIep();
     const unknown = { ...childObjective, baseline: null, baselineOn: null, target: null };

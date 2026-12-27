@@ -4,7 +4,10 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Tag, translationChanges } from '@shared';
 import { IepSettingsValues } from '../data-access/models';
 import { IEP_STYLES } from './iep-ui';
-import { SETTING_GROUPS, settingText } from './setting-text';
+import { SETTING_GROUPS, SettingKey, settingText } from './setting-text';
+
+/** Why a section that the settings hide is on the IEP: a Supervisor added it, or somebody wrote in it. */
+export type ShownAnyway = Partial<Record<SettingKey, 'added' | 'written'>>;
 
 /** The settings of one heading to read, those that a person changed marked. */
 @Component({
@@ -48,6 +51,7 @@ export class SettingGroup {
   readonly changedByHand = input<readonly string[]>([]);
   /** Those that are not shown. */
   readonly without = input<readonly string[]>([]);
+  readonly shownAnyway = input<ShownAnyway>({});
 
   protected readonly rows = computed(() => {
     this.translations();
@@ -56,6 +60,12 @@ export class SettingGroup {
       this.transloco.translate<string>(key, params);
     return SETTING_GROUPS.find((g) => g.key === this.group())!
       .settings.filter((key) => !this.without().includes(key))
-      .map((key) => ({ key, text: settingText(key, this.settings(), lang, t) }));
+      .map((key) => {
+        const why = this.shownAnyway()[key];
+        const text = why
+          ? t(`iep.settingsCard.shownAnyway.${why}`)
+          : settingText(key, this.settings(), lang, t);
+        return { key, text };
+      });
   });
 }

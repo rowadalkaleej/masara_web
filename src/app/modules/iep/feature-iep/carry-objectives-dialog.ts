@@ -9,12 +9,12 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialogRef } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LoadFailed, Loaded, LocalNamePipe, Tag } from '@shared';
+import { HasUnsavedChanges, LoadFailed, Loaded, LocalNamePipe, Tag } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { ObjectiveToCarry } from '../data-access/next-models';
 import { IEP_STYLES, IepPersonPipe, IepTextPipe } from '../ui/iep-ui';
-import { MeasureText } from '../ui/measure-text';
+import { ObjectiveFacts, StopFacts } from '../ui/objective-facts';
 import { DialogFrame } from './dialog-frame';
 import { Ticklist } from './ticklist';
 
@@ -28,14 +28,14 @@ import { Ticklist } from './ticklist';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
-    AppDatePipe,
     DialogFrame,
     IepPersonPipe,
     IepTextPipe,
     LoadFailed,
     LocalNamePipe,
     MatButton,
-    MeasureText,
+    ObjectiveFacts,
+    StopFacts,
     Tag,
     Ticklist,
   ],
@@ -73,63 +73,19 @@ import { Ticklist } from './ticklist';
                   }}</app-tag>
                 </div>
               }
-              <dl class="fields">
-                @if (objective.stop; as stop) {
-                  <dt>{{ 'iep.objectives.stopReason' | transloco }}</dt>
+              @if (objective.stop; as stop) {
+                <app-stop-facts [stop]="stop" />
+              }
+              <app-objective-facts [objective]="objective">
+                <ng-container afterWording>
+                  <dt>{{ 'iep.offer.goal' | transloco }}</dt>
                   <dd>
-                    <p class="text">
-                      <bdi>{{ stop.reason }}</bdi>
-                    </p>
-                    <span class="muted"
-                      >{{ stop.by | iepPerson }} · <bdi>{{ stop.at | appDate }}</bdi></span
-                    >
-                  </dd>
-                }
-                @if (objective.condition | iepText; as condition) {
-                  <dt>{{ 'iep.objectives.condition' | transloco }}</dt>
-                  <dd>
-                    <bdi>{{ condition }}</bdi>
-                  </dd>
-                }
-                @if (objective.criterion | iepText; as criterion) {
-                  <dt>{{ 'iep.objectives.criterion' | transloco }}</dt>
-                  <dd>
-                    <bdi>{{ criterion }}</bdi>
-                  </dd>
-                }
-                <dt>{{ 'iep.offer.goal' | transloco }}</dt>
-                <dd>
-                  {{ objective.domain | localName }}
-                  @if (objective.subject) {
-                    · {{ objective.subject | localName }}
-                  }
-                </dd>
-                <dt>{{ 'iep.objectives.baseline' | transloco }}</dt>
-                <dd>
-                  @if (objective.baseline === null) {
-                    {{ 'iep.objectives.noBaseline' | transloco }}
-                  } @else {
-                    <app-measure-text
-                      [value]="objective.baseline"
-                      [type]="objective.measurementType"
-                      [unit]="objective.unit"
-                    />
-                    @if (objective.baselineOn) {
-                      · <bdi>{{ objective.baselineOn | appDate }}</bdi>
+                    {{ objective.domain | localName }}
+                    @if (objective.subject) {
+                      · {{ objective.subject | localName }}
                     }
-                  }
-                </dd>
-                <dt>{{ 'iep.objectives.target' | transloco }}</dt>
-                <dd>
-                  <app-measure-text
-                    [value]="objective.target"
-                    [type]="objective.measurementType"
-                    [unit]="objective.unit"
-                  />
-                  @if (objective.direction) {
-                    · {{ 'iep.directions.' + objective.direction | transloco }}
-                  }
-                </dd>
+                  </dd>
+                </ng-container>
                 <dt>{{ 'iep.objectives.responsible' | transloco }}</dt>
                 <dd>
                   @if (objective.responsible) {
@@ -144,7 +100,7 @@ import { Ticklist } from './ticklist';
                     <dd>{{ point | iepText }}</dd>
                   }
                 }
-              </dl>
+              </app-objective-facts>
             </ng-template>
           </app-ticklist>
         } @else {
@@ -173,9 +129,6 @@ import { Ticklist } from './ticklist';
     `
       p {
         margin: 0 0 8px;
-      }
-      .text {
-        margin: 0;
       }
       dd + dd {
         grid-column: 2;

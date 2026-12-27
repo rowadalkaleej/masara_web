@@ -115,6 +115,7 @@ import { SupportServiceForm } from './support-service-form';
       } @else if (s.suggestion; as suggestion) {
         <app-suggestion-decision
           textKey="iep.services.suggestions"
+          [approvalKey]="'iep.services.suggestions.approval.message.' + store.iep()?.status"
           [suggestion]="suggestion"
           [name]="s.service | localName"
           [itemId]="s.id"

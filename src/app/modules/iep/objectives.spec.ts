@@ -89,6 +89,8 @@ describe('a point that waits for an objective', () => {
     const page = await openPlan(withParts([], [asks, nods]));
     expect(pointRow(page, 'Asks for things').textContent).toContain('iep.points.waitsFor.Pick');
     expect(pointRow(page, 'Nods').textContent).toContain('iep.points.waitsFor.Objective');
+    // It waits, which is no failure.
+    expect(pointRow(page, 'Nods').querySelector('.tag-danger')).toBeNull();
     // The catalog links none to it, so there is no offer to open.
     expect(page.button('iep.offer.open', pointRow(page, 'Asks for things'))).toBeDefined();
     expect(page.button('iep.offer.open', pointRow(page, 'Nods'))).toBeUndefined();
@@ -624,6 +626,50 @@ describe('editing an objective where it stands', () => {
     const again = page.http.expectOne(OBJECTIVE);
     expect(again.request.headers.get('If-Match')).toBe('"9"');
     expect(again.request.body.objective).toMatchObject({ target: 8, priority: 4 });
+  });
+
+  describe('with a point that was ticked, after a conflict', () => {
+    const linked = offer([offered('co1', 'Reads ten words', { objectiveId: 'o1' })]);
+    const failed = { status: 503, statusText: 'Unavailable' };
+    const saveButton = (page: Opened) => page.button('common.save', item(page))!;
+
+    /** Another point waits too, so that the offer is read again. */
+    async function untilConflict(waitingNow: IepPoint[]) {
+      const page = await edit(withParts([objective], [asks, waves]));
+      page.http.expectOne(toOffer).flush(linked);
+      await page.render();
+      await page.click(checkboxOf(item(page), 'Asks for things'));
+      await save(page);
+      page.http.expectOne(OBJECTIVE).flush(...CONFLICT);
+      await page.render();
+      page.http.expectOne(IEP).flush(withParts([objective], waitingNow, { version: 9 }));
+      await page.render();
+      page.http.expectOne(toOffer).flush(null, failed);
+      await page.render();
+      return page;
+    }
+
+    it('is held back while the offer is not there, says why, and sends the point once it is', async () => {
+      const page = await untilConflict([asks, waves]);
+      expect(saveButton(page).disabled).toBe(true);
+      const why = document.getElementById(saveButton(page).getAttribute('aria-describedby')!);
+      expect(why!.textContent).toContain('iep.objectives.pointsUnknown');
+      item(page).querySelector('form')!.dispatchEvent(new Event('submit'));
+      await page.render();
+      page.http.expectNone(OBJECTIVE);
+
+      await page.click(page.button('common.retry', item(page)));
+      page.http.expectOne(toOffer).flush(linked);
+      await page.render();
+      expect(item(page).textContent).not.toContain('iep.objectives.pointsUnknown');
+      await save(page);
+      expect(page.http.expectOne(OBJECTIVE).request.body.objective.pointIds).toEqual(['p1', 'p2']);
+    });
+
+    it('is not held back when the point has another objective by now', async () => {
+      const page = await untilConflict([waves]);
+      expect(saveButton(page).disabled).toBe(false);
+    });
   });
 
   it('says on the page why the form is gone, to a care team member too', async () => {

@@ -34,11 +34,8 @@ import {
 } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { Iep, IepEntry } from '../data-access/models';
+import { ALL_ENTRIES, Iep, IepEntry } from '../data-access/models';
 import { fillUntouched } from './controls';
-
-/** The most that the API gives. */
-const ALL = 500;
 
 /** The subjects and the note of an accommodation: a new one, one that is suggested, or one that is on the IEP. */
 @Component({
@@ -131,7 +128,7 @@ const ALL = 500;
   styles: `
     .label {
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
     }
     mat-radio-group,
     .subjects {
@@ -204,7 +201,7 @@ export class AccommodationForm implements HasUnsavedChanges {
     this.store.outdated();
     return this.isForAll()
       ? null
-      : this.definitions.for('education.subject').lookup({ limit: ALL });
+      : this.definitions.for('education.subject').lookup({ limit: ALL_ENTRIES });
   });
   /** Those it has already can stay when they are no longer active. */
   protected readonly choices = computed(() => {

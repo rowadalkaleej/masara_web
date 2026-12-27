@@ -94,7 +94,6 @@ import { ObjectiveItem } from './objective-item';
         border-block-start: 1px solid var(--color-border-strong);
       }
       h3 {
-        font-size: 16px;
         color: var(--color-primary-ink);
       }
       h4 {

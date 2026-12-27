@@ -64,7 +64,7 @@ test('a Supervisor sees what a Draft lacks, puts it right and activates it; a sp
   // The end of a term, and one part taken away from the guardian. The button is in sight on a phone too.
   await needs.getByRole('button', { name: 'Activate' }).click();
   await expect(dialog).toContainText('There is no accommodation.');
-  await dialog.getByRole('radio', { name: `end of ${term!.nameEn}` }).check();
+  await dialog.getByRole('radio', { name: new RegExp(`end of .?${term!.nameEn}`) }).check();
   const part = (name: string) => dialog.getByRole('checkbox', { name, exact: true });
   await part('Services').check();
   await part('Placement').uncheck();

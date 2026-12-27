@@ -8,6 +8,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -20,8 +21,10 @@ import { FormField, HasUnsavedChanges } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepSettings } from '../data-access/models';
+import { IepSections, SECTIONS, SECTION_KEYS } from '../data-access/section-models';
 import { IEP_STYLES, leadTo } from '../ui/iep-ui';
-import { SettingGroup } from '../ui/setting-group';
+import { SettingGroup, ShownAnyway } from '../ui/setting-group';
+import { FormInPlace } from './form-in-place';
 import {
   SETTING_FIELDS,
   SettingField,
@@ -48,22 +51,24 @@ import {
   template: `
     <section class="card">
       <div class="title">
-        <h2 class="card-title">{{ 'iep.settingsCard.title' | transloco }}</h2>
-        @if (canEdit() && !editing()) {
-          <button matButton="outlined" type="button" (click)="editing.set(true)">
+        <h2 #heading class="card-title" tabindex="-1">
+          {{ 'iep.settingsCard.title' | transloco }}
+        </h2>
+        @if (canEdit() && !edits()) {
+          <button matButton="outlined" type="button" (click)="place.open('edit')">
             {{ 'iep.edit' | transloco }}
             <span class="cdk-visually-hidden">{{ 'iep.settingsCard.title' | transloco }}</span>
           </button>
         }
       </div>
-      @if (canEdit() && editing()) {
+      @if (edits()) {
         @if (isDraft()) {
           <p class="muted">{{ 'iep.settingsCard.byHandHint' | transloco }}</p>
         }
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
-        <form (submit)="$event.preventDefault(); save()" novalidate>
+        <form class="form" (submit)="$event.preventDefault(); save()" novalidate>
           @for (g of groups(); track g.key) {
             <h3>{{ 'iep.settingsCard.groups.' + g.heading | transloco }}</h3>
             <div class="form-grid">
@@ -131,6 +136,7 @@ import {
                 [settings]="settings()"
                 [changedByHand]="settings().changedByHand"
                 [without]="hidden()"
+                [shownAnyway]="shownAnyway()"
               />
               @if (g.key === 'guardian') {
                 <p class="muted before">{{ 'iep.settingsCard.guardianHint' | transloco }}</p>
@@ -169,7 +175,19 @@ export class SettingsCard implements HasUnsavedChanges {
   readonly settings = input.required<IepSettings>();
   readonly canEdit = input.required<boolean>();
   readonly isDraft = input.required<boolean>();
+  /** The optional sections of the IEP. */
+  readonly sections = input.required<IepSections>();
 
+  /** The settings hide these, and they are on the IEP all the same. */
+  protected readonly shownAnyway = computed(() => {
+    const shown: ShownAnyway = {};
+    for (const name of SECTIONS) {
+      const key = SECTION_KEYS[name];
+      const { state, isShown, isAdded } = this.sections()[key].section;
+      if (state === 'Hidden' && isShown) shown[key] = isAdded ? 'added' : 'written';
+    }
+    return shown;
+  });
   /** Only the activation uses these. They change nothing after it, so they are gone from the page then. They are sent as they were. */
   protected readonly hidden = computed(() =>
     this.isDraft() ? [] : ['length', 'lengthMonths', 'guardianSees'],
@@ -183,7 +201,9 @@ export class SettingsCard implements HasUnsavedChanges {
     })).filter(({ fields }) => fields.length),
   );
   protected readonly form = settingsForm();
-  protected readonly editing = signal(false);
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  protected readonly place = new FormInPlace<'edit'>(() => this.heading().nativeElement.focus());
+  protected readonly edits = computed(() => this.canEdit() && !!this.place.opened());
   protected readonly error = signal<string | null>(null);
 
   constructor() {
@@ -250,7 +270,7 @@ export class SettingsCard implements HasUnsavedChanges {
   protected close(): void {
     this.fill(this.settings(), true);
     this.error.set(null);
-    this.editing.set(false);
+    this.place.close();
   }
 
   private fill(settings: IepSettings, all: boolean): void {

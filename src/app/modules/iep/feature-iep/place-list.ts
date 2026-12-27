@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IepText } from '../data-access/models';
-import { IepTextPipe, leadTo } from '../ui/iep-ui';
+import { IepIsolatedPipe, IepTextPipe, leadTo } from '../ui/iep-ui';
 
 /** Something to put right, and the id of the place on the page where that is done. */
 export interface Place {
@@ -12,7 +12,7 @@ export interface Place {
   /** Where it is done, when that is on another screen. */
   route?: readonly unknown[];
   textKey: string;
-  /** What the sentence is about, in the words of a person or of the catalog. */
+  /** What the sentence is about, in the words of a person or of the catalog: its `{{name}}`. */
   name?: IepText | null;
 }
 
@@ -20,7 +20,7 @@ export interface Place {
 @Component({
   selector: 'app-place-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, RouterLink, TranslocoPipe, IepTextPipe],
+  imports: [NgTemplateOutlet, RouterLink, TranslocoPipe, IepIsolatedPipe, IepTextPipe],
   template: `
     <ul>
       @for (place of places(); track $index) {
@@ -40,10 +40,7 @@ export interface Place {
       }
     </ul>
     <ng-template #sentence let-place>
-      {{ place.textKey | transloco }}
-      @if (place.name | iepText; as name) {
-        <bdi>{{ name }}</bdi>
-      }
+      {{ place.textKey | transloco: { name: (place.name | iepText | iepIsolated) } }}
     </ng-template>
   `,
   styles: `
@@ -51,7 +48,7 @@ export interface Place {
       display: grid;
       gap: 8px;
       margin: 0;
-      padding-inline-start: 20px;
+      padding-inline-start: 24px;
       overflow-wrap: anywhere;
     }
     .link-button {

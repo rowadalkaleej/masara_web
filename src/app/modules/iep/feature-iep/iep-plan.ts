@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
   signal,
@@ -167,7 +168,9 @@ import { TeamMeetingCard } from './team-meeting-card';
           {{ i.template | localName }}
           @if (i.status === 'Active' && i.canEdit) {
             <p class="muted">{{ 'iep.templateStays' | transloco }}</p>
-            <app-prepare-next />
+            @if (i.canPrepareNext) {
+              <app-prepare-next />
+            }
           }
         </dd>
         @if (i.preparedFrom; as from) {
@@ -259,7 +262,9 @@ import { TeamMeetingCard } from './team-meeting-card';
       <app-note-card
         class="block"
         kind="medications"
-        aboutKey="iep.notes.medications.about"
+        [aboutKey]="
+          'iep.notes.medications.' + (guardianReadsThem() ? 'aboutWithGuardian' : 'about')
+        "
         [text]="medications.text"
         [canEdit]="i.canEdit"
       />
@@ -309,6 +314,7 @@ import { TeamMeetingCard } from './team-meeting-card';
       [settings]="i.settings"
       [canEdit]="i.canEdit"
       [isDraft]="i.status === 'Draft'"
+      [sections]="i.sections"
     />
     <app-note-card
       class="block"
@@ -361,6 +367,10 @@ import { TeamMeetingCard } from './team-meeting-card';
       dd p {
         margin: 4px 0 0;
       }
+      dd app-prepare-next {
+        display: block;
+        margin-block-start: 8px;
+      }
       .team-error {
         margin-block: 16px 0;
       }
@@ -387,6 +397,12 @@ export class IepPlan implements HasUnsavedChanges {
 
   readonly iep = input.required<Iep>();
   protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
+
+  /** The medications are part of the medical information that a Supervisor can show to the guardian. */
+  protected readonly guardianReadsThem = computed(() => {
+    const view = this.iep().guardianView;
+    return !!view?.parts.includes('MedicalInformation') && view.isCancelledShown !== false;
+  });
 
   /** Raised to have the care team read again. */
   protected readonly teamReads = signal(0);

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { MatIcon } from '@angular/material/icon';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { appDateText, localText, translationChanges } from '@shared';
+import { Tag, appDateText, localText, translationChanges } from '@shared';
 import { GuardianObjective, GuardianObjectiveStatus } from '../data-access/guardian-models';
 import { IepTextPipe, isolated } from '../ui/iep-ui';
 
@@ -17,15 +17,17 @@ const ICONS: Record<GuardianObjectiveStatus, string> = {
 @Component({
   selector: 'app-my-objective',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepTextPipe, MatIcon],
+  imports: [TranslocoPipe, IepTextPipe, MatIcon, Tag],
   template: `
     @let o = objective();
     <h4>
       <bdi>{{ o.performance | iepText }}</bdi>
     </h4>
-    <p class="status" [class.mastered]="o.status === 'Mastered'">
-      <mat-icon [svgIcon]="icons[o.status]" />
-      {{ 'iep.myIep.objective.' + (hasEnded() ? 'ended.' : 'now.') + o.status | transloco }}
+    <p class="status">
+      <mat-icon class="masara-icon-sm" [svgIcon]="icons[o.status]" />
+      <app-tag [tone]="o.status === 'Mastered' ? 'success' : 'neutral'">{{
+        'iep.myIep.objective.' + (hasEnded() ? 'ended.' : 'now.') + o.status | transloco
+      }}</app-tag>
     </p>
     @for (part of texts; track part) {
       @if (o[part] | iepText; as text) {
@@ -53,22 +55,16 @@ const ICONS: Record<GuardianObjectiveStatus, string> = {
       margin: 0;
     }
     h4 {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
     }
     .status {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-weight: 500;
-    }
-    .mastered {
-      color: var(--color-success);
     }
     mat-icon {
       flex: none;
-      inline-size: 20px;
-      block-size: 20px;
     }
   `,
 })

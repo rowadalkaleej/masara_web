@@ -18,7 +18,7 @@ import {
 } from '../data-access/models';
 import { AccessMark } from './access-mark';
 import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe, leadTo } from './iep-ui';
-import { MeasureText } from './measure-text';
+import { ObjectiveFacts, StopFacts } from './objective-facts';
 import { PointView } from './point-view';
 import { masteryRuleText } from './setting-text';
 
@@ -45,8 +45,9 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
     IepNamesPipe,
     IepPersonPipe,
     IepTextPipe,
-    MeasureText,
+    ObjectiveFacts,
     PointView,
+    StopFacts,
     Tag,
   ],
   template: `
@@ -69,18 +70,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
       </div>
     }
     @if (o.stop || o.ownText) {
-      <dl class="fields">
-        @if (o.stop; as stop) {
-          <dt>{{ 'iep.objectives.stopReason' | transloco }}</dt>
-          <dd>
-            <p class="text">
-              <bdi>{{ stop.reason }}</bdi>
-            </p>
-            <span class="muted"
-              >{{ stop.by | iepPerson }} · <bdi>{{ stop.at | appDate }}</bdi></span
-            >
-          </dd>
-        }
+      <app-stop-facts [stop]="o.stop">
         @if (o.ownText; as own) {
           @if (own.rejectCode; as code) {
             <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
@@ -103,43 +93,10 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
             {{ own.author | iepPerson }} · <bdi>{{ own.sentAt | appDate }}</bdi>
           </dd>
         }
-      </dl>
+      </app-stop-facts>
     }
     @if (!brief()) {
-      <dl class="fields">
-        @if (o.condition | iepText; as condition) {
-          <dt>{{ 'iep.objectives.condition' | transloco }}</dt>
-          <dd>
-            <bdi>{{ condition }}</bdi>
-          </dd>
-        }
-        @if (o.criterion | iepText; as criterion) {
-          <dt>{{ 'iep.objectives.criterion' | transloco }}</dt>
-          <dd>
-            <bdi>{{ criterion }}</bdi>
-          </dd>
-        }
-        <dt>{{ 'iep.objectives.baseline' | transloco }}</dt>
-        <dd>
-          @if (o.baseline === null) {
-            {{ 'iep.objectives.noBaseline' | transloco }}
-          } @else {
-            <app-measure-text [value]="o.baseline" [type]="o.measurementType" [unit]="o.unit" />
-            @if (o.baselineOn) {
-              · <bdi>{{ o.baselineOn | appDate }}</bdi>
-            }
-            @if (o.isBaselineCorrected) {
-              <app-tag>{{ 'iep.objectives.baselineCorrected' | transloco }}</app-tag>
-            }
-          }
-        </dd>
-        <dt>{{ 'iep.objectives.target' | transloco }}</dt>
-        <dd>
-          <app-measure-text [value]="o.target" [type]="o.measurementType" [unit]="o.unit" />
-          @if (o.direction) {
-            · {{ 'iep.directions.' + o.direction | transloco }}
-          }
-        </dd>
+      <app-objective-facts [objective]="o">
         @if (o.measurementType === 'PercentCorrect') {
           <dt>{{ 'iep.objectives.trials' | transloco }}</dt>
           <dd>
@@ -187,7 +144,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
             {{ 'iep.objectives.noPoints' | transloco }}
           }
         </dd>
-      </dl>
+      </app-objective-facts>
     }
   `,
   styles: [
@@ -202,7 +159,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         gap: 8px;
         margin-block-end: 8px;
       }
-      .fields + .fields {
+      app-stop-facts + app-objective-facts {
         margin-block-start: 8px;
       }
       h4 {

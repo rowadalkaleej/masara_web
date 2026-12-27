@@ -87,7 +87,7 @@ import { objectiveWords } from './offer-search';
   styles: `
     .points {
       margin: 0 0 16px;
-      padding-inline-start: 20px;
+      padding-inline-start: 24px;
       overflow-wrap: anywhere;
     }
   `,
