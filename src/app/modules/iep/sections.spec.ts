@@ -177,6 +177,18 @@ describe('the behaviour plan', () => {
     await p.render();
   };
 
+  it('marks a responsible person without access, as after a move of the student', async () => {
+    const [member] = started.careTeam;
+    const page = await openPlan(
+      withPlan([{ ...leaves, responsible: mona }], {
+        careTeam: [{ ...member, user: mona, hasAccess: false }],
+      }),
+    );
+    expect(valueOf(card(page, 'behaviour-plan'), 'iep.behaviour.responsible')).toBe(
+      'Mona iep.careTeam.noAccess',
+    );
+  });
+
   it('gets an entry with everything about one target behaviour', async () => {
     const page = await openPlan(withPlan([]));
     const plan = card(page, 'behaviour-plan');

@@ -179,6 +179,38 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'أهداف تدريسية تحتاج إلى إعادة إسناد',
     },
+    {
+      key: 'iep.providers_to_set',
+      language: 'en',
+      label: 'IEP moved to another branch, providers to set',
+    },
+    {
+      key: 'iep.providers_to_set',
+      language: 'ar',
+      label: 'انتقال خطة تربوية فردية إلى فرع آخر، بانتظار مقدّمي الخدمات',
+    },
+    { key: 'iep.student_left', language: 'en', label: 'Student with an open IEP left' },
+    { key: 'iep.student_left', language: 'ar', label: 'مغادرة طالب وخطته التربوية الفردية قائمة' },
+    {
+      key: 'iep.eligibility_changed',
+      language: 'en',
+      label: 'Re-diagnosis other than Eligible, with an Active IEP',
+    },
+    {
+      key: 'iep.eligibility_changed',
+      language: 'ar',
+      label: 'إعادة تشخيص بنتيجة غير «مؤهل» والخطة التربوية الفردية مفعّلة',
+    },
+    {
+      key: 'iep.class_accommodations',
+      language: 'en',
+      label: 'New or changed accommodations, to the teachers of the group',
+    },
+    {
+      key: 'iep.class_accommodations',
+      language: 'ar',
+      label: 'تسهيلات جديدة أو متغيّرة، لمعلمي المجموعة',
+    },
   ])('names $key ($language)', ({ key, language, label }) => {
     const notifications = language === 'ar' ? ar : en;
     TestBed.configureTestingModule({
@@ -205,5 +237,9 @@ describe('notification template labels, with the real translations', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.key')?.textContent?.trim()).toBe(label);
+  });
+
+  it.each([ar, en])('lists the placeholder {outcome}', ({ templates }) => {
+    expect(templates.placeholders).toContain('{outcome}');
   });
 });

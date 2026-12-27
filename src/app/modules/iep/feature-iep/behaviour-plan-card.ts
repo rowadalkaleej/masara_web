@@ -25,6 +25,7 @@ import {
   NamedObjective,
   SECTION_TEXT_MAX,
 } from '../data-access/section-models';
+import { AccessMark } from '../ui/access-mark';
 import { goalsOf } from '../ui/free-points';
 import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe } from '../ui/iep-ui';
 import { fillUntouched, textControl } from './controls';
@@ -241,6 +242,7 @@ export class BehaviourForm extends SectionForm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
+    AccessMark,
     BehaviourForm,
     IepNamesPipe,
     IepPersonPipe,
@@ -287,7 +289,10 @@ export class BehaviourForm extends SectionForm {
               <bdi>{{ b.whatToDo }}</bdi>
             </dd>
             <dt>{{ 'iep.behaviour.responsible' | transloco }}</dt>
-            <dd>{{ b.responsible | iepPerson }}</dd>
+            <dd>
+              {{ b.responsible | iepPerson }}
+              <app-access-mark [person]="b.responsible" [members]="i.careTeam" />
+            </dd>
             @if (b.objective; as objective) {
               <dt>{{ 'iep.behaviour.objective' | transloco }}</dt>
               <dd><app-named-objective [objective]="objective" /></dd>

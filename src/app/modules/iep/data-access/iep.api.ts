@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, silentErrors } from '@core';
 import { FileOpening } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -11,6 +11,7 @@ import {
   SessionFormOffer,
 } from './accommodation-models';
 import { IepActivation, TeamMeetingValues } from './activation-models';
+import { ClassAccommodations, SeenAccommodations } from './class-view-models';
 import {
   AgeRangeChosen,
   GuardianPart,
@@ -74,6 +75,22 @@ export class IepApi {
   /** Every IEP of the student, the newest first. */
   ofStudent(studentId: string): Observable<IepSummary[]> {
     return this.http.get<IepSummary[]>(`${this.base}/students/${studentId}/ieps`);
+  }
+
+  /** What a teacher of the student's group sees, and nothing else of the IEP. */
+  classAccommodations(studentId: string): Observable<ClassAccommodations> {
+    return this.http.get<ClassAccommodations>(`${this.base}/students/${studentId}/accommodations`);
+  }
+
+  /** Of the students in the groups of the caller who have accommodations. Those with news come first. */
+  myClassAccommodations(): Observable<ClassAccommodations[]> {
+    return this.http.get<ClassAccommodations[]>(`${this.base}/accommodations/mine`);
+  }
+
+  /** Raises no message when it fails: they stay marked as new, and nothing is lost. */
+  markAccommodationsSeen(seen: readonly SeenAccommodations[]): Observable<void> {
+    const url = `${this.base}/accommodations/mine/seen`;
+    return this.http.post<void>(url, { seen }, { context: silentErrors() });
   }
 
   iep(id: string): Observable<Iep> {

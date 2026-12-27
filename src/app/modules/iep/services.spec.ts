@@ -110,6 +110,15 @@ describe('the services on the page of an IEP', () => {
     expect(part.textContent).not.toContain('iep.services.noRemoving');
   });
 
+  it('mark a provider without access, as after a move of the student, until the service has ended', async () => {
+    const careTeam = [{ ...member, user: mona, hasAccess: false }];
+    const page = await openPlan(
+      withServices({ sessionServices: [speech, past] }, { ...active, careTeam }),
+    );
+    const providers = items(card(page, 'session')).map((i) => valueOf(i, 'iep.services.provider'));
+    expect(providers).toEqual(['Mona iep.careTeam.noAccess', 'Mona']);
+  });
+
   it('say on a Draft and on an Active IEP that nothing is removed', async () => {
     const page = await openPlan(withServices({ sessionServices: [speech] }));
     expect(card(page, 'session').textContent).toContain('iep.services.noRemoving.Draft');

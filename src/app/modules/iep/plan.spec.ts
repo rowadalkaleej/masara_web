@@ -199,6 +199,14 @@ describe('the care team on the page of an IEP', () => {
     expect(part(page, '.responsible').textContent).toContain('iep.careTeam.noAccess');
   });
 
+  it('marks them on their objectives too, as after a move of the student to another branch', async () => {
+    const [member] = started.careTeam;
+    const page = await openPlan({ ...started, careTeam: [{ ...member, hasAccess: false }] });
+    expect(valueOf(part(page, 'app-objective-view'), 'iep.objectives.responsible')).toBe(
+      'Mona iep.careTeam.noAccess',
+    );
+  });
+
   it('is changed with the screens of Diagnosis, and the IEP is read again after it', async () => {
     const page = await openPlan(started, [], supervised);
     await page.click(part(page, 'app-care-team-card').querySelector('.member button'));

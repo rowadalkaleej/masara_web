@@ -15,6 +15,7 @@ import { HomeData } from '../data-access/models';
 import { HomeLayout, homeLayout } from '../data-access/layout';
 import { badgeCounts, shownBranches } from '../data-access/view';
 import { Bilingual, HomeTask, buildTasks, isoDay } from '../data-access/tasks';
+import { ClassAccommodationsLine } from './class-accommodations-line';
 import { HomeDashboard } from './home-dashboard';
 import { HomeQueue } from './home-queue';
 
@@ -28,10 +29,13 @@ export type { HomeLayout };
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, TranslocoPipe, HomeDashboard, HomeQueue],
+  imports: [PageHeader, TranslocoPipe, ClassAccommodationsLine, HomeDashboard, HomeQueue],
   template: `
     <app-page-header [title]="greeting()" [subtitle]="subtitle()" />
     @if (data(); as d) {
+      @if (d.classAccommodations.length) {
+        <app-class-accommodations-line [students]="d.classAccommodations" />
+      }
       @switch (layout) {
         @case ('dashboard') {
           <app-home-dashboard [data]="d" [tasks]="tasks()" [branchNames]="branchNames()" />

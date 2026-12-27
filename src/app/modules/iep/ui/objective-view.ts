@@ -10,7 +10,13 @@ import {
 import { LanguageService, objectiveFragment } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, Tag, TagTone, translationChanges } from '@shared';
-import { IepObjective, ObjectiveStatus, OwnTextState } from '../data-access/models';
+import {
+  IepCareTeamMember,
+  IepObjective,
+  ObjectiveStatus,
+  OwnTextState,
+} from '../data-access/models';
+import { AccessMark } from './access-mark';
 import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe, leadTo } from './iep-ui';
 import { MeasureText } from './measure-text';
 import { PointView } from './point-view';
@@ -33,6 +39,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
+    AccessMark,
     AppDatePipe,
     LocalNamePipe,
     IepNamesPipe,
@@ -146,9 +153,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         <dd>
           @if (o.responsible; as who) {
             {{ who | iepPerson }}
-            @if (!team().has(who.id)) {
-              <app-tag tone="warning">{{ 'iep.objectives.leftTeam' | transloco }}</app-tag>
-            }
+            <app-access-mark [person]="who" [members]="members()" />
           } @else {
             {{ 'iep.objectives.nobody' | transloco }}
           }
@@ -209,8 +214,8 @@ export class ObjectiveView {
   private readonly translations = translationChanges();
 
   readonly objective = input.required<IepObjective>();
-  /** The ids of the care team members. Who left keeps the objective until it is given to somebody else. */
-  readonly team = input.required<ReadonlySet<string>>();
+  /** The care team. */
+  readonly members = input.required<readonly IepCareTeamMember[]>();
 
   /** The wording and where it stands only, above a form with the rest. */
   readonly brief = input(false);

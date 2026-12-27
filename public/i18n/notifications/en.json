@@ -27,7 +27,7 @@
     "bodyEn": "Text (English)",
     "active": "Active",
     "off": "Off",
-    "placeholders": "Placeholders: {student}, {number}, {code}, {minutes}, {grade}, {group}, {year}, {term}, {link}",
+    "placeholders": "Placeholders: {student}, {number}, {code}, {minutes}, {grade}, {group}, {year}, {term}, {outcome}, {link}",
     "saved": "Template saved.",
     "manage": "Edit"
   },
@@ -90,7 +90,11 @@
     "iep_pending_objective_sent": "Objective in own words waiting for a Supervisor",
     "iep_pending_objective_rejected": "Objective in own words rejected",
     "iep_suggestion_waiting": "Suggestion for an IEP waiting for a Supervisor",
-    "iep_to_read": "IEP shown to the guardian"
+    "iep_to_read": "IEP shown to the guardian",
+    "iep_providers_to_set": "IEP moved to another branch, providers to set",
+    "iep_student_left": "Student with an open IEP left",
+    "iep_eligibility_changed": "Re-diagnosis other than Eligible, with an Active IEP",
+    "iep_class_accommodations": "New or changed accommodations, to the teachers of the group"
   },
   "errors": {
     "not_found": "This notification was not found.",

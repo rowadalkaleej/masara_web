@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  viewChildren,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, viewChildren } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -40,7 +33,7 @@ import { ObjectiveItem } from './objective-item';
             }
           </h3>
           @for (o of g.objectives; track o.id) {
-            <app-objective-item [objective]="o" [team]="team()" [members]="members()" />
+            <app-objective-item [objective]="o" [members]="members()" />
           }
           @let points = pointsOf(g);
           @if (points.length) {
@@ -143,7 +136,6 @@ export class GoalsCard implements HasUnsavedChanges {
   /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
-  protected readonly team = computed(() => new Set(this.members().map((m) => m.user.id)));
   private readonly items = viewChildren(ObjectiveItem);
 
   hasUnsavedChanges(): boolean {

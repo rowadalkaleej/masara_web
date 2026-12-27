@@ -1,6 +1,6 @@
-import { Page } from '@playwright/test';
+import { APIRequestContext, Page } from '@playwright/test';
 import { item } from '../diagnosis/sections-support';
-import { ApiAs, choose, code, dayFromNow, expect } from '../support';
+import { ApiAs, choose, code, dayFromNow, expect, openYear, run, uniqueEmail } from '../support';
 
 /** What the specs of the IEP start from: catalog entries, an approved diagnosis and the Draft that comes of it. */
 
@@ -93,6 +93,94 @@ export async function draftOf(api: ApiAs, studentId: string): Promise<string> {
     )
     .toBe(1);
   return ieps[0].id;
+}
+
+/** Nine digits that no other person of this run has. */
+const digits = (offset: number) => String((Date.now() + offset) % 1_000_000_000).padStart(9, '0');
+
+/**
+ * Puts an applicant of the Riyadh branch in a group of a new grade there, with a new teacher as its class teacher, who is ready
+ * to sign in. A guardian is added, because nobody is enrolled without one. `moveTo` moves the student to a group of the same
+ * grade in another branch. `email` is a prefix that no other spec uses, and so is `code`, for the entries of Education.
+ */
+export async function enrolInClass(
+  request: APIRequestContext,
+  ahmed: ApiAs,
+  studentId: string,
+  names: { email: string; password: string; code: string },
+) {
+  const education = '/api/v1/education';
+  const riyadh = await ahmed.branchId('RUH');
+  const year = await openYear(ahmed);
+  const stage = await make(ahmed, `${education}/stages`, `${names.code}S`, {});
+  const grade = await make(ahmed, `${education}/grades`, `${names.code}G`, { parentId: stage.id });
+  const subject = await make(ahmed, `${education}/subjects`, `${names.code}M`, {});
+  const groupIn = (branchId: string, key: string) =>
+    make(ahmed, `${education}/branches/${branchId}/groups`, `${names.code}${key}`, {
+      academicYearId: year.id,
+      gradeId: grade.id,
+      capacity: 20,
+    });
+  const group = await groupIn(riyadh, 'R');
+
+  const teacherEmail = uniqueEmail(names.email);
+  const teacher = await ahmed.post<{ userId: string; temporaryPassword: string }>(
+    `${education}/branches/${riyadh}/teachers`,
+    {
+      person: { fullName: `Class teacher ${run}`, email: teacherEmail, preferredLanguage: 'en' },
+      specialization: {
+        subjectIds: [subject.id],
+        primarySubjectId: subject.id,
+        gradeIds: [grade.id],
+        specializationIds: [],
+      },
+      otherBranchIds: [],
+      sendInvitation: false,
+    },
+  );
+  await ApiAs.replaceTemporaryPassword(
+    request,
+    teacherEmail,
+    teacher.temporaryPassword,
+    names.password,
+  );
+  await ahmed.post(`${education}/branches/${riyadh}/assignments`, {
+    userId: teacher.userId,
+    academicYearId: year.id,
+    kind: 'ClassTeacher',
+    groupId: group.id,
+    role: 'Lead',
+  });
+
+  const student = `/api/v1/students/${studentId}`;
+  await ahmed.post(`${student}/parents`, {
+    parent: {
+      email: uniqueEmail(`${names.email}-father`, 'parents.test'),
+      phone: `05${digits(1).slice(1)}`,
+      gender: 'Male',
+      nationalId: `1${digits(2)}`,
+      person: {
+        firstNameAr: 'خالد',
+        fatherNameAr: 'محمد',
+        familyNameAr: `التجريبي ${run}`,
+        idType: 'NationalId',
+      },
+    },
+    link: { relation: 'Father', hasAccess: true },
+  });
+  await ahmed.post(`${student}/enrolments`, {
+    academicYearId: year.id,
+    gradeId: grade.id,
+    groupId: group.id,
+  });
+  return {
+    teacherEmail,
+    subject,
+    moveTo: async (toBranchId: string): Promise<void> => {
+      const { id: groupId } = await groupIn(toBranchId, 'O');
+      await ahmed.post(`${student}/transfer`, { toBranchId, gradeId: grade.id, groupId });
+    },
+  };
 }
 
 interface Goals {

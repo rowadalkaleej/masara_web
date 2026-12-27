@@ -97,6 +97,7 @@ describe('HomeQueue', () => {
           since: '2026-03-06T08:00:00Z',
         },
       ],
+      classAccommodations: [],
       careTeamStudents: {
         items: [{ student, addedAt: '2026-03-05T08:00:00Z' }],
         totalCount: 7,
@@ -175,6 +176,7 @@ describe('HomeQueue', () => {
       uncoveredCareTeams: [],
       mySections: [],
       myPendingObjectives: [],
+      classAccommodations: [],
       careTeamStudents: { items: [], totalCount: 0 },
     };
 

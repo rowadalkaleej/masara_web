@@ -18,6 +18,7 @@ import {
   MySection,
   OrganizationOverview,
   ParentItemsToAnswer,
+  StudentInClass,
   StudentsHome,
   UncoveredCareTeam,
 } from './models';
@@ -25,6 +26,9 @@ import { HP } from './permissions';
 
 /** The care teams to complete are for the Branch Manager only, and no permission is theirs alone. */
 const BRANCH_MANAGER = ['branch_manager'];
+
+/** The accommodations in class are for who teaches a group. */
+const TEACHER = ['teacher'];
 
 /** Who can write an objective in own words on an IEP: the care team, and the Supervisors. */
 const OBJECTIVE_AUTHORS = [
@@ -87,6 +91,9 @@ export class HomeApi {
             new HttpParams().set('page', 1).set('pageSize', 5),
           )
         : of(NO_STUDENTS),
+      classAccommodations: this.branch.holdsRole(TEACHER)
+        ? this.get<StudentInClass[]>('/iep/accommodations/mine', [])
+        : of([]),
     }).pipe(map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [] })));
   }
 
@@ -109,6 +116,7 @@ export class HomeApi {
         mySections: [],
         myPendingObjectives: [],
         careTeamStudents: NO_STUDENTS,
+        classAccommodations: [],
       })),
     );
   }
