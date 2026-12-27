@@ -57,7 +57,8 @@
     "notificationTemplates": "قوالب الرسائل",
     "deliveries": "سجل الإرسال",
     "diagnosis": "التشخيص",
-    "sessionsWithStudents": "جلساتي مع الطلاب"
+    "sessionsWithStudents": "جلساتي مع الطلاب",
+    "classSchedule": "الجدول الأسبوعي للجلسات"
   },
   "studentActions": {
     "refer": "إحالة"
@@ -233,7 +234,8 @@
       "iep": {
         "rooms": "الغرف",
         "absences": "الغياب",
-        "specialists": "الأخصائيون"
+        "specialists": "الأخصائيون",
+        "class_schedules": "الجدول الأسبوعي للجلسات"
       }
     },
     "identity": {
@@ -393,6 +395,9 @@
       },
       "specialists": {
         "assignable": "أخصائي في الفرع (يمكن تسجيل غيابه)"
+      },
+      "class_schedules": {
+        "manage": "إعداد الجدول الأسبوعي للجلسات في الفرع واعتماده"
       }
     }
   },

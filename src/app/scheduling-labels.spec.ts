@@ -214,6 +214,7 @@ describe('branch scheduling settings, with the real translations', () => {
       'education.branch_calendar.manage',
       'iep.rooms.manage',
       'iep.absences.manage',
+      'iep.class_schedules.manage',
       'iep.specialists.assignable',
     ];
     // Label keys as the API builds them (Identity's permission catalog).

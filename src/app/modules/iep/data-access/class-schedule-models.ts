@@ -1,0 +1,222 @@
+import type { IepEntry, IepPerson, IepStudent, IepText } from './models';
+import type { SessionStatus } from './session-models';
+
+/**
+ * DTOs of the Class Schedule (`ClassScheduleMessages.cs` of the API). "Teacher" is who holds a session: its substitute, or else its
+ * provider. Days are like `2030-01-16`.
+ */
+
+export type ScheduleState = 'None' | 'Draft' | 'Approved';
+/** In the order of the groups of a day. */
+export const PRIORITIES = ['High', 'Normal', 'Low'] as const;
+export type SessionPriority = (typeof PRIORITIES)[number];
+
+export interface ScheduleHeader {
+  /** The first school day of the week. */
+  startDate: string;
+  endDate: string;
+  /** In the branch. */
+  today: string;
+  /** The last school day has passed, so nothing changes any more. */
+  isOver: boolean;
+  state: ScheduleState;
+  /** For the approval. Null while the state is `None`. */
+  version: number | null;
+  approvedBy: IepPerson | null;
+  approvedAt: string | null;
+  /** Null while the branch has not set it. Then no day is ever full. */
+  schoolDayMinutes: number | null;
+}
+
+export interface ScheduleDay {
+  date: string;
+  /** Also of a day off. */
+  isSchoolDay: boolean;
+  dayOffName: string | null;
+  isPast: boolean;
+}
+
+/** A session service of the student's Active IEP. */
+export interface ScheduleService {
+  id: string;
+  service: IepEntry;
+  teacher: IepPerson;
+  /** Who holds the next session in place of the teacher. */
+  substitute: IepPerson | null;
+  minutes: number;
+  perWeek: number;
+  /** How many are still to place this week. */
+  left: number;
+  /** There is a session that can be placed, also when nothing is left for this week. */
+  hasNext: boolean;
+}
+
+export interface ScheduleStudent extends IepStudent {
+  /** Null without a class, like the class and the programme. */
+  gradeId: string | null;
+  class: IepText | null;
+  programId: string | null;
+  /** Empty without an Active IEP. */
+  services: ScheduleService[];
+}
+
+/** A session in the week. */
+export interface ScheduleItem {
+  sessionId: string;
+  sessionServiceId: string;
+  service: IepEntry;
+  studentId: string;
+  number: number;
+  status: SessionStatus;
+  day: string;
+  room: { id: string; name: string; isActive: boolean } | null;
+  priority: SessionPriority;
+  /** Its number in the teacher's day, from 1. */
+  position: number;
+  teacherId: string;
+  isSubstitute: boolean;
+  minutes: number;
+  /** Only the draft puts it there. Else it is in force. */
+  isDraft: boolean;
+  canChange: boolean;
+  canRemove: boolean;
+  /** Only of a draft: the code of the refusal that it would get now. */
+  problem: string | null;
+  version: number;
+}
+
+export interface ScheduleTeacherDay {
+  date: string;
+  /** Without those that were not held, like the minutes. */
+  sessions: number;
+  minutes: number;
+  isAbsent: boolean;
+}
+
+export interface ScheduleTeacher extends IepPerson {
+  days: ScheduleTeacherDay[];
+}
+
+export interface ScheduleGroup {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+}
+
+export interface ScheduleRoom {
+  id: string;
+  name: string;
+}
+
+export interface ScheduleWeek {
+  schedule: ScheduleHeader;
+  days: ScheduleDay[];
+  students: ScheduleStudent[];
+  items: ScheduleItem[];
+  teachers: ScheduleTeacher[];
+  /** Those of the students, in the order of the structure. So are the programmes. */
+  grades: ScheduleGroup[];
+  programs: ScheduleGroup[];
+  /** The active ones. */
+  rooms: ScheduleRoom[];
+}
+
+/** What a change leaves: everything of the week that can be another by it. */
+export interface ScheduleEdit {
+  schedule: ScheduleHeader;
+  /** That of the week before this change. Another one than the page has: somebody else changed the week too. */
+  versionBefore: number | null;
+  /** Null when it left the week, and of an order. */
+  item: ScheduleItem | null;
+  /** The sessions beside it. Of an order it is the whole day of the teacher. */
+  around: ScheduleItem[];
+  /** Null of an order, and when the student is no longer in the week. */
+  student: ScheduleStudent | null;
+  teachers: ScheduleTeacher[];
+}
+
+export interface ScheduleRefusal {
+  code: string;
+  /** Only of a day off. */
+  dayOffName: string | null;
+}
+
+export interface ScheduleDayChoice {
+  date: string;
+  /** Null when the session can stand there. */
+  refusal: ScheduleRefusal | null;
+  /** The Rooms in which it would not fit on that day. */
+  fullRoomIds: string[];
+}
+
+/** The days of the week for one session: the one that stands there, or the one that would be placed next. */
+export interface ScheduleChoice {
+  sessionServiceId: string;
+  sessionId: string;
+  number: number;
+  days: ScheduleDayChoice[];
+}
+
+/** Where a session stands. All of it is sent each time. */
+export interface SchedulePlan {
+  day: string;
+  roomId: string | null;
+  priority: SessionPriority;
+}
+
+export interface ScheduleMonthDay {
+  date: string;
+  isSchoolDay: boolean;
+  dayOffName: string | null;
+  /** Those in force. */
+  sessions: number;
+}
+
+export interface ScheduleMonthWeek {
+  startDate: string;
+  endDate: string;
+  state: ScheduleState;
+  isOver: boolean;
+  /** Those that only the draft places. They are in no count of a day. */
+  draftPlaces: number;
+}
+
+export interface ScheduleMonth {
+  today: string;
+  /** Each date of the month. */
+  days: ScheduleMonthDay[];
+  /** Each week that has a day in the month. */
+  weeks: ScheduleMonthWeek[];
+}
+
+export interface LoggedPlan {
+  day: string | null;
+  /** The name that the Room had. */
+  room: string | null;
+  priority: SessionPriority;
+}
+
+/** A change of an approved week. */
+export interface ScheduleChange {
+  id: string;
+  kind: 'Placed' | 'Changed' | 'Removed' | 'OrderChanged';
+  by: IepPerson;
+  at: string;
+  teacher: IepPerson;
+  /** Only of another order. Then the rest is null. */
+  orderedDay: string | null;
+  sessionId: string | null;
+  student: IepStudent | null;
+  service: IepText | null;
+  number: number | null;
+  before: LoggedPlan | null;
+  after: LoggedPlan | null;
+}
+
+/** A place that holds no more, as the refusal of an approval names it. */
+export interface PlaceProblem {
+  sessionId: string;
+  studentId: string;
+  day: string;
+  code: string;
+}

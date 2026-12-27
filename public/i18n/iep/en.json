@@ -635,7 +635,12 @@
       "held_before_start": "The IEP was not active yet on this day. Choose {{startDate}} or a later day.",
       "not_marked_not_held": "This session is no longer marked as not held. You see it as it is now.",
       "substitute_is_provider": "This is the provider of the session. Choose somebody else as the substitute.",
-      "substitute_not_on_care_team": "Choose a care team member who works in the student's branch as the substitute."
+      "substitute_not_on_care_team": "Choose a care team member who works in the student's branch as the substitute.",
+      "teacher_absent": "Who holds this session is marked absent on this day. Choose another day.",
+      "teacher_full": "The day of who holds this session is full. Choose another day.",
+      "student_full": "The student's day is full. Choose another day.",
+      "room_full": "The Room {{room}} is full on this day. Choose another day, or another Room in the Class Schedule.",
+      "room_not_offered": "The Room of this session can no longer be chosen. Choose another one in the Class Schedule."
     },
     "suggestions": {
       "not_found": "This IEP no longer has this suggestion.",
@@ -768,6 +773,16 @@
       "waiting": "Another change of this session waits for a Supervisor. That one is decided first.",
       "not_waiting": "Somebody has decided on this change already. You see what became of it.",
       "nothing_changed": "Nothing in it differs from what is recorded now."
+    },
+    "class_schedule": {
+      "week_over": "This week is over, so its Class Schedule no longer changes.",
+      "already_approved": "Someone approved this week already. Now each change counts at once.",
+      "has_problems": "Some sessions cannot stand where they are. Move them or remove them first.",
+      "nothing_left": "Every session of this service has a day already.",
+      "day_in_another_week": "Here a session only gets another day of the same week. For another week, set its day on the IEP.",
+      "order_outdated": "The day has other sessions by now. Check it, then try again.",
+      "session_not_found": "This session is no longer in the week.",
+      "student_not_found": "This student is no longer in the branch."
     }
   },
   "measurementTypes": {
@@ -2062,5 +2077,178 @@
       "wasChanged": "What is recorded was changed after the signature. The changes stand below."
     },
     "onlyWithReason": "What is recorded changes only with a reason."
+  },
+  "classSchedule": {
+    "title": "Class Schedule",
+    "noBranch": "Choose a branch first.",
+    "changedMeanwhile": "Someone else changed this week meanwhile, so nothing was saved. You see it as it is now. Check it, then try again.",
+    "branchInactive": "This branch is inactive, so its Class Schedule can only be read.",
+    "empty": "No student of this branch has an active IEP with a session service.",
+    "emptyFiltered": "No student fits these filters.",
+    "noTeachers": "Nobody holds a session or gives a session service here.",
+    "view": {
+      "label": "What is shown",
+      "week": "Week",
+      "month": "Month"
+    },
+    "by": {
+      "label": "Show the week by",
+      "students": "Students",
+      "teachers": "Teachers"
+    },
+    "states": {
+      "None": "Not started",
+      "Draft": "Draft",
+      "Approved": "Approved"
+    },
+    "approvedBy": "Approved by {{name}}, {{at}}",
+    "isOver": "This week is over, so nothing in it changes any more.",
+    "noLength": "The school day length is not set, so daily totals are not checked.",
+    "setLength": "Set the school day length",
+    "filters": {
+      "program": "Program",
+      "allPrograms": "All programs",
+      "grade": "Grade",
+      "allGrades": "All grades",
+      "teacher": "Teacher",
+      "allTeachers": "All teachers"
+    },
+    "student": "Student",
+    "teacher": "Teacher",
+    "withoutClass": "Without a class",
+    "grades": "Grades",
+    "left": {
+      "zero": "{{n}} left",
+      "one": "{{n}} left",
+      "two": "{{n}} left",
+      "few": "{{n}} left",
+      "many": "{{n}} left",
+      "other": "{{n}} left"
+    },
+    "complete": "Complete",
+    "past": "Past",
+    "cell": {
+      "session": "{{service}}, {{student}}, {{day}}",
+      "also": "{{label}}, {{more}}",
+      "draft": "draft",
+      "problem": "has a problem",
+      "place": "Place a session: {{student}}, {{day}}"
+    },
+    "day": {
+      "open": "{{teacher}}, {{day}}: {{sessions}}",
+      "full": "Full",
+      "absent": "Absent",
+      "minutesOf": "{{minutes}} of {{length}} minutes",
+      "up": "Move up: {{student}}, {{service}}",
+      "down": "Move down: {{student}}, {{service}}",
+      "moved": "{{student}} is now number {{n}}"
+    },
+    "priority": "Priority",
+    "priorities": {
+      "High": "High",
+      "Normal": "Normal",
+      "Low": "Low"
+    },
+    "room": "Room",
+    "noRoom": "No Room",
+    "roomFull": "{{room}} (full on this day)",
+    "roomInactive": "{{room}} (deactivated)",
+    "place": {
+      "nothingLeft": "Nothing is left to place for this week.",
+      "noneWithoutDay": "Every session of this student has a day.",
+      "extra": "Place another session"
+    },
+    "session": {
+      "substitute": "substitute",
+      "toIeps": "Student's IEPs",
+      "toSession": "Open the session",
+      "locked": "It is no longer planned, so nothing changes here.",
+      "day": "Day",
+      "fromPast": "Its day has passed. It can still go to a later day of this week.",
+      "countsAtOnce": "The week is approved: a change counts at once, and the teacher is told.",
+      "inForce": "Its day was set from the IEP, so a change counts at once.",
+      "remove": "Remove from the week",
+      "removed": "Removed from the week: {{service}}, {{student}}",
+      "roomIsFull": "This Room is full on the chosen day. Choose another Room or another day."
+    },
+    "why": {
+      "past": "Past",
+      "iepOver": "IEP over",
+      "noSchool": "No school",
+      "dayOff": "Day off",
+      "absent": "Teacher absent",
+      "teacherFull": "Teacher's day is full",
+      "studentFull": "Student's day is full",
+      "other": "Not possible"
+    },
+    "problems": {
+      "past": "This day has passed. Choose a later day, or remove the session from the week.",
+      "iepOver": "The IEP is over by then. Choose an earlier day.",
+      "noSchool": "The branch has no school on this day any more. Choose another day.",
+      "dayOff": "This day has become a day off. Choose another day.",
+      "absent": "The teacher is marked absent on this day. Choose another day.",
+      "teacherFull": "The teacher's day is over full. Choose another day.",
+      "studentFull": "The student's day is over full. Choose another day.",
+      "roomFull": "The Room is over full on this day. Choose another Room or another day.",
+      "roomGone": "This Room can no longer be chosen. Choose another one.",
+      "notPlanned": "The session was started or marked as not held meanwhile. Remove it from the week.",
+      "other": "The session cannot stand here any more. Choose another day."
+    },
+    "approve": {
+      "open": "Approve the week",
+      "title": "Approve the Class Schedule?",
+      "message": "{{sessions}} with {{teachers}} in this week.",
+      "nothing": "No session has a day in this week. What is placed later counts at once.",
+      "left": "Still without a day this week: {{sessions}}.",
+      "noneLeft": "Nothing is left to place for this week.",
+      "told": "Each teacher is told about their own week. After that, a change counts at once.",
+      "problems": "Nothing was approved. These sessions cannot stand where they are:",
+      "problem": "{{service}}, {{student}}, {{day}}",
+      "done": "The Class Schedule is approved. Each teacher is told."
+    },
+    "teacherCount": {
+      "zero": "{{n}} teachers",
+      "one": "{{n}} teacher",
+      "two": "{{n}} teachers",
+      "few": "{{n}} teachers",
+      "many": "{{n}} teachers",
+      "other": "{{n}} teachers"
+    },
+    "month": {
+      "previous": "Previous month",
+      "now": "This month",
+      "next": "Next month",
+      "week": "Week",
+      "open": "Week from {{start}} to {{end}}",
+      "day": "{{day}}: {{sessions}}",
+      "isOver": "Over",
+      "draft": {
+        "zero": "{{n}} sessions in the draft",
+        "one": "{{n}} session in the draft",
+        "two": "{{n}} sessions in the draft",
+        "few": "{{n}} sessions in the draft",
+        "many": "{{n}} sessions in the draft",
+        "other": "{{n}} sessions in the draft"
+      }
+    },
+    "changes": {
+      "open": "Changes",
+      "title": "Changes since the approval",
+      "empty": "Nothing has changed since the approval.",
+      "more": "Show more changes",
+      "byAt": "{{name}}, {{at}}",
+      "placed": "Placed on {{day}}.",
+      "on": "On {{day}}.",
+      "moved": "Moved from {{from}} to {{to}}.",
+      "movedIn": "Came from another week, from {{from}} to {{to}}.",
+      "movedOut": "Went to another week, from {{from}} to {{to}}.",
+      "removed": "Removed from the week. It was on {{day}}.",
+      "room": "Room changed from {{from}} to {{to}}.",
+      "priority": "Priority changed from {{from}} to {{to}}.",
+      "inRoom": "Room: {{to}}.",
+      "withPriority": "Priority: {{to}}.",
+      "order": "Another order of the day of {{teacher}}, {{day}}.",
+      "teacher": "Teacher: {{name}}"
+    }
   }
 }

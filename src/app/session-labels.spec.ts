@@ -163,6 +163,7 @@ describe('the sessions, with the real translations', () => {
         'لا دراسة في الفرع في هذا اليوم من الأسبوع',
         'هذا يوم إجازة في الفرع: Founding day.',
         'اختر 02/07/2026 أو يومًا قبله',
+        'الغرفة Blue ممتلئة في هذا اليوم',
         'عدّل شخص آخر هذه الجلسة',
       ],
     },
@@ -172,6 +173,7 @@ describe('the sessions, with the real translations', () => {
         'no school on this day of the week',
         'The branch has a day off then: Founding day.',
         'Choose 02/07/2026 or an earlier day',
+        'The Room Blue is full on this day',
         'Someone else changed this session meanwhile',
       ],
     },
@@ -194,6 +196,7 @@ describe('the sessions, with the real translations', () => {
         [{ code: 'iep.sessions.no_school_day' }, 400],
         [{ code: 'iep.sessions.day_off', dayOffName: 'Founding day' }, 400],
         [{ code: 'iep.sessions.day_after_end', lastDay: '2026-07-02' }, 400],
+        [{ code: 'iep.sessions.room_full', roomId: 'r1', roomName: 'Blue' }, 400],
         [{ code: 'common.concurrency_conflict' }, 409],
       ] as const;
       for (const [i, [body, status]] of answers.entries()) {
@@ -240,6 +243,11 @@ describe('the sessions, with the real translations', () => {
       'not_marked_not_held',
       'substitute_is_provider',
       'substitute_not_on_care_team',
+      'teacher_absent',
+      'teacher_full',
+      'student_full',
+      'room_full',
+      'room_not_offered',
     ].sort();
     const ofChanges = [
       'not_found',

@@ -435,6 +435,11 @@ describe('setting the day of a session', () => {
       'iep.errors.sessions.day_after_end \u206802/07/2026',
     ],
     ['day_past', {}, 'iep.errors.sessions.day_past'],
+    ['teacher_absent', {}, 'iep.errors.sessions.teacher_absent'],
+    ['teacher_full', {}, 'iep.errors.sessions.teacher_full'],
+    ['student_full', {}, 'iep.errors.sessions.student_full'],
+    ['room_full', { roomId: 'r1', roomName: 'Blue' }, 'iep.errors.sessions.room_full \u2068Blue'],
+    ['room_not_offered', { roomId: 'r1' }, 'iep.errors.sessions.room_not_offered'],
   ])('says at the field why a day is refused: %s', async (code, more, says) => {
     const page = await openList([session(2)]);
     await setDay(page, inList(page)[0], 'x2', '2026-07-10');

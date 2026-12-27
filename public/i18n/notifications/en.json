@@ -28,7 +28,7 @@
     "bodyEn": "Text (English)",
     "active": "Active",
     "off": "Off",
-    "placeholders": "Placeholders. In almost every message: {student}, {link} and, but for the conversations, {number}. One-time code: {code}, {minutes}. Student enrolled or moved: {grade}, {group}, {branch}. Student file changed: {what}. Conversations: {title}. Returned section and rejected objective: {reason}. Dates of an IEP: {date}. Re-diagnosis with an Active IEP: {outcome}.",
+    "placeholders": "Placeholders. In almost every message: {student}, {link} and, but for the conversations, {number}. One-time code: {code}, {minutes}. Student enrolled or moved: {grade}, {group}, {branch}. Student file changed: {what}. Conversations: {title}. Returned section and rejected objective: {reason}. Dates of an IEP: {date}. Re-diagnosis with an Active IEP: {outcome}. Class Schedule: {from}, {to}, {count}.",
     "saved": "Template saved.",
     "manage": "Edit"
   },
@@ -101,7 +101,9 @@
     "iep_providers_to_set": "IEP moved to another branch, providers to set",
     "iep_student_left": "Student with an open IEP left",
     "iep_eligibility_changed": "Re-diagnosis other than Eligible, with an Active IEP",
-    "iep_class_accommodations": "New or changed accommodations, to the teachers of the group"
+    "iep_class_accommodations": "New or changed accommodations, to the teachers of the group",
+    "iep_class_schedule_approved": "Class Schedule approved, to the teachers",
+    "iep_class_schedule_changed": "Approved Class Schedule changed, to the teacher"
   },
   "errors": {
     "not_found": "This notification was not found.",

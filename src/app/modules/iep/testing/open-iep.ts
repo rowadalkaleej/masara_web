@@ -51,6 +51,7 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['sessions.week.dates', 'start', 'end'],
   ['sessions.undated.count', 'n', 'total'],
   ['errors.sessions.day_off', 'name'],
+  ['errors.sessions.room_full', 'room'],
   ['errors.sessions.day_after_end', 'lastDay'],
   ['mySessions.withoutDay', 'n'],
   ['mySessions.moreOnIep', 'n'],
