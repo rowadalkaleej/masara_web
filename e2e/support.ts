@@ -355,7 +355,7 @@ export async function openYear(api: ApiAs): Promise<OpenYear> {
   if (!id) {
     const tag = run.toUpperCase();
     const days = { startDate: dayFromNow(-60), endDate: dayFromNow(240) };
-    const names = { nameAr: `عام ${tag}`, nameEn: `Open year ${tag}` };
+    const names = { nameAr: `عام مفتوح ${tag}`, nameEn: `Open year ${tag}` };
     ({ id } = await api.post<{ id: string }>(path, { ...names, ...days }));
     const term = { nameAr: `الفصل ${tag}`, nameEn: `Term ${tag}`, ...days };
     await api.post(`${path}/${id}/terms`, term);
