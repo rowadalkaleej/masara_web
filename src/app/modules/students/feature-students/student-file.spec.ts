@@ -28,6 +28,7 @@ const student = {
   fullNameAr: 'طالب',
   fullNameEn: 'Student',
   status: 'Active',
+  leftAt: null,
   idType: 'NationalId',
   idNumber: '1',
   dateOfBirth: '2016-03-10',
@@ -42,7 +43,9 @@ const student = {
 
 describe('the student file', () => {
   /** Opens the file of student s1, of branch b1, with what other modules contribute to it. */
-  async function open(...contributed: Provider[]) {
+  const open = (...contributed: Provider[]) => openFile(student, ...contributed);
+
+  async function openFile(shown: StudentDetails, ...contributed: Provider[]) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -66,7 +69,7 @@ describe('the student file', () => {
         {
           provide: StudentsApi,
           useValue: {
-            student: () => of(student),
+            student: () => of(shown),
             guardians: () => of([]),
             enrolments: () => of([]),
             nationalities: () => of([]),
@@ -82,6 +85,30 @@ describe('the student file', () => {
     expect(el.textContent).toContain('RA-1');
     return { fixture, el };
   }
+
+  describe('the day the student left', () => {
+    /** Riyadh is 3 hours ahead of UTC, so it was the next day there. */
+    const left = {
+      ...student,
+      status: 'Withdrawn',
+      leftAt: '2026-12-26T21:30:00Z',
+    } as StudentDetails;
+
+    it('shows beside the status, as the date on the clock of the school', async () => {
+      const { el } = await openFile(left);
+      const meta = el.querySelector('.meta')!.textContent;
+      expect(meta).toContain('students.file.leftOn');
+      expect(meta).toContain('27/12/2026');
+    });
+
+    it('is not mentioned for a student who has not left, or when it is not known', async () => {
+      for (const s of [student, { ...left, leftAt: null }]) {
+        const { el } = await openFile(s);
+        expect(el.querySelector('.meta')!.textContent).not.toContain('students.file.leftOn');
+        TestBed.resetTestingModule();
+      }
+    });
+  });
 
   it('links to the pages of other modules that the user may open for the branch of the student', async () => {
     const seesBranch = signal('b2');

@@ -177,6 +177,8 @@ export interface StudentDetails extends Omit<StudentInput, 'gender' | 'idType' |
   noor: Noor;
   familyId: string | null;
   status: StudentStatus;
+  /** Null while the student has not left, and when it is not known. */
+  leftAt: string | null;
   previousSchools: PreviousSchoolItem[];
   createdAt: string;
   version: number;
