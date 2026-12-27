@@ -47,22 +47,29 @@ describe('the progress of an objective', () => {
   it.each<{ of: string; extra: Partial<IepObjective>; shown: string }>([
     {
       of: 'three sessions, which it does not say',
-      extra: { progress: { percent: 50, basedOn: 3, latest: { value: 8, date: '2026-04-09' } } },
+      extra: { progress: { ...worked.progress!, percent: 50, basedOn: 3 } },
       shown: `${T}.percent 50% ${T}.latest 8 / 10 · 09/04/2026`,
     },
     {
       of: 'an objective without a baseline: the latest result alone',
-      extra: { ...percentCorrect, baseline: null, progress: { percent: null, basedOn: 2, latest } },
+      extra: {
+        ...percentCorrect,
+        baseline: null,
+        progress: { percent: null, basedOn: 2, latest, hasResults: true },
+      },
       shown: `${T}.latest 66.7% · 09/04/2026`,
     },
     {
       of: 'sessions that all had too few attempts',
-      extra: { ...percentCorrect, progress: { percent: 0, basedOn: 0, latest } },
+      extra: { ...percentCorrect, progress: { percent: 0, basedOn: 0, latest, hasResults: true } },
       shown: `${T}.percent 0% ${T}.latest 66.7% · 09/04/2026 ${T}.noneCounts`,
     },
     {
       of: 'one that is not started: its label alone',
-      extra: { status: 'NotStarted', progress: { percent: 0, basedOn: 0, latest: null } },
+      extra: {
+        status: 'NotStarted',
+        progress: { percent: 0, basedOn: 0, latest: null, hasResults: false },
+      },
       shown: '',
     },
   ])('of $of', async ({ extra, shown }) => {
@@ -156,8 +163,15 @@ describe('the chart of an objective', () => {
     return page;
   }
   const drawing = () => dialog()!.querySelector('svg')!;
-  const circles = () => [...drawing().querySelectorAll<SVGCircleElement>('circle.point')];
-  const at = (el: Element, name: string) => Number(el.getAttribute(name));
+  /** The results that are drawn with this shape. */
+  const drawnAs = (shape: 'circle' | 'polygon') =>
+    [...drawing().querySelectorAll<SVGElement>('.point[role=img]')].filter((p) =>
+      p.querySelector(shape),
+    );
+  const circles = () => drawnAs('circle');
+  /** Of a result, where its shape stands. */
+  const at = (el: Element, name: string) =>
+    Number((el.matches('.point') ? el.firstElementChild! : el).getAttribute(name));
   const said = () => words(dialog()!.querySelector('.said'));
 
   it('is read when it is opened, under the name of the objective', async () => {
@@ -240,7 +254,7 @@ describe('the chart of an objective', () => {
     const press = async (key: string) => {
       document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       await page.render();
-      return circles().indexOf(document.activeElement as unknown as SVGCircleElement);
+      return circles().indexOf(document.activeElement as unknown as SVGElement);
     };
     expect(await press('ArrowLeft')).toBe(1);
     expect(stops()).toEqual(['-1', '0', '-1']);
@@ -268,7 +282,7 @@ describe('the chart of an objective', () => {
 
   describe('with a follow-up check', () => {
     const check = { sessionId: 'x4', heldDate: '2026-05-08', value: 9, belowMinimum: false };
-    const marks = () => [...drawing().querySelectorAll('polygon.point')];
+    const marks = () => drawnAs('polygon');
 
     it('has it as a mark of another shape, which the line does not go through', async () => {
       await openChart({ followUpChecks: [check] });

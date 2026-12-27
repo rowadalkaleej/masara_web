@@ -496,7 +496,12 @@ export const worked: IepObjective = {
   canRemove: false,
   canStop: true,
   canMaster: true,
-  progress: { percent: 58.3, basedOn: 2, latest: { value: 8, date: '2026-04-09' } },
+  progress: {
+    percent: 58.3,
+    basedOn: 2,
+    latest: { value: 8, date: '2026-04-09' },
+    hasResults: true,
+  },
 };
 /** The same after Sara confirmed it on 10 April, with a follow-up check four weeks later. */
 export const mastered: IepObjective = {

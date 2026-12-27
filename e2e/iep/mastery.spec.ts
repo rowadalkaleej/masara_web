@@ -124,8 +124,8 @@ test('a Supervisor confirms a mastery, reopens the objective and marks it as mas
       await expect(check).toContainText(shown('9 / 10'));
       await expect(status).toHaveText('Mastered');
       await button(objective, /^Results over time/).click();
-      await expect(question.locator('circle.point[role=img]')).toHaveCount(1);
-      await expect(question.locator('polygon.point[role=img]')).toHaveCount(1);
+      await expect(question.locator('.point[role=img] circle')).toHaveCount(1);
+      await expect(question.locator('.point[role=img] polygon')).toHaveCount(1);
       await expectNoViolations(page, 'chart with a follow-up check');
       await button(question, 'Close').click();
       await expect(question).toHaveCount(0);

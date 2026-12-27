@@ -18,6 +18,8 @@ export interface ObjectiveProgress {
   basedOn: number;
   /** Never a follow-up check. */
   latest: LatestResult | null;
+  /** The chart has something to show: a result, or a follow-up check, also of an earlier mastery. */
+  hasResults: boolean;
 }
 
 /** The one follow-up check of a mastery. */

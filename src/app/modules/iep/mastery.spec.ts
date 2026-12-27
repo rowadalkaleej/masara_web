@@ -279,24 +279,18 @@ describe('the follow-up check of a Mastered objective', () => {
     expect(words(item(page))).toContain(`iep.objectives.masteredBy ${sara.fullNameEn}`);
   });
 
-  it('leads to the chart too when the objective has no other result', async () => {
-    const page = await openPlan(
-      inProgress(
-        withCheck(
-          { result, isHolding: true },
-          { progress: { percent: null, basedOn: 0, latest: null } },
-        ),
-      ),
-    );
-    expect(page.button('iep.chart.open', item(page))).toBeDefined();
-  });
-
-  it('leads to the chart too once it was reopened: the check of before is still on it', async () => {
-    const page = await openPlan(
-      inProgress({ ...worked, progress: { percent: null, basedOn: 0, latest: null } }),
-    );
-    expect(page.button('iep.chart.open', item(page))).toBeDefined();
-  });
+  // Of a check that is all there is, also one of an earlier mastery, only the API knows.
+  it.each([true, false])(
+    'leads to the chart by what the API says of it: %s',
+    async (hasResults) => {
+      const progress = { percent: null, basedOn: 0, latest: null, hasResults };
+      const page = await openPlan(inProgress({ ...worked, progress }, { ...mastered, progress }));
+      const buttons = [...page.el.querySelectorAll('app-objective-item')].map(
+        (o) => !!page.button('iep.chart.open', o),
+      );
+      expect(buttons).toEqual([hasResults, hasResults]);
+    },
+  );
 });
 
 it('the history says why it was mastered and when the check is, and what came back with a reopening', async () => {

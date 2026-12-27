@@ -112,33 +112,22 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
             }
           </g>
           @for (p of l.results; track p.point.sessionId; let i = $index) {
-            @if (p.isCheck) {
-              <polygon
-                #dot
-                class="point"
-                role="img"
-                [class.hollow]="p.point.belowMinimum"
-                [attr.points]="diamond(p.x, p.y, l.radius + 2)"
-                [attr.tabindex]="i === chosen() ? 0 : -1"
-                [attr.aria-label]="textOf(p)"
-                (focus)="chosen.set(i)"
-                (keydown)="go($event)"
-              />
-            } @else {
-              <circle
-                #dot
-                class="point"
-                role="img"
-                [class.hollow]="p.point.belowMinimum"
-                [attr.cx]="p.x"
-                [attr.cy]="p.y"
-                [attr.r]="l.radius"
-                [attr.tabindex]="i === chosen() ? 0 : -1"
-                [attr.aria-label]="textOf(p)"
-                (focus)="chosen.set(i)"
-                (keydown)="go($event)"
-              />
-            }
+            <g
+              #dot
+              class="point"
+              role="img"
+              [class.hollow]="p.point.belowMinimum"
+              [attr.tabindex]="i === chosen() ? 0 : -1"
+              [attr.aria-label]="textOf(p)"
+              (focus)="chosen.set(i)"
+              (keydown)="go($event)"
+            >
+              @if (p.isCheck) {
+                <polygon [attr.points]="diamond(p.x, p.y, l.radius + 2)" />
+              } @else {
+                <circle [attr.cx]="p.x" [attr.cy]="p.y" [attr.r]="l.radius" />
+              }
+            </g>
           }
         </svg>
       }

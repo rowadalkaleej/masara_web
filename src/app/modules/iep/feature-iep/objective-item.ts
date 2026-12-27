@@ -66,7 +66,7 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
       [members]="members()"
       [brief]="shown === 'edit' || shown === 'wording'"
     >
-      @if (hasChart()) {
+      @if (o.progress?.hasResults) {
         <button class="chart" matButton="outlined" type="button" (click)="showChart()">
           {{ 'iep.chart.open' | transloco }}
           <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
@@ -186,11 +186,6 @@ export class ObjectiveItem implements HasUnsavedChanges {
     return BUTTONS.filter(
       ({ form }) => objective[RIGHTS[form]] && !(form === 'master' && this.confirmsRule()),
     );
-  });
-  /** One in progress without a result was reopened: a follow-up check of before can be all there is. */
-  protected readonly hasChart = computed(() => {
-    const { progress, mastery, status } = this.objective();
-    return !!progress?.latest || !!mastery?.followUpCheck?.result || status === 'InProgress';
   });
   /** The rule is met, so its mastery needs no reason. */
   protected readonly confirmsRule = computed(
