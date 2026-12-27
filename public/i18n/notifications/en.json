@@ -89,7 +89,8 @@
     "iep_objectives_to_reassign": "Objectives to reassign",
     "iep_pending_objective_sent": "Objective in own words waiting for a Supervisor",
     "iep_pending_objective_rejected": "Objective in own words rejected",
-    "iep_suggestion_waiting": "Suggestion for an IEP waiting for a Supervisor"
+    "iep_suggestion_waiting": "Suggestion for an IEP waiting for a Supervisor",
+    "iep_to_read": "IEP shown to the guardian"
   },
   "errors": {
     "not_found": "This notification was not found.",

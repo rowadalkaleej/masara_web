@@ -47,6 +47,7 @@ const LONG = new Set([
   'instruction',
   'guidance',
   'participants',
+  'attendees',
   'outcome',
   'notes',
 ]);
@@ -65,14 +66,17 @@ const WHOLE = new Set([
   'sessionForm',
   'sessionForms',
   'classTimetable',
+  'signedCopy',
+  'heldOn',
+  'attendees',
   'section',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
 /** Days of the calendar. A service without one has that of the IEP. */
 const DAYS = new Set(['baselineOn', 'startDate', 'endDate', 'expectedDate', 'dueDate', 'heldOn']);
-/** What a new part brings, and what goes with one that is taken out, has no other side. */
-const ONE_SIDED = /(Added|Removed)$/;
+/** What a new part or the activation brings, and what goes with one that is taken out, has no other side. */
+const ONE_SIDED = /(Added|Removed|^Activated)$/;
 
 /** What was done to the IEP, by whom and when, the newest first. It is read again after every change. */
 @Component({

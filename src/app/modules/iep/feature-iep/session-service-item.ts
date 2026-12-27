@@ -75,7 +75,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
             {{ 'iep.services.totalUnknown' | transloco }}
           } @else {
             <bdi>{{ s.totalSessions }}</bdi> ·
-            {{ 'iep.services.' + (s.isTotalByHand ? 'byHand' : 'calculated') | transloco }}
+            {{ 'iep.services.' + totalKey() | transloco }}
           }
         </dd>
       }
@@ -148,6 +148,12 @@ export class SessionServiceItem implements HasUnsavedChanges {
     if (form === 'edit') return form;
     if (form === 'takeOver') return this.asks(this.question()) ? form : null;
     return maySend(this.taskOf(form)) ? form : null;
+  });
+  /** Only the days within the IEP count, so a service that lies outside them gets none. */
+  protected readonly totalKey = computed(() => {
+    const { isTotalByHand, totalSessions } = this.service();
+    if (isTotalByHand) return 'byHand';
+    return totalSessions === 0 ? 'outsideTheIep' : 'calculated';
   });
   protected readonly actions = computed(() => ACTIONS.filter((a) => maySend(this.taskOf(a))));
 

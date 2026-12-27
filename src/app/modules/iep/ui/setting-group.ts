@@ -46,15 +46,16 @@ export class SettingGroup {
   readonly group = input.required<string>();
   readonly settings = input.required<IepSettingsValues>();
   readonly changedByHand = input<readonly string[]>([]);
+  /** Those that are not shown. */
+  readonly without = input<readonly string[]>([]);
 
   protected readonly rows = computed(() => {
     this.translations();
     const lang = this.language.code();
     const t = (key: string, params?: Record<string, unknown>) =>
       this.transloco.translate<string>(key, params);
-    return SETTING_GROUPS.find((g) => g.key === this.group())!.settings.map((key) => ({
-      key,
-      text: settingText(key, this.settings(), lang, t),
-    }));
+    return SETTING_GROUPS.find((g) => g.key === this.group())!
+      .settings.filter((key) => !this.without().includes(key))
+      .map((key) => ({ key, text: settingText(key, this.settings(), lang, t) }));
   });
 }

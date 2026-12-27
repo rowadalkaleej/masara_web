@@ -53,6 +53,14 @@ import { IEP_STYLES, IepStatusTag } from '../ui/iep-ui';
                 <bdi>{{ i.activateBy | appDate }}</bdi>
               </dd>
             }
+            @for (day of days; track day) {
+              @if (i[day]; as date) {
+                <dt>{{ 'iep.' + day | transloco }}</dt>
+                <dd>
+                  <bdi>{{ date | appDate }}</bdi>
+                </dd>
+              }
+            }
             <dt>{{ 'iep.ageRange' | transloco }}</dt>
             <dd>{{ i.ageRange ? (i.ageRange | localName) : ('iep.setUp.noRange' | transloco) }}</dd>
             <dt>{{ 'iep.template' | transloco }}</dt>
@@ -90,6 +98,7 @@ export class StudentIeps {
   private readonly api = inject(IepApi);
 
   readonly studentId = input.required<string>();
+  protected readonly days = ['startDate', 'endDate'] as const;
   protected readonly ieps = signal<IepSummary[] | null>(null);
   protected readonly failed = signal(false);
   /** Why this reader gets no list. Trying again is of no use. */

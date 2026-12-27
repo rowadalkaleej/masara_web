@@ -24,11 +24,14 @@ import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe, IepStatusTag, IepStudentLinePipe } from '../ui/iep-ui';
 import { AccommodationsPart } from './accommodations-part';
+import { ActivationCard } from './activation-card';
 import { AddPresentLevel } from './add-present-level';
 import { CareTeamOutlet } from './care-team-outlet';
 import { ClassTimetableCard } from './class-timetable-card';
 import { GoalsCard } from './goals-card';
+import { GuardianViewCard } from './guardian-view-card';
 import { HistoryCard } from './history-card';
+import { ABOUT_TITLE, ADD_OBJECTIVE_TITLE } from './iep-titles';
 import { NoteCard } from './note-card';
 import { ObjectiveAdder } from './objective-adder';
 import { OptionalSections } from './optional-sections';
@@ -37,10 +40,12 @@ import { PresentLevelEditor } from './present-level-editor';
 import { ServicesPart } from './services-part';
 import { SessionFormsCard } from './session-forms-card';
 import { SettingsCard } from './settings-card';
+import { TeamMeetingCard } from './team-meeting-card';
 
 /**
- * The plan itself: what it is, the present level, the goals with their objectives, the services, the accommodations, the
- * placement, the session forms, the class timetable, the optional sections, the medical texts, the care team, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
+ * The plan itself: what it is, what its activation needs or what the guardian sees, the present level, the goals with their
+ * objectives, the services, the accommodations, the placement, the session forms, the class timetable, the optional sections, the
+ * medical texts, the care team, the team meeting, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
 @Component({
   selector: 'app-iep-plan',
@@ -55,10 +60,12 @@ import { SettingsCard } from './settings-card';
     IepStatusTag,
     IepStudentLinePipe,
     AccommodationsPart,
+    ActivationCard,
     AddPresentLevel,
     CareTeamOutlet,
     ClassTimetableCard,
     GoalsCard,
+    GuardianViewCard,
     HistoryCard,
     NoteCard,
     OptionalSections,
@@ -68,6 +75,7 @@ import { SettingsCard } from './settings-card';
     SessionFormsCard,
     SettingsCard,
     Tag,
+    TeamMeetingCard,
     MatButton,
   ],
   providers: [ObjectiveAdder],
@@ -90,7 +98,7 @@ import { SettingsCard } from './settings-card';
     }
 
     <section class="card facts">
-      <h2 class="card-title">{{ 'iep.about' | transloco }}</h2>
+      <h2 class="card-title" tabindex="-1" [id]="titles.about">{{ 'iep.about' | transloco }}</h2>
       <dl class="fields">
         <dt>{{ 'iep.status' | transloco }}</dt>
         <dd><app-iep-status [status]="i.status" /></dd>
@@ -101,6 +109,16 @@ import { SettingsCard } from './settings-card';
               ><bdi>{{ i.activateBy | appDate }}</bdi></strong
             >
             <span class="muted">{{ 'iep.activateByHint' | transloco }}</span>
+          </dd>
+        }
+        @if (i.startDate) {
+          <dt>{{ 'iep.startDate' | transloco }}</dt>
+          <dd>
+            <bdi>{{ i.startDate | appDate }}</bdi>
+          </dd>
+          <dt>{{ 'iep.endDate' | transloco }}</dt>
+          <dd>
+            <bdi>{{ i.endDate | appDate }}</bdi>
           </dd>
         }
         <dt>{{ 'iep.createdAt' | transloco }}</dt>
@@ -130,8 +148,12 @@ import { SettingsCard } from './settings-card';
         </dd>
       </dl>
     </section>
+    <app-activation-card [class.block]="i.canActivate" [iep]="i" />
+    @if (i.guardianView; as view) {
+      <app-guardian-view-card class="block" [view]="view" />
+    }
 
-    <section class="card">
+    <section class="card block">
       <h2 class="card-title">{{ 'iep.presentLevel.title' | transloco }}</h2>
       @for (level of i.presentLevel; track level.id) {
         <app-present-level-editor [level]="level" [canEdit]="i.canEdit" />
@@ -175,7 +197,9 @@ import { SettingsCard } from './settings-card';
     </div>
     @if (i.canAddObjective) {
       <section class="card block add">
-        <h2 class="card-title">{{ 'iep.offer.title' | transloco }}</h2>
+        <h2 class="card-title" tabindex="-1" [id]="titles.addObjective">
+          {{ 'iep.offer.title' | transloco }}
+        </h2>
         <p class="muted">{{ 'iep.offer.addHint' | transloco }}</p>
         <div class="actions">
           <button matButton="outlined" type="button" (click)="adder.pick()">
@@ -242,7 +266,15 @@ import { SettingsCard } from './settings-card';
       </section>
     }
 
-    <app-settings-card class="block" [settings]="i.settings" [canEdit]="i.canEdit" />
+    @if (i.teamMeeting || i.canEdit) {
+      <app-team-meeting-card class="block" [iep]="i" />
+    }
+    <app-settings-card
+      class="block"
+      [settings]="i.settings"
+      [canEdit]="i.canEdit"
+      [isDraft]="i.status === 'Draft'"
+    />
     <app-note-card
       class="block"
       kind="family-priorities"
@@ -317,6 +349,7 @@ export class IepPlan implements HasUnsavedChanges {
   protected readonly adder = inject(ObjectiveAdder);
 
   readonly iep = input.required<Iep>();
+  protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
 
   /** Raised to have the care team read again. */
   protected readonly teamReads = signal(0);
@@ -330,6 +363,9 @@ export class IepPlan implements HasUnsavedChanges {
     );
   });
 
+  private readonly activation = viewChildren(ActivationCard);
+  private readonly guardianView = viewChildren(GuardianViewCard);
+  private readonly teamMeeting = viewChildren(TeamMeetingCard);
   private readonly goals = viewChildren(GoalsCard);
   private readonly newLevels = viewChildren(AddPresentLevel);
   private readonly levels = viewChildren(PresentLevelEditor);
@@ -344,6 +380,9 @@ export class IepPlan implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
     return [
       this.adder,
+      ...this.activation(),
+      ...this.guardianView(),
+      ...this.teamMeeting(),
       ...this.goals(),
       ...this.newLevels(),
       ...this.levels(),

@@ -16,6 +16,12 @@ import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-acc
 export const personName = (who: IepPerson, lang: string): string =>
   (lang === 'en' && who.fullNameEn) || who.fullName;
 
+/** Brings a place on a long page into view, with the focus on it. */
+export function leadTo(place: HTMLElement | null | undefined): void {
+  place?.focus({ preventScroll: true });
+  place?.scrollIntoView?.({ block: 'center' });
+}
+
 /** `{{ objective.responsible | iepPerson }}` */
 @Pipe({ name: 'iepPerson', pure: false })
 export class IepPersonPipe implements PipeTransform {

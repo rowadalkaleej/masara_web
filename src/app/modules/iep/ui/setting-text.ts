@@ -1,5 +1,5 @@
 import { Translate, listText, unitText } from '@shared';
-import { IepSettingsValues, MasteryRule } from '../data-access/models';
+import { IEP_STATUSES, IepSettingsValues, MasteryRule } from '../data-access/models';
 
 /** A setting as the API names it in `changedByHand`. The length and its months are one, and so is the mastery rule. */
 export type SettingKey = Exclude<keyof IepSettingsValues, 'lengthMonths'>;
@@ -90,7 +90,11 @@ export function fieldText(
     case 'direction':
       return value === null ? '—' : t(`iep.directions.${value}`);
     case 'status':
-      return value === null ? '—' : t(`iep.objectives.statuses.${value}`);
+      if (value === null) return '—';
+      // Of the IEP itself, or of an objective.
+      return IEP_STATUSES.some((s) => s === value)
+        ? t(`iep.statuses.${value}`)
+        : t(`iep.objectives.statuses.${value}`);
     case 'ownText':
       return value === null ? '—' : t(`iep.ownText.states.${value}`);
     case 'mode':
@@ -115,6 +119,7 @@ export function fieldText(
     case 'totalByHand':
       return value === null ? t('iep.services.calculated') : String(value);
     case 'guardianSees':
+    case 'guardianView':
       return value
         ? listText(
             String(value)

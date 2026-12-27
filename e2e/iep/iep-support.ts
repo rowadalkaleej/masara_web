@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { item } from '../diagnosis/sections-support';
-import { ApiAs, choose, code, expect } from '../support';
+import { ApiAs, choose, code, dayFromNow, expect } from '../support';
 
 /** What the specs of the IEP start from: catalog entries, an approved diagnosis and the Draft that comes of it. */
 
@@ -93,4 +93,63 @@ export async function draftOf(api: ApiAs, studentId: string): Promise<string> {
     )
     .toBe(1);
   return ieps[0].id;
+}
+
+interface Goals {
+  objectives: { id: string; isPending: boolean; performance: { en: string | null } }[];
+}
+interface IepAnswer {
+  academicServices: Goals[];
+  skillServices: Goals[];
+}
+
+/** A Supervisor writes an objective in own words for a domain, and approves it. Nobody is responsible for it yet. */
+export async function writeApproved(head: ApiAs, iepId: string, words: string): Promise<string> {
+  const iep = `/api/v1/iep/ieps/${iepId}`;
+  const domains = await head.get<{ id: string; code: string }[]>('/api/v1/catalog/domains/lookup');
+  const inBoth = (text: string) => ({ ar: text, en: text });
+  const answer = await head.post<IepAnswer>(`${iep}/pending-objectives`, {
+    wording: {
+      performance: inBoth(words),
+      condition: inBoth('In class'),
+      criterion: inBoth('8 of 10'),
+    },
+    pointIds: [],
+    domainId: domains.find((d) => d.code !== 'ACD')!.id,
+    subjectId: null,
+  });
+  const { id } = [...answer.academicServices, ...answer.skillServices]
+    .flatMap((goal) => goal.objectives)
+    .find((o) => o.isPending && o.performance.en === words)!;
+  await head.post(`${iep}/objectives/${id}/approve`, null);
+  return id;
+}
+
+/**
+ * Activates a Draft through the API, for a spec that starts from an Active IEP. What it lacks is added first: a placement, an
+ * objective and a session service, both with `providerId`, who is on the care team. `serviceId` is an entry of the catalog.
+ */
+export async function activate(
+  head: ApiAs,
+  iepId: string,
+  {
+    providerId,
+    serviceId,
+    endDate = dayFromNow(200),
+    guardianSees = ['GoalsAndObjectives', 'Services'],
+  }: { providerId: string; serviceId: string; endDate?: string; guardianSees?: string[] },
+): Promise<void> {
+  const iep = `/api/v1/iep/ieps/${iepId}`;
+  const { missing } = await head.get<{ missing: string[] }>(`${iep}/activation`);
+  if (missing.includes('Placement')) {
+    await head.send('put', `${iep}/placement`, { kind: 'ResourceRoom' });
+  }
+  if (missing.includes('ApprovedObjective')) {
+    const id = await writeApproved(head, iepId, 'Counts to ten');
+    await head.send('put', `${iep}/objectives/${id}/responsible`, { userId: providerId });
+  }
+  if (missing.includes('SessionService')) {
+    await head.post(`${iep}/session-services`, { serviceId, providerId, mode: 'Individual' });
+  }
+  await head.post(`${iep}/activate`, { endDate, guardianSees });
 }

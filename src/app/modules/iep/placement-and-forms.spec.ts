@@ -1,4 +1,4 @@
-import { IepClassTimetable, IepSessionForm } from './data-access/accommodation-models';
+import { IepFile, IepSessionForm } from './data-access/accommodation-models';
 import { Iep } from './data-access/models';
 import {
   entry,
@@ -209,7 +209,7 @@ describe('the session forms of an IEP', () => {
 describe('the regular class timetable of an IEP', () => {
   const card = (p: Opened) => p.el.querySelector<HTMLElement>('app-class-timetable-card')!;
   const file = (id: string) => `${IEP}/class-timetables/${id}/file`;
-  const earlier: IepClassTimetable = {
+  const earlier: IepFile = {
     ...timetable,
     id: 'c1',
     fileName: 'first.pdf',

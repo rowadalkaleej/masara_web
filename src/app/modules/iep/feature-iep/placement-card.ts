@@ -30,6 +30,7 @@ import { IepStore } from '../data-access/iep.store';
 import { IEP_STYLES } from '../ui/iep-ui';
 import { fillUntouched, numberControl } from './controls';
 import { FormInPlace } from './form-in-place';
+import { PLACEMENT_TITLE } from './iep-titles';
 
 /** Where the student mainly learns: one choice for the whole IEP. Whoever may edit the IEP chooses it. */
 @Component({
@@ -50,7 +51,7 @@ import { FormInPlace } from './form-in-place';
     @let c = form.controls;
     <section class="card">
       <div class="title">
-        <h2 #heading id="placement-title" class="card-title" tabindex="-1">
+        <h2 #heading [id]="titleId" class="card-title" tabindex="-1">
           {{ 'iep.placement.title' | transloco }}
         </h2>
         @if (canEdit() && !edits()) {
@@ -68,11 +69,7 @@ import { FormInPlace } from './form-in-place';
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
           <p class="muted">{{ 'iep.placement.hint' | transloco }}</p>
-          <mat-radio-group
-            formControlName="kind"
-            name="placement"
-            aria-labelledby="placement-title"
-          >
+          <mat-radio-group formControlName="kind" name="placement" [aria-labelledby]="titleId">
             @for (kind of kinds; track kind) {
               <mat-radio-button [value]="kind">{{
                 'iep.placement.kinds.' + kind | transloco
@@ -190,6 +187,7 @@ export class PlacementCard implements HasUnsavedChanges {
   readonly canEdit = input.required<boolean>();
 
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  protected readonly titleId = PLACEMENT_TITLE;
   protected readonly kinds = PLACEMENT_KINDS;
   protected readonly max = SHARED_ACTIVITIES_MAX;
   protected readonly form = new FormGroup({

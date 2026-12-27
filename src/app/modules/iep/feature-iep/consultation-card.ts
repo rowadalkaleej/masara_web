@@ -11,9 +11,8 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, HasUnsavedChanges, todayIn } from '@shared';
+import { AppDatePipe, FormField, HasUnsavedChanges } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { Iep } from '../data-access/models';
@@ -26,7 +25,7 @@ import {
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { fillUntouched, textControl } from './controls';
 import { SectionCard, SectionEntry } from './section-card';
-import { FormFrame, SectionForm, WrittenField } from './section-form';
+import { FormFrame, HeldOnField, SectionForm, WrittenField, heldOnControl } from './section-form';
 
 const optional = () =>
   new FormControl('', {
@@ -43,6 +42,7 @@ const optional = () =>
     TranslocoPipe,
     FormField,
     FormFrame,
+    HeldOnField,
     MatFormField,
     MatInput,
     WrittenField,
@@ -51,23 +51,11 @@ const optional = () =>
     @let id = entry()?.id ?? 'new';
     @let c = form.controls;
     <app-form-frame [error]="error()" (sent)="save()" (closed)="closed.emit()">
-      <app-form-field
+      <app-held-on-field
         [label]="'iep.consultation.heldOn' | transloco"
-        [for]="'held-on-' + id"
-        [required]="true"
+        [inputId]="'held-on-' + id"
         [control]="c.heldOn"
-      >
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            aria-required="true"
-            [id]="'held-on-' + id"
-            [max]="today"
-            [formControl]="c.heldOn"
-          />
-        </mat-form-field>
-      </app-form-field>
+      />
       <app-form-field
         [label]="'iep.consultation.topic' | transloco"
         [for]="'topic-' + id"
@@ -104,25 +92,14 @@ const optional = () =>
   `,
 })
 export class ConsultationForm extends SectionForm {
-  private readonly settings = inject(EffectiveSettingsService);
-
   /** Null for a new one. */
   readonly entry = input<IepConsultation | null>(null);
 
   protected readonly shortMax = SECTION_TEXT_MAX;
   protected readonly longMax = SECTION_LONG_TEXT_MAX;
   protected readonly texts = ['outcome', 'notes'] as const;
-  /** Where the school is, which can be a day away from the computer. */
-  protected readonly today = todayIn(this.settings.timeZone());
   protected readonly form = new FormGroup({
-    heldOn: new FormControl('', {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        ({ value }) =>
-          value > this.today ? { api: { code: 'iep.errors.consultation.in_future' } } : null,
-      ],
-    }),
+    heldOn: heldOnControl('iep.errors.consultation.in_future'),
     topic: textControl(TOPIC_MAX),
     participants: textControl(SECTION_TEXT_MAX),
     outcome: optional(),

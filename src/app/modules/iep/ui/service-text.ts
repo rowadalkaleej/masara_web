@@ -9,6 +9,7 @@ import {
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, unitText } from '@shared';
+import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 import { IepSessionService, IepSupportService, ServiceDays } from '../data-access/service-models';
 
@@ -30,7 +31,7 @@ export class IepMinutesPipe implements PipeTransform {
   }
 }
 
-/** The first and the last day of a service, or that it is that of the IEP. For a list of values with the class `fields`. */
+/** The first and the last day of a service. An empty one is that of the IEP, and says so. For a list of values with the class `fields`. */
 @Component({
   selector: 'app-service-days',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +43,9 @@ export class IepMinutesPipe implements PipeTransform {
         @if (service()[day]; as date) {
           <bdi>{{ date | appDate }}</bdi>
         } @else {
+          @if (store.iep()?.[day]; as ofTheIep) {
+            <bdi>{{ ofTheIep | appDate }}</bdi> ·
+          }
           {{ 'iep.services.ofTheIep' | transloco }}
         }
       </div>
@@ -49,6 +53,8 @@ export class IepMinutesPipe implements PipeTransform {
   `,
 })
 export class ServiceDaysText {
+  protected readonly store = inject(IepStore);
+
   readonly service = input.required<ServiceDays>();
   protected readonly days = ['startDate', 'endDate'] as const;
 }
