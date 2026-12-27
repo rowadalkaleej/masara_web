@@ -74,7 +74,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
         <dt>{{ 'iep.services.total' | transloco }}</dt>
         <dd>
           @if (s.totalSessions === null) {
-            {{ 'iep.services.totalUnknown' | transloco }}
+            {{ iepEnded() ? '—' : ('iep.services.totalUnknown' | transloco) }}
           } @else {
             <bdi>{{ s.totalSessions }}</bdi> ·
             {{ 'iep.services.' + totalKey() | transloco }}
@@ -134,6 +134,7 @@ export class SessionServiceItem implements HasUnsavedChanges {
   /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
+  protected readonly iepEnded = computed(() => !!this.store.iep()?.ended);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly editor = viewChild(SessionServiceForm);
   private readonly action = viewChild(ServiceActionForm);

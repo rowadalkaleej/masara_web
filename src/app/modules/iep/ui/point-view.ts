@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, Tag } from '@shared';
+import { IepStore } from '../data-access/iep.store';
 import { IepPoint } from '../data-access/models';
 import { IepPersonPipe } from './iep-ui';
 import { MeasureText } from './measure-text';
@@ -17,7 +18,7 @@ import { MeasureText } from './measure-text';
       <app-tag [tone]="p.isStrength ? 'success' : 'warning'">{{
         (p.isStrength ? 'iep.points.strength' : 'iep.points.weakPoint') | transloco
       }}</app-tag>
-      @if (p.waitsFor; as wait) {
+      @if (waitsFor(); as wait) {
         <app-tag [tone]="wait === 'Pick' ? 'primary' : 'danger'">{{
           'iep.points.waitsFor.' + wait | transloco
         }}</app-tag>
@@ -59,5 +60,11 @@ import { MeasureText } from './measure-text';
   `,
 })
 export class PointView {
+  private readonly store = inject(IepStore);
+
   readonly point = input.required<IepPoint>();
+  /** Nothing is picked or written any more once the IEP ended. */
+  protected readonly waitsFor = computed(() =>
+    this.store.iep()?.ended ? null : this.point().waitsFor,
+  );
 }

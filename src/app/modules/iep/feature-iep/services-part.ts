@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges } from '@shared';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { AddServicesData, AddServicesDialog } from './add-services-dialog';
 import { PartDialog } from './iep-dialog';
 import { SESSION_SERVICES_TITLE } from './iep-titles';
@@ -17,7 +18,14 @@ import { SupportServiceItem } from './support-service-item';
 @Component({
   selector: 'app-services-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepPersonPipe, MatButton, SessionServiceItem, SupportServiceItem],
+  imports: [
+    TranslocoPipe,
+    IepNonePipe,
+    IepPersonPipe,
+    MatButton,
+    SessionServiceItem,
+    SupportServiceItem,
+  ],
   template: `
     @let i = iep();
     @let s = i.services;
@@ -35,7 +43,7 @@ import { SupportServiceItem } from './support-service-item';
       @if (i.canEdit) {
         <p class="muted">{{ 'iep.services.noRemoving.' + i.status | transloco }}</p>
       }
-      @if (s.responsibleWithoutService.length) {
+      @if (!i.ended && s.responsibleWithoutService.length) {
         <div class="alert alert-warning">
           <div>
             <p>{{ 'iep.services.warning.text' | transloco }}</p>
@@ -62,7 +70,7 @@ import { SupportServiceItem } from './support-service-item';
           [members]="i.careTeam"
         />
       } @empty {
-        <p class="muted">{{ 'iep.services.session.empty' | transloco }}</p>
+        <p class="muted">{{ 'iep.services.session.empty' | iepNone | transloco }}</p>
       }
     </section>
 
@@ -71,7 +79,7 @@ import { SupportServiceItem } from './support-service-item';
       @for (service of s.supportServices; track service.id) {
         <app-support-service-item [service]="service" [canEdit]="i.canEdit" />
       } @empty {
-        <p class="muted">{{ 'iep.services.support.empty' | transloco }}</p>
+        <p class="muted">{{ 'iep.services.support.empty' | iepNone | transloco }}</p>
       }
     </section>
 
@@ -87,7 +95,9 @@ import { SupportServiceItem } from './support-service-item';
             </button>
           }
         </div>
-        <p class="muted">{{ 'iep.services.suggestions.hint' | transloco }}</p>
+        <p class="muted">
+          {{ (i.ended ? 'iep.ended.suggestions' : 'iep.services.suggestions.hint') | transloco }}
+        </p>
         @for (service of s.suggestedSupportServices; track service.id) {
           <app-support-service-item
             [service]="service"

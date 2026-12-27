@@ -86,6 +86,7 @@
     "iep_draft_created": "Draft IEP created",
     "iep_edited": "IEP edited",
     "iep_activation_near": "\"Activate by\" date of an IEP near",
+    "iep_notice_started": "End of an IEP near",
     "iep_objectives_to_reassign": "Objectives to reassign",
     "iep_pending_objective_sent": "Objective in own words waiting for a Supervisor",
     "iep_pending_objective_rejected": "Objective in own words rejected",

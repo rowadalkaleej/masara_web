@@ -158,7 +158,8 @@ export async function openPlan(
   const page = await openIep('/iep/ieps/i1');
   page.http.expectOne(IEP).flush(iep);
   await page.render();
-  await answerTeam(page, team);
+  // The page of one that ended does not show the care team of today.
+  if (!iep.ended) await answerTeam(page, team);
   if (iep.canActivate) page.http.expectOne(ACTIVATION).flush(activation);
   page.http
     .expectOne((r) => r.url === HISTORY)

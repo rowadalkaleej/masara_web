@@ -1,6 +1,22 @@
-import { APIRequestContext, Page } from '@playwright/test';
-import { item } from '../diagnosis/sections-support';
-import { ApiAs, choose, code, dayFromNow, expect, openYear, run, uniqueEmail } from '../support';
+import { APIRequestContext, Browser, Page } from '@playwright/test';
+import { discipline, item, startDiagnosis } from '../diagnosis/sections-support';
+import {
+  AHMED,
+  ApiAs,
+  MOHAMED,
+  applicant,
+  asHeadSupervisor,
+  choose,
+  code,
+  dayFromNow,
+  expect,
+  newSession,
+  openYear,
+  run,
+  signIn,
+  switchBranch,
+  uniqueEmail,
+} from '../support';
 
 /** What the specs of the IEP start from: catalog entries, an approved diagnosis and the Draft that comes of it. */
 
@@ -79,6 +95,9 @@ export async function approveEligible(
     .click();
   await expect(supervisor.locator('app-educational-state')).toHaveText('Approved');
 }
+
+/** `2026-06-25` as the pages show it. */
+export const shown = (day: string) => day.split('-').reverse().join('/');
 
 /** The id of the student's Draft, which the system makes a moment after the approval. */
 export async function draftOf(api: ApiAs, studentId: string): Promise<string> {
@@ -191,12 +210,13 @@ interface IepAnswer {
   skillServices: Goals[];
 }
 
-/** A Supervisor writes an objective in own words for a domain, and approves it. Nobody is responsible for it yet. */
-export async function writeApproved(head: ApiAs, iepId: string, words: string): Promise<string> {
-  const iep = `/api/v1/iep/ieps/${iepId}`;
-  const domains = await head.get<{ id: string; code: string }[]>('/api/v1/catalog/domains/lookup');
+/** Somebody on the care team, or a Supervisor, writes an objective in own words for a domain. It waits for a Supervisor. */
+export async function writePending(author: ApiAs, iepId: string, words: string): Promise<string> {
+  const domains = await author.get<{ id: string; code: string }[]>(
+    '/api/v1/catalog/domains/lookup',
+  );
   const inBoth = (text: string) => ({ ar: text, en: text });
-  const answer = await head.post<IepAnswer>(`${iep}/pending-objectives`, {
+  const answer = await author.post<IepAnswer>(`/api/v1/iep/ieps/${iepId}/pending-objectives`, {
     wording: {
       performance: inBoth(words),
       condition: inBoth('In class'),
@@ -209,7 +229,13 @@ export async function writeApproved(head: ApiAs, iepId: string, words: string): 
   const { id } = [...answer.academicServices, ...answer.skillServices]
     .flatMap((goal) => goal.objectives)
     .find((o) => o.isPending && o.performance.en === words)!;
-  await head.post(`${iep}/objectives/${id}/approve`, null);
+  return id;
+}
+
+/** A Supervisor writes an objective in own words for a domain, and approves it. Nobody is responsible for it yet. */
+export async function writeApproved(head: ApiAs, iepId: string, words: string): Promise<string> {
+  const id = await writePending(head, iepId, words);
+  await head.post(`/api/v1/iep/ieps/${iepId}/objectives/${id}/approve`, null);
   return id;
 }
 
@@ -240,4 +266,54 @@ export async function activate(
     await head.post(`${iep}/session-services`, { serviceId, providerId, mode: 'Individual' });
   }
   await head.post(`${iep}/activate`, { endDate, guardianSees });
+}
+
+/** Completes an Active IEP through the API, for a spec that starts from a Completed one. Nothing on it may wait for a Supervisor. */
+export async function complete(head: ApiAs, iepId: string): Promise<void> {
+  await head.post(`/api/v1/iep/ieps/${iepId}/complete`, null);
+}
+
+/** Cancels a Draft or an Active IEP through the API. */
+export async function cancelIep(
+  head: ApiAs,
+  iepId: string,
+  reason = 'Made by mistake',
+): Promise<void> {
+  await head.post(`/api/v1/iep/ieps/${iepId}/cancel`, { reason });
+}
+
+/**
+ * A Draft that a new Head Supervisor, who may act for a student of any branch, has started. Mohamed, a Specialist in Riyadh,
+ * signed the only section, so he is on the care team: `specialistId`. Ahmed, the Organization Administrator, registers the
+ * student. No two calls of a run may share a name.
+ */
+export async function startedDraft(
+  { page, request, browser }: { page: Page; request: APIRequestContext; browser: Browser },
+  names: { about: string; email: string; discipline: string; service: string },
+) {
+  const ahmed = await ApiAs.signIn(request, AHMED);
+  const studentId = await applicant(ahmed, names.about);
+  const head = await asHeadSupervisor(page, request, names.email);
+  const { picked, rating, category } = await discipline(head, studentId, names.discipline);
+  const service = await makeLinked(head, '/api/v1/catalog/services', names.service, category.id, {
+    mode: 'Individual',
+    sessionMinutes: 45,
+    sessionsPerWeek: 2,
+  });
+
+  const theirs = await newSession(browser);
+  await signIn(theirs, MOHAMED);
+  await switchBranch(theirs, /Riyadh Branch/);
+  await startDiagnosis(page, theirs, studentId);
+  await approveEligible(page, theirs, {
+    discipline: picked.nameEn,
+    item: rating.nameEn,
+    category: category.nameEn,
+  });
+  const iepId = await draftOf(head, studentId);
+  await head.post(`/api/v1/iep/ieps/${iepId}/start`, null);
+  const { careTeam } = await head.get<{ careTeam: { user: { id: string } }[] }>(
+    `/api/v1/iep/ieps/${iepId}`,
+  );
+  return { ahmed, head, theirs, studentId, iepId, service, specialistId: careTeam[0].user.id };
 }

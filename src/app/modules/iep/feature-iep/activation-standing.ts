@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   Injectable,
+  computed,
   effect,
   inject,
   input,
@@ -17,6 +18,7 @@ import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 import { ADD_OBJECTIVE_TITLE, PLACEMENT_TITLE, SESSION_SERVICES_TITLE } from './iep-titles';
+import { Place, PlaceList } from './place-list';
 import { sectionTitleId } from './section-card';
 
 /**
@@ -86,7 +88,7 @@ export function placeOf(part: MissingPart, iep: Iep): string {
 @Component({
   selector: 'app-activation-obstacles',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe],
+  imports: [RouterLink, TranslocoPipe, PlaceList],
   template: `
     @let s = standing();
     @if (s.activeIepId; as activeId) {
@@ -97,31 +99,10 @@ export function placeOf(part: MissingPart, iep: Iep): string {
     }
     @if (s.missing.length) {
       <p>{{ 'iep.activation.stillNeeded' | transloco }}</p>
-      <ul>
-        @for (part of s.missing; track part) {
-          <li>
-            <button type="button" class="link-button" (click)="lead.emit(place(part))">
-              {{ 'iep.activation.missing.' + part | transloco }}
-            </button>
-          </li>
-        }
-      </ul>
+      <app-place-list [places]="places()" (lead)="lead.emit($event)" />
     }
   `,
-  styles: `
-    p {
-      margin: 0 0 8px;
-    }
-    ul {
-      display: grid;
-      gap: 8px;
-      margin: 0;
-      padding-inline-start: 20px;
-    }
-    .link-button {
-      text-align: start;
-    }
-  `,
+  styles: 'p { margin: 0 0 8px; }',
 })
 export class ActivationObstacles {
   private readonly store = inject(IepStore);
@@ -129,7 +110,12 @@ export class ActivationObstacles {
   /** The id of the place to go to. */
   readonly lead = output<string>();
 
-  protected place(part: MissingPart): string {
-    return placeOf(part, this.store.iep()!);
-  }
+  protected readonly places = computed((): Place[] => {
+    const iep = this.store.iep();
+    if (!iep) return [];
+    return this.standing().missing.map((part) => ({
+      id: placeOf(part, iep),
+      textKey: `iep.activation.missing.${part}`,
+    }));
+  });
 }

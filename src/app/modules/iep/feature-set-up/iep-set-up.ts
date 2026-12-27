@@ -7,12 +7,14 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
+  HasUnsavedChanges,
   LoadFailed,
   Loaded,
   LocalNamePipe,
@@ -32,6 +34,7 @@ import {
   OfferedTemplate,
   SetUpOptions,
 } from '../data-access/models';
+import { EndMenu } from '../feature-iep/end-menu';
 import { IepStudentLinePipe } from '../ui/iep-ui';
 import { TemplateCard } from '../ui/template-card';
 import { TemplatePage } from './template-page';
@@ -56,6 +59,7 @@ interface Card {
     RouterLink,
     TranslocoPipe,
     PageHeader,
+    EndMenu,
     LoadFailed,
     LocalNamePipe,
     IepStudentLinePipe,
@@ -85,6 +89,9 @@ interface Card {
             <a matButton="outlined" [routerLink]="['/iep/ieps', i.id]">{{
               'iep.setUp.toPlan' | transloco
             }}</a>
+          } @else {
+            <!-- A Draft that was made by mistake is not started first. -->
+            <app-end-menu />
           }
         </div>
       </app-page-header>
@@ -276,7 +283,7 @@ interface Card {
     }
   `,
 })
-export class IepSetUp {
+export class IepSetUp implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
@@ -287,6 +294,7 @@ export class IepSetUp {
   readonly iep = input.required<Iep>();
   /** The template whose page is open. */
   readonly templateId = input<string>();
+  private readonly end = viewChild(EndMenu);
 
   protected readonly choosing = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -351,6 +359,10 @@ export class IepSetUp {
         this.offered.reload();
       });
     });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return !!this.end()?.hasUnsavedChanges();
   }
 
   protected nameOf(entry: IepEntry): string {

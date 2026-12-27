@@ -2,8 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -13,14 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButton } from '@angular/material/button';
-import {
-  MatDialogActions,
-  MatDialogClose,
-  MatDialogContent,
-  MatDialogRef,
-  MatDialogTitle,
-} from '@angular/material/dialog';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
@@ -33,7 +24,9 @@ import { GuardianPart } from '../data-access/models';
 import { IEP_STYLES, leadTo } from '../ui/iep-ui';
 import { ActivationObstacles, ActivationStanding } from './activation-standing';
 import { fillUntouched } from './controls';
+import { DialogFrame } from './dialog-frame';
 import { GuardianPartsField } from './guardian-parts-field';
+import { closesByButtonOnly } from './iep-dialog';
 import { ABOUT_TITLE } from './iep-titles';
 import { notBefore } from './service-fields';
 
@@ -73,15 +66,11 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
     TranslocoPipe,
     ActivationObstacles,
     AppDatePipe,
+    DialogFrame,
     FormField,
     GuardianPartsField,
     LoadFailed,
     LocalNamePipe,
-    MatButton,
-    MatDialogActions,
-    MatDialogClose,
-    MatDialogContent,
-    MatDialogTitle,
     MatFormField,
     MatInput,
     MatRadioButton,
@@ -89,16 +78,15 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
   ],
   template: `
     @let s = standing.value();
-    <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
-      {{ 'iep.activation.dialogTitle' | transloco }}
-    </h2>
-    <form [formGroup]="form" (ngSubmit)="activate()" novalidate>
-      <mat-dialog-content>
-        @if (error(); as e) {
-          <div #alert class="alert alert-danger" role="alert" tabindex="-1">
-            {{ e | transloco }}
-          </div>
-        }
+    <app-dialog-frame
+      titleKey="iep.activation.dialogTitle"
+      sendKey="iep.activation.activate"
+      [error]="error()"
+      [blockedKey]="blockedKey()"
+      [ready]="!!s"
+      (sent)="activate()"
+    >
+      <div [formGroup]="form">
         <p>{{ 'iep.activation.whatItDoes' | transloco }}</p>
         @if (s) {
           @if (blockedKey()) {
@@ -191,24 +179,8 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
         } @else {
           <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
         }
-      </mat-dialog-content>
-      <mat-dialog-actions align="end">
-        @if (blockedKey(); as why) {
-          <span id="activation-blocked">{{ why | transloco }}</span>
-        }
-        <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
-          {{ 'common.cancel' | transloco }}
-        </button>
-        <button
-          matButton="filled"
-          type="submit"
-          [disabled]="!s || !!blockedKey() || store.busy()"
-          [attr.aria-describedby]="blockedKey() ? 'activation-blocked' : null"
-        >
-          {{ 'iep.activation.activate' | transloco }}
-        </button>
-      </mat-dialog-actions>
-    </form>
+      </div>
+    </app-dialog-frame>
   `,
   styles: [
     IEP_STYLES,
@@ -252,23 +224,14 @@ function endChoices({ endDate, termEnds }: IepActivation): EndChoice[] {
         font-weight: 500;
         color: var(--color-danger);
       }
-      mat-dialog-actions {
-        flex-wrap: wrap;
-        gap: 8px;
-      }
-      #activation-blocked {
-        flex: 1 1 14rem;
-      }
     `,
   ],
 })
 export class ActivateDialog implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
-  private readonly injector = inject(Injector);
   protected readonly ref = inject<MatDialogRef<ActivateDialog, string>>(MatDialogRef);
   protected readonly store = inject(IepStore);
   protected readonly standing = inject(ActivationStanding);
-  private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
   private readonly dates = viewChild<ElementRef<HTMLElement>>('dates');
 
   protected readonly other = OTHER;
@@ -308,10 +271,7 @@ export class ActivateDialog implements HasUnsavedChanges {
     end.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((value) => (value === OTHER ? otherDay.enable() : otherDay.disable()));
-    // Once something was chosen, only Cancel closes it: a click beside it or the Escape key would lose it.
-    this.form.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => (this.ref.disableClose = this.form.dirty));
+    closesByButtonOnly(this.ref, this.form);
     effect(() => {
       const standing = this.standing.value();
       if (standing) untracked(() => this.show(standing));
@@ -347,8 +307,6 @@ export class ActivateDialog implements HasUnsavedChanges {
       refused: (key, error) => {
         this.standing.refusedWith(error);
         this.error.set(key);
-        // The button is at the bottom, and what there is to read at the top.
-        afterNextRender(() => leadTo(this.alert()?.nativeElement), { injector: this.injector });
       },
       stillShown: (iep) => iep.canActivate,
     });

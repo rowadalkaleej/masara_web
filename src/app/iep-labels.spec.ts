@@ -17,6 +17,7 @@ import { iepRoutes } from '@modules/iep/iep.routes';
 import {
   activated,
   addedSection,
+  completed,
   draft,
   entry,
   inPrimary,
@@ -186,6 +187,10 @@ const CHANGES: HistoryChange[] = [
   change('status', 'Draft', 'Active'),
   change('guardianView', null, 'Services,Progress'),
   change('signedCopy', 'a.pdf', 'b.pdf'),
+  change('status', 'Active', 'Completed'),
+  change('how', null, 'ByItself'),
+  change('how', null, 'ByHand'),
+  { ...change('reasonCode', null, 'IepEnded'), of: both },
   ...[
     'replacementBehaviour',
     'whatToDo',
@@ -257,11 +262,14 @@ const KINDS: HistoryKind[] = [
   'GuardianViewChanged',
   'TeamMeetingRecorded',
   'MeetingCopyAttached',
+  'EndDateChanged',
+  'Completed',
+  'Cancelled',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,
   kind,
-  by: sara,
+  by: kind === 'Completed' ? null : sara,
   at: '2026-03-12T08:00:00Z',
   changes: i === 4 ? CHANGES : [],
 }));
@@ -372,6 +380,8 @@ describe('the IEP screens, with the real translations', () => {
         'السبب المرجح · Shouts: من «لفت الانتباه» إلى «حسي»',
         'الإنجاز · Visit: من «لم يتم» إلى «تم»',
         'القسم: دور الأسرة',
+        'السبب · يقرأ: انتهت الخطة',
+        'اكتمال الخطة النظام ·',
       ],
     },
     {
@@ -393,6 +403,8 @@ describe('the IEP screens, with the real translations', () => {
         'Likely reason · Shouts: from "To get attention" to "Sensory"',
         'Done · Visit: from "Not done" to "Done"',
         'Section: Family role',
+        'Reason · Reads: The IEP ended',
+        'IEP completed By the system ·',
       ],
     },
   ])('have every text on the plan, its forms and its history ($language)', async (given) => {
@@ -1038,6 +1050,170 @@ describe('the IEP screens, with the real translations', () => {
     }
   });
 
+  /** Everything that can be unfinished near the end, waiting on the IEP itself too. */
+  const nearItsEnd = (endsInDays: number | null): Iep => ({
+    ...activated,
+    services: { ...activated.services, suggestedSupportServices: [suggested] },
+    accommodations: { ...activated.accommodations, suggested: [suggestedAccommodation] },
+    ending: {
+      period: endsInDays === null ? 'Grace' : 'Notice',
+      endsInDays,
+      completesOn: '2026-07-03',
+      unfinished: [
+        ...(
+          [
+            'PendingObjective',
+            'SupportServiceSuggestion',
+            'AccommodationSuggestion',
+            'ObjectiveWithoutResponsible',
+          ] as const
+        ).map((kind) => ({ kind, id: kind, name: objective.performance, section: null })),
+        ...(['BehaviourPlan', 'TransitionPlan', 'FamilyRole', 'Consultation'] as const).map(
+          (section) => ({ kind: 'EmptySection' as const, id: null, name: null, section }),
+        ),
+      ],
+    },
+  });
+
+  it.each([
+    {
+      ...arabic,
+      // One for each plural form of Arabic.
+      days: [
+        [0, 'اليوم هو آخر يوم في الخطة'],
+        [1, 'تنتهي الخطة بعد يوم واحد'],
+        [2, 'تنتهي الخطة بعد يومين'],
+        [3, 'تنتهي الخطة بعد 3 أيام'],
+        [14, 'تنتهي الخطة بعد 14 يومًا'],
+        [100, 'تنتهي الخطة بعد 100 يوم'],
+        [null, 'مضى تاريخ النهاية'],
+      ] as const,
+    },
+    {
+      ...english,
+      days: [
+        [0, 'Today is the last day'],
+        [1, 'Ends in 1 day'],
+        [2, 'Ends in 2 days'],
+        [14, 'Ends in 14 days'],
+        [null, 'End date passed'],
+      ] as const,
+    },
+  ])('say where an Active IEP stands near its end ($language)', async (given) => {
+    for (const [days, text] of given.days) {
+      const page = await openPlan(nearItsEnd(days), given);
+      const card = page.el.querySelector('app-end-card')!;
+      expect(words(card.querySelector('h2')!)).toBe(text);
+      expect(card.querySelectorAll('li')).toHaveLength(8);
+      expect(card.textContent).not.toMatch(RAW);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it.each([arabic, english])(
+    'have every text of extending and ending an IEP, with no button that only says "Cancel" to cancel it ($language)',
+    async (given) => {
+      const page = await openPlan(nearItsEnd(3), given);
+      const { ending } = given.translations.iep;
+      for (const item of ['extend', 'complete', 'cancel'] as const) {
+        page.el.querySelector<HTMLElement>('app-end-menu button')!.click();
+        await page.tick();
+        const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+        items.find((i) => words(i) === ending[item].open)!.click();
+        await page.tick();
+        expect(words(inDialog())).toContain(ending[item].whatItDoes);
+        inDialog().querySelector('form')!.dispatchEvent(new Event('submit'));
+        await page.tick();
+        expect(inDialog().textContent).not.toMatch(RAW);
+        const texts = [...inDialog().querySelectorAll('button')].map(words);
+        if (item !== 'extend') expect(texts).not.toContain(given.translations.common.cancel);
+        inDialog().querySelector<HTMLElement>('[mat-dialog-close]')!.click();
+        for (let i = 0; i < 100 && inDialog(); i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          await page.tick();
+        }
+      }
+    },
+  );
+
+  const byTheEnd = {
+    rejectCode: 'IepEnded' as const,
+    decidedBy: null,
+    decidedAt: '2026-06-01T08:00:00Z',
+  };
+  /** Two that ended, one with hardly anything in it, and one with something that the system rejected. */
+  const ended: Iep[] = [
+    {
+      ...completed,
+      ended: { how: 'ByItself', at: '2026-07-03T00:10:00Z', by: null, reason: null },
+      services: {
+        ...completed.services,
+        suggestedSupportServices: [
+          {
+            ...suggested,
+            suggestion: { ...suggested.suggestion!, status: 'Rejected', ...byTheEnd },
+          },
+        ],
+      },
+      skillServices: [
+        {
+          ...completed.skillServices[0],
+          objectives: [
+            { ...written, ownText: { ...written.ownText!, state: 'Rejected', ...byTheEnd } },
+          ],
+        },
+      ],
+    },
+    {
+      ...completed,
+      status: 'Cancelled',
+      ended: { how: 'Cancelled', at: '2026-06-01T08:00:00Z', by: sara, reason: 'By mistake' },
+    },
+  ];
+
+  it.each([
+    {
+      ...arabic,
+      texts: [
+        ['هذه الخطة مكتملة', 'انتهت تلقائيًا بعد فترة السماح', 'انتهت الخطة · 01/06/2026'],
+        ['هذه الخطة ملغاة', 'سارة', 'لم يُسجل شيء.'],
+      ],
+      toCome: /بعد\.|اختياري/,
+    },
+    {
+      ...english,
+      texts: [
+        ['This IEP is completed', 'By itself, after the grace', 'The IEP ended · 01/06/2026'],
+        ['This IEP is cancelled', 'Sara', 'Nothing was recorded.'],
+      ],
+      toCome: /\byet\b|optional/i,
+    },
+  ])('have every text of an IEP that ended ($language)', async (given) => {
+    for (const [i, iep] of ended.entries()) {
+      const page = await open('/iep/ieps/i1', given);
+      page.http.expectOne(IEP).flush(iep);
+      await page.tick();
+      const plan = page.el.querySelector('app-iep-plan')!;
+      for (const text of given.texts[i]) expect(words(plan)).toContain(text);
+      expect(plan.textContent).not.toMatch(RAW);
+      // Nothing is still to come.
+      expect(plan.textContent).not.toMatch(given.toCome);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it.each([arabic, english])('have every text of a new Draft ($language)', async (given) => {
+    const page = await open('/iep/students/s1', given);
+    page.http
+      .expectOne(`${API}/students/s1/ieps`)
+      .flush([{ ...summary, status: 'Cancelled', canMakeNewDraft: true }]);
+    await page.tick();
+    const { newDraft } = given.translations.iep.list;
+    await pressIn(page, page.el, newDraft.open);
+    expect(words(inDialog())).toContain(newDraft.message);
+    expect(inDialog().textContent).not.toMatch(RAW);
+  });
+
   it.each([arabic, english])('have every text of the other statuses ($language)', async (given) => {
     const page = await open('/iep/students/s1', given);
     const statuses = ['Draft', 'Active', 'Completed', 'Cancelled'] as const;
@@ -1130,6 +1306,15 @@ describe('the IEP screens, with the real translations', () => {
     'iep.team_meeting.copy_not_found',
     'iep.team_meeting.file_type',
     'iep.team_meeting.file_too_large',
+    'iep.end_date.active_only',
+    'iep.end_date.not_later',
+    'iep.grace_period.over',
+    'iep.completion.active_only',
+    'iep.completion.waiting',
+    'iep.new_draft.draft_exists',
+    'iep.new_draft.student_left',
+    'iep.new_draft.no_eligible_diagnosis',
+    'iep.new_draft.diagnosis_in_use',
   ])('say in both languages what %s means', (code) => {
     const path = code.split('.').slice(1);
     for (const { errors } of [arIep, enIep]) {

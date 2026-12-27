@@ -12,6 +12,7 @@ import {
 } from './accommodation-models';
 import { IepActivation, TeamMeetingValues } from './activation-models';
 import { ClassAccommodations, SeenAccommodations } from './class-view-models';
+import { IepCompletion } from './ending-models';
 import {
   AgeRangeChosen,
   GuardianPart,
@@ -353,6 +354,25 @@ export class IepApi {
     confirmed: { endDate: string; guardianSees: GuardianPart[] },
   ): Observable<Iep> {
     return this.http.post<Iep>(`${this.url(iep.id)}/activate`, confirmed, ifMatch(iep));
+  }
+
+  /** It moves to a later day only. */
+  changeEndDate(iep: Versioned, endDate: string): Observable<Iep> {
+    return this.http.put<Iep>(`${this.url(iep.id)}/end-date`, { endDate }, ifMatch(iep));
+  }
+
+  complete(iep: Versioned): Observable<IepCompletion> {
+    return this.http.post<IepCompletion>(`${this.url(iep.id)}/complete`, null, ifMatch(iep));
+  }
+
+  /** Ends a Draft or an Active IEP as Cancelled. */
+  cancel(iep: Versioned, reason: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/cancel`, { reason }, ifMatch(iep));
+  }
+
+  /** Has a new Draft made from the last approved diagnosis of the student. */
+  makeDraft(studentId: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.base}/students/${studentId}/ieps`, null);
   }
 
   /** All the parts that the guardian sees from now on. */

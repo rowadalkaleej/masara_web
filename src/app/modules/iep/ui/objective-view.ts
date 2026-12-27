@@ -80,7 +80,12 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
           </dd>
         }
         @if (o.ownText; as own) {
-          @if (own.rejectReason) {
+          @if (own.rejectCode; as code) {
+            <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
+            <dd>
+              {{ 'iep.rejectCodes.' + code | transloco }} · <bdi>{{ own.decidedAt | appDate }}</bdi>
+            </dd>
+          } @else if (own.rejectReason) {
             <dt>{{ 'iep.ownText.rejectReason' | transloco }}</dt>
             <dd>
               <p class="text">

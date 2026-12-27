@@ -28,6 +28,7 @@ import {
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IEP_STYLES } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { fillUntouched, numberControl } from './controls';
 import { FormInPlace } from './form-in-place';
 import { PLACEMENT_TITLE } from './iep-titles';
@@ -40,6 +41,7 @@ import { PLACEMENT_TITLE } from './iep-titles';
     ReactiveFormsModule,
     TranslocoPipe,
     FormField,
+    IepNonePipe,
     MatButton,
     MatFormField,
     MatInput,
@@ -139,7 +141,7 @@ import { PLACEMENT_TITLE } from './iep-titles';
           </dl>
         }
       } @else {
-        <p class="muted">{{ 'iep.placement.none' | transloco }}</p>
+        <p class="muted">{{ 'iep.placement.none' | iepNone | transloco }}</p>
       }
     </section>
   `,

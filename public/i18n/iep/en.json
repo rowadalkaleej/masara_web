@@ -29,7 +29,15 @@
     "title": "Student's IEPs",
     "from": "IEP of",
     "empty": "This student has no IEP yet.",
-    "emptyHint": "A draft is made by itself when a Supervisor approves an educational diagnosis with the outcome Eligible."
+    "emptyHint": "A draft is made by itself when a Supervisor approves an educational diagnosis with the outcome Eligible.",
+    "openDraft": "Open that draft",
+    "newDraft": {
+      "open": "Make a new draft",
+      "title": "Make a new draft?",
+      "message": "It is made from the student's latest approved educational diagnosis, with what the catalog offers now. Nothing is taken over from the cancelled IEP.",
+      "send": "Make the draft",
+      "done": "The new draft is made."
+    }
   },
   "setUp": {
     "title": "Start the IEP",
@@ -84,7 +92,7 @@
       "title": "Skill services",
       "empty": "No skill goals."
     },
-    "noSubject": "Academic, no subject yet",
+    "noSubject": "Academic, without a subject",
     "withoutObjective": "Points without an objective",
     "withoutObjectiveHint": "The catalog has no objective for these points, or several to choose from."
   },
@@ -95,7 +103,7 @@
     "noBaseline": "The diagnosis has no score in this measure.",
     "target": "Target",
     "responsible": "Responsible",
-    "nobody": "Nobody yet",
+    "nobody": "Nobody",
     "leftTeam": "No longer on the care team",
     "strategy": "Suggested teaching strategy",
     "familyActivity": "Suggested family activity",
@@ -154,6 +162,7 @@
     "groups": {
       "about": "About the template",
       "dates": "Length of the IEP",
+      "end": "End of the IEP",
       "guardian": "The guardian",
       "progress": "Objectives and review",
       "sections": "Extra sections"
@@ -245,11 +254,12 @@
   "history": {
     "title": "History",
     "older": "Show older changes",
+    "bySystem": "By the system",
     "change": "from \"{{before}}\" to \"{{after}}\"",
     "before": "Before",
     "after": "After",
     "kinds": {
-      "Created": "Draft made by the approval of the diagnosis",
+      "Created": "Draft made from the approved diagnosis",
       "AgeRangeChosen": "Age range chosen",
       "TemplateSwitched": "Template switched",
       "SetUp": "IEP started",
@@ -304,7 +314,10 @@
       "Activated": "IEP activated",
       "GuardianViewChanged": "What the guardian sees changed",
       "TeamMeetingRecorded": "Team meeting recorded or corrected",
-      "MeetingCopyAttached": "Signed copy of the team meeting attached"
+      "MeetingCopyAttached": "Signed copy of the team meeting attached",
+      "EndDateChanged": "End date extended",
+      "Completed": "IEP completed",
+      "Cancelled": "IEP cancelled"
     },
     "fields": {
       "ageRange": "Age range",
@@ -392,7 +405,9 @@
       "notes": "Notes",
       "guardianView": "The guardian sees",
       "attendees": "Attendees",
-      "signedCopy": "Signed copy"
+      "signedCopy": "Signed copy",
+      "how": "How it ended",
+      "reasonCode": "Reason"
     }
   },
   "errors": {
@@ -514,6 +529,23 @@
       "copy_not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
       "file_type": "Choose a PDF, JPEG or PNG file.",
       "file_too_large": "The file is larger than 10 MB."
+    },
+    "end_date": {
+      "active_only": "The end date can be extended only while the IEP is active.",
+      "not_later": "Choose a day after the end date the IEP has now, and not a day that is past."
+    },
+    "grace_period": {
+      "over": "With so few days the grace period would be over already, and the IEP would be completed at once. Enter more days."
+    },
+    "completion": {
+      "active_only": "Only an active IEP ends as completed.",
+      "waiting": "The IEP was not completed, because something waits for a Supervisor. The list below is up to date."
+    },
+    "new_draft": {
+      "draft_exists": "No new draft was made, because the student has a draft already.",
+      "student_left": "No new draft was made, because the student is no longer an applicant or enrolled.",
+      "no_eligible_diagnosis": "No new draft was made, because the student's latest approved diagnosis does not say Eligible.",
+      "diagnosis_in_use": "No new draft was made, because the student has an IEP from the latest approved diagnosis that was not cancelled."
     }
   },
   "measurementTypes": {
@@ -1005,6 +1037,83 @@
   },
   "startDate": "Start date",
   "endDate": "End date",
+  "ending": {
+    "menu": "End or extend",
+    "menuOfDraft": "End this draft",
+    "keep": "Keep the IEP as it is",
+    "today": "Today is the last day",
+    "endsIn": {
+      "zero": "Ends in {{n}} days",
+      "one": "Ends in {{n}} day",
+      "two": "Ends in {{n}} days",
+      "few": "Ends in {{n}} days",
+      "many": "Ends in {{n}} days",
+      "other": "Ends in {{n}} days"
+    },
+    "passed": "End date passed",
+    "completesOn": "The IEP is completed by itself on",
+    "waiting": "Waiting for a Supervisor",
+    "rest": "Not finished yet",
+    "unfinished": {
+      "PendingObjective": "Objective in own words:",
+      "SupportServiceSuggestion": "Suggested support service:",
+      "AccommodationSuggestion": "Suggested accommodation:",
+      "ObjectiveWithoutResponsible": "Objective without a responsible person:"
+    },
+    "extend": {
+      "open": "Extend the end date",
+      "title": "Extend the end date",
+      "now": "End date now",
+      "next": "New end date",
+      "whatItDoes": "Services without an end date of their own go along, and so do the totals worked out from it. The end date never moves to an earlier day.",
+      "send": "Extend",
+      "done": "The end date is extended."
+    },
+    "complete": {
+      "open": "End as completed",
+      "title": "End the IEP as completed?",
+      "whatItDoes": "From then on everyone can only read it, and nothing in it changes any more.",
+      "decideFirst": "Approve or reject these first",
+      "blocked": "It cannot be completed while something waits for a Supervisor.",
+      "send": "End as completed",
+      "done": "The IEP is completed."
+    },
+    "cancel": {
+      "open": "End as cancelled",
+      "title": "End the IEP as cancelled?",
+      "whatItDoes": "This is for an IEP that is stopped early or was made by mistake. From then on everyone can only read it. What still waits for a Supervisor is rejected, with the reason \"The IEP ended\".",
+      "send": "End as cancelled",
+      "done": "The IEP is cancelled."
+    },
+    "reDiagnosis": {
+      "title": "Start a re-diagnosis too?",
+      "message": "The IEP is completed. A re-diagnosis never starts by itself. You can also start one later on the diagnosis page.",
+      "start": "Start a re-diagnosis",
+      "notNow": "Not now",
+      "failed": "The re-diagnosis could not be opened. Start it on the diagnosis page."
+    }
+  },
+  "ended": {
+    "title": {
+      "Completed": "This IEP is completed",
+      "Cancelled": "This IEP is cancelled"
+    },
+    "at": "Ended on",
+    "by": "Ended by",
+    "byItself": "By itself, after the grace period",
+    "readOnly": "It is read only.",
+    "toList": "All IEPs of the student",
+    "nothing": "Nothing was recorded.",
+    "suggestions": "These did not become part of the IEP.",
+    "how": {
+      "ByItself": "By itself",
+      "ByHand": "By a Supervisor",
+      "Cancelled": "Cancelled"
+    }
+  },
+  "rejectCodes": {
+    "IepEnded": "The IEP ended"
+  },
   "activation": {
     "title": "Activation",
     "open": "Activate",
@@ -1016,7 +1125,8 @@
       "SessionService": "No session service that runs has a provider from the care team.",
       "BehaviourPlan": "The behaviour plan is required and has no behaviour yet.",
       "TransitionPlan": "The transition plan is required and has not been started.",
-      "FamilyRole": "The family role is required and nothing is written in it yet."
+      "FamilyRole": "The family role is required and nothing is written in it yet.",
+      "Consultation": "A consultation is required and none is logged yet."
     },
     "anotherActive": "The student has an active IEP, and never has two at the same time.",
     "openActive": "Open the active IEP",

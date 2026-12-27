@@ -19,7 +19,12 @@ import { IepStore } from '../data-access/iep.store';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepNamesPipe } from '../ui/iep-ui';
 import { AccommodationForm } from './accommodation-form';
 import { FormInPlace } from './form-in-place';
-import { SuggestionDecision, SuggestionFacts, SuggestionState } from './suggestion';
+import {
+  SuggestionDecision,
+  SuggestionFacts,
+  SuggestionState,
+  suggestionTitleId,
+} from './suggestion';
 
 /** An accommodation of the IEP, which is edited and removed where it stands, or one that was suggested, on which a Supervisor decides. */
 @Component({
@@ -37,7 +42,7 @@ import { SuggestionDecision, SuggestionFacts, SuggestionState } from './suggesti
   ],
   template: `
     @let a = accommodation();
-    <h4 #heading tabindex="-1">
+    <h4 #heading tabindex="-1" [attr.id]="titleId()">
       {{ a.accommodation | localName }}
       @if (isSuggestion() && a.suggestion) {
         <app-suggestion-state
@@ -132,6 +137,10 @@ export class AccommodationItem implements HasUnsavedChanges {
   readonly canEdit = input.required<boolean>();
   /** It is not part of the IEP. */
   readonly isSuggestion = input(false);
+  protected readonly titleId = computed(() => {
+    const { suggestion } = this.accommodation();
+    return this.isSuggestion() && suggestion ? suggestionTitleId(suggestion.id) : null;
+  });
   /** It is gone, and the focus with it. */
   readonly removed = output<void>();
 

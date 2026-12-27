@@ -3,6 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember, IepGoal, IepPoint } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
 import { PointView } from '../ui/point-view';
@@ -39,7 +40,9 @@ import { ObjectiveItem } from './objective-item';
           @if (points.length) {
             <div class="uncovered">
               <h4>{{ 'iep.goals.withoutObjective' | transloco }}</h4>
-              <p class="muted">{{ 'iep.goals.withoutObjectiveHint' | transloco }}</p>
+              @if (!store.iep()?.ended) {
+                <p class="muted">{{ 'iep.goals.withoutObjectiveHint' | transloco }}</p>
+              }
               <ul>
                 @for (p of points; track p.id) {
                   <li>
@@ -130,6 +133,7 @@ import { ObjectiveItem } from './objective-item';
 })
 export class GoalsCard implements HasUnsavedChanges {
   protected readonly adder = inject(ObjectiveAdder);
+  protected readonly store = inject(IepStore);
 
   readonly kind = input.required<'academic' | 'skills'>();
   readonly goals = input.required<readonly IepGoal[]>();
