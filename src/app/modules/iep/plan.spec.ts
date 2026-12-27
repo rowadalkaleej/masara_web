@@ -22,7 +22,10 @@ const valueOf = (root: ParentNode, label: string) =>
     ?.nextElementSibling?.textContent?.replace(/\s+/g, ' ')
     .trim();
 const settingsCard = (p: Opened) => part(p, 'app-settings-card');
-const familyNote = (p: Opened) => part(p, 'app-note-card');
+const familyNote = (p: Opened) =>
+  [...p.el.querySelectorAll<HTMLElement>('app-note-card')].find((card) =>
+    card.textContent!.includes('iep.notes.family-priorities.title'),
+  )!;
 const leaves = (p: Opened) => p.router.navigateByUrl('/iep/students/s1');
 
 describe('the page of an IEP', () => {

@@ -8,18 +8,10 @@ import {
   output,
   signal,
 } from '@angular/core';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatOption, MatSelect } from '@angular/material/select';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, HasUnsavedChanges, formatAppDate } from '@shared';
@@ -34,7 +26,8 @@ import {
   NOTE_MAX,
 } from '../data-access/models';
 import { objectiveOf } from '../ui/free-points';
-import { IepPersonPipe } from '../ui/iep-ui';
+import { textControl } from './controls';
+import { MemberSelect, withAccess } from './member-select';
 
 export type ObjectiveAction = 'responsible' | 'baseline' | 'stop' | 'reject';
 
@@ -53,9 +46,6 @@ const HIGHEST: Record<MeasurementType, number> = {
   Quantity: 1_000_000,
 };
 
-const notBlank = ({ value }: AbstractControl<string>): ValidationErrors | null =>
-  value.trim() ? null : { required: true };
-
 /** What a Supervisor does with one objective: another responsible person, a corrected baseline, a stop or a rejection. */
 @Component({
   selector: 'app-objective-action-form',
@@ -64,12 +54,10 @@ const notBlank = ({ value }: AbstractControl<string>): ValidationErrors | null =
     ReactiveFormsModule,
     TranslocoPipe,
     FormField,
-    IepPersonPipe,
+    MemberSelect,
     MatButton,
     MatFormField,
     MatInput,
-    MatOption,
-    MatSelect,
   ],
   template: `
     @let id = objective().id;
@@ -79,28 +67,12 @@ const notBlank = ({ value }: AbstractControl<string>): ValidationErrors | null =
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <p class="muted">{{ 'iep.actions.' + action() + '.hint' | transloco }}</p>
       @if (action() === 'responsible') {
-        @if (candidates().length) {
-          <app-form-field
-            [label]="'iep.objectives.responsible' | transloco"
-            [for]="'responsible-' + id"
-            [required]="true"
-            [control]="form.controls.userId"
-          >
-            <mat-form-field>
-              <mat-select
-                [id]="'responsible-' + id"
-                [aria-labelledby]="'responsible-' + id + '-label'"
-                formControlName="userId"
-              >
-                @for (m of candidates(); track m.user.id) {
-                  <mat-option [value]="m.user.id">{{ m.user | iepPerson }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </app-form-field>
-        } @else {
-          <p role="status">{{ 'iep.actions.responsible.none' | transloco }}</p>
-        }
+        <app-member-select
+          [members]="members()"
+          [inputId]="'responsible-' + id"
+          [label]="'iep.objectives.responsible' | transloco"
+          [control]="form.controls.userId"
+        />
       } @else {
         @if (action() === 'baseline') {
           <div class="form-grid">
@@ -216,7 +188,7 @@ export class ObjectiveActionForm implements OnInit, HasUnsavedChanges {
     calendar: 'gregorian',
   });
   protected readonly error = signal<string | null>(null);
-  protected readonly candidates = computed(() => this.members().filter((m) => m.hasAccess));
+  protected readonly candidates = computed(() => withAccess(this.members()));
   protected readonly form = new FormGroup({
     userId: new FormControl<string | null>(null, Validators.required),
     baseline: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
@@ -228,10 +200,7 @@ export class ObjectiveActionForm implements OnInit, HasUnsavedChanges {
           value > this.today ? { api: { code: 'iep.errors.objectives.baseline_in_future' } } : null,
       ],
     }),
-    reason: new FormControl('', {
-      nonNullable: true,
-      validators: [notBlank, Validators.maxLength(NOTE_MAX)],
-    }),
+    reason: textControl(NOTE_MAX),
   });
 
   ngOnInit(): void {

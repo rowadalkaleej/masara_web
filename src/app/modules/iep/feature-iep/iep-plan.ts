@@ -30,11 +30,12 @@ import { HistoryCard } from './history-card';
 import { NoteCard } from './note-card';
 import { ObjectiveAdder } from './objective-adder';
 import { PresentLevelEditor } from './present-level-editor';
+import { ServicesPart } from './services-part';
 import { SettingsCard } from './settings-card';
 
 /**
- * The plan itself: what it is, the present level, the services with their objectives, the care team, the settings, the
- * notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
+ * The plan itself: what it is, the present level, the goals with their objectives, the services, the medical texts, the care
+ * team, the settings, the notes and the history. Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
 @Component({
   selector: 'app-iep-plan',
@@ -54,6 +55,7 @@ import { SettingsCard } from './settings-card';
     HistoryCard,
     NoteCard,
     PresentLevelEditor,
+    ServicesPart,
     SettingsCard,
     Tag,
     MatButton,
@@ -174,6 +176,25 @@ import { SettingsCard } from './settings-card';
           </button>
         </div>
       </section>
+    }
+
+    <app-services-part class="block" [iep]="i" />
+    <app-note-card
+      class="block"
+      kind="staff-note"
+      [aboutKey]="'iep.notes.staff-note.' + (i.canEdit ? 'aboutForWriter' : 'about')"
+      [text]="i.services.medicalSupport.staffNote"
+      [canEdit]="i.canEdit"
+    />
+    <!-- The answer has it only for who may read it. For everyone else the page does not say that it exists. -->
+    @if (i.services.medicalSupport.medications; as medications) {
+      <app-note-card
+        class="block"
+        kind="medications"
+        aboutKey="iep.notes.medications.about"
+        [text]="medications.text"
+        [canEdit]="i.canEdit"
+      />
     }
 
     @if (teamError(); as e) {
@@ -298,6 +319,7 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly newLevels = viewChildren(AddPresentLevel);
   private readonly levels = viewChildren(PresentLevelEditor);
   private readonly notes = viewChildren(NoteCard);
+  private readonly services = viewChildren(ServicesPart);
   private readonly settings = viewChildren(SettingsCard);
 
   hasUnsavedChanges(): boolean {
@@ -307,6 +329,7 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.newLevels(),
       ...this.levels(),
       ...this.notes(),
+      ...this.services(),
       ...this.settings(),
     ].some((part) => part.hasUnsavedChanges());
   }

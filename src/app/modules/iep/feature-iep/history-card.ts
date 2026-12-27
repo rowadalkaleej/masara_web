@@ -35,9 +35,23 @@ const LONG = new Set([
   'studentViews',
   'condition',
   'criterion',
+  'goal',
+  'activities',
+  'staffNote',
 ]);
 /** What came or went as a whole: "from nothing to it" says no more than itself. */
-const WHOLE = new Set(['objective', 'points', 'reason']);
+const WHOLE = new Set([
+  'objective',
+  'points',
+  'reason',
+  'service',
+  'provider',
+  'sessionsPerWeek',
+  'sessionMinutes',
+  'mode',
+]);
+/** Days of the calendar. A service without one has that of the IEP. */
+const DAYS = new Set(['baselineOn', 'startDate', 'endDate']);
 
 /** What was done to the IEP, by whom and when, the newest first. It is read again after every change. */
 @Component({
@@ -200,11 +214,13 @@ export class HistoryCard {
   private valueText(field: string, value: HistoryValue | null): string {
     const lang = this.language.code();
     if (field === 'points') return listText(localText(lang, value).split('\n'), lang) || '—';
-    if (field === 'baselineOn') return this.dateText(value?.value ?? null);
-    return localText(lang, value) || fieldText(field, value?.value ?? null, lang, this.t);
+    const name = localText(lang, value);
+    if (name) return name;
+    if (DAYS.has(field) && value?.value) return this.dateText(value.value);
+    return fieldText(field, value?.value ?? null, lang, this.t);
   }
 
-  private dateText(day: string | null): string {
+  private dateText(day: string): string {
     return formatAppDate(day, 'date', {
       timeZone: this.settings.timeZone(),
       dateFormat: this.settings.dateFormat(),

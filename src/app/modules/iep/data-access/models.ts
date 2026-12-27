@@ -1,3 +1,5 @@
+import type { IepServices } from './service-models';
+
 /** DTOs of the IEPs in the Iep module of the API (`Iep.Contracts.Ieps`). */
 
 export interface Page<T> {
@@ -279,6 +281,7 @@ export interface Iep extends IepSummary {
   settings: IepSettings;
   academicServices: IepGoal[];
   skillServices: IepGoal[];
+  services: IepServices;
   presentLevel: IepPresentLevel[];
   familyPriorities: string | null;
   studentViews: string | null;
@@ -332,7 +335,7 @@ export interface HistoryChange {
   field: string;
   before: HistoryValue | null;
   after: HistoryValue | null;
-  /** The domain of a present level, or the performance of an objective. */
+  /** The domain of a present level, the performance of an objective, or the name of a service. */
   of: HistoryValue | null;
 }
 
@@ -355,7 +358,16 @@ export type HistoryKind =
   | 'PendingObjectiveWritten'
   | 'PendingObjectiveChanged'
   | 'PendingObjectiveApproved'
-  | 'PendingObjectiveRejected';
+  | 'PendingObjectiveRejected'
+  | 'SessionServiceAdded'
+  | 'SessionServiceChanged'
+  | 'SessionServiceEnded'
+  | 'ServiceProviderChanged'
+  | 'SupportServiceAdded'
+  | 'SupportServiceChanged'
+  | 'SupportServiceEnded'
+  | 'StaffMedicalNoteChanged'
+  | 'MedicationsChanged';
 
 export interface HistoryItem {
   id: string;
@@ -367,6 +379,8 @@ export interface HistoryItem {
 
 /** The longest a note can be, and a reason. */
 export const NOTE_MAX = 2000;
+/** The longest the name of an outside centre can be. */
+export const CENTRE_MAX = 200;
 /** The longest each text of a present level can be. */
 export const PRESENT_LEVEL_MAX = 20_000;
 /** The longest each part of the wording of an objective can be. */

@@ -4,6 +4,7 @@ import { HasUnsavedChanges } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepPoint } from '../data-access/models';
 import { ForPoints, freePointsByGoal } from '../ui/free-points';
+import { IEP_DIALOG } from './iep-dialog';
 import { OfferDialog } from './offer-dialog';
 import { WriteObjectiveDialog } from './write-objective-dialog';
 
@@ -52,8 +53,7 @@ export class ObjectiveAdder implements HasUnsavedChanges, OnDestroy {
   pick(points: readonly IepPoint[] = []): void {
     this.dialog
       .open<OfferDialog, ForPoints, 'write'>(OfferDialog, {
-        width: '56rem',
-        maxWidth: 'calc(100vw - 32px)',
+        ...IEP_DIALOG,
         injector: this.injector,
         data: { points },
       })
@@ -65,8 +65,7 @@ export class ObjectiveAdder implements HasUnsavedChanges, OnDestroy {
 
   write(points: readonly IepPoint[] = []): void {
     this.writing = this.dialog.open<WriteObjectiveDialog, ForPoints>(WriteObjectiveDialog, {
-      width: '56rem',
-      maxWidth: 'calc(100vw - 32px)',
+      ...IEP_DIALOG,
       injector: this.injector,
       // The guard of the page asks first when something was typed in it.
       closeOnNavigation: false,

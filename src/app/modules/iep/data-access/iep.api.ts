@@ -6,6 +6,7 @@ import {
   AgeRangeChosen,
   HistoryItem,
   Iep,
+  IepPerson,
   IepPresentLevel,
   IepSettingsValues,
   IepSummary,
@@ -16,11 +17,26 @@ import {
   Page,
   SetUpOptions,
 } from './models';
+import {
+  ObjectiveTakenOver,
+  ProviderChanged,
+  ServiceOffer,
+  SessionServiceValues,
+  SupportServiceValues,
+} from './service-models';
 
 type Versioned = Pick<Iep, 'id' | 'version'>;
 
-/** The notes of an IEP, by the end of their address. */
-export type NoteKind = 'family-priorities' | 'student-views';
+/** The notes of an IEP, with the end of their address. */
+const NOTES = {
+  'family-priorities': 'family-priorities',
+  'student-views': 'student-views',
+  'staff-note': 'medical-support/staff-note',
+  medications: 'medical-support/medications',
+} as const;
+export type NoteKind = keyof typeof NOTES;
+/** The two kinds of services, by the end of their address. */
+export type ServiceKind = 'session-services' | 'support-services';
 
 const ifMatch = ({ version }: Versioned) => ({ headers: { 'If-Match': `"${version}"` } });
 
@@ -141,13 +157,85 @@ export class IepApi {
     return this.http.delete<Iep>(this.objective(iep, id), ifMatch(iep));
   }
 
+  serviceOffer(id: string): Observable<ServiceOffer> {
+    return this.http.get<ServiceOffer>(`${this.url(id)}/services/offer`);
+  }
+
+  /** The staff of the student's branch, by name: who can be responsible for a support service. */
+  branchStaff(id: string, search: string, pageSize: number): Observable<Page<IepPerson>> {
+    return this.http.get<Page<IepPerson>>(`${this.url(id)}/services/staff`, {
+      params: { search, page: 1, pageSize },
+    });
+  }
+
+  addSessionService(
+    iep: Versioned,
+    service: SessionServiceValues & { providerId: string },
+  ): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/session-services`, service, ifMatch(iep));
+  }
+
+  changeSessionService(iep: Versioned, id: string, service: SessionServiceValues): Observable<Iep> {
+    return this.http.put<Iep>(this.service(iep, 'session-services', id), service, ifMatch(iep));
+  }
+
+  /** Null goes back to the calculated one. */
+  setTotalSessions(iep: Versioned, id: string, totalSessions: number | null): Observable<Iep> {
+    const url = `${this.service(iep, 'session-services', id)}/total`;
+    return this.http.put<Iep>(url, { totalSessions }, ifMatch(iep));
+  }
+
+  /** With the provider that it has, it only hands over objectives. */
+  changeProvider(
+    iep: Versioned,
+    id: string,
+    providerId: string,
+    takenOver: readonly ObjectiveTakenOver[] = [],
+  ): Observable<ProviderChanged> {
+    const url = `${this.service(iep, 'session-services', id)}/provider`;
+    return this.http.put<ProviderChanged>(url, { providerId, takenOver }, ifMatch(iep));
+  }
+
+  /** `endDate` is its last day. */
+  endService(iep: Versioned, kind: ServiceKind, id: string, endDate: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.service(iep, kind, id)}/end`, { endDate }, ifMatch(iep));
+  }
+
+  addSupportService(iep: Versioned, service: SupportServiceValues): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/support-services`, service, ifMatch(iep));
+  }
+
+  changeSupportService(iep: Versioned, id: string, service: SupportServiceValues): Observable<Iep> {
+    return this.http.put<Iep>(this.service(iep, 'support-services', id), service, ifMatch(iep));
+  }
+
+  /** It is not part of the IEP until a Supervisor approves it. */
+  suggestSupportService(iep: Versioned, service: SupportServiceValues): Observable<Iep> {
+    const url = `${this.url(iep.id)}/suggestions/support-services`;
+    return this.http.post<Iep>(url, service, ifMatch(iep));
+  }
+
+  approveSuggestion(iep: Versioned, id: string): Observable<Iep> {
+    const url = `${this.url(iep.id)}/suggestions/${id}/approve`;
+    return this.http.post<Iep>(url, null, ifMatch(iep));
+  }
+
+  rejectSuggestion(iep: Versioned, id: string, reason: string | null): Observable<Iep> {
+    const url = `${this.url(iep.id)}/suggestions/${id}/reject`;
+    return this.http.post<Iep>(url, { reason }, ifMatch(iep));
+  }
+
   /** Without a text the note is taken away. */
   changeNote(iep: Versioned, note: NoteKind, text: string | null): Observable<Iep> {
-    return this.http.put<Iep>(`${this.url(iep.id)}/${note}`, { text }, ifMatch(iep));
+    return this.http.put<Iep>(`${this.url(iep.id)}/${NOTES[note]}`, { text }, ifMatch(iep));
   }
 
   private objective(iep: Versioned, id: string): string {
     return `${this.url(iep.id)}/objectives/${id}`;
+  }
+
+  private service(iep: Versioned, kind: ServiceKind, id: string): string {
+    return `${this.url(iep.id)}/${kind}/${id}`;
   }
 
   private url(id: string): string {

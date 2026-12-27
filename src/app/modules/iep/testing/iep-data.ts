@@ -9,6 +9,12 @@ import {
   OfferedTemplate,
   SetUpOptions,
 } from '../data-access/models';
+import {
+  IepServices,
+  IepSessionService,
+  IepSupportService,
+  OfferedService,
+} from '../data-access/service-models';
 
 export const sara = { id: 'u1', fullName: 'سارة', fullNameEn: 'Sara' };
 export const mona = { id: 'u2', fullName: 'منى', fullNameEn: 'Mona' };
@@ -120,6 +126,75 @@ export const standard = entry('t0', 'القالب القياسي', 'Standard tem
 export const earlyTemplate = entry('t1', 'قالب الطفولة المبكرة', 'Early years template');
 export const primaryTemplate = entry('t2', 'قالب الابتدائية', 'Primary template');
 
+/** Speech therapy that Mona gives, on a Draft: its days are those of the IEP. */
+export const speech: IepSessionService = {
+  id: 'v1',
+  service: entry('sp', 'علاج النطق', 'Speech therapy'),
+  provider: mona,
+  sessionsPerWeek: 2,
+  sessionMinutes: 45,
+  mode: 'Individual',
+  offeredMode: 'Both',
+  startDate: null,
+  endDate: null,
+  totalSessions: null,
+  isTotalByHand: false,
+  hasEnded: false,
+};
+
+export const social: IepSupportService = {
+  id: 'w1',
+  service: entry('so', 'دعم اجتماعي', 'Social support'),
+  goal: 'Joins in play',
+  activities: 'A meeting every week',
+  startDate: null,
+  endDate: null,
+  responsible: sara,
+  outsideCentre: null,
+  hasEnded: false,
+  suggestion: null,
+};
+
+/** One that Mona suggested, and that waits for a Supervisor. */
+export const suggested: IepSupportService = {
+  ...social,
+  id: 'w9',
+  service: entry('ps', 'دعم نفسي', 'Psychological support'),
+  suggestion: {
+    id: 'z1',
+    status: 'Waiting',
+    suggestedBy: mona,
+    suggestedAt: '2026-03-12T08:00:00Z',
+    decidedBy: null,
+    decidedAt: null,
+    reason: null,
+  },
+};
+
+export const offeredService = (
+  id: string,
+  nameEn: string,
+  extra: Partial<OfferedService> = {},
+): OfferedService => ({
+  ...entry(id, `${nameEn} ar`, nameEn),
+  mode: 'Both',
+  sessionMinutes: 45,
+  sessionsPerWeek: 2,
+  isLinked: false,
+  ageRanges: [],
+  ...extra,
+});
+
+/** As a Supervisor gets them on a new Draft. */
+export const noServices: IepServices = {
+  sessionServices: [],
+  supportServices: [],
+  suggestedSupportServices: [],
+  responsibleWithoutService: [],
+  medicalSupport: { staffNote: null, medications: { text: null } },
+  canSuggest: true,
+};
+
 /** A new Draft as a Supervisor gets it: nobody pressed start yet. */
 export const draft: Iep = {
   id: 'i1',
@@ -160,6 +235,7 @@ export const draft: Iep = {
       ],
     },
   ],
+  services: noServices,
   presentLevel: [
     {
       id: 'l1',
@@ -246,6 +322,7 @@ export const readOnly = (iep: Iep): Iep => {
     ...iep,
     academicServices: goals(iep.academicServices),
     skillServices: goals(iep.skillServices),
+    services: { ...iep.services, canSuggest: false },
     canEdit: false,
     canSwitchTemplate: false,
     canAddObjective: false,

@@ -16,10 +16,14 @@ import {
   entry,
   inPrimary,
   objective,
+  offeredService,
   options,
   primaryOptions,
   sara,
+  social,
+  speech,
   started,
+  suggested,
   summary,
   written,
 } from '@modules/iep/testing/iep-data';
@@ -123,6 +127,17 @@ const CHANGES: HistoryChange[] = [
   change('baselineOn', null, '2026-03-04'),
   change('status', 'NotStarted', 'Stopped'),
   change('ownText', 'Waiting', 'Approved'),
+  ...['service', 'provider'].map((field) => ({ field, before: both, after: both, of: both })),
+  change('sessionsPerWeek', '2', '3'),
+  change('sessionMinutes', '30', '45'),
+  change('mode', 'Individual', 'Group'),
+  { ...change('startDate', null, '2026-03-05'), of: both },
+  change('endDate', '2026-06-01', null),
+  change('totalByHand', '20', null),
+  change('goal', null, 'Plays'),
+  change('activities', 'Weekly', 'Daily'),
+  change('outsideCentre', null, 'Hope'),
+  change('staffNote', null, 'Inhaler'),
 ];
 const KINDS: HistoryKind[] = [
   'Created',
@@ -144,6 +159,15 @@ const KINDS: HistoryKind[] = [
   'PendingObjectiveChanged',
   'PendingObjectiveApproved',
   'PendingObjectiveRejected',
+  'SessionServiceAdded',
+  'SessionServiceChanged',
+  'SessionServiceEnded',
+  'ServiceProviderChanged',
+  'SupportServiceAdded',
+  'SupportServiceChanged',
+  'SupportServiceEnded',
+  'StaffMedicalNoteChanged',
+  'MedicationsChanged',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,
@@ -251,6 +275,9 @@ describe('the IEP screens, with the real translations', () => {
         'النقاط · يقرأ: أ وب',
         'من «تقدير من 0 إلى 10» إلى «نسبة الإجابات الصحيحة»',
         'من «—» إلى «04/03/2026»',
+        'تاريخ البداية · يقرأ: من «كما في الخطة» إلى «05/03/2026»',
+        'من «30 دقيقة» إلى «45 دقيقة»',
+        'من «20» إلى «محسوب»',
       ],
     },
     {
@@ -264,6 +291,9 @@ describe('the IEP screens, with the real translations', () => {
         'Points · Reads: A and B',
         'from "Rating 0 to 10" to "Percent correct"',
         'from "—" to "04/03/2026"',
+        'Start date · Reads: from "that of the IEP" to "05/03/2026"',
+        'from "30 minutes" to "45 minutes"',
+        'from "20" to "worked out"',
       ],
     },
   ])('have every text on the plan, its forms and its history ($language)', async (given) => {
@@ -410,6 +440,124 @@ describe('the IEP screens, with the real translations', () => {
     expect(writing.textContent).not.toMatch(RAW);
   });
 
+  /** Services in every state that the API gives. */
+  const withServices: Iep = {
+    ...started,
+    services: {
+      sessionServices: [
+        speech,
+        { ...speech, id: 'hand', totalSessions: 20, isTotalByHand: true },
+        { ...speech, id: 'over', endDate: '2026-03-01', totalSessions: 4, hasEnded: true },
+      ],
+      supportServices: [{ ...social, outsideCentre: 'Hope' }],
+      suggestedSupportServices: [
+        suggested,
+        {
+          ...suggested,
+          id: 'no',
+          suggestion: { ...suggested.suggestion!, status: 'Rejected', decidedBy: sara },
+        },
+      ],
+      responsibleWithoutService: [sara],
+      medicalSupport: { staffNote: null, medications: { text: null } },
+      canSuggest: true,
+    },
+  };
+
+  it.each([
+    {
+      ...arabic,
+      texts: ['لا تُزال أي خدمة', 'منتهية', 'محدد يدويًا', 'بانتظار قرار مشرف', 'الأدوية'],
+    },
+    {
+      ...english,
+      texts: ['never removed', 'Ended', 'set by hand', 'Waiting for a Supervisor', 'Medications'],
+    },
+  ])('have every text of the services and of their forms ($language)', async (given) => {
+    const page = await openPlan(withServices, given);
+    for (const text of given.texts) expect(page.el.textContent).toContain(text);
+    expect(page.el.textContent).not.toMatch(RAW);
+    const part = page.el.querySelector('app-services-part')!;
+    let forms = 0;
+    for (const item of part.querySelectorAll(
+      'app-session-service-item, app-support-service-item',
+    )) {
+      const count = item.querySelectorAll('.actions button').length;
+      for (let i = 0; i < count; i++) {
+        const button = item.querySelectorAll<HTMLElement>('.actions button')[i];
+        // It asks first, and has no form.
+        if (words(button).startsWith(given.translations.iep.services.suggestions.approve)) continue;
+        button.click();
+        await page.tick();
+        item.querySelector('form')!.dispatchEvent(new Event('submit'));
+        await page.tick();
+        expect(item.textContent).not.toMatch(RAW);
+        forms++;
+        item.querySelector<HTMLElement>('.form-actions button[type=button]')?.click();
+        await page.tick();
+      }
+    }
+    // Four of each session service that runs, two of the one that ended, two of the support service, and the rejection.
+    expect(forms).toBe(13);
+  });
+
+  it.each([
+    { ...arabic, name: /دواء|أدوية/ },
+    { ...english, name: /medication/i },
+  ])('do not name the medications to who does not get them ($language)', async (given) => {
+    const read = { ...withServices, canEdit: false };
+    const page = await open('/iep/ieps/i1', given);
+    page.http.expectOne(IEP).flush({
+      ...read,
+      services: { ...read.services, medicalSupport: { staffNote: 'Has an inhaler' } },
+    });
+    await page.tick();
+    const plan = page.el.querySelector('app-iep-plan')!;
+    expect(plan.textContent).toContain('Has an inhaler');
+    expect(plan.textContent).not.toMatch(given.name);
+  });
+
+  it.each([
+    { ...arabic, count: 'عرض خدمات الأعمار الأخرى (1)', step: '1 من 2:' },
+    { ...english, count: 'Show other ages (1)', step: '1 of 2:' },
+  ])('have every text of adding services ($language)', async (given) => {
+    const page = await openPlan(withServices, given);
+    const press = async (text: string, root: ParentNode = page.el) => {
+      [...root.querySelectorAll<HTMLElement>('button')]
+        .find((b) => words(b).startsWith(text))!
+        .click();
+      await page.tick();
+    };
+    const dialog = () => document.querySelector('mat-dialog-container')!;
+    const texts = given.translations.iep.services;
+    await press(texts.add.open);
+    page.http.expectOne(`${IEP}/services/offer`).flush({
+      services: [
+        offeredService('sp', 'Speech', { isLinked: true }),
+        offeredService('so', 'Social', { sessionMinutes: null, sessionsPerWeek: null }),
+      ],
+      otherAges: [offeredService('vo', 'Vocational')],
+      otherAgesCount: 1,
+    });
+    await page.tick();
+    expect(words(dialog())).toContain(given.count);
+    for (const box of dialog().querySelectorAll<HTMLElement>('input[type=checkbox]')) box.click();
+    await page.tick();
+    expect(dialog().textContent).not.toMatch(RAW);
+    dialog().querySelector<HTMLElement>('input[value=session]')!.click();
+    await page.tick();
+    dialog().querySelectorAll<HTMLElement>('input[value=support]')[1].click();
+    await page.tick();
+    await press(texts.offer.fillIn, dialog());
+    expect(words(dialog())).toContain(given.step);
+    dialog().querySelector('form')!.dispatchEvent(new Event('submit'));
+    await page.tick();
+    expect(dialog().textContent).not.toMatch(RAW);
+    await press(texts.offer.skip, dialog());
+    expect(words(dialog())).toContain(texts.activities);
+    expect(dialog().textContent).not.toMatch(RAW);
+  });
+
   it.each([arabic, english])('have every text of the other statuses ($language)', async (given) => {
     const page = await open('/iep/students/s1', given);
     const statuses = ['Draft', 'Active', 'Completed', 'Cancelled'] as const;
@@ -454,6 +602,16 @@ describe('the IEP screens, with the real translations', () => {
     'iep.goals.domain_not_offered',
     'iep.goals.subject_needed',
     'iep.goals.subject_not_offered',
+    'iep.services.not_found',
+    'iep.services.not_offered',
+    'iep.services.mode_not_offered',
+    'iep.services.entry_draft_only',
+    'iep.services.ended',
+    'iep.services.provider_not_on_care_team',
+    'iep.services.responsible_not_staff',
+    'iep.suggestions.not_found',
+    'iep.suggestions.care_team_only',
+    'iep.suggestions.decided',
   ])('say in both languages what %s means', (code) => {
     const path = code.split('.').slice(1);
     for (const { errors } of [arIep, enIep]) {

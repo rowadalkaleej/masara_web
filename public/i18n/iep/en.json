@@ -146,7 +146,8 @@
   "careTeam": {
     "responsible": "Responsible for objectives of this IEP",
     "objectives": "Objectives",
-    "noAccess": "No longer works in the student's branch"
+    "noAccess": "No longer works in the student's branch",
+    "none": "There is no care team member to choose who works in the student's branch. Add someone to the care team first."
   },
   "settingsCard": {
     "title": "Settings",
@@ -227,6 +228,17 @@
     "student-views": {
       "title": "The student's own views",
       "empty": "Nothing written yet. This note is optional."
+    },
+    "staff-note": {
+      "title": "Medical note: what staff need to know",
+      "about": "Everyone who reads this IEP sees it.",
+      "aboutForWriter": "Everyone who reads this IEP sees it. Names and doses of medications do not belong here.",
+      "empty": "Nothing written yet."
+    },
+    "medications": {
+      "title": "Medications: names and doses",
+      "about": "Only the specialists of the care team, the Supervisors and the Branch Manager see it.",
+      "empty": "Nothing written yet."
     }
   },
   "history": {
@@ -254,7 +266,16 @@
       "PendingObjectiveWritten": "Objective written in own words",
       "PendingObjectiveChanged": "Objective in own words changed or sent again",
       "PendingObjectiveApproved": "Objective in own words approved",
-      "PendingObjectiveRejected": "Objective in own words rejected"
+      "PendingObjectiveRejected": "Objective in own words rejected",
+      "SessionServiceAdded": "Session service added",
+      "SessionServiceChanged": "Session service changed",
+      "SessionServiceEnded": "Session service ended",
+      "ServiceProviderChanged": "Provider changed",
+      "SupportServiceAdded": "Support service added",
+      "SupportServiceChanged": "Support service changed",
+      "SupportServiceEnded": "Support service ended",
+      "StaffMedicalNoteChanged": "Medical note for staff changed",
+      "MedicationsChanged": "Medications changed"
     },
     "fields": {
       "ageRange": "Age range",
@@ -297,7 +318,19 @@
       "baselineOn": "Day of the baseline",
       "responsible": "Responsible",
       "status": "Status",
-      "ownText": "Decision on the own words"
+      "ownText": "Decision on the own words",
+      "service": "Service",
+      "provider": "Provider",
+      "sessionsPerWeek": "Sessions per week",
+      "sessionMinutes": "Session length",
+      "mode": "Individual or group",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "totalByHand": "Total sessions",
+      "goal": "Goal",
+      "activities": "Activities",
+      "outsideCentre": "Outside centre",
+      "staffNote": "Medical note for staff"
     }
   },
   "errors": {
@@ -345,6 +378,20 @@
       "domain_not_offered": "This domain is no longer active in the catalog. Choose another one.",
       "subject_needed": "Choose the subject: a goal of the Academic domain names one.",
       "subject_not_offered": "Choose an active subject. Only a goal of the Academic domain names one."
+    },
+    "services": {
+      "not_found": "This IEP no longer has this service.",
+      "not_offered": "The catalog no longer offers this service for the student. Choose another one.",
+      "mode_not_offered": "The catalog does not offer this service in this way, individual or group. Choose the other one.",
+      "entry_draft_only": "On an active IEP a service stays the one it is. End it and add the right one.",
+      "ended": "This service has ended, so it gets no other provider.",
+      "provider_not_on_care_team": "Choose a care team member who works in the student's branch.",
+      "responsible_not_staff": "Choose someone who works in the student's branch."
+    },
+    "suggestions": {
+      "not_found": "This IEP no longer has this suggestion.",
+      "care_team_only": "Only a care team member or a Supervisor suggests something for an IEP.",
+      "decided": "Somebody else has already approved or rejected this suggestion."
     }
   },
   "measurementTypes": {
@@ -400,7 +447,6 @@
     "responsible": {
       "open": "Change the responsible person",
       "hint": "A care team member who works in the student's branch.",
-      "none": "Nobody on the care team works in the student's branch. Add someone to the care team first.",
       "send": "Save"
     },
     "baseline": {
@@ -446,5 +492,142 @@
     "choosePoints": "Choose a point first.",
     "pick": "Pick this objective",
     "more": "Show more ({{n}} left)"
+  },
+  "services": {
+    "service": "Service",
+    "serviceHint": "Choose the right one when a wrong one was added.",
+    "provider": "Provider",
+    "sessionsPerWeek": "Sessions per week",
+    "sessionMinutes": "Session length",
+    "sessionMinutesField": "Session length (minutes)",
+    "mode": "Individual or group",
+    "modes": {
+      "Individual": "Individual",
+      "Group": "Group",
+      "Both": "Individual or group"
+    },
+    "days": "Dates",
+    "startDate": "Start date",
+    "startDateHint": "Leave it empty for that of the IEP.",
+    "endDate": "End date",
+    "endDateHint": "The last day. Leave it empty for that of the IEP.",
+    "ofTheIep": "that of the IEP",
+    "lastDay": "Last day",
+    "endsBeforeStart": "The end date cannot be before the start date.",
+    "total": "Total sessions",
+    "totalUnknown": "Worked out once both dates are known",
+    "totalLater": "The total is worked out from the dates and the sessions per week. You can set it by hand once the service is added.",
+    "byHand": "set by hand",
+    "calculated": "worked out",
+    "ended": "Ended",
+    "goal": "Goal",
+    "activities": "Activities",
+    "responsible": "Responsible person",
+    "responsibleHint": "Anyone on the staff of the student's branch. Being named here gives no access to the student.",
+    "outsideCentre": "Outside centre",
+    "outsideCentreHint": "Only when a centre outside the school helps.",
+    "noRemoving": {
+      "Draft": "A service is never removed. If a wrong one was added, edit it and choose the right one. One that stops gets a last day.",
+      "Active": "A service is never removed, because the IEP shows what was given. End a wrong one and add the right one."
+    },
+    "staff": {
+      "search": "Search by name",
+      "none": "Nobody on the staff has this name.",
+      "more": "Type more of the name to find others."
+    },
+    "types": {
+      "session": "Session service",
+      "support": "Support service"
+    },
+    "session": {
+      "title": "Session services",
+      "empty": "No session service yet."
+    },
+    "support": {
+      "title": "Support services",
+      "empty": "No support service yet."
+    },
+    "add": {
+      "open": "Add services",
+      "title": "Add services",
+      "dialogHint": "Tick the services the student gets, and choose the type of each. You then fill them in one after the other. Nothing is added by itself.",
+      "send": "Add the service"
+    },
+    "suggest": {
+      "open": "Suggest a support service",
+      "title": "Suggest support services",
+      "dialogHint": "Tick what would help the student. You then fill them in one after the other. A Supervisor decides on each.",
+      "send": "Send to the Supervisors"
+    },
+    "offer": {
+      "narrowed": "Services for the age range \"{{range}}\" and for all ages. Those linked to the student's diagnoses come first.",
+      "noRange": "This IEP has no age range, so only the services for all ages are listed. Those linked to the student's diagnoses come first.",
+      "found": "Services: {{n}}",
+      "none": "The catalog has no service to offer here.",
+      "noMatch": "No service here has these words.",
+      "showOthers": "Show other ages ({{n}})",
+      "linked": "Linked to a diagnosis",
+      "withoutSessions": "usually without sessions",
+      "onTheIep": "This IEP has it already. Add it again when a second person gives it.",
+      "type": "What is \"{{name}}\" on this IEP?",
+      "ticked": "Ticked: {{n}}",
+      "chooseType": "Ticked: {{n}}. Choose the type of each.",
+      "fillIn": "Fill them in",
+      "step": "{{n}} of {{of}}:",
+      "skip": "Skip this service",
+      "leaveRest": "Leave the rest"
+    },
+    "suggestions": {
+      "title": "Suggested support services",
+      "hint": "These are not part of the IEP. One becomes part of it when a Supervisor approves it.",
+      "by": "Suggested by",
+      "rejectedBy": "Rejected by",
+      "states": {
+        "Waiting": "Waiting for a Supervisor",
+        "Rejected": "Rejected",
+        "Approved": "Approved"
+      },
+      "approve": "Approve",
+      "approval": {
+        "title": "Make it part of the IEP?",
+        "message": "\"{{name}}\" becomes a support service of this IEP. It can be edited or ended after that, but not removed."
+      }
+    },
+    "warning": {
+      "text": "These people are responsible for objectives but give no session service that runs. This blocks nothing.",
+      "add": "Add a session service"
+    },
+    "actions": {
+      "provider": {
+        "open": "Change the provider",
+        "hint": "A care team member who works in the student's branch. The change is saved at once. The page then asks who takes over the objectives of the previous provider.",
+        "send": "Save the provider"
+      },
+      "total": {
+        "open": "Set the total",
+        "hint": "A total set by hand stays when the dates or the sessions per week change.",
+        "send": "Set by hand",
+        "calculate": "Go back to the total that is worked out"
+      },
+      "end": {
+        "open": "End",
+        "hint": "The service stays on the IEP, marked as ended from its last day.",
+        "send": "End the service"
+      },
+      "reject": {
+        "open": "Reject",
+        "hint": "The suggestion stays here as rejected. Everyone who reads the IEP sees the reason.",
+        "reason": "Reason (optional)",
+        "send": "Reject the suggestion"
+      }
+    },
+    "takeOver": {
+      "title": "Who takes over the objectives of {{name}}?",
+      "hint": "The new provider is saved. You can answer for some of them, or later at each objective. Until then they stay with {{name}}.",
+      "stays": "Stays with {{name}}",
+      "all": "Give all to {{name}}",
+      "later": "Not now",
+      "send": "Save who takes over"
+    }
   }
 }

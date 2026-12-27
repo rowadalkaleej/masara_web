@@ -1,7 +1,11 @@
 import { listText } from './list-text';
 
 /** A number with its unit in words. `Intl` knows the Arabic forms of two, of a few and of many. */
-export function unitText(value: number, unit: 'day' | 'month' | 'year', lang: string): string {
+export function unitText(
+  value: number,
+  unit: 'minute' | 'day' | 'month' | 'year',
+  lang: string,
+): string {
   return new Intl.NumberFormat(`${lang}-u-nu-latn`, {
     style: 'unit',
     unit,
