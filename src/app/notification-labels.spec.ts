@@ -173,6 +173,16 @@ describe('notification template labels, with the real translations', () => {
     },
     { key: 'iep.notice_started', language: 'en', label: 'End of an IEP near' },
     { key: 'iep.notice_started', language: 'ar', label: 'اقتراب نهاية خطة تربوية فردية' },
+    {
+      key: 'iep.review_reminder',
+      language: 'en',
+      label: 'End of term, an IEP can be reviewed',
+    },
+    {
+      key: 'iep.review_reminder',
+      language: 'ar',
+      label: 'نهاية الفصل الدراسي، ويمكن مراجعة خطة تربوية فردية',
+    },
     { key: 'iep.to_read', language: 'en', label: 'IEP shown to the guardian' },
     { key: 'iep.to_read', language: 'ar', label: 'إتاحة خطة تربوية فردية لولي الأمر' },
     { key: 'iep.objectives_to_reassign', language: 'en', label: 'Objectives to reassign' },
@@ -241,7 +251,8 @@ describe('notification template labels, with the real translations', () => {
     expect(el.querySelector('.key')?.textContent?.trim()).toBe(label);
   });
 
-  it.each([ar, en])('lists the placeholder {outcome}', ({ templates }) => {
+  it.each([ar, en])('lists the placeholders {outcome} and {date}', ({ templates }) => {
     expect(templates.placeholders).toContain('{outcome}');
+    expect(templates.placeholders).toContain('{date}');
   });
 });

@@ -203,6 +203,7 @@ export async function enrolInClass(
 }
 
 interface Goals {
+  id: string;
   objectives: { id: string; isPending: boolean; performance: { en: string | null } }[];
 }
 interface IepAnswer {
@@ -266,6 +267,29 @@ export async function activate(
     await head.post(`${iep}/session-services`, { serviceId, providerId, mode: 'Individual' });
   }
   await head.post(`${iep}/activate`, { endDate, guardianSees });
+}
+
+/** Records a review of an Active IEP through the API, with the same decision for each of its goals. */
+export async function recordReview(
+  head: ApiAs,
+  iepId: string,
+  {
+    reviewedDaysAgo = 1,
+    decision = 'Continue',
+    recommendations,
+  }: {
+    reviewedDaysAgo?: number;
+    decision?: 'Continue' | 'Change' | 'Stop';
+    recommendations: string;
+  },
+): Promise<void> {
+  const iep = `/api/v1/iep/ieps/${iepId}`;
+  const { academicServices, skillServices } = await head.get<IepAnswer>(iep);
+  await head.post(`${iep}/reviews`, {
+    reviewedOn: dayFromNow(-reviewedDaysAgo),
+    decisions: [...academicServices, ...skillServices].map(({ id }) => ({ goalId: id, decision })),
+    recommendations,
+  });
 }
 
 /** Completes an Active IEP through the API, for a spec that starts from a Completed one. Nothing on it may wait for a Supervisor. */

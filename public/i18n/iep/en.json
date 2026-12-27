@@ -315,6 +315,11 @@
       "GuardianViewChanged": "What the guardian sees changed",
       "TeamMeetingRecorded": "Team meeting recorded or corrected",
       "MeetingCopyAttached": "Signed copy of the team meeting attached",
+      "ReviewRecorded": "Review recorded",
+      "ReviewCorrected": "Review corrected",
+      "ReviewRemoved": "Review removed",
+      "ReviewViewWritten": "View on a review written or changed",
+      "ReviewFileAttached": "File of a review attached",
       "EndDateChanged": "End date extended",
       "Completed": "IEP completed",
       "Cancelled": "IEP cancelled"
@@ -406,6 +411,11 @@
       "guardianView": "The guardian sees",
       "attendees": "Attendees",
       "signedCopy": "Signed copy",
+      "reviewedOn": "Date",
+      "recommendations": "Recommendations",
+      "decision": "Decision",
+      "view": "View",
+      "reviewFile": "File",
       "how": "How it ended",
       "reasonCode": "Reason"
     }
@@ -527,6 +537,16 @@
       "not_found": "No team meeting is recorded on this IEP. Record it first.",
       "in_future": "The date of the meeting cannot be after today.",
       "copy_not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
+      "file_type": "Choose a PDF, JPEG or PNG file.",
+      "file_too_large": "The file is larger than 10 MB."
+    },
+    "reviews": {
+      "not_found": "This IEP no longer has this review.",
+      "active_only": "A review is recorded only while the IEP is active.",
+      "in_future": "The date of a review cannot be after today.",
+      "decision_per_goal": "The goals of the IEP changed meanwhile, so nothing was saved. What you typed is still here. Choose a decision for each goal, then save again.",
+      "care_team_only": "Only a care team member who works in the student's branch adds a view.",
+      "file_not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
       "file_type": "Choose a PDF, JPEG or PNG file.",
       "file_too_large": "The file is larger than 10 MB."
     },
@@ -1183,6 +1203,45 @@
       "replace": "Replace the signed copy",
       "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
       "earlier": "Earlier copies"
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "optional": "A review is optional. It records how the IEP is going.",
+    "record": "Record a review",
+    "reviewedOn": "Date",
+    "decision": "Decision for each goal",
+    "decisionHint": "A decision is a record: it stops no objective.",
+    "decisions": {
+      "Continue": "Continue",
+      "Change": "Change",
+      "Stop": "Stop"
+    },
+    "recommendations": "Recommendations",
+    "recordedBy": "Recorded by",
+    "correctedBy": "Corrected by",
+    "file": {
+      "none": "No file attached. It is optional.",
+      "file": "File",
+      "newFile": "New file",
+      "attachedBy": "Attached by",
+      "replacedAt": "Replaced on",
+      "attach": "Attach the file",
+      "replace": "Replace the file",
+      "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
+      "earlier": "Earlier files"
+    },
+    "view": {
+      "title": "Views of the care team",
+      "mine": "My view",
+      "add": "Add my view",
+      "change": "Change my view",
+      "changedAt": "changed on",
+      "empty": "Write something to save it, or cancel."
+    },
+    "remove": {
+      "title": "Remove this review?",
+      "message": "The review of {{name}} is removed, and the views of the care team and the file go with it. The history keeps what was said."
     }
   }
 }

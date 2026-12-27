@@ -39,6 +39,7 @@ import { ObjectiveAdder } from './objective-adder';
 import { OptionalSections } from './optional-sections';
 import { PlacementCard } from './placement-card';
 import { PresentLevelEditor } from './present-level-editor';
+import { ReviewsCard } from './reviews-card';
 import { ServicesPart } from './services-part';
 import { SessionFormsCard } from './session-forms-card';
 import { SettingsCard } from './settings-card';
@@ -47,7 +48,7 @@ import { TeamMeetingCard } from './team-meeting-card';
 /**
  * The plan itself: its end when that is near or past, what it is, what its activation needs or what the guardian sees, the
  * present level, the goals with their objectives, the services, the accommodations, the placement, the session forms, the class
- * timetable, the optional sections, the medical texts, the care team, the team meeting, the settings, the notes and the history.
+ * timetable, the optional sections, the medical texts, the care team, the reviews, the team meeting, the settings, the notes and the history.
  * Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
 @Component({
@@ -76,6 +77,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     OptionalSections,
     PlacementCard,
     PresentLevelEditor,
+    ReviewsCard,
     ServicesPart,
     SessionFormsCard,
     SettingsCard,
@@ -276,6 +278,9 @@ import { TeamMeetingCard } from './team-meeting-card';
       </section>
     }
 
+    @if (i.reviews.items.length || i.reviews.canRecord) {
+      <app-reviews-card class="block" [iep]="i" />
+    }
     @if (i.teamMeeting || i.canEdit) {
       <app-team-meeting-card class="block" [iep]="i" />
     }
@@ -380,6 +385,7 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly end = viewChildren(EndMenu);
   private readonly activation = viewChildren(ActivationCard);
   private readonly guardianView = viewChildren(GuardianViewCard);
+  private readonly reviews = viewChildren(ReviewsCard);
   private readonly teamMeeting = viewChildren(TeamMeetingCard);
   private readonly goals = viewChildren(GoalsCard);
   private readonly newLevels = viewChildren(AddPresentLevel);
@@ -398,6 +404,7 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.end(),
       ...this.activation(),
       ...this.guardianView(),
+      ...this.reviews(),
       ...this.teamMeeting(),
       ...this.goals(),
       ...this.newLevels(),

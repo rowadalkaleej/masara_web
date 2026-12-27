@@ -11,6 +11,7 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone, listText, localName, localText } from '@shared';
 import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
+import { IepReviewGoal } from '../data-access/review-models';
 
 /** The English name in English when there is one. */
 export const personName = (who: IepPerson, lang: string): string =>
@@ -63,6 +64,18 @@ export class IepNamesPipe implements PipeTransform {
       entries.map((e) => localName(lang, e.nameAr, e.nameEn)),
       lang,
     );
+  }
+}
+
+/** `{{ decision.goal | iepGoal }}`: "Academic - Arabic language", as the history names it. */
+@Pipe({ name: 'iepGoal', pure: false })
+export class IepGoalPipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform({ domain, subject }: IepReviewGoal): string {
+    const lang = this.language.code();
+    return (subject ? [domain, subject] : [domain])
+      .map((e) => localName(lang, e.nameAr, e.nameEn))
+      .join(' - ');
   }
 }
 

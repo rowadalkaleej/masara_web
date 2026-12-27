@@ -8,6 +8,7 @@ import {
   contentChild,
   inject,
   input,
+  model,
   output,
   signal,
   viewChild,
@@ -143,7 +144,7 @@ export class SectionCard {
 }
 
 /**
- * One entry of an optional section: its name, what it says, and for who may edit the IEP the buttons to change it where it
+ * One entry of an optional section, or one review: its name, what it says, and for who may edit the IEP the buttons to change it where it
  * stands and to take it out. Its form is the `#editor` template in it. An element with `mark` stands beside the name.
  */
 @Component({
@@ -151,39 +152,64 @@ export class SectionCard {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, TranslocoPipe, MatButton],
   template: `
-    <h3 #heading tabindex="-1">
-      <bdi>{{ name() }}</bdi>
-      <ng-content select="[mark]" />
-    </h3>
-    @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
-    }
-    @if (edits()) {
-      <div class="form"><ng-container *ngTemplateOutlet="editor()" /></div>
+    @if (isOpen() === null) {
+      <h3 #heading tabindex="-1"><ng-container [ngTemplateOutlet]="title" /></h3>
+      <ng-container [ngTemplateOutlet]="body" />
     } @else {
-      <ng-content />
-      @if (canEdit()) {
-        <div class="actions">
-          <button matButton="outlined" type="button" (click)="edit()">
-            {{ 'iep.edit' | transloco }}
-            <span class="cdk-visually-hidden">{{ name() }}</span>
-          </button>
-          @if (removeKey()) {
-            <button
-              matButton="outlined"
-              type="button"
-              [disabled]="store.busy()"
-              (click)="askToRemove()"
-            >
-              {{ 'common.remove' | transloco }}
+      <details #fold [open]="isOpen()" (toggle)="isOpen.set(fold.open)">
+        <summary #heading><ng-container [ngTemplateOutlet]="title" /></summary>
+        <ng-container [ngTemplateOutlet]="body" />
+      </details>
+    }
+    <ng-template #title>
+      <bdi>{{ name() }}</bdi>
+      &ngsp;<ng-content select="[mark]" />
+    </ng-template>
+    <ng-template #body>
+      @if (error(); as e) {
+        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+      }
+      @if (edits()) {
+        <div class="form"><ng-container *ngTemplateOutlet="editor()" /></div>
+      } @else {
+        <ng-content />
+        @if (canEdit()) {
+          <div class="actions">
+            <button matButton="outlined" type="button" (click)="edit()">
+              {{ 'iep.edit' | transloco }}
               <span class="cdk-visually-hidden">{{ name() }}</span>
             </button>
-          }
-        </div>
+            @if (removeKey()) {
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="store.busy()"
+                (click)="askToRemove()"
+              >
+                {{ 'common.remove' | transloco }}
+                <span class="cdk-visually-hidden">{{ name() }}</span>
+              </button>
+            }
+          </div>
+        }
       }
-    }
+    </ng-template>
   `,
-  styles: [IEP_STYLES, IEP_ITEM_STYLES],
+  styles: [
+    IEP_STYLES,
+    IEP_ITEM_STYLES,
+    `
+      summary {
+        padding-block: 4px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+      }
+      details[open] > summary {
+        margin-block-end: 8px;
+      }
+    `,
+  ],
 })
 export class SectionEntry {
   private readonly confirm = inject(ConfirmService);
@@ -193,6 +219,8 @@ export class SectionEntry {
   readonly entryId = input('');
   readonly name = input.required<string>();
   readonly canEdit = input.required<boolean>();
+  /** Whether it is unfolded. Null for one that does not fold. */
+  readonly isOpen = model<boolean | null>(null);
   /** Where the title and the message of the question are. Without it, it cannot be taken out. */
   readonly removeKey = input<string | null>(null);
   readonly remove = input<(iep: Iep, id: string) => Observable<Iep>>();

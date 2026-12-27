@@ -103,6 +103,8 @@ export function fieldText(
       return value === null ? '—' : t(`iep.ended.how.${value}`);
     case 'reasonCode':
       return value === null ? '—' : t(`iep.rejectCodes.${value}`);
+    case 'decision':
+      return value === null ? '—' : t(`iep.reviews.decisions.${value}`);
     case 'ownText':
       return value === null ? '—' : t(`iep.ownText.states.${value}`);
     case 'mode':
