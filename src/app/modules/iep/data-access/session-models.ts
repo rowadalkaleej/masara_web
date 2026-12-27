@@ -1,3 +1,4 @@
+import type { RejectCode } from './ending-models';
 import type {
   IepEntry,
   IepPerson,
@@ -8,11 +9,25 @@ import type {
 } from './models';
 
 /**
- * DTOs of the sessions of an IEP (`IepSessionMessages.cs` and `IepSessionRecordMessages.cs` of the API). A session has a day at
- * most, and never a clock time.
+ * DTOs of the sessions of an IEP (`IepSessionMessages.cs`, `IepSessionRecordMessages.cs` and `IepSessionChangeMessages.cs` of the
+ * API). A session has a day at most, and never a clock time.
  */
 
 export type SessionStatus = 'Planned' | 'Draft' | 'Incomplete' | 'Complete' | 'NotHeld';
+
+/** Why a session was not held, as a person says it. */
+export const NOT_HELD_REASONS = ['StudentAbsent', 'StaffAbsent', 'SchoolClosed', 'Other'] as const;
+export type NotHeldReason = (typeof NOT_HELD_REASONS)[number];
+
+export interface SessionNotHeld {
+  /** `IepEnded`: the IEP ended while it was Planned. */
+  reason: NotHeldReason | 'IepEnded';
+  /** Only of `Other`. */
+  text: string | null;
+  /** Null of `IepEnded`. */
+  by: IepPerson | null;
+  at: string;
+}
 
 export interface IepSession {
   id: string;
@@ -23,7 +38,10 @@ export interface IepSession {
   number: number;
   /** The total sessions of the service: the 24. */
   total: number | null;
+  /** Whose session it is, also while a substitute holds it. */
   provider: IepPerson;
+  /** Who holds it in place of the provider. */
+  substitute: IepPerson | null;
   minutes: number;
   /** Null while it has no day. */
   plannedDate: string | null;
@@ -31,10 +49,33 @@ export interface IepSession {
   heldDate: string | null;
   status: SessionStatus;
   priority: 'High' | 'Normal' | 'Low';
-  /** The caller is its provider. */
+  /** Only of one that is `NotHeld`. */
+  notHeld: SessionNotHeld | null;
+  /** It was signed more than 7 days after it was held. */
+  isEnteredLate: boolean;
+  /** It is Planned on an Active IEP, and its day has passed. */
+  needsRecording: boolean;
+  /** It was a Draft or Incomplete when its IEP ended. */
+  isUnfinished: boolean;
+  /** Somebody proposed a change of it, and nobody decided yet. */
+  hasWaitingChange: boolean;
+  isHiddenFromGuardian: boolean;
+  /** The guardians can read it now. */
+  isReadByGuardian: boolean;
+  /** The caller holds it: as its provider while it has no substitute, or as the substitute. */
   isMine: boolean;
   canStart: boolean;
   canRecord: boolean;
+  canMarkNotHeld: boolean;
+  canSetBack: boolean;
+  canSetSubstitute: boolean;
+  /** At once. */
+  canChange: boolean;
+  /** For a Supervisor to decide on. */
+  canPropose: boolean;
+  canDecide: boolean;
+  /** Also once the IEP ended. */
+  canSetGuardianView: boolean;
   /** Of the session alone. That of the IEP does not move with it. */
   version: number;
 }
@@ -60,7 +101,20 @@ export interface IepServiceSessions {
   sessions: number;
   withDay: number;
   withoutDay: number;
+  /** The 18 of "held 18 of 24". Those that were not held are in the total. */
+  held: number;
   hasEnded: boolean;
+}
+
+/** A change of a session that a Supervisor still has to decide on. */
+export interface WaitingSessionChange {
+  sessionId: string;
+  changeId: string;
+  service: IepEntry;
+  number: number;
+  heldDate: string;
+  by: IepPerson;
+  at: string;
 }
 
 /** One school week. */
@@ -70,6 +124,8 @@ export interface IepSessionWeek {
   endDate: string | null;
   days: IepSessionDay[];
   services: IepServiceSessions[];
+  /** Of the whole IEP, whatever the week, the oldest first. */
+  waitingChanges: WaitingSessionChange[];
   canSetDays: boolean;
 }
 
@@ -142,9 +198,48 @@ export interface SessionObjective {
   responsible: IepPerson | null;
   /** Null when it was not worked on. */
   result: ResultValues | null;
+  /** The caller can send another result for it: with the record, or in a change of a Complete session. */
   canRecord: boolean;
   /** Null when only the session is in the way. */
   notRecordedBecause: 'NotYours' | 'Mastered' | 'Stopped' | 'NoResponsible' | null;
+}
+
+/** What a session says beside its results. */
+export interface SessionDetails {
+  heldDate: string | null;
+  actualMinutes: number | null;
+  sessionNote: string | null;
+  internalNote: string | null;
+}
+
+/** The whole record of a session before or after a change. */
+export interface KeptRecord extends SessionDetails {
+  /** Each with the unit that the objective had then. */
+  results: {
+    objectiveId: string;
+    performance: IepText;
+    unit: IepText | null;
+    result: ResultValues;
+  }[];
+}
+
+/** A change of a Complete session, whatever became of it. */
+export interface SessionChange {
+  id: string;
+  /** `Applied`: a Supervisor made it, so nobody had to decide. */
+  status: 'Waiting' | 'Accepted' | 'Rejected' | 'Applied';
+  /** Who proposed or made it. */
+  by: IepPerson;
+  at: string;
+  reason: string;
+  before: KeptRecord;
+  after: KeptRecord;
+  /** Null also when the system rejected it. */
+  decidedBy: IepPerson | null;
+  decidedAt: string | null;
+  rejectReason: string | null;
+  /** In its place when the system rejected it. */
+  rejectCode: RejectCode | null;
 }
 
 /** A session with what is recorded in it. */
@@ -166,22 +261,20 @@ export interface IepSessionRecord extends IepSession {
   completedBy: IepPerson | null;
   completedAt: string | null;
   board: SessionObjective[];
+  /** The newest first, the rejected ones too. */
+  changes: SessionChange[];
 }
 
 /** The whole record of a session, as it is sent. */
-export interface SessionRecordValues {
-  heldDate: string | null;
-  actualMinutes: number | null;
-  sessionNote: string | null;
-  internalNote: string | null;
+export interface SessionRecordValues extends SessionDetails {
   results: (ResultValues & { objectiveId: string })[];
 }
 
-/** A Draft or an Incomplete session of the caller. */
+/** A session that the caller holds and that needs recording, is a Draft or is Incomplete. */
 export interface SessionNeedingAction {
   student: IepStudent;
   session: IepSession;
   runningSince: string | null;
-  /** Null of a Draft. */
+  /** Only of an Incomplete one. */
   missing: SessionGap[] | null;
 }

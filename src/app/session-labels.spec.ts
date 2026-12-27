@@ -237,6 +237,15 @@ describe('the sessions, with the real translations', () => {
       'missing',
       'held_in_future',
       'held_before_start',
+      'not_marked_not_held',
+      'substitute_is_provider',
+    ].sort();
+    const ofChanges = [
+      'not_found',
+      'complete_only',
+      'waiting',
+      'not_waiting',
+      'nothing_changed',
     ].sort();
     const ofResults = [
       'not_yours',
@@ -250,6 +259,8 @@ describe('the sessions, with the real translations', () => {
     for (const { errors } of [arIep, enIep]) {
       expect(Object.keys(errors.sessions).sort()).toEqual(codes);
       expect(Object.keys(errors.session_results).sort()).toEqual(ofResults);
+      expect(Object.keys(errors.session_changes).sort()).toEqual(ofChanges);
+      expect(errors.completion).toHaveProperty('unfinished_sessions');
     }
   });
 

@@ -21,7 +21,7 @@ import { SessionLink } from '../ui/session-link';
 import {
   IepRefusalParamsPipe,
   IepSessionNamePipe,
-  SessionStatusTag,
+  SessionMark,
   refusalParams,
 } from '../ui/session-text';
 import { DayField, schoolToday } from './day-field';
@@ -48,7 +48,7 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
     LocalNamePipe,
     MatButton,
     SessionLink,
-    SessionStatusTag,
+    SessionMark,
     Tag,
   ],
   template: `
@@ -62,9 +62,7 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
         <app-session-link [session]="s" />
       </span>
     }
-    @if (s.status !== 'Planned') {
-      <app-session-status [status]="s.status" />
-    }
+    <app-session-mark [session]="s" />
     @if (s.heldDate && s.heldDate !== s.plannedDate) {
       <span class="muted"
         >{{ 'iep.record.heldDate' | transloco }}: <bdi>{{ s.heldDate | appDate }}</bdi></span

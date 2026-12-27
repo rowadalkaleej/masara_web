@@ -14,6 +14,8 @@ export interface Place {
   textKey: string;
   /** What the sentence is about, in the words of a person or of the catalog: its `{{name}}`. */
   name?: IepText | null;
+  /** The number of the session that it is about: its `{{number}}`. */
+  number?: number;
 }
 
 /** Sentences that each lead to a place on the page, or to another screen. */
@@ -40,7 +42,10 @@ export interface Place {
       }
     </ul>
     <ng-template #sentence let-place>
-      {{ place.textKey | transloco: { name: (place.name | iepText | iepIsolated) } }}
+      {{
+        place.textKey
+          | transloco: { name: (place.name | iepText | iepIsolated), number: place.number }
+      }}
     </ng-template>
   `,
   styles: `

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { GuardianSession } from './data-access/guardian-models';
 import { IEP_MY_CHILD_CARDS } from './iep.extensions';
 import {
   MY_IEPS,
@@ -160,6 +161,9 @@ describe("a guardian's page of their child's IEP", () => {
     const page = await openMyIep();
     const { id, status, startDate, endDate, endedOn } = childIep;
     await page.answer({ ...childIeps, ieps: [{ id, status, startDate, endDate, endedOn }] });
+    // Not before it is known that there is no session to read either.
+    expect(page.el.textContent).not.toContain(`${T}.nothingInIt`);
+    await page.answerSessions([]);
     expect(page.el.textContent).toContain(`${T}.nothingInIt`);
     expect(page.el.querySelectorAll('h2')).toHaveLength(0);
   });
@@ -200,6 +204,88 @@ describe("a guardian's page of their child's IEP", () => {
     const folds = [...page.el.querySelectorAll('details')];
     expect(folds.map((d) => d.open)).toEqual([true, false]);
     expect(words(folds[1].querySelector('summary'))).toContain('iep.statuses.Cancelled');
+  });
+
+  describe('the sessions', () => {
+    const NONE = { score: null, quantity: null, correct: null, attempts: null, helpGiven: null };
+    const objective = { ar: null, en: 'Asks with two words' };
+    const service = { ar: 'علاج النطق', en: 'Speech therapy' };
+    const held: GuardianSession = {
+      ...{ service, status: 'Complete', heldDate: '2026-04-06', actualMinutes: 45 },
+      heldBy: { fullName: 'منى', fullNameEn: 'Mona' },
+      sessionNote: 'Went well',
+      results: [
+        { ...NONE, objective, measurementType: 'Rating', unit: null, score: 7 },
+        {
+          ...{ ...NONE, objective, measurementType: 'Quantity', quantity: 3 },
+          ...{ unit: { ar: 'مرات', en: 'times' }, helpGiven: 'Verbal' },
+        },
+        {
+          ...{ ...NONE, objective, measurementType: 'PercentCorrect', unit: null },
+          ...{ correct: 7, attempts: 10 },
+        },
+      ],
+    };
+    const missed: GuardianSession = {
+      ...{ service, status: 'NotHeld', plannedDate: '2026-04-01', notHeldReason: 'StaffAbsent' },
+    };
+    const card = (el: HTMLElement) => el.querySelector<HTMLElement>('.sessions')!;
+    const rows = (el: HTMLElement) => [...card(el).querySelectorAll(':scope > ul > li')];
+
+    it('say the day, who held it, the minutes, the results in plain words and the note', async () => {
+      const page = await openMyIep();
+      await page.answer(childIeps);
+      expect(await page.answerSessions([held, missed])).toBe('termId=t2&page=1&pageSize=20');
+      const [first, second] = rows(page.el).map(words);
+      for (const text of [
+        '06/04/2026',
+        'Speech therapy',
+        `${T}.sessions.held`,
+        `${T}.measure.Rating`,
+        `\u20683\u2069 \u2068times\u2069 ${T}.sessions.help.Verbal`,
+        `${T}.sessions.correct`,
+        `${T}.sessions.note Went well`,
+      ])
+        expect(first).toContain(text);
+      expect(second).toContain('01/04/2026');
+      expect(second).toContain(`${T}.sessions.notHeld.StaffAbsent`);
+    });
+
+    it('are not on the page at all when there is none, and nothing says so', async () => {
+      const page = await openMyIep();
+      await page.answer(childIeps);
+      await page.answerSessions([]);
+      expect(words(page.el.querySelector('app-my-iep-sessions'))).toBe('');
+      expect(page.el.textContent).not.toContain(`${T}.sessions`);
+      expect(page.el.textContent).not.toContain(`${T}.nothingInIt`);
+    });
+
+    it('come a page at a time', async () => {
+      const page = await openMyIep();
+      await page.answer(childIeps);
+      await page.answerSessions([held], 2);
+      const more = () =>
+        [...page.el.querySelectorAll('button')].find((b) => words(b) === `${T}.sessions.more`);
+      more()!.click();
+      await page.render();
+      expect(await page.answerSessions([missed], 2)).toBe('termId=t2&page=2&pageSize=20');
+      expect(rows(page.el)).toHaveLength(2);
+      expect(more()).toBeUndefined();
+    });
+
+    it('of a folded IEP are asked for once it is opened', async () => {
+      const page = await openMyIep();
+      const older = { ...childIep, id: 'i0', status: 'Completed', endedOn: '2026-03-10' } as const;
+      await page.answer({ ...childIeps, ieps: [childIep, older] });
+      await page.answerSessions([]);
+      page.http.expectNone((r) => r.url === `${MY_IEPS}/i0/sessions`);
+      const fold = page.el.querySelectorAll('details')[1];
+      fold.open = true;
+      fold.dispatchEvent(new Event('toggle'));
+      await page.render();
+      await page.answerSessions([held], 1, 'i0');
+      expect(fold.querySelector('.sessions')).not.toBeNull();
+    });
   });
 
   describe('the terms', () => {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -6,10 +6,12 @@ import { appDateText, listText, localText, translationChanges, unitText } from '
 import {
   GuardianAccommodation,
   GuardianIep,
+  GuardianProvider,
   GuardianService,
 } from '../data-access/guardian-models';
 import { IepTextPipe, isolated } from '../ui/iep-ui';
 import { sessionsText } from '../ui/setting-text';
+import { MyIepSessions, guardianName } from './my-iep-sessions';
 import { MyObjective } from './my-objective';
 
 /**
@@ -19,11 +21,11 @@ import { MyObjective } from './my-objective';
 @Component({
   selector: 'app-my-iep-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepTextPipe, MatIcon, MyObjective],
+  imports: [TranslocoPipe, IepTextPipe, MatIcon, MyIepSessions, MyObjective],
   template: `
     @let i = iep();
     <p class="card standing">{{ standing() }}</p>
-    @if (isEmpty()) {
+    @if (isEmpty() && hasSessions() === false) {
       <p class="card empty">{{ 'iep.myIep.nothingInIt' | transloco }}</p>
     }
 
@@ -285,6 +287,15 @@ import { MyObjective } from './my-objective';
         }
       </section>
     }
+
+    @if (isOpen()) {
+      <app-my-iep-sessions
+        [studentId]="studentId()"
+        [iepId]="i.id"
+        [termId]="termId()"
+        (found)="hasSessions.set($event)"
+      />
+    }
   `,
   styles: `
     :host {
@@ -349,6 +360,13 @@ export class MyIepView {
   protected readonly dateText = appDateText();
 
   readonly iep = input.required<GuardianIep>();
+  /** Whose child it is, and the term that the page is of: the sessions are asked for with them. */
+  readonly studentId = input.required<string>();
+  readonly termId = input.required<string | null>();
+  /** The sessions are read once the IEP is open to read. */
+  readonly isOpen = input(true);
+  /** Null before that is known. */
+  protected readonly hasSessions = signal<boolean | null>(null);
 
   protected readonly levelTexts = ['strengths', 'needs'] as const;
   protected readonly medicalTexts = ['needToKnow', 'medications'] as const;
@@ -389,8 +407,8 @@ export class MyIepView {
     return !lists.some((list) => list?.length) && !others.some((part) => part);
   });
 
-  protected nameOf(who: GuardianService['provider']): string {
-    return (this.language.code() === 'en' && who.fullNameEn) || who.fullName;
+  protected nameOf(who: GuardianProvider): string {
+    return guardianName(who, this.language.code());
   }
 
   /** "2 sessions a week, 45 minutes a session, one to one." */

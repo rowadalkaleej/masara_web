@@ -8,16 +8,30 @@ export const WAITING_KINDS = [
   'PendingObjective',
   'SupportServiceSuggestion',
   'AccommodationSuggestion',
+  'SessionChange',
 ] as const;
+/** Sessions that nobody finished. */
+export const SESSION_KINDS = ['DraftSession', 'IncompleteSession'] as const;
 
 /** Something on an Active IEP that nobody has finished. */
 export type IepUnfinished =
   | {
-      kind: (typeof WAITING_KINDS)[number] | 'ObjectiveWithoutResponsible';
+      kind:
+        Exclude<(typeof WAITING_KINDS)[number], 'SessionChange'> | 'ObjectiveWithoutResponsible';
       /** Of the objective or of the suggestion. */
       id: string;
       name: IepText;
       section: null;
+    }
+  | {
+      kind: 'SessionChange' | (typeof SESSION_KINDS)[number];
+      /** Of the change or of the session. */
+      id: string;
+      /** Of the service. */
+      name: IepText;
+      section: null;
+      sessionId: string;
+      sessionNumber: number;
     }
   | { kind: 'EmptySection'; id: null; name: null; section: SectionName };
 

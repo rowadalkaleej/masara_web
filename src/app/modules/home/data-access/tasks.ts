@@ -11,6 +11,7 @@ export type TaskKind =
   | 'returnedSection'
   | 'fillSection'
   | 'rejectedObjective'
+  | 'recordSession'
   | 'finishSession'
   | 'completeSession'
   | 'moreSessions'
@@ -57,6 +58,13 @@ const both = (ar: string | null | undefined, en: string | null | undefined): Bil
   en: en ?? ar ?? '—',
 });
 
+/** What a session of the user waits for. */
+const SESSION_TASKS = {
+  Planned: 'recordSession',
+  Draft: 'finishSession',
+  Incomplete: 'completeSession',
+} as const satisfies Record<string, TaskKind>;
+
 /** Branch names known to the page: from the organization overview, else from the user's own branches. */
 export type BranchNames = ReadonlyMap<string, Bilingual>;
 
@@ -100,7 +108,7 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     // One that was recorded keeps its number when the total goes below it.
     const isWithinTotal = s.total !== null && s.number <= s.total;
     tasks.push({
-      kind: s.status === 'Draft' ? 'finishSession' : 'completeSession',
+      kind: SESSION_TASKS[s.status],
       about: both(student.fullNameAr, student.fullNameEn),
       detail: both(s.service.nameAr, s.service.nameEn),
       note: isWithinTotal
@@ -255,6 +263,7 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'returnedSection',
   'fillSection',
   'rejectedObjective',
+  'recordSession',
   'finishSession',
   'completeSession',
   'moreSessions',

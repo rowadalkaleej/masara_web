@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag } from '@shared';
-import { SessionRecordStore } from '../data-access/session-record.store';
+import { RecordEditing } from '../data-access/record-editing';
 import { SessionObjective } from '../data-access/session-models';
 import { IepPersonPipe } from '../ui/iep-ui';
 import { ResultText } from '../ui/result-text';
@@ -87,7 +87,7 @@ const isOver = ({ status }: SessionObjective): boolean =>
   `,
 })
 export class SessionBoard {
-  private readonly store = inject(SessionRecordStore);
+  private readonly store = inject(RecordEditing);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly results = computed(() => this.store.record().results);

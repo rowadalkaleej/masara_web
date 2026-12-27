@@ -11,6 +11,7 @@ const ICONS: Record<TaskKind, string> = {
   returnedSection: 'undo',
   fillSection: 'edit_note',
   rejectedObjective: 'undo',
+  recordSession: 'event_note',
   finishSession: 'event_note',
   completeSession: 'event_note',
   moreSessions: 'event_note',

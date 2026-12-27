@@ -32,6 +32,7 @@ import { Iep } from '../data-access/models';
 import { DaySaved, SessionsStore } from '../data-access/sessions.store';
 import { IepDayPipe, dayInWords } from '../ui/day-text';
 import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, isolated, leadTo } from '../ui/iep-ui';
+import { SessionLink } from '../ui/session-link';
 import { IepRefusalParamsPipe, IepSessionNamePipe } from '../ui/session-text';
 import { schoolToday } from './day-field';
 import { SESSIONS_TITLE } from './iep-titles';
@@ -61,6 +62,7 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
     MatIcon,
     MatTooltip,
     SessionItem,
+    SessionLink,
     Tag,
   ],
   providers: [SessionsStore],
@@ -79,6 +81,29 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
       }
       @if (store.failed()) {
         <app-load-failed (retry)="store.reload()" />
+      }
+      @if (toDecide().length) {
+        <div class="to-decide">
+          <h3>{{ 'iep.sessions.toDecide.title' | transloco }}</h3>
+          <ul>
+            @for (c of toDecide(); track c.changeId) {
+              <li>
+                {{ c.service | localName }}
+                <app-session-link
+                  [session]="{ id: c.sessionId, service: c.service, number: c.number, total: null }"
+                />
+                <span class="muted">{{
+                  'iep.sessions.toDecide.by'
+                    | transloco
+                      : {
+                          day: (c.heldDate | appDate | iepIsolated),
+                          name: (c.by | iepPerson | iepIsolated),
+                        }
+                }}</span>
+              </li>
+            }
+          </ul>
+        </div>
       }
       @if (store.week(); as week) {
         <div class="week">
@@ -169,6 +194,11 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                   <app-tag>{{ 'iep.services.ended' | transloco }}</app-tag>
                 }
               </h4>
+              <p>
+                {{
+                  'iep.sessions.held' | transloco: { held: s.held, total: s.total ?? s.sessions }
+                }}
+              </p>
               @if (s.withoutDay) {
                 <button
                   matButton
@@ -280,6 +310,18 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
         display: grid;
         gap: 12px;
       }
+      .to-decide {
+        margin-block-start: 12px;
+        padding-inline-start: 12px;
+        border-inline-start: 4px solid var(--color-gold);
+      }
+      .to-decide li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 8px;
+        padding-block: 4px;
+        overflow-wrap: anywhere;
+      }
       .off {
         color: var(--color-text-secondary);
       }
@@ -356,6 +398,10 @@ export class SessionsCard implements HasUnsavedChanges {
   /** A service outside the dates of the IEP has none. */
   protected readonly services = computed(
     () => this.store.week()?.services.filter((s) => s.sessions > 0) ?? [],
+  );
+  /** Every reader gets the changes that wait. Only who may change the IEP has something to do about them. */
+  protected readonly toDecide = computed(() =>
+    this.iep().canEdit ? (this.store.week()?.waitingChanges ?? []) : [],
   );
   /** Once the IEP is over, the API answers for today with its last week. */
   protected readonly hasThisWeek = computed(

@@ -54,6 +54,7 @@ import {
   IepSessionRecord,
   IepSessionWeek,
   MyStudentSessions,
+  NotHeldReason,
   SessionNeedingAction,
   SessionRecordValues,
 } from './session-models';
@@ -125,8 +126,9 @@ export class IepApi {
     return this.http.post<void>(url, { seen }, { context: silentErrors() });
   }
 
-  iep(id: string): Observable<Iep> {
-    return this.http.get<Iep>(this.url(id));
+  /** `isQuiet` raises no message when it fails. */
+  iep(id: string, isQuiet = false): Observable<Iep> {
+    return this.http.get<Iep>(this.url(id), isQuiet ? { context: silentErrors() } : {});
   }
 
   /** The newest first. */
@@ -426,8 +428,10 @@ export class IepApi {
     return this.http.put<Iep>(`${this.url(iep.id)}/end-date`, body, ifMatch(iep));
   }
 
-  complete(iep: Versioned): Observable<IepCompletion> {
-    return this.http.post<IepCompletion>(`${this.url(iep.id)}/complete`, null, ifMatch(iep));
+  /** Without `endAnyway` a Draft or an Incomplete session refuses it. */
+  complete(iep: Versioned, endAnyway: boolean): Observable<IepCompletion> {
+    const url = `${this.url(iep.id)}/complete`;
+    return this.http.post<IepCompletion>(url, { endAnyway }, ifMatch(iep));
   }
 
   /** Ends a Draft or an Active IEP as Cancelled. */
@@ -505,7 +509,7 @@ export class IepApi {
     });
   }
 
-  /** The caller's Draft and Incomplete sessions, the Drafts first. */
+  /** The caller's sessions that need recording, then their Drafts, and then the Incomplete ones. */
   mySessionsNeedingAction(page: number, pageSize: number): Observable<Page<SessionNeedingAction>> {
     return this.http.get<Page<SessionNeedingAction>>(`${this.base}/sessions/mine/needing-action`, {
       params: { page, pageSize },
@@ -554,6 +558,51 @@ export class IepApi {
   /** "Save and complete" of an Incomplete one. */
   completeSession(session: Versioned, record: SessionRecordValues): Observable<IepSessionRecord> {
     return this.stepOf(session, 'complete', { record });
+  }
+
+  /** `text` is what `Other` needs, and no other reason takes. */
+  markNotHeld(
+    session: Versioned,
+    reason: NotHeldReason,
+    text: string | null,
+  ): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'not-held', { reason, text });
+  }
+
+  /** One that somebody marked as Not held is Planned again. */
+  setSessionBack(session: Versioned): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'set-back', null);
+  }
+
+  /** Who holds it in place of the provider; null for nobody. */
+  setSubstitute(session: Versioned, userId: string | null): Observable<IepSessionRecord> {
+    return this.settingOf(session, 'substitute', { userId });
+  }
+
+  /** Hides it from the guardians, or shows it again. */
+  setSessionGuardianView(session: Versioned, isHidden: boolean): Observable<IepSessionRecord> {
+    return this.settingOf(session, 'guardian-view', { isHidden });
+  }
+
+  /** Changes a Complete session at once, or proposes it: that is up to who sends it. */
+  changeSession(
+    session: Versioned,
+    record: SessionRecordValues,
+    reason: string,
+  ): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'changes', { record, reason });
+  }
+
+  acceptSessionChange(session: Versioned, changeId: string): Observable<IepSessionRecord> {
+    return this.stepOf(session, `changes/${changeId}/accept`, null);
+  }
+
+  rejectSessionChange(
+    session: Versioned,
+    changeId: string,
+    reason: string,
+  ): Observable<IepSessionRecord> {
+    return this.stepOf(session, `changes/${changeId}/reject`, { reason });
   }
 
   /** The Draft is gone. The audit log keeps the reason. */
@@ -704,10 +753,21 @@ export class IepApi {
 
   private stepOf(
     session: Versioned,
-    step: 'start' | 'undo-start' | 'sign' | 'complete',
+    step: string,
     body: object | null,
   ): Observable<IepSessionRecord> {
     return this.http.post<IepSessionRecord>(`${this.recorded(session.id)}/${step}`, body, {
+      ...ifMatch(session),
+      context: silentErrors(),
+    });
+  }
+
+  private settingOf(
+    session: Versioned,
+    setting: 'substitute' | 'guardian-view',
+    body: object,
+  ): Observable<IepSessionRecord> {
+    return this.http.put<IepSessionRecord>(`${this.recorded(session.id)}/${setting}`, body, {
       ...ifMatch(session),
       context: silentErrors(),
     });

@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG } from '@core';
+import { APP_CONFIG, silentErrors } from '@core';
 import { Observable } from 'rxjs';
-import { GuardianIepPage } from './guardian-models';
+import { GuardianIepPage, GuardianSession } from './guardian-models';
+import { Page } from './models';
 
 /** What a guardian reads of the IEPs of their child. The API answers 404 to anyone who is not the child's guardian. */
 @Injectable({ providedIn: 'root' })
@@ -14,6 +15,19 @@ export class MyChildIepApi {
   page(studentId: string, termId: string | null): Observable<GuardianIepPage> {
     return this.http.get<GuardianIepPage>(`${this.base}/${studentId}/ieps`, {
       params: termId ? { termId } : {},
+    });
+  }
+
+  /** The sessions of one of these IEPs in the same term, the newest first. It is empty also while a Supervisor does not show them. */
+  sessions(
+    of: { studentId: string; iepId: string; termId: string | null },
+    page: number,
+    pageSize: number,
+  ): Observable<Page<GuardianSession>> {
+    const url = `${this.base}/${of.studentId}/ieps/${of.iepId}/sessions`;
+    return this.http.get<Page<GuardianSession>>(url, {
+      params: { ...(of.termId && { termId: of.termId }), page, pageSize },
+      context: silentErrors(),
     });
   }
 }

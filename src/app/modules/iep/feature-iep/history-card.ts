@@ -93,6 +93,8 @@ const WHOLE = new Set([
   'leftOutAccommodation',
   'leftOutSessionForm',
   'session',
+  'notHeldReason',
+  'sessionsNotHeld',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
@@ -118,6 +120,14 @@ const OF_SESSION = new Set<HistoryKind>([
   'SessionRecorded',
   'SessionSigned',
   'SessionCompleted',
+  'SessionNotHeld',
+  'SessionSetBack',
+  'SubstituteChanged',
+  'SessionGuardianViewChanged',
+  'SessionChangeProposed',
+  'SessionChangeAccepted',
+  'SessionChangeApplied',
+  'SessionChangeRejected',
 ]);
 /** They belong to a review, which the API names by its day alone. */
 const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);

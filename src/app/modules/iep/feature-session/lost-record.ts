@@ -15,7 +15,7 @@ import { RecordDifferences } from './record-differences';
       [page]="l.page"
       [other]="l.saved"
       [board]="l.board"
-      [showsOther]="false"
+      [sides]="[{ labelKey: 'iep.record.conflict.here', record: l.page }]"
     />
   `,
 })

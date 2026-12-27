@@ -6,6 +6,7 @@ import {
   IepSessionRecord,
   IepSessionWeek,
   MyStudentSessions,
+  SessionChange,
   SessionObjective,
   SessionRecordValues,
 } from '../data-access/session-models';
@@ -27,14 +28,29 @@ export const session = (number: number, extra: Partial<IepSession> = {}): IepSes
   number,
   total: 24,
   provider: mona,
+  substitute: null,
   minutes: 45,
   plannedDate: null,
   heldDate: null,
   status: 'Planned',
   priority: 'Normal',
+  notHeld: null,
+  isEnteredLate: false,
+  needsRecording: false,
+  isUnfinished: false,
+  hasWaitingChange: false,
+  isHiddenFromGuardian: false,
+  isReadByGuardian: false,
   isMine: false,
   canStart: false,
   canRecord: false,
+  canMarkNotHeld: false,
+  canSetBack: false,
+  canSetSubstitute: false,
+  canChange: false,
+  canPropose: false,
+  canDecide: false,
+  canSetGuardianView: false,
   version: number,
   ...extra,
 });
@@ -47,6 +63,7 @@ export const counts: IepServiceSessions = {
   sessions: 24,
   withDay: 1,
   withoutDay: 23,
+  held: 0,
   hasEnded: false,
 };
 
@@ -69,6 +86,7 @@ export const week: IepSessionWeek = {
     day('2026-04-09'),
   ],
   services: [counts],
+  waitingChanges: [],
   canSetDays: true,
 };
 
@@ -160,6 +178,7 @@ export const recording: IepSessionRecord = {
   completedBy: null,
   completedAt: null,
   board: [asks, greets, names],
+  changes: [],
 };
 export const planned: IepSessionRecord = {
   ...recording,
@@ -173,6 +192,59 @@ export const planned: IepSessionRecord = {
   board: recording.board.map((o) => ({ ...o, canRecord: false })),
   version: 9,
 };
+const NONE = { ...NO_RESULT, percentage: null };
+/** Session 3, held and signed by Sara on Tuesday 7 April 2026: 7 out of 10, and nothing for the other two. */
+export const complete: IepSessionRecord = {
+  ...recording,
+  status: 'Complete',
+  heldDate: '2026-04-06',
+  runningSince: null,
+  canRecord: false,
+  sessionNote: 'Went well',
+  signedBy: sara,
+  signedAt: '2026-04-07T07:00:00Z',
+  // For who only reads it: what has no result is not there.
+  board: [{ ...asks, canRecord: false, result: { ...NONE, score: 7 } }],
+  version: 20,
+};
+/** The same for who can change it or propose a change: with the objectives that have no result yet. */
+export const changeable: IepSessionRecord = {
+  ...complete,
+  board: [{ ...complete.board[0], canRecord: true }, greets, names],
+};
+/** The IEP of these sessions, with its care team. */
+export const iepOfSession: Iep = {
+  ...withSessions,
+  careTeam: [
+    { ...withSessions.careTeam[0], user: sara, hasAccess: true },
+    { ...withSessions.careTeam[0], user: mona, hasAccess: true },
+  ],
+};
+/** Sara proposes 8 out of 10 in place of 7, because she typed it wrong. */
+export const proposed: SessionChange = {
+  id: 'c1',
+  status: 'Waiting',
+  by: sara,
+  at: '2026-04-07T08:00:00Z',
+  reason: 'Typed it wrong',
+  before: kept(7),
+  after: kept(8),
+  decidedBy: null,
+  decidedAt: null,
+  rejectReason: null,
+  rejectCode: null,
+};
+function kept(score: number): SessionChange['before'] {
+  const { performance, unit } = asks;
+  return {
+    heldDate: '2026-04-06',
+    actualMinutes: 45,
+    sessionNote: 'Went well',
+    internalNote: null,
+    results: [{ objectiveId: 'o1', performance, unit, result: { ...NO_RESULT, score } }],
+  };
+}
+
 /** The next version of a session, after somebody sent this record. A result that was left out stays. */
 export function withRecord(
   before: IepSessionRecord,

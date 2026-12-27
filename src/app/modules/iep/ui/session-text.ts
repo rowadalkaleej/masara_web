@@ -10,8 +10,14 @@ import {
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { Tag, TagTone, Translate, appDateText, listText, unitText } from '@shared';
-import { DayRefusal, IepSession, SessionGap, SessionStatus } from '../data-access/session-models';
-import { isolated } from './iep-ui';
+import {
+  DayRefusal,
+  IepSession,
+  SessionGap,
+  SessionNotHeld,
+  SessionStatus,
+} from '../data-access/session-models';
+import { IepIsolatedPipe, IepPersonPipe, isolated } from './iep-ui';
 
 /** "Session 3 of 24". One that was recorded keeps its number when the total goes below it: then it has the number alone. */
 export function sessionName(
@@ -71,6 +77,77 @@ export class SessionStatusTag {
   readonly status = input.required<SessionStatus>();
   protected readonly tone = computed(() => TONES[this.status()]);
 }
+
+/** What matters most about a session beside its status, or null. */
+type Mark =
+  'notHeld' | 'unfinished' | 'needsRecording' | 'waitingChange' | 'enteredLate' | 'substitute';
+
+/** One at most, so that a row stays calm: first what became of it, then what somebody has to do, then what there is to know. */
+export function markOf(s: IepSession): Mark | null {
+  if (s.notHeld) return 'notHeld';
+  if (s.isUnfinished) return 'unfinished';
+  if (s.needsRecording) return 'needsRecording';
+  if (s.hasWaitingChange) return 'waitingChange';
+  if (s.isEnteredLate) return 'enteredLate';
+  return s.substitute ? 'substitute' : null;
+}
+
+/** Of a list of sessions: the status of one that is not Planned, and the one mark that matters most. */
+@Component({
+  selector: 'app-session-mark',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [IepIsolatedPipe, IepPersonPipe, SessionStatusTag, Tag, TranslocoPipe],
+  template: `
+    @let s = session();
+    @if (s.status !== 'Planned') {
+      <app-session-status [status]="s.status" />
+    }
+    @switch (mark()) {
+      @case ('notHeld') {
+        <span class="mark">{{ notHeldKey(s.notHeld!) | transloco }}</span>
+      }
+      @case ('needsRecording') {
+        <app-tag tone="gold">{{ 'iep.sessions.marks.needsRecording' | transloco }}</app-tag>
+      }
+      @case ('substitute') {
+        <span class="mark">{{
+          'iep.sessions.marks.substitute'
+            | transloco: { name: (s.substitute | iepPerson | iepIsolated) }
+        }}</span>
+      }
+      @default {
+        @if (mark(); as key) {
+          <span class="mark">{{ 'iep.sessions.marks.' + key | transloco }}</span>
+        }
+      }
+    }
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
+    :host:empty {
+      display: none;
+    }
+    .mark {
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      overflow-wrap: anywhere;
+    }
+  `,
+})
+export class SessionMark {
+  readonly session = input.required<IepSession>();
+  protected readonly mark = computed(() => markOf(this.session()));
+  protected readonly notHeldKey = notHeldKey;
+}
+
+/** The text of why a session was not held. */
+export const notHeldKey = ({ reason }: Pick<SessionNotHeld, 'reason'>): string =>
+  `iep.sessions.notHeld.${reason}`;
 
 /** `{{ session.missing | iepGaps }}`: "a result and the minutes". */
 @Pipe({ name: 'iepGaps', pure: false })

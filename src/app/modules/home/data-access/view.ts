@@ -12,7 +12,7 @@ export function shownBranches(d: HomeData): Set<string> {
   ]);
 }
 
-/** Counts for the menu, keyed by route: score entry, results, the diagnosis sections to fill, and the sessions to finish. */
+/** Counts for the menu, keyed by route: score entry, results, the diagnosis sections to fill, and the sessions that wait. */
 export function badgeCounts(d: HomeData): Record<string, number> {
   const sum = (values: (number | null | undefined)[]) =>
     values.reduce<number>((n, v) => n + (v ?? 0), 0);

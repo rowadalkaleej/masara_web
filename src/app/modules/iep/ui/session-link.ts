@@ -19,5 +19,5 @@ import { IepSessionNamePipe } from './session-text';
   `,
 })
 export class SessionLink {
-  readonly session = input.required<IepSession>();
+  readonly session = input.required<Pick<IepSession, 'id' | 'service' | 'number' | 'total'>>();
 }

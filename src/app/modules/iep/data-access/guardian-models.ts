@@ -2,6 +2,7 @@ import type { AccommodationType, IepPlacement } from './accommodation-models';
 import type { Direction, IepStudent, IepText, MeasurementType, ObjectiveWording } from './models';
 import type { FamilyContact, LikelyReason, TransitionType } from './section-models';
 import type { SessionMode } from './service-models';
+import type { NotHeldReason, ResultValues } from './session-models';
 
 /** DTOs of what a guardian reads of the IEPs of their child (`IepGuardianMessages.cs` of the API). */
 
@@ -42,9 +43,15 @@ interface GuardianServiceDays {
   endDate: string;
 }
 
+/** Somebody whom the child meets. */
+export interface GuardianProvider {
+  fullName: string;
+  fullNameEn: string | null;
+}
+
 export interface GuardianService extends GuardianServiceDays {
   service: IepText;
-  provider: { fullName: string; fullNameEn: string | null };
+  provider: GuardianProvider;
   sessionsPerWeek: number;
   sessionMinutes: number;
   mode: SessionMode;
@@ -118,6 +125,33 @@ export interface GuardianIep {
   /** The child's own. */
   studentViews?: string;
 }
+
+/** What the child did for one objective. */
+export interface GuardianSessionResult extends Omit<ResultValues, 'note'> {
+  objective: IepText;
+  measurementType: MeasurementType;
+  /** Only of a quantity. */
+  unit: IepText | null;
+}
+
+/** A session that the guardian reads. It has no id. */
+export type GuardianSession =
+  | {
+      service: IepText;
+      status: 'Complete';
+      heldDate: string;
+      heldBy: GuardianProvider;
+      actualMinutes: number;
+      results: GuardianSessionResult[];
+      sessionNote: string | null;
+    }
+  | {
+      service: IepText;
+      status: 'NotHeld';
+      /** Null when it had no day. */
+      plannedDate: string | null;
+      notHeldReason: NotHeldReason;
+    };
 
 export interface GuardianIepPage {
   student: IepStudent;

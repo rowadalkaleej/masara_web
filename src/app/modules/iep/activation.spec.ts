@@ -332,6 +332,27 @@ describe('activating an IEP', () => {
   };
   const CONFIRM = 'iep.activation.ends.confirm';
 
+  it('names the unfinished sessions of the Active IEP too, each with the way to its page', async () => {
+    const ofSession = {
+      ...{ id: 'x3', name: { ar: 'نطق', en: 'Speech therapy' }, section: null },
+      ...{ sessionId: 'x3', sessionNumber: 3 },
+    };
+    await openDialog({
+      activeIepId: 'i0',
+      ends: {
+        ...ends,
+        rejected: [{ ...ofSession, kind: 'SessionChange', id: 'c1' }],
+        unfinished: [{ ...ofSession, kind: 'DraftSession' }],
+      },
+    });
+    const links = [...dialog()!.querySelectorAll('.ends li a')];
+    expect(links.map(words)).toEqual([
+      'iep.ending.unfinished.SessionChange Speech therapy 3',
+      'iep.ending.unfinished.DraftSession Speech therapy 3',
+    ]);
+    expect(links[0].getAttribute('href')).toBe('/iep/sessions/x3');
+  });
+
   it('completes the Active IEP at the same moment, which is said and has to be confirmed', async () => {
     const page = await openDialog({ activeIepId: 'i0', ends });
     for (const root of [card(page), dialog()!]) {
@@ -625,6 +646,7 @@ describe('what the guardian sees', () => {
     const page = await openPlan(activated);
     await page.click(page.button('iep.edit', view(page)));
     expect(view(page).textContent).toContain('iep.guardianView.nothingYet');
+    expect(view(page).textContent).toContain('iep.guardianView.sessionDetails');
     expect(view(page).textContent).toContain('iep.guardianView.readPresentLevel');
     expect(view(page).textContent).not.toContain('iep.guardianView.willBeTold');
     await page.click(checkboxOf(view(page), 'iep.guardianParts.Progress'));

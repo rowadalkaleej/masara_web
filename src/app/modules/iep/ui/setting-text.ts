@@ -119,6 +119,11 @@ export function fieldText(
       return value === null ? '—' : t(`iep.transition.types.${value}`);
     case 'done':
       return value === null ? '—' : t(`iep.transition.isDone.${value}`);
+    case 'notHeldReason':
+      return value === null ? '—' : t(`iep.sessions.notHeld.${value}`);
+    case 'substitute':
+      return value === null ? t('iep.sessions.noSubstitute') : String(value);
+    case 'sessionShown':
     case 'cancelledShown':
       return value === null ? '—' : t(`iep.guardianView.isCancelledShown.${value}`);
     case 'subjects':
