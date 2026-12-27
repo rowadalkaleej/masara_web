@@ -70,7 +70,10 @@
     "title": "Present level",
     "strengths": "Strengths",
     "needs": "Needs",
-    "empty": "The diagnosis gave no present level."
+    "empty": "The diagnosis gave no present level.",
+    "add": "Add a present level for another domain",
+    "allAdded": "Every active domain has a present level.",
+    "writeOne": "Write a strength or a need, in one language at least."
   },
   "goals": {
     "academic": {
@@ -96,13 +99,45 @@
     "leftTeam": "No longer on the care team",
     "strategy": "Suggested teaching strategy",
     "familyActivity": "Suggested family activity",
-    "covers": "Covers"
+    "covers": "Covers",
+    "performance": "Performance",
+    "stopReason": "Reason it was stopped",
+    "statuses": {
+      "NotStarted": "Not started",
+      "Mastered": "Mastered, no longer changes",
+      "Stopped": "Stopped, no longer changes"
+    },
+    "sourceDiagnoses": "Source diagnoses",
+    "baselineCorrected": "Corrected by a Supervisor",
+    "baselineReadAgain": "The baseline is read again from the diagnosis when the measurement type, the unit or the points change.",
+    "baselineStays": "The corrected baseline stays when the points change. With another measurement type or unit it is read again from the diagnosis.",
+    "measurementType": "Measurement type",
+    "targetHints": {
+      "Rating": "A whole number from 1 to 10.",
+      "Quantity": "In the unit of the objective.",
+      "PercentCorrect": "A percent: above 0, up to 100."
+    },
+    "unit": "Unit",
+    "direction": "Direction",
+    "trials": "Trials per session",
+    "trialsHint": "How many are planned. It can be left empty.",
+    "minimumAttempts": "Minimum attempts per session",
+    "minimumAttemptsHint": "A session with fewer does not count toward mastery. Empty means 5.",
+    "tooFewTrials": "Plan at least as many trials as the minimum attempts.",
+    "priorityHint": "1 comes first. It can be left empty.",
+    "coversHint": "A point that you take away waits for an objective again.",
+    "noPoints": "No point of the diagnosis."
   },
   "points": {
     "strength": "Strength",
     "weakPoint": "Weak point",
     "answer": "In the diagnosis",
-    "assessedBy": "Assessed by"
+    "assessedBy": "Assessed by",
+    "waitsFor": {
+      "Pick": "Pick an objective",
+      "Objective": "Needs an objective"
+    },
+    "objectiveStopped": "Its objective was stopped"
   },
   "directions": {
     "HigherIsBetter": "higher is better",
@@ -208,7 +243,18 @@
       "SettingsChanged": "Settings changed",
       "PresentLevelChanged": "Present level changed",
       "FamilyPrioritiesChanged": "The family's priorities changed",
-      "StudentViewsChanged": "The student's own views changed"
+      "StudentViewsChanged": "The student's own views changed",
+      "PresentLevelAdded": "Present level added",
+      "ObjectiveAdded": "Objective added",
+      "ObjectiveChanged": "Objective changed",
+      "ResponsibleChanged": "Responsible person changed",
+      "BaselineCorrected": "Baseline corrected",
+      "ObjectiveStopped": "Objective stopped",
+      "ObjectiveRemoved": "Objective removed",
+      "PendingObjectiveWritten": "Objective written in own words",
+      "PendingObjectiveChanged": "Objective in own words changed or sent again",
+      "PendingObjectiveApproved": "Objective in own words approved",
+      "PendingObjectiveRejected": "Objective in own words rejected"
     },
     "fields": {
       "ageRange": "Age range",
@@ -232,7 +278,26 @@
       "strengths": "Strengths",
       "needs": "Needs",
       "familyPriorities": "The family's priorities",
-      "studentViews": "The student's own views"
+      "studentViews": "The student's own views",
+      "objective": "Objective",
+      "points": "Points",
+      "reason": "Reason",
+      "performance": "Performance",
+      "condition": "Condition",
+      "criterion": "Criterion",
+      "measurementType": "Measurement type",
+      "unit": "Unit",
+      "direction": "Direction",
+      "target": "Target",
+      "trials": "Trials per session",
+      "minimumAttempts": "Minimum attempts per session",
+      "strategy": "Teaching strategy",
+      "priority": "Priority",
+      "baseline": "Baseline",
+      "baselineOn": "Day of the baseline",
+      "responsible": "Responsible",
+      "status": "Status",
+      "ownText": "Decision on the own words"
     }
   },
   "errors": {
@@ -250,7 +315,136 @@
       "template_not_offered": "This template is no longer active in the catalog. Choose another one."
     },
     "present_levels": {
-      "not_found": "This IEP no longer has this present level."
+      "not_found": "This IEP no longer has this present level.",
+      "already_added": "This domain has a present level already. Edit that one.",
+      "domain_not_offered": "This domain is no longer active in the catalog. Choose another one."
+    },
+    "points": {
+      "not_found": "This IEP no longer has one of these points.",
+      "has_objective": "One of these points has an objective already, so it gets no second one."
+    },
+    "objectives": {
+      "not_found": "This IEP no longer has this objective.",
+      "not_yours": "Only a Supervisor, or who is responsible for this objective, changes it.",
+      "read_only": "This objective is stopped or mastered, so it no longer changes.",
+      "already_added": "This IEP has this objective already. Edit it there to add a point to it.",
+      "not_offered": "The catalog no longer offers this objective for the student. Pick another one.",
+      "not_for_points": "The catalog does not link this objective to each of these points.",
+      "points_needed": "A point of this IEP waits for this objective. Choose the points it is for.",
+      "strategy_not_offered": "This teaching strategy is no longer active in the catalog. Choose another one.",
+      "responsible_without_access": "Choose a care team member who works in the student's branch.",
+      "baseline_out_of_range": "The baseline does not fit how the objective is measured.",
+      "baseline_in_future": "The day of the baseline cannot be after today.",
+      "stop_active_only": "Only an objective of an active IEP is stopped. On a draft you can remove it.",
+      "remove_draft_only": "An objective is removed from a draft only. On an active IEP a Supervisor stops it.",
+      "pending": "This objective is still in own words without approval. Reject it or withdraw it instead of stopping it.",
+      "not_pending": "This objective is approved, so its wording no longer changes.",
+      "not_waiting": "This objective no longer waits for a decision: somebody else decided first, or it was changed."
+    },
+    "goals": {
+      "domain_not_offered": "This domain is no longer active in the catalog. Choose another one.",
+      "subject_needed": "Choose the subject: a goal of the Academic domain names one.",
+      "subject_not_offered": "Choose an active subject. Only a goal of the Academic domain names one."
     }
+  },
+  "measurementTypes": {
+    "Rating": "Rating 0 to 10",
+    "Quantity": "Quantity",
+    "PercentCorrect": "Percent correct"
+  },
+  "ownText": {
+    "states": {
+      "Waiting": "Own words, waiting for a Supervisor",
+      "Rejected": "Own words, rejected",
+      "Approved": "Own words, approved for this IEP"
+    },
+    "writtenBy": "Written by",
+    "rejectReason": "Reason of the rejection",
+    "write": "Write in own words",
+    "writeForChosen": "Write one objective for them",
+    "writeForDomain": "Write a goal or an objective in own words",
+    "title": "Objective in own words",
+    "domainTitle": "Goal or objective in own words",
+    "pendingHint": "It is put on the IEP marked as waiting, until a Supervisor approves it. No session is recorded for it before that.",
+    "domain": "Domain",
+    "subject": "Subject",
+    "languagesHint": "Write each part in Arabic, in English or in both.",
+    "oneLanguage": "Write this part in one language at least.",
+    "hints": {
+      "performance": "What the student does.",
+      "condition": "When, where and with which help or materials.",
+      "criterion": "How well it has to be done."
+    },
+    "send": "Send to the Supervisors",
+    "reword": "Change the wording",
+    "sendAgain": "Save and send again",
+    "sendAgainHint": "Saving sends it to the Supervisors again, also with the same wording. Change its other values first when they were the reason.",
+    "approve": "Approve",
+    "approval": {
+      "title": "Approve for this IEP?",
+      "message": "\"{{name}}\" becomes an objective of this IEP, and its wording no longer changes. The approval cannot be undone."
+    },
+    "withdraw": "Withdraw",
+    "withdrawal": {
+      "title": "Withdraw this objective?",
+      "message": "\"{{name}}\" is taken off the IEP, and its points wait for an objective again."
+    }
+  },
+  "actions": {
+    "reason": "Reason",
+    "reasonHint": "At most {{max}} characters.",
+    "remove": {
+      "title": "Remove this objective?",
+      "message": "\"{{name}}\" is taken off this draft, and its points wait for an objective again. It can be added again later."
+    },
+    "responsible": {
+      "open": "Change the responsible person",
+      "hint": "A care team member who works in the student's branch.",
+      "none": "Nobody on the care team works in the student's branch. Add someone to the care team first.",
+      "send": "Save"
+    },
+    "baseline": {
+      "open": "Correct the baseline",
+      "hint": "The history keeps the earlier value and your reason.",
+      "on": "Day of the score",
+      "send": "Correct the baseline"
+    },
+    "stop": {
+      "open": "Stop",
+      "hint": "A stopped objective stays on the IEP to read, and nothing in it changes any more. Its points can get another objective.",
+      "send": "Stop the objective"
+    },
+    "reject": {
+      "open": "Reject",
+      "hint": "The author reads the reason, and can change the objective and send it again.",
+      "send": "Reject the objective"
+    }
+  },
+  "offer": {
+    "title": "Add an objective",
+    "titleForPoints": "Pick an objective for",
+    "addHint": "For a point of the diagnosis, start from the point. Here you can also add an objective for no point.",
+    "fromCatalog": "Add one from the catalog",
+    "open": "See the objectives",
+    "openForChosen": "Pick one objective for them",
+    "choosePoint": "Choose the point \"{{name}}\"",
+    "chosen": "Chosen points: {{n}}",
+    "clear": "Clear",
+    "search": "Search in the text",
+    "narrowed": "Objectives for the age range \"{{range}}\" and for all ages.",
+    "noRange": "This IEP has no age range, so only the objectives for all ages are listed.",
+    "found": "Objectives: {{n}}",
+    "none": "The catalog has no objective to offer here.",
+    "noneForAll": "No objective here is linked to all of these points.",
+    "noMatch": "No objective here has these words.",
+    "showOthers": "Show other ages ({{n}})",
+    "allAges": "All ages",
+    "goal": "Domain",
+    "noDiagnosis": "None: it comes from the standard set or from a point of this IEP",
+    "onTheIep": "This IEP has it already. Edit it there to add a point to it.",
+    "forPoints": "For which points?",
+    "choosePoints": "Choose a point first.",
+    "pick": "Pick this objective",
+    "more": "Show more ({{n}} left)"
   }
 }

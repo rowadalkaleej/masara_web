@@ -23,10 +23,12 @@ import {
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe, IepStatusTag, IepStudentLinePipe } from '../ui/iep-ui';
+import { AddPresentLevel } from './add-present-level';
 import { CareTeamOutlet } from './care-team-outlet';
 import { GoalsCard } from './goals-card';
 import { HistoryCard } from './history-card';
 import { NoteCard } from './note-card';
+import { ObjectiveAdder } from './objective-adder';
 import { PresentLevelEditor } from './present-level-editor';
 import { SettingsCard } from './settings-card';
 
@@ -46,6 +48,7 @@ import { SettingsCard } from './settings-card';
     IepPersonPipe,
     IepStatusTag,
     IepStudentLinePipe,
+    AddPresentLevel,
     CareTeamOutlet,
     GoalsCard,
     HistoryCard,
@@ -55,6 +58,7 @@ import { SettingsCard } from './settings-card';
     Tag,
     MatButton,
   ],
+  providers: [ObjectiveAdder],
   template: `
     @let i = iep();
     <app-page-header [title]="'iep.title' | transloco" [subtitle]="i.student | iepStudentLine">
@@ -122,10 +126,55 @@ import { SettingsCard } from './settings-card';
       } @empty {
         <p class="muted">{{ 'iep.presentLevel.empty' | transloco }}</p>
       }
+      @if (i.canEdit) {
+        <app-add-present-level [levels]="i.presentLevel" />
+      }
     </section>
 
-    <app-goals-card class="block" kind="academic" [goals]="i.academicServices" [team]="team()" />
-    <app-goals-card class="block" kind="skills" [goals]="i.skillServices" [team]="team()" />
+    <div>
+      <app-goals-card
+        class="block"
+        kind="academic"
+        [goals]="i.academicServices"
+        [members]="i.careTeam"
+      />
+      <app-goals-card
+        class="block"
+        kind="skills"
+        [goals]="i.skillServices"
+        [members]="i.careTeam"
+      />
+      @if (adder.chosen(); as chosen) {
+        @if (chosen.length) {
+          <div class="card chosen">
+            <span role="status">{{ 'iep.offer.chosen' | transloco: { n: chosen.length } }}</span>
+            <button matButton="filled" type="button" (click)="adder.pick(chosen)">
+              {{ 'iep.offer.openForChosen' | transloco }}
+            </button>
+            <button matButton="outlined" type="button" (click)="adder.write(chosen)">
+              {{ 'iep.ownText.writeForChosen' | transloco }}
+            </button>
+            <button matButton type="button" (click)="adder.clear()">
+              {{ 'iep.offer.clear' | transloco }}
+            </button>
+          </div>
+        }
+      }
+    </div>
+    @if (i.canAddObjective) {
+      <section class="card block add">
+        <h2 class="card-title">{{ 'iep.offer.title' | transloco }}</h2>
+        <p class="muted">{{ 'iep.offer.addHint' | transloco }}</p>
+        <div class="actions">
+          <button matButton="outlined" type="button" (click)="adder.pick()">
+            {{ 'iep.offer.fromCatalog' | transloco }}
+          </button>
+          <button matButton="outlined" type="button" (click)="adder.write()">
+            {{ 'iep.ownText.writeForDomain' | transloco }}
+          </button>
+        </div>
+      </section>
+    }
 
     @if (teamError(); as e) {
       <div class="alert alert-danger team-error" role="alert">{{ e | transloco }}</div>
@@ -179,6 +228,24 @@ import { SettingsCard } from './settings-card';
         display: block;
         margin-block-start: 16px;
       }
+      /* In sight while points are ticked further up. */
+      .chosen {
+        position: sticky;
+        inset-block-end: 0;
+        z-index: 1;
+        margin-block-start: 16px;
+        border-color: var(--color-primary);
+      }
+      .chosen,
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .add p {
+        margin: 0 0 12px;
+      }
       .activate-by {
         display: flex;
         flex-wrap: wrap;
@@ -211,13 +278,13 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   protected readonly store = inject(IepStore);
+  protected readonly adder = inject(ObjectiveAdder);
 
   readonly iep = input.required<Iep>();
 
   /** Raised to have the care team read again. */
   protected readonly teamReads = signal(0);
   protected readonly teamError = signal<string | null>(null);
-  protected readonly team = computed(() => new Set(this.iep().careTeam.map((m) => m.user.id)));
   protected readonly age = computed(() => {
     this.translations();
     return ageInWords(
@@ -227,14 +294,21 @@ export class IepPlan implements HasUnsavedChanges {
     );
   });
 
+  private readonly goals = viewChildren(GoalsCard);
+  private readonly newLevels = viewChildren(AddPresentLevel);
   private readonly levels = viewChildren(PresentLevelEditor);
   private readonly notes = viewChildren(NoteCard);
   private readonly settings = viewChildren(SettingsCard);
 
   hasUnsavedChanges(): boolean {
-    return [...this.levels(), ...this.notes(), ...this.settings()].some((part) =>
-      part.hasUnsavedChanges(),
-    );
+    return [
+      this.adder,
+      ...this.goals(),
+      ...this.newLevels(),
+      ...this.levels(),
+      ...this.notes(),
+      ...this.settings(),
+    ].some((part) => part.hasUnsavedChanges());
   }
 
   /** Who is on the team decides what the IEP says of it. */

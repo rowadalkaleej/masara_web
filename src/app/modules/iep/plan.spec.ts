@@ -1,5 +1,5 @@
 import { HistoryItem, Iep } from './data-access/models';
-import { draft, mona, objective, point, sara, started } from './testing/iep-data';
+import { draft, mona, objective, point, readOnly, sara, started } from './testing/iep-data';
 import {
   answerTeam,
   CONFLICT,
@@ -13,7 +13,7 @@ import {
 
 type Opened = Awaited<ReturnType<typeof openPlan>>;
 
-const reader: Iep = { ...started, canEdit: false, canSwitchTemplate: false };
+const reader: Iep = readOnly(started);
 const part = (p: Opened, selector: string) => p.el.querySelector<HTMLElement>(selector)!;
 /** The value beside this label. */
 const valueOf = (root: ParentNode, label: string) =>

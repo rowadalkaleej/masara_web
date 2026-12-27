@@ -39,6 +39,22 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'إضافة عضو من فريق الرعاية إلى محادثة',
     },
+    {
+      key: 'iep.pending_objective_sent',
+      language: 'en',
+      label: 'Objective in own words waiting for a Supervisor',
+    },
+    {
+      key: 'iep.pending_objective_sent',
+      language: 'ar',
+      label: 'هدف بصياغة خاصة بانتظار الاعتماد',
+    },
+    {
+      key: 'iep.pending_objective_rejected',
+      language: 'en',
+      label: 'Objective in own words rejected',
+    },
+    { key: 'iep.pending_objective_rejected', language: 'ar', label: 'رفض هدف بصياغة خاصة' },
     { key: 'catalog.own_text_waiting', language: 'en', label: 'Own text waiting for a decision' },
     { key: 'catalog.own_text_waiting', language: 'ar', label: 'نص خاص بانتظار القرار' },
     { key: 'diagnosis.report_expected', language: 'en', label: 'Medical report due' },

@@ -1,13 +1,10 @@
-import { Page } from '@playwright/test';
-import { discipline, item, startDiagnosis } from '../diagnosis/sections-support';
+import { discipline, startDiagnosis } from '../diagnosis/sections-support';
 import {
   AHMED,
   ApiAs,
   MOHAMED,
   applicant,
   asHeadSupervisor,
-  choose,
-  code,
   expect,
   expectNoViolations,
   newSession,
@@ -15,33 +12,12 @@ import {
   switchBranch,
   test,
 } from '../support';
+import { RANGES, TEMPLATES, approveEligible, deactivate, draftOf, make } from './iep-support';
 
-const RANGES = '/api/v1/catalog/age-ranges';
-const TEMPLATES = '/api/v1/catalog/iep-templates';
 /** Far above any student's age and the ranges of the other specs, so that every student's age stays in no range. */
 const RANGE_PREFIX = 'E2EIEPR';
 const TEMPLATE_PREFIX = 'E2EIEPT';
 const [START, MIDDLE, END] = [1100, 1120, 1140];
-
-/** Active ranges never overlap, so those of an earlier run make room. Its templates go too. */
-async function deactivate(api: ApiAs, segment: string, prefix: string) {
-  const { items } = await api.get<{ items: { id: string }[] }>(
-    `${segment}?status=active&search=${prefix}&page=1&pageSize=100`,
-  );
-  for (const { id } of items) await api.send('post', `${segment}/${id}/deactivate`, null);
-}
-
-async function make(api: ApiAs, segment: string, prefix: string, rest: object) {
-  const entry = code(prefix);
-  const nameEn = `N ${entry}`;
-  const { id } = await api.post<{ id: string }>(segment, {
-    code: entry,
-    nameAr: `ع ${entry}`,
-    nameEn,
-    ...rest,
-  });
-  return { id, nameEn };
-}
 
 const settings = (months: number, familyRole: string) => ({
   length: 'Months',
@@ -56,44 +32,6 @@ const settings = (months: number, familyRole: string) => ({
   guardianSees: ['Progress'],
   whenToUse: { ar: `خطة مدتها ${months}`, en: `For an IEP of ${months} months` },
 });
-
-/** Mohamed fills and signs the only section, and the Supervisor approves the diagnosis as Eligible. */
-async function approveEligible(
-  supervisor: Page,
-  specialist: Page,
-  names: { discipline: string; item: string; category: string },
-) {
-  const diagnosisPath = new URL(supervisor.url()).pathname;
-  await supervisor.getByRole('button', { name: 'Pick a section' }).click();
-  let dialog = supervisor.getByRole('dialog');
-  await choose(dialog.locator('#section-discipline'), names.discipline);
-  await dialog.locator('#section-staff-search').fill('Mohamed');
-  await dialog.getByRole('button', { name: /Mohamed/ }).click();
-  const section = supervisor.locator('app-sections-card .section');
-  await expect(section).toHaveCount(1);
-  await specialist.goto((await section.getByRole('link').getAttribute('href'))!);
-
-  await item(specialist, names.item).getByRole('radio', { name: '4', exact: true }).check();
-  await specialist.getByRole('button', { name: 'Sign', exact: true }).click();
-  dialog = specialist.getByRole('dialog');
-  const weak = dialog.locator('.weak-point');
-  await expect(weak).toHaveCount(1);
-  await weak.getByRole('radio', { name: 'Add to IEP' }).check();
-  await weak.getByLabel('Priority').fill('1');
-  await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
-  await expect(specialist.getByText('Signed by')).toBeVisible();
-
-  await supervisor.goto(`${diagnosisPath}/review`);
-  await supervisor.locator('#approval-category').fill(names.category);
-  await supervisor.getByRole('option', { name: names.category }).click();
-  await supervisor.getByRole('radio', { name: 'Eligible', exact: true }).check();
-  await supervisor.getByRole('button', { name: 'Approve the educational diagnosis' }).click();
-  await supervisor
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Approve the educational diagnosis' })
-    .click();
-  await expect(supervisor.locator('app-educational-state')).toHaveText('Approved');
-}
 
 /**
  * The first screen of a Draft IEP (masara_docs#78). A new Head Supervisor, who may act for a student of any branch, approves
@@ -138,13 +76,7 @@ test('a Supervisor opens a new Draft IEP, changes the age range, opens a templat
     category: category.nameEn,
   });
 
-  // The system makes the Draft a moment after the approval.
-  await expect
-    .poll(
-      async () => (await head.get<unknown[]>(`/api/v1/iep/students/${studentId}/ieps`)).length,
-      { timeout: 60_000 },
-    )
-    .toBe(1);
+  await draftOf(head, studentId);
   await page.goto(`/diagnosis/students/${studentId}`);
   await page.getByRole('link', { name: 'IEPs', exact: true }).click();
   await expect(page).toHaveURL(`/iep/students/${studentId}`);
@@ -216,7 +148,7 @@ test('a Supervisor opens a new Draft IEP, changes the age range, opens a templat
   await page.reload();
   await expect(plan).toBeVisible();
 
-  // A care team member reads the same plan and changes nothing.
+  // A care team member reads the same plan and changes none of what it has.
   await theirs.goto(iepPath);
   const read = theirs.locator('app-iep-plan');
   await expect(read.locator('.facts')).toContainText(used.nameEn);

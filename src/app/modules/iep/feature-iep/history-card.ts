@@ -10,9 +10,16 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { LanguageService } from '@core';
+import { EffectiveSettingsService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, localText, translationChanges } from '@shared';
+import {
+  AppDatePipe,
+  LoadFailed,
+  formatAppDate,
+  listText,
+  localText,
+  translationChanges,
+} from '@shared';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { HistoryChange, HistoryItem, HistoryValue } from '../data-access/models';
@@ -21,7 +28,16 @@ import { fieldText } from '../ui/setting-text';
 
 const PAGE_SIZE = 10;
 /** Texts that can be long. They are folded away. */
-const LONG = new Set(['strengths', 'needs', 'familyPriorities', 'studentViews']);
+const LONG = new Set([
+  'strengths',
+  'needs',
+  'familyPriorities',
+  'studentViews',
+  'condition',
+  'criterion',
+]);
+/** What came or went as a whole: "from nothing to it" says no more than itself. */
+const WHOLE = new Set(['objective', 'points', 'reason']);
 
 /** What was done to the IEP, by whom and when, the newest first. It is read again after every change. */
 @Component({
@@ -51,6 +67,10 @@ const LONG = new Set(['strengths', 'needs', 'familyPriorities', 'studentViews'])
                       <dd class="text" dir="auto">{{ c.after }}</dd>
                     </dl>
                   </details>
+                } @else if (c.only) {
+                  <div>
+                    {{ c.label }}: <span dir="auto">{{ c.only }}</span>
+                  </div>
                 } @else {
                   <div>
                     {{ c.label }}:
@@ -105,6 +125,7 @@ const LONG = new Set(['strengths', 'needs', 'familyPriorities', 'studentViews'])
 export class HistoryCard {
   private readonly api = inject(IepApi);
   private readonly language = inject(LanguageService);
+  private readonly settings = inject(EffectiveSettingsService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
@@ -165,7 +186,9 @@ export class HistoryCard {
 
   private changeText({ field, before, after, of: owner }: HistoryChange) {
     const label = this.t(`iep.history.fields.${field}`);
+    const only = WHOLE.has(field) && !(before && after) ? (after ?? before) : null;
     return {
+      only: only && this.valueText(field, only),
       label: owner ? `${label} · ${this.valueText(field, owner)}` : label,
       isLong: LONG.has(field),
       before: this.valueText(field, before),
@@ -176,7 +199,17 @@ export class HistoryCard {
   /** A name in the language of the reader, or the value of a setting in words. */
   private valueText(field: string, value: HistoryValue | null): string {
     const lang = this.language.code();
+    if (field === 'points') return listText(localText(lang, value).split('\n'), lang) || '—';
+    if (field === 'baselineOn') return this.dateText(value?.value ?? null);
     return localText(lang, value) || fieldText(field, value?.value ?? null, lang, this.t);
+  }
+
+  private dateText(day: string | null): string {
+    return formatAppDate(day, 'date', {
+      timeZone: this.settings.timeZone(),
+      dateFormat: this.settings.dateFormat(),
+      calendar: this.settings.calendar(),
+    });
   }
 
   private readonly t = (key: string, params?: Record<string, unknown>): string =>

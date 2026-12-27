@@ -9,8 +9,8 @@ import {
 } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone, localText } from '@shared';
-import { IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
+import { Tag, TagTone, listText, localName, localText } from '@shared';
+import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
 
 /** `{{ objective.responsible | iepPerson }}`: the English name in English when there is one. */
 @Pipe({ name: 'iepPerson', pure: false })
@@ -41,6 +41,19 @@ export class IepTextPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
   transform(text: IepText | null | undefined): string {
     return localText(this.language.code(), text);
+  }
+}
+
+/** `{{ objective.sourceDiagnoses | iepNames }}`: "Autism and Down syndrome". */
+@Pipe({ name: 'iepNames', pure: false })
+export class IepNamesPipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  transform(entries: readonly Pick<IepEntry, 'nameAr' | 'nameEn'>[]): string {
+    const lang = this.language.code();
+    return listText(
+      entries.map((e) => localName(lang, e.nameAr, e.nameEn)),
+      lang,
+    );
   }
 }
 

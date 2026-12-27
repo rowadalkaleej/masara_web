@@ -1,4 +1,4 @@
-import { QUESTIONS_FRAGMENT } from '@core';
+import { QUESTIONS_FRAGMENT, objectiveFragment } from '@core';
 import { HomeData } from './models';
 
 /** A name in both languages. */
@@ -10,6 +10,7 @@ export interface Bilingual {
 export type TaskKind =
   | 'returnedSection'
   | 'fillSection'
+  | 'rejectedObjective'
   | 'enterMarks'
   | 'approveSheets'
   | 'approveYearResults'
@@ -26,7 +27,7 @@ export interface HomeTask {
   detail: Bilingual;
   /** A translated note added to that line (`home.notes.*`), e.g. "4 of 7 left". */
   note?: { key: string; params: Record<string, number> };
-  /** What someone wrote about it, shown as it is: why a section was returned. */
+  /** What someone wrote about it, shown as it is: why a section was returned, or an objective rejected. */
   reason?: string;
   /** ISO date (yyyy-mm-dd) it is due, or null for "now". */
   due: string | null;
@@ -71,6 +72,20 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
       count: 1,
       tone: returned ? 'red' : 'gold',
       link: ['/diagnosis/sections', s.sectionId],
+    });
+  }
+
+  for (const o of data.myPendingObjectives) {
+    tasks.push({
+      kind: 'rejectedObjective',
+      about: both(o.performance.ar, o.performance.en),
+      detail: both(o.student.fullNameAr, o.student.fullNameEn),
+      reason: o.rejectReason,
+      due: null,
+      count: 1,
+      tone: 'red',
+      link: ['/iep/ieps', o.iepId],
+      fragment: objectiveFragment(o.objectiveId),
     });
   }
 
@@ -202,6 +217,7 @@ export function groupTasks(tasks: readonly HomeTask[], today: Date): TaskGroup[]
 const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'returnedSection',
   'fillSection',
+  'rejectedObjective',
   'uncoveredCareTeam',
 ];
 

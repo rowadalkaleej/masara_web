@@ -68,15 +68,17 @@ export class IepStore {
     this.open(this.id);
   }
 
-  /** Reads the IEP again in place. What is typed on the page stays. */
-  refresh(message: string | null = null): void {
+  /**
+   * Reads the IEP again in place. What is typed on the page stays. The `message` stands on top of the page when the form that
+   * would show it is gone: `stillShown` tells.
+   */
+  refresh(message: string | null = null, stillShown = (iep: Iep) => iep.canEdit): void {
     const id = this.id;
     this.api.iep(id).subscribe({
       next: (iep) => {
         if (id !== this.id) return;
         this.iep.set(iep);
-        // The form that would show the message is gone.
-        if (message && !iep.canEdit) this.error.set(message);
+        if (message && !stillShown(iep)) this.error.set(message);
         if (message) this.outdated.update((n) => n + 1);
       },
       error: (e: ApiError) => {
@@ -90,10 +92,15 @@ export class IepStore {
   /**
    * Sends a change with the version of the IEP, and takes the answer. One change at a time. When the API refuses because
    * the page is out of date, the IEP is read again. `refused` gets the message key, null when the user has been told.
+   * `stillShown` tells of the IEP that was read again whether the form still stands. Without it, `canEdit` does.
    */
   save(
     send: (iep: Iep) => Observable<Iep>,
-    then: { done?: () => void; refused: (messageKey: string | null) => void },
+    then: {
+      done?: () => void;
+      refused: (messageKey: string | null) => void;
+      stillShown?: (iep: Iep) => boolean;
+    },
   ): void {
     const iep = this.iep();
     if (!iep || this.busy()) return;
@@ -112,7 +119,7 @@ export class IepStore {
         if (iep.id !== this.id) return;
         const key = iepErrorKey(e);
         then.refused(key);
-        if (e.code === CONFLICT || e.code.startsWith('iep.')) this.refresh(key);
+        if (e.code === CONFLICT || e.code.startsWith('iep.')) this.refresh(key, then.stillShown);
       },
     });
   }

@@ -55,7 +55,8 @@
     "uncoveredCareTeam": "فريق رعاية ينقصه تخصص مطلوب",
     "returnedSection": "تصحيح قسم تشخيص معاد",
     "fillSection": "تعبئة قسم تشخيص",
-    "answerQuestions": "الإجابة عن أسئلة المدرسة"
+    "answerQuestions": "الإجابة عن أسئلة المدرسة",
+    "rejectedObjective": "تعديل هدف مرفوض في خطة"
   },
   "actions": {
     "enterMarks": "إدخال",
@@ -65,7 +66,8 @@
     "uncoveredCareTeam": "فتح فريق الرعاية",
     "returnedSection": "تصحيح",
     "fillSection": "تعبئة",
-    "answerQuestions": "إجابة"
+    "answerQuestions": "إجابة",
+    "rejectedObjective": "فتح"
   },
   "notes": {
     "left": "بقي {{left}} من {{total}}",

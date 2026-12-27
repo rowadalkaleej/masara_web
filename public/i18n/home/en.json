@@ -55,7 +55,8 @@
     "uncoveredCareTeam": "Care team misses a required specialization",
     "returnedSection": "Correct a returned diagnosis section",
     "fillSection": "Fill a diagnosis section",
-    "answerQuestions": "Answer the school's questions"
+    "answerQuestions": "Answer the school's questions",
+    "rejectedObjective": "Change a rejected objective of an IEP"
   },
   "actions": {
     "enterMarks": "Enter",
@@ -65,7 +66,8 @@
     "uncoveredCareTeam": "Open care team",
     "returnedSection": "Correct",
     "fillSection": "Fill",
-    "answerQuestions": "Answer"
+    "answerQuestions": "Answer",
+    "rejectedObjective": "Open"
   },
   "notes": {
     "left": "{{left}} of {{total}} left",

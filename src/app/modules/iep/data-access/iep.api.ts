@@ -9,6 +9,10 @@ import {
   IepPresentLevel,
   IepSettingsValues,
   IepSummary,
+  NewPendingObjective,
+  ObjectiveOffer,
+  ObjectiveValues,
+  ObjectiveWording,
   Page,
   SetUpOptions,
 } from './models';
@@ -76,9 +80,74 @@ export class IepApi {
     return this.http.put<Iep>(`${this.url(iep.id)}/present-levels/${levelId}`, texts, ifMatch(iep));
   }
 
+  /** For a domain that has none. */
+  addPresentLevel(
+    iep: Versioned,
+    level: Pick<IepPresentLevel, 'strengths' | 'needs'> & { domainId: string },
+  ): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/present-levels`, level, ifMatch(iep));
+  }
+
+  /** The objectives linked to each of these points; without points, all that count for the student. */
+  objectiveOffer(id: string, points: readonly string[]): Observable<ObjectiveOffer> {
+    return this.http.get<ObjectiveOffer>(`${this.url(id)}/objective-offer`, { params: { points } });
+  }
+
+  /** `objectiveId` is that of the catalog. */
+  addObjective(iep: Versioned, objectiveId: string, pointIds: readonly string[]): Observable<Iep> {
+    const picked = { objectiveId, pointIds };
+    return this.http.post<Iep>(`${this.url(iep.id)}/objectives`, picked, ifMatch(iep));
+  }
+
+  writeObjective(iep: Versioned, written: NewPendingObjective): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/pending-objectives`, written, ifMatch(iep));
+  }
+
+  changeObjective(iep: Versioned, id: string, objective: ObjectiveValues): Observable<Iep> {
+    return this.http.put<Iep>(this.objective(iep, id), { objective }, ifMatch(iep));
+  }
+
+  /** One that was rejected is sent again by it. */
+  changeWording(iep: Versioned, id: string, wording: ObjectiveWording): Observable<Iep> {
+    return this.http.put<Iep>(`${this.objective(iep, id)}/wording`, { wording }, ifMatch(iep));
+  }
+
+  changeResponsible(iep: Versioned, id: string, userId: string): Observable<Iep> {
+    return this.http.put<Iep>(`${this.objective(iep, id)}/responsible`, { userId }, ifMatch(iep));
+  }
+
+  correctBaseline(
+    iep: Versioned,
+    id: string,
+    corrected: { baseline: number; baselineOn: string; reason: string },
+  ): Observable<Iep> {
+    return this.http.put<Iep>(`${this.objective(iep, id)}/baseline`, corrected, ifMatch(iep));
+  }
+
+  stopObjective(iep: Versioned, id: string, reason: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.objective(iep, id)}/stop`, { reason }, ifMatch(iep));
+  }
+
+  approveObjective(iep: Versioned, id: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.objective(iep, id)}/approve`, null, ifMatch(iep));
+  }
+
+  rejectObjective(iep: Versioned, id: string, reason: string): Observable<Iep> {
+    return this.http.post<Iep>(`${this.objective(iep, id)}/reject`, { reason }, ifMatch(iep));
+  }
+
+  /** Takes it off a Draft, or withdraws a Pending one. */
+  removeObjective(iep: Versioned, id: string): Observable<Iep> {
+    return this.http.delete<Iep>(this.objective(iep, id), ifMatch(iep));
+  }
+
   /** Without a text the note is taken away. */
   changeNote(iep: Versioned, note: NoteKind, text: string | null): Observable<Iep> {
     return this.http.put<Iep>(`${this.url(iep.id)}/${note}`, { text }, ifMatch(iep));
+  }
+
+  private objective(iep: Versioned, id: string): string {
+    return `${this.url(iep.id)}/objectives/${id}`;
   }
 
   private url(id: string): string {

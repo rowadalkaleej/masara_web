@@ -3,7 +3,16 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { APP_CONFIG, AuthService, LanguageService, provideHttp, provideTheme } from '@core';
+import {
+  APP_CONFIG,
+  AuthService,
+  DEFINITION_TYPES,
+  LanguageService,
+  provideHttp,
+  provideTheme,
+} from '@core';
+import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
+import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { ConfirmOptions, ConfirmService } from '@shared';
 import { HistoryItem, Iep, SetUpOptions } from '../data-access/models';
 import { iepRoutes } from '../iep.routes';
@@ -47,6 +56,8 @@ export async function openIep(url: string) {
       provideHttp(),
       provideHttpClientTesting(),
       provideTheme(),
+      { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
+      { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
       {
         provide: AuthService,
