@@ -63,8 +63,7 @@ export class PointView {
   private readonly store = inject(IepStore);
 
   readonly point = input.required<IepPoint>();
-  /** Nothing is picked or written any more once the IEP ended. */
   protected readonly waitsFor = computed(() =>
-    this.store.iep()?.ended ? null : this.point().waitsFor,
+    this.store.asksForWork() ? this.point().waitsFor : null,
   );
 }

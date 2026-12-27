@@ -51,7 +51,9 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
   ],
   template: `
     @let o = objective();
-    <h4 #heading tabindex="-1" dir="auto" [id]="fragment()">{{ o.performance | iepText }}</h4>
+    <h4 #heading tabindex="-1" [id]="fragment()">
+      <bdi>{{ o.performance | iepText }}</bdi>
+    </h4>
     @if (o.status || o.ownText) {
       <div class="marks">
         @if (o.status; as status) {
@@ -169,7 +171,9 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
         }
         @if (o.suggestedFamilyActivity | iepText; as activity) {
           <dt>{{ 'iep.objectives.familyActivity' | transloco }}</dt>
-          <dd>{{ activity }}</dd>
+          <dd>
+            <bdi>{{ activity }}</bdi>
+          </dd>
         }
         @if (o.sourceDiagnoses.length) {
           <dt>{{ 'iep.objectives.sourceDiagnoses' | transloco }}</dt>

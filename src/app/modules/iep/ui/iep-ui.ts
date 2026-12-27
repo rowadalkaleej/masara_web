@@ -8,13 +8,16 @@ import {
   input,
 } from '@angular/core';
 import { LanguageService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone, listText, localName, localText } from '@shared';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { Tag, TagTone, ageInWords, listText, localName, localText } from '@shared';
 import { IepEntry, IepPerson, IepStatus, IepStudent, IepText } from '../data-access/models';
 
 /** The English name in English when there is one. */
 export const personName = (who: IepPerson, lang: string): string =>
   (lang === 'en' && who.fullNameEn) || who.fullName;
+
+/** A value in a sentence that is put together in code: the words around it do not move it, as with `<bdi>`. */
+export const isolated = (value: string | number): string => `\u2068${value}\u2069`;
 
 /** Brings a place on a long page into view, with the focus on it. */
 export function leadTo(place: HTMLElement | null | undefined): void {
@@ -31,16 +34,30 @@ export class IepPersonPipe implements PipeTransform {
   }
 }
 
-/**
- * `{{ iep.student | iepStudentLine }}`: a student's name and number, for a title bar, which takes text only. The marks
- * around the number do what `<bdi dir="ltr">` does.
- */
+/** `{{ iep.ageInMonths | iepAge }}`: "4 years and 2 months". */
+@Pipe({ name: 'iepAge', pure: false })
+export class IepAgePipe implements PipeTransform {
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  transform(months: number): string {
+    return ageInWords(months, this.language.code(), this.transloco.translate('iep.newborn'));
+  }
+}
+
+/** A student's name and number, where only text can stand. The marks around the number do what `<bdi dir="ltr">` does. */
+export function studentLine(
+  { fullNameAr, fullNameEn, studentNumber }: IepStudent,
+  lang: string,
+): string {
+  return `${(lang === 'en' && fullNameEn) || fullNameAr} · \u2066${studentNumber}\u2069`;
+}
+
+/** `{{ iep.student | iepStudentLine }}`: for a title bar. */
 @Pipe({ name: 'iepStudentLine', pure: false })
 export class IepStudentLinePipe implements PipeTransform {
   private readonly language = inject(LanguageService);
-  transform({ fullNameAr, fullNameEn, studentNumber }: IepStudent): string {
-    const name = (this.language.code() === 'en' && fullNameEn) || fullNameAr;
-    return `${name} · \u2066${studentNumber}\u2069`;
+  transform(student: IepStudent): string {
+    return studentLine(student, this.language.code());
   }
 }
 

@@ -175,6 +175,16 @@ describe('notification template labels, with the real translations', () => {
     { key: 'iep.notice_started', language: 'ar', label: 'اقتراب نهاية خطة تربوية فردية' },
     { key: 'iep.to_read', language: 'en', label: 'IEP shown to the guardian' },
     { key: 'iep.to_read', language: 'ar', label: 'إتاحة خطة تربوية فردية لولي الأمر' },
+    {
+      key: 'iep.news_to_read',
+      language: 'en',
+      label: 'Something new in an IEP, to the guardian',
+    },
+    {
+      key: 'iep.news_to_read',
+      language: 'ar',
+      label: 'جديد في خطة تربوية فردية، لولي الأمر',
+    },
     { key: 'iep.objectives_to_reassign', language: 'en', label: 'Objectives to reassign' },
     {
       key: 'iep.objectives_to_reassign',

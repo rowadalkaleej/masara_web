@@ -565,9 +565,11 @@ describe('an IEP that ended', () => {
   it('has nothing to change and nothing that asks for work', async () => {
     const page = await openPlan(full);
     const plan = page.el.querySelector<HTMLElement>('app-iep-plan')!;
-    // What is left opens a file, or says who did.
+    // What is left opens a file, says who did or who printed it, or changes what the guardian sees.
     const buttons = [...plan.querySelectorAll('button')].map(words);
-    expect(buttons.filter((b) => !/class\.pdf|common\.files/.test(b!))).toEqual([]);
+    expect(
+      buttons.filter((b) => !/class\.pdf|common\.files|print\.log|iep\.guardianView/.test(b!)),
+    ).toEqual([]);
     expect(plan.querySelector('form, input, textarea, mat-select, mat-checkbox')).toBeNull();
     page.http.expectNone((r) => r.url.includes('/care-team'));
     for (const asks of [

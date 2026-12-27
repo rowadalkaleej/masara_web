@@ -19,7 +19,12 @@ export interface FileOpening {
 }
 
 export interface FileOpeningsData {
-  fileName: string;
+  /** Null when the title says all. */
+  fileName: string | null;
+  /** The title of a log of something else than a file. */
+  titleKey?: string;
+  /** What to say when that one is empty. */
+  noneKey?: string;
   /** What to know about the list, as a translation key. */
   hintKey?: string;
   load: () => Observable<FileOpening[]>;
@@ -30,7 +35,7 @@ export interface FileOpeningsData {
 /** The size of the dialog. */
 export const FILE_OPENINGS_DIALOG = { width: '32rem', maxWidth: 'calc(100vw - 32px)' } as const;
 
-/** Who opened a file and when, the newest first. For Supervisors. */
+/** Who opened a file and when, or another log like it, the newest first. For Supervisors. */
 @Component({
   selector: 'app-file-openings-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,11 +49,13 @@ export const FILE_OPENINGS_DIALOG = { width: '32rem', maxWidth: 'calc(100vw - 32
     MatButton,
   ],
   template: `
-    <h2 mat-dialog-title>{{ 'common.files.openings.title' | transloco }}</h2>
+    <h2 mat-dialog-title>{{ data.titleKey ?? 'common.files.openings.title' | transloco }}</h2>
     <mat-dialog-content>
-      <p class="name">
-        <bdi>{{ data.fileName }}</bdi>
-      </p>
+      @if (data.fileName; as name) {
+        <p class="name">
+          <bdi>{{ name }}</bdi>
+        </p>
+      }
       @if (data.hintKey; as hint) {
         <p class="muted">{{ hint | transloco }}</p>
       }
@@ -63,7 +70,9 @@ export const FILE_OPENINGS_DIALOG = { width: '32rem', maxWidth: 'calc(100vw - 32
             }
           </ul>
           @if (!list.length) {
-            <p class="muted">{{ 'common.files.openings.none' | transloco }}</p>
+            <p class="muted">
+              {{ data.noneKey ?? 'common.files.openings.none' | transloco }}
+            </p>
           }
         } @else if (failed(); as key) {
           <p>

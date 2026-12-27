@@ -334,6 +334,8 @@ export interface Iep extends Omit<IepSummary, 'canMakeNewDraft'> {
   canComplete: boolean;
   /** While it is a Draft or Active. */
   canCancel: boolean;
+  /** In any status. Each print is logged. */
+  canPrint: boolean;
   version: number;
 }
 

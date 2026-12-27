@@ -1,4 +1,4 @@
-import { StudentLink } from '@core';
+import { MyChildCard, StudentLink } from '@core';
 import { readsDiagnosis } from '@modules/diagnosis';
 
 /** The student's IEPs, from the student file. The API lets the readers of the diagnosis read them, and nobody else. */
@@ -10,4 +10,9 @@ export const IEP_STUDENT_LINKS: StudentLink[] = [
     route: (studentId) => `/iep/students/${studentId}`,
     visible: readsDiagnosis,
   },
+];
+
+/** On a child's page, for their guardian: the way to the page of the IEP. */
+export const IEP_MY_CHILD_CARDS: MyChildCard[] = [
+  { load: () => import('./feature-my-iep/my-iep-link-card').then((c) => c.MyIepLinkCard) },
 ];

@@ -24,7 +24,12 @@ import { GUARDIAN_PARTS, GuardianPart } from '../data-access/models';
         }
       </div>
     }
-    <p class="muted">{{ 'iep.guardianView.nothingYet' | transloco }}</p>
+    <p class="muted">
+      {{
+        (hasEnded() ? 'iep.guardianView.nothingRecorded' : 'iep.guardianView.nothingYet')
+          | transloco
+      }}
+    </p>
     <p class="muted">{{ 'iep.guardianView.never' | transloco }}</p>
   `,
   styles: `
@@ -50,6 +55,9 @@ export class GuardianPartsField {
   readonly control = input.required<FormControl<GuardianPart[]>>();
   /** The parts that the settings select. Those that are off by default then stand apart. */
   readonly fromSettings = input<readonly GuardianPart[] | null>(null);
+
+  /** The IEP ended, so nothing is still to come. */
+  readonly hasEnded = input(false);
 
   protected readonly chosen = toSignal(
     toObservable(this.control).pipe(switchMap((c) => c.valueChanges.pipe(startWith(c.value)))),

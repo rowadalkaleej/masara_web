@@ -407,7 +407,8 @@
       "attendees": "Attendees",
       "signedCopy": "Signed copy",
       "how": "How it ended",
-      "reasonCode": "Reason"
+      "reasonCode": "Reason",
+      "cancelledShown": "The cancelled IEP, for the guardian"
     }
   },
   "errors": {
@@ -520,8 +521,9 @@
       "another_active": "The IEP was not activated, because the student has an active IEP."
     },
     "guardian_view": {
-      "active_only": "What the guardian sees can be changed only while the IEP is active.",
-      "never_shown": "A guardian is never shown consultations, internal notes or media from group sessions."
+      "active_only": "This IEP was never activated, so the guardian sees nothing of it.",
+      "never_shown": "A guardian is never shown consultations, internal notes or media from group sessions.",
+      "cancelled_only": "This IEP is not cancelled. Only a cancelled one is shown or hidden as a whole."
     },
     "team_meeting": {
       "not_found": "No team meeting is recorded on this IEP. Record it first.",
@@ -546,6 +548,9 @@
       "student_left": "No new draft was made, because the student is no longer an applicant or enrolled.",
       "no_eligible_diagnosis": "No new draft was made, because the student's latest approved diagnosis does not say Eligible.",
       "diagnosis_in_use": "No new draft was made, because the student has an IEP from the latest approved diagnosis that was not cancelled."
+    },
+    "guardian_terms": {
+      "not_found": "There is nothing to read for this term."
     }
   },
   "measurementTypes": {
@@ -1164,7 +1169,37 @@
     "nothingYet": "Progress, session details and photos have nothing to show before sessions are recorded.",
     "never": "A guardian is never shown consultations, internal notes or media from group sessions.",
     "willBeTold": "The guardians are told once you show them a part.",
-    "confirmedBy": "Confirmed by"
+    "confirmedBy": "Confirmed by",
+    "nothingRecorded": "Progress, session details and photos have nothing to show: nothing was recorded.",
+    "isCancelledShown": {
+      "true": "Shown",
+      "false": "Hidden"
+    },
+    "about": {
+      "Completed": "This IEP is completed. The guardian can still read these parts of it:",
+      "Cancelled": "The parts that the guardian reads:",
+      "CancelledHidden": "The parts that the guardian would read if you showed it:"
+    },
+    "medical": {
+      "title": "Show medical information to the guardian?",
+      "message": "The guardian will read what staff need to know about the student's health, and the names and doses of the medications. They are told that there is something new to read.",
+      "show": "Show it to the guardian"
+    },
+    "cancelled": {
+      "hidden": "The guardian does not see this cancelled IEP.",
+      "shown": "The guardian sees this IEP, marked as cancelled.",
+      "show": "Show it to the guardian",
+      "hide": "Hide it from the guardian",
+      "showHint": "If you show it, the guardian reads the parts below, marked as cancelled, and is told about it.",
+      "hideHint": "If you hide it, the guardian sees nothing of it from that moment, and is not told.",
+      "nothingToShow": "No part is selected for the guardian, so there is nothing to show. Select one first.",
+      "partsLater": "The guardian sees nothing of this until you show them the IEP.",
+      "confirm": {
+        "title": "Show this cancelled IEP to the guardian?",
+        "message": "The guardian will read it, marked as cancelled, with these parts: {{parts}}. They are told about it.",
+        "withMedical": "The guardian will read it, marked as cancelled, with these parts: {{parts}}. The medical information has the names and doses of the medications. They are told about it."
+      }
+    }
   },
   "teamMeeting": {
     "title": "Team meeting",
@@ -1183,6 +1218,158 @@
       "replace": "Replace the signed copy",
       "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
       "earlier": "Earlier copies"
+    }
+  },
+  "myIep": {
+    "title": "Your child's IEP",
+    "open": "Open the IEP",
+    "linkIntro": "What your child learns, and how the school helps.",
+    "backToChild": "Your child's page",
+    "notFound": "This page was not found, or you cannot see it.",
+    "chooseTerm": "Term",
+    "currentTerm": "now",
+    "toCurrentTerm": "Go to the current term",
+    "asItIsNow": "This is {{term}}. The IEP is shown as it is now, not as it was then.",
+    "empty": "There is no IEP to read here now. You get a message when there is one.",
+    "emptyTerm": "There is no IEP to read for {{term}}.",
+    "intro": "The individualized education program (IEP) says what your child learns, and how the school helps.",
+    "nothingInIt": "There is nothing to read in it now.",
+    "standing": {
+      "Active": "This IEP runs from {{start}} to {{end}}.",
+      "Completed": "This IEP is completed. It ran from {{start}} to {{end}}.",
+      "Cancelled": "This IEP was cancelled on {{end}}, so the school no longer works with it."
+    },
+    "goals": {
+      "title": "What your child is learning",
+      "rating": "A score goes from 0 to 10. The higher it is, the less help your child needs."
+    },
+    "objective": {
+      "condition": "In which situation:",
+      "criterion": "How well:",
+      "now": {
+        "NotStarted": "Not started yet",
+        "InProgress": "Your child is working on it",
+        "Mastered": "Your child has learned this",
+        "Stopped": "No longer worked on"
+      },
+      "ended": {
+        "NotStarted": "Was not started",
+        "InProgress": "Your child worked on it",
+        "Mastered": "Your child has learned this",
+        "Stopped": "Stopped before the end"
+      }
+    },
+    "measure": {
+      "began": "It began at {{value}}.",
+      "beganOn": "It began at {{value}} on {{on}}.",
+      "aim": "The aim is {{value}}.",
+      "Rating": "{{value}} out of 10",
+      "PercentCorrect": "{{value}}% correct",
+      "HigherIsBetter": "{{value}} or more",
+      "LowerIsBetter": "{{value}} or less"
+    },
+    "family": {
+      "title": "What you can do at home",
+      "guidance": "Advice from the school",
+      "contact": "How the school keeps in touch with you"
+    },
+    "services": {
+      "title": "Sessions your child gets",
+      "with": "With",
+      "Individual": "{{sessions}} a week, {{minutes}} a session, one to one.",
+      "Group": "{{sessions}} a week, {{minutes}} a session, in a group.",
+      "days": "From {{start}} to {{end}}."
+    },
+    "support": {
+      "title": "Other help your child gets",
+      "goal": "What it is for:",
+      "activities": "What is done:",
+      "outsideCentre": "With a centre outside the school:"
+    },
+    "accommodations": {
+      "title": "What makes learning easier for your child",
+      "about": "Changes the school makes in class, in homework or in tests.",
+      "allSubjects": "in all subjects",
+      "subjects": "in {{subjects}}"
+    },
+    "placement": {
+      "title": "Where your child learns",
+      "SpecialClass": "Mostly in a special class, a class for students who need more help.",
+      "ResourceRoom": "Partly in the resource room, a room at school where students get extra help.",
+      "PartialInclusion": "Part of the time in a general class, together with the other students.",
+      "FullInclusion": "In a general class all the time, together with the other students.",
+      "periods": "Periods a week in the general class:",
+      "shared": "What your child does there:"
+    },
+    "transition": {
+      "title": "Getting ready for the next step",
+      "NextStage": "Your child is getting ready for the next school stage, expected on {{on}}.",
+      "Inclusion": "Your child is getting ready to learn in a general class, expected on {{on}}.",
+      "VocationalTraining": "Your child is getting ready for vocational training, expected on {{on}}.",
+      "Work": "Your child is getting ready for work, expected on {{on}}.",
+      "done": "Done",
+      "toDo": "Planned by {{on}}",
+      "notDone": "Was planned by {{on}}"
+    },
+    "behaviour": {
+      "title": "How we help with behaviour",
+      "reason": "Why it probably happens:",
+      "reasons": {
+        "Attention": "to get attention",
+        "ItemOrActivity": "to get a thing or an activity",
+        "Avoidance": "to avoid or stop something",
+        "Sensory": "because of how something feels, sounds or looks"
+      },
+      "instead": "What your child learns to do instead:",
+      "whatToDo": "What to do when it happens:",
+      "strategies": "What helps:"
+    },
+    "medical": {
+      "title": "Your child's health",
+      "needToKnow": "What the staff know, to take good care of your child",
+      "medications": "Medications"
+    }
+  },
+  "print": {
+    "title": "Print the IEP",
+    "print": "Print",
+    "back": "Back to the IEP",
+    "isLogged": "Each print of an IEP is logged with your name and the time. It is logged when you prepare the pages here. Printing them again while this page stays open is not logged again.",
+    "whatIsLeftOut": "The medications are never printed. Neither are the suggestions, the objectives that wait for a Supervisor, and the reviews.",
+    "prepare": "Prepare the pages",
+    "supervisorOnly": "Only a Supervisor in the student's branch or the Head Supervisor prints an IEP.",
+    "isDraft": "This is a draft. It is not in force.",
+    "printedBy": "Printed by",
+    "domain": "Domain",
+    "attachedFile": "Attached file:",
+    "careTeam": "Care team",
+    "member": "Name",
+    "requiredSpecializations": "Required specializations",
+    "isCovered": {
+      "true": "Covered",
+      "false": "Not covered"
+    },
+    "log": {
+      "show": "Who printed it",
+      "title": "Who printed this IEP",
+      "none": "Nobody has printed this IEP yet."
+    },
+    "calendar": {
+      "title": "Calendar of weeks",
+      "weeks": "Weeks {{first}} to {{last}}",
+      "week": "Week, and its first day",
+      "isCut": "This IEP is longer than the calendar can be. Only its first {{n}} weeks are here.",
+      "daysOff": "Days off in week {{n}}:",
+      "marks": {
+        "worked": "worked on in this week",
+        "noSchool": "no school in this week",
+        "afterEnd": "after the end of the IEP"
+      },
+      "groups": {
+        "objectives": "Objectives",
+        "sessionServices": "Session services",
+        "supportServices": "Support services"
+      }
     }
   }
 }

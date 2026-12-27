@@ -400,6 +400,7 @@ export const draft: Iep = {
   canChangeEndDate: false,
   canComplete: false,
   canCancel: true,
+  canPrint: true,
   version: 5,
 };
 
@@ -417,6 +418,7 @@ export const activated: Iep = {
     confirmedBy: sara,
     confirmedAt: '2026-03-12T08:00:00Z',
     canChange: true,
+    isCancelledShown: null,
   },
   canSwitchTemplate: false,
   canActivate: false,
@@ -516,14 +518,17 @@ export const readOnly = (iep: Iep): Iep => {
     canChangeEndDate: false,
     canComplete: false,
     canCancel: false,
+    canPrint: false,
   };
 };
 
-/** After a Supervisor completed it, as a Supervisor reads it: nothing in it can be changed. */
+/** After a Supervisor completed it, as a Supervisor reads it: nothing in it can be changed but what the guardian sees. */
 export const completed: Iep = {
   ...readOnly(activated),
   status: 'Completed',
   ended: { how: 'ByHand', at: '2026-06-01T08:00:00Z', by: sara, reason: null },
   earlierClassTimetables: [],
+  guardianView: activated.guardianView,
+  canPrint: true,
   version: 8,
 };

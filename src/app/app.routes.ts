@@ -84,6 +84,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-children/:studentId/iep',
+        canMatch: [portalGuard('guardian')],
+        loadChildren: () =>
+          import('@modules/iep/my-child-iep.routes').then((m) => m.myChildIepRoutes),
+      },
+      {
         path: 'my-children',
         canMatch: [portalGuard('guardian')],
         loadChildren: () =>

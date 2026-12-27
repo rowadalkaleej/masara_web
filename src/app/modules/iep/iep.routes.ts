@@ -30,6 +30,10 @@ export const iepRoutes: Routes = [
         loadComponent: iepPage,
       },
       {
+        path: 'ieps/:id/print',
+        loadComponent: () => import('./feature-print/iep-print-page').then((c) => c.IepPrintPage),
+      },
+      {
         path: 'ieps/:id/set-up',
         data: { setUp: true },
         canDeactivate: [unsavedChangesGuard],

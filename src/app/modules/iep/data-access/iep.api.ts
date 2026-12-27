@@ -30,6 +30,7 @@ import {
   Page,
   SetUpOptions,
 } from './models';
+import { IepPrint, IepPrinting } from './print-models';
 import {
   BehaviourValues,
   ConsultationValues,
@@ -378,6 +379,22 @@ export class IepApi {
   /** All the parts that the guardian sees from now on. */
   changeGuardianView(iep: Versioned, guardianSees: GuardianPart[]): Observable<Iep> {
     return this.http.put<Iep>(`${this.url(iep.id)}/guardian-view`, { guardianSees }, ifMatch(iep));
+  }
+
+  /** Shows a Cancelled IEP to the guardian with the parts that were confirmed for it, or hides it again. */
+  showCancelled(iep: Versioned, isShown: boolean): Observable<Iep> {
+    const url = `${this.url(iep.id)}/guardian-view/cancelled`;
+    return this.http.put<Iep>(url, { isShown }, ifMatch(iep));
+  }
+
+  /** What the printed page needs. The API logs each request as a print, so ask only when the user does. */
+  print(id: string): Observable<IepPrint> {
+    return this.http.get<IepPrint>(`${this.url(id)}/print`);
+  }
+
+  /** Who printed the IEP and when, the newest first. For Supervisors only. */
+  printings(id: string): Observable<IepPrinting[]> {
+    return this.http.get<IepPrinting[]>(`${this.url(id)}/printings`);
   }
 
   /** Records the one team meeting of the IEP, or corrects it. */
