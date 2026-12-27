@@ -171,6 +171,8 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'اقتراب موعد تفعيل خطة تربوية فردية',
     },
+    { key: 'iep.to_read', language: 'en', label: 'IEP shown to the guardian' },
+    { key: 'iep.to_read', language: 'ar', label: 'إتاحة خطة تربوية فردية لولي الأمر' },
     { key: 'iep.objectives_to_reassign', language: 'en', label: 'Objectives to reassign' },
     {
       key: 'iep.objectives_to_reassign',

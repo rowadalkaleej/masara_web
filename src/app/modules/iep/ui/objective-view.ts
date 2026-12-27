@@ -7,11 +7,11 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { LanguageService } from '@core';
+import { LanguageService, objectiveFragment } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, LocalNamePipe, Tag, TagTone, translationChanges } from '@shared';
 import { IepObjective, ObjectiveStatus, OwnTextState } from '../data-access/models';
-import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe } from './iep-ui';
+import { IEP_STYLES, IepNamesPipe, IepPersonPipe, IepTextPipe, leadTo } from './iep-ui';
 import { MeasureText } from './measure-text';
 import { PointView } from './point-view';
 import { masteryRuleText } from './setting-text';
@@ -44,7 +44,7 @@ const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
   ],
   template: `
     @let o = objective();
-    <h4 #heading tabindex="-1" dir="auto">{{ o.performance | iepText }}</h4>
+    <h4 #heading tabindex="-1" dir="auto" [id]="fragment()">{{ o.performance | iepText }}</h4>
     @if (o.status || o.ownText) {
       <div class="marks">
         @if (o.status; as status) {
@@ -219,6 +219,7 @@ export class ObjectiveView {
   protected readonly ownTextTones = OWN_TEXT_TONES;
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
+  protected readonly fragment = computed(() => objectiveFragment(this.objective().id));
   protected readonly rule = computed(() => {
     this.translations();
     return masteryRuleText(this.objective().masteryRule, this.language.code(), (key, params) =>
@@ -232,7 +233,6 @@ export class ObjectiveView {
 
   /** Brings it into view on a long page. */
   lead(): void {
-    this.focus();
-    this.heading().nativeElement.scrollIntoView?.({ block: 'center' });
+    leadTo(this.heading().nativeElement);
   }
 }

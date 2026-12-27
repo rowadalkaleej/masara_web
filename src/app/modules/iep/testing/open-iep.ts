@@ -15,12 +15,15 @@ import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { ConfirmOptions, ConfirmService } from '@shared';
 import { HistoryItem, Iep, SetUpOptions } from '../data-access/models';
+import { IepActivation } from '../data-access/activation-models';
 import { iepRoutes } from '../iep.routes';
+import { ready } from './iep-data';
 
 export const API = '/api/v1/iep';
 export const IEP = `${API}/ieps/i1`;
 export const SET_UP = `${IEP}/set-up`;
 export const HISTORY = `${IEP}/history`;
+export const ACTIVATION = `${IEP}/activation`;
 export const TEAM = '/api/v1/diagnosis/students/s1/care-team';
 
 /** The care team as Diagnosis answers it, to someone who may not change it. */
@@ -145,12 +148,18 @@ export async function answerTeam(
   await page.render();
 }
 
-/** Opens the page of the IEP `i1` as the plan itself, with its care team and history. */
-export async function openPlan(iep: Iep, history: HistoryItem[] = [], team: object = readOnlyTeam) {
+/** Opens the page of the IEP `i1` as the plan itself, with its care team and history, and how a Draft stands. */
+export async function openPlan(
+  iep: Iep,
+  history: HistoryItem[] = [],
+  team: object = readOnlyTeam,
+  activation: IepActivation = ready,
+) {
   const page = await openIep('/iep/ieps/i1');
   page.http.expectOne(IEP).flush(iep);
   await page.render();
   await answerTeam(page, team);
+  if (iep.canActivate) page.http.expectOne(ACTIVATION).flush(activation);
   page.http
     .expectOne((r) => r.url === HISTORY)
     .flush({ items: history, page: 1, pageSize: 10, totalCount: history.length });

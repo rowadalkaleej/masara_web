@@ -10,10 +10,12 @@ import {
   Iep,
   IepObjective,
 } from '@modules/iep/data-access/models';
+import { IepActivation } from '@modules/iep/data-access/activation-models';
 import { ACCOMMODATION_TYPES } from '@modules/iep/data-access/accommodation-models';
 import { LIKELY_REASONS } from '@modules/iep/data-access/section-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import {
+  activated,
   addedSection,
   draft,
   entry,
@@ -27,6 +29,7 @@ import {
   offeredService,
   options,
   primaryOptions,
+  ready,
   sara,
   social,
   speech,
@@ -35,6 +38,7 @@ import {
   suggested,
   suggestedAccommodation,
   summary,
+  teamMeeting,
   timetable,
   written,
 } from '@modules/iep/testing/iep-data';
@@ -179,6 +183,9 @@ const CHANGES: HistoryChange[] = [
   change('transitionType', 'NextStage', 'Work'),
   change('expectedDate', null, '2026-09-01'),
   change('heldOn', '2026-03-10', '2026-03-12'),
+  change('status', 'Draft', 'Active'),
+  change('guardianView', null, 'Services,Progress'),
+  change('signedCopy', 'a.pdf', 'b.pdf'),
   ...[
     'replacementBehaviour',
     'whatToDo',
@@ -188,6 +195,7 @@ const CHANGES: HistoryChange[] = [
     'guidance',
     'topic',
     'participants',
+    'attendees',
     'outcome',
     'notes',
   ].map((field) => change(field, null, 'Words')),
@@ -245,6 +253,10 @@ const KINDS: HistoryKind[] = [
   'ConsultationAdded',
   'ConsultationChanged',
   'ConsultationRemoved',
+  'Activated',
+  'GuardianViewChanged',
+  'TeamMeetingRecorded',
+  'MeetingCopyAttached',
 ];
 const history = KINDS.map((kind, i): HistoryItem => ({
   id: kind,
@@ -910,6 +922,112 @@ describe('the IEP screens, with the real translations', () => {
     },
   );
 
+  /** Everything that can stand in the way of an activation, or be worth knowing before it. */
+  const blocked: IepActivation = {
+    ...ready,
+    missing: [
+      'Placement',
+      'ApprovedObjective',
+      'SessionService',
+      'BehaviourPlan',
+      'TransitionPlan',
+      'FamilyRole',
+    ],
+    warnings: [
+      { kind: 'NoAccommodation', specialization: null },
+      { kind: 'NoSupportService', specialization: null },
+      { kind: 'NoConsultation', specialization: null },
+      { kind: 'UncoveredSpecialization', specialization: entry('x1', 'نطق', 'Speech') },
+    ],
+    activeIepId: 'i0',
+  };
+
+  it.each([
+    {
+      ...arabic,
+      texts: ['لم يُختر مكان التعلم.', 'نهاية الفصل الثالث', 'المعلومات الطبية', 'نطق'],
+    },
+    {
+      ...english,
+      texts: ['No placement is chosen.', 'end of Third term', 'Medical information', 'Speech'],
+    },
+  ])('have every text of an activation ($language)', async (given) => {
+    const page = await openPlan(started, given);
+    const texts = given.translations.iep.activation;
+    page.http.expectOne(`${IEP}/activation`).flush(blocked);
+    await page.tick();
+    const card = page.el.querySelector('app-activation-card')!;
+    expect(card.textContent).not.toMatch(RAW);
+    await pressIn(page, card, texts.open);
+    for (const text of given.texts) expect(words(inDialog())).toContain(text);
+    expect(words(inDialog())).toContain(texts.blocked.anotherActive);
+    inDialog().querySelector<HTMLElement>('input[value=other]')!.click();
+    await page.tick();
+    expect(inDialog().textContent).not.toMatch(RAW);
+  });
+
+  it.each([
+    { ...arabic, ended: 'اختر آخر يوم بنفسك' },
+    { ...english, ended: 'Choose the last day yourself' },
+  ])('ask in words for an end date that nobody proposes ($language)', async (given) => {
+    const page = await openPlan(started, given);
+    const texts = given.translations.iep.activation;
+    page.http
+      .expectOne(`${IEP}/activation`)
+      .flush({ ...ready, missing: ['Placement'], endDate: null, termEnds: [] });
+    await page.tick();
+    await pressIn(page, page.el.querySelector('app-activation-card')!, texts.open);
+    expect(words(inDialog())).toContain(given.ended);
+    expect(words(inDialog())).toContain(texts.blocked.missing);
+    expect(inDialog().textContent).not.toMatch(RAW);
+  });
+
+  it.each([
+    { ...arabic, view: 'الخدمات والتقدم', outside: 'خارج تواريخ الخطة' },
+    { ...english, view: 'Services and Progress', outside: 'outside the dates of the IEP' },
+  ])(
+    "have every text of an Active IEP, the guardian's parts and the team meeting ($language)",
+    async (given) => {
+      const replaced = { ...teamMeeting.signedCopy!, replacedAt: '2026-03-13T08:00:00Z' };
+      const page = await openPlan(
+        {
+          ...activated,
+          services: {
+            ...activated.services,
+            sessionServices: [{ ...speech, startDate: '2026-09-01', totalSessions: 0 }],
+          },
+          teamMeeting: { ...teamMeeting, earlierCopies: [replaced] },
+        },
+        given,
+      );
+      const texts = given.translations.iep;
+      expect(page.el.textContent).toContain(given.outside);
+      expect(page.el.textContent).not.toMatch(RAW);
+      const view = page.el.querySelector('app-guardian-view-card')!;
+      expect(words(view)).toContain(given.view);
+      const meeting = page.el.querySelector('app-team-meeting-card')!;
+      for (const card of [view, meeting]) {
+        await pressIn(page, card, texts.edit);
+        expect(card.textContent).not.toMatch(RAW);
+      }
+      expect(view.querySelectorAll('mat-checkbox')).toHaveLength(12);
+    },
+  );
+
+  it.each([arabic, english])(
+    'say on a Draft that the guardian sees nothing yet, and that the meeting is optional ($language)',
+    async (given) => {
+      const page = await openPlan(
+        { ...started, teamMeeting: { ...teamMeeting, signedCopy: null } },
+        given,
+      );
+      const { settingsCard, teamMeeting: texts } = given.translations.iep;
+      expect(page.el.textContent).toContain(settingsCard.guardianHint);
+      expect(page.el.textContent).toContain(texts.copy.none);
+      expect(page.el.textContent).not.toMatch(RAW);
+    },
+  );
+
   it('say in both languages that the actions go with the plan, and what an objective leaves', () => {
     expect(arIep.transition.remove.message).toContain('كل إجراءاتها');
     expect(enIep.transition.remove.message).toContain('all its actions');
@@ -1002,6 +1120,16 @@ describe('the IEP screens, with the real translations', () => {
     'iep.consultation.care_team_only',
     'iep.consultation.in_future',
     'iep.objectives.measures_behaviour',
+    'iep.activation.draft_only',
+    'iep.activation.incomplete',
+    'iep.activation.another_active',
+    'iep.guardian_view.active_only',
+    'iep.guardian_view.never_shown',
+    'iep.team_meeting.not_found',
+    'iep.team_meeting.in_future',
+    'iep.team_meeting.copy_not_found',
+    'iep.team_meeting.file_type',
+    'iep.team_meeting.file_too_large',
   ])('say in both languages what %s means', (code) => {
     const path = code.split('.').slice(1);
     for (const { errors } of [arIep, enIep]) {

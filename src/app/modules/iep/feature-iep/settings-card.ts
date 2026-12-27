@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -55,12 +56,14 @@ import {
         }
       </div>
       @if (canEdit() && editing()) {
-        <p class="muted">{{ 'iep.settingsCard.byHandHint' | transloco }}</p>
+        @if (isDraft()) {
+          <p class="muted">{{ 'iep.settingsCard.byHandHint' | transloco }}</p>
+        }
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
         <form (submit)="$event.preventDefault(); save()" novalidate>
-          @for (g of groups; track g.key) {
+          @for (g of groups(); track g.key) {
             <h3>{{ 'iep.settingsCard.groups.' + g.key | transloco }}</h3>
             <div class="form-grid">
               @for (f of g.fields; track f.key) {
@@ -97,7 +100,7 @@ import {
                           "
                           [formControl]="control(f)"
                         >
-                          @for (o of f.options; track o) {
+                          @for (o of optionsOf(f); track o) {
                             <mat-option [value]="o">{{ f.textKey + o | transloco }}</mat-option>
                           }
                         </mat-select>
@@ -119,14 +122,18 @@ import {
         </form>
       } @else {
         <div class="groups">
-          @for (g of groups; track g.key) {
+          @for (g of groups(); track g.key) {
             <div>
               <h3>{{ 'iep.settingsCard.groups.' + g.key | transloco }}</h3>
               <app-setting-group
                 [group]="g.key"
                 [settings]="settings()"
                 [changedByHand]="settings().changedByHand"
+                [without]="hidden()"
               />
+              @if (g.key === 'guardian') {
+                <p class="muted before">{{ 'iep.settingsCard.guardianHint' | transloco }}</p>
+              }
             </div>
           }
         </div>
@@ -144,6 +151,9 @@ import {
       p {
         margin: 0 0 12px;
       }
+      .before {
+        margin: 8px 0 0;
+      }
       form h3 {
         margin-block-start: 24px;
       }
@@ -156,8 +166,18 @@ export class SettingsCard implements HasUnsavedChanges {
 
   readonly settings = input.required<IepSettings>();
   readonly canEdit = input.required<boolean>();
+  readonly isDraft = input.required<boolean>();
 
-  protected readonly groups = SETTING_FIELDS;
+  /** Only the activation uses these. They change nothing after it, so they are gone from the page then. They are sent as they were. */
+  protected readonly hidden = computed(() =>
+    this.isDraft() ? [] : ['length', 'lengthMonths', 'guardianSees'],
+  );
+  protected readonly groups = computed(() =>
+    SETTING_FIELDS.map(({ key, fields }) => ({
+      key,
+      fields: fields.filter((f) => !this.hidden().includes(f.key)),
+    })).filter(({ fields }) => fields.length),
+  );
   protected readonly form = settingsForm();
   protected readonly editing = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -181,6 +201,13 @@ export class SettingsCard implements HasUnsavedChanges {
 
   protected isRule(field: SettingField): boolean {
     return field.kind === 'number' && !field.required;
+  }
+
+  /** "Required before activation" can be chosen on a Draft only. */
+  protected optionsOf(field: SettingField): readonly unknown[] {
+    if (field.kind === 'number') return [];
+    const chosen = this.control(field).value;
+    return field.options.filter((o) => o !== 'Required' || this.isDraft() || o === chosen);
   }
 
   protected control({ key }: SettingField): FormControl {

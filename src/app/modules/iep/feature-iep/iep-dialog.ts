@@ -10,17 +10,18 @@ export const IEP_DIALOG = { width: '56rem', maxWidth: 'calc(100vw - 32px)' } as 
  * The dialog of a part of the page. It gets the store of the page, counts as unsaved with the part, and goes with it. Create
  * it in an injection context.
  */
-export class PartDialog<C extends HasUnsavedChanges, D> implements HasUnsavedChanges {
+export class PartDialog<C extends HasUnsavedChanges, D, R = unknown> implements HasUnsavedChanges {
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
-  private opened?: MatDialogRef<C>;
+  private opened?: MatDialogRef<C, R>;
 
   constructor(private readonly component: ComponentType<C>) {
     inject(DestroyRef).onDestroy(() => this.opened?.close());
   }
 
-  open(data: D): void {
-    const opened = this.dialog.open<C, D>(this.component, {
+  /** @param closed Gets what the dialog was closed with, once the focus is back on the page. */
+  open(data: D, closed?: (result: R | undefined) => void): void {
+    const opened = this.dialog.open<C, D, R>(this.component, {
       ...IEP_DIALOG,
       injector: this.injector,
       // The guard of the page asks first when something is not saved in it.
@@ -28,7 +29,10 @@ export class PartDialog<C extends HasUnsavedChanges, D> implements HasUnsavedCha
       data,
     });
     this.opened = opened;
-    opened.afterClosed().subscribe(() => (this.opened = undefined));
+    opened.afterClosed().subscribe((result) => {
+      this.opened = undefined;
+      closed?.(result);
+    });
   }
 
   hasUnsavedChanges(): boolean {

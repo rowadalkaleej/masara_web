@@ -10,8 +10,10 @@ import {
   NewAccommodation,
   SessionFormOffer,
 } from './accommodation-models';
+import { IepActivation, TeamMeetingValues } from './activation-models';
 import {
   AgeRangeChosen,
+  GuardianPart,
   HistoryItem,
   Iep,
   IepPerson,
@@ -52,6 +54,12 @@ const NOTES = {
   medications: 'medical-support/medications',
 } as const;
 export type NoteKind = keyof typeof NOTES;
+/** The files of an IEP, with the end of the address of the one it has now, and of all of them. */
+const FILES = {
+  classTimetable: { one: 'class-timetable', all: 'class-timetables' },
+  signedCopy: { one: 'team-meeting/signed-copy', all: 'team-meeting/signed-copies' },
+} as const;
+export type FileKind = keyof typeof FILES;
 /** The two kinds of services, by the end of their address. */
 export type ServiceKind = 'session-services' | 'support-services';
 
@@ -300,22 +308,44 @@ export class IepApi {
   }
 
   /** One that is there is replaced and kept. */
-  attachClassTimetable(iep: Versioned, file: File): Observable<Iep> {
+  attachFile(iep: Versioned, kind: FileKind, file: File): Observable<Iep> {
     const form = new FormData();
     form.append('file', file, file.name);
-    return this.http.put<Iep>(`${this.url(iep.id)}/class-timetable`, form, ifMatch(iep));
+    return this.http.put<Iep>(`${this.url(iep.id)}/${FILES[kind].one}`, form, ifMatch(iep));
   }
 
   /** The file itself. The API logs each opening, so ask only when the user does. */
-  classTimetableFile(id: string, timetableId: string): Observable<Blob> {
-    return this.http.get(`${this.url(id)}/class-timetables/${timetableId}/file`, {
+  file(id: string, kind: FileKind, fileId: string): Observable<Blob> {
+    return this.http.get(`${this.url(id)}/${FILES[kind].all}/${fileId}/file`, {
       responseType: 'blob',
     });
   }
 
   /** Who opened the file and when, the newest first. For Supervisors only. */
-  classTimetableOpenings(id: string, timetableId: string): Observable<FileOpening[]> {
-    return this.http.get<FileOpening[]>(`${this.url(id)}/class-timetables/${timetableId}/openings`);
+  fileOpenings(id: string, kind: FileKind, fileId: string): Observable<FileOpening[]> {
+    return this.http.get<FileOpening[]>(`${this.url(id)}/${FILES[kind].all}/${fileId}/openings`);
+  }
+
+  /** How a Draft stands. Only for who may activate it. */
+  activation(id: string): Observable<IepActivation> {
+    return this.http.get<IepActivation>(`${this.url(id)}/activation`);
+  }
+
+  activate(
+    iep: Versioned,
+    confirmed: { endDate: string; guardianSees: GuardianPart[] },
+  ): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/activate`, confirmed, ifMatch(iep));
+  }
+
+  /** All the parts that the guardian sees from now on. */
+  changeGuardianView(iep: Versioned, guardianSees: GuardianPart[]): Observable<Iep> {
+    return this.http.put<Iep>(`${this.url(iep.id)}/guardian-view`, { guardianSees }, ifMatch(iep));
+  }
+
+  /** Records the one team meeting of the IEP, or corrects it. */
+  saveTeamMeeting(iep: Versioned, meeting: TeamMeetingValues): Observable<Iep> {
+    return this.http.put<Iep>(`${this.url(iep.id)}/team-meeting`, meeting, ifMatch(iep));
   }
 
   /** Adds a hidden section. */

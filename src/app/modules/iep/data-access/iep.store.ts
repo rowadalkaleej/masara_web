@@ -93,13 +93,15 @@ export class IepStore {
    * Sends a change with the version of the IEP, and takes the answer. One change at a time. When the API refuses because
    * the page is out of date, the IEP is read again. `refused` gets the message key, null when the user has been told.
    * `stillShown` tells of the IEP that was read again whether the form still stands. Without it, `canEdit` does.
+   * `saidKey` is what the user is told when it is saved.
    */
   save(
     send: (iep: Iep) => Observable<Iep>,
     then: {
       done?: () => void;
-      refused: (messageKey: string | null) => void;
+      refused: (messageKey: string | null, error: ApiError) => void;
       stillShown?: (iep: Iep) => boolean;
+      saidKey?: string;
     },
   ): void {
     const iep = this.iep();
@@ -111,14 +113,14 @@ export class IepStore {
         this.busy.set(false);
         if (saved.id !== this.id) return;
         this.iep.set(saved);
-        this.notifications.success('iep.saved');
+        this.notifications.success(then.saidKey ?? 'iep.saved');
         then.done?.();
       },
       error: (e: ApiError) => {
         this.busy.set(false);
         if (iep.id !== this.id) return;
         const key = iepErrorKey(e);
-        then.refused(key);
+        then.refused(key, e);
         if (e.code === CONFLICT || e.code.startsWith('iep.')) this.refresh(key, then.stillShown);
       },
     });

@@ -1,9 +1,10 @@
 import type {
   IepAccommodations,
-  IepClassTimetable,
+  IepFile,
   IepPlacement,
   IepSessionForm,
 } from './accommodation-models';
+import type { IepGuardianView, IepTeamMeeting } from './activation-models';
 import type { IepSections } from './section-models';
 import type { IepServices } from './service-models';
 
@@ -42,7 +43,8 @@ export interface IepText {
   en: string | null;
 }
 
-export type IepStatus = 'Draft' | 'Active' | 'Completed' | 'Cancelled';
+export const IEP_STATUSES = ['Draft', 'Active', 'Completed', 'Cancelled'] as const;
+export type IepStatus = (typeof IEP_STATUSES)[number];
 
 export interface IepAgeRange extends IepEntry {
   startMonths: number;
@@ -273,6 +275,10 @@ export interface IepSummary {
   status: IepStatus;
   createdAt: string;
   activateBy: string;
+  /** The day it was activated. Null on a Draft, like the end date. */
+  startDate: string | null;
+  /** The last day. */
+  endDate: string | null;
   ageRange: IepAgeRange | null;
   template: IepEntry;
 }
@@ -294,10 +300,14 @@ export interface Iep extends IepSummary {
   placement: IepPlacement | null;
   /** What the sessions of this IEP will ask. */
   sessionForms: IepSessionForm[];
-  classTimetable: IepClassTimetable | null;
+  classTimetable: IepFile | null;
   /** Those that were replaced, the newest first. Null for who may not open them. */
-  earlierClassTimetables: IepClassTimetable[] | null;
+  earlierClassTimetables: IepFile[] | null;
   sections: IepSections;
+  /** Null while none was recorded. */
+  teamMeeting: IepTeamMeeting | null;
+  /** Null until the activation: the guardian sees nothing before. */
+  guardianView: IepGuardianView | null;
   presentLevel: IepPresentLevel[];
   familyPriorities: string | null;
   studentViews: string | null;
@@ -305,6 +315,8 @@ export interface Iep extends IepSummary {
   requiredSpecializations: { specialization: IepEntry; isCovered: boolean }[];
   canEdit: boolean;
   canSwitchTemplate: boolean;
+  /** The caller activates it while it is a Draft. What still stands in the way is in `IepActivation`. */
+  canActivate: boolean;
   /** The caller picks an objective, or writes one in own words. */
   canAddObjective: boolean;
   version: number;
@@ -407,7 +419,11 @@ export type HistoryKind =
   | 'FamilyPracticeRemoved'
   | 'ConsultationAdded'
   | 'ConsultationChanged'
-  | 'ConsultationRemoved';
+  | 'ConsultationRemoved'
+  | 'Activated'
+  | 'GuardianViewChanged'
+  | 'TeamMeetingRecorded'
+  | 'MeetingCopyAttached';
 
 export interface HistoryItem {
   id: string;

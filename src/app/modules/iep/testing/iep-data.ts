@@ -12,11 +12,12 @@ import {
 import {
   IepAccommodation,
   IepAccommodations,
-  IepClassTimetable,
+  IepFile,
   IepSessionForm,
   OfferedAccommodation,
   OfferedSessionForm,
 } from '../data-access/accommodation-models';
+import { IepActivation, IepTeamMeeting } from '../data-access/activation-models';
 import { IepSection, IepSections } from '../data-access/section-models';
 import {
   IepServices,
@@ -261,7 +262,7 @@ export const offeredForm = (
   ...extra,
 });
 
-export const timetable: IepClassTimetable = {
+export const timetable: IepFile = {
   id: 'c2',
   fileName: 'class.pdf',
   contentType: 'application/pdf',
@@ -269,6 +270,30 @@ export const timetable: IepClassTimetable = {
   attachedBy: sara,
   attachedAt: '2026-03-12T08:00:00Z',
   replacedAt: null,
+};
+
+/** The team met, and the signed copy is attached. */
+export const teamMeeting: IepTeamMeeting = {
+  heldOn: '2026-03-09',
+  attendees: 'Sara, Mona and the mother',
+  recordedBy: sara,
+  recordedAt: '2026-03-12T08:00:00Z',
+  signedCopy: { ...timetable, id: 'm2', fileName: 'signed.pdf' },
+  earlierCopies: [],
+};
+
+/** A Draft that can be activated: six months from the day, or to the end of a term. */
+export const ready: IepActivation = {
+  startDate: '2026-03-12',
+  endDate: '2026-09-11',
+  termEnds: [
+    { termId: 'q2', nameAr: 'الفصل الثاني', nameEn: 'Second term', endDate: '2026-04-30' },
+    { termId: 'q3', nameAr: 'الفصل الثالث', nameEn: 'Third term', endDate: '2026-06-25' },
+  ],
+  missing: [],
+  warnings: [],
+  activeIepId: null,
+  guardianSees: ['Services', 'Progress'],
 };
 
 /** An optional section that nobody added, as a Supervisor gets it. */
@@ -309,6 +334,8 @@ export const draft: Iep = {
   educationalDiagnosisId: 'e1',
   createdAt: '2026-03-10T08:00:00Z',
   activateBy: '2026-03-24',
+  startDate: null,
+  endDate: null,
   ageInMonths: 50,
   ageRange: { ...early, isChosen: false },
   template: earlyTemplate,
@@ -348,6 +375,8 @@ export const draft: Iep = {
   classTimetable: null,
   earlierClassTimetables: [],
   sections: noSections,
+  teamMeeting: null,
+  guardianView: null,
   presentLevel: [
     {
       id: 'l1',
@@ -362,12 +391,30 @@ export const draft: Iep = {
   requiredSpecializations: [],
   canEdit: true,
   canSwitchTemplate: true,
+  canActivate: true,
   canAddObjective: true,
   version: 5,
 };
 
 /** The same Draft after a Supervisor pressed start. */
 export const started: Iep = { ...draft, setUpAt: '2026-03-11T08:00:00Z', version: 6 };
+
+/** After its activation. */
+export const activated: Iep = {
+  ...started,
+  status: 'Active',
+  startDate: '2026-03-12',
+  endDate: '2026-06-25',
+  guardianView: {
+    parts: ['Services', 'Progress'],
+    confirmedBy: sara,
+    confirmedAt: '2026-03-12T08:00:00Z',
+    canChange: true,
+  },
+  canSwitchTemplate: false,
+  canActivate: false,
+  version: 7,
+};
 
 export const template = (of: IepEntry, extra: Partial<OfferedTemplate> = {}): OfferedTemplate => ({
   ...of,
@@ -410,6 +457,8 @@ export const summary: IepSummary = {
   status: draft.status,
   createdAt: draft.createdAt,
   activateBy: draft.activateBy,
+  startDate: null,
+  endDate: null,
   ageRange: draft.ageRange,
   template: draft.template,
 };
@@ -450,6 +499,9 @@ export const readOnly = (iep: Iep): Iep => {
     },
     canEdit: false,
     canSwitchTemplate: false,
+    canActivate: false,
+    teamMeeting: iep.teamMeeting && { ...iep.teamMeeting, earlierCopies: null },
+    guardianView: iep.guardianView && { ...iep.guardianView, canChange: false },
     canAddObjective: false,
   };
 };

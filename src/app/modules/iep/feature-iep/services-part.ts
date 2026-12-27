@@ -6,6 +6,7 @@ import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { AddServicesData, AddServicesDialog } from './add-services-dialog';
 import { PartDialog } from './iep-dialog';
+import { SESSION_SERVICES_TITLE } from './iep-titles';
 import { SessionServiceItem } from './session-service-item';
 import { SupportServiceItem } from './support-service-item';
 
@@ -22,7 +23,9 @@ import { SupportServiceItem } from './support-service-item';
     @let s = i.services;
     <section class="card session">
       <div class="title">
-        <h2 class="card-title">{{ 'iep.services.session.title' | transloco }}</h2>
+        <h2 class="card-title" tabindex="-1" [id]="sessionTitleId">
+          {{ 'iep.services.session.title' | transloco }}
+        </h2>
         @if (i.canEdit) {
           <button matButton="outlined" type="button" (click)="add()">
             {{ 'iep.services.add.open' | transloco }}
@@ -121,6 +124,7 @@ export class ServicesPart implements HasUnsavedChanges {
   private readonly adding = new PartDialog<AddServicesDialog, AddServicesData>(AddServicesDialog);
 
   readonly iep = input.required<Iep>();
+  protected readonly sessionTitleId = SESSION_SERVICES_TITLE;
 
   private readonly sessions = viewChildren(SessionServiceItem);
   private readonly support = viewChildren(SupportServiceItem);

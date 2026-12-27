@@ -162,7 +162,8 @@
     "byHandHint": "What you change here stays when the template is switched.",
     "inDays": "{{label}} (days)",
     "offHint": "Leave it empty to turn it off.",
-    "objectivesHint": "The objectives themselves come from the student's diagnosis, not from the template."
+    "objectivesHint": "The objectives themselves come from the student's diagnosis, not from the template.",
+    "guardianHint": "The guardian sees nothing before the activation. These parts are selected then, for a Supervisor to confirm."
   },
   "settings": {
     "length": "Length",
@@ -299,7 +300,11 @@
       "FamilyPracticeRemoved": "Objective to practise at home removed",
       "ConsultationAdded": "Consultation added",
       "ConsultationChanged": "Consultation corrected",
-      "ConsultationRemoved": "Consultation removed"
+      "ConsultationRemoved": "Consultation removed",
+      "Activated": "IEP activated",
+      "GuardianViewChanged": "What the guardian sees changed",
+      "TeamMeetingRecorded": "Team meeting recorded or corrected",
+      "MeetingCopyAttached": "Signed copy of the team meeting attached"
     },
     "fields": {
       "ageRange": "Age range",
@@ -381,10 +386,13 @@
       "guidance": "Guidance given to the family",
       "instruction": "What the family does at home",
       "topic": "Topic",
-      "heldOn": "Date of the consultation",
+      "heldOn": "Date",
       "participants": "Who took part",
       "outcome": "Outcome",
-      "notes": "Notes"
+      "notes": "Notes",
+      "guardianView": "The guardian sees",
+      "attendees": "Attendees",
+      "signedCopy": "Signed copy"
     }
   },
   "errors": {
@@ -490,6 +498,22 @@
       "active_only": "A consultation is logged only while the IEP is active.",
       "care_team_only": "Only a care team member or a Supervisor adds a consultation.",
       "in_future": "The date of a consultation cannot be after today."
+    },
+    "activation": {
+      "draft_only": "This IEP is no longer a draft, so it cannot be activated here.",
+      "incomplete": "The IEP was not activated, because something is missing. The list below is up to date.",
+      "another_active": "The IEP was not activated, because the student has an active IEP."
+    },
+    "guardian_view": {
+      "active_only": "What the guardian sees can be changed only while the IEP is active.",
+      "never_shown": "A guardian is never shown consultations, internal notes or media from group sessions."
+    },
+    "team_meeting": {
+      "not_found": "No team meeting is recorded on this IEP. Record it first.",
+      "in_future": "The date of the meeting cannot be after today.",
+      "copy_not_found": "This file was not found. If somebody replaced it, open the page again to get the new one.",
+      "file_type": "Choose a PDF, JPEG or PNG file.",
+      "file_too_large": "The file is larger than 10 MB."
     }
   },
   "measurementTypes": {
@@ -731,7 +755,8 @@
       "all": "Give all to {{name}}",
       "later": "Not now",
       "send": "Save who takes over"
-    }
+    },
+    "outsideTheIep": "the service lies outside the dates of the IEP"
   },
   "accommodations": {
     "title": "Accommodations",
@@ -967,6 +992,78 @@
     "remove": {
       "title": "Remove this consultation?",
       "message": "\"{{name}}\" is taken off the log. The history keeps what it said."
+    }
+  },
+  "startDate": "Start date",
+  "endDate": "End date",
+  "activation": {
+    "title": "Activation",
+    "open": "Activate",
+    "ready": "Nothing is missing: this IEP can be activated.",
+    "stillNeeded": "Still needed before it can be activated:",
+    "missing": {
+      "Placement": "No placement is chosen.",
+      "ApprovedObjective": "No approved objective has a responsible person from the care team.",
+      "SessionService": "No session service that runs has a provider from the care team.",
+      "BehaviourPlan": "The behaviour plan is required and has no behaviour yet.",
+      "TransitionPlan": "The transition plan is required and has not been started.",
+      "FamilyRole": "The family role is required and nothing is written in it yet."
+    },
+    "anotherActive": "The student has an active IEP, and never has two at the same time.",
+    "openActive": "Open the active IEP",
+    "dialogTitle": "Activate this IEP",
+    "whatItDoes": "An active IEP never goes back to a draft, its start date stays, and the guardians are told if you show them any part.",
+    "obstacles": "What stands in the way",
+    "warnings": {
+      "title": "Good to know, blocks nothing",
+      "NoAccommodation": "There is no accommodation.",
+      "NoSupportService": "There is no support service that runs.",
+      "NoConsultation": "The settings require a consultation. It can be added once the IEP is active.",
+      "UncoveredSpecialization": "Nobody on the care team covers this required specialization:"
+    },
+    "dates": "Dates",
+    "today": "today",
+    "noEnd": "The settings end the IEP with the academic year, but there is no current year, or it is over. Choose the last day yourself.",
+    "proposed": "proposed by the settings",
+    "endOf": "end of",
+    "otherDay": "Another day",
+    "lastDay": "Last day of the IEP",
+    "activate": "Activate the IEP",
+    "blocked": {
+      "missing": "It cannot be activated yet: something is still missing. See the list above.",
+      "anotherActive": "It cannot be activated while the student has another active IEP."
+    },
+    "done": "The IEP is active."
+  },
+  "guardianView": {
+    "title": "What the guardian sees",
+    "groups": {
+      "all": "The guardian sees",
+      "fromSettings": "Selected by the settings",
+      "offByDefault": "Shown only if you select it"
+    },
+    "nothingYet": "Progress, session details and photos have nothing to show before sessions are recorded.",
+    "never": "A guardian is never shown consultations, internal notes or media from group sessions.",
+    "willBeTold": "The guardians are told once you show them a part.",
+    "confirmedBy": "Confirmed by"
+  },
+  "teamMeeting": {
+    "title": "Team meeting",
+    "none": "No meeting recorded. It is optional.",
+    "record": "Record the meeting",
+    "heldOn": "Date",
+    "attendees": "Attendees",
+    "recordedBy": "Recorded by",
+    "copy": {
+      "none": "No signed copy attached. It is optional.",
+      "file": "Signed copy",
+      "newFile": "New signed copy",
+      "attachedBy": "Attached by",
+      "replacedAt": "Replaced on",
+      "attach": "Attach the signed copy",
+      "replace": "Replace the signed copy",
+      "replaceHint": "Another file takes the place of this one. The earlier one is kept, and only Supervisors open it.",
+      "earlier": "Earlier copies"
     }
   }
 }

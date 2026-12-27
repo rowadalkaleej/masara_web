@@ -7,18 +7,19 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { AbstractControl, FormControl, ReactiveFormsModule } from '@angular/forms';
+import { AbstractControl, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { FormField, HasUnsavedChanges, todayIn } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 
-/** A form of an optional section, with why it was refused and its two buttons. The fields go in it. */
+/** A form in a card of the page, with why it was refused and its two buttons. The fields go in it. */
 @Component({
   selector: 'app-form-frame',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +46,49 @@ export class FormFrame {
   readonly error = input.required<string | null>();
   readonly sent = output<void>();
   readonly closed = output<void>();
+}
+
+/** Today where the school is, which can be a day away from the computer. Call it in an injection context. */
+const today = () => todayIn(inject(EffectiveSettingsService).timeZone());
+
+/** The day that something took place: today at the latest. Create it in an injection context. */
+export function heldOnControl(inFutureKey: string) {
+  const last = today();
+  return new FormControl('', {
+    nonNullable: true,
+    validators: [
+      Validators.required,
+      ({ value }) => (value > last ? { api: { code: inFutureKey } } : null),
+    ],
+  });
+}
+
+/** The field of a `heldOnControl`. */
+@Component({
+  selector: 'app-held-on-field',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, FormField, MatFormField, MatInput],
+  template: `
+    <app-form-field [label]="label()" [for]="inputId()" [required]="true" [control]="control()">
+      <mat-form-field>
+        <input
+          matInput
+          type="date"
+          aria-required="true"
+          [id]="inputId()"
+          [max]="last"
+          [formControl]="control()"
+        />
+      </mat-form-field>
+    </app-form-field>
+  `,
+  styles: 'mat-form-field { inline-size: 100%; }',
+})
+export class HeldOnField {
+  readonly label = input.required<string>();
+  readonly inputId = input.required<string>();
+  readonly control = input.required<FormControl<string>>();
+  protected readonly last = today();
 }
 
 /** A text that a person writes in one language. It takes the whole width of the form. */
@@ -91,7 +135,7 @@ export class WrittenField {
   readonly rows = input(2);
 }
 
-/** What the forms of the optional sections do alike: a new entry, or one that is changed where it stands. */
+/** What the forms of the optional sections, of the team meeting and of the guardian's parts do alike: a new entry, or one that is changed where it stands. */
 @Directive()
 export abstract class SectionForm implements HasUnsavedChanges {
   protected readonly api = inject(IepApi);
