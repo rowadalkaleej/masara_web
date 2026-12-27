@@ -17,8 +17,9 @@ import {
   provideTheme,
 } from '@core';
 import { Observable, Subject, of } from 'rxjs';
-import { StudentDetails } from '../data-access/models';
+import { EnrolmentStatus, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
+import { FileEnrolment } from './file-tabs';
 import { StudentFile } from './student-file';
 
 const student = {
@@ -107,6 +108,74 @@ describe('the student file', () => {
         expect(el.querySelector('.meta')!.textContent).not.toContain('students.file.leftOn');
         TestBed.resetTestingModule();
       }
+    });
+  });
+
+  describe('the grade and group beside the status', () => {
+    /** The enrolments come newest first. */
+    async function shownFor(...statuses: EnrolmentStatus[]) {
+      const enrolments = statuses.map((status, i) => ({
+        id: `e${i}`,
+        status,
+        groupNameAr: `G${i}`,
+      }));
+      const { el } = await open({
+        provide: StudentsApi,
+        useValue: {
+          student: () => of(student),
+          guardians: () => of([]),
+          enrolments: () => of(enrolments),
+          nationalities: () => of([]),
+        },
+      });
+      return /G\d/.exec(el.querySelector('.meta')!.textContent)?.[0] ?? null;
+    }
+
+    it.each<{ shown: string | null; statuses: EnrolmentStatus[] }>([
+      { shown: 'G1', statuses: ['Withdrawn', 'Enrolled', 'Completed'] },
+      { shown: 'G0', statuses: ['Completed', 'Moved'] },
+      { shown: null, statuses: ['Withdrawn', 'Completed'] },
+      { shown: null, statuses: [] },
+    ])('are $shown for $statuses', async ({ shown, statuses }) => {
+      expect(await shownFor(...statuses)).toBe(shown);
+    });
+  });
+
+  describe('the enrolment tab', () => {
+    /** The names of the buttons for someone who may enrol. */
+    async function offeredFor(...statuses: EnrolmentStatus[]) {
+      TestBed.configureTestingModule({
+        imports: [
+          TranslocoTestingModule.forRoot({
+            langs: { en: {} },
+            translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+          }),
+        ],
+        providers: [
+          { provide: AuthService, useValue: { hasPermission: () => true } },
+          {
+            provide: StudentsApi,
+            useValue: {
+              enrolments: () => of(statuses.map((status, i) => ({ id: `e${i}`, status }))),
+            },
+          },
+        ],
+      });
+      const fixture = TestBed.createComponent(FileEnrolment);
+      fixture.componentRef.setInput('student', student);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      return [...el.querySelectorAll('button')].map(
+        (b) => /actions\.(\w+)/.exec(b.textContent)?.[1],
+      );
+    }
+
+    it('offers to enrol a student whose last year is completed, and nothing for that year', async () => {
+      expect(await offeredFor('Completed')).toEqual(['enrol']);
+    });
+
+    it('offers to change the enrolment that runs, and not to enrol', async () => {
+      expect(await offeredFor('Enrolled', 'Completed')).toEqual(['move', 'withdraw', 'transfer']);
     });
   });
 
