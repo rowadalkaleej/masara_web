@@ -146,7 +146,7 @@
   "careTeam": {
     "responsible": "Responsible for objectives of this IEP",
     "objectives": "Objectives",
-    "noAccess": "No longer works in the student's branch",
+    "noAccess": "Does not work in the student's branch",
     "none": "There is no care team member to choose who works in the student's branch. Add someone to the care team first."
   },
   "settingsCard": {
@@ -825,6 +825,15 @@
     "remove": {
       "title": "Remove this accommodation?",
       "message": "\"{{name}}\" is taken off the IEP. The history keeps what it was, and it can be added again."
+    }
+  },
+  "classView": {
+    "title": "Accommodations in class",
+    "empty": "There are no accommodations to show.",
+    "notFound": "This student was not found, or is not in your groups.",
+    "marks": {
+      "New": "New",
+      "Changed": "Changed"
     }
   },
   "placement": {

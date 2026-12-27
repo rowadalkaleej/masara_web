@@ -14,6 +14,7 @@ import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
 import { IepSessionService, ProviderChanged } from '../data-access/service-models';
+import { AccessMark } from '../ui/access-mark';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { IepMinutesPipe, ServiceDaysText } from '../ui/service-text';
 import { FormInPlace } from './form-in-place';
@@ -31,6 +32,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslocoPipe,
+    AccessMark,
     IepMinutesPipe,
     IepPersonPipe,
     LocalNamePipe,
@@ -54,8 +56,8 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
       <dt>{{ 'iep.services.provider' | transloco }}</dt>
       <dd>
         {{ s.provider | iepPerson }}
-        @if (!s.hasEnded && !team().has(s.provider.id)) {
-          <app-tag tone="warning">{{ 'iep.objectives.leftTeam' | transloco }}</app-tag>
+        @if (!s.hasEnded) {
+          <app-access-mark [person]="s.provider" [members]="members()" />
         }
       </dd>
       @if (shown !== 'edit') {
@@ -132,7 +134,6 @@ export class SessionServiceItem implements HasUnsavedChanges {
   /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
-  protected readonly team = computed(() => new Set(this.members().map((m) => m.user.id)));
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly editor = viewChild(SessionServiceForm);
   private readonly action = viewChild(ServiceActionForm);

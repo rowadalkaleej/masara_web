@@ -57,7 +57,7 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
     @let shown = form();
     <app-objective-view
       [objective]="o"
-      [team]="team()"
+      [members]="members()"
       [brief]="shown === 'edit' || shown === 'wording'"
     />
     @if (error(); as e) {
@@ -134,8 +134,7 @@ export class ObjectiveItem implements HasUnsavedChanges {
   protected readonly store = inject(IepStore);
 
   readonly objective = input.required<IepObjective>();
-  /** The ids of the care team members. */
-  readonly team = input.required<ReadonlySet<string>>();
+  /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
   private readonly view = viewChild.required(ObjectiveView);

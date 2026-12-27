@@ -11,6 +11,7 @@ const empty = (): HomeData => ({
   uncoveredCareTeams: [],
   mySections: [],
   myPendingObjectives: [],
+  classAccommodations: [],
   careTeamStudents: { items: [], totalCount: 0 },
 });
 

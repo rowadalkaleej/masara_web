@@ -137,6 +137,12 @@ export interface CareTeamStudents {
   totalCount: number;
 }
 
+/** `GET iep/accommodations/mine`: a student in the caller's groups who has accommodations (only what the home needs). */
+export interface StudentInClass {
+  /** The mark is null when the caller has seen it as it is. */
+  accommodations: { mark: 'New' | 'Changed' | null }[];
+}
+
 /** Everything the home page shows, each part null when the user has no permission for it or it failed. */
 export interface HomeData {
   students: StudentsHome | null;
@@ -149,4 +155,5 @@ export interface HomeData {
   mySections: MySection[];
   myPendingObjectives: MyPendingObjective[];
   careTeamStudents: CareTeamStudents;
+  classAccommodations: StudentInClass[];
 }

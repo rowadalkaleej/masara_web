@@ -12,6 +12,15 @@
   "myChildren": "My children",
   "askedOfYou": "Asked of you: the school's questions ({{n}})",
   "careTeamStudents": "My students",
+  "classAccommodations": {
+    "zero": "{{n}} students in your groups have accommodations",
+    "one": "{{n}} student in your groups has accommodations",
+    "two": "{{n}} students in your groups have accommodations",
+    "few": "{{n}} students in your groups have accommodations",
+    "many": "{{n}} students in your groups have accommodations",
+    "other": "{{n}} students in your groups have accommodations",
+    "news": "New or changed"
+  },
   "kpi": {
     "students": "Students",
     "inBranches": "In {{n}} branches",

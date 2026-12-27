@@ -27,7 +27,7 @@
     "bodyEn": "النص (إنجليزي)",
     "active": "مفعل",
     "off": "متوقف",
-    "placeholders": "المتغيرات: {student}، {number}، {code}، {minutes}، {grade}، {group}، {year}، {term}، {link}",
+    "placeholders": "المتغيرات: {student}، {number}، {code}، {minutes}، {grade}، {group}، {year}، {term}، {outcome}، {link}",
     "saved": "تم حفظ القالب.",
     "manage": "تعديل"
   },
@@ -90,7 +90,11 @@
     "iep_pending_objective_sent": "هدف بصياغة خاصة بانتظار الاعتماد",
     "iep_pending_objective_rejected": "رفض هدف بصياغة خاصة",
     "iep_suggestion_waiting": "اقتراح لخطة تربوية فردية بانتظار القرار",
-    "iep_to_read": "إتاحة خطة تربوية فردية لولي الأمر"
+    "iep_to_read": "إتاحة خطة تربوية فردية لولي الأمر",
+    "iep_providers_to_set": "انتقال خطة تربوية فردية إلى فرع آخر، بانتظار مقدّمي الخدمات",
+    "iep_student_left": "مغادرة طالب وخطته التربوية الفردية قائمة",
+    "iep_eligibility_changed": "إعادة تشخيص بنتيجة غير «مؤهل» والخطة التربوية الفردية مفعّلة",
+    "iep_class_accommodations": "تسهيلات جديدة أو متغيّرة، لمعلمي المجموعة"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",
