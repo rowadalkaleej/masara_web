@@ -59,6 +59,7 @@ import {
   SessionNeedingAction,
   SessionRecordValues,
 } from './session-models';
+import { MyToday, MyWeek } from './today-models';
 
 type Versioned = Pick<Iep, 'id' | 'version'>;
 /** The days of the sessions that whoever sends a change saw and lets go, one for each session. */
@@ -541,6 +542,19 @@ export class IepApi {
     });
   }
 
+  /** The Today list of the caller. It raises no message when it fails: the pages that show it go on without it. */
+  myToday(): Observable<MyToday> {
+    return this.http.get<MyToday>(`${this.base}/sessions/mine/today`, { context: silentErrors() });
+  }
+
+  /** The caller's own sessions in the school week of this day, or that of today without one. The page says it when it fails. */
+  myWeek(day: string | null): Observable<MyWeek> {
+    return this.http.get<MyWeek>(`${this.base}/sessions/mine/week`, {
+      params: day ? { week: day } : {},
+      context: silentErrors(),
+    });
+  }
+
   /**
    * With what is recorded in it. This call and those that change the record raise no message when they fail: the page of the session
    * says it itself, and tries again.
@@ -549,8 +563,9 @@ export class IepApi {
     return this.http.get<IepSessionRecord>(this.recorded(id), { context: silentErrors() });
   }
 
-  startSession(session: Versioned): Observable<IepSessionRecord> {
-    return this.stepOf(session, 'start', null);
+  /** It is held today and runs. With `alreadyHeld` it took place before, and nothing runs. */
+  startSession(session: Versioned, alreadyHeld: boolean): Observable<IepSessionRecord> {
+    return this.stepOf(session, 'start', alreadyHeld ? { alreadyHeld } : null);
   }
 
   /** It is Planned again. */

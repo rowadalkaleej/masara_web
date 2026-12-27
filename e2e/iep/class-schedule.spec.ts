@@ -191,6 +191,13 @@ test('a Supervisor plans a week, orders the day of a teacher and approves it; th
 
   await expect.poll(() => told('iep.class_schedule_approved'), { timeout: 60_000 }).toBe(1);
   expect(await daysOnTheIep()).toEqual([week.day, week.day]);
+  // The address of the message shows the specialist their own week.
+  await theirs.goto(`/iep/sessions?week=${week.start}`);
+  await expect(theirs).toHaveURL(new RegExp(`/iep/my-week\\?week=${week.start}$`));
+  const own = theirs.locator('app-my-week .session').filter({ hasText: `${ABOUT} ${run}` });
+  await expect(own).toHaveCount(2);
+  await expect(own.last()).toContainText(room);
+  await expectNoViolations(theirs, 'the week of a teacher');
   await theirs.goto(`/iep/ieps/${iepId}`);
   await expect(theirs.locator('app-history-card')).toContainText(shown(week.day));
 

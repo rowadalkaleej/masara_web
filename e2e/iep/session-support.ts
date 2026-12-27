@@ -24,9 +24,17 @@ const escaped = (part: string) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A text whose parts are apart for the direction they are read in, with marks that nobody sees. */
 export const shown = (text: string) =>
   new RegExp(text.split(' ').map(escaped).join('[\\s\\u2066-\\u2069]+'));
-/** The line above the board. */
+/** The line above the board, and the title of the session that fills a page. */
 export const running = (page: Page) =>
   page.getByRole('heading', { name: /^Running since \W*\d\d:\d\d\W*$/ });
+
+/** From the session that fills the page to its board. */
+export async function toBoard(page: Page): Promise<void> {
+  await expect(running(page)).toBeFocused();
+  await page.getByRole('link', { name: 'Record', exact: true }).tap();
+  await expect(page.locator('app-session-board')).toBeVisible();
+  await expect(running(page)).toBeFocused();
+}
 
 /** The card of this student of the run under "My sessions", which other specs fill too. */
 export async function studentIn(page: Page, about: string): Promise<Locator> {

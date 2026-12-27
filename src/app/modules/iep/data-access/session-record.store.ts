@@ -27,6 +27,7 @@ import {
   sameResult,
   toSend,
 } from './session-values';
+import { StartRefusal, busyRefusalOf } from './start-refusal';
 
 /** How long after the last tap the page saves by itself. */
 const SAVE_AFTER = 2_000;
@@ -113,6 +114,8 @@ export class SessionRecordStore extends RecordEditing {
   readonly step = signal<SessionStep | null>(null);
   /** The one that `stepError` is about. */
   readonly lastStep = signal<SessionStep | null>(null);
+  /** What there is to know beside `stepError` when somebody or the Room was busy at the start. */
+  readonly startRefusal = signal<StartRefusal | null>(null);
   /** Somebody else changed the record. It is as they left it, and nothing is saved before the person has chosen. */
   readonly conflict = signal<IepSessionRecord | null>(null);
   readonly movedOn = signal<MovedOn | null>(null);
@@ -429,10 +432,11 @@ export class SessionRecordStore extends RecordEditing {
 
   // ---- the steps
 
-  start(): Promise<boolean> {
+  /** @param alreadyHeld It took place before, and does not run now. */
+  start(alreadyHeld: boolean): Promise<boolean> {
     return this.go(
       'start',
-      (session) => this.api.startSession(session),
+      (session) => this.api.startSession(session, alreadyHeld),
       ({ status }) => status === 'Draft',
     );
   }
@@ -551,6 +555,7 @@ export class SessionRecordStore extends RecordEditing {
     this.step.set(step);
     this.lastStep.set(step);
     this.stepError.set(null);
+    this.startRefusal.set(null);
     this.refusedFor.set(null);
     this.movedOn.set(null);
     while (this.running) await this.running;
@@ -627,6 +632,7 @@ export class SessionRecordStore extends RecordEditing {
       // The page knew its own record again. Another day of a Planned session is for the person to see first.
       if (error.code === CONFLICT && (hasRecord || step === 'undoStart')) return 'again';
       this.stepError.set(error.code === CONFLICT ? 'iep.sessions.conflict' : key);
+      this.startRefusal.set(busyRefusalOf(error));
       return 'refused';
     }
   }
@@ -669,6 +675,7 @@ export class SessionRecordStore extends RecordEditing {
 
   protected override forget(): void {
     super.forget();
+    this.startRefusal.set(null);
     this.stopWaiting();
     this.reached();
     this.refusal.set(null);

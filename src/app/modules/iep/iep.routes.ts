@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanMatchFn, Router, Routes } from '@angular/router';
 import { moduleTexts, permissionGuard } from '@core';
 import { unsavedChangesGuard } from '@shared';
 import { IP } from './data-access/permissions';
@@ -6,6 +7,13 @@ import { leaveSessionGuard } from './feature-session/leave-session.guard';
 
 const iepPage = () => import('./feature-iep/iep-page').then((c) => c.IepPage);
 const classView = () => import('./feature-class-view/class-view').then((c) => c.ClassView);
+
+/** The messages about the Class Schedule link to `/iep/sessions?week=`. The week has a page of its own. */
+const weekOfMessage: CanMatchFn = () => {
+  const router = inject(Router);
+  const week = router.currentNavigation()?.extractedUrl.queryParams['week'];
+  return !week || router.createUrlTree(['/iep/my-week'], { queryParams: { week } });
+};
 
 /**
  * Lazy entry point of the Iep module. Loaded by app.routes.ts only. Only the Class Schedule has a guard to open it: no permission
@@ -26,9 +34,19 @@ export const iepRoutes: Routes = [
       // For the teachers of the students' groups. Notifications link to the first, and the home page to the second.
       { path: 'students/:studentId/accommodations', loadComponent: classView },
       { path: 'accommodations', loadComponent: classView },
+      // The caller's own, and empty for who has none.
       {
-        // The caller's own, and empty for who has none.
+        path: 'today',
+        loadComponent: () => import('./feature-today/today-page').then((c) => c.TodayPage),
+      },
+      {
+        path: 'my-week',
+        loadComponent: () => import('./feature-my-week/my-week').then((c) => c.MyWeek),
+      },
+      {
         path: 'sessions',
+        pathMatch: 'full',
+        canMatch: [weekOfMessage],
         loadComponent: () => import('./feature-my-sessions/my-sessions').then((c) => c.MySessions),
       },
       {

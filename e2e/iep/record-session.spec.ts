@@ -11,7 +11,7 @@ import {
   uniqueEmail,
 } from '../support';
 import { activate, startedDraft, writeWithResponsible } from './iep-support';
-import { card, newPhone, press, running, shown, studentIn } from './session-support';
+import { card, newPhone, press, running, shown, studentIn, toBoard } from './session-support';
 
 const ASKS = `Asks with two words ${run}`;
 const GREETS = `Greets by itself ${run}`;
@@ -38,7 +38,7 @@ async function startNext(page: Page): Promise<string> {
     .getByRole('button', { name: /^Start/ })
     .first()
     .tap();
-  await expect(running(page)).toBeFocused();
+  await toBoard(page);
   return new URL(page.url()).pathname;
 }
 
@@ -230,7 +230,7 @@ test('a session is recorded on a phone, also without a connection for a while, a
     await undated.getByRole('button', { name: /without a day/ }).click();
     await undated.getByRole('link', { name: /Session 3 of/ }).click();
     await expect(page.getByRole('heading', { name: 'Planned session' })).toBeVisible();
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: 'Start now', exact: true }).click();
     await expect(running(page)).toBeFocused();
     await card(page, ASKS).getByRole('button', { name: '10', exact: true }).click();
     await page.getByRole('button', { name: 'Finish session' }).click();

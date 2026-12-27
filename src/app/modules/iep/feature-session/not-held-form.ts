@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Signal,
   inject,
   output,
   signal,
@@ -14,9 +15,16 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { NOT_HELD_REASONS, NotHeldReason } from '../data-access/session-models';
-import { SessionRecordStore } from '../data-access/session-record.store';
 import { textControl } from '../feature-iep/controls';
 import { WrittenField } from '../feature-iep/section-form';
+
+/** What the form sends its reason with: the page of the session, or the sheet of a list. */
+export abstract class NotHeldStep {
+  /** The step that is on its way. */
+  abstract readonly step: Signal<string | null>;
+  /** @returns Whether it is Not held now. */
+  abstract markNotHeld(reason: NotHeldReason, text: string | null): Promise<boolean>;
+}
 
 /** Says why a Planned session did not take place. Choosing a reason sends nothing, so a wrong tap does no harm. */
 @Component({
@@ -104,7 +112,7 @@ import { WrittenField } from '../feature-iep/section-form';
 })
 export class NotHeldForm implements HasUnsavedChanges {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected readonly store = inject(SessionRecordStore);
+  protected readonly store = inject(NotHeldStep);
 
   /** Left without sending it. */
   readonly closed = output<void>();

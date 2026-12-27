@@ -13,7 +13,7 @@ import {
   uniqueEmail,
 } from '../support';
 import { activate, fromMenu, startedDraft, writeWithResponsible } from './iep-support';
-import { card, newPhone, press, running, shown, studentIn } from './session-support';
+import { card, newPhone, press, running, shown, studentIn, toBoard } from './session-support';
 
 const ABOUT = 'SessionChanges';
 const ASKS = `Asks for water ${run}`;
@@ -114,7 +114,7 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
     expect(await overflow(teacher)).toBe(0);
     await press(teacher, 'Set back to planned');
     await expect(heading(teacher, 'Planned session')).toBeFocused();
-    await expect(teacher.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+    await expect(teacher.getByRole('button', { name: 'Start now', exact: true })).toBeVisible();
   });
 
   await test.step('a substitute holds a session, and the provider cannot start it', async () => {
@@ -127,14 +127,14 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
 
     await teacher.goto(bySubstitute);
     await expect(teacher.getByText('So you cannot start or record it.')).toBeVisible();
-    await expect(teacher.getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+    await expect(teacher.getByRole('button', { name: 'Start now', exact: true })).toHaveCount(0);
 
     const substitute = await newPhone(browser);
     await signIn(substitute, colleagueEmail, PASSWORD);
     const student = await studentIn(substitute, ABOUT);
     await expect(student).toContainText('In place of');
     await student.getByRole('button', { name: /^Start/ }).tap();
-    await expect(running(substitute)).toBeFocused();
+    await toBoard(substitute);
     await expect(substitute).toHaveURL(new RegExp(`${bySubstitute}$`));
     await expect(substitute.locator('.line')).toContainText('Objectives of');
     // The board stays what they see first: the scores are above the bar, before anybody scrolls.
@@ -149,7 +149,7 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
 
   await test.step('a teacher proposes a change, which a Supervisor finds and accepts', async () => {
     await teacher.goto(changed);
-    await press(teacher, 'Start');
+    await press(teacher, 'Start now');
     await expect(running(teacher)).toBeFocused();
     await sign(teacher, '7');
     await propose(teacher, '8', `Typed it wrong ${run}`, () =>
@@ -222,7 +222,7 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
 
   await test.step('completing the IEP lists a session that is not finished, and "End anyway" leaves it so', async () => {
     await teacher.goto(incomplete);
-    await press(teacher, 'Start');
+    await press(teacher, 'Start now');
     await expect(running(teacher)).toBeFocused();
     await press(teacher, 'Finish session');
     await press(sheet(teacher), 'Sign');

@@ -131,6 +131,36 @@ describe('a Planned session', () => {
     expect(page.title()).toBe('iep.record.runningSince 10:30');
   });
 
+  it('of an earlier day is held today, or entered as already held without running', async () => {
+    const past = { ...planned, needsRecording: true, canEnterAsHeld: true };
+    const page = await openSession(past);
+    expect(page.button('iep.record.start')).toBeDefined();
+    await page.click(page.button('iep.record.alreadyHeld'));
+    const start = page.http.expectOne(`${SESSION}/start`);
+    expect(start.request.body).toEqual({ alreadyHeld: true });
+    start.flush({ ...recording, runningSince: null });
+    await page.render();
+    expect(page.title()).toBe('iep.record.savedForLater');
+  });
+
+  it('says who or what is busy, with the way to that session for who may record it', async () => {
+    const page = await openSession(planned);
+    const refuse = async (code: string, rest: object) => {
+      await page.click(page.button('iep.record.start'));
+      page.http.expectOne(`${SESSION}/start`).flush(...refusedWith(code, 409, rest));
+      await page.render();
+      page.http.expectOne(SESSION).flush(planned);
+      await page.render();
+      return page.el.querySelector('app-start-refusal')!;
+    };
+    const room = await refuse('iep.sessions.room_busy', { roomId: 'r1', roomName: 'Blue' });
+    expect(words(room)).toBe('iep.errors.sessions.room_busy Blue');
+    expect(room.querySelector('a')).toBeNull();
+    const teacher = await refuse('iep.sessions.teacher_busy', { runningSessionId: 'x8' });
+    expect(words(teacher)).toContain('iep.errors.sessions.teacher_busy');
+    expect(teacher.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x8');
+  });
+
   it('that got another day meanwhile is shown with it, and can still be started', async () => {
     const page = await openSession(planned);
     await page.click(page.button('iep.record.start'));
@@ -158,6 +188,17 @@ describe('a Planned session', () => {
 });
 
 describe('the board', () => {
+  it('warns that the session is open too long, and still saves it', async () => {
+    const page = await openSession({ ...recording, isOpenTooLong: true });
+    expect(page.title()).toBe('iep.record.openSince 10:30');
+    expect(words(page.el.querySelector('.alert-warning'))).toContain(
+      'iep.record.openTooLong.title',
+    );
+    await page.tap(ASKS, '7');
+    await page.pass(2000);
+    expect(page.sent(page.save())).toEqual({ o1: 7 });
+  });
+
   it('has the scores in groups by the help needed, and marks the one that was chosen', async () => {
     const page = await openSession(recording);
     const groups = [...page.card(ASKS).querySelectorAll('.scores [role=group]')];

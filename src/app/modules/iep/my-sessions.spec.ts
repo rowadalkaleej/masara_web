@@ -3,11 +3,21 @@ import { NavBadgesService } from '@core';
 import { MyStudentSessions, SessionNeedingAction } from './data-access/session-models';
 import { API, IEP, answerTeam, openIep, openPlan } from './testing/open-iep';
 import { mona, sara } from './testing/iep-data';
-import { mine, pageOf, recording, session, week, withSessions } from './testing/session-data';
+import {
+  dayWith,
+  mine,
+  noDay,
+  pageOf,
+  recording,
+  session,
+  week,
+  withSessions,
+} from './testing/session-data';
 import { arrivedAt } from './testing/page-actions';
 
 const MINE = `${API}/sessions/mine`;
 const NEEDING_ACTION = `${MINE}/needing-action`;
+const TODAY = `${MINE}/today`;
 const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 type Opened = Awaited<ReturnType<typeof openIep>>;
 
@@ -32,6 +42,7 @@ const running: SessionNeedingAction = {
   student: mine.student,
   session: session(4, { status: 'Draft', heldDate: '2026-04-07', isMine: true, canRecord: true }),
   runningSince: '2026-04-07T07:30:00Z',
+  isOpenTooLong: false,
   missing: null,
 };
 const incomplete: SessionNeedingAction = {
@@ -162,6 +173,13 @@ describe('what needs action from a care team member', () => {
     expect(words(second)).not.toContain('iep.sessions.inPlaceOf');
   });
 
+  it('marks one that is open too long, and does not say that it runs', async () => {
+    const page = await openIep('/iep/sessions');
+    await answerAction(page, [{ ...running, isOpenTooLong: true }]);
+    expect(words(action(page))).toContain('iep.record.openTooLong.title');
+    expect(words(action(page))).not.toContain('iep.record.running');
+  });
+
   it('comes in pages, is not there when it is empty, and says when it could not be read', async () => {
     const page = await openIep('/iep/sessions');
     await answer(page, [mine]);
@@ -208,7 +226,7 @@ describe('the start of a session from "My sessions"', () => {
     );
   });
 
-  it('is on each that has a day, and on the next without one, and opens the board', async () => {
+  it('is on each that has a day, and on the next without one, and the session then fills the page', async () => {
     const page = await open();
     expect([...page.el.querySelectorAll('h3')].map(words)).toEqual([
       'iep.mySessions.next',
@@ -219,13 +237,47 @@ describe('the start of a session from "My sessions"', () => {
     await page.click(withoutDay);
     const start = page.http.expectOne(`${API}/sessions/x7/start`);
     expect(start.request.headers.get('If-Match')).toBe('"7"');
+    expect(start.request.body).toBeNull();
     start.flush({ ...recording, id: 'x7' });
     await page.render();
     expect(refresh).toHaveBeenCalledWith(true);
+    expect(words(document.activeElement)).toContain('iep.record.runningSince');
+    expect(page.el.querySelector('h2 a')).toBeNull();
+    await page.click(page.link('iep.today.record'));
     await arrivedAt(page, '/iep/sessions/x7');
     page.http.expectOne(`${API}/sessions/x7`).flush({ ...recording, id: 'x7' });
     await page.render();
+    expect(page.el.querySelector('app-session-board')).not.toBeNull();
     expect(words(document.activeElement)).toContain('iep.record.runningSince');
+  });
+
+  it('opens the board at once of one that was held already, which does not run', async () => {
+    const page = await openIep('/iep/sessions');
+    const past = session(2, { plannedDate: '2026-04-01', canStart: true, canEnterAsHeld: true });
+    await answer(page, [{ ...mine, next: [past] }]);
+    await page.click(page.button('iep.record.alreadyHeld'));
+    const entered = { ...recording, id: 'x2', runningSince: null, heldDate: '2026-04-01' };
+    const start = page.http.expectOne(`${API}/sessions/x2/start`);
+    expect(start.request.body).toEqual({ alreadyHeld: true });
+    start.flush(entered);
+    await arrivedAt(page, '/iep/sessions/x2');
+    page.http.expectOne(`${API}/sessions/x2`).flush(entered);
+    await page.render();
+    expect(words(document.activeElement)).toBe('iep.record.savedForLater');
+  });
+
+  it('gives way to a session that runs already, and has both lists read again once that one ended', async () => {
+    const page = await open();
+    page.http.expectOne(TODAY).flush(dayWith([], { running }));
+    await page.render();
+    expect(words(page.el.querySelector('h1'))).toBe('Reem');
+    expect(page.el.querySelector('.start')).toBeNull();
+    document.dispatchEvent(new Event('visibilitychange'));
+    page.http.expectOne(TODAY).flush(noDay);
+    await page.render();
+    await answerAction(page, []);
+    await answer(page, [student]);
+    expect(page.el.querySelectorAll('.start')).toHaveLength(2);
   });
 
   it('says why it was refused, and reads both lists again', async () => {

@@ -44,7 +44,7 @@ import {
   teachersOf,
 } from '../data-access/class-schedule-view';
 import { ClassScheduleStore } from '../data-access/class-schedule.store';
-import { addDays } from '../data-access/days';
+import { addDays, dayFrom } from '../data-access/days';
 import { IepCountPipe } from '../ui/count-text';
 import { monthInWords } from '../ui/day-text';
 import { IepIsolatedPipe, IepPersonPipe, studentName } from '../ui/iep-ui';
@@ -63,11 +63,6 @@ type Address = Partial<
   Record<'week' | 'view' | 'month' | 'by' | 'grade' | 'program' | 'teacher', string | null>
 >;
 
-/** A day that the API can be asked about, or null: the address is typed by people too. */
-function dayFrom(text: string | undefined): string | null {
-  if (!text || !/^(20\d\d|2100)-\d\d-\d\d$/.test(text)) return null;
-  return !Number.isNaN(Date.parse(text)) && addDays(text, 0) === text ? text : null;
-}
 const monthFrom = (text: string | undefined): string | null =>
   dayFrom(text && `${text}-01`)?.slice(0, 7) ?? null;
 

@@ -98,6 +98,7 @@
     "iep_session_change_proposed": "Change of a session waiting for a Supervisor",
     "iep_session_change_accepted": "Change of a session accepted",
     "iep_session_change_rejected": "Change of a session rejected",
+    "iep_session_left_open": "Session left open too long, to who holds it and the Supervisors",
     "iep_to_read": "IEP shown to the guardian",
     "iep_news_to_read": "Something new in an IEP, to the guardian",
     "iep_providers_to_set": "IEP moved to another branch, providers to set",
