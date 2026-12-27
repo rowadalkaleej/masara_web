@@ -5,15 +5,25 @@ import type { SectionName } from './section-models';
 
 /** DTOs of the activation, of what the guardian sees and of the team meeting (`IepActivationMessages.cs` of the API). */
 
-/** What stands in the way of activating a Draft. A section does when the settings require it and it has no entry. */
+/** A part that a Draft still needs. A section is one when the settings require it and it has no entry. */
 export type MissingPart =
   'Placement' | 'ApprovedObjective' | 'SessionService' | Exclude<SectionName, 'Consultation'>;
 
-/** An optional part that the IEP does without. It blocks nothing. */
+/** What stands in the way of activating a Draft. That the student left is no part of the IEP: nothing on it helps. */
+export type Obstacle = MissingPart | 'StudentLeft';
+
+/** An optional part that the IEP does without, or that the student is no longer Eligible. It blocks nothing. */
 export interface IepActivationWarning {
-  kind: 'NoAccommodation' | 'NoSupportService' | 'NoConsultation' | 'UncoveredSpecialization';
-  /** Only of the last. */
+  kind:
+    | 'NoLongerEligible'
+    | 'NoAccommodation'
+    | 'NoSupportService'
+    | 'NoConsultation'
+    | 'UncoveredSpecialization';
+  /** Only of `UncoveredSpecialization`. */
   specialization: IepEntry | null;
+  /** Only of `NoLongerEligible`: the last approved educational diagnosis of the student. */
+  diagnosis: { id: string; outcome: 'NotEligible' | 'UnderObservation' } | null;
 }
 
 export interface IepTermEnd {
@@ -31,7 +41,7 @@ export interface IepActivation {
   endDate: string | null;
   /** Those of the current academic year that are not past. */
   termEnds: IepTermEnd[];
-  missing: MissingPart[];
+  missing: Obstacle[];
   warnings: IepActivationWarning[];
   /** The Active IEP of the student, which the activation has to name. */
   activeIepId: string | null;

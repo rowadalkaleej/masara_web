@@ -145,7 +145,7 @@ export class SectionCard {
 }
 
 /**
- * One entry of an optional section, or one review: its name, what it says, and for who may edit the IEP the buttons to change it where it
+ * One entry of an optional section, or one review: its name, what it says, and for who may edit it the buttons to change it where it
  * stands and to take it out. Its form is the `#editor` template in it. An element with `mark` stands beside the name.
  */
 @Component({

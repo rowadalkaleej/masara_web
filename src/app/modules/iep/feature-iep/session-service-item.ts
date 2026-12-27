@@ -5,18 +5,22 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { LanguageService } from '@core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
 import { IepSessionService, ProviderChanged } from '../data-access/service-models';
 import { AccessMark } from '../ui/access-mark';
-import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
-import { IepMinutesPipe, ServiceDaysText } from '../ui/service-text';
+import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe, isolated, personName } from '../ui/iep-ui';
+import { IepMinutesPipe, ServiceDaysText, sessionServiceOf } from '../ui/service-text';
+import { EntryRemoval } from './entry-removal';
 import { FormInPlace } from './form-in-place';
 import { partTitleId } from './iep-titles';
 import { ServiceActionForm, ServiceTask, SessionAction, maySend } from './service-action-form';
@@ -27,7 +31,7 @@ type FormKind = 'edit' | 'takeOver' | SessionAction;
 
 const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
 
-/** A session service of the IEP. Whoever may edit the IEP changes and ends it where it stands. */
+/** A session service of the IEP. Whoever may edit the IEP changes and ends it where it stands, and takes it off a Draft. */
 @Component({
   selector: 'app-session-service-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +87,9 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
         </dd>
       }
     </dl>
+    @if (removal.error(); as e) {
+      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    }
     @if (shown) {
       <div class="form">
         @switch (shown) {
@@ -112,13 +119,19 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
       </div>
     } @else if (canEdit()) {
       <div class="actions">
-        <button matButton="outlined" type="button" (click)="place.open('edit')">
+        <button matButton="outlined" type="button" (click)="open('edit')">
           {{ 'iep.edit' | transloco }}
           <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
         </button>
         @for (action of actions(); track action) {
-          <button matButton="outlined" type="button" (click)="place.open(action)">
+          <button matButton="outlined" type="button" (click)="open(action)">
             {{ 'iep.services.actions.' + action + '.open' | transloco }}
+            <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
+          </button>
+        }
+        @if (canRemove()) {
+          <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="remove()">
+            {{ 'common.remove' | transloco }}
             <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
           </button>
         }
@@ -128,10 +141,16 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
   styles: [IEP_STYLES, IEP_ITEM_STYLES],
 })
 export class SessionServiceItem implements HasUnsavedChanges {
-  private readonly store = inject(IepStore);
+  private readonly api = inject(IepApi);
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  protected readonly store = inject(IepStore);
 
   readonly service = input.required<IepSessionService>();
   readonly canEdit = input.required<boolean>();
+  readonly canRemove = input.required<boolean>();
+  /** It is gone, and the focus with it. */
+  readonly removed = output<void>();
   /** The care team. */
   readonly members = input.required<readonly IepCareTeamMember[]>();
 
@@ -143,6 +162,7 @@ export class SessionServiceItem implements HasUnsavedChanges {
   private readonly takeOver = viewChild(TakeOverForm);
 
   protected readonly place = new FormInPlace<FormKind>(() => this.heading().nativeElement.focus());
+  protected readonly removal = new EntryRemoval();
   /** What the last change of the provider left to ask. */
   protected readonly question = signal<ProviderChanged | null>(null);
   /** The open form, while it can still be sent. */
@@ -167,6 +187,32 @@ export class SessionServiceItem implements HasUnsavedChanges {
 
   protected taskOf(action: SessionAction): ServiceTask {
     return { action, session: this.service() };
+  }
+
+  protected open(form: FormKind): void {
+    this.removal.forget();
+    this.place.open(form);
+  }
+
+  protected remove(): void {
+    const { id, service, provider, isTotalByHand, totalSessions } = this.service();
+    const also =
+      isTotalByHand &&
+      this.transloco.translate('iep.services.remove.session.total', { total: totalSessions });
+    void this.removal.ask(
+      service,
+      'iep.services.remove.session',
+      (iep) => this.api.removeService(iep, 'session-services', id),
+      {
+        params: {
+          // An IEP can have the same service twice.
+          provider: isolated(personName(provider, this.language.code())),
+          also: also ? ` ${also}` : '',
+        },
+        done: () => this.removed.emit(),
+        stillShown: (iep) => !!sessionServiceOf(iep, id),
+      },
+    );
   }
 
   /** Another provider is saved by now. The page asks who takes over the objectives of the previous one, if there are any. */

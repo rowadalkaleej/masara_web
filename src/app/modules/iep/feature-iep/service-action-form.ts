@@ -138,7 +138,7 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
             </mat-form-field>
           </app-form-field>
           @if (store.iep(); as iep) {
-            <p class="muted note">{{ 'iep.services.noRemoving.' + iep.status | transloco }}</p>
+            <p class="muted note">{{ 'iep.services.addedByMistake.' + iep.status | transloco }}</p>
           }
         }
       }

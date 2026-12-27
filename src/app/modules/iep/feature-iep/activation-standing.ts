@@ -12,7 +12,7 @@ import {
 import { ApiError, objectiveFragment } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Loaded } from '@shared';
-import { IepActivation, MissingPart } from '../data-access/activation-models';
+import { IepActivation, MissingPart, Obstacle } from '../data-access/activation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
@@ -49,7 +49,9 @@ export class ActivationStanding {
   /** Shows at once what a refusal names. */
   refusedWith({ code, args }: ApiError): void {
     if (code === 'iep.activation.incomplete') {
-      this.show({ missing: (args?.['missing'] ?? []) as MissingPart[] });
+      this.show({ missing: (args?.['missing'] ?? []) as Obstacle[] });
+    } else if (code === 'iep.activation.student_left') {
+      this.show({ missing: ['StudentLeft'] });
     } else if (code === 'iep.activation.another_active') {
       this.show({ activeIepId: (args?.['activeIepId'] ?? null) as string | null });
     } else if (code === 'validation.failed') {
@@ -83,13 +85,20 @@ export function placeOf(part: MissingPart, iep: Iep): string {
   }
 }
 
-/** What stands in the way of the activation: each missing part, which leads to its place. */
+/** Nothing on the page settles it, so it is told apart from the parts that are missing. */
+export const hasStudentLeft = ({ missing }: IepActivation): boolean =>
+  missing.includes('StudentLeft');
+
+/** What stands in the way of the activation: that the student left, and each missing part, which leads to its place. */
 @Component({
   selector: 'app-activation-obstacles',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslocoPipe, PlaceList],
   template: `
-    @if (standing().missing.length) {
+    @if (studentLeft()) {
+      <p class="alert alert-warning">{{ 'iep.activation.studentLeft' | transloco }}</p>
+    }
+    @if (places().length) {
       <p>{{ 'iep.activation.stillNeeded' | transloco }}</p>
       <app-place-list [places]="places()" (lead)="lead.emit($event)" />
     }
@@ -102,12 +111,15 @@ export class ActivationObstacles {
   /** The id of the place to go to. */
   readonly lead = output<string>();
 
+  protected readonly studentLeft = computed(() => hasStudentLeft(this.standing()));
   protected readonly places = computed((): Place[] => {
     const iep = this.store.iep();
     if (!iep) return [];
-    return this.standing().missing.map((part) => ({
-      id: placeOf(part, iep),
-      textKey: `iep.activation.missing.${part}`,
-    }));
+    return this.standing()
+      .missing.filter((part) => part !== 'StudentLeft')
+      .map((part) => ({
+        id: placeOf(part, iep),
+        textKey: `iep.activation.missing.${part}`,
+      }));
   });
 }

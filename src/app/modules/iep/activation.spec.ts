@@ -232,8 +232,12 @@ describe('activating an IEP', () => {
   it('is not held back by the warnings, which stand apart', async () => {
     const page = await openDialog({
       warnings: [
-        { kind: 'NoAccommodation', specialization: null },
-        { kind: 'UncoveredSpecialization', specialization: entry('x1', 'نطق', 'Speech') },
+        { kind: 'NoAccommodation', specialization: null, diagnosis: null },
+        {
+          kind: 'UncoveredSpecialization',
+          specialization: entry('x1', 'نطق', 'Speech'),
+          diagnosis: null,
+        },
       ],
     });
     const lines = [...dialog()!.querySelectorAll('.warnings li')].map(words);
@@ -243,6 +247,73 @@ describe('activating an IEP', () => {
     ]);
     expect(dialog()!.querySelector('.obstacles')).toBeNull();
     expect(activateButton(page).disabled).toBe(false);
+  });
+
+  it.each(['NotEligible', 'UnderObservation'] as const)(
+    'says first that the last approved diagnosis is %s, links to it, and is not held back',
+    async (outcome) => {
+      const page = await openDialog({
+        warnings: [
+          { kind: 'NoLongerEligible', specialization: null, diagnosis: { id: 'e7', outcome } },
+          { kind: 'NoAccommodation', specialization: null, diagnosis: null },
+        ],
+      });
+      const [first] = dialog()!.querySelectorAll('.warnings li');
+      expect(words(first)).toContain('iep.activation.warnings.NoLongerEligible');
+      expect(words(first)).toContain(`diagnosis.approval.outcomes.${outcome}`);
+      expect(first.querySelector('a')!.getAttribute('href')).toBe(
+        '/diagnosis/educational-diagnoses/e7',
+      );
+      expect(dialog()!.querySelectorAll('.warnings a')).toHaveLength(1);
+      expect(activateButton(page).disabled).toBe(false);
+    },
+  );
+
+  it('is held back when the student left, which is said on the page and in the dialog and leads nowhere', async () => {
+    const page = await openDialog({ missing: ['StudentLeft', 'Placement'] });
+    for (const root of [card(page), dialog()!]) {
+      const obstacles = root.querySelector('app-activation-obstacles')!;
+      expect(words(obstacles.querySelector('.alert'))).toBe('iep.activation.studentLeft');
+      expect(obstacles.querySelector('.alert')!.querySelector('button, a')).toBeNull();
+      // Apart from what can be put right.
+      expect([...obstacles.querySelectorAll('li')].map(words)).toEqual([
+        'iep.activation.missing.Placement',
+      ]);
+    }
+    const button = activateButton(page);
+    expect(button.disabled).toBe(true);
+    const why = document.getElementById(button.getAttribute('aria-describedby')!);
+    expect(words(why)).toBe('iep.activation.blocked.studentLeft');
+  });
+
+  it('does not say that something is still needed when only the student left, and the Draft stays open to edits', async () => {
+    const page = await openDraft({ missing: ['StudentLeft'] });
+    expect(words(card(page))).toContain('iep.activation.studentLeft');
+    expect(words(card(page))).not.toContain('iep.activation.stillNeeded');
+    expect(words(card(page))).not.toContain('iep.activation.ready');
+    const placement = page.el.querySelector<HTMLElement>('app-placement-card')!;
+    expect(page.button('iep.placement.choose', placement)).toBeDefined();
+  });
+
+  it('says that the student left when they did so meanwhile', async () => {
+    const page = await openDialog();
+    await page.click(activateButton(page));
+    page.http
+      .expectOne(`${IEP}/activate`)
+      .flush({ code: 'iep.activation.student_left' }, { status: 409, statusText: 'Conflict' });
+    await page.render();
+    const said = () => words(dialog()!.querySelector('.obstacles'));
+    expect(words(dialog()!.querySelector('[role=alert]'))).toBe(
+      'iep.errors.activation.student_left',
+    );
+    // At once, before the page was read again.
+    expect(said()).toContain('iep.activation.studentLeft');
+    page.http.expectOne(IEP).flush({ ...started, version: 9 });
+    await page.render();
+    page.http.expectOne(ACTIVATION).flush({ ...ready, missing: ['StudentLeft'] });
+    await page.render();
+    expect(said()).toContain('iep.activation.studentLeft');
+    expect(activateButton(page).disabled).toBe(true);
   });
 
   const ends: IepActivation['ends'] = {

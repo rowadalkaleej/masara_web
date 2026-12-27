@@ -3,15 +3,20 @@ import {
   Component,
   ElementRef,
   computed,
+  inject,
   input,
+  output,
   viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { IepApi } from '../data-access/iep.api';
+import { IepStore } from '../data-access/iep.store';
 import { IepSupportService } from '../data-access/service-models';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
-import { ServiceDaysText } from '../ui/service-text';
+import { ServiceDaysText, supportServiceOf } from '../ui/service-text';
+import { EntryRemoval } from './entry-removal';
 import { FormInPlace } from './form-in-place';
 import { partTitleId } from './iep-titles';
 import { ServiceActionForm, ServiceTask, SupportAction, maySend } from './service-action-form';
@@ -23,7 +28,7 @@ import {
 } from './suggestion';
 import { SupportServiceForm } from './support-service-form';
 
-/** A support service of the IEP, which is changed and ended where it stands, or one that was suggested, on which a Supervisor decides. */
+/** A support service of the IEP, which is changed, ended and taken off a Draft where it stands, or one that was suggested, on which a Supervisor decides. */
 @Component({
   selector: 'app-support-service-item',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +81,9 @@ import { SupportServiceForm } from './support-service-form';
         <dd><app-service-days [service]="s" /></dd>
       </dl>
     }
+    @if (removal.error(); as e) {
+      <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+    }
     @if (shown === 'edit') {
       <div class="form">
         <app-support-service-form [service]="s" (closed)="place.close()" (saved)="place.close()" />
@@ -87,13 +95,19 @@ import { SupportServiceForm } from './support-service-form';
     } @else if (canEdit()) {
       @if (!isSuggestion()) {
         <div class="actions">
-          <button matButton="outlined" type="button" (click)="place.open('edit')">
+          <button matButton="outlined" type="button" (click)="open('edit')">
             {{ 'iep.edit' | transloco }}
             <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
           </button>
           @if (!s.hasEnded) {
-            <button matButton="outlined" type="button" (click)="place.open('end')">
+            <button matButton="outlined" type="button" (click)="open('end')">
               {{ 'iep.services.actions.end.open' | transloco }}
+              <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
+            </button>
+          }
+          @if (canRemove()) {
+            <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="remove()">
+              {{ 'common.remove' | transloco }}
               <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
             </button>
           }
@@ -112,10 +126,17 @@ import { SupportServiceForm } from './support-service-form';
   styles: [IEP_STYLES, IEP_ITEM_STYLES],
 })
 export class SupportServiceItem implements HasUnsavedChanges {
+  private readonly api = inject(IepApi);
+  protected readonly store = inject(IepStore);
+
   readonly service = input.required<IepSupportService>();
   readonly canEdit = input.required<boolean>();
+  /** Never one that was only suggested: that is rejected. */
+  readonly canRemove = input(false);
   /** It is not part of the IEP. */
   readonly isSuggestion = input(false);
+  /** It is gone, and the focus with it. */
+  readonly removed = output<void>();
   protected readonly titleId = computed(() => {
     const { id, suggestion } = this.service();
     return this.isSuggestion() && suggestion ? suggestionTitleId(suggestion.id) : partTitleId(id);
@@ -127,6 +148,7 @@ export class SupportServiceItem implements HasUnsavedChanges {
   private readonly decision = viewChild(SuggestionDecision);
 
   protected readonly place = new FormInPlace<'edit' | SupportAction>(() => this.focus());
+  protected readonly removal = new EntryRemoval();
   /** The open form, while it can still be sent. */
   protected readonly form = computed(() => {
     const form = this.place.opened();
@@ -140,6 +162,24 @@ export class SupportServiceItem implements HasUnsavedChanges {
 
   protected taskOf(action: SupportAction): ServiceTask {
     return { action, support: this.service() };
+  }
+
+  protected open(form: 'edit' | SupportAction): void {
+    this.removal.forget();
+    this.place.open(form);
+  }
+
+  protected remove(): void {
+    const { id, service } = this.service();
+    void this.removal.ask(
+      service,
+      'iep.services.remove.support',
+      (iep) => this.api.removeService(iep, 'support-services', id),
+      {
+        done: () => this.removed.emit(),
+        stillShown: (iep) => !!supportServiceOf(iep, id),
+      },
+    );
   }
 
   protected focus(): void {

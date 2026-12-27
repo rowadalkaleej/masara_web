@@ -182,6 +182,12 @@ import {
           </div>
           <div class="meta">
             <app-status-tag [status]="s.status" />
+            @if (s.leftAt) {
+              <span
+                >{{ 'students.file.leftOn' | transloco }}
+                <bdi dir="ltr">{{ s.leftAt | appDate }}</bdi></span
+              >
+            }
             @for (m of extraMarks(); track m.key) {
               <app-tag tone="warning">{{ m.labelKey | transloco }}</app-tag>
             }
@@ -496,9 +502,14 @@ export class StudentFile {
     ),
     { initialValue: [] as EnrolmentItem[] },
   );
-  protected readonly current = computed(
-    () => this.enrolments().find((e) => e.status === 'Enrolled') ?? null,
-  );
+  /** The running enrolment; between two years, the one that ended with the last year. They come newest first. */
+  protected readonly current = computed(() => {
+    const [newest] = this.enrolments();
+    return (
+      this.enrolments().find((e) => e.status === 'Enrolled') ??
+      (newest?.status === 'Completed' ? newest : null)
+    );
+  });
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Student', this.id(), page, pageSize);

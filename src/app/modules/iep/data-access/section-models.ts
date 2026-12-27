@@ -120,6 +120,8 @@ export interface IepConsultation extends ConsultationValues {
   /** Null while nobody corrected it. */
   correctedBy: IepPerson | null;
   correctedAt: string | null;
+  /** The caller corrects it: a Supervisor, or who added it. Only a Supervisor removes it. */
+  canEdit: boolean;
 }
 
 export interface IepSections {

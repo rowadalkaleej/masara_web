@@ -264,6 +264,7 @@ describe('the printed IEP, with the real translations', () => {
             addedAt: '2026-04-01T08:00:00Z',
             correctedBy: null,
             correctedAt: null,
+            canEdit: false,
           },
         ],
       },

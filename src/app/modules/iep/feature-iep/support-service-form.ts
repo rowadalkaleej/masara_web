@@ -113,7 +113,7 @@ import { StaffSearch } from './staff-search';
         <app-service-days-fields [controls]="c" [idSuffix]="id" />
       </div>
       @if (service() && store.iep(); as iep) {
-        <p class="muted">{{ 'iep.services.noRemoving.' + iep.status | transloco }}</p>
+        <p class="muted">{{ 'iep.services.addedByMistake.' + iep.status | transloco }}</p>
       }
       <div class="form-actions">
         <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">

@@ -6,18 +6,17 @@ import {
   inject,
   input,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, HasUnsavedChanges, LocalNamePipe, localName } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe } from '@shared';
 import { IepAccommodation } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IEP_ITEM_STYLES, IEP_STYLES, IepNamesPipe } from '../ui/iep-ui';
 import { AccommodationForm } from './accommodation-form';
+import { EntryRemoval } from './entry-removal';
 import { FormInPlace } from './form-in-place';
 import {
   SuggestionDecision,
@@ -54,7 +53,7 @@ import {
     @if (a.suggestion; as suggestion) {
       <app-suggestion-facts [suggestion]="suggestion" textKey="iep.accommodations.suggestions" />
     }
-    @if (error(); as e) {
+    @if (removal.error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
     @if (edits()) {
@@ -129,8 +128,6 @@ import {
 })
 export class AccommodationItem implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
-  private readonly confirm = inject(ConfirmService);
-  private readonly language = inject(LanguageService);
   protected readonly store = inject(IepStore);
 
   readonly accommodation = input.required<IepAccommodation>();
@@ -148,7 +145,7 @@ export class AccommodationItem implements HasUnsavedChanges {
   private readonly editor = viewChild(AccommodationForm);
   private readonly decision = viewChild(SuggestionDecision);
 
-  protected readonly error = signal<string | null>(null);
+  protected readonly removal = new EntryRemoval();
   protected readonly place = new FormInPlace<'edit'>(() => this.focus());
   protected readonly edits = computed(() => this.canEdit() && !!this.place.opened());
 
@@ -161,27 +158,20 @@ export class AccommodationItem implements HasUnsavedChanges {
   }
 
   protected edit(): void {
-    this.error.set(null);
+    this.removal.forget();
     this.place.open('edit');
   }
 
-  protected async remove(): Promise<void> {
+  protected remove(): void {
     const { id, accommodation } = this.accommodation();
-    const sure = await this.confirm.ask({
-      titleKey: 'iep.accommodations.remove.title',
-      messageKey: 'iep.accommodations.remove.message',
-      params: {
-        name: localName(this.language.code(), accommodation.nameAr, accommodation.nameEn),
+    void this.removal.ask(
+      accommodation,
+      'iep.accommodations.remove',
+      (iep) => this.api.removeAccommodation(iep, id),
+      {
+        done: () => this.removed.emit(),
+        stillShown: (iep) => iep.accommodations.items.some((a) => a.id === id),
       },
-      acceptKey: 'common.remove',
-      danger: true,
-    });
-    if (!sure) return;
-    this.error.set(null);
-    this.store.save((iep) => this.api.removeAccommodation(iep, id), {
-      done: () => this.removed.emit(),
-      refused: (key) => this.error.set(key),
-      stillShown: (iep) => iep.accommodations.items.some((a) => a.id === id),
-    });
+    );
   }
 }

@@ -2,7 +2,7 @@ import { choose, dayFromNow, expect, expectNoViolations, openYear, run, test } f
 import { activate, shown, startedDraft, writeApproved } from './iep-support';
 
 /** Every name and number here is made up. */
-test('a Supervisor sees what a Draft lacks, puts it right and activates it; a specialist adds a consultation, which the Supervisor corrects', async ({
+test('a Supervisor sees what a Draft lacks, puts it right and activates it; a specialist adds a consultation and corrects it, and so does the Supervisor', async ({
   page,
   request,
   browser,
@@ -119,11 +119,22 @@ test('a Supervisor sees what a Draft lacks, puts it right and activates it; a sp
   await log.getByRole('button', { name: 'Save' }).click();
   const added = log.locator('app-section-entry');
   await expect(added).toContainText('Seating in class');
-  await expect(added.getByRole('button')).toHaveCount(0);
 
-  // The Supervisor corrects it.
+  // They correct their own entry, and do not remove it.
+  await expect(added.getByRole('button')).toHaveCount(1);
+  await added.getByRole('button', { name: 'Edit' }).click();
+  await added.locator('textarea[id^="notes-"]').fill('Try it for two weeks');
+  await added.getByRole('button', { name: 'Save' }).click();
+  await expect(added).toContainText('Try it for two weeks');
+  await expect(added).toContainText('Corrected by');
+
+  // The Supervisor corrects it too, and may remove it.
   await page.goto(`/iep/ieps/${iepId}`);
   const entry = plan.locator('app-consultation-card app-section-entry');
+  await expect(entry.getByRole('button', { name: 'Remove' })).toBeVisible();
+  await expect(
+    plan.locator('app-session-service-item').getByRole('button', { name: 'Remove' }),
+  ).toHaveCount(0);
   await entry.getByRole('button', { name: 'Edit' }).click();
   await entry.locator('textarea[id^="outcome-"]').fill('He sits in the front row');
   await entry.getByRole('button', { name: 'Save' }).click();
