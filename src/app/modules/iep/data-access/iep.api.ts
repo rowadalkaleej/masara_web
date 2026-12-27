@@ -416,6 +416,13 @@ export class IepApi {
     });
   }
 
+  /** The photo that a guardian added to a done mark of the family role. */
+  doneMarkPhoto(id: string, markId: string): Observable<Blob> {
+    return this.http.get(`${this.url(id)}/family-role/done-marks/${markId}/photo`, {
+      responseType: 'blob',
+    });
+  }
+
   /** Who opened the file and when, the newest first. For Supervisors only. */
   fileOpenings(id: string, kind: FileKind, fileId: string): Observable<FileOpening[]> {
     return this.http.get<FileOpening[]>(`${this.url(id)}/${FILES[kind].all}/${fileId}/openings`);

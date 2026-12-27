@@ -70,13 +70,15 @@ describe('conversations routes', () => {
     expect(added).toHaveBeenCalledWith({ page: 2, pageSize: 20 });
   });
 
-  it.each(['/conversations', '/conversations/ask', '/conversations/inbox'])(
-    'refuses %s without its permission',
-    async (url) => {
-      setUp();
-      const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl(url);
-      expect(TestBed.inject(Router).url).toBe('/forbidden');
-    },
-  );
+  it.each([
+    '/conversations',
+    '/conversations/ask',
+    '/conversations/inbox',
+    '/conversations/activity-request',
+  ])('refuses %s without its permission', async (url) => {
+    setUp();
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    expect(TestBed.inject(Router).url).toBe('/forbidden');
+  });
 });

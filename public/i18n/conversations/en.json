@@ -7,7 +7,8 @@
     "lastMessageAt": "Last message"
   },
   "kinds": {
-    "Question": "Question"
+    "Question": "Question",
+    "ActivityRequest": "Activity request"
   },
   "status": {
     "guardian": {
@@ -54,6 +55,28 @@
     "sent": "Your question was sent.",
     "noChildren": "No children are linked to your account"
   },
+  "activityRequest": {
+    "title": "New activity request",
+    "subtitle": "Ask the guardians to do activities at home. They are told once and get no reminders",
+    "student": "Student",
+    "search": "Search by name or number",
+    "none": "No student found",
+    "more": "More students match. Type more of the name",
+    "requestTitle": "Short title",
+    "activities": "Activities",
+    "activitiesHint": "From the family role of the IEP. Tick what to send, up to {{max}}",
+    "suggested": "Suggested in the catalog",
+    "ar": "Instruction in Arabic",
+    "en": "Instruction in English",
+    "dueOn": "Do it by (optional)",
+    "message": "Message (optional)",
+    "chooseOne": "Choose at least one activity.",
+    "tooMany": "Choose at most {{max}} activities.",
+    "oneLanguage": "Write the instruction in one language at least.",
+    "datePassed": "The date cannot be before today.",
+    "send": "Send request",
+    "sent": "The activity request was sent."
+  },
   "conversation": {
     "messages": "Messages",
     "refresh": "Refresh",
@@ -64,7 +87,8 @@
     "newMessages": "New messages in the conversation",
     "newMessageFrom": "New message from {{name}}",
     "closedReopens": "This conversation is closed. Sending a message opens it again.",
-    "studentLeft": "You can still read this conversation, but you can no longer write in it, because the student is no longer at the school."
+    "studentLeft": "You can still read this conversation, but you can no longer write in it, because the student is no longer at the school.",
+    "noMessages": "No messages yet"
   },
   "close": {
     "action": "Close conversation",
@@ -108,6 +132,26 @@
     "lines": {
       "MemberAdded": "{{by}} added {{person}} (care team) to the conversation",
       "MemberRemoved": "{{by}} removed {{person}} (care team) from the conversation"
+    }
+  },
+  "activities": {
+    "title": "Activities at home",
+    "instruction": "What to do",
+    "by": "By {{date}}",
+    "done": "Done",
+    "doneBy": "Done by {{name}}",
+    "undo": "Undo",
+    "extra": "Add a note or a photo if you like",
+    "note": "Note (optional)",
+    "save": "Mark as done",
+    "saved": "The activity is marked as done.",
+    "undoTitle": "Take the done mark off?",
+    "undoMessage": "The note and the photo go with it. The conversation keeps a line that says so.",
+    "undone": "The done mark was taken off.",
+    "ended": "The IEP of these activities has ended, so nothing more can be marked. You can still write messages.",
+    "lines": {
+      "ActivityDone": "{{by}} marked done: {{activity}}",
+      "ActivityUndone": "{{by}} took the done mark off: {{activity}}"
     }
   },
   "history": {
@@ -186,6 +230,12 @@
     "refused": {
       "type": "{{name}} was not attached: only images (PNG, JPEG, WebP), PDF, audio (MP3, M4A, WAV, Ogg, WebM) and video (MP4, MOV, WebM) can be sent.",
       "too_large": "{{name}} was not attached: it is larger than {{maxMb}} MB."
+    },
+    "photo": {
+      "attach": "Add a photo",
+      "hint": "One image (PNG, JPEG or WebP) up to {{image}} MB",
+      "type": "{{name}} was not added: only an image (PNG, JPEG or WebP) can be added.",
+      "one": "Only one photo can be added."
     }
   },
   "audit": {
@@ -244,7 +294,8 @@
       "too_large": "A file is larger than the {{maxMb}} MB allowed for its kind.",
       "too_large_for_kind": "A file is larger than allowed for its kind.",
       "too_many": "A message has at most {{maxFiles}} files.",
-      "not_found": "The file is no longer available."
+      "not_found": "The file is no longer available.",
+      "image_required": "The photo must be an image (PNG, JPEG or WebP)."
     },
     "messages": {
       "not_author": "Only the person who wrote a message can edit or delete it.",
@@ -263,6 +314,24 @@
       "not_allowed": "Only the Head Supervisor can hide or move a conversation.",
       "already_hidden": "This conversation was already hidden.",
       "student_not_allowed": "The conversation cannot be moved to this student. Choose another one."
+    },
+    "activity_requests": {
+      "student_not_found": "This student was not found in your branches.",
+      "opening_not_allowed": "Only the Supervisors can send an activity request.",
+      "student_left": "The student is no longer at the school.",
+      "no_active_iep": "The student has no active IEP, so there is nothing to send.",
+      "nothing_to_send": "The family role of the IEP has no activity to send. Add an objective to practise at home to the IEP first.",
+      "not_offered": "The IEP was changed meanwhile, and one of these activities is no longer on it. The list is up to date again.",
+      "too_many": "The request has too many activities.",
+      "chosen_twice": "An activity can be in the request only once.",
+      "date_passed": "The date cannot be before today.",
+      "marking_not_allowed": "Only a guardian can mark an activity as done.",
+      "iep_ended": "The IEP of these activities has ended, so their marks can no longer change.",
+      "activity_not_found": "The activity was not found.",
+      "already_done": "Someone has already marked this activity as done.",
+      "mark_not_found": "The done mark was not found.",
+      "mark_removed": "The done mark was already taken off.",
+      "one_photo": "Only one photo can be added."
     }
   }
 }

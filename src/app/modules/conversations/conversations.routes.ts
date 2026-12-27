@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { moduleTexts, permissionGuard, portalGuard } from '@core';
+import { unsavedChangesGuard } from '@shared';
 import { CP } from './data-access/permissions';
 
 /**
@@ -48,6 +49,21 @@ export const conversationsRoutes: Routes = [
             canMatch: [permissionGuard(CP.studentsView)],
             loadComponent: () =>
               import('./feature-branch-inbox/branch-inbox').then((c) => c.BranchInbox),
+          },
+        ],
+      },
+      {
+        path: 'activity-request',
+        canMatch: [portalGuard('staff')],
+        children: [
+          {
+            path: '',
+            canMatch: [permissionGuard(CP.studentsView)],
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () =>
+              import('./feature-activity-request/new-activity-request').then(
+                (c) => c.NewActivityRequest,
+              ),
           },
         ],
       },

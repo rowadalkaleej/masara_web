@@ -139,6 +139,12 @@ export class OptionalSections implements HasUnsavedChanges {
 
   private namesWith(mark: 'isShown' | 'canAdd'): SectionName[] {
     const { sections } = this.iep();
-    return SECTIONS.filter((name) => sections[SECTION_KEYS[name]].section[mark]);
+    // A family can have done a suggested activity while the family role itself is not on the IEP.
+    const hasDone = !!sections.familyRole.doneMarks?.length;
+    return SECTIONS.filter(
+      (name) =>
+        sections[SECTION_KEYS[name]].section[mark] ||
+        (mark === 'isShown' && name === 'FamilyRole' && hasDone),
+    );
   }
 }

@@ -1,4 +1,5 @@
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { NewActivityRequest } from '@modules/conversations/feature-activity-request/new-activity-request';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
 import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/response-time-dialog';
@@ -7,6 +8,8 @@ import { AddMemberDialog } from '@modules/conversations/feature-conversation/add
 import { AddedConversations } from '@modules/conversations/feature-added-conversations/added-conversations';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import {
+  activityOffer,
+  activityRequest,
   auditEntries,
   buttonIn,
   conversation,
@@ -410,7 +413,7 @@ describe('conversations screens in English, with the real translations', () => {
     expect(members.textContent).toMatch(/Added by .Sara Khaled./);
     expect(members.textContent).toContain('Read only');
     expect(buttonIn(members, 'Allow writing')).toBeDefined();
-    const lines = [...el.querySelectorAll('app-member-line')].map((line) => line.textContent);
+    const lines = [...el.querySelectorAll('app-conversation-line')].map((line) => line.textContent);
     expect(lines[0]).toMatch(/.Sara Khaled. added .Omar Ali. \(care team\) to the conversation/);
     expect(lines[1]).toMatch(/.Sara Khaled. removed .Omar Ali./);
     expect(el.querySelectorAll('ol .by')[2].textContent).toContain('Care team member');
@@ -436,6 +439,44 @@ describe('conversations screens in English, with the real translations', () => {
     });
     expect(el.textContent).toContain('Nobody else on the care team can be added');
     await submit();
+    expectEnglish(el);
+  });
+
+  it('shows a guardian the activities, and marks one done', async () => {
+    stubObjectUrls();
+    const { el, press } = await render(ConversationPage, {
+      ...english,
+      isGuardian: true,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of(activityRequest),
+        myChildren: () => of([]),
+        attachment: () => of(new Blob(['x'])),
+      },
+    });
+    expect(el.querySelector('app-activity-item .by')!.textContent).toMatch(/Done by .Ahmed Ali./);
+    expect(buttonIn(el, 'Undo')).toBeDefined();
+    expect(el.querySelector('app-conversation-line')!.textContent).toMatch(
+      /.Ahmed Ali. marked done: .Looks at people./,
+    );
+    await press('Done');
+    expect(buttonIn(el, 'Mark as done')).toBeDefined();
+    expect(el.querySelector('app-attachment-picker .hint')!.textContent).toBe(
+      'One image (PNG, JPEG or WebP) up to 5 MB',
+    );
+    expectEnglish(el);
+  });
+
+  it('shows a Supervisor the form of an activity request', async () => {
+    const { el, settle, submit } = await render(NewActivityRequest, {
+      ...english,
+      inputs: { studentId: 's1' },
+      api: { activityOffer: () => of(activityOffer) },
+    });
+    await submit();
+    expectEnglish(el);
+    el.querySelectorAll<HTMLElement>('mat-checkbox input')[1].click();
+    await settle();
     expectEnglish(el);
   });
 

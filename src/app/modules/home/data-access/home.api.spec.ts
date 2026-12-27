@@ -233,7 +233,9 @@ describe('the parts of the staff home', () => {
 describe('the parts of the parent home', () => {
   const CHILDREN = '/api/v1/students/my-children';
   const TO_ANSWER = '/api/v1/diagnosis/my-children/parent-items-to-answer';
+  const TO_DO = '/api/v1/conversations/activity-requests/to-do';
   const child = { studentId: 's1', fullNameAr: 'هدى', studentNumber: 'RA-1' };
+  const request = { conversationId: 'c1', studentId: 's1', title: 'This week', count: 2 };
 
   function setUp() {
     TestBed.configureTestingModule({
@@ -256,14 +258,17 @@ describe('the parts of the parent home', () => {
     const { http, data } = setUp();
     http.expectOne(CHILDREN).flush([child]);
     http.expectOne(TO_ANSWER).flush([{ studentId: 's1', itemCount: 3 }]);
+    http.expectOne(TO_DO).flush([request]);
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([{ studentId: 's1', itemCount: 3 }]);
+    expect(data().activitiesToDo).toEqual([request]);
   });
 
-  it('show the children also when the items to answer could not be read', () => {
+  it('show the children also when what is asked could not be read', () => {
     const { http, data } = setUp();
     http.expectOne(CHILDREN).flush([child]);
     http.expectOne(TO_ANSWER).flush(null, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(TO_DO).flush(null, { status: 503, statusText: 'Unavailable' });
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([]);
   });

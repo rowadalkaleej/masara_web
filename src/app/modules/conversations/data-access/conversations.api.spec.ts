@@ -65,6 +65,20 @@ describe('ConversationsApi', () => {
     http.verify();
   });
 
+  it('marks an activity done with its note alone, or as a form with the photo', () => {
+    const { api, http } = setUp();
+    const photo = new File(['a'], 'photo.png', { type: 'image/png' });
+    const url = '/api/v1/conversations/c1/activities/a1/done';
+
+    api.markDone('c1', 'a1', '', []).subscribe();
+    expect(http.expectOne(url).request.body).toEqual({ note: '' });
+    api.markDone('c1', 'a1', 'Twice', [photo]).subscribe();
+    const form = http.expectOne(url).request.body as FormData;
+    expect([form.get('note'), (form.get('files') as File).name]).toEqual(['Twice', 'photo.png']);
+    // The API refuses any other field.
+    expect([...form.keys()]).toEqual(['note', 'files']);
+  });
+
   it('posts a form only when there are files, leaving out a text that is empty', () => {
     const { api, http } = setUp();
     const photo = new File(['a'], 'photo.png', { type: 'image/png' });

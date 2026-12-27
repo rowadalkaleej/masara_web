@@ -10,9 +10,11 @@ import {
   viewChildren,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, HasUnsavedChanges, Tag } from '@shared';
 import { Observable } from 'rxjs';
@@ -28,6 +30,7 @@ import { goalsOf } from '../ui/free-points';
 import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
 import { IepNonePipe } from '../ui/none-text';
 import { fillUntouched } from './controls';
+import { DoneMarks } from './done-marks';
 import { NamedObjectiveView, SectionCard, SectionEntry } from './section-card';
 import { FormFrame, SectionForm, WrittenField } from './section-form';
 import { TextPair, fillPair, pairOf, textPair } from './text-pair';
@@ -241,16 +244,19 @@ export class FamilyPracticeForm extends SectionForm {
   }
 }
 
-/** The family role: the objectives to practise at home, and the contact with the family. */
+/** The family role: the objectives to practise at home, the contact with the family, and what the family marked done. */
 @Component({
   selector: 'app-family-role-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    RouterLink,
     TranslocoPipe,
+    DoneMarks,
     FamilyContactForm,
     FamilyPracticeForm,
     IepNonePipe,
     IepTextPipe,
+    MatButton,
     NamedObjectiveView,
     SectionCard,
     SectionEntry,
@@ -310,6 +316,19 @@ export class FamilyPracticeForm extends SectionForm {
         </app-section-entry>
       } @empty {
         <p class="muted">{{ 'iep.family.empty' | iepNone | transloco }}</p>
+      }
+      @if (role.doneMarks; as marks) {
+        <app-done-marks [iepId]="i.id" [marks]="marks" />
+      }
+      @if (i.canEdit && i.status === 'Active') {
+        <p>
+          <a
+            matButton="outlined"
+            routerLink="/conversations/activity-request"
+            [queryParams]="{ studentId: i.student.id }"
+            >{{ 'iep.family.askFamily' | transloco }}</a
+          >
+        </p>
       }
     </app-section-card>
   `,

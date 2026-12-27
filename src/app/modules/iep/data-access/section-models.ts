@@ -103,6 +103,20 @@ export interface IepFamilyPractice {
 export interface IepFamilyRole extends FamilyContact {
   section: IepSection;
   practices: IepFamilyPractice[];
+  /** The last one first. Only for the Supervisors and the care team. */
+  doneMarks?: IepDoneMark[];
+}
+
+/** An activity of an activity request that a guardian marked done, in the words that were sent. */
+export interface IepDoneMark {
+  id: string;
+  objectiveId: string;
+  objective: IepText;
+  instruction: IepText;
+  by: IepPerson;
+  at: string;
+  note: string | null;
+  photoName: string | null;
 }
 
 export interface ConsultationValues {

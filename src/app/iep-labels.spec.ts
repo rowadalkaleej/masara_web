@@ -988,6 +988,18 @@ describe('the IEP screens, with the real translations', () => {
             isPrefilled: true,
           },
         ],
+        doneMarks: [
+          {
+            id: 'd1',
+            objectiveId: 'other',
+            objective: { ar: 'يقرأ', en: 'Reads' },
+            instruction: { ar: 'اقرأ', en: 'Read' },
+            by: sara,
+            at: '2026-03-20T08:00:00Z',
+            note: 'Twice',
+            photoName: 'reading.png',
+          },
+        ],
         contactHow: 'Phone',
         contactHowOften: null,
         guidance: null,
