@@ -35,8 +35,13 @@ const listed: ProgressReportSummary = {
   withdrawnAt: null,
 };
 
-async function open(iep: Iep, list: ProgressReportSummary[] = [], history: HistoryItem[] = []) {
-  const page = await openPlan(iep, history);
+async function open(
+  iep: Iep,
+  list: ProgressReportSummary[] = [],
+  history: HistoryItem[] = [],
+  query = '',
+) {
+  const page = await openPlan(iep, history, undefined, undefined, query);
   page.http.expectOne(REPORTS).flush(list);
   await page.render();
   const card = page.el.querySelector<HTMLElement>('app-reports-card')!;
@@ -152,6 +157,48 @@ describe('the progress reports on the page of an IEP', () => {
     await arrivedAt(page, '/iep/reports/r1');
     // Nothing was left that the page had to ask about.
     expect(page.asked).toHaveLength(0);
+  });
+
+  it('are made for the report request that the Supervisor comes from', async () => {
+    const page = await open(activated, [], [], '?reportRequest=c1');
+    expect(words(page.card.querySelector('form'))).toContain('iep.reports.request.made');
+    expect(page.link('iep.reports.request.open', page.card)!.getAttribute('href')).toBe(
+      '/conversations/c1',
+    );
+    const send = () => page.click(page.card.querySelector<HTMLElement>('button[type=submit]'));
+    await send();
+    const refused = page.http.expectOne(REPORTS);
+    expect(refused.request.body).toEqual({
+      firstDay: '2026-04-02',
+      lastDay: '2026-07-02',
+      reportRequestId: 'c1',
+    });
+    refused.flush(
+      { code: 'iep.reports.request_not_offered' },
+      { status: 400, statusText: 'Bad request' },
+    );
+    await page.render();
+    page.http.expectOne(IEP).flush(activated);
+    await page.render();
+    expect(words(page.card.querySelector('[role=alert]'))).toBe(
+      'iep.errors.reports.request_not_offered',
+    );
+
+    // Closed and opened again, the form is of a report like any other.
+    await page.click(page.button('common.cancel', page.card));
+    await page.click(page.button('iep.reports.create', page.card));
+    expect(words(page.card.querySelector('form'))).not.toContain('iep.reports.request.made');
+    await send();
+    expect(page.http.expectOne(REPORTS).request.body).toEqual({
+      firstDay: '2026-04-02',
+      lastDay: '2026-07-02',
+    });
+  });
+
+  it('are not made for a request by who does not supervise', async () => {
+    const guardianView = { ...activated.guardianView!, canChange: false };
+    const page = await open({ ...activated, guardianView }, [], [], '?reportRequest=c1');
+    expect(page.card.querySelector('form')).toBeNull();
   });
 
   it('can be made of a Completed IEP, up to the day it ended', async () => {

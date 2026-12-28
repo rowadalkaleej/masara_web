@@ -27,8 +27,12 @@ export class ReportsApi {
     });
   }
 
-  create(iepId: string, period: { firstDay: string; lastDay: string }): Observable<ProgressReport> {
-    return this.http.post<ProgressReport>(`${this.base}/ieps/${iepId}/reports`, period, {
+  /** With a `reportRequestId` it answers that report request of a guardian once it is published. */
+  create(
+    iepId: string,
+    values: { firstDay: string; lastDay: string; reportRequestId?: string },
+  ): Observable<ProgressReport> {
+    return this.http.post<ProgressReport>(`${this.base}/ieps/${iepId}/reports`, values, {
       context: silentErrors(),
     });
   }

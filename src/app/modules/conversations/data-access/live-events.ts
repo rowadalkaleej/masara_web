@@ -40,6 +40,8 @@ export type LiveEvent =
   | { name: 'membersChanged'; data: { conversationId: string } }
   /** An activity was marked done, or its mark was taken off. */
   | { name: 'activitiesChanged'; data: { conversationId: string } }
+  /** A report was linked to a report request, which moves the conversation up in the lists, or removed from it. */
+  | { name: 'reportsChanged'; data: { conversationId: string; lastMessageAt: string } }
   /** It was hidden, or moved to another student, and the person can no longer open it. */
   | { name: 'conversationGone'; data: { conversationId: string } }
   | { name: 'typing'; data: LiveTyping }
@@ -77,6 +79,7 @@ const NAMES: Record<LiveEvent['name'], true> = {
   conversationOverdue: true,
   membersChanged: true,
   activitiesChanged: true,
+  reportsChanged: true,
   conversationGone: true,
   typing: true,
   presence: true,
@@ -107,6 +110,7 @@ export function changesLists(event: LiveEvent): boolean {
     event.name === 'conversationOverdue' ||
     // The person may be the one who was added or removed.
     event.name === 'membersChanged' ||
+    event.name === 'reportsChanged' ||
     event.name === 'conversationGone'
   );
 }

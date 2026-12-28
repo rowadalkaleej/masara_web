@@ -8,6 +8,7 @@
   },
   "kinds": {
     "Question": "Question",
+    "ReportRequest": "Report request",
     "ActivityRequest": "Activity request",
     "ReportDiscussion": "Report discussion"
   },
@@ -242,9 +243,9 @@
   "audit": {
     "open": "Audit",
     "title": "Conversation audit",
-    "subtitle": "What was edited, deleted, hidden or moved, oldest first",
+    "subtitle": "What was edited, deleted, hidden, moved or removed, oldest first",
     "back": "Back to the conversation",
-    "empty": "Nothing was edited, deleted, hidden or moved",
+    "empty": "Nothing was edited, deleted, hidden, moved or removed",
     "failed": "The audit could not be loaded.",
     "fields": {
       "at": "When",
@@ -260,7 +261,8 @@
       "Deleted": "Deleted",
       "Hidden": "Hidden",
       "ConversationHidden": "Whole conversation hidden",
-      "ConversationMoved": "Conversation moved from {{from}} to {{to}}"
+      "ConversationMoved": "Conversation moved from {{from}} to {{to}}",
+      "ReportRemoved": "Progress report from {{firstDay}} to {{lastDay}} removed from the conversation"
     }
   },
   "inbox": {
@@ -341,6 +343,15 @@
       "not_published": "This progress report is not published, so there is nothing to write about yet.",
       "student_left": "The student is no longer at the school.",
       "report_withdrawn": "The report was withdrawn, so nobody can write about it any more."
+    },
+    "report_requests": {
+      "answering_not_allowed": "Only a Supervisor can answer a report request with a report.",
+      "not_a_request": "This conversation is not a report request.",
+      "report_not_found": "The student has no such progress report.",
+      "not_published": "Only a published progress report can be linked.",
+      "report_withdrawn": "This report was withdrawn, so it cannot be linked.",
+      "already_linked": "This report is in the conversation already.",
+      "link_not_found": "This report is no longer in the conversation."
     }
   },
   "report": {
@@ -366,6 +377,51 @@
     "sent": {
       "guardian": "Your message was sent.",
       "staff": "Your message was sent."
+    }
+  },
+  "reportRequest": {
+    "title": "Report request, {{day}}",
+    "ask": {
+      "title": "Request a report",
+      "intro": "Your request goes to the Supervisors of your child's branch, and any of them can answer. The answer can be a progress report or a message.",
+      "note": "Note (optional)",
+      "noteHint": "For example, what you would like to read about, or when you need it",
+      "send": "Send request",
+      "sent": "Your report request was sent."
+    },
+    "answer": {
+      "title": "Answer with a report",
+      "hint": "Or answer with a message below.",
+      "make": "Make a report",
+      "nothing": "The student has no active or completed IEP that a report can be made of.",
+      "link": "Link a published report",
+      "dialog": {
+        "title": "Link a published report",
+        "intro": "The guardians get a line in the conversation that leads to the report.",
+        "report": "Progress report",
+        "none": "The student has no other published report",
+        "submit": "Link the report",
+        "done": "The report is in the conversation."
+      }
+    },
+    "reports": {
+      "OnDemand": "Report from {{from}} to {{to}}",
+      "Term": "Term report ({{term}}), from {{from}} to {{to}}",
+      "Final": "Final report, from {{from}} to {{to}}"
+    },
+    "lines": {
+      "ReportLinked": "{{by}} answered with a progress report"
+    },
+    "withdrawn": {
+      "guardian": "The school withdrew this report, so it can no longer be opened.",
+      "staff": "This report was withdrawn, and the guardians can no longer open it."
+    },
+    "remove": {
+      "action": "Remove",
+      "name": "Remove the report from {{firstDay}} to {{lastDay}}",
+      "title": "Remove the report from {{firstDay}} to {{lastDay}}?",
+      "message": "The report goes away from the conversation for everyone in it. The report itself does not change, and nobody is told.",
+      "done": "The report was removed from the conversation."
     }
   },
   "together": {
