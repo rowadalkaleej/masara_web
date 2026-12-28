@@ -25,6 +25,8 @@ const data = (): HomeData => ({
   children: [],
   parentItemsToAnswer: [],
   activitiesToDo: [],
+  unopenedReports: [],
+  reportsToPublish: [],
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],
@@ -55,6 +57,15 @@ describe('home branch view', () => {
   it('counts all sessions to finish at "My sessions", also those that the page does not name', () => {
     const d = { ...data(), sessionsNeedingAction: { items: [], totalCount: 12 } };
     expect(badgeCounts(d)['/iep/sessions']).toBe(12);
+  });
+
+  it('counts the reports that a guardian has not opened at "My children"', () => {
+    const report = (reportId: string) => ({
+      ...{ reportId, studentId: 's1' },
+      ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
+    });
+    const d = { ...data(), unopenedReports: [report('r1'), report('r2')] };
+    expect(badgeCounts(d)['/my-children']).toBe(2);
   });
 
   it('counts the sections assigned or returned to the user at Diagnosis', () => {

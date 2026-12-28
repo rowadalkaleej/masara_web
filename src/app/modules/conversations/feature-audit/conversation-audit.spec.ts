@@ -41,6 +41,11 @@ describe('ConversationAudit', () => {
     );
   });
 
+  it('names a guardian whose account was erased by what they were', async () => {
+    const { el } = await open(() => of([{ ...auditEntries[0], by: null }]));
+    expect(el.querySelectorAll('tbody td')[1].textContent!.trim()).toBe('common.formerGuardian');
+  });
+
   it('shows a deleted message with its text, and by its files when it had only those', async () => {
     const deleted = { ...auditEntries[1], action: 'Deleted' as const };
     const { el } = await open(() =>

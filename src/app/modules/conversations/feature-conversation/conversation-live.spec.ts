@@ -1,3 +1,4 @@
+import { TranslocoService } from '@jsverse/transloco';
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -291,6 +292,21 @@ describe('ConversationPage, live', () => {
       expect(messages()).toHaveLength(3);
       expect(el.querySelector('app-live-notice')!.textContent!.trim()).toBe('');
       expect(live.isUsed()).toBe(true);
+    });
+
+    it('are announced also when the account of who wrote them was erased since', async () => {
+      const { post, announce, messages } = await open('u2');
+      await post(written('m3', { ...fromGuardian, author: null }));
+      expect(announce).toHaveBeenCalledExactlyOnceWith(
+        'conversations.conversation.newMessageFrom',
+        'polite',
+      );
+      const message = messages()[2];
+      expect(message.querySelector('.by strong')!.textContent!.trim()).toBe(
+        'common.formerGuardian',
+      );
+      // It is nobody's own, so nobody edits it.
+      expect(buttonIn(message, 'conversations.message.edit')).toBeUndefined();
     });
 
     it('are announced politely when the other side wrote them, not what the person did', async () => {
@@ -837,6 +853,20 @@ describe('ConversationPage, live', () => {
       name: userId === 'u1' ? 'أحمد علي' : 'هند سالم',
       nameEn: null,
       readAt,
+    });
+
+    it('says that a former guardian read it once their account was erased', async () => {
+      const translate = vi.spyOn(TranslocoService.prototype, 'translate');
+      const erased = { userId: 'u1', name: null, nameEn: null, readAt: at };
+      const { messages } = await open('u2', {
+        stored: {
+          ...conversation,
+          messages: [fromGuardian, { ...fromSupervisor, readBy: [erased] }],
+        },
+      });
+      expect(messages()[1].querySelectorAll('.read')).toHaveLength(1);
+      expect(translate.mock.calls.map(([key]) => key)).toContain('common.formerGuardian');
+      expect(messages()[1].textContent).not.toContain('null');
     });
 
     it('shows who read each message of their side and when, and follows it live', async () => {

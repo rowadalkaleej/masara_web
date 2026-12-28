@@ -42,6 +42,7 @@ import { OptionalSections } from './optional-sections';
 import { PlacementCard } from './placement-card';
 import { PrepareNext } from './prepare-next';
 import { PresentLevelEditor } from './present-level-editor';
+import { ReportsCard } from './reports-card';
 import { ReviewsCard } from './reviews-card';
 import { ServicesPart } from './services-part';
 import { SessionFormsCard } from './session-forms-card';
@@ -51,7 +52,7 @@ import { TeamMeetingCard } from './team-meeting-card';
 
 /**
  * The plan itself: its end when that is near or past, what it is, what came from the IEP before it, what its activation needs or what the guardian sees, the
- * present level, the goals with their objectives, the services, the sessions, the accommodations, the placement, the session forms, the class
+ * present level, the goals with their objectives, the services, the sessions, the progress reports, the accommodations, the placement, the session forms, the class
  * timetable, the optional sections, the medical texts, the care team, the reviews, the team meeting, the settings, the notes and the history.
  * Each part is edited where it stands and saved by itself, by whoever the API lets change it.
  */
@@ -87,6 +88,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     PrepareNext,
     PresentLevelEditor,
     ProgressAverageText,
+    ReportsCard,
     ReviewsCard,
     ServicesPart,
     SessionFormsCard,
@@ -258,6 +260,7 @@ import { TeamMeetingCard } from './team-meeting-card';
     <!-- A Draft has no sessions, and one that was cancelled never had any. -->
     @if (i.startDate) {
       <app-sessions-card class="block" [iep]="i" />
+      <app-reports-card class="block" [iep]="i" />
     }
     <app-accommodations-part class="block" [iep]="i" />
     <app-placement-card class="block" [placement]="i.placement" [canEdit]="i.canEdit" />
@@ -451,6 +454,7 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly notes = viewChildren(NoteCard);
   private readonly services = viewChildren(ServicesPart);
   private readonly sessions = viewChildren(SessionsCard);
+  private readonly reports = viewChildren(ReportsCard);
   private readonly accommodations = viewChildren(AccommodationsPart);
   private readonly placement = viewChildren(PlacementCard);
   private readonly timetable = viewChildren(ClassTimetableCard);
@@ -473,6 +477,7 @@ export class IepPlan implements HasUnsavedChanges {
       ...this.notes(),
       ...this.services(),
       ...this.sessions(),
+      ...this.reports(),
       ...this.accommodations(),
       ...this.placement(),
       ...this.timetable(),

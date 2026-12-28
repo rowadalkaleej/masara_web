@@ -3,12 +3,23 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { EffectiveSettingsService } from '@core';
-import { FormField, todayIn } from '@shared';
+import { FormField, formatAppDate, todayIn } from '@shared';
 
 /** Today where the school is, which can be a day away from the computer. Call it in an injection context. */
 export function schoolToday(): () => string {
   const settings = inject(EffectiveSettingsService);
   return () => todayIn(settings.timeZone());
+}
+
+/** The day of a moment there, like `2026-03-08`. Call it in an injection context. */
+export function schoolDay(): (moment: string) => string {
+  const settings = inject(EffectiveSettingsService);
+  return (moment) =>
+    formatAppDate(moment, 'date', {
+      timeZone: settings.timeZone(),
+      dateFormat: 'yyyy-MM-dd',
+      calendar: 'gregorian',
+    });
 }
 
 /** A day that has to be chosen, and the first and the last one that make sense. The control refuses the others. */

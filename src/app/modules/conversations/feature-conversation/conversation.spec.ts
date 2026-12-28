@@ -333,7 +333,7 @@ describe('ConversationPage', () => {
         },
       ],
     });
-    expect(conversation.openedBy.userId).not.toBe('u3');
+    expect(conversation.openedBy!.userId).not.toBe('u3');
     expect(el.querySelectorAll('li')).toHaveLength(2);
     expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
 

@@ -7,7 +7,7 @@ export interface Page<T> {
 
 export const EMPTY_PAGE: Page<never> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
-export type ConversationKind = 'Question' | 'ActivityRequest';
+export type ConversationKind = 'Question' | 'ActivityRequest' | 'ReportDiscussion';
 export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian' | 'Closed';
 /** What a message's author wrote it as; the Head Supervisor writes as a Supervisor. */
 export type AuthorRole = 'Guardian' | 'Supervisor' | 'CareTeamMember';
@@ -69,7 +69,8 @@ export type MessageState = 'Normal' | 'Edited' | 'Deleted' | 'Hidden';
 
 export interface ConversationMessage {
   id: string;
-  author: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  author: ConversationPerson | null;
   authorRole: AuthorRole;
   /** Null when deleted or hidden, empty when the message is only files. */
   text: string | null;
@@ -85,7 +86,8 @@ export interface ConversationMessage {
 /** A guardian who read a message, and when they first did. */
 export interface MessageReader {
   userId: string;
-  name: string;
+  /** Null when their account was erased since. */
+  name: string | null;
   nameEn: string | null;
   readAt: string;
 }
@@ -105,7 +107,8 @@ export interface ConversationAuditEntry {
   /** Null when it is about the whole conversation. */
   messageId: string | null;
   action: 'Edited' | 'Deleted' | 'Hidden' | 'ConversationHidden' | 'ConversationMoved';
-  by: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  by: ConversationPerson | null;
   at: string;
   oldText: string;
   newText: string | null;
@@ -194,6 +197,14 @@ export interface ActivityRequest {
   isIepEnded: boolean;
 }
 
+/** The published progress report that a conversation of the kind `ReportDiscussion` is about. */
+export interface ReportDiscussion {
+  reportId: string;
+  /** Its period, with `lastDay`. */
+  firstDay: string;
+  lastDay: string;
+}
+
 /** What a Supervisor can ask the guardians of a student to do. */
 export interface ActivityOffer {
   iepId: string;
@@ -229,7 +240,8 @@ export interface ConversationDetails {
   branchId: string;
   title: string;
   status: ConversationStatus;
-  openedBy: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  openedBy: ConversationPerson | null;
   openedAt: string;
   messages: ConversationMessage[];
   /** What the caller may do here, as the API works it out; no role or permission says so. Without canWrite they only
@@ -254,6 +266,8 @@ export interface ConversationDetails {
   presence?: GuardianPresence[];
   /** Only for that kind, which may have no message. */
   activityRequest?: ActivityRequest;
+  /** Only for that kind. */
+  reportDiscussion?: ReportDiscussion;
 }
 
 export interface QuestionInput {

@@ -18,6 +18,7 @@ import {
   FILE_OPENINGS_DIALOG,
   FileOpeningsData,
   FileOpeningsDialog,
+  GuardianNamePipe,
   LoadFailed,
   appDateText,
   listText,
@@ -28,7 +29,7 @@ import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { HistoryChange, HistoryItem, HistoryKind, HistoryValue } from '../data-access/models';
-import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IEP_STYLES, isolated } from '../ui/iep-ui';
 import { fieldText } from '../ui/setting-text';
 
 const PAGE_SIZE = 10;
@@ -44,6 +45,7 @@ const LONG = new Set([
   'activities',
   'staffNote',
   'note',
+  'comment',
   'sharedActivities',
   'behaviour',
   'replacementBehaviour',
@@ -96,6 +98,7 @@ const WHOLE = new Set([
   'notHeldReason',
   'sessionsNotHeld',
   'followUpCheckOn',
+  'reportPeriod',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
@@ -150,7 +153,7 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
 @Component({
   selector: 'app-history-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, LoadFailed, MatButton],
+  imports: [TranslocoPipe, AppDatePipe, GuardianNamePipe, LoadFailed, MatButton],
   template: `
     <section class="card">
       <div class="title">
@@ -167,8 +170,9 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
             <li>
               <strong>{{ 'iep.history.kinds.' + line.item.kind | transloco }}</strong>
               <div class="muted">
-                @if (line.item.by) {
-                  {{ line.item.by | iepPerson }}
+                @if (line.item.by || line.item.kind === 'ReportOpened') {
+                  <!-- The system opens no report. -->
+                  {{ line.item.by | guardianName }}
                 } @else {
                   {{ 'iep.history.bySystem' | transloco }}
                 }
@@ -394,6 +398,13 @@ export class HistoryCard {
     if (name && NAMES.has(field)) return listText(name.split('\n'), lang);
     if (name) return name;
     if (DAYS.has(field) && value?.value) return this.dateText(value.value);
+    // The first and the last day: 2026-01-01/2026-03-31.
+    if (field === 'reportPeriod' && value?.value) {
+      return value.value
+        .split('/')
+        .map((day) => isolated(this.dateText(day)))
+        .join(' – ');
+    }
     return fieldText(field, value?.value ?? null, lang, this.t);
   }
 

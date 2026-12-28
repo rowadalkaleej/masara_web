@@ -22,6 +22,8 @@ const ICONS: Record<TaskKind, string> = {
   uncoveredCareTeam: 'diversity_3',
   answerQuestions: 'edit_note',
   doActivities: 'task_alt',
+  readReport: 'summarize',
+  publishReport: 'summarize',
 };
 
 /**
@@ -49,6 +51,9 @@ const ICONS: Record<TaskKind, string> = {
             ·
           }
           {{ t.note.key | transloco: t.note.params }}
+        }
+        @if (t.period; as p) {
+          <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
         }
         @if (!compact() && t.due) {
           <span class="due-inline"> · {{ t.due | appDate }}</span>

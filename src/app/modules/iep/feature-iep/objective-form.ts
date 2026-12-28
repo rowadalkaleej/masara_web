@@ -21,9 +21,10 @@ import { FormField, HasUnsavedChanges, LoadFailed, Loaded, LocalNamePipe } from 
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { IepObjective, MeasurementType, ObjectiveOffer } from '../data-access/models';
+import { IepObjective, MeasurementType, NOTE_MAX, ObjectiveOffer } from '../data-access/models';
 import { freePoints, objectiveOf } from '../ui/free-points';
 import { IEP_STYLES } from '../ui/iep-ui';
+import { textControl } from './controls';
 import {
   fillTarget,
   fillValues,
@@ -32,6 +33,7 @@ import {
   toTarget,
   toValues,
 } from './objective-values-form';
+import { WrittenField } from './section-form';
 
 /**
  * How an objective is measured, its target, mastery rule, strategy and priority, and the points it covers. Of a Mastered one only the
@@ -53,6 +55,7 @@ import {
     MatInput,
     MatOption,
     MatSelect,
+    WrittenField,
   ],
   template: `
     @let id = objective().id;
@@ -248,6 +251,18 @@ import {
           </app-form-field>
         }
       </div>
+      @if (needsReason()) {
+        <div class="reason">
+          <app-written-field
+            [label]="'iep.objectives.targetReason' | transloco"
+            [inputId]="'target-reason-' + id"
+            [control]="reason"
+            [max]="max"
+            [required]="true"
+          />
+          <p class="muted">{{ 'iep.actions.reasonToGuardians' | transloco }}</p>
+        </div>
+      }
       @if (isWhole()) {
         <fieldset>
           <legend>{{ 'iep.objectives.covers' | transloco }}</legend>
@@ -315,6 +330,9 @@ import {
       p {
         margin: 4px 0;
       }
+      .reason {
+        margin-block-start: 16px;
+      }
       .unknown {
         font-size: 12px;
         color: var(--color-danger);
@@ -336,6 +354,9 @@ export class ObjectiveForm implements HasUnsavedChanges {
     { key: 'unitEn', lang: 'en' },
   ] as const;
   protected readonly form = objectiveValuesForm();
+  protected readonly max = NOTE_MAX;
+  /** Why the target changes. */
+  protected readonly reason = textControl(NOTE_MAX);
   /** Everything of it can be changed. */
   protected readonly isWhole = computed(() => this.objective().canEdit);
   protected readonly error = signal<string | null>(null);
@@ -391,6 +412,18 @@ export class ObjectiveForm implements HasUnsavedChanges {
     });
   }
 
+  /** Another target in the same measure on an Active IEP: that is what a progress report tells the guardians. */
+  protected needsReason(): boolean {
+    const { isPending, target, measurementType, unit } = this.objective();
+    if (this.store.iep()?.status !== 'Active' || isPending) return false;
+    const v = this.form.getRawValue();
+    const isSameMeasure =
+      v.measurementType === measurementType &&
+      (measurementType !== 'Quantity' ||
+        (v.unitAr.trim() === (unit?.ar ?? '') && v.unitEn.trim() === (unit?.en ?? '')));
+    return isSameMeasure && v.target !== null && v.target !== target;
+  }
+
   hasUnsavedChanges(): boolean {
     return this.form.dirty || this.changed().size > 0;
   }
@@ -415,7 +448,9 @@ export class ObjectiveForm implements HasUnsavedChanges {
   protected save(): void {
     if (this.isHeldBack()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) {
+    const needsReason = this.needsReason();
+    if (needsReason) this.reason.markAsTouched();
+    if (this.form.invalid || (needsReason && this.reason.invalid)) {
       this.error.set('validation.failed');
       return;
     }
@@ -430,7 +465,8 @@ export class ObjectiveForm implements HasUnsavedChanges {
       .map((p) => p.id)
       .filter((point) => this.covers(point));
     const values = this.isWhole() ? toValues(this.form, covered) : toTarget(this.form, objective);
-    this.store.save((iep) => this.api.changeObjective(iep, id, values), {
+    const reason = needsReason ? this.reason.value.trim() : undefined;
+    this.store.save((iep) => this.api.changeObjective(iep, id, values, reason), {
       done: () => this.closed.emit(),
       refused: (key) => this.error.set(key),
       stillShown: (iep) => !!objectiveOf(iep, id)?.canEditTarget,

@@ -32,8 +32,10 @@ export class NavBadgesService {
     this.loadedAt = at;
   }
 
-  /** Loads the counts again when they are older than {@link NavBadgesService.maxAgeMs} (or always with `force`). */
+  /** Loads the counts again when they are older than {@link NavBadgesService.maxAgeMs} (or always with `force`, also while they are loading). */
   refresh(force = false, now = Date.now()): void {
+    // What is on its way can be from before the change that this is asked for.
+    if (force) this.running?.unsubscribe();
     // A loader that answers at once has already closed its subscription here.
     const busy = this.running !== null && !this.running.closed;
     if (!this.loader || busy || (!force && now - this.loadedAt < NavBadgesService.maxAgeMs)) {

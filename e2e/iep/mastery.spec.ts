@@ -134,6 +134,9 @@ test('a Supervisor confirms a mastery, reopens the objective and marks it as mas
       await start(theirs, third);
       await expect(theirs.getByRole('heading', { name: 'No longer recorded' })).toBeVisible();
       await expect(card(theirs, ASKS)).toHaveCount(0);
+      // A teacher has one running session at a time, so one left here would block the tests after this one.
+      await button(theirs, 'Undo start').click();
+      await expect(running(theirs)).toHaveCount(0);
     });
 
     await test.step('in Arabic', async () => {

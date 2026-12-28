@@ -8,7 +8,8 @@
   },
   "kinds": {
     "Question": "Question",
-    "ActivityRequest": "Activity request"
+    "ActivityRequest": "Activity request",
+    "ReportDiscussion": "Report discussion"
   },
   "status": {
     "guardian": {
@@ -332,6 +333,67 @@
       "mark_not_found": "The done mark was not found.",
       "mark_removed": "The done mark was already taken off.",
       "one_photo": "Only one photo can be added."
+    },
+    "report_discussions": {
+      "report_not_found": "This progress report was not found, or you cannot read it.",
+      "opening_not_allowed": "Only a guardian or a Supervisor can write about a progress report.",
+      "not_published": "This progress report is not published, so there is nothing to write about yet.",
+      "student_left": "The student is no longer at the school."
+    }
+  },
+  "report": {
+    "about": "About the progress report",
+    "discussion": "Progress report, {{firstDay}} to {{lastDay}}",
+    "title": {
+      "guardian": "Ask the Supervisor",
+      "staff": "Write to the guardians"
+    },
+    "subtitle": {
+      "guardian": "Your message goes to the Supervisors, with the progress report it is about",
+      "staff": "Every guardian with access reads your message, with the progress report it is about"
+    },
+    "message": {
+      "guardian": "Your message",
+      "staff": "Your message"
+    },
+    "send": "Send",
+    "sent": {
+      "guardian": "Your message was sent.",
+      "staff": "Your message was sent."
+    }
+  },
+  "together": {
+    "status": {
+      "guardian": {
+        "WaitingForGuardian": "Waiting for your reply"
+      }
+    },
+    "conversation": {
+      "reply": "Your reply",
+      "failed": "The conversation could not be loaded. Choose Refresh to try again.",
+      "studentLeft": "You can still read this conversation, but you can no longer write in it, because the student is no longer at the school."
+    },
+    "message": {
+      "deleteTitle": "Delete your message?",
+      "deleteMessage": "Others in the conversation will see \"Message deleted\" in its place. The school keeps the text in its record, where the Supervisors can read it. You cannot bring the message back.",
+      "deleteDone": "Your message was deleted.",
+      "editDone": "Your message was updated.",
+      "changedMeanwhile": "This message was changed elsewhere while you were editing it. If you save, your text replaces the newer one:",
+      "editLost": {
+        "Deleted": "This message was deleted while you were editing it. Your changes were not saved.",
+        "Hidden": "This message was hidden while you were editing it. Your changes were not saved."
+      }
+    },
+    "files": {
+      "unplayable": "This file cannot be played here. Download it to open it."
+    },
+    "errors": {
+      "conversations": {
+        "read_only": "You can read this conversation but not change it."
+      },
+      "questions": {
+        "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then try again."
+      }
     }
   }
 }
