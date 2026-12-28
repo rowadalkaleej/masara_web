@@ -59,7 +59,7 @@ import {
   SessionNeedingAction,
   SessionRecordValues,
 } from './session-models';
-import { MyToday, MyWeek } from './today-models';
+import { MyToday, MyWeek, SessionGroup } from './today-models';
 
 type Versioned = Pick<Iep, 'id' | 'version'>;
 /** The days of the sessions that whoever sends a change saw and lets go, one for each session. */
@@ -214,8 +214,15 @@ export class IepApi {
     return this.http.post<Iep>(`${this.url(iep.id)}/pending-objectives`, written, ifMatch(iep));
   }
 
-  changeObjective(iep: Versioned, id: string, objective: ObjectiveValues): Observable<Iep> {
-    return this.http.put<Iep>(this.objective(iep, id), { objective }, ifMatch(iep));
+  /** @param reason Why the target changes, where the API asks for it. */
+  changeObjective(
+    iep: Versioned,
+    id: string,
+    objective: ObjectiveValues,
+    reason?: string,
+  ): Observable<Iep> {
+    const body = { objective, ...(reason && { reason }) };
+    return this.http.put<Iep>(this.objective(iep, id), body, ifMatch(iep));
   }
 
   /** One that was rejected is sent again by it. */
@@ -578,6 +585,18 @@ export class IepApi {
     return this.stepOf(session, 'start', alreadyHeld ? { alreadyHeld } : null);
   }
 
+  /** The sessions of a group that the caller may record. The page says it when it fails, as for one session. */
+  sessionGroup(id: string): Observable<SessionGroup> {
+    return this.http.get<SessionGroup>(this.group(id), { context: silentErrors() });
+  }
+
+  /** Every Planned one of the group is held today and runs, or none. */
+  startSessionGroup(id: string): Observable<SessionGroup> {
+    return this.http.post<SessionGroup>(`${this.group(id)}/start`, null, {
+      context: silentErrors(),
+    });
+  }
+
   /** It is Planned again. */
   undoSessionStart(session: Versioned): Observable<IepSessionRecord> {
     return this.stepOf(session, 'undo-start', null);
@@ -825,6 +844,10 @@ export class IepApi {
 
   private recorded(sessionId: string): string {
     return `${this.base}/sessions/${sessionId}`;
+  }
+
+  private group(id: string): string {
+    return `${this.base}/sessions/groups/${id}`;
   }
 
   private objective(iep: Versioned, id: string): string {

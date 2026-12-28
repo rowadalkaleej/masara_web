@@ -92,6 +92,7 @@
     "unsavedTitle": "المغادرة دون حفظ؟",
     "unsavedMessage": "ستفقد التغييرات في هذه الصفحة.",
     "leave": "مغادرة",
+    "formerGuardian": "ولي أمر سابق",
     "files": {
       "choose": "اختيار ملف",
       "scanHint": "PDF أو JPEG أو PNG، بحد أقصى 10 ميجابايت.",

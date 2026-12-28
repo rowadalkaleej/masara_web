@@ -58,7 +58,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
     StartRefusalAlert,
   ],
   template: `
-    @if (todayStore.day()?.running; as running) {
+    @if (todayStore.running(); as running) {
       <app-running-now [running]="running" />
     } @else {
       <app-page-header [title]="'iep.mySessions.title' | transloco">
@@ -271,7 +271,7 @@ export class MySessions {
     if (started?.runningSince) {
       afterNextRender(() => this.runningNow()?.focus(), { injector: this.injector });
     } else if (started) {
-      openBoard(this.router, started.id);
+      openBoard(this.router, started.id, null);
     }
   }
 }

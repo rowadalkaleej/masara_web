@@ -6,7 +6,7 @@ import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService, QUESTIONS_FRAGMENT } from '@core';
 import { AppDatePipe, EmptyState } from '@shared';
-import { ActivitiesToDo, HomeData } from '../data-access/models';
+import { HomeData } from '../data-access/models';
 import { HomeTask, TaskGroupKey, groupTasks } from '../data-access/tasks';
 import { TaskRow } from '../ui/task-row';
 import { CareTeamStudentsCard } from './care-team-students';
@@ -17,6 +17,12 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
   week: 'calendar_month',
   later: 'calendar_month',
 };
+
+function byChild<T extends { studentId: string }>(items: readonly T[]): Map<string, T[]> {
+  const found = new Map<string, T[]>();
+  for (const item of items) found.set(item.studentId, [...(found.get(item.studentId) ?? []), item]);
+  return found;
+}
 
 /**
  * Option D3 (role dashboards): "what needs me" first, grouped late / today / this week / later, each row with the one
@@ -90,6 +96,18 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                   <span class="cdk-visually-hidden">{{
                     lang() === 'ar' ? c.fullNameAr : (c.fullNameEn ?? c.fullNameAr)
                   }}</span>
+                </a>
+              }
+              @for (r of newReports().get(c.studentId); track r.reportId) {
+                <a
+                  class="asked"
+                  [routerLink]="['/my-children', c.studentId, 'reports', r.reportId]"
+                >
+                  {{ 'home.newReport' | transloco }} · <bdi>{{ r.firstDay | appDate }}</bdi> –
+                  <bdi>{{ r.lastDay | appDate }}</bdi>
+                  <span class="cdk-visually-hidden"
+                    >· {{ lang() === 'ar' ? c.fullNameAr : (c.fullNameEn ?? c.fullNameAr) }}</span
+                  >
                 </a>
               }
               @for (r of toDo().get(c.studentId); track r.conversationId) {
@@ -184,13 +202,9 @@ export class HomeQueue {
   );
 
   /** The activity requests with something left to do at home, by child. */
-  protected readonly toDo = computed(() => {
-    const byChild = new Map<string, ActivitiesToDo[]>();
-    for (const request of this.data().activitiesToDo) {
-      byChild.set(request.studentId, [...(byChild.get(request.studentId) ?? []), request]);
-    }
-    return byChild;
-  });
+  protected readonly toDo = computed(() => byChild(this.data().activitiesToDo));
+  /** The progress reports that the guardian has not opened, by child. */
+  protected readonly newReports = computed(() => byChild(this.data().unopenedReports));
 
   protected readonly numbers = computed(() => {
     const d = this.data();

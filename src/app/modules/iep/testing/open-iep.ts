@@ -40,6 +40,7 @@ export const readOnlyTeam = {
 /** Every other text is its key alone. These have a value in the sentence, which the specs look for. */
 const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['progress.percent', 'percent'],
+  ['reports.openedBy', 'names'],
   ['progress.average', 'percent'],
   ['progress.mastered', 'mastered', 'of'],
   ['progress.basedOn.other', 'n'],
@@ -66,6 +67,11 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['today.left.one', 'n'],
   ['today.left.other', 'n'],
   ['today.done', 'n'],
+  ['group.with', 'names'],
+  ['group.unsaved', 'names'],
+  ['group.busy', 'names'],
+  ['group.notTaken', 'work'],
+  ['group.said', 'name', 'text'],
   ['mySessions.withoutDay', 'n'],
   ['mySessions.moreOnIep', 'n'],
   ['mySessions.sessions.other', 'n'],

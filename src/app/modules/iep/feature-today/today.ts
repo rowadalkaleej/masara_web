@@ -14,29 +14,31 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, LocalNamePipe } from '@shared';
 import { blockedOf } from '../data-access/start-refusal';
-import { TodaySession } from '../data-access/today-models';
-import { TodayStore } from '../data-access/today.store';
+import { TodayRow } from '../data-access/today-models';
+import { TodayStore, rowKey } from '../data-access/today.store';
 import { PartDialog } from '../feature-iep/iep-dialog';
-import { FROM_TODAY } from '../feature-session/just-started';
+import { FROM_TODAY, boardOfAll } from '../feature-session/just-started';
 import { IepCountPipe } from '../ui/count-text';
 import { IepDayPipe } from '../ui/day-text';
+import { IepStudentNamesPipe, studentNames } from '../ui/group-text';
 import { IEP_STYLES, IepStudentNamePipe, isolated } from '../ui/iep-ui';
 import { SessionStatusTag } from '../ui/session-text';
 import { RunningNow } from './running-now';
 import { TodaySheet, TodaySheetResult } from './today-sheet';
 
-const TEACHER_BUSY = 'iep.sessions.teacher_busy';
-const rowId = (id: string): string => `today-${id}`;
-/** The student or the Room, and not only the caller. The API puts these last. */
-const isBusy = ({ blockedBy }: TodaySession): boolean =>
-  blockedBy.some((code) => code !== TEACHER_BUSY);
+const STUDENT_BUSY = 'iep.sessions.student_busy';
+const rowId = (row: TodayRow): string => `today-${rowKey(row)}`;
+/** A student or the Room, and not only the caller. The API puts these last. */
+const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
+  blockedBy.find((code) => code === STUDENT_BUSY || code === 'iep.sessions.room_busy');
 
 /**
- * The Today list of the caller: only names, in the order of the API. A tap has the rest. While they run a session, that one takes the whole
- * place instead. The home page has this too, so it reads its day by itself.
+ * The Today list of the caller: only names, in the order of the API. A group is one row. A tap has the rest. While they run a session or a
+ * group, that takes the whole place instead. The home page has this too, so it reads its day by itself.
  */
 @Component({
   selector: 'app-today',
@@ -46,6 +48,7 @@ const isBusy = ({ blockedBy }: TodaySession): boolean =>
     IepCountPipe,
     IepDayPipe,
     IepStudentNamePipe,
+    IepStudentNamesPipe,
     LoadFailed,
     LocalNamePipe,
     MatButton,
@@ -56,7 +59,7 @@ const isBusy = ({ blockedBy }: TodaySession): boolean =>
   ],
   providers: [TodayStore],
   template: `
-    @if (running(); as r) {
+    @if (store.running(); as r) {
       <app-running-now [running]="r" [from]="fromToday" />
     } @else if (hasList()) {
       @if (store.failed()) {
@@ -67,13 +70,16 @@ const isBusy = ({ blockedBy }: TodaySession): boolean =>
       }
       @if (store.day(); as d) {
         @if (d.today) {
-          @if (d.leftOpen.length) {
+          @let leftOpen = store.leftOpen();
+          @if (leftOpen.length) {
             <div class="alert alert-warning">
               <strong>{{ 'iep.record.leftOpenTooLong.title' | transloco }}</strong>
-              @for (open of d.leftOpen; track open.session.id) {
-                <a [routerLink]="['/iep/sessions', open.session.id]" [state]="fromToday">
-                  <bdi>{{ open.student | iepStudentName }}</bdi> ·
-                  {{ open.session.service | localName }}
+              @for (open of leftOpen; track open.sessions[0].session.id) {
+                @let first = open.sessions[0].session;
+                @let board = boardOfAll(open);
+                <a [routerLink]="board.link" [queryParams]="board.queryParams" [state]="fromToday">
+                  <bdi>{{ open.sessions | iepStudentNames }}</bdi> ·
+                  {{ open.groupId ? ('iep.group.title' | transloco) : (first.service | localName) }}
                 </a>
               }
             </div>
@@ -85,25 +91,27 @@ const isBusy = ({ blockedBy }: TodaySession): boolean =>
               </h2>
               <a matButton routerLink="/iep/my-week">{{ 'iep.myWeek.title' | transloco }}</a>
             </div>
-            @for (group of groups(); track group.key) {
-              @if (group.key !== 'today') {
-                <h3>{{ 'iep.today.' + group.key | transloco }}</h3>
+            @for (part of parts(); track part.key) {
+              @if (part.key !== 'today') {
+                <h3>{{ 'iep.today.' + part.key | transloco }}</h3>
               }
               <ul>
-                @for (one of group.sessions; track one.session.id) {
+                @for (row of part.rows; track rowIdOf(row)) {
+                  @let session = row.sessions[0].session;
                   <li>
-                    <button type="button" [id]="rowId(one.session.id)" (click)="open(one)">
-                      <bdi>{{ one.student | iepStudentName }}</bdi>
-                      @if (one.session.needsRecording && one.session.plannedDate; as day) {
+                    <button type="button" [id]="rowIdOf(row)" (click)="open(row)">
+                      <bdi>{{ row.sessions | iepStudentNames }}</bdi>
+                      @if (row.groupId) {
+                        <span class="muted">{{ 'iep.group.title' | transloco }}</span>
+                      }
+                      @if (session.needsRecording && session.plannedDate; as day) {
                         <span class="muted">
                           {{ day | iepDay: 'dayOfWeek' }} <bdi>{{ day | appDate }}</bdi>
                         </span>
                       }
-                      @if (group.key === 'busy') {
-                        @let reason = reasonOf(one);
-                        <span class="muted">{{
-                          reason.key | transloco: { room: reason.room }
-                        }}</span>
+                      @if (part.key === 'busy') {
+                        @let reason = reasonOf(row);
+                        <span class="muted">{{ reason.key | transloco: reason.params }}</span>
                       }
                     </button>
                   </li>
@@ -222,8 +230,9 @@ export class Today {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly language = inject(LanguageService);
   protected readonly store = inject(TodayStore);
-  private readonly sheet = new PartDialog<TodaySheet, TodaySession, TodaySheetResult>(TodaySheet, {
+  private readonly sheet = new PartDialog<TodaySheet, TodayRow, TodaySheetResult>(TodaySheet, {
     width: '28rem',
     maxWidth: 'calc(100vw - 32px)',
   });
@@ -240,22 +249,24 @@ export class Today {
 
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
   private readonly runningNow = viewChild(RunningNow);
-  protected readonly rowId = rowId;
+  protected readonly rowIdOf = rowId;
+  protected readonly boardOfAll = boardOfAll;
   protected readonly fromToday = FROM_TODAY;
-  protected readonly running = computed(() => this.store.day()?.running ?? null);
   /** The API has them in this order already. */
-  protected readonly groups = computed(() => {
-    const all = this.store.day()?.sessions ?? [];
-    const free = all.filter((one) => !isBusy(one));
+  protected readonly parts = computed(() => {
+    const all = this.store.day()?.rows ?? [];
+    const free = all.filter((row) => !busyCode(row));
+    // Those of a group are on one day.
+    const isEarlier = ({ sessions }: TodayRow) => sessions[0].session.needsRecording;
     return [
-      { key: 'today', sessions: free.filter((one) => !one.session.needsRecording) },
-      { key: 'earlier', sessions: free.filter((one) => one.session.needsRecording) },
-      { key: 'busy', sessions: all.filter(isBusy) },
-    ].filter(({ sessions }) => sessions.length);
+      { key: 'today', rows: free.filter((row) => !isEarlier(row)) },
+      { key: 'earlier', rows: free.filter(isEarlier) },
+      { key: 'busy', rows: all.filter(busyCode) },
+    ].filter(({ rows }) => rows.length);
   });
 
   constructor() {
-    const isRunning = computed(() => !!this.running());
+    const isRunning = computed(() => !!this.store.running());
     effect(() => this.filled.emit(isRunning()));
     const left = computed(() => this.store.day()?.left ?? 0);
     effect(() => this.left.emit(left()));
@@ -265,27 +276,34 @@ export class Today {
   }
 
   /** One is enough here. The details have each of them. */
-  protected reasonOf({ blockedBy, room }: TodaySession): { key: string; room: string } {
-    const { key } = blockedOf(
-      blockedBy.find((one) => one !== TEACHER_BUSY)!,
-      room,
-    );
-    return { key, room: room ? isolated(room.name) : '' };
+  protected reasonOf(row: TodayRow): { key: string; params: Record<string, string> } {
+    const code = busyCode(row)!;
+    // Of a group it says who is busy.
+    if (row.groupId && code === STUDENT_BUSY) {
+      const busy = row.sessions.filter(({ blockedBy }) => blockedBy.includes(code));
+      const names = studentNames(
+        busy.map(({ student }) => student),
+        this.language.code(),
+      );
+      return { key: 'iep.group.busy', params: { names: isolated(names) } };
+    }
+    const room = row.room ? isolated(row.room.name) : '';
+    return { key: blockedOf(code, row.room).key, params: { room } };
   }
 
-  protected open(one: TodaySession): void {
-    this.sheet.open(one, (result) => {
+  protected open(row: TodayRow): void {
+    this.sheet.open(row, (result) => {
       // It closes with the page too.
       if (this.destroyRef.destroyed) return;
-      afterNextRender(() => (result === 'started' ? this.runningNow()?.focus() : this.focus(one)), {
+      afterNextRender(() => (result === 'started' ? this.runningNow()?.focus() : this.focus(row)), {
         injector: this.injector,
       });
     });
   }
 
   /** The line can stand somewhere else by now, or be gone. */
-  private focus({ session }: TodaySession): void {
-    const line = this.host.nativeElement.querySelector<HTMLElement>(`[id="${rowId(session.id)}"]`);
+  private focus(row: TodayRow): void {
+    const line = this.host.nativeElement.querySelector<HTMLElement>(`[id="${rowId(row)}"]`);
     (line ?? this.title()?.nativeElement)?.focus();
   }
 }

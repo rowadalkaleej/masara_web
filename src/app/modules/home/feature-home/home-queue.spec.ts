@@ -74,6 +74,8 @@ describe('HomeQueue', () => {
       children: [],
       parentItemsToAnswer: [],
       activitiesToDo: [],
+      unopenedReports: [],
+      reportsToPublish: [],
       myStudents: [],
       uncoveredCareTeams: [],
       mySections: [
@@ -177,6 +179,8 @@ describe('HomeQueue', () => {
       children: [child, { ...child, studentId: 's2', fullNameAr: 'علي', fullNameEn: 'Ali' }],
       parentItemsToAnswer: [{ studentId: 's2', itemCount: 3 }],
       activitiesToDo: [],
+      unopenedReports: [],
+      reportsToPublish: [],
       myStudents: [],
       uncoveredCareTeams: [],
       mySections: [],
@@ -243,6 +247,31 @@ describe('HomeQueue', () => {
       const task = el.querySelector('app-task-row')!;
       expect(task.textContent).toContain('home.tasks.doActivities');
       expect(task.querySelector('a')!.getAttribute('href')).toBe('/conversations/c1');
+    });
+
+    it('has a line "new for you" at the child, and a task, for each report that is not opened', async () => {
+      const report = {
+        ...{ studentId: 's2', reportId: 'r1' },
+        ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
+      };
+      const el = await open({ ...data, parentItemsToAnswer: [], unopenedReports: [report] });
+      const lines = [...el.querySelectorAll('.people a')];
+      expect(lines.map((a) => a.getAttribute('href'))).toEqual([
+        '/my-children/s1',
+        '/my-children/s2',
+        '/my-children/s2/reports/r1',
+      ]);
+      expect(lines[2].textContent).toContain('home.newReport');
+      // Two of them are told apart by their period.
+      const seen = lines[2].cloneNode(true) as Element;
+      seen.querySelectorAll('.cdk-visually-hidden').forEach((e) => e.remove());
+      expect(seen.textContent).toMatch(/15\/03\/2026 – 15\/06\/2026/);
+      const task = el.querySelector('app-task-row')!;
+      expect(task.textContent).toContain('home.tasks.readReport');
+      expect(task.querySelector('.detail')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        '15/03/2026 – 15/06/2026',
+      );
+      expect(task.querySelector('a')!.getAttribute('href')).toBe('/my-children/s2/reports/r1');
     });
 
     it('asks nothing when every item has an answer', async () => {

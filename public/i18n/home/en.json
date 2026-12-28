@@ -87,7 +87,9 @@
     "finishSession": "Finish a started session",
     "completeSession": "Complete an incomplete session",
     "moreSessions": "More sessions that wait for you",
-    "recordSession": "Record a session whose day has passed"
+    "recordSession": "Record a session whose day has passed",
+    "readReport": "Read a new progress report",
+    "publishReport": "Report to publish"
   },
   "actions": {
     "enterMarks": "Enter",
@@ -102,7 +104,9 @@
     "rejectedObjective": "Open",
     "finishSession": "Open",
     "completeSession": "Complete",
-    "moreSessions": "Show all"
+    "moreSessions": "Show all",
+    "readReport": "Open",
+    "publishReport": "Open"
   },
   "rejectCodes": {
     "IepEnded": "The IEP ended"
@@ -129,5 +133,6 @@
     "branches": "No branches",
     "grades": "No students enrolled this year",
     "children": "No children registered"
-  }
+  },
+  "newReport": "New for you: a progress report"
 }

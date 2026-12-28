@@ -177,6 +177,12 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'اقتراب موعد تفعيل خطة تربوية فردية',
     },
+    {
+      key: 'iep.report_published',
+      language: 'en',
+      label: 'Progress report published, to the guardians',
+    },
+    { key: 'iep.report_published', language: 'ar', label: 'نشر تقرير تقدم، لأولياء الأمر' },
     { key: 'iep.notice_started', language: 'en', label: 'End of an IEP near' },
     { key: 'iep.notice_started', language: 'ar', label: 'اقتراب نهاية خطة تربوية فردية' },
     {

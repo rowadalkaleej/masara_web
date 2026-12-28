@@ -22,8 +22,16 @@ import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { StudentNamePipe, personName } from '@modules/students';
-import { ConfirmService, ErrorKey, FormField, PageHeader, Tag } from '@shared';
+import { StudentNamePipe } from '@modules/students';
+import {
+  AppDatePipe,
+  ConfirmService,
+  ErrorKey,
+  FormField,
+  PageHeader,
+  Tag,
+  guardianNames,
+} from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection, LiveProblem } from '../data-access/live-connection';
@@ -45,6 +53,7 @@ import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover, isFocusLeftBy } from '../ui/focus';
+import { Address, AddressedPipe } from '../ui/address';
 import { isolated } from '../ui/isolated';
 import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
@@ -80,6 +89,8 @@ const SHOWN_PART = 0.5;
   selector: 'app-conversation',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AppDatePipe,
+    AddressedPipe,
     ReactiveFormsModule,
     RouterLink,
     TranslocoPipe,
@@ -110,8 +121,8 @@ const SHOWN_PART = 0.5;
             }}</a>
           }
           @if (c.canActOnHistory && !c.isHidden) {
-            <!-- An activity request is about what this student works on. -->
-            @if (c.kind !== 'ActivityRequest') {
+            <!-- The other kinds are about what this student works on. -->
+            @if (c.kind === 'Question') {
               <button
                 matButton="outlined"
                 class="move-conversation"
@@ -149,16 +160,34 @@ const SHOWN_PART = 0.5;
       <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
       @if (failed()) {
         <div class="alert alert-danger" role="alert">
-          {{ 'conversations.conversation.failed' | transloco }}
+          {{ 'conversations.conversation.failed' | addressed | transloco }}
         </div>
       }
       @if (actionError(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+        @let why = e.key | addressed;
+        <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
       }
       @if (c.isHidden) {
         <p class="card hidden">
           <app-tag>{{ 'conversations.history.hidden.label' | transloco }}</app-tag>
           <span>{{ 'conversations.history.hidden.note' | transloco }}</span>
+        </p>
+      }
+      @if (c.reportDiscussion; as report) {
+        <p class="card report">
+          {{ 'conversations.report.about' | transloco }}
+          <!-- Each side has a page of its own for it. -->
+          @if (reader(); as r) {
+            <a
+              [routerLink]="
+                r === 'guardian'
+                  ? ['/my-children', c.student.id, 'reports', report.reportId]
+                  : ['/iep/reports', report.reportId]
+              "
+              ><bdi>{{ report.firstDay | appDate }}</bdi> –
+              <bdi>{{ report.lastDay | appDate }}</bdi></a
+            >
+          }
         </p>
       }
       @if (c.canManageMembers) {
@@ -198,7 +227,7 @@ const SHOWN_PART = 0.5;
                 <app-conversation-message
                   [conversationId]="c.id"
                   [message]="m"
-                  [own]="c.canWrite && m.author.userId === userId()"
+                  [own]="c.canWrite && !!m.author && m.author.userId === userId()"
                   [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
                   [showReaders]="reader() === 'staff'"
                   [asked]="asked()"
@@ -227,7 +256,8 @@ const SHOWN_PART = 0.5;
       @if (c.canWrite) {
         <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
           @if (error(); as e) {
-            <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+            @let why = e.key | addressed;
+            <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
           }
           @if (c.status === 'Closed' && reader() === 'guardian') {
             <p class="reopens muted">
@@ -235,7 +265,7 @@ const SHOWN_PART = 0.5;
             </p>
           }
           <app-form-field
-            [label]="'conversations.conversation.reply' | transloco"
+            [label]="'conversations.conversation.reply' | addressed | transloco"
             for="reply"
             [required]="!form.controls.files.value.length"
             [control]="form.controls.text"
@@ -268,13 +298,15 @@ const SHOWN_PART = 0.5;
             (isOnlyGuardian()
               ? 'conversations.conversation.studentLeft'
               : 'conversations.errors.conversations.read_only'
-            ) | transloco
+            )
+              | addressed
+              | transloco
           }}
         </p>
       }
     } @else if (failed()) {
       <div class="card">
-        <p>{{ 'conversations.conversation.failed' | transloco }}</p>
+        <p>{{ 'conversations.conversation.failed' | addressed | transloco }}</p>
         <button matButton="outlined" type="button" (click)="refresh()">
           {{ 'conversations.conversation.refresh' | transloco }}
         </button>
@@ -283,6 +315,7 @@ const SHOWN_PART = 0.5;
       <p class="muted">{{ 'common.loading' | transloco }}</p>
     }
   `,
+  providers: [Address],
   styles: `
     :host {
       display: block;
@@ -293,6 +326,9 @@ const SHOWN_PART = 0.5;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+    .report {
+      margin-block: 0 16px;
     }
     .hidden {
       display: flex;
@@ -347,6 +383,7 @@ export class ConversationPage {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
+  private readonly guardianName = guardianNames();
   private readonly transloco = inject(TranslocoService);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly confirm = inject(ConfirmService);
@@ -465,6 +502,8 @@ export class ConversationPage {
   protected readonly liveProblem = signal<LiveProblem | null>(null);
 
   constructor() {
+    inject(Address).isTogether = () =>
+      this.conversation()?.kind === 'ReportDiscussion' && this.reader() === 'guardian';
     toObservable(this.id)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.open());
@@ -562,7 +601,7 @@ export class ConversationPage {
     }
     const known = new Set(before.messages.map((m) => m.id));
     const arrived = next.messages.filter((m) => !known.has(m.id));
-    const fromOthers = arrived.filter((m) => m.author.userId !== this.userId());
+    const fromOthers = arrived.filter((m) => m.author?.userId !== this.userId());
     this.keepPlace(
       () => this.conversation.set(next),
       () => this.noticeUnseen(fromOthers),
@@ -580,12 +619,11 @@ export class ConversationPage {
 
   private newsOf(messages: readonly ConversationMessage[]): string[] {
     if (!messages.length) return [];
-    const { fullName, fullNameEn } = messages[0].author;
     return [
       messages.length > 1
         ? this.transloco.translate('conversations.conversation.newMessages')
         : this.transloco.translate('conversations.conversation.newMessageFrom', {
-            name: isolated(personName(this.language.code(), fullName, fullNameEn)),
+            name: isolated(this.guardianName(messages[0].author)),
           }),
     ];
   }

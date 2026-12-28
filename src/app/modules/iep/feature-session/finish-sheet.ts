@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import {
+  MAT_DIALOG_DATA,
   MatDialogActions,
   MatDialogClose,
   MatDialogContent,
@@ -20,9 +21,16 @@ import {
 import { AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HasUnsavedChanges } from '@shared';
+import { IepStudent } from '../data-access/models';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { hasResult } from '../data-access/session-values';
-import { IEP_STYLES, IepIsolatedPipe, IepTextPipe, personName } from '../ui/iep-ui';
+import {
+  IEP_STYLES,
+  IepIsolatedPipe,
+  IepStudentNamePipe,
+  IepTextPipe,
+  personName,
+} from '../ui/iep-ui';
 import { IepResultPipe } from '../ui/result-text';
 import { countText } from '../ui/setting-text';
 import { RecordFields } from './record-fields';
@@ -42,6 +50,7 @@ export type SheetResult = 'done' | 'board';
     TranslocoPipe,
     IepIsolatedPipe,
     IepResultPipe,
+    IepStudentNamePipe,
     IepTextPipe,
     LooseNotes,
     MatButton,
@@ -57,6 +66,11 @@ export type SheetResult = 'done' | 'board';
       {{ (isSigned() ? 'iep.record.finish.missingTitle' : 'iep.record.finish.title') | transloco }}
     </h2>
     <mat-dialog-content>
+      @if (student) {
+        <strong
+          ><bdi>{{ student | iepStudentName }}</bdi></strong
+        >
+      }
       <div [attr.inert]="store.step() ? '' : null">
         <section>
           <h3>{{ worked() }}</h3>
@@ -161,6 +175,8 @@ export class FinishSheet implements HasUnsavedChanges {
   private readonly ref = inject<MatDialogRef<FinishSheet, SheetResult>>(MatDialogRef);
   private readonly transloco = inject(TranslocoService);
   protected readonly store = inject(SessionRecordStore);
+  /** Only where the page is about more than one. */
+  protected readonly student = inject<IepStudent | null>(MAT_DIALOG_DATA);
 
   private readonly fields = viewChild(RecordFields);
   private readonly missing = viewChild(MissingParts);

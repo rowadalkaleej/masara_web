@@ -6,12 +6,16 @@ import {
   ScheduleChange,
   ScheduleChoice,
   ScheduleEdit,
+  ScheduleGroupChoice,
   ScheduleItem,
   ScheduleMonth,
   SchedulePlan,
   ScheduleWeek,
 } from './class-schedule-models';
 import { Page } from './models';
+
+/** A session of the week, as it was read last. */
+type Placed = Pick<ScheduleItem, 'sessionId' | 'version'>;
 
 const ifMatch = (version: number) => ({ 'If-Match': `"${version}"` });
 
@@ -67,6 +71,30 @@ export class ClassScheduleApi {
     });
   }
 
+  /** Who is in a group with a session, and who can come to it. */
+  group(branchId: string, item: Placed): Observable<ScheduleGroupChoice> {
+    return this.http.get<ScheduleGroupChoice>(this.groupOf(branchId, item), {
+      context: silentErrors(),
+    });
+  }
+
+  /** Puts a session into the group of another one, or makes a group of the two. It gets the Room of the other one. */
+  joinGroup(branchId: string, item: Placed, withSessionId: string): Observable<ScheduleEdit> {
+    return this.http.put<ScheduleEdit>(
+      this.groupOf(branchId, item),
+      { withSessionId },
+      { headers: ifMatch(item.version), context: silentErrors() },
+    );
+  }
+
+  /** It keeps its day and its Room. */
+  leaveGroup(branchId: string, item: Placed): Observable<ScheduleEdit> {
+    return this.http.delete<ScheduleEdit>(this.groupOf(branchId, item), {
+      headers: ifMatch(item.version),
+      context: silentErrors(),
+    });
+  }
+
   /** @param sessionIds Every session of the teacher's day, in the new order. */
   order(
     branchId: string,
@@ -114,7 +142,11 @@ export class ClassScheduleApi {
     return `${this.base}/${branchId}/class-schedule`;
   }
 
-  private placeOf(branchId: string, { sessionId }: ScheduleItem): string {
+  private placeOf(branchId: string, { sessionId }: Placed): string {
     return `${this.url(branchId)}/places/${sessionId}`;
+  }
+
+  private groupOf(branchId: string, item: Placed): string {
+    return `${this.placeOf(branchId, item)}/group`;
   }
 }

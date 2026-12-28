@@ -374,7 +374,7 @@ describe('the board', () => {
 
   it('comes right after one line that says since when it runs', async () => {
     const page = await openSession(recording);
-    const parts = [...page.el.querySelector('app-session-page')!.children].map((e) =>
+    const parts = [...page.el.querySelector('.line')!.parentElement!.children].map((e) =>
       e.tagName === 'APP-SESSION-BOARD' ? 'board' : e.className,
     );
     expect(parts.indexOf('board') - parts.indexOf('line')).toBe(1);

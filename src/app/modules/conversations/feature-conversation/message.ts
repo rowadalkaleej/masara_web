@@ -14,15 +14,22 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { ApiError, LanguageService, NotificationService } from '@core';
+import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
-import { AppDatePipe, ConfirmService, ErrorKey, FormField } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  ErrorKey,
+  FormField,
+  GuardianNamePipe,
+  guardianNames,
+} from '@shared';
 import { Observable, map, pairwise } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMessage, MessageReader } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover } from '../ui/focus';
+import { Address, AddressedPipe } from '../ui/address';
 import { isolated } from '../ui/isolated';
 import { messageTextControl } from '../ui/text-control';
 import { Attachment } from './attachment';
@@ -44,7 +51,9 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    AddressedPipe,
     AppDatePipe,
+    GuardianNamePipe,
     FormField,
     MatFormField,
     MatInput,
@@ -55,7 +64,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     @let m = message();
     <div class="by" [id]="'by-' + m.id">
       <strong
-        ><bdi>{{ author() }}</bdi></strong
+        ><bdi>{{ m.author | guardianName }}</bdi></strong
       >
       <span class="muted">{{ 'conversations.roles.' + m.authorRole | transloco }}</span>
       <time class="muted" dir="ltr" [attr.datetime]="m.sentAt">{{
@@ -70,7 +79,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     </div>
     @if (editLost(); as state) {
       <div class="alert alert-warning" role="alert">
-        {{ 'conversations.message.editLost.' + state | transloco }}
+        {{ 'conversations.message.editLost.' + state | addressed | transloco }}
       </div>
     }
     @if (m.state === 'Deleted') {
@@ -83,7 +92,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
           @if (changedMeanwhile()) {
             <div class="alert alert-warning" role="alert">
               <div>
-                {{ 'conversations.message.changedMeanwhile' | transloco }}
+                {{ 'conversations.message.changedMeanwhile' | addressed | transloco }}
                 <p class="text" dir="auto">{{ m.text || '—' }}</p>
               </div>
             </div>
@@ -161,7 +170,8 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
       }
     }
     @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      @let why = e.key | addressed;
+      <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
     }
     @if (showReaders()) {
       @for (r of m.readBy; track r.userId) {
@@ -221,9 +231,10 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
   `,
 })
 export class Message {
+  private readonly address = inject(Address, { optional: true });
   private readonly api = inject(ConversationsApi);
   private readonly confirm = inject(ConfirmService);
-  private readonly language = inject(LanguageService);
+  private readonly guardianName = guardianNames();
   private readonly destroyRef = inject(DestroyRef);
   private readonly notifications = inject(NotificationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -244,10 +255,6 @@ export class Message {
   /** Someone else deleted or hid it meanwhile: what is shown is out of date. */
   readonly outdated = output<void>();
 
-  protected readonly author = computed(() => {
-    const { fullName, fullNameEn } = this.message().author;
-    return personName(this.language.code(), fullName, fullNameEn);
-  });
   protected readonly editing = signal<EditForm | null>(null);
   /** The text was edited elsewhere since this edit began; the newer one is shown beside it. */
   protected readonly changedMeanwhile = signal(false);
@@ -266,8 +273,9 @@ export class Message {
       });
   }
 
-  protected nameOf(reader: MessageReader): string {
-    return isolated(personName(this.language.code(), reader.name, reader.nameEn));
+  protected nameOf({ name, nameEn }: MessageReader): string {
+    const who = name === null ? null : { fullName: name, fullNameEn: nameEn };
+    return isolated(this.guardianName(who));
   }
 
   private clearNotices(): void {
@@ -312,6 +320,10 @@ export class Message {
     this.moveFocus((host) => host.querySelector<HTMLElement>('.edit'));
   }
 
+  private toKey(key: string): string {
+    return this.address?.key(key) ?? key;
+  }
+
   protected save(form: EditForm): void {
     form.markAllAsTouched();
     if (form.invalid) return;
@@ -321,13 +333,13 @@ export class Message {
       return;
     }
     const request = this.api.edit(this.conversationId(), this.message().id, text);
-    this.change(request, 'conversations.message.editDone', form);
+    this.change(request, this.toKey('conversations.message.editDone'), form);
   }
 
   protected async delete(): Promise<void> {
     const confirmed = await this.confirm.ask({
-      titleKey: 'conversations.message.deleteTitle',
-      messageKey: 'conversations.message.deleteMessage',
+      titleKey: this.toKey('conversations.message.deleteTitle'),
+      messageKey: this.toKey('conversations.message.deleteMessage'),
       acceptKey: 'conversations.message.delete',
       danger: true,
     });
@@ -336,7 +348,7 @@ export class Message {
       return;
     }
     const request = this.api.delete(this.conversationId(), this.message().id);
-    this.remove(request, 'Deleted', 'conversations.message.deleteDone');
+    this.remove(request, 'Deleted', this.toKey('conversations.message.deleteDone'));
   }
 
   protected async hide(): Promise<void> {

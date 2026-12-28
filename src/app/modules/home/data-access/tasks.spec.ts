@@ -8,6 +8,8 @@ const empty = (): HomeData => ({
   children: [],
   parentItemsToAnswer: [],
   activitiesToDo: [],
+  unopenedReports: [],
+  reportsToPublish: [],
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],
@@ -33,6 +35,21 @@ const task = (due: string | null, kind: HomeTask['kind'] = 'enterMarks'): HomeTa
 describe('home tasks', () => {
   it('builds nothing from empty parts', () => {
     expect(buildTasks(empty(), names)).toEqual([]);
+  });
+
+  it('has a task for each report that a Supervisor has to publish, also in the summary', () => {
+    const report = (reportId: string) => ({
+      reportId,
+      student: { id: 's1', fullNameAr: 'ريم', fullNameEn: 'Reem' },
+      firstDay: '2026-03-15',
+      lastDay: '2026-06-15',
+    });
+    const reportsToPublish = [report('r1'), report('r2')];
+    const tasks = summarizeTasks(buildTasks({ ...empty(), reportsToPublish }, names));
+    expect(tasks.map((t) => [t.kind, t.about.en, t.period, t.link])).toEqual([
+      ['publishReport', 'Reem', { from: '2026-03-15', to: '2026-06-15' }, ['/iep/reports', 'r1']],
+      ['publishReport', 'Reem', { from: '2026-03-15', to: '2026-06-15' }, ['/iep/reports', 'r2']],
+    ]);
   });
 
   it('has a task for each session to finish, and one line for those that are left', () => {
