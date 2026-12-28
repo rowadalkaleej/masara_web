@@ -14,6 +14,7 @@ import {
   PageHeader,
   PageQuery,
   Tag,
+  TagTone,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
@@ -21,6 +22,13 @@ import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
 import { DeliveryItem, NotificationsApi, Page } from '../data-access/notifications.api';
 
 const EMPTY: Page<DeliveryItem> = { items: [], page: 1, pageSize: 50, totalCount: 0 };
+
+const TONES: Record<DeliveryItem['status'], TagTone> = {
+  Pending: 'warning',
+  Sent: 'success',
+  Failed: 'danger',
+  PortalClosed: 'neutral',
+};
 
 /** The delivery log: every message sent on a channel, with the destination masked; a failed one can be retried. */
 @Component({
@@ -108,12 +116,9 @@ const EMPTY: Page<DeliveryItem> = { items: [], page: 1, pageSize: 50, totalCount
             <span dir="ltr">{{ row.destination ?? '—' }}</span>
           }
           @case ('status') {
-            <app-tag
-              [tone]="
-                row.status === 'Sent' ? 'success' : row.status === 'Failed' ? 'danger' : 'warning'
-              "
-              >{{ 'notifications.deliveries.statuses.' + row.status | transloco }}</app-tag
-            >
+            <app-tag [tone]="toneOf(row.status)">{{
+              'notifications.deliveries.statuses.' + row.status | transloco
+            }}</app-tag>
           }
           @case ('actions') {
             @if (row.status === 'Failed') {
@@ -136,7 +141,7 @@ export class DeliveriesPage {
   private readonly transloco = inject(TranslocoService);
   private readonly notifications = inject(NotificationService);
   protected readonly channels = ['Sms', 'Email', 'WhatsApp'];
-  protected readonly statuses = ['Pending', 'Sent', 'Failed'];
+  protected readonly statuses = ['Pending', 'Sent', 'Failed', 'PortalClosed'];
   protected readonly channel = signal<string | null>(null);
   protected readonly status = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 50 });
@@ -155,7 +160,7 @@ export class DeliveriesPage {
       { field: 'templateKey', header: t('notifications.deliveries.event') },
       { field: 'channel', header: t('notifications.channel'), width: '7rem' },
       { field: 'destination', header: t('notifications.deliveries.destination') },
-      { field: 'status', header: t('notifications.deliveries.status'), width: '7rem' },
+      { field: 'status', header: t('notifications.deliveries.status'), width: '13rem' },
       { field: 'attempts', header: t('notifications.deliveries.attempts'), width: '6rem' },
       { field: 'actions', header: t('common.actions'), width: '8rem' },
     ];
@@ -179,10 +184,18 @@ export class DeliveriesPage {
     { requireSync: true },
   );
 
+  protected toneOf(status: DeliveryItem['status']): TagTone {
+    return TONES[status];
+  }
+
   protected retry(row: DeliveryItem): void {
     this.api.retry(row.id).subscribe({
-      next: () => {
-        this.notifications.success('notifications.deliveries.retried');
+      next: ({ status }) => {
+        if (status === 'PortalClosed') {
+          this.notifications.info('notifications.deliveries.notSent');
+        } else {
+          this.notifications.success('notifications.deliveries.retried');
+        }
         this.reload.update((n) => n + 1);
       },
       error: (e: ApiError) => {

@@ -7,6 +7,6 @@ export const CONFIGURATION_NAV_ITEMS: NavItem[] = [
     route: '/configuration',
     portal: 'staff',
     icon: 'settings',
-    permissions: ['configuration.settings.view'],
+    anyOf: ['configuration.settings.view', 'configuration.guardian_portal.manage'],
   },
 ];

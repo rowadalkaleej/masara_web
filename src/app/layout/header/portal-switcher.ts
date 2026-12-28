@@ -4,7 +4,13 @@ import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService, NotificationService, Portal, openAgain } from '@core';
+import {
+  AuthService,
+  GUARDIAN_PORTAL_CLOSED_PATH,
+  NotificationService,
+  Portal,
+  openAgain,
+} from '@core';
 
 const HOME_PATH = '/home';
 
@@ -92,6 +98,8 @@ export class PortalSwitcher {
     }
     if (result === 'switched') {
       await this.openHome();
+    } else if (result === 'closed') {
+      await this.router.navigateByUrl(GUARDIAN_PORTAL_CLOSED_PATH);
     } else if (result === 'failed') {
       this.notifications.error('errors.unavailable');
     }

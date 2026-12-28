@@ -47,8 +47,10 @@
     "statuses": {
       "Pending": "Pending",
       "Sent": "Sent",
-      "Failed": "Failed"
-    }
+      "Failed": "Failed",
+      "PortalClosed": "Not sent: portal closed"
+    },
+    "notSent": "Not sent: the Guardian portal is closed."
   },
   "keys": {
     "auth_one_time_code": "One-time code",

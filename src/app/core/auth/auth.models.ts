@@ -28,4 +28,6 @@ export const AUTH_ERROR = {
   inactive: 'auth.inactive',
   sessionExpired: 'auth.session_expired',
   refreshReused: 'auth.refresh_reused',
+  /** Also of every other request to the Guardian portal while it is closed for everybody. */
+  guardianPortalClosed: 'identity.guardian_portal.closed',
 } as const;

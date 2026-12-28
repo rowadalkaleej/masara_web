@@ -22,6 +22,7 @@ describe('portalGuard', () => {
           { path: 'my-children', canMatch: [portalGuard('guardian')], component: Page },
           { path: 'unavailable', component: Page },
           { path: 'students', component: Page },
+          { path: 'auth/guardian-portal-closed', component: Page },
         ]),
         { provide: AuthService, useValue: { portal, hasBothPortals, switchPortal } },
       ],
@@ -64,6 +65,14 @@ describe('portalGuard', () => {
       returnUrl: '/my-children?tab=results',
     });
     expect(router.url.startsWith('/unavailable?')).toBe(true);
+  });
+
+  it('goes to the page that says so when the portal is closed', async () => {
+    portal.set('staff');
+    hasBothPortals.set(true);
+    switchPortal.mockResolvedValue('closed');
+    await router.navigateByUrl('/my-children');
+    expect(router.url).toBe('/auth/guardian-portal-closed');
   });
 
   it('stays on the page when the user gives the switch up', async () => {

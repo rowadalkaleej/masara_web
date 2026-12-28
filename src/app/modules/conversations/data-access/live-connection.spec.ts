@@ -37,6 +37,11 @@ class FakeStream {
     await settle();
   }
 
+  async refuse(code: string): Promise<void> {
+    this.resolve(new Response(JSON.stringify({ code }), { status: 403 }));
+    await settle();
+  }
+
   async write(text: string): Promise<void> {
     this.controller.enqueue(new TextEncoder().encode(text));
     await settle();
@@ -72,6 +77,7 @@ describe('LiveConnection', () => {
   const accessToken = signal<string | null>(null);
   let refresh: ReturnType<typeof vi.fn<() => Observable<string>>>;
   const endSession = vi.fn();
+  const leaveGuardianPortal = vi.fn();
   let requests: FakeStream[];
   let live: LiveConnection;
   let visibility: DocumentVisibilityState;
@@ -120,12 +126,19 @@ describe('LiveConnection', () => {
       return of('fresh');
     });
     endSession.mockReset();
+    leaveGuardianPortal.mockReset();
     TestBed.configureTestingModule({
       providers: [
         { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
         {
           provide: AuthService,
-          useValue: { user, accessToken, refresh: () => refresh(), endSession },
+          useValue: {
+            user,
+            accessToken,
+            refresh: () => refresh(),
+            endSession,
+            leaveGuardianPortal,
+          },
         },
       ],
     });
@@ -430,6 +443,22 @@ describe('LiveConnection', () => {
       await latest().connect();
       await wait(14_000);
       expect(requests).toHaveLength(before + 1);
+    });
+
+    it('leaves the Guardian portal when that is closed, and does not come back by itself', async () => {
+      openScreen();
+      await latest().refuse('identity.guardian_portal.closed');
+      expect(leaveGuardianPortal).toHaveBeenCalledOnce();
+      await wait(60_000);
+      expect(requests).toHaveLength(1);
+    });
+
+    it('comes back after another refusal', async () => {
+      openScreen();
+      await latest().refuse('forbidden');
+      await wait(1000);
+      expect(requests).toHaveLength(2);
+      expect(leaveGuardianPortal).not.toHaveBeenCalled();
     });
 
     it('comes back at once when the browser is online, also in a tab nobody sees', async () => {

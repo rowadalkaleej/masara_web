@@ -107,6 +107,7 @@ describe('PortalSwitcher', () => {
               { path: 'students', component: Page },
               { path: 'no-branch', component: Page },
               { path: 'unavailable', component: Page },
+              { path: 'auth/guardian-portal-closed', component: Page },
             ],
           },
         ]),
@@ -178,6 +179,14 @@ describe('PortalSwitcher', () => {
     await choose('Guardian portal');
     expect(error).toHaveBeenCalledWith('errors.unavailable');
     expect(router.url).toBe('/students');
+  });
+
+  it('opens the page that says so when the Guardian portal is closed', async () => {
+    await open('/students', 'staff');
+    switchPortal.mockImplementation(async () => 'closed');
+    await choose('Guardian portal');
+    expect(router.url).toBe('/auth/guardian-portal-closed');
+    expect(error).not.toHaveBeenCalled();
   });
 
   it('says nothing about a switch that a later choice replaced', async () => {

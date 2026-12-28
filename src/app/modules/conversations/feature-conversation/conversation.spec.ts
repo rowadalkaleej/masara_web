@@ -118,6 +118,47 @@ describe('ConversationPage', () => {
     expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
   });
 
+  it("takes part in one's own child's conversation as staff while the Guardian portal is closed, and as a guardian again after", async () => {
+    let isClosed = true;
+    const refusal = { status: 403, code: 'identity.guardian_portal.closed', title: '' };
+    const { el, press } = await render(ConversationPage, {
+      permissions: [CP.studentsView],
+      isGuardian: true,
+      hasBothPortals: true,
+      inputs: { id: 'c1' },
+      api: {
+        conversation: () => of(conversation),
+        myChildren: () => (isClosed ? throwError(() => refusal) : myChildren()),
+      },
+    });
+    expect(el.textContent).toContain('conversations.status.staff.WaitingForGuardian');
+    isClosed = false;
+    await press('conversations.conversation.refresh');
+    expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
+  });
+
+  it('turns to the side of the staff when the Guardian portal closes while it is open, and stays there when the next answer fails', async () => {
+    const refusal = { status: 403, code: 'identity.guardian_portal.closed', title: '' };
+    const childrenAsked = vi
+      .fn(myChildren)
+      .mockReturnValueOnce(myChildren())
+      .mockReturnValueOnce(throwError(() => unavailable))
+      .mockReturnValueOnce(throwError(() => refusal))
+      .mockReturnValueOnce(throwError(() => unavailable));
+    const { el, press } = await render(ConversationPage, {
+      permissions: [CP.studentsView],
+      isGuardian: true,
+      hasBothPortals: true,
+      inputs: { id: 'c1' },
+      api: { conversation: () => of(conversation), myChildren: childrenAsked },
+    });
+    const sides = ['guardian', 'guardian', 'staff', 'staff', 'guardian'];
+    for (const [i, side] of sides.entries()) {
+      if (i) await press('conversations.conversation.refresh');
+      expect(el.textContent).toContain(`conversations.status.${side}.WaitingForGuardian`);
+    }
+  });
+
   it('sends a reply once, empties the box and shows the new message', async () => {
     const sent = new Subject<ConversationMessage>();
     const reply = vi.fn(() => sent);
