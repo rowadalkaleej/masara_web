@@ -72,7 +72,7 @@ describe('progress reports, with the real translations', () => {
         'غياب طفلكم: 3',
         'قيد الإكمال: 1',
         'لم تُسجَّل بعد: 2',
-        'أوقفنا العمل عليها',
+        'أوقفنا العمل على المهارة في 26/04/2026.',
         'اسألوا المشرف',
       ],
       bars: ['5 من 5، متقنة', '5 من 5، متقنة', '4 من 5، قريبة من الإتقان'],
@@ -91,7 +91,7 @@ describe('progress reports, with the real translations', () => {
         'Your child was absent: 3',
         'Being completed: 1',
         'Not recorded yet: 2',
-        'We stopped working on it',
+        'We stopped working on the skill on 26/04/2026.',
         'Ask the Supervisor',
       ],
       bars: ['5 of 5, mastered', '5 of 5, mastered', '4 of 5, close to mastery'],
@@ -244,6 +244,75 @@ describe('progress reports, with the real translations', () => {
     const text = words(fixture.nativeElement);
     for (const part of [line, read, publish]) expect(text).toContain(part);
     expect(text).not.toMatch(/home\.\w/);
+  });
+
+  // One person would be addressed by these. The letter speaks to the parents together.
+  const TO_ONE = /(طفل|رسالت|رد|يمكن|إمكان|تغييرات|نص|تعديل)ك(?!م)|اضغط(?!وا)|الذي تكتب(?!ون)/;
+
+  it('speaks to the parents together around the letter too, in Arabic', async () => {
+    for (const query of ['', '?skill=0']) {
+      const { el } = await letter(arabic, reportContent, query);
+      expect(words(el)).not.toMatch(TO_ONE);
+      for (const named of el.querySelectorAll('[aria-label]')) {
+        expect(named.getAttribute('aria-label')).not.toMatch(/ك(?= )/);
+      }
+      TestBed.resetTestingModule();
+    }
+    const gone = await openForGuardian('/my-children/s1/reports/r1', arabic);
+    gone.http
+      .expectOne('/api/v1/iep/my-children/s1/reports/r1')
+      .flush(null, { status: 404, statusText: 'Not found' });
+    await gone.render();
+    expect(words(gone.el)).not.toMatch(TO_ONE);
+    TestBed.resetTestingModule();
+
+    const child = await openForGuardian('/my-children/s1/iep', arabic);
+    child.http
+      .expectOne('/api/v1/iep/my-children/s1/reports')
+      .flush([{ id: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15', isOpened: false }]);
+    await child.render();
+    expect(words(child.el.querySelector('app-my-reports h2'))).toBe('تقارير تقدم طفلكم');
+    TestBed.resetTestingModule();
+
+    const error = {
+      status: 404,
+      code: 'conversations.report_discussions.report_not_found',
+      title: '',
+    };
+    const form = await render(NewReportDiscussion, {
+      ...arabic,
+      isGuardian: true,
+      inputs: { reportId: 'r1' },
+      api: { writeAboutReport: () => throwError(() => error) },
+    });
+    form.type('#report-message', 'x');
+    await form.submit();
+    expect(words(form.el)).toContain('رسالتكم');
+    expect(words(form.el)).not.toMatch(TO_ONE);
+  });
+
+  it.each([
+    { kind: 'ReportDiscussion' as const, isGuardian: true, isTogether: true },
+    { kind: 'ReportDiscussion' as const, isGuardian: false, isTogether: false },
+    { kind: 'Question' as const, isGuardian: true, isTogether: false },
+  ])('so does its discussion, and no other page: %o', async ({ kind, isGuardian, isTogether }) => {
+    for (const canWrite of [true, false]) {
+      const page = await render(ConversationPage, {
+        ...arabic,
+        isGuardian,
+        userId: 'u1',
+        inputs: { id: 'c1' },
+        api: {
+          conversation: () => of({ ...reportDiscussion, kind, canWrite }),
+          myChildren: () => of([]),
+        },
+      });
+      const text = words(page.el);
+      if (isTogether) expect(text).not.toMatch(TO_ONE);
+      else expect(text).toMatch(TO_ONE);
+      if (canWrite) expect(text).toContain(isTogether ? 'ردكم' : 'ردك');
+      TestBed.resetTestingModule();
+    }
   });
 
   it.each([

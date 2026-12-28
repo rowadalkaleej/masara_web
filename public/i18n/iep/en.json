@@ -2607,7 +2607,11 @@
       "write": "Write to the guardians"
     },
     "objectiveLeftOut": "This report no longer has this objective, so nothing was saved. What you typed is below, to copy.",
-    "notSaved": "What you typed and is not saved"
+    "notSaved": "What you typed and is not saved",
+    "backToChild": "Your child's page",
+    "savedMeanwhile": "Somebody else saved this text meanwhile. If you save yours, it takes its place:",
+    "removedMeanwhile": "Somebody else took the saved text away meanwhile. If you save yours, it is there again.",
+    "drawing": "Results by held date, the oldest on the left. The arrow keys go from one result to the next."
   },
   "reports": {
     "title": "Progress reports",

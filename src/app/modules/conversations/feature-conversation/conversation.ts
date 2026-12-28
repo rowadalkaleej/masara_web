@@ -53,6 +53,7 @@ import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover, isFocusLeftBy } from '../ui/focus';
+import { Address, AddressedPipe } from '../ui/address';
 import { isolated } from '../ui/isolated';
 import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
@@ -89,6 +90,7 @@ const SHOWN_PART = 0.5;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AppDatePipe,
+    AddressedPipe,
     ReactiveFormsModule,
     RouterLink,
     TranslocoPipe,
@@ -158,11 +160,12 @@ const SHOWN_PART = 0.5;
       <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
       @if (failed()) {
         <div class="alert alert-danger" role="alert">
-          {{ 'conversations.conversation.failed' | transloco }}
+          {{ 'conversations.conversation.failed' | addressed | transloco }}
         </div>
       }
       @if (actionError(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+        @let why = e.key | addressed;
+        <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
       }
       @if (c.isHidden) {
         <p class="card hidden">
@@ -253,7 +256,8 @@ const SHOWN_PART = 0.5;
       @if (c.canWrite) {
         <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
           @if (error(); as e) {
-            <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+            @let why = e.key | addressed;
+            <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
           }
           @if (c.status === 'Closed' && reader() === 'guardian') {
             <p class="reopens muted">
@@ -261,7 +265,7 @@ const SHOWN_PART = 0.5;
             </p>
           }
           <app-form-field
-            [label]="'conversations.conversation.reply' | transloco"
+            [label]="'conversations.conversation.reply' | addressed | transloco"
             for="reply"
             [required]="!form.controls.files.value.length"
             [control]="form.controls.text"
@@ -294,13 +298,15 @@ const SHOWN_PART = 0.5;
             (isOnlyGuardian()
               ? 'conversations.conversation.studentLeft'
               : 'conversations.errors.conversations.read_only'
-            ) | transloco
+            )
+              | addressed
+              | transloco
           }}
         </p>
       }
     } @else if (failed()) {
       <div class="card">
-        <p>{{ 'conversations.conversation.failed' | transloco }}</p>
+        <p>{{ 'conversations.conversation.failed' | addressed | transloco }}</p>
         <button matButton="outlined" type="button" (click)="refresh()">
           {{ 'conversations.conversation.refresh' | transloco }}
         </button>
@@ -309,6 +315,7 @@ const SHOWN_PART = 0.5;
       <p class="muted">{{ 'common.loading' | transloco }}</p>
     }
   `,
+  providers: [Address],
   styles: `
     :host {
       display: block;
@@ -495,6 +502,8 @@ export class ConversationPage {
   protected readonly liveProblem = signal<LiveProblem | null>(null);
 
   constructor() {
+    inject(Address).isTogether = () =>
+      this.conversation()?.kind === 'ReportDiscussion' && this.reader() === 'guardian';
     toObservable(this.id)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.open());

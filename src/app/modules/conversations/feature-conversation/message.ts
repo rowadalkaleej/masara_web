@@ -29,6 +29,7 @@ import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMessage, MessageReader } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover } from '../ui/focus';
+import { Address, AddressedPipe } from '../ui/address';
 import { isolated } from '../ui/isolated';
 import { messageTextControl } from '../ui/text-control';
 import { Attachment } from './attachment';
@@ -50,6 +51,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    AddressedPipe,
     AppDatePipe,
     GuardianNamePipe,
     FormField,
@@ -77,7 +79,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     </div>
     @if (editLost(); as state) {
       <div class="alert alert-warning" role="alert">
-        {{ 'conversations.message.editLost.' + state | transloco }}
+        {{ 'conversations.message.editLost.' + state | addressed | transloco }}
       </div>
     }
     @if (m.state === 'Deleted') {
@@ -90,7 +92,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
           @if (changedMeanwhile()) {
             <div class="alert alert-warning" role="alert">
               <div>
-                {{ 'conversations.message.changedMeanwhile' | transloco }}
+                {{ 'conversations.message.changedMeanwhile' | addressed | transloco }}
                 <p class="text" dir="auto">{{ m.text || '—' }}</p>
               </div>
             </div>
@@ -168,7 +170,8 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
       }
     }
     @if (error(); as e) {
-      <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
+      @let why = e.key | addressed;
+      <div class="alert alert-danger" role="alert">{{ why | transloco: e.params }}</div>
     }
     @if (showReaders()) {
       @for (r of m.readBy; track r.userId) {
@@ -228,6 +231,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
   `,
 })
 export class Message {
+  private readonly address = inject(Address, { optional: true });
   private readonly api = inject(ConversationsApi);
   private readonly confirm = inject(ConfirmService);
   private readonly guardianName = guardianNames();
@@ -316,6 +320,10 @@ export class Message {
     this.moveFocus((host) => host.querySelector<HTMLElement>('.edit'));
   }
 
+  private toKey(key: string): string {
+    return this.address?.key(key) ?? key;
+  }
+
   protected save(form: EditForm): void {
     form.markAllAsTouched();
     if (form.invalid) return;
@@ -325,13 +333,13 @@ export class Message {
       return;
     }
     const request = this.api.edit(this.conversationId(), this.message().id, text);
-    this.change(request, 'conversations.message.editDone', form);
+    this.change(request, this.toKey('conversations.message.editDone'), form);
   }
 
   protected async delete(): Promise<void> {
     const confirmed = await this.confirm.ask({
-      titleKey: 'conversations.message.deleteTitle',
-      messageKey: 'conversations.message.deleteMessage',
+      titleKey: this.toKey('conversations.message.deleteTitle'),
+      messageKey: this.toKey('conversations.message.deleteMessage'),
       acceptKey: 'conversations.message.delete',
       danger: true,
     });
@@ -340,7 +348,7 @@ export class Message {
       return;
     }
     const request = this.api.delete(this.conversationId(), this.message().id);
-    this.remove(request, 'Deleted', 'conversations.message.deleteDone');
+    this.remove(request, 'Deleted', this.toKey('conversations.message.deleteDone'));
   }
 
   protected async hide(): Promise<void> {

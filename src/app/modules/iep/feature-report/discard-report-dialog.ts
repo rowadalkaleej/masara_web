@@ -93,9 +93,18 @@ export class DiscardReportDialog implements HasUnsavedChanges {
       done: () => this.ref.close(),
       refused: (key) => this.error.set(key),
       stillShown: (report) => {
-        // The page behind says why.
-        if (!report.canEdit) this.ref.close();
-        return report.canEdit;
+        if (report.canEdit) return true;
+        // The page behind says why, and has the reason to copy.
+        this.store.keep([
+          {
+            titleKey: 'iep.actions.reason',
+            about: '',
+            text: this.reason.value.trim(),
+            stillShown: () => false,
+          },
+        ]);
+        this.ref.close();
+        return false;
       },
       saidKey: 'iep.report.discard.done',
     });

@@ -88,7 +88,29 @@ describe('the letter of a progress report', () => {
     ]);
     expect([...more.querySelectorAll('.other')].map(words)).toEqual([
       'Waits for her turn iep.report.others.NotStarted',
-      'Writes her name iep.report.others.Stopped ( 26/04/2026 ) First the skills before writing',
+      'Writes her name iep.report.changes.Stopped First the skills before writing',
+    ]);
+  });
+
+  it('says all that changed of a skill that is not started or stopped, and why', async () => {
+    const [waits, writes] = [reportContent.skills![2], reportContent.skills![4]];
+    const target = { kind: 'TargetChanged', date: '2026-04-01', from: 5, to: 8 } as const;
+    const { el } = await open({
+      ...reportContent,
+      skills: [
+        { ...waits, changes: [{ ...target, reason: 'Ready for more' }] },
+        {
+          ...writes,
+          changes: [target, { kind: 'Reopened', date: '2026-04-02' }, ...writes.changes!],
+        },
+        // Without the progress only its status is known.
+        { ...writes, changes: undefined },
+      ],
+    });
+    expect([...el.querySelectorAll('.other')].map(words)).toEqual([
+      'Waits for her turn iep.report.others.NotStarted iep.report.changes.TargetMoved Ready for more',
+      'Writes her name iep.report.changes.TargetMoved iep.report.changes.Reopened iep.report.changes.Stopped First the skills before writing',
+      'Writes her name iep.report.others.Stopped',
     ]);
   });
 

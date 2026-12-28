@@ -56,7 +56,9 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
           role="group"
           [attr.width]="width()"
           [attr.height]="height"
-          [attr.aria-label]="'iep.chart.drawing' | transloco"
+          [attr.aria-label]="
+            (isForGuardian() ? 'iep.report.drawing' : 'iep.chart.drawing') | transloco
+          "
           (pointerdown)="point($event)"
           (pointermove)="point($event)"
         >

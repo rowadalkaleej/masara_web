@@ -31,7 +31,7 @@ import { ReportReader } from './report-reader';
       [subtitle]="r ? (r.content.student | iepStudentName) : ''"
     >
       <a actions matButton="outlined" [routerLink]="['/my-children', studentId()]">
-        {{ 'iep.myIep.backToChild' | transloco }}
+        {{ 'iep.report.backToChild' | transloco }}
       </a>
     </app-page-header>
     @if (r) {
@@ -70,7 +70,6 @@ import { ReportReader } from './report-reader';
     }
     .foot a {
       inline-size: 100%;
-      min-block-size: 48px;
       font-size: 16px;
     }
   `,

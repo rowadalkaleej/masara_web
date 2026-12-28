@@ -262,6 +262,10 @@ describe('HomeQueue', () => {
         '/my-children/s2/reports/r1',
       ]);
       expect(lines[2].textContent).toContain('home.newReport');
+      // Two of them are told apart by their period.
+      const seen = lines[2].cloneNode(true) as Element;
+      seen.querySelectorAll('.cdk-visually-hidden').forEach((e) => e.remove());
+      expect(seen.textContent).toMatch(/15\/03\/2026 – 15\/06\/2026/);
       const task = el.querySelector('app-task-row')!;
       expect(task.textContent).toContain('home.tasks.readReport');
       expect(task.querySelector('.detail')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(

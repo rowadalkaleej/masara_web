@@ -5,9 +5,10 @@ import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { AppDatePipe, translationChanges } from '@shared';
 import { GuardianObjectiveStatus, GuardianProvider } from '../data-access/guardian-models';
-import { ReportChange, ReportContent, ReportSkill } from '../data-access/report-models';
+import { ReportContent, ReportSkill } from '../data-access/report-models';
 import { IepTextPipe, isolated, studentName } from '../ui/iep-ui';
 import { SkillSteps } from '../ui/skill-steps';
+import { SkillChanges } from './skill-changes';
 import { SupervisorSays } from './supervisor-says';
 
 /** A skill opens when there is more to read than its name. */
@@ -23,6 +24,7 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
     IepTextPipe,
     MatIcon,
     RouterLink,
+    SkillChanges,
     SkillSteps,
     SupervisorSays,
     TranslocoPipe,
@@ -112,17 +114,11 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
             <h3>
               <bdi>{{ o.skill.name | iepText }}</bdi>
             </h3>
-            <p>
-              {{ 'iep.report.others.' + o.skill.status | transloco }}
-              @if (o.stop; as stop) {
-                (<bdi>{{ stop.date | appDate }}</bdi
-                >)
-              }
-            </p>
-            @if (o.stop?.reason; as reason) {
-              <p class="reason">
-                <bdi>{{ reason }}</bdi>
-              </p>
+            @if (o.tellsStatus) {
+              <p>{{ 'iep.report.others.' + o.skill.status | transloco }}</p>
+            }
+            @if (o.skill.changes?.length) {
+              <app-skill-changes [skill]="o.skill" />
             }
             @if (o.skill.comment; as comment) {
               <app-supervisor-says [text]="comment" [supervisor]="supervisor()" />
@@ -233,10 +229,6 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
     .other h3 {
       font-size: 18px;
     }
-    .reason {
-      white-space: pre-wrap;
-      color: var(--color-text-secondary);
-    }
   `,
 })
 export class ReportLetter {
@@ -265,13 +257,11 @@ export class ReportLetter {
     return sessions?.total ? sessions : null;
   });
 
-  /** Those that were not started, and those that were stopped, with when and why. */
+  /** Those that were not started, and those that were stopped. That one was stopped is among its changes, unless they are not shown. */
   protected readonly others = computed(() =>
     [...this.ofStatus('NotStarted'), ...this.ofStatus('Stopped')].map(({ skill }) => ({
       skill,
-      stop: skill.changes?.find(
-        (c): c is Extract<ReportChange, { reason?: string }> => c.kind === 'Stopped',
-      ),
+      tellsStatus: !skill.changes?.some(({ kind }) => kind === 'Stopped'),
     })),
   );
 

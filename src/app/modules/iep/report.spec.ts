@@ -121,6 +121,135 @@ describe('a Draft of a progress report', () => {
     expect((await page.answer('comment', draftReport)).headers.get('If-Match')).toBe('"9"');
   });
 
+  describe('when somebody else saves a text while one is typed', () => {
+    const empty = { ...draftReport, content: { ...draftReport.content, message: null } };
+    const theirs = {
+      ...draftReport,
+      content: { ...draftReport.content, message: 'Theirs' },
+      version: 9,
+    };
+    const alert = (page: { el: Element }) =>
+      words(messageCard(page.el).querySelector('[role=alert]'));
+
+    it('keeps the first message open after a conflict, beside theirs, and publishes nothing', async () => {
+      const page = await open(empty);
+      await page.write('report-message-', 'Mine');
+      await page.save(messageCard(page.el));
+      page.http.expectOne(`${REPORT}/comment`).flush(...CONFLICT);
+      await page.render();
+      page.http.expectOne(REPORT).flush(theirs);
+      await page.render();
+      expect(page.field('report-message-')!.value).toBe('Mine');
+      expect(alert(page)).toBe('iep.report.conflict');
+      expect(words(messageCard(page.el).querySelector('.theirs'))).toBe(
+        'iep.report.savedMeanwhile Theirs',
+      );
+      await page.click(page.button('iep.report.publish.open'));
+      expect(words(page.el.querySelector('[role=alert]'))).toBe('iep.report.publish.unsaved');
+      await page.router.navigateByUrl('/iep/today');
+      expect(page.asked.map((a) => a.titleKey)).toEqual(['common.unsavedTitle']);
+    });
+
+    it('keeps it also when it was another text that was saved, and Cancel shows theirs', async () => {
+      const page = await open(empty);
+      await page.write('report-message-', 'Mine');
+      await page.click(page.button('iep.report.comment.add', page.objective('Starts a task')));
+      await page.write('report-comment-o4', 'Well done');
+      await page.save(page.objective('Starts a task'));
+      await page.answer('objectives/o4/comment', theirs);
+      expect(page.field('report-message-')!.value).toBe('Mine');
+      expect(words(messageCard(page.el).querySelector('.theirs'))).toContain('Theirs');
+      await page.click(page.button('common.cancel', messageCard(page.el)));
+      expect(page.field('report-message-')).toBeNull();
+      expect(words(messageCard(page.el))).toContain('Theirs');
+    });
+
+    it('says so too when they took the text away', async () => {
+      const page = await open(draftReport);
+      const animals = page.objective('Names animals');
+      await page.click(page.button('iep.report.note.title', animals));
+      await page.write('report-note-o1', 'Mine');
+      await page.click(page.button('iep.edit', messageCard(page.el)));
+      await page.write('report-message-', 'Better');
+      await page.save(messageCard(page.el));
+      const objectives = draftReport.objectives.map((o) => ({ ...o, note: null }));
+      await page.answer('comment', { ...draftReport, objectives });
+      expect(page.field('report-note-o1')!.value).toBe('Mine');
+      expect(words(animals.querySelector('.theirs'))).toBe('iep.report.removedMeanwhile');
+    });
+
+    it('does not take a field that was emptied again for a text to take away', async () => {
+      const page = await open(empty);
+      await page.write('report-message-', 'Mine');
+      await page.write('report-message-', '');
+      await page.click(page.button('iep.report.comment.add', page.objective('Starts a task')));
+      await page.write('report-comment-o4', 'Well done');
+      await page.save(page.objective('Starts a task'));
+      await page.answer('objectives/o4/comment', theirs);
+      expect(page.field('report-message-')).toBeNull();
+      expect(words(messageCard(page.el))).toContain('Theirs');
+    });
+
+    it('keeps what is typed while the text before it is being saved', async () => {
+      const page = await open(empty);
+      await page.write('report-message-', 'First');
+      await page.save(messageCard(page.el));
+      await page.write('report-message-', 'First and more');
+      await page.answer('comment', {
+        ...empty,
+        content: { ...empty.content, message: 'First' },
+        version: 8,
+      });
+      expect(page.field('report-message-')!.value).toBe('First and more');
+      expect(messageCard(page.el).querySelector('.theirs')).toBeNull();
+      await page.save(messageCard(page.el));
+      const sent = await page.answer('comment', draftReport);
+      expect(sent.body).toEqual({ text: 'First and more' });
+      expect(page.field('report-message-')).toBeNull();
+    });
+
+    it('keeps the text also when the report cannot be read any more', async () => {
+      const page = await open(empty);
+      await page.write('report-message-', 'Mine');
+      await page.save(messageCard(page.el));
+      page.http.expectOne(`${REPORT}/comment`).flush(...CONFLICT);
+      await page.render();
+      page.http
+        .expectOne(REPORT)
+        .flush({ code: 'iep.reports.not_found' }, { status: 404, statusText: 'Not found' });
+      await page.render();
+      expect(words(page.el.querySelector('.not-saved'))).toContain('Mine');
+    });
+
+    it('keeps the reason of a discard that came too late', async () => {
+      const page = await open(draftReport);
+      await page.click(page.button('iep.report.discard.open'));
+      await page.write('discard-reason', 'Too early');
+      await page.click(page.button('iep.report.discard.send', dialog()!));
+      page.http.expectOne(`${REPORT}/discard`).flush(...refused('iep.reports.draft_only'));
+      await page.render();
+      page.http.expectOne(REPORT).flush(publishedReport);
+      await page.render();
+      await dialogGone(page);
+      expect(words(page.el.querySelector('.not-saved'))).toContain('Too early');
+    });
+  });
+
+  it('never shows an objective the progress of another one', async () => {
+    const [animals, , ...others] = draftReport.content.skills!;
+    const content = { ...draftReport.content, skills: [animals, ...others] };
+    const { objective } = await open({ ...draftReport, content });
+    // The second one has no skill now. The others are found by their name.
+    expect(objective('Asks for what she wants').querySelector('app-skill-steps')).toBeNull();
+    expect(objective('Names animals').querySelectorAll('.filled')).toHaveLength(4);
+    expect(words(objective('Starts a task'))).toContain('iep.report.words.Progressing');
+    TestBed.resetTestingModule();
+    // With two of one name nobody knows which is which.
+    const twins = draftReport.objectives.map((o) => ({ ...o, performance: animals.name }));
+    const second = await open({ ...draftReport, objectives: twins, content });
+    expect(second.el.querySelector('app-skill-steps')).toBeNull();
+  });
+
   it('shows exactly the letter of the guardian, and keeps what is typed behind it', async () => {
     const page = await open(draftReport);
     await page.click(page.button('iep.edit', messageCard(page.el)));

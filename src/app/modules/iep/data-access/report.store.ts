@@ -27,7 +27,8 @@ const filledIn = ({ skills, ...content }: ReportContent): string =>
 
 /** What a person typed and did not save. */
 export interface TypedText {
-  kind: 'message' | 'comment' | 'note';
+  /** What it was for, as a translation key. */
+  titleKey: string;
   /** The objective by name. Empty for the message. */
   about: string;
   text: string;
@@ -144,7 +145,10 @@ export class ReportStore {
       },
       error: (e: ApiError) => {
         if (id !== this.id) return;
-        if (e.status === 404 || e.status === 403) this.report.set(null);
+        if (e.status === 404 || e.status === 403) {
+          this.keep(this.typed());
+          this.report.set(null);
+        }
         this.error.set(reportErrorKey(e));
       },
     });
@@ -157,8 +161,12 @@ export class ReportStore {
     else if (before && filledIn(before.content) !== filledIn(next.content)) {
       this.numbersChanged.set(true);
     }
-    const gone = this.typed().filter((typed) => !typed.stillShown(next));
-    if (gone.length) this.notSaved.update((texts) => [...texts, ...gone]);
+    this.keep(this.typed().filter((typed) => !typed.stillShown(next)));
     this.report.set(next);
+  }
+
+  /** For texts whose field goes. */
+  keep(gone: readonly TypedText[]): void {
+    if (gone.length) this.notSaved.update((texts) => [...texts, ...gone]);
   }
 }

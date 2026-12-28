@@ -195,7 +195,7 @@ test('a Supervisor publishes a progress report, and a guardian reads it on a pho
   await test.step('the guardian asks the Supervisor about it', async () => {
     await guardian.getByRole('link', { name: 'اسألوا المشرف' }).tap();
     const question = `ماذا نفعل في البيت؟ ${run}`;
-    await guardian.getByLabel('رسالتك').fill(question);
+    await guardian.getByLabel('رسالتكم').fill(question);
     await expectNoViolations(guardian, 'first message about a progress report');
     await guardian.getByRole('button', { name: 'إرسال' }).tap();
     await expect(guardian).toHaveURL(/\/conversations\/[\w-]+$/);

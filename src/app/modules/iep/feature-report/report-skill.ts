@@ -14,19 +14,28 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { appDateText, localText, translationChanges } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { ObjectiveChartData } from '../data-access/progress-models';
-import { ReportChange, ReportSkill, SkillProgress } from '../data-access/report-models';
+import { ReportSkill, SkillProgress } from '../data-access/report-models';
 import { shownResult } from '../data-access/session-values';
 import { plainMeasure } from '../feature-my-iep/my-status';
 import { IepTextPipe, isolated } from '../ui/iep-ui';
 import { ObjectiveChart } from '../ui/objective-chart';
 import { SkillSteps } from '../ui/skill-steps';
+import { SkillChanges } from './skill-changes';
 import { SupervisorSays } from './supervisor-says';
 
 /** One skill of a report: its numbers, its chart, what changed and why, and what the Supervisor says of it. */
 @Component({
   selector: 'app-report-skill',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, MatButton, ObjectiveChart, SkillSteps, SupervisorSays, TranslocoPipe],
+  imports: [
+    IepTextPipe,
+    MatButton,
+    ObjectiveChart,
+    SkillChanges,
+    SkillSteps,
+    SupervisorSays,
+    TranslocoPipe,
+  ],
   template: `
     @let s = skill();
     <button matButton="outlined" class="back" type="button" (click)="closed.emit()">
@@ -62,24 +71,10 @@ import { SupervisorSays } from './supervisor-says';
         <app-objective-chart [chart]="c" [isForGuardian]="true" />
       }
     }
-    @if (changes().length || s.progress?.followUpCheck) {
+    @if (s.changes?.length || s.progress?.followUpCheck) {
       <section class="changes">
         <h3>{{ 'iep.report.changed' | transloco }}</h3>
-        <ul>
-          @for (c of changes(); track $index) {
-            <li>
-              {{ c.text }}
-              @if (c.reason) {
-                <p class="reason">
-                  <bdi>{{ c.reason }}</bdi>
-                </p>
-              }
-            </li>
-          }
-          @if (s.progress?.followUpCheck; as check) {
-            <li>{{ 'iep.report.check.' + check | transloco }}</li>
-          }
-        </ul>
+        <app-skill-changes [skill]="s" />
       </section>
     }
     @if (s.comment; as comment) {
@@ -93,12 +88,9 @@ import { SupervisorSays } from './supervisor-says';
       line-height: 1.6;
       overflow-wrap: anywhere;
     }
-    .back {
-      min-block-size: 48px;
-    }
     h2 {
       margin: 16px 0 8px;
-      font-size: 24px;
+      font-size: 26px;
       line-height: 1.35;
       color: var(--color-primary-ink);
     }
@@ -138,21 +130,6 @@ import { SupervisorSays } from './supervisor-says';
       font-size: 20px;
       font-weight: 700;
       color: var(--color-primary-ink);
-    }
-    ul {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    li {
-      padding-block: 12px;
-    }
-    li + li {
-      border-block-start: 1px solid var(--color-border);
-    }
-    .reason {
-      white-space: pre-wrap;
-      color: var(--color-text-secondary);
     }
   `,
 })
@@ -229,29 +206,8 @@ export class ReportSkillView {
     };
   });
 
-  protected readonly changes = computed(() => {
-    this.translations();
-    const { changes = [], progress } = this.skill();
-    return changes.map((change) => ({
-      text: this.changeText(change, progress),
-      reason: 'reason' in change ? change.reason : undefined,
-    }));
-  });
-
   focus(): void {
     this.title().nativeElement.focus();
-  }
-
-  private changeText(change: ReportChange, progress: SkillProgress | undefined): string {
-    const on = isolated(this.dateText(change.date));
-    if (change.kind !== 'TargetChanged') return this.t(`changes.${change.kind}`, { on });
-    const { from = null, to = null } = change;
-    // A target that was set for the first time has no value before, and one that was taken away none after.
-    if (!progress || to === null) return this.t('changes.TargetChanged', { on });
-    const params = { on, to: this.valueText(to, progress) };
-    return from === null
-      ? this.t('changes.TargetSet', params)
-      : this.t('changes.TargetMoved', { ...params, from: this.valueText(from, progress) });
   }
 
   private valueText(value: number, { measurementType, unit }: SkillProgress): string {

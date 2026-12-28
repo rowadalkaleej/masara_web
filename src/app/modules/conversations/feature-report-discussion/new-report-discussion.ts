@@ -47,7 +47,7 @@ import { textControl } from '../ui/text-control';
     }
     <form class="card" [formGroup]="form" (ngSubmit)="send()" novalidate>
       <app-form-field
-        [label]="'conversations.report.message' | transloco"
+        [label]="'conversations.report.message.' + side() | transloco"
         for="report-message"
         [required]="true"
         [control]="form.controls.message"
@@ -109,7 +109,7 @@ export class NewReportDiscussion implements HasUnsavedChanges {
     const message = this.form.controls.message.value.trim();
     this.api.writeAboutReport(this.reportId() ?? '', message).subscribe({
       next: ({ id }) => {
-        this.notifications.success('conversations.report.sent');
+        this.notifications.success(`conversations.report.sent.${this.side()}`);
         // The person may have gone to another page while it was being sent.
         if (this.destroyRef.destroyed) return;
         this.form.reset();

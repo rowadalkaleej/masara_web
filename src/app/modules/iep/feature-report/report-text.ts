@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -42,6 +43,18 @@ import { IepPersonPipe } from '../ui/iep-ui';
           [rows]="kind() === 'message' ? 5 : 3"
           [hintKey]="'iep.report.' + kind() + '.hint'"
         />
+        @if (isOutdated()) {
+          <div class="theirs">
+            @if (text(); as saved) {
+              <p class="label">{{ 'iep.report.savedMeanwhile' | transloco }}</p>
+              <p class="text">
+                <bdi>{{ saved }}</bdi>
+              </p>
+            } @else {
+              <p class="label">{{ 'iep.report.removedMeanwhile' | transloco }}</p>
+            }
+          </div>
+        }
         <div class="form-actions">
           @if (!isAlwaysOpen()) {
             <button matButton type="button" [disabled]="store.busy()" (click)="close()">
@@ -101,6 +114,9 @@ import { IepPersonPipe } from '../ui/iep-ui';
     .muted {
       font-size: 13px;
     }
+    .theirs {
+      margin-block: 12px;
+    }
     .text ~ button {
       margin-block-start: 8px;
     }
@@ -127,8 +143,17 @@ export class ReportText implements HasUnsavedChanges {
   protected readonly form = new FormInPlace<'edit'>(() => this.place()?.nativeElement.focus());
   /** The report needs a message, so its field stands open until there is one. */
   protected readonly isAlwaysOpen = computed(() => this.kind() === 'message' && !this.text());
+  /** What was saved when the person began to type. */
+  private readonly base = signal('');
+  private readonly typed = signal('');
+  /** The person typed something else. Its field stays open then, whatever the report brings. */
+  private readonly isTyped = computed(() => this.typed() !== this.base());
+  /** Somebody else saved another text since. */
+  protected readonly isOutdated = computed(
+    () => this.isTyped() && (this.text() ?? '') !== this.base(),
+  );
   protected readonly edits = computed(
-    () => this.canEdit() && (this.isAlwaysOpen() || !!this.form.opened()),
+    () => this.canEdit() && (this.isAlwaysOpen() || !!this.form.opened() || this.isTyped()),
   );
   protected readonly inputId = computed(() => `report-${this.kind()}-${this.objectiveId()}`);
   protected readonly error = signal<string | null>(null);
@@ -138,24 +163,29 @@ export class ReportText implements HasUnsavedChanges {
   });
 
   constructor() {
+    this.control.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((value) => this.typed.set(value.trim()));
     effect(() => {
-      const text = this.text();
-      // What was typed and not saved stays.
+      const text = this.text() ?? '';
       untracked(() => {
-        if (!this.control.dirty) this.control.reset(text ?? '');
+        // What was typed and not saved stays, unless it is what is saved now.
+        if (this.isTyped() && this.typed() !== text) return;
+        if (this.isTyped()) this.error.set(null);
+        this.show(text);
       });
     });
   }
 
   hasUnsavedChanges(): boolean {
-    return this.edits() && this.control.dirty && this.typed() !== (this.text() ?? '');
+    return this.edits() && this.isTyped() && this.typed() !== (this.text() ?? '');
   }
 
   /** What is typed here and not saved. */
   unsaved(): TypedText | null {
     if (!this.hasUnsavedChanges()) return null;
     return {
-      kind: this.kind(),
+      titleKey: `iep.report.${this.kind()}.title`,
       about: this.about(),
       text: this.typed(),
       stillShown: (report) => this.mayStill(report),
@@ -176,7 +206,11 @@ export class ReportText implements HasUnsavedChanges {
     this.error.set(null);
     const text = this.typed();
     this.store.save((report) => this.send(report, text), {
-      done: () => this.close(),
+      done: () => {
+        if (this.typed() === text) return this.close();
+        // The person went on typing.
+        this.base.set(text);
+      },
       refused: (key) => this.error.set(key),
       stillShown: (report) => this.mayStill(report),
       saidKey: 'iep.report.saved',
@@ -185,9 +219,14 @@ export class ReportText implements HasUnsavedChanges {
 
   /** Shows the text as it is saved. */
   protected close(): void {
-    this.control.reset(this.text() ?? '');
+    this.show(this.text() ?? '');
     this.error.set(null);
     this.form.close();
+  }
+
+  private show(text: string): void {
+    this.base.set(text.trim());
+    this.control.reset(text);
   }
 
   private send(report: ProgressReport, text: string) {
@@ -201,9 +240,5 @@ export class ReportText implements HasUnsavedChanges {
     if (this.kind() === 'message') return report.canEdit;
     const objective = report.objectives.find((o) => o.objectiveId === this.objectiveId());
     return !!objective && (this.kind() === 'note' ? objective.canNote : report.canEdit);
-  }
-
-  private typed(): string {
-    return this.control.value.trim();
   }
 }

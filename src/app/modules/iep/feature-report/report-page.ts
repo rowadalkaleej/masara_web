@@ -23,6 +23,8 @@ import {
   Tag,
 } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
+import { IepText } from '../data-access/models';
+import { ProgressReport, ReportSkill } from '../data-access/report-models';
 import { ReportStore } from '../data-access/report.store';
 import { ReportsApi } from '../data-access/reports.api';
 import { PartDialog } from '../feature-iep/iep-dialog';
@@ -36,8 +38,24 @@ import {
 import { REPORT_TONES } from '../ui/report-tones';
 import { SkillSteps } from '../ui/skill-steps';
 import { DiscardReportDialog } from './discard-report-dialog';
+import { NotSavedTexts } from './not-saved-texts';
 import { ReportReader } from './report-reader';
 import { ReportText } from './report-text';
+
+/**
+ * The skill of the letter that is the objective at this place. Both lists have the order of the IEP, so in lists of one length it is at the
+ * same place. Otherwise only its name tells, when no other one has it. Undefined when nobody can say.
+ */
+function skillOf({ objectives, content }: ProgressReport, place: number): ReportSkill | undefined {
+  const skills = content.skills ?? [];
+  const { ar, en } = objectives[place].performance;
+  const isIt = (name: IepText) => name.ar === ar && name.en === en;
+  const there = skills[place];
+  if (skills.length === objectives.length) return isIt(there.name) ? there : undefined;
+  const found = skills.filter(({ name }) => isIt(name));
+  const isAlone = objectives.filter(({ performance }) => isIt(performance)).length === 1;
+  return found.length === 1 && isAlone ? found[0] : undefined;
+}
 
 /**
  * A progress report for the staff. While it is a Draft, the Supervisors write to the guardians and decide whether it goes out, and
@@ -54,6 +72,7 @@ import { ReportText } from './report-text';
     IepTextPipe,
     LoadFailed,
     MatButton,
+    NotSavedTexts,
     PageHeader,
     ReportReader,
     ReportText,
@@ -102,27 +121,7 @@ import { ReportText } from './report-text';
       @if (store.error() ?? error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
-      @if (store.notSaved(); as texts) {
-        @if (texts.length) {
-          <section class="card not-saved">
-            <h2 class="card-title">{{ 'iep.report.notSaved' | transloco }}</h2>
-            @for (t of texts; track $index) {
-              <p class="muted">
-                {{ 'iep.report.' + t.kind + '.title' | transloco }}
-                @if (t.about) {
-                  · <bdi>{{ t.about }}</bdi>
-                }
-              </p>
-              <p class="text">
-                <bdi>{{ t.text }}</bdi>
-              </p>
-            }
-            <button matButton="outlined" type="button" (click)="store.notSaved.set([])">
-              {{ 'common.close' | transloco }}
-            </button>
-          </section>
-        }
-      }
+      <app-not-saved-texts />
       <div role="status">
         @if (store.numbersChanged()) {
           <div class="alert alert-info">{{ 'iep.report.numbersChanged' | transloco }}</div>
@@ -255,6 +254,7 @@ import { ReportText } from './report-text';
       </div>
     } @else {
       <app-page-header [title]="'iep.report.title' | transloco" />
+      <app-not-saved-texts />
       @if (store.loading()) {
         <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
       } @else if (store.error() === 'errors.unavailable') {
@@ -283,12 +283,6 @@ import { ReportText } from './report-text';
       .preview {
         max-inline-size: 48rem;
         margin: 0 auto 16px;
-      }
-      .not-saved {
-        margin-block-end: 16px;
-      }
-      .not-saved .text {
-        margin-block-end: 12px;
       }
       .objective {
         display: grid;
@@ -339,7 +333,7 @@ export class ReportPage implements HasUnsavedChanges {
     const report = this.store.report();
     return (report?.objectives ?? []).map((item, i) => ({
       item,
-      progress: report!.content.skills?.[i]?.progress,
+      progress: skillOf(report!, i)?.progress,
     }));
   });
 
