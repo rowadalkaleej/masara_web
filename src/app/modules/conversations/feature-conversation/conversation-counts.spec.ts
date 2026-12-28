@@ -1,11 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
 import { ConfirmService } from '@shared';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { CP } from '../data-access/permissions';
 import { LiveEvent } from '../data-access/live-events';
 import { BranchInbox } from '../feature-branch-inbox/branch-inbox';
-import { conversation, intersect, item, pageOf, render, riyadh } from '../testing';
+import {
+  conversation,
+  intersect,
+  item,
+  linkedReport,
+  pageOf,
+  render,
+  reportRequest,
+  riyadh,
+} from '../testing';
 import { ConversationPage } from './conversation';
 
 const guardian = { permissions: [CP.myChildrenView], isGuardian: true };
@@ -46,6 +55,19 @@ describe('the counts of the menu', () => {
     const { load, read } = await open(guardian);
     expect(load).not.toHaveBeenCalled();
     await read();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('are read again when they opened a report request that was answered without a message', async () => {
+    const told = new Subject<void>();
+    const read = vi.fn(() => told);
+    const { load } = await open(guardian, {
+      conversation: () => of({ ...reportRequest, lines: [linkedReport] }),
+      read,
+    });
+    expect(read).toHaveBeenCalledExactlyOnceWith('c1', null);
+    expect(load).not.toHaveBeenCalled();
+    told.complete();
     expect(load).toHaveBeenCalledTimes(1);
   });
 

@@ -804,6 +804,8 @@ export class ConversationPage {
       .read(id, null)
       .pipe(timeout(READ_TIMEOUT_MS))
       .subscribe({
+        // A report that answers a request can be new without a message.
+        complete: () => this.countUnopened(),
         error: () => {
           if (visit === this.visit) this.readWithoutMessages = false;
         },
