@@ -294,6 +294,8 @@ export interface ConversationDetails {
   activityRequest?: ActivityRequest;
   /** Only for that kind. */
   reportDiscussion?: ReportDiscussion;
+  /** True while the student is suspended: nobody writes in it then, and no guardian opens it. */
+  isStudentSuspended?: boolean;
 }
 
 export interface QuestionInput {

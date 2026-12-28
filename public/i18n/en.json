@@ -153,7 +153,8 @@
     "idleTitle": "Are you still there?",
     "idleMessage": "You have not done anything for a while, so you are about to be signed out. Anything not saved will be lost.",
     "idleTimeLeft": "Time left:",
-    "idleStay": "Stay signed in"
+    "idleStay": "Stay signed in",
+    "guardianPortalClosed": "The Guardian portal is closed for now. You are in the Staff portal."
   },
   "forbidden": {
     "title": "Access denied",
@@ -191,7 +192,8 @@
       },
       "configuration": {
         "settings": "Settings",
-        "history": "Settings history"
+        "history": "Settings history",
+        "guardian_portal": "Guardian portal"
       },
       "audit": {
         "audit": "Audit log"
@@ -285,6 +287,9 @@
       },
       "history": {
         "view": "View settings history"
+      },
+      "guardian_portal": {
+        "manage": "Close and open the Guardian portal"
       }
     },
     "audit": {
@@ -345,7 +350,8 @@
       "students": {
         "view": "View students of the branch",
         "view_assigned": "View only the students of my groups",
-        "manage": "Register and edit students"
+        "manage": "Register and edit students",
+        "suspend": "Suspend students and lift the suspension"
       },
       "parents": {
         "manage": "Manage parents and guardians"

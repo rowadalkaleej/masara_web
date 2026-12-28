@@ -165,3 +165,10 @@ export interface BranchOption {
   nameEn: string;
   isActive: boolean;
 }
+
+/** What anyone is told about the Guardian portal, signed in or not. The notes are there only while it is closed. */
+export interface GuardianPortalNotice {
+  isClosed: boolean;
+  noteAr: string | null;
+  noteEn: string | null;
+}

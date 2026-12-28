@@ -34,6 +34,8 @@ const child = {
     studentNumber: 'RA-1',
     fullNameAr: 'ليان',
     fullNameEn: null,
+    nameAr: { first: 'ليان', father: null, grandfather: null, family: null },
+    nameEn: null,
     hasPhoto: false,
     dateOfBirth: '2018-01-01',
     gender: 'Female',
@@ -113,6 +115,11 @@ describe("a child's page in the parent area", () => {
       },
     };
   }
+
+  it('has the name of the child as its title', async () => {
+    const { el } = await open(false);
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('ليان');
+  });
 
   it('is left at once while no card holds unsaved input', async () => {
     const { ask, router, el } = await open(false);

@@ -21,6 +21,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import {
+  AUTH_ERROR,
   ApiError,
   AuthService,
   LanguageService,
@@ -294,6 +295,10 @@ const SHOWN_PART = 0.5;
             'conversations.report.withdrawn.' + (reader() === 'staff' ? 'staff' : 'guardian')
               | transloco
           }}
+        </p>
+      } @else if (c.isStudentSuspended) {
+        <p #reply class="card muted">
+          {{ 'conversations.errors.conversations.student_suspended' | transloco }}
         </p>
       } @else if (c.canWrite) {
         <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
@@ -615,13 +620,18 @@ export class ConversationPage {
     this.reloads.now();
   }
 
+  /** With each load for someone with both portals: once the Guardian portal is closed they take part as staff, until it is open again. */
   private askForMyChildren(quiet: boolean): void {
-    if (this.myChildren() || (this.myChildrenRequest && !this.myChildrenRequest.closed)) return;
+    if (this.myChildren() && !this.auth.hasBothPortals()) return;
+    if (this.myChildrenRequest && !this.myChildrenRequest.closed) return;
     this.myChildrenRequest = this.api
       .myChildren(quiet)
       .pipe(
         timeout(MY_CHILDREN_TIMEOUT_MS),
-        catchError(() => of(null)),
+        // Any other failure says nothing about the side they are on.
+        catchError((e: Partial<ApiError>) =>
+          of(e.code === AUTH_ERROR.guardianPortalClosed ? [] : this.myChildren()),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((children) => this.myChildren.set(children));

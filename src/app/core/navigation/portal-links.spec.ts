@@ -68,6 +68,14 @@ describe('PortalLinks', () => {
     expect(toasts()).toEqual([['error', 'errors.unavailable']]);
   });
 
+  it('opens the page that says so when the portal of the link is closed', async () => {
+    const { links, done, answer, toasts } = setUp({ result: 'closed' });
+    answer();
+    await links.open('/my-children/s1', 'guardian');
+    expect(done).toEqual(['switched to guardian', 'opened /auth/guardian-portal-closed']);
+    expect(toasts()).toEqual([]);
+  });
+
   it('says nothing and opens nothing when the user went somewhere else meanwhile', async () => {
     const { links, done, answer, toasts } = setUp({ result: 'dropped' });
     answer();

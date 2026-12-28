@@ -6,6 +6,7 @@ import { ApiError, toApiError } from './api-error';
 import { isApiRequest } from './is-api-request';
 import { SKIP_ERROR_TOAST } from './http-context';
 import { APP_CONFIG } from '../config/app-config';
+import { AUTH_ERROR } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
 
 /** The API refused the `X-Branch-Id` the request carried. */
@@ -18,7 +19,7 @@ export const CONCURRENCY_CONFLICT_CODE = 'common.concurrency_conflict';
  * Normalizes HTTP failures into `ApiError` so features handle one error shape, and raises the toasts
  * that are the same everywhere: 403 (not allowed), 0/5xx (service unavailable) and stale-version 409
  * (reload). Validation (400), not-found (404) and other domain conflicts (409) are left to the caller,
- * which knows how to show them in context. Requests marked `SKIP_ERROR_TOAST` raise none. The error is
+ * which knows how to show them in context. The closed Guardian portal has a page of its own. Requests marked `SKIP_ERROR_TOAST` raise none. The error is
  * always re-thrown.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
@@ -34,6 +35,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (isApi && apiError.code === BRANCH_NOT_ACCESSIBLE_CODE) {
         // Not "you may not do this" but "this branch is no longer yours": move to one that is.
         void injector.get(AuthService).recoverBranch();
+        return throwError(() => apiError);
+      }
+      if (isApi && apiError.code === AUTH_ERROR.guardianPortalClosed) {
+        void injector.get(AuthService).leaveGuardianPortal();
         return throwError(() => apiError);
       }
       if (isApi && !req.context.get(SKIP_ERROR_TOAST)) {

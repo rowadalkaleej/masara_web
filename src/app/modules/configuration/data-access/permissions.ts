@@ -4,4 +4,5 @@ export const P = {
   manageBranchOverrides: 'configuration.settings.manage_branch_overrides',
   updateGlobal: 'configuration.settings.update_global',
   historyView: 'configuration.history.view',
+  guardianPortalManage: 'configuration.guardian_portal.manage',
 } as const;

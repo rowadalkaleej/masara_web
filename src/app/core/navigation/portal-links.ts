@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from '../auth/auth.service';
+import { AuthService, GUARDIAN_PORTAL_CLOSED_PATH } from '../auth/auth.service';
 import { Portal } from '../auth/portal';
 import { NotificationService } from '../notifications/notification.service';
 
@@ -19,6 +19,10 @@ export class PortalLinks {
     const moves = !!portal && this.auth.hasBothPortals() && portal !== this.auth.portal();
     const result = moves ? await this.auth.switchPortal(portal) : 'switched';
     if (result === 'dropped') {
+      return;
+    }
+    if (result === 'closed') {
+      await this.router.navigateByUrl(GUARDIAN_PORTAL_CLOSED_PATH);
       return;
     }
     // Someone left with one portal opens the link there, like anyone who has one.

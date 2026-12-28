@@ -7,12 +7,12 @@ import { PageHeader } from '@shared';
 import { P } from '../data-access/permissions';
 
 interface Entry {
-  key: 'global' | 'branch' | 'history';
+  key: 'global' | 'branch' | 'guardianPortal' | 'history';
   link: string[];
   icon: string;
 }
 
-/** The settings screens the user may open: General (Global), Branch (the active one) and Settings History. */
+/** The settings screens the user may open: General (Global), Branch (the active one), the Guardian portal and Settings History. */
 @Component({
   selector: 'app-configuration-home',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +76,13 @@ export class ConfigurationHome {
           icon: 'store',
         });
       }
+    }
+    if (has(P.guardianPortalManage)) {
+      list.push({
+        key: 'guardianPortal',
+        link: ['/configuration/guardian-portal'],
+        icon: 'family_restroom',
+      });
     }
     if (has(P.historyView)) {
       list.push({ key: 'history', link: ['/configuration/history'], icon: 'history' });

@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { APP_CONFIG, ApiError, AuthService } from '@core';
+import { APP_CONFIG, AUTH_ERROR, ApiError, AuthService } from '@core';
 import { Observable, Subject, firstValueFrom } from 'rxjs';
 import { EventStreamParser, StreamedEvent } from './event-stream';
 import { LiveEvent, isLiveEvent } from './live-events';
@@ -189,6 +189,14 @@ export class LiveConnection {
         this.refusedToken = token;
         return false;
       }
+    }
+    if (response.status === 403) {
+      // Read with fetch, so the app's own handling of errors does not see it.
+      const problem = (await response.json().catch(() => null)) as { code?: string } | null;
+      if (this.request !== request) return false;
+      if (problem?.code !== AUTH_ERROR.guardianPortalClosed) return true;
+      void this.auth.leaveGuardianPortal();
+      return false;
     }
     if (!response.ok || !response.body) return true;
 

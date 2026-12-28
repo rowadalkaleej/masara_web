@@ -27,6 +27,18 @@ describe('signInError', () => {
     expect(signInError(error(401, 'auth.inactive')).key).toBe('identity.signIn.errors.inactive');
   });
 
+  it('tells a guardian whose access is paused so, and not that the account is deactivated', () => {
+    expect(signInError(error(401, 'auth.guardian_access_paused')).key).toBe(
+      'identity.signIn.errors.guardianAccessPaused',
+    );
+  });
+
+  it('says that the Guardian portal is closed', () => {
+    expect(signInError(error(403, 'identity.guardian_portal.closed')).key).toBe(
+      'identity.guardianPortalClosed.title',
+    );
+  });
+
   it('uses Retry-After when rate limited', () => {
     expect(signInError(error(429, 'unexpected', 30))).toEqual({
       key: 'identity.signIn.errors.tooManyAttempts',

@@ -62,7 +62,8 @@ export interface DeliveryItem {
   templateKey: string;
   channel: Channel;
   destination: string | null;
-  status: 'Pending' | 'Sent' | 'Failed';
+  /** `PortalClosed`: for a guardian while the Guardian portal was closed. It is not sent later either. */
+  status: 'Pending' | 'Sent' | 'Failed' | 'PortalClosed';
   attempts: number;
   lastError: string | null;
   createdAt: string;

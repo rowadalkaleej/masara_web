@@ -132,8 +132,8 @@ describe('the re-diagnosis of a student', () => {
     expect(button(`${T}.clearDate`)).toBeTruthy();
   });
 
-  it('can start for an applicant', async () => {
-    const { button } = await open({ student: { ...student, status: 'Applicant' } });
+  it.each(['Applicant', 'Suspended'])('can start for a student who is %s', async (status) => {
+    const { button } = await open({ student: { ...student, status } });
     expect(button(`${T}.start.action`)).toBeTruthy();
     expect(button(`${T}.setDate`)).toBeTruthy();
   });

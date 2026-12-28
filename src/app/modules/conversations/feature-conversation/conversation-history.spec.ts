@@ -229,6 +229,36 @@ describe('history actions on a conversation', () => {
   });
 });
 
+describe('a conversation about a suspended student', () => {
+  it('is read by the staff, who are told why nobody writes', async () => {
+    // What the API answers to the Head Supervisor, who could do all of it otherwise.
+    const suspended = {
+      ...conversation,
+      canWrite: false,
+      canClose: false,
+      canReadAudit: true,
+      isStudentSuspended: true,
+    };
+    const { el } = await render(ConversationPage, {
+      userId: 'head',
+      inputs: { id: 'c1' },
+      api: { conversation: () => of(suspended) },
+    });
+    for (const action of [
+      '.close',
+      '.move-conversation',
+      '.hide-conversation',
+      'app-member-list',
+    ]) {
+      expect(el.querySelector(action)).toBeNull();
+    }
+    expect(el.querySelectorAll('ol > li')).toHaveLength(2);
+    expect(el.querySelector('form')).toBeNull();
+    expect(el.textContent).toContain('conversations.errors.conversations.student_suspended');
+    expect(el.textContent).not.toContain('read_only');
+  });
+});
+
 describe('a conversation about a student who left', () => {
   const asGuardian = { permissions: [CP.myChildrenView], isGuardian: true, inputs: { id: 'c1' } };
   const left = { ...conversation, canWrite: false };

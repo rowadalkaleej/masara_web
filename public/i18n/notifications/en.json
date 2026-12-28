@@ -47,8 +47,10 @@
     "statuses": {
       "Pending": "Pending",
       "Sent": "Sent",
-      "Failed": "Failed"
-    }
+      "Failed": "Failed",
+      "PortalClosed": "Not sent: portal closed"
+    },
+    "notSent": "Not sent: the Guardian portal is closed."
   },
   "keys": {
     "auth_one_time_code": "One-time code",
@@ -124,7 +126,8 @@
       "not_found": "This template was not found."
     },
     "deliveries": {
-      "not_found": "This message was not found."
+      "not_found": "This message was not found.",
+      "student_suspended": "The student is suspended. Nothing about them is sent to the guardians until the suspension is lifted."
     },
     "codes": {
       "rate_limited": "Too many codes were sent. Try again later.",
