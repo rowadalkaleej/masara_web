@@ -4,9 +4,10 @@ import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LocalNamePipe, localName } from '@shared';
 import { ScheduleDay, ScheduleItem, ScheduleStudent } from '../data-access/class-schedule-models';
-import { cellKey, cellsOf, leftOf } from '../data-access/class-schedule-view';
+import { cellKey, cellsOf, groupedWith, leftOf } from '../data-access/class-schedule-view';
 import { IepCountPipe } from '../ui/count-text';
 import { dayInWords } from '../ui/day-text';
+import { groupMark } from '../ui/group-text';
 import { IepStudentNamePipe, studentName } from '../ui/iep-ui';
 import {
   SCHEDULE_TABLE_STYLES,
@@ -79,6 +80,9 @@ export interface FreeCell {
                       (click)="opened.emit(item.sessionId)"
                     >
                       <span>{{ item.service | localName }}</span>
+                      @if (item.groupId) {
+                        <mat-icon class="masara-icon-sm" svgIcon="group" aria-hidden="true" />
+                      }
                       @if (item.problem) {
                         <mat-icon class="masara-icon-sm" svgIcon="warning" aria-hidden="true" />
                       } @else if (item.status !== 'Planned') {
@@ -188,10 +192,13 @@ export class WeekRegister {
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly inWords = dayInWords();
+  private readonly mark = groupMark();
 
   readonly days = input.required<readonly ScheduleDay[]>();
   readonly students = input.required<readonly ScheduleStudent[]>();
-  readonly items = input.required<readonly ScheduleItem[]>();
+  readonly items = input.required<ScheduleItem[]>();
+  /** Every one of the week: a group can have a student who is not shown. */
+  readonly allStudents = input.required<ScheduleStudent[]>();
   /** The class with its colour, by the id of the service in the catalog. */
   readonly colours = input.required<ReadonlyMap<string, string>>();
   readonly canPlan = input.required<boolean>();
@@ -218,6 +225,9 @@ export class WeekRegister {
     const more = [
       ...(item.isDraft ? [t('iep.classSchedule.cell.draft')] : []),
       ...(item.status === 'Planned' ? [] : [t(`iep.sessions.statuses.${item.status}`)]),
+      ...(item.groupId
+        ? [this.mark(groupedWith(item, { items: this.items(), students: this.allStudents() }))]
+        : []),
       ...(item.problem ? [t('iep.classSchedule.cell.problem')] : []),
     ];
     return more.reduce(

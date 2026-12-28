@@ -8,6 +8,8 @@ import {
   header,
   huda,
   mona,
+  noura,
+  omar,
   salem,
   week,
 } from '@modules/iep/testing/schedule-data';
@@ -150,6 +152,8 @@ describe('the Class Schedule, with the real translations', () => {
         'تغيّرت الغرفة من بلا غرفة إلى Red.',
         'تغيّرت الأولوية من عادية إلى عالية.',
         'ترتيب جديد ليوم منى، الثلاثاء، 7 أبريل.',
+        'انضمت إلى مجموعة في الخميس، 9 أبريل.',
+        'لم تعد في مجموعة، في الخميس، 9 أبريل.',
       ],
     },
     {
@@ -160,6 +164,8 @@ describe('the Class Schedule, with the real translations', () => {
         'Room changed from No Room to Red.',
         'Priority changed from Normal to High.',
         'Another order of the day of Mona, Tuesday 7 April.',
+        'Joined a group on Thursday 9 April.',
+        'Is in no group any more, on Thursday 9 April.',
       ],
     },
   ])('has every text of the log ($language)', async ({ by, texts, ...given }) => {
@@ -191,8 +197,9 @@ describe('the Class Schedule, with the real translations', () => {
       before: null,
       after: null,
     };
-    const items = [change, order];
-    await p.answer('GET', '/changes', { items, page: 1, pageSize: 20, totalCount: 2 });
+    const grouped: ScheduleChange = { ...change, id: 'c3', kind: 'Grouped' };
+    const items = [change, order, grouped, { ...grouped, id: 'c4', kind: 'Ungrouped' }];
+    await p.answer('GET', '/changes', { items, page: 1, pageSize: 20, totalCount: 4 });
     for (const text of texts) expect(words(p.dialog())).toContain(text);
     expectClean(p.dialog()!);
   });
@@ -217,7 +224,51 @@ describe('the Class Schedule, with the real translations', () => {
     expectClean(p.el);
   });
 
+  it.each([
+    {
+      ...arabic,
+      label: 'علاج النطق، سالم، الثلاثاء، 7 أبريل، مسودة، مجموعة مع نورة',
+      texts: ['المجموعة', 'يمكن أن تنضم', 'كل جلسة تنضم تأخذ غرفة هذه الجلسة', 'وستغادرها'],
+    },
+    {
+      ...english,
+      label: 'Speech therapy, Salem, Tuesday 7 April, draft, Group with Noura',
+      texts: ['Group', 'Can join', 'gets the Room of this session', 'which it would leave'],
+    },
+  ])('has every text of a group ($language)', async ({ label, texts, ...given }) => {
+    const items = week.items.map((i) => ({
+      ...{ ...i, isGroupService: true },
+      groupId: ['x-salem', 'x-noura'].includes(i.sessionId) ? 'g' : null,
+    }));
+    const p = await openClassSchedule({
+      ...(given as Language),
+      ...{ url: `${PAGE}?grade=g1`, week: { ...week, items } },
+    });
+    expect(p.session('x-salem')!.getAttribute('aria-label')).toBe(label);
+    await p.click(p.session('x-salem'));
+    await p.answer('GET', '/days', []);
+    const shown = (student: object, groupId: string) => ({
+      ...{ student, groupId, service: week.items[0].service, room: null },
+      ...{ sessionId: groupId, number: 1, minutes: 45, version: 1 },
+    });
+    await p.answer('GET', '/places/x-salem/group', {
+      ...{ groupId: 'g', members: [shown(noura, 'g')], canJoin: [shown(omar, 'other')] },
+    });
+    for (const text of texts) expect(words(p.dialog())).toContain(text);
+    expectClean(p.dialog()!);
+  });
+
   it('has a text for each refusal of the API, and for each state and priority', () => {
+    const ofGroups = [
+      'not_a_group_service',
+      'another_teacher',
+      'another_day',
+      'same_student',
+      'approve_first',
+      'not_found',
+    ];
+    expect(Object.keys(arIep.errors.session_groups)).toEqual(ofGroups);
+    expect(Object.keys(enIep.errors.session_groups)).toEqual(ofGroups);
     const codes = [
       'week_over',
       'already_approved',

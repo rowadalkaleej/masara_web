@@ -41,6 +41,7 @@ import {
   SessionStatusTag,
   refusalParams,
 } from '../ui/session-text';
+import { PlacedGroup } from './placed-group';
 import { problemKey, whyKey } from './schedule-ui';
 
 /** What became of the session. */
@@ -90,6 +91,7 @@ interface Refusal {
     MatFormField,
     MatOption,
     MatSelect,
+    PlacedGroup,
     RouterLink,
     SessionStatusTag,
     TranslocoPipe,
@@ -172,6 +174,9 @@ interface Refusal {
                 </div>
               }
             }
+            @if (leavesGroup()) {
+              <p class="muted">{{ 'iep.classSchedule.group.leaves' | transloco }}</p>
+            }
             @if (staysInThePast()) {
               <p class="muted">{{ 'iep.classSchedule.session.fromPast' | transloco }}</p>
             }
@@ -204,6 +209,9 @@ interface Refusal {
                 {{ e.key | transloco: e.params }}
               </div>
             }
+            @if (movesGroup()) {
+              <p class="muted note">{{ 'iep.classSchedule.group.roomOfAll' | transloco }}</p>
+            }
           </app-form-field>
           <app-form-field [label]="'iep.classSchedule.priority' | transloco" for="place-priority">
             <mat-form-field>
@@ -222,6 +230,9 @@ interface Refusal {
               </mat-select>
             </mat-form-field>
           </app-form-field>
+          @if (i.isGroupService && (i.groupId || !isPast())) {
+            <app-placed-group [item]="i" [disabled]="saving()" (saving)="busy($event)" />
+          }
         } @else {
           <dl>
             <dt>{{ 'iep.classSchedule.session.day' | transloco }}</dt>
@@ -315,6 +326,9 @@ interface Refusal {
       font-weight: 500;
       color: var(--color-danger);
     }
+    .note {
+      margin-block-start: 4px;
+    }
     .locked {
       display: flex;
       flex-wrap: wrap;
@@ -396,11 +410,23 @@ export class PlacedSessionDialog {
         };
       });
   });
+  protected readonly isPast = computed(
+    () => (this.item()?.day ?? '') < (this.store.week()?.schedule.today ?? ''),
+  );
   /** Then nothing but another day can be chosen. */
-  protected readonly staysInThePast = computed(() => {
-    const day = this.item()?.day;
-    return this.day() === day && (day ?? '') < (this.store.week()?.schedule.today ?? '');
-  });
+  protected readonly staysInThePast = computed(
+    () => this.isPast() && this.day() === this.item()?.day,
+  );
+  protected readonly leavesGroup = computed(
+    () => !!this.item()?.groupId && this.day() !== this.item()?.day,
+  );
+  /** Another Room on the same day. */
+  protected readonly movesGroup = computed(
+    () =>
+      !!this.item()?.groupId &&
+      !this.leavesGroup() &&
+      this.roomId() !== (this.item()?.room?.id ?? null),
+  );
   private readonly fullRooms = computed(
     () => new Set(this.days().find((d) => d.date === this.day())?.fullRoomIds),
   );
@@ -482,7 +508,11 @@ export class PlacedSessionDialog {
       next: ({ item }) => this.ref.close(result(item)),
       error: (e: ApiError) => {
         this.busy(false);
-        const key = scheduleErrorKey(e);
+        // Another Room is one for the whole group, and any of it can be the reason.
+        const key =
+          e.code === 'iep.sessions.not_planned' && this.item()?.groupId
+            ? 'iep.classSchedule.group.notPlanned'
+            : scheduleErrorKey(e);
         const at = OF_THE_DAY.has(e.code) ? 'day' : OF_THE_ROOM.has(e.code) ? 'room' : 'top';
         this.refusal.set({ at, key, args: e.args });
         this.choices.reload();
@@ -500,7 +530,7 @@ export class PlacedSessionDialog {
       : of([]);
   }
 
-  private busy(saving: boolean): void {
+  protected busy(saving: boolean): void {
     this.saving.set(saving);
     this.ref.disableClose = saving;
   }

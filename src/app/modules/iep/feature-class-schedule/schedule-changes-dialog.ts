@@ -163,19 +163,30 @@ export class ScheduleChangesDialog {
         ];
       case 'Removed':
         return [after?.day ? t('movedOut', { from, to }) : t('removed', { day: from })];
+      case 'Grouped':
+      case 'Ungrouped':
+        return [
+          t(kind === 'Grouped' ? 'grouped' : 'ungrouped', { day: to }),
+          ...this.roomLine(before, after),
+        ];
       default:
         return before && after
           ? [
               before.day === after.day ? t('on', { day: to }) : t('moved', { from, to }),
-              ...(before.room === after.room
-                ? []
-                : [t('room', { from: this.roomOf(before), to: this.roomOf(after) })]),
+              ...this.roomLine(before, after),
               ...(before.priority === after.priority
                 ? []
                 : [t('priority', { from: this.priorityOf(before), to: this.priorityOf(after) })]),
             ]
           : [];
     }
+  }
+
+  /** Only when it is another Room. */
+  private roomLine(before: LoggedPlan | null, after: LoggedPlan | null): string[] {
+    if (!before || !after || before.room === after.room) return [];
+    const params = { from: this.roomOf(before), to: this.roomOf(after) };
+    return [this.transloco.translate('iep.classSchedule.changes.room', params)];
   }
 
   private roomOf({ room }: LoggedPlan): string {

@@ -21,9 +21,10 @@ import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LocalNamePipe } from '@shared';
 import { PRIORITIES, ScheduleItem } from '../data-access/class-schedule-models';
-import { movedBy } from '../data-access/class-schedule-view';
+import { groupedWith, movedBy } from '../data-access/class-schedule-view';
 import { ClassScheduleStore } from '../data-access/class-schedule.store';
 import { IepDayPipe } from '../ui/day-text';
+import { groupMark } from '../ui/group-text';
 import { IepPersonPipe, IepStudentNamePipe, studentName } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
 import { SessionStatusTag } from '../ui/session-text';
@@ -84,6 +85,9 @@ const moveId = (item: ScheduleItem, step: Step): string =>
                 <bdi class="muted">{{
                   i.room?.name ?? ('iep.classSchedule.noRoom' | transloco)
                 }}</bdi>
+                @if (i.groupId) {
+                  <span class="muted">{{ groupOf(i) }}</span>
+                }
               </span>
               @if (i.status !== 'Planned') {
                 <app-session-status [status]="i.status" />
@@ -180,6 +184,7 @@ export class TeacherDayDialog {
   private readonly announcer = inject(LiveAnnouncer);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly mark = groupMark();
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   protected readonly data = inject<TeacherDay>(MAT_DIALOG_DATA);
@@ -208,6 +213,11 @@ export class TeacherDayDialog {
 
   protected studentOf(item: ScheduleItem) {
     return this.store.week()?.students.find((s) => s.id === item.studentId);
+  }
+
+  /** With whom it is in a group. */
+  protected groupOf(item: ScheduleItem): string {
+    return this.mark(groupedWith(item, this.store.week()!));
   }
 
   protected canMove(item: ScheduleItem, step: Step): boolean {
