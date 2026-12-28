@@ -159,7 +159,9 @@ const catalogScreens = [
   '/catalog/session-forms',
   '/catalog/session-forms/new',
   '/catalog/age-ranges',
+  '/catalog/age-ranges/new',
   '/catalog/iep-templates',
+  '/catalog/iep-templates/new',
   '/catalog/checklists',
   '/catalog/checklists/new',
   '/catalog/checklists/load',
@@ -199,7 +201,14 @@ async function detailsPages(api: ApiAs, language: string): Promise<string[]> {
       },
     ],
   });
+  // Older than any student, and inactive again so that the scan in the other language can have the same ages.
+  const range = await make('age-ranges', 'AXR', {
+    attributes: { startMonths: 1190, endMonths: 1200 },
+  });
+  await api.send('post', `/api/v1/catalog/age-ranges/${range}/deactivate`, null);
   return [
+    `/catalog/age-ranges/${range}`,
+    `/catalog/age-ranges/${range}/edit`,
     `/catalog/domains/${domain}`,
     `/catalog/disciplines/${discipline}`,
     `/catalog/skill-areas/${area}`,

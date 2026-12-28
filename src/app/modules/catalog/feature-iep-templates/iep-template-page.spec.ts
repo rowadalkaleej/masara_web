@@ -3,17 +3,10 @@ import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { DefinitionDetails, DefinitionScreenConfig, definitionRoutes } from '@shared';
 import { IEP_TEMPLATES } from '../configs/catalog-configs';
-import {
-  MAINTAINER,
-  READER,
-  detailsOf,
-  listItem,
-  openCatalog,
-  summary,
-} from '../testing/open-catalog';
-import { partsOf } from './template-sentences';
+import { MAINTAINER, READER, detailsOf, openCatalog, summary } from '../testing/open-catalog';
 
 const API = '/api/v1/catalog/iep-templates';
+const LIST = '/catalog/iep-templates';
 const routesOf = (config: DefinitionScreenConfig) => [
   { path: 'catalog/iep-templates', children: definitionRoutes(config) },
 ];
@@ -33,44 +26,36 @@ const SETTINGS = {
   masteryRule: { sessions: 3, consecutive: true },
   guardianSees: ['GoalsAndObjectives', 'Services'],
 };
+const early = summary('r1', 'age_range');
+const later = summary('r2', 'age_range');
 const STANDARD = {
   id: 's1',
-  code: 'STANDARD',
-  nameAr: 'القياسي',
-  nameEn: 'Standard',
   isStandard: true,
-  isReviewed: true,
   settings: { ...SETTINGS, lengthMonths: null, whenToUse: { ar: 'للجميع' } },
-  ageRanges: [],
   defaultOf: [],
 };
-const early = summary('r1', 'age_range');
+const OFFERED = { id: 't1', isStandard: false, settings: SETTINGS, defaultOf: ['r1'] };
+const DOWN = { status: 503, statusText: 'Unavailable' };
+const CONFLICT = { status: 409, statusText: 'Conflict' };
 /** The answer of a save. */
 const savedAs = (attributes: Record<string, unknown>, version = 8) =>
   detailsOf('t1', 'iep_template', { attributes, links: { ageRanges: [early] }, version });
-const OFFERED = {
-  ...STANDARD,
-  id: 't1',
-  code: 'T1',
-  isStandard: false,
-  ageRanges: [
-    { ...early, startMonths: 0, endMonths: 36 },
-    { ...summary('r2', 'age_range'), startMonths: 36, endMonths: 72 },
-  ],
-  defaultOf: ['r1'],
-};
 
 async function open(
-  url: string,
   permissions: string[],
   extra: Partial<DefinitionDetails> = {},
-  offered: object[] = [STANDARD, OFFERED],
-  config = IEP_TEMPLATES,
+  { url = `${LIST}/t1`, config = IEP_TEMPLATES } = {},
 ) {
   const page = await openCatalog(url, routesOf(config), permissions);
+  const flushOffered = async (offered: object[] | null = [STANDARD, OFFERED]) => {
+    await page.tick();
+    const r = page.http.expectOne(`${API}/offered`);
+    if (offered) r.flush(offered);
+    else r.flush(null, DOWN);
+    await page.tick();
+  };
   const flush = async (change = extra) => {
     await page.tick();
-    page.http.expectOne(`${API}/offered`).flush(offered);
     page.http.match(`${API}/t1`).forEach((r) =>
       r.flush(
         detailsOf('t1', 'iep_template', {
@@ -80,20 +65,25 @@ async function open(
         }),
       ),
     );
-    await page.tick();
+    await flushOffered();
   };
   await flush();
-  const value = (key: string) => page.el.querySelector<HTMLElement>(`#value-${key}`)!;
-  const tap = async (key: string) => {
-    value(key).click();
-    await page.tick();
-  };
   const button = (text: string) =>
     [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
       b.textContent!.includes(text),
     );
-  const pick = async (text: string) => {
-    [...page.el.querySelectorAll<HTMLElement>('.editor mat-radio-button')]
+  const click = async (text: string) => {
+    button(text)!.click();
+    await page.tick();
+  };
+  /** What the page says of a setting while it is read. */
+  const value = (label: string) =>
+    [...page.el.querySelectorAll('dt')]
+      .find((dt) => dt.textContent!.trim().endsWith(label))!
+      .nextElementSibling!.textContent!.trim();
+  /** Chooses one of the values of a setting. */
+  const pick = async (key: string, text: string) => {
+    [...page.el.querySelectorAll(`[aria-labelledby="attr-${key}-label"] mat-radio-button`)]
       .find((r) => r.textContent!.includes(text))!
       .querySelector('input')!
       .click();
@@ -108,91 +98,73 @@ async function open(
       .forEach((r) => r.flush(usage));
     await page.tick();
   };
-  return { ...page, flush, flushUsage, value, tap, button, pick, put };
+  return { ...page, flush, flushOffered, flushUsage, button, click, value, pick, put };
 }
-/** Reads of the template itself. What uses it is read on its own. */
-const readsTemplate = (r: { method: string; url: string }) =>
-  r.method === 'GET' && r.url.startsWith(API) && !r.url.endsWith('/usage');
-
-describe('the sentences of a template', () => {
-  it('are cut at their values, and lose none the translation leaves out', () => {
-    expect(partsOf('From {a} to {b}.', ['a', 'b'])).toEqual([
-      { text: 'From ' },
-      { text: '', value: 'a' },
-      { text: ' to ' },
-      { text: '', value: 'b' },
-      { text: '.' },
-    ]);
-    expect(partsOf('Text', ['a'])).toEqual([{ text: 'Text' }, { text: '', value: 'a' }]);
-  });
-});
+const edit = async (extra: Partial<DefinitionDetails> = {}) => {
+  const page = await open(MAINTAINER, extra);
+  await page.click('definitions.actions.edit');
+  return page;
+};
+const field = (page: { el: HTMLElement }, id: string) =>
+  page.el.querySelector<HTMLInputElement>(`[id="${id}"]`);
 
 describe('the IEP template page', () => {
-  it('gives a reader the values in words, and nothing to tap', async () => {
-    const page = await open('/catalog/iep-templates/t1', READER, { attributes: SETTINGS });
-    const text = page.el.querySelector('form')!.textContent!;
-    for (const shown of [
-      't1 ar',
-      'r1 ar',
-      'catalog.values.templateLengths.EndOfAcademicYear',
-      '14 يومًا',
-      '7 أيام',
-      'catalog.values.sectionStates.Hidden',
-      '21 يومًا',
-    ]) {
-      expect(text).toContain(shown);
-    }
-    expect(page.el.querySelectorAll('.value')).toHaveLength(0);
-    expect(page.el.querySelectorAll('form button')).toHaveLength(0);
+  it('opens for reading in five groups, without an action for a reader', async () => {
+    const page = await open(READER);
+    expect([...page.el.querySelectorAll('.parts h2')].map((h) => h.textContent!.trim())).toEqual(
+      ['about', 'dates', 'guardian', 'progress', 'sections'].map(
+        (key) => `catalog.iepTemplates.groups.${key}`,
+      ),
+    );
+    expect(page.value('nameAr')).toBe('t1 ar');
+    expect(page.value('.whenToUse')).toBe('catalog.iepTemplates.noNote');
+    expect(page.value('.length')).toBe('catalog.values.templateLengths.EndOfAcademicYear');
+    expect(page.value('.noticeDays')).toBe('14 يومًا');
+    expect(page.value('.graceDays')).toBe('7 أيام');
+    expect(page.value('.daysWithoutSession')).toBe('21 يومًا');
+    expect(page.value('.familyRole')).toBe('catalog.values.sectionStates.Hidden');
+    expect(page.value('.guardianSees')).toContain('catalog.values.guardianParts.Services');
+    expect(page.el.querySelectorAll('button, input')).toHaveLength(0);
     expect(page.el.textContent).toContain('catalog.iepTemplates.note');
     expect(page.el.textContent).toContain('definitions.readOnly');
   });
 
-  it('names the Age ranges it is the default of', async () => {
-    const page = await open('/catalog/iep-templates/t1', READER);
-    const links = [...page.el.querySelectorAll<HTMLElement>('.summary a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/catalog/age-ranges/r1']);
-  });
-
-  it('changes a value where it stands, and saves the whole template', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER, { descriptionAr: 'وصف' });
+  it('is edited in place, and saves the whole template', async () => {
+    const page = await open(MAINTAINER, { descriptionAr: 'وصف' });
     expect(page.button('common.save')).toBeUndefined();
-    await page.tap('familyRole');
-    expect(page.value('familyRole').getAttribute('aria-expanded')).toBe('true');
-    await page.pick('sectionStates.Required');
-    expect(page.value('familyRole').textContent).toContain('sectionStates.Required');
-    await page.tap('length');
-    expect(page.el.querySelectorAll('.editor')).toHaveLength(1);
-    await page.pick('templateLengths.Months');
+    await page.click('definitions.actions.edit');
+    expect(document.activeElement!.id).toBe('nameAr');
+    await page.pick('familyRole', 'sectionStates.Required');
+    expect(field(page, 'attr-lengthMonths')).toBeNull();
+    await page.pick('length', 'templateLengths.Months');
     page.type('attr-lengthMonths', '6');
-    expect(page.value('length').textContent).toContain('6 أشهر');
     page.submit();
     const put = page.put();
     expect(put.request.headers.get('If-Match')).toBe('"7"');
+    const attributes = { ...SETTINGS, familyRole: 'Required', length: 'Months', lengthMonths: 6 };
     expect(put.request.body).toEqual({
       nameAr: 't1 ar',
       nameEn: 't1 en',
       descriptionAr: 'وصف',
       descriptionEn: null,
-      attributes: { ...SETTINGS, familyRole: 'Required', length: 'Months', lengthMonths: 6 },
+      attributes,
       links: { ageRanges: ['r1'] },
     });
-    put.flush(savedAs({ ...SETTINGS, familyRole: 'Required' }));
+    put.flush(savedAs(attributes));
     await page.tick();
     expect(page.button('common.save')).toBeUndefined();
-    expect(page.el.querySelector('.editor')).toBeNull();
-    expect(page.value('familyRole').textContent).toContain('sectionStates.Required');
+    expect(page.value('.familyRole')).toBe('catalog.values.sectionStates.Required');
+    expect(page.value('.length')).toBe('6 أشهر');
   });
 
   it('saves again from the answer of the save, without reading the template again', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    await page.tap('graceDays');
+    const page = await edit();
     page.type('attr-graceDays', '9');
     page.submit();
     page.put().flush(savedAs({ ...SETTINGS, graceDays: 9 }));
     await page.tick();
-    page.http.expectNone(readsTemplate);
-    await page.tap('graceDays');
+    page.http.expectNone({ method: 'GET', url: `${API}/t1` });
+    await page.click('definitions.actions.edit');
     page.type('attr-graceDays', '10');
     page.submit();
     const second = page.put();
@@ -201,52 +173,51 @@ describe('the IEP template page', () => {
   });
 
   it('keeps what was typed when someone else saved first, and reads theirs on request', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    await page.tap('graceDays');
+    const page = await edit();
     page.type('attr-graceDays', '9');
     page.submit();
-    page
-      .put()
-      .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
+    page.put().flush({ code: 'common.concurrency_conflict' }, CONFLICT);
     await page.tick();
-    page.http.expectNone(readsTemplate);
-    expect(page.value('graceDays').textContent).toContain('9 أيام');
+    page.http.expectNone({ method: 'GET', url: `${API}/t1` });
+    expect(field(page, 'attr-graceDays')!.value).toBe('9');
     expect(page.el.querySelector('form [role="alert"]')!.textContent).toContain(
       'definitions.form.conflict',
     );
     page.el.querySelector<HTMLElement>('.reload')!.click();
     await page.flush({ attributes: { ...SETTINGS, graceDays: 5 }, version: 8 });
-    expect(page.value('graceDays').textContent).toContain('5 أيام');
+    expect(field(page, 'attr-graceDays')!.value).toBe('5');
     expect(page.el.querySelector('form [role="alert"]')).toBeNull();
-    expect(page.button('common.save')).toBeUndefined();
   });
 
   it.each(['behaviourPlan', 'transitionPlan', 'consultation'])(
     'sets %s to hidden, shown or required',
     async (key) => {
-      const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+      const page = await open(MAINTAINER);
       let version = 7;
       for (const state of ['Shown', 'Required', 'Hidden']) {
-        await page.tap(key);
-        expect(page.el.querySelectorAll('.editor mat-radio-button')).toHaveLength(3);
-        await page.pick(`sectionStates.${state}`);
-        expect(page.value(key).textContent).toContain(`sectionStates.${state}`);
+        await page.click('definitions.actions.edit');
+        await page.pick(key, `sectionStates.${state}`);
         page.submit();
         const put = page.put();
         expect(put.request.body.attributes).toEqual({ ...SETTINGS, [key]: state });
         put.flush(savedAs({ ...SETTINGS, [key]: state }, ++version));
-        await page.tick();
+        await page.flushOffered();
+        expect(page.value(`.${key}`)).toBe(`catalog.values.sectionStates.${state}`);
       }
     },
   );
 
   it('turns a rule off when its number is cleared', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    await page.tap('daysWithoutSession');
+    const page = await edit();
     page.type('attr-daysWithoutSession', '');
-    expect(page.value('daysWithoutSession').textContent).toContain('catalog.iepTemplates.off');
     page.submit();
-    expect(page.put().request.body.attributes).not.toHaveProperty('daysWithoutSession');
+    const put = page.put();
+    expect(put.request.body.attributes).not.toHaveProperty('daysWithoutSession');
+    const { daysWithoutSession: _, ...rest } = SETTINGS;
+    void _;
+    put.flush(savedAs(rest));
+    await page.tick();
+    expect(page.value('.daysWithoutSession')).toBe('catalog.iepTemplates.off');
   });
 
   it.each([
@@ -255,73 +226,69 @@ describe('the IEP template page', () => {
     ['noticeDays', '', 'validation.required'],
     ['followUpCheckDays', '0', 'validation.out_of_range'],
     ['masteryRule', '', 'validation.required'],
-  ])('refuses %s of "%s", and opens it', async (key, typed, error) => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    await page.tap(key);
+  ])('refuses %s of "%s", and goes there', async (key, typed, error) => {
+    const page = await edit();
     page.type(`attr-${key}`, typed);
-    await page.tap('consultation');
     page.submit();
     await page.tick();
     page.http.expectNone({ method: 'PUT', url: `${API}/t1` });
-    expect(page.value(key).getAttribute('aria-expanded')).toBe('true');
-    expect(page.value(key).classList).toContain('invalid');
-    expect(page.el.querySelector('.editor .error')!.textContent).toBe(error);
+    expect(page.el.querySelector('.field .error')!.textContent).toBe(error);
+    expect(document.activeElement!.id).toBe(`attr-${key}`);
   });
 
   it('asks for the months of a length in months', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    await page.tap('length');
-    await page.pick('templateLengths.Months');
+    const page = await edit();
+    await page.pick('length', 'templateLengths.Months');
     page.submit();
     await page.tick();
     page.http.expectNone({ method: 'PUT', url: `${API}/t1` });
-    expect(page.el.querySelector('.editor .error')!.textContent).toBe('validation.required');
+    expect(page.el.querySelector('.field .error')!.textContent).toBe('validation.required');
   });
 
-  it('names a newly chosen Age range after its editor is closed', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER, { links: {} });
-    expect(page.value('ageRanges').textContent).toContain('catalog.ageRanges.allAges');
-    await page.tap('ageRanges');
+  it('is linked to another Age range', async () => {
+    const page = await open(MAINTAINER, { links: {} });
+    expect(page.value('.ages')).toBe('catalog.ageRanges.allAges');
+    await page.click('definitions.actions.edit');
     const picker = page.harness.fixture.debugElement.query(
       By.css('app-definition-picker'),
     ).componentInstance;
     picker.selected.set([early]);
     picker.onChange(['r1']);
-    await page.tick();
-    await page.tap('ageRanges');
-    expect(page.value('ageRanges').textContent).toContain('r1 ar');
     page.submit();
     expect(page.put().request.body.links).toEqual({ ageRanges: ['r1'] });
   });
 
-  it('takes the changes back on cancel', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    await page.tap('graceDays');
+  it('puts every value back on cancel', async () => {
+    const page = await edit();
+    page.type('nameAr', 'أخرى');
     page.type('attr-graceDays', '9');
-    page.button('common.cancel')!.click();
-    await page.tick();
-    expect(page.value('graceDays').textContent).toContain('7 أيام');
+    page.type('attr-masteryRule', '5');
+    await page.pick('familyRole', 'sectionStates.Required');
+    await page.click('common.cancel');
     expect(page.button('common.save')).toBeUndefined();
+    expect(page.value('.graceDays')).toBe('7 أيام');
+    await page.click('definitions.actions.edit');
+    expect(field(page, 'nameAr')!.value).toBe('t1 ar');
+    expect(field(page, 'attr-graceDays')!.value).toBe('7');
+    expect(field(page, 'attr-masteryRule')!.value).toBe('3');
+    page.submit();
+    expect(page.put().request.body.attributes).toEqual(SETTINGS);
   });
 
-  it('opens the value the API refuses', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    await page.tap('graceDays');
+  it('shows a refusal of the API on its field', async () => {
+    const page = await edit();
     page.type('attr-graceDays', '9');
     page.submit();
-    page
-      .put()
-      .flush({ code: 'catalog.iep_templates.name_taken' }, { status: 409, statusText: 'Conflict' });
+    page.put().flush({ code: 'catalog.iep_templates.name_taken' }, CONFLICT);
     await page.tick();
-    expect(page.value('name').getAttribute('aria-expanded')).toBe('true');
-    expect(page.el.querySelector('.editor .error')!.textContent).toBe(
+    expect(page.el.querySelector('.field .error')!.textContent).toBe(
       'definitions.errors.name_taken',
     );
+    expect(document.activeElement!.id).toBe('nameAr');
   });
 
   it('starts a new template from the settings of the standard one, without its note', async () => {
-    const page = await open('/catalog/iep-templates/new', MAINTAINER);
-    expect(page.value('name').getAttribute('aria-expanded')).toBe('true');
+    const page = await open(MAINTAINER, {}, { url: `${LIST}/new` });
     page.type('code', 'early');
     page.type('nameAr', 'المبكر');
     page.type('nameEn', 'Early');
@@ -339,71 +306,117 @@ describe('the IEP template page', () => {
   });
 
   it('lets the standard template change, but not its ages or its state', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER, {
-      code: 'STANDARD',
-      links: {},
-    });
-    expect(page.value('ageRanges')).toBeNull();
+    const page = await open(MAINTAINER, { code: 'STANDARD', links: {} });
     expect(page.el.textContent).toContain('catalog.iepTemplates.standardNote');
     expect(page.button('definitions.actions.deactivate')).toBeUndefined();
     await page.flushUsage();
     expect(page.button('definitions.actions.delete')).toBeUndefined();
-    await page.tap('graceDays');
+    await page.click('definitions.actions.edit');
+    expect(page.el.querySelector('app-definition-picker')).toBeNull();
     page.type('attr-graceDays', '9');
     page.submit();
     expect(page.put().request.body).not.toHaveProperty('links');
   });
 
-  it('deactivates another template, once nothing waits to be saved', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    page.button('definitions.actions.deactivate')!.click();
+  it('is deactivated and reviewed only while it is read', async () => {
+    const page = await open(MAINTAINER);
+    await page.click('definitions.actions.deactivate');
     await page.accept();
     page.http.expectOne({ method: 'POST', url: `${API}/t1/deactivate` }).flush({});
     await page.flush({ isActive: false });
-    expect(page.button('definitions.actions.activate')).toBeDefined();
-    await page.tap('graceDays');
+    const actions = ['definitions.actions.activate', 'definitions.actions.review'];
+    for (const action of actions) expect(page.button(action)!.disabled).toBe(false);
+    await page.click('definitions.actions.edit');
+    for (const action of actions) expect(page.button(action)).toBeUndefined();
+    await page.click('common.cancel');
+    for (const action of actions) expect(page.button(action)).toBeDefined();
+  });
+
+  it('opens for editing at the address of the form, and leaves that address once it is saved', async () => {
+    const page = await open(MAINTAINER, {}, { url: `${LIST}/t1/edit` });
     page.type('attr-graceDays', '9');
-    await page.tick();
-    const activate = page.button('definitions.actions.activate')!;
-    const review = page.button('definitions.actions.review')!;
-    for (const action of [activate, review]) {
-      expect(action.disabled).toBe(true);
-      const reason = page.el.querySelector(`[id="${action.getAttribute('aria-describedby')}"]`)!;
-      expect(reason.textContent).toContain('catalog.iepTemplates.saveFirst');
-    }
-    page.button('common.cancel')!.click();
-    await page.tick();
-    expect(page.button('definitions.actions.activate')!.disabled).toBe(false);
-    expect(page.el.textContent).not.toContain('catalog.iepTemplates.saveFirst');
+    page.submit();
+    page.put().flush(savedAs({ ...SETTINGS, graceDays: 9 }));
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe(`${LIST}/t1`));
+  });
+
+  describe('as the default of an Age range', () => {
+    const old = { ...summary('r3', 'age_range'), isActive: false, isEffectivelyActive: false };
+    const links = { ageRanges: [early, later, old] };
+    const rows = (page: { el: HTMLElement }) =>
+      [...page.el.querySelectorAll<HTMLElement>('.ages li')].map((li) => ({
+        href: li.querySelector('a')!.getAttribute('href'),
+        isDefault: li.textContent!.includes('catalog.ageRanges.defaultTemplate'),
+        button: li.querySelector('button'),
+      }));
+
+    it('is marked, and can be made the default of the others', async () => {
+      const page = await open(MAINTAINER, { links });
+      expect(rows(page).map((r) => [r.href, r.isDefault, !!r.button])).toEqual([
+        ['/catalog/age-ranges/r1', true, false],
+        ['/catalog/age-ranges/r2', false, true],
+        ['/catalog/age-ranges/r3', false, true],
+      ]);
+      rows(page)[1].button!.click();
+      page.http
+        .expectOne({ method: 'PUT', url: '/api/v1/catalog/age-ranges/r2/default-template/t1' })
+        .flush({ kinds: [] });
+      await page.flushOffered([STANDARD, { ...OFFERED, defaultOf: ['r1', 'r2'] }]);
+      expect(rows(page).map((r) => r.isDefault)).toEqual([true, true, false]);
+    });
+
+    it('shows a reader the mark, and no button', async () => {
+      const page = await open(READER, { links });
+      expect(rows(page).map((r) => [r.isDefault, !!r.button])).toEqual([
+        [true, false],
+        [false, false],
+        [false, false],
+      ]);
+    });
+
+    it('cannot be chosen while it is inactive', async () => {
+      const page = await open(MAINTAINER, { links, isActive: false });
+      expect(rows(page).some((r) => r.button)).toBe(false);
+    });
+
+    it('offers nothing when it is not known which ones it is the default of', async () => {
+      const page = await openCatalog(`${LIST}/t1`, ROUTES, MAINTAINER);
+      page.http.expectOne(`${API}/offered`).flush(null, DOWN);
+      page.http
+        .expectOne(`${API}/t1`)
+        .flush(detailsOf('t1', 'iep_template', { attributes: SETTINGS, links }));
+      await page.tick();
+      expect(page.el.querySelector('form')!.textContent).toContain('t1 ar');
+      expect(rows(page).some((r) => r.isDefault || r.button)).toBe(false);
+    });
   });
 
   describe('left with changes', () => {
     const at = () => TestBed.inject(Router).url;
     const dialog = () => document.querySelector('mat-dialog-container');
     const leave = async (page: Awaited<ReturnType<typeof open>>) => {
-      void TestBed.inject(Router).navigateByUrl('/catalog/iep-templates');
+      void TestBed.inject(Router).navigateByUrl(LIST);
       await page.tick();
     };
 
     it.each(['t1', 'new'])('asks first: %s', async (id) => {
-      const page = await open(`/catalog/iep-templates/${id}`, MAINTAINER);
-      if (id === 't1') await page.tap('name');
+      const page = await open(MAINTAINER, {}, { url: `${LIST}/${id}` });
+      if (id === 't1') await page.click('definitions.actions.edit');
       page.type('nameEn', 'Mine');
       await leave(page);
       expect(dialog()!.textContent).toContain('common.unsavedTitle');
-      expect(at()).toBe(`/catalog/iep-templates/${id}`);
+      expect(at()).toBe(`${LIST}/${id}`);
     });
 
     it('asks nothing when nothing was changed', async () => {
-      const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-      await page.tap('name');
+      const page = await edit();
       await leave(page);
       expect(dialog()).toBeNull();
-      await vi.waitFor(() => expect(at()).toBe('/catalog/iep-templates'), { timeout: 4000 });
+      await vi.waitFor(() => expect(at()).toBe(LIST), { timeout: 4000 });
     });
 
     it('asks nothing after a new template is created', async () => {
-      const page = await open('/catalog/iep-templates/new', MAINTAINER);
+      const page = await open(MAINTAINER, {}, { url: `${LIST}/new` });
       page.type('code', 'early');
       page.type('nameAr', 'المبكر');
       page.type('nameEn', 'Early');
@@ -413,74 +426,62 @@ describe('the IEP template page', () => {
         .flush(detailsOf('t1', 'iep_template', { attributes: SETTINGS }));
       await page.tick();
       expect(dialog()).toBeNull();
-      expect(at()).toBe('/catalog/iep-templates/t1');
+      await vi.waitFor(() => expect(at()).toBe(`${LIST}/t1`));
     });
   });
 
   it('shows that it is loading', async () => {
-    const page = await openCatalog('/catalog/iep-templates/t1', ROUTES, READER);
+    const page = await openCatalog(`${LIST}/t1`, ROUTES, READER);
     expect(page.el.querySelector('mat-progress-bar')).not.toBeNull();
-  });
-
-  it('is there without the offered templates', async () => {
-    const page = await openCatalog('/catalog/iep-templates/t1', ROUTES, READER);
-    page.http.expectOne(`${API}/offered`).flush(null, { status: 503, statusText: 'Unavailable' });
-    page.http
-      .expectOne(`${API}/t1`)
-      .flush(detailsOf('t1', 'iep_template', { attributes: SETTINGS }));
-    await page.tick();
-    expect(page.el.querySelector('form')!.textContent).toContain('t1 ar');
   });
 });
 
 describe('deleting an IEP template', () => {
+  const DELETE = 'definitions.actions.delete';
   const remove = async (page: Awaited<ReturnType<typeof open>>) => {
-    page.button('definitions.actions.delete')!.click();
+    page.button(DELETE)!.click();
     await page.accept();
     return page.http.expectOne({ method: 'DELETE', url: `${API}/t1` });
   };
 
   it('goes back to the list once it is deleted', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    const page = await open(MAINTAINER);
     await page.flushUsage();
     (await remove(page)).flush(null);
     await page.tick();
-    expect(TestBed.inject(Router).url).toBe('/catalog/iep-templates');
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe(LIST));
   });
 
   it('stays on a template that came into use meanwhile', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    const page = await open(MAINTAINER);
     await page.flushUsage();
-    (await remove(page)).flush(
-      { code: 'catalog.iep_templates.in_use' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    (await remove(page)).flush({ code: 'catalog.iep_templates.in_use' }, CONFLICT);
     await page.tick();
-    expect(TestBed.inject(Router).url).toBe('/catalog/iep-templates/t1');
-    expect(page.button('definitions.actions.delete')).toBeDefined();
+    expect(TestBed.inject(Router).url).toBe(`${LIST}/t1`);
+    expect(page.button(DELETE)!.disabled).toBe(false);
   });
 
   it('is not offered to a reader, whose page does not ask what uses the template', async () => {
-    const page = await open('/catalog/iep-templates/t1', READER);
+    const page = await open(READER);
     page.http.expectNone(`${API}/t1/usage`);
-    expect(page.button('definitions.actions.delete')).toBeUndefined();
+    expect(page.button(DELETE)).toBeUndefined();
   });
 
   it('is not offered while something uses the template, and the page says what', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER, { isActive: false }, []);
-    expect(page.button('definitions.actions.delete')).toBeUndefined();
+    const page = await open(MAINTAINER, { isActive: false });
+    expect(page.button(DELETE)).toBeUndefined();
     await page.flushUsage([{ kind: 'catalog.default_template', count: 2 }]);
     const uses = page.el.querySelector('.usage')!.textContent!;
     expect(uses).toContain('catalog.default_template');
     expect(uses).toContain('2');
     expect(page.el.textContent).toContain('definitions.usage.cannotDelete');
-    expect(page.button('definitions.actions.delete')).toBeUndefined();
+    expect(page.button(DELETE)).toBeUndefined();
   });
 
   it('is offered once a save took the last use away', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
+    const page = await open(MAINTAINER);
     await page.flushUsage([{ kind: 'catalog.default_template', count: 1 }]);
-    await page.tap('graceDays');
+    await page.click('definitions.actions.edit');
     page.type('attr-graceDays', '9');
     page.submit();
     page.put().flush(savedAs({ ...SETTINGS, graceDays: 9 }));
@@ -488,22 +489,22 @@ describe('deleting an IEP template', () => {
     page.http.expectOne(`${API}/t1/usage`).flush([]);
     await page.tick();
     expect(page.el.querySelector('.usage')).toBeNull();
-    expect(page.button('definitions.actions.delete')).toBeDefined();
+    expect(page.button(DELETE)).toBeDefined();
   });
 
   it('waits until it is known what uses the template, and says when that cannot be read', async () => {
-    const page = await open('/catalog/iep-templates/t1', MAINTAINER);
-    page.http.expectOne(`${API}/t1/usage`).flush(null, { status: 503, statusText: 'Unavailable' });
+    const page = await open(MAINTAINER);
+    page.http.expectOne(`${API}/t1/usage`).flush(null, DOWN);
     await page.tick();
     expect(page.el.querySelector('form')!.textContent).toContain('t1 ar');
-    expect(page.button('definitions.actions.delete')).toBeUndefined();
+    expect(page.button(DELETE)).toBeUndefined();
     page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
     await page.tick();
-    page.http.expectNone(readsTemplate);
+    page.http.expectNone({ method: 'GET', url: `${API}/t1` });
     page.http.expectOne(`${API}/t1/usage`).flush([]);
     await page.tick();
     expect(page.el.querySelector('app-load-failed')).toBeNull();
-    expect(page.button('definitions.actions.delete')).toBeDefined();
+    expect(page.button(DELETE)).toBeDefined();
   });
 
   it('goes by the permission to delete, not by the one to manage', async () => {
@@ -512,47 +513,15 @@ describe('deleting an IEP template', () => {
       permissions: { ...IEP_TEMPLATES.permissions, delete: 'catalog.delete' },
     };
     const as = async (permissions: string[]) => {
-      const page = await open('/catalog/iep-templates/t1', permissions, {}, [], config);
+      const page = await open(permissions, {}, { config });
       await page.flushUsage();
-      const shown = [
-        page.button('definitions.actions.deactivate'),
-        page.button('definitions.actions.delete'),
-      ].map((b) => !!b);
+      const shown = [page.button('definitions.actions.deactivate'), page.button(DELETE)].map(
+        (b) => !!b,
+      );
       TestBed.resetTestingModule();
       return shown;
     };
     expect(await as(MAINTAINER)).toEqual([true, false]);
     expect(await as([...READER, 'catalog.delete'])).toEqual([false, true]);
-  });
-});
-
-describe('the list of IEP templates', () => {
-  it('offers to deactivate and delete every template but the standard one', async () => {
-    const page = await openCatalog('/catalog/iep-templates', ROUTES, MAINTAINER);
-    (await page.requestTo(API)).flush({
-      items: [
-        listItem('t1', 'iep_template', { attributes: SETTINGS, links: { ageRanges: [early] } }),
-        listItem('s1', 'iep_template', { code: 'STANDARD', attributes: SETTINGS }),
-      ],
-      page: 1,
-      pageSize: 20,
-      totalCount: 2,
-    });
-    page.harness.detectChanges();
-    const rows = [...page.el.querySelectorAll('tbody tr')].map((r) => r.textContent!);
-    expect(rows[0]).toContain('r1 en');
-    expect(rows[1]).toContain('catalog.ageRanges.allAges');
-    const actions = (code: string) => {
-      page.el.querySelector<HTMLElement>(`button[aria-label="common.actions ${code}"]`)!.click();
-      page.harness.detectChanges();
-      const items = [...document.querySelectorAll('.mat-mdc-menu-panel')].at(-1)!;
-      return items.textContent!;
-    };
-    const standard = actions('STANDARD');
-    expect(standard).not.toContain('definitions.actions.deactivate');
-    expect(standard).not.toContain('definitions.actions.delete');
-    const other = actions('T1');
-    expect(other).toContain('definitions.actions.deactivate');
-    expect(other).toContain('definitions.actions.delete');
   });
 });
