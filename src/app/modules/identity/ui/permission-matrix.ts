@@ -21,6 +21,9 @@ export function lockReason(
   if (!editable) {
     return 'identity.matrix.readOnly';
   }
+  if (item.isOrganizationAdministratorOnly) {
+    return 'identity.matrix.organizationAdministratorOnly';
+  }
   if (RANK[item.minimumLevel] > RANK[roleLevel]) {
     return 'identity.matrix.aboveLevel';
   }
