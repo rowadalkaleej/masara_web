@@ -253,6 +253,51 @@
     "average": "Average progress: {{percent}}",
     "mastered": "{{mastered}} of {{of}} objectives mastered"
   },
+  "review": {
+    "title": "Needs review",
+    "kinds": {
+      "NoImprovement": "No improvement",
+      "NoSession": "No session"
+    },
+    "reasons": {
+      "NoImprovement": {
+        "zero": "No better result than before in the last {{n}} sessions.",
+        "one": "No better result than before in the last session.",
+        "two": "No better result than before in the last {{n}} sessions.",
+        "few": "No better result than before in the last {{n}} sessions.",
+        "many": "No better result than before in the last {{n}} sessions.",
+        "other": "No better result than before in the last {{n}} sessions."
+      },
+      "NoSession": {
+        "zero": "Not worked on in a session for {{n}} days or more.",
+        "one": "Not worked on in a session for {{n}} day or more.",
+        "two": "Not worked on in a session for {{n}} days or more.",
+        "few": "Not worked on in a session for {{n}} days or more.",
+        "many": "Not worked on in a session for {{n}} days or more.",
+        "other": "Not worked on in a session for {{n}} days or more."
+      }
+    },
+    "since": "Since {{date}}",
+    "willTry": "What will be tried:",
+    "changed": "The target or the mastery rule was changed.",
+    "change": "Change the target or the rule",
+    "changeHint": "Change the target or the mastery rule. That is kept as your answer to: {{kinds}}.",
+    "editHint": "If you change the target or the mastery rule, that is kept as your answer to: {{kinds}}.",
+    "about": "About: {{kinds}}",
+    "gone": "This \"Needs review\" is no longer open, so it needs no answer. Close this form. To change the objective all the same, choose \"Edit\".",
+    "answer": {
+      "open": "Write what you will try",
+      "hint": "The staff who read this IEP see it with the objective. \"Needs review\" stays until the results improve, a session is held, or somebody dismisses it.",
+      "note": "What will you try?",
+      "send": "Save the answer"
+    },
+    "dismiss": {
+      "open": "Dismiss",
+      "hint": "For a situation that you know and accept. \"Needs review\" comes back when nothing has changed for some time.",
+      "note": "Why is nothing needed?",
+      "send": "Dismiss with this note"
+    }
+  },
   "chart": {
     "open": "Results over time",
     "title": "Results over time",
@@ -503,7 +548,9 @@
       "ReportPrepared": "Draft of a progress report prepared",
       "ReportNewVersion": "Draft of an updated version of a progress report made",
       "ReportWithdrawn": "Progress report withdrawn",
-      "ReportDiscardedBySystem": "Draft of a progress report discarded"
+      "ReportDiscardedBySystem": "Draft of a progress report discarded",
+      "ReviewFlagAnswered": "Answer to an objective that needs review",
+      "ReviewFlagDismissed": "\"Needs review\" of an objective dismissed"
     },
     "fields": {
       "ageRange": "Age range",
@@ -618,7 +665,8 @@
       "sessionShown": "The session, for the guardian",
       "sessionsNotHeld": "Planned sessions that became \"Not held\"",
       "reportPeriod": "Period of the report",
-      "comment": "Comment to the guardian"
+      "comment": "Comment to the guardian",
+      "reviewFlag": "Needs review"
     },
     "noObjectiveChosen": "None was chosen."
   },
@@ -887,6 +935,11 @@
       "same_student": "The group has a session of this student already.",
       "approve_first": "One of these sessions counts already, and the other one only once the week is approved. Approve the week first.",
       "not_found": "This group is no longer there, or you cannot record it."
+    },
+    "review_flags": {
+      "not_found": "This objective no longer has this \"Needs review\".",
+      "closed": "This objective no longer needs review for this reason: the situation is over, or somebody dismissed it.",
+      "answer_changes_nothing": "Change the target or the mastery rule. Or cancel, and write what you will try."
     }
   },
   "measurementTypes": {

@@ -138,7 +138,10 @@
     "readReport": "Read a new progress report",
     "publishReport": "Report to publish",
     "noHeadSupervisor": "No Head Supervisor appointed",
-    "branchWithoutSupervisor": "Branch without a Supervisor"
+    "branchWithoutSupervisor": "Branch without a Supervisor",
+    "reviewObjective": "Objective needs review",
+    "objectiveWithoutSession": "Objective without a session for some time",
+    "checkObjective": "Follow-up check of an objective due"
   },
   "actions": {
     "enterMarks": "Enter",
@@ -157,7 +160,11 @@
     "readReport": "Open",
     "publishReport": "Open",
     "noHeadSupervisor": "Appoint",
-    "branchWithoutSupervisor": "Appoint"
+    "branchWithoutSupervisor": "Appoint",
+    "reviewObjective": "Open",
+    "objectiveWithoutSession": "Open",
+    "checkObjective": "Open",
+    "recordSession": "Record"
   },
   "rejectCodes": {
     "IepEnded": "The IEP ended"
@@ -172,7 +179,8 @@
     "session": "Session {{number}} of {{total}}",
     "sessionAlone": "Session {{number}}",
     "moreSessions": "Sessions: {{n}}",
-    "updatedVersion": "Updated version"
+    "updatedVersion": "Updated version",
+    "since": "Since"
   },
   "numbers": {
     "myStudents": "My students",

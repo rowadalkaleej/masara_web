@@ -37,6 +37,7 @@ const data = (): HomeData => ({
   classAccommodations: [],
   sessionStudents: 0,
   sessionsNeedingAction: { items: [], totalCount: 0 },
+  worthALook: [],
   careTeamStudents: { items: [], totalCount: 0 },
 });
 

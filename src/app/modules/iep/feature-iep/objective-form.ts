@@ -16,8 +16,17 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import { LanguageService } from '@core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  FormField,
+  HasUnsavedChanges,
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  listText,
+  translationChanges,
+} from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -64,6 +73,18 @@ import { WrittenField } from './section-form';
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      @if (isFlagGone()) {
+        <p class="alert alert-warning" role="status" [id]="'gone-' + id">
+          {{ 'iep.review.gone' | transloco }}
+        </p>
+      } @else if (objective().reviewFlags.length) {
+        <p class="muted">
+          {{
+            (answers() ? 'iep.review.changeHint' : 'iep.review.editHint')
+              | transloco: { kinds: kinds() }
+          }}
+        </p>
+      }
       <div class="form-grid">
         @if (isWhole()) {
           <app-form-field
@@ -304,8 +325,10 @@ import { WrittenField } from './section-form';
         <button
           matButton="filled"
           type="submit"
-          [disabled]="store.busy() || isHeldBack()"
-          [attr.aria-describedby]="hasUnknown() ? 'unknown-' + id : null"
+          [disabled]="store.busy() || isHeldBack() || isFlagGone()"
+          [attr.aria-describedby]="
+            isFlagGone() ? 'gone-' + id : hasUnknown() ? 'unknown-' + id : null
+          "
         >
           {{ 'common.save' | transloco }}
         </button>
@@ -342,9 +365,14 @@ import { WrittenField } from './section-form';
 })
 export class ObjectiveForm implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   protected readonly store = inject(IepStore);
 
   readonly objective = input.required<IepObjective>();
+  /** The review flag for which this was opened; null for none. */
+  readonly answers = input<string | null>(null);
   readonly closed = output<void>();
 
   protected readonly types = ['Rating', 'Quantity', 'PercentCorrect'] as const;
@@ -360,6 +388,20 @@ export class ObjectiveForm implements HasUnsavedChanges {
   /** Everything of it can be changed. */
   protected readonly isWhole = computed(() => this.objective().canEdit);
   protected readonly error = signal<string | null>(null);
+
+  /** It cleared or was dismissed since the form was opened for it: what is saved now would answer nothing. */
+  protected readonly isFlagGone = computed(() => {
+    const id = this.answers();
+    return id !== null && !this.objective().reviewFlags.some((f) => f.id === id);
+  });
+  /** The flags that another target or rule answers: every open one. */
+  protected readonly kinds = computed(() => {
+    this.translations();
+    const names = this.objective().reviewFlags.map((f) =>
+      this.transloco.translate<string>(`iep.review.kinds.${f.kind}`),
+    );
+    return listText(names, this.language.code());
+  });
 
   private readonly free = computed(() => {
     const iep = this.store.iep();
@@ -466,7 +508,8 @@ export class ObjectiveForm implements HasUnsavedChanges {
       .filter((point) => this.covers(point));
     const values = this.isWhole() ? toValues(this.form, covered) : toTarget(this.form, objective);
     const reason = needsReason ? this.reason.value.trim() : undefined;
-    this.store.save((iep) => this.api.changeObjective(iep, id, values, reason), {
+    const answers = this.answers() ?? undefined;
+    this.store.save((iep) => this.api.changeObjective(iep, id, values, reason, answers), {
       done: () => this.closed.emit(),
       refused: (key) => this.error.set(key),
       stillShown: (iep) => !!objectiveOf(iep, id)?.canEditTarget,

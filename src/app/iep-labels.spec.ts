@@ -165,6 +165,8 @@ const CHANGES: HistoryChange[] = [
   change('status', 'RuleMet', 'Stopped'),
   change('status', 'RuleMet', 'Mastered'),
   change('followUpCheckOn', null, '2026-05-08'),
+  change('reviewFlag', null, 'NoImprovement'),
+  change('reviewFlag', null, 'NoSession'),
   change('ownText', 'Waiting', 'Approved'),
   ...['service', 'provider'].map((field) => ({ field, before: both, after: both, of: both })),
   change('sessionsPerWeek', '2', '3'),
@@ -275,6 +277,8 @@ const KINDS: HistoryKind[] = [
   'ObjectiveStopped',
   'ObjectiveMastered',
   'ObjectiveReopened',
+  'ReviewFlagAnswered',
+  'ReviewFlagDismissed',
   'ObjectiveRemoved',
   'PendingObjectiveWritten',
   'PendingObjectiveChanged',
@@ -1621,6 +1625,84 @@ describe('the IEP screens, with the real translations', () => {
       arIep.rejectCodes,
       enIep.rejectCodes,
     ]);
+  });
+
+  it.each([
+    {
+      ...arabic,
+      kinds: 'لا تحسّن وبلا جلسات',
+      why: [
+        'يحتاج إلى مراجعة لا نتيجة أفضل مما سبق في آخر 4 جلسات. منذ 09/04/2026',
+        'لم يُعمل عليه في أي جلسة منذ 21 يومًا أو أكثر.',
+      ],
+    },
+    {
+      ...english,
+      kinds: 'No improvement and No session',
+      why: [
+        'Needs review No better result than before in the last 4 sessions. Since 09/04/2026',
+        'Not worked on in a session for 21 days or more.',
+      ],
+    },
+  ])('have every text of an objective that needs review ($language)', async (given) => {
+    const answer = { by: sara, at: '2026-04-10T08:00:00Z', note: null };
+    const flag = { id: 'f1', kind: 'NoImprovement', since: '2026-04-09', answer } as const;
+    const noted = {
+      ...flag,
+      id: 'f2',
+      kind: 'NoSession',
+      answer: { ...answer, note: 'Cards' },
+    } as const;
+    const flagged = inProgress({ ...worked, reviewFlags: [flag, noted] });
+    const numbers = { sessionsWithoutImprovement: 4, daysWithoutSession: 21 };
+    const settings = { ...flagged.settings, ...numbers };
+    const page = await openPlan({ ...flagged, skillServices: [], settings }, given);
+    const { review } = given.translations.iep;
+    const flags = () => [...page.el.querySelectorAll('app-review-flag')];
+    given.why.forEach((why, i) => expect(words(flags()[i])).toContain(why));
+    expect(words(flags()[0])).toContain(review.changed);
+    expect(words(flags()[1])).toContain(review.willTry);
+    for (const [open, hint] of [
+      [review.answer.open, review.answer.hint],
+      [review.dismiss.open, review.dismiss.hint],
+      [review.change, review.changeHint.replace('{{kinds}}', given.kinds)],
+    ]) {
+      await pressIn(page, flags()[0], open);
+      const item = page.el.querySelector('app-objective-item')!;
+      expect(words(item.querySelector('.form')!)).toContain(hint);
+      expect(item.textContent).not.toMatch(RAW);
+      item.querySelector<HTMLElement>('.form .form-actions button')!.click();
+      await page.tick();
+    }
+  });
+
+  // N and D can be any number. After a preposition the Arabic two has another form than alone.
+  it.each([
+    {
+      ...arabic,
+      sessions: ['آخر جلسة.', 'آخر جلستين.', 'آخر 3 جلسات.', 'آخر 11 جلسة.'],
+      days: ['منذ يوم واحد أو', 'منذ يومين أو', 'منذ 3 أيام أو', 'منذ 11 يومًا أو'],
+    },
+    {
+      ...english,
+      sessions: ['last session.', 'last 2 sessions.', 'last 3 sessions.', 'last 11 sessions.'],
+      days: ['for 1 day or', 'for 2 days or', 'for 3 days or', 'for 11 days or'],
+    },
+  ])('say after how many sessions or days an objective needs review ($language)', async (given) => {
+    const flag = { id: 'f1', kind: 'NoImprovement', since: '2026-04-09', answer: null } as const;
+    const reviewFlags = [flag, { ...flag, id: 'f2', kind: 'NoSession' } as const];
+    const flagged = inProgress({ ...worked, reviewFlags });
+    for (const [i, n] of [1, 2, 3, 11].entries()) {
+      const numbers = { sessionsWithoutImprovement: n, daysWithoutSession: n };
+      const page = await openPlan(
+        { ...flagged, skillServices: [], settings: { ...flagged.settings, ...numbers } },
+        given,
+      );
+      const flags = [...page.el.querySelectorAll('app-review-flag')];
+      expect(words(flags[0])).toContain(given.sessions[i]);
+      expect(words(flags[1])).toContain(given.days[i]);
+      TestBed.resetTestingModule();
+    }
   });
 
   it.each([

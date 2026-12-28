@@ -105,6 +105,8 @@ export function fieldText(
       return value === null ? '—' : t(`iep.rejectCodes.${value}`);
     case 'decision':
       return value === null ? '—' : t(`iep.reviews.decisions.${value}`);
+    case 'reviewFlag':
+      return value === null ? '—' : t(`iep.review.kinds.${value}`);
     case 'ownText':
       return value === null ? '—' : t(`iep.ownText.states.${value}`);
     case 'mode':

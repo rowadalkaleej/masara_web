@@ -34,6 +34,7 @@ type Language = typeof arabic | typeof english;
 /** A key without a translation would show as itself, and a sentence without its value as a mark. */
 const RAW = /(iep|home|common|errors|validation)\.\w|[{}]|undefined|null/;
 const TODAY = '/api/v1/iep/sessions/mine/today';
+const ATTENTION = '/iep/attention-list/mine';
 /** Whoever holds sessions has a role of the care team too. */
 const SUPERVISOR = ['branch_special_education_supervisor', 'teacher'];
 const words = (el: Element) =>
@@ -258,20 +259,34 @@ describe('the day and the week of who holds sessions, with the real translations
 });
 
 describe('the home page of who holds sessions', () => {
-  const answerRest = (page: Awaited<ReturnType<typeof open>>) => {
+  const nothing = { waitsForDecision: [], worthALook: [] };
+  /** The rest of the page is empty, but for what is given by the end of its address. */
+  const answerRest = (
+    page: Awaited<ReturnType<typeof open>>,
+    answers: Record<string, object | null> = {},
+  ) => {
     for (const request of page.http.match((r) => r.url !== TODAY)) {
       const { url } = request.request;
-      if (/\/(sessions\/mine|care-team\/my-students|needing-action)$/.test(url))
+      const given = Object.entries(answers).find(([end]) => url.endsWith(end));
+      if (given?.[1] === null) request.flush(null, { status: 503, statusText: 'Unavailable' });
+      else if (given) request.flush(given[1]);
+      else if (url.endsWith(ATTENTION)) request.flush(nothing);
+      else if (/\/(sessions\/mine|care-team\/my-students|needing-action)$/.test(url))
         request.flush({ items: [], totalCount: 0 });
       else request.flush(url.endsWith('/home') ? null : []);
     }
   };
-  async function openHome(day: MyToday | null, given: Language, roles?: string[]) {
+  async function openHome(
+    day: MyToday | null,
+    given: Language,
+    roles?: string[],
+    answers?: Record<string, object | null>,
+  ) {
     const page = await open('/home', given, roles);
     const today = await page.requestTo(TODAY);
     if (day) today.flush(day);
     else today.flush(null, { status: 503, statusText: 'Unavailable' });
-    answerRest(page);
+    answerRest(page, answers);
     await page.tick();
     return page;
   }
@@ -285,6 +300,89 @@ describe('the home page of who holds sessions', () => {
     expect(isBefore(list, el.querySelector('app-home-queue')!)).toBe(true);
     expect(el.querySelector('app-home-line')).toBeNull();
     expect(el.textContent).not.toMatch(RAW);
+  });
+
+  describe('with objectives that wait for them', () => {
+    const student = { id: 's1', studentNumber: 'RA-1', fullNameAr: 'ريم', fullNameEn: 'Reem' };
+    const waits = (kind: string, subjectId: string, since: string, ar: string, en: string) => ({
+      ...{ kind, student, branchId: 'b1', since, subjectId, iepId: 'i1' },
+      objective: { ar, en },
+    });
+    const list = {
+      // The API gives a care team member nothing here, and the page would not show it either.
+      waitsForDecision: [waits('RuleMet', 'o9', '2026-03-01', 'يعد', 'Counts')],
+      worthALook: [
+        waits('NoImprovement', 'o1', '2026-03-20', 'ينظر', 'Looks up'),
+        waits('CheckDue', 'o2', '2026-04-01', 'يقول كلمات', 'Says words'),
+        waits('NoSession', 'o1', '2026-04-06', 'ينظر', 'Looks up'),
+      ],
+    };
+    const toRecord = {
+      items: [{ student, session: { ...planned, id: 'x9', status: 'Planned' } }],
+      totalCount: 1,
+    };
+    const rowsOf = (el: Element) => [...el.querySelectorAll('app-home-queue app-task-row')];
+
+    it.each([
+      {
+        ...arabic,
+        titles: [
+          'هدف يحتاج إلى مراجعة · ينظر',
+          'حان فحص المتابعة لهدف · يقول كلمات',
+          'هدف بلا جلسات منذ مدة · ينظر',
+        ],
+        details: ['ريم · منذ 20/03/2026', 'ريم · منذ 01/04/2026', 'ريم · منذ 06/04/2026'],
+      },
+      {
+        ...english,
+        titles: [
+          'Objective needs review · Looks up',
+          'Follow-up check of an objective due · Says words',
+          'Objective without a session for some time · Looks up',
+        ],
+        details: ['Reem · Since 20/03/2026', 'Reem · Since 01/04/2026', 'Reem · Since 06/04/2026'],
+      },
+    ])(
+      'has them after the sessions, the oldest first, and each opens the objective ($language)',
+      async ({ titles, details, ...given }) => {
+        const day = dayWith([ofToday(1, 'Omar')]);
+        const { el } = await openHome(day, given as Language, undefined, {
+          [ATTENTION]: list,
+          '/needing-action': toRecord,
+        });
+        const [session, ...rows] = rowsOf(el);
+        expect(isBefore(el.querySelector('app-today .card')!, session)).toBe(true);
+        expect(session.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x9');
+        expect(rows.map((r) => words(r.querySelector('.title')!))).toEqual(titles);
+        expect(rows.map((r) => words(r.querySelector('.detail')!))).toEqual(details);
+        expect(rows.map((r) => r.querySelector('a')!.getAttribute('href'))).toEqual([
+          '/iep/ieps/i1#objective-o1',
+          '/iep/ieps/i1#objective-o2',
+          '/iep/ieps/i1#objective-o1',
+        ]);
+        expect(el.textContent).not.toMatch(RAW);
+      },
+    );
+
+    it('has no row when nothing waits', async () => {
+      const { el } = await openHome(noDay, english);
+      expect(rowsOf(el)).toHaveLength(0);
+      expect(words(el.querySelector('app-home-queue')!)).toContain('Nothing is waiting for you');
+    });
+
+    it('keeps the other tasks when these cannot be read', async () => {
+      const { el } = await openHome(noDay, english, undefined, {
+        [ATTENTION]: null,
+        '/needing-action': toRecord,
+      });
+      expect(rowsOf(el)).toHaveLength(1);
+      expect(words(el)).toContain('Welcome, Mona');
+    });
+
+    it('does not ask for them for a Supervisor, who keeps the work queue as it is', async () => {
+      const page = await open('/home', english, SUPERVISOR);
+      page.http.expectNone((r) => r.url.includes('/attention-list'));
+    });
   });
 
   it('gives way to the session that runs, and is there again after it', async () => {

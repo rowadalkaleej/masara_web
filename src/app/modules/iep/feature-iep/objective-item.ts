@@ -17,7 +17,7 @@ import { ConfirmService, HasUnsavedChanges, localText } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
-import { Iep, IepCareTeamMember, IepObjective } from '../data-access/models';
+import { Iep, IepCareTeamMember, IepObjective, ReviewFlag } from '../data-access/models';
 import { objectiveOf, sectionsWith } from '../ui/free-points';
 import { IepTextPipe } from '../ui/iep-ui';
 import { ObjectiveView } from '../ui/objective-view';
@@ -26,13 +26,20 @@ import { IEP_DIALOG } from './iep-dialog';
 import { ACTION_RIGHTS, ObjectiveAction, ObjectiveActionForm } from './objective-action-form';
 import { ObjectiveChartDialog, ObjectiveChartOf } from './objective-chart-dialog';
 import { ObjectiveForm } from './objective-form';
+import { FlagAction, ReviewFlagForm, ReviewFlagView } from './review-flag';
 import { RewordForm } from './reword-form';
 
 const REASON_NEEDED = 'iep.errors.objectives.mastery_reason_needed';
 
-type FormKind = 'edit' | 'wording' | ObjectiveAction;
+type FormKind = 'edit' | 'wording' | 'answer' | 'dismiss' | ObjectiveAction;
 
-const RIGHTS = { edit: 'canEditTarget', wording: 'canEditWording', ...ACTION_RIGHTS } as const;
+const RIGHTS = {
+  edit: 'canEditTarget',
+  wording: 'canEditWording',
+  answer: 'canEdit',
+  dismiss: 'canEdit',
+  ...ACTION_RIGHTS,
+} as const;
 
 /** The forms of an objective, by the text of their button. Approving, and taking it off, need no form. */
 const BUTTONS: readonly { form: FormKind; key: string }[] = [
@@ -56,6 +63,8 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
     ObjectiveActionForm,
     ObjectiveForm,
     ObjectiveView,
+    ReviewFlagForm,
+    ReviewFlagView,
     RewordForm,
   ],
   template: `
@@ -72,6 +81,14 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
           <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
         </button>
       }
+      @for (f of o.reviewFlags; track f.id) {
+        <app-review-flag
+          [flag]="f"
+          [objective]="o"
+          [canAct]="o.canEdit && !shown"
+          (act)="actOn(f, $event)"
+        />
+      }
     </app-objective-view>
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -80,10 +97,26 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
       <div class="form">
         @switch (shown) {
           @case ('edit') {
-            <app-objective-form [objective]="o" (closed)="close()" />
+            <app-objective-form [objective]="o" [answers]="flagId()" (closed)="close()" />
           }
           @case ('wording') {
             <app-reword-form [objective]="o" (closed)="close()" />
+          }
+          @case ('answer') {
+            <app-review-flag-form
+              action="answer"
+              [objective]="o"
+              [flag]="flag()!"
+              (closed)="close()"
+            />
+          }
+          @case ('dismiss') {
+            <app-review-flag-form
+              action="dismiss"
+              [objective]="o"
+              [flag]="flag()!"
+              (closed)="close()"
+            />
           }
           @default {
             <app-objective-action-form
@@ -171,14 +204,21 @@ export class ObjectiveItem implements HasUnsavedChanges {
   private readonly values = viewChild(ObjectiveForm);
   private readonly wording = viewChild(RewordForm);
   private readonly action = viewChild(ObjectiveActionForm);
+  private readonly note = viewChild(ReviewFlagForm);
 
   protected readonly error = signal<string | null>(null);
   /** Set when a mastery was confirmed and a session had changed the status meanwhile: now it needs a reason. */
   protected readonly reasonNeeded = signal<string | null>(null);
   private readonly place = new FormInPlace<FormKind>(() => this.view().focus());
+  protected readonly flagId = signal<string | null>(null);
+  /** The review flag that the open form is about, while it is there. */
+  protected readonly flag = computed(
+    () => this.objective().reviewFlags.find((f) => f.id === this.flagId()) ?? null,
+  );
   /** The open form, while the API still lets the caller send it. */
   protected readonly form = computed(() => {
     const form = this.place.opened();
+    if ((form === 'answer' || form === 'dismiss') && !this.flag()) return null;
     return form && this.objective()[RIGHTS[form]] ? form : null;
   });
   protected readonly buttons = computed(() => {
@@ -201,10 +241,18 @@ export class ObjectiveItem implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return [this.values(), this.wording(), this.action()].some((f) => f?.hasUnsavedChanges());
+    return [this.values(), this.wording(), this.action(), this.note()].some((f) =>
+      f?.hasUnsavedChanges(),
+    );
   }
 
-  protected open(form: FormKind): void {
+  protected actOn(flag: ReviewFlag, action: FlagAction): void {
+    this.open(action === 'change' ? 'edit' : action, flag.id);
+  }
+
+  /** @param flagId The review flag that the form is about. */
+  protected open(form: FormKind, flagId: string | null = null): void {
+    this.flagId.set(flagId);
     this.error.set(null);
     this.reasonNeeded.set(null);
     this.place.open(form);

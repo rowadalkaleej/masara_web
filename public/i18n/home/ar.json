@@ -138,7 +138,10 @@
     "readReport": "قراءة تقرير تقدم جديد",
     "publishReport": "تقرير بانتظار النشر",
     "noHeadSupervisor": "لم يُعيَّن مشرف عام للتربية الخاصة",
-    "branchWithoutSupervisor": "فرع بلا مشرف تربية خاصة"
+    "branchWithoutSupervisor": "فرع بلا مشرف تربية خاصة",
+    "reviewObjective": "هدف يحتاج إلى مراجعة",
+    "objectiveWithoutSession": "هدف بلا جلسات منذ مدة",
+    "checkObjective": "حان فحص المتابعة لهدف"
   },
   "actions": {
     "enterMarks": "إدخال",
@@ -157,7 +160,11 @@
     "readReport": "فتح",
     "publishReport": "فتح",
     "noHeadSupervisor": "تعيين مشرف",
-    "branchWithoutSupervisor": "تعيين مشرف"
+    "branchWithoutSupervisor": "تعيين مشرف",
+    "reviewObjective": "فتح",
+    "objectiveWithoutSession": "فتح",
+    "checkObjective": "فتح",
+    "recordSession": "تسجيل"
   },
   "rejectCodes": {
     "IepEnded": "انتهت الخطة"
@@ -172,7 +179,8 @@
     "session": "الجلسة {{number}} من {{total}}",
     "sessionAlone": "الجلسة {{number}}",
     "moreSessions": "عدد الجلسات: {{n}}",
-    "updatedVersion": "نسخة محدّثة"
+    "updatedVersion": "نسخة محدّثة",
+    "since": "منذ"
   },
   "numbers": {
     "myStudents": "طلابي",

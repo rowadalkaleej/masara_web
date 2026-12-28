@@ -207,6 +207,20 @@ export interface SessionsNeedingAction {
   totalCount: number;
 }
 
+/** Something of `GET iep/attention-list/mine` that the caller has to look at: an objective that they are responsible for. */
+export interface AttentionItem {
+  /** `NoImprovement`, `NoSession` or `CheckDue`. More can come: the page shows those that it knows. */
+  kind: string;
+  student: Pick<DiagnosisStudent, 'fullNameAr' | 'fullNameEn'>;
+  /** The day since which it waits. */
+  since: string;
+  /** The objective. */
+  subjectId: string;
+  /** What it says that the student does, in one language at least. */
+  objective: { ar: string | null; en: string | null };
+  iepId: string;
+}
+
 /** Everything the home page shows, each part null when the user has no permission for it or it failed. */
 export interface HomeData {
   students: StudentsHome | null;
@@ -229,4 +243,6 @@ export interface HomeData {
   /** `GET iep/sessions/mine`: with how many students the caller has sessions on an Active IEP. */
   sessionStudents: number;
   sessionsNeedingAction: SessionsNeedingAction;
+  /** The one that waits longest comes first. Empty for a Supervisor: their page keeps the work queue that it has. */
+  worthALook: AttentionItem[];
 }
