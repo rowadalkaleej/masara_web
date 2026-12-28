@@ -68,6 +68,8 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['today.done', 'n'],
   ['group.with', 'names'],
   ['group.unsaved', 'names'],
+  ['group.busy', 'names'],
+  ['group.notTaken', 'work'],
   ['group.said', 'name', 'text'],
   ['mySessions.withoutDay', 'n'],
   ['mySessions.moreOnIep', 'n'],

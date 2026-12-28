@@ -140,7 +140,7 @@ test('a Supervisor groups two sessions, and the teacher starts them once and rec
       await phone.reload();
       await expect(phone.getByRole('main').getByRole('link')).toHaveCount(1);
       await phone.getByRole('link', { name: 'Record', exact: true }).tap();
-      await expect(phone).toHaveURL(/\/iep\/groups\/[0-9a-f-]+$/);
+      await expect(phone).toHaveURL(/\/iep\/groups\/[0-9a-f-]+\?session=[0-9a-f-]+$/);
       await expect(phone.getByRole('tab')).toHaveCount(2);
       await expectNoViolations(phone, 'board of a group');
       expect(await overflow(phone)).toBe(0);
@@ -156,6 +156,11 @@ test('a Supervisor groups two sessions, and the teacher starts them once and rec
       await press(card, '3');
       await expect(tab(phone, FIRST)).toContainText('Saved');
       await expect(tab(phone, SECOND)).toContainText(/Saved$/);
+      // A reload comes back to the same student.
+      await phone.reload();
+      await expect(tab(phone, SECOND)).toHaveAttribute('aria-selected', 'true');
+      await expect(board(phone).locator('app-record-bar')).toContainText(`${SECOND} ${run}`);
+      await expect(card).toContainText('3 / 10');
       await tab(phone, FIRST).tap();
       await expect(card).toContainText('7 / 10');
       await phone.reload();
@@ -170,7 +175,14 @@ test('a Supervisor groups two sessions, and the teacher starts them once and rec
       await expect(sheet).toHaveCount(0);
       await expect(phone.getByRole('heading', { name: 'The session is complete' })).toBeFocused();
       await expect(tab(phone, FIRST)).toContainText('Complete');
-      await tab(phone, SECOND).tap();
+      // The other one still runs. Its way back is the board of the group, on its own tab.
+      await phone.goto('/iep/today');
+      await expect(running(phone)).toBeVisible();
+      await expect(phone.getByRole('heading', { level: 1 })).toContainText(`${SECOND} ${run}`);
+      await phone.getByRole('link', { name: 'Record', exact: true }).tap();
+      await expect(phone.getByRole('tab')).toHaveCount(2);
+      await expect(tab(phone, SECOND)).toHaveAttribute('aria-selected', 'true');
+      await expect(board(phone)).toContainText('3 / 10');
       await press(board(phone), 'Save for later');
       await expect(phone).toHaveURL(/\/iep\/today$/);
       await expect(running(phone)).toHaveCount(0);

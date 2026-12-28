@@ -14,16 +14,17 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, LoadFailed, LocalNamePipe } from '@shared';
 import { blockedOf } from '../data-access/start-refusal';
 import { TodayRow } from '../data-access/today-models';
 import { TodayStore, rowKey } from '../data-access/today.store';
 import { PartDialog } from '../feature-iep/iep-dialog';
-import { FROM_TODAY } from '../feature-session/just-started';
+import { FROM_TODAY, boardOfAll } from '../feature-session/just-started';
 import { IepCountPipe } from '../ui/count-text';
 import { IepDayPipe } from '../ui/day-text';
-import { IepStudentNamesPipe } from '../ui/group-text';
+import { IepStudentNamesPipe, studentNames } from '../ui/group-text';
 import { IEP_STYLES, IepStudentNamePipe, isolated } from '../ui/iep-ui';
 import { SessionStatusTag } from '../ui/session-text';
 import { RunningNow } from './running-now';
@@ -75,12 +76,8 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
               <strong>{{ 'iep.record.leftOpenTooLong.title' | transloco }}</strong>
               @for (open of leftOpen; track open.sessions[0].session.id) {
                 @let first = open.sessions[0].session;
-                <a
-                  [routerLink]="
-                    open.groupId ? ['/iep/groups', open.groupId] : ['/iep/sessions', first.id]
-                  "
-                  [state]="fromToday"
-                >
+                @let board = boardOfAll(open);
+                <a [routerLink]="board.link" [queryParams]="board.queryParams" [state]="fromToday">
                   <bdi>{{ open.sessions | iepStudentNames }}</bdi> ·
                   {{ open.groupId ? ('iep.group.title' | transloco) : (first.service | localName) }}
                 </a>
@@ -114,12 +111,7 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
                       }
                       @if (part.key === 'busy') {
                         @let reason = reasonOf(row);
-                        <span class="muted">
-                          @if (reason.students.length) {
-                            <bdi>{{ reason.students | iepStudentNames }}</bdi>:
-                          }
-                          {{ reason.key | transloco: { room: reason.room } }}
-                        </span>
+                        <span class="muted">{{ reason.key | transloco: reason.params }}</span>
                       }
                     </button>
                   </li>
@@ -238,6 +230,7 @@ export class Today {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly language = inject(LanguageService);
   protected readonly store = inject(TodayStore);
   private readonly sheet = new PartDialog<TodaySheet, TodayRow, TodaySheetResult>(TodaySheet, {
     width: '28rem',
@@ -257,6 +250,7 @@ export class Today {
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
   private readonly runningNow = viewChild(RunningNow);
   protected readonly rowIdOf = rowId;
+  protected readonly boardOfAll = boardOfAll;
   protected readonly fromToday = FROM_TODAY;
   /** The API has them in this order already. */
   protected readonly parts = computed(() => {
@@ -282,15 +276,19 @@ export class Today {
   }
 
   /** One is enough here. The details have each of them. */
-  protected reasonOf(row: TodayRow) {
+  protected reasonOf(row: TodayRow): { key: string; params: Record<string, string> } {
     const code = busyCode(row)!;
-    const { key } = blockedOf(code, row.room);
     // Of a group it says who is busy.
-    const students =
-      row.groupId && code === STUDENT_BUSY
-        ? row.sessions.filter(({ blockedBy }) => blockedBy.includes(code))
-        : [];
-    return { key, room: row.room ? isolated(row.room.name) : '', students };
+    if (row.groupId && code === STUDENT_BUSY) {
+      const busy = row.sessions.filter(({ blockedBy }) => blockedBy.includes(code));
+      const names = studentNames(
+        busy.map(({ student }) => student),
+        this.language.code(),
+      );
+      return { key: 'iep.group.busy', params: { names: isolated(names) } };
+    }
+    const room = row.room ? isolated(row.room.name) : '';
+    return { key: blockedOf(code, row.room).key, params: { room } };
   }
 
   protected open(row: TodayRow): void {

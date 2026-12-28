@@ -309,7 +309,9 @@ export class TodaySheet implements HasUnsavedChanges, NotHeldStep {
   /** The name of whom of a group a refusal is about. A single session has it in the title. */
   protected whom({ studentId, id }: StartRefusal & { id?: string }): string | undefined {
     if (!this.isGroup()) return undefined;
-    const one = this.opened.sessions.find((s) => s.student.id === studentId || s.session.id === id);
+    // Somebody can have joined since it was opened, and whom it is about can have left the list.
+    const all = [...this.shown().sessions, ...this.opened.sessions];
+    const one = all.find((s) => s.student.id === studentId || s.session.id === id);
     return one && studentName(one.student, this.language.code());
   }
 
@@ -338,7 +340,8 @@ export class TodaySheet implements HasUnsavedChanges, NotHeldStep {
   }
 
   protected async enterAsHeld(session: IepSession): Promise<void> {
+    const { groupId } = this.shown();
     const entered = await this.store.start(session, true);
-    if (entered) openBoard(this.router, entered.id, FROM_TODAY);
+    if (entered) openBoard(this.router, entered.id, groupId, FROM_TODAY);
   }
 }

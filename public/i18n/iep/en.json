@@ -1329,7 +1329,11 @@
     "students": "Students of the group",
     "toSession": "To the page of this session",
     "said": "{{name}}: {{text}}",
-    "unsaved": "Something is not saved yet for {{names}}. It is lost if you leave now."
+    "unsaved": "Something is not saved yet for {{names}}. It is lost if you leave now.",
+    "busy": "{{names}}: in another running session now. Once that one is saved, this group can start.",
+    "notTaken": "This was not saved: {{work}}",
+    "notAllSaved": "Not all was saved",
+    "notLoaded": "Not loaded"
   },
   "classView": {
     "title": "Accommodations in class",

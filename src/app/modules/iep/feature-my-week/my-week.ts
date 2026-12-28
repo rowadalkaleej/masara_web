@@ -21,6 +21,7 @@ import { addDays, dayFrom } from '../data-access/days';
 import { IepApi } from '../data-access/iep.api';
 import { MyWeekDay, MyWeekSession, MyWeek as Week } from '../data-access/today-models';
 import { schoolToday } from '../feature-iep/day-field';
+import { boardOf } from '../feature-session/just-started';
 import { IepDayPipe } from '../ui/day-text';
 import { groupMark } from '../ui/group-text';
 import { IEP_STYLES, IepIsolatedPipe, IepStudentNamePipe } from '../ui/iep-ui';
@@ -106,7 +107,8 @@ import { SessionStatusTag } from '../ui/session-text';
                       <li class="session">
                         <span class="position">{{ one.position }}</span>
                         <div class="what">
-                          <a [routerLink]="['/iep/sessions', one.session.id]">
+                          @let page = pageOf(one);
+                          <a [routerLink]="page.link" [queryParams]="page.queryParams">
                             <bdi>{{ one.student | iepStudentName }}</bdi>
                           </a>
                           <span>{{ one.session.service | localName }}</span>
@@ -237,6 +239,11 @@ export class MyWeek {
       this.context.activeBranchId();
       untracked(() => this.load());
     });
+  }
+
+  /** One that is recorded opens on the board of its group. Whatever else can become of it is on its own page. */
+  protected pageOf({ session, groupId }: MyWeekSession): ReturnType<typeof boardOf> {
+    return boardOf(session.id, session.canRecord ? groupId : null);
   }
 
   /** With whom it is in a group. */

@@ -271,7 +271,7 @@ export class MySessions {
     if (started?.runningSince) {
       afterNextRender(() => this.runningNow()?.focus(), { injector: this.injector });
     } else if (started) {
-      openBoard(this.router, started.id);
+      openBoard(this.router, started.id, null);
     }
   }
 }

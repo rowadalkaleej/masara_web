@@ -15,9 +15,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, LanguageService } from '@core';
+import { ApiError, AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed, PageHeader } from '@shared';
+import { ConfirmService, HasUnsavedChanges, LoadFailed, PageHeader } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { SessionGroup } from '../data-access/today-models';
@@ -79,10 +79,12 @@ import { SESSION_LINE } from './session-line';
       @for (one of g.sessions; track one.session.id) {
         <app-group-member
           role="tabpanel"
+          tabindex="-1"
           [id]="'board-' + one.session.id"
           [attr.aria-labelledby]="'tab-' + one.session.id"
           [hidden]="one.session.id !== opened()"
           [member]="one"
+          [isOpen]="one.session.id === opened()"
           [from]="from"
           [leads]="isStarted && one.session.id === opened()"
           (saved)="goOn()"
@@ -148,7 +150,11 @@ import { SESSION_LINE } from './session-line';
         color: #fff;
       }
       .tabs button:focus-visible {
-        outline-offset: -3px;
+        outline-offset: -4px;
+      }
+      /* As on the other filled grounds of the app. */
+      .tabs button[aria-selected='true']:focus-visible {
+        outline-color: var(--color-gold);
       }
       .tabs bdi {
         overflow: hidden;
@@ -165,6 +171,8 @@ import { SESSION_LINE } from './session-line';
 })
 export class GroupPage implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
+  private readonly auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly direction = inject(Directionality);
   private readonly language = inject(LanguageService);
@@ -173,6 +181,8 @@ export class GroupPage implements HasUnsavedChanges {
 
   /** From the route. */
   readonly id = input.required<string>();
+  /** `?session=`: whose board is open, so that a reload and Back come to the same student. */
+  readonly session = input<string>();
   private readonly members = viewChildren(GroupMember);
   private readonly tabs = viewChildren<ElementRef<HTMLElement>>('tab');
 
@@ -186,11 +196,11 @@ export class GroupPage implements HasUnsavedChanges {
   /** What each board says to who does not see it, with the name: it can be about one that is not open. */
   protected readonly said = computed(() =>
     this.members()
-      .filter((member) => member.steps.said())
+      .filter((member) => member.said())
       .map((member) =>
         this.transloco.translate('iep.group.said', {
           name: studentName(member.member().student, this.language.code()),
-          text: member.steps.said(),
+          text: member.said(),
         }),
       )
       .join(' '),
@@ -207,24 +217,65 @@ export class GroupPage implements HasUnsavedChanges {
       this.id();
       untracked(() => this.load());
     });
+    effect(() => {
+      const asked = this.memberId(this.session());
+      if (asked) this.opened.set(asked);
+    });
+    // It waits for another navigation: the address is only of a page that stays.
+    effect(() => {
+      const session = this.opened();
+      if (!session || session === this.session() || this.router.currentNavigation()) return;
+      const address = { queryParams: { session }, replaceUrl: true, state: this.from };
+      untracked(() => void this.router.navigate([], address));
+    });
   }
 
   hasUnsavedChanges(): boolean {
     return this.members().some((member) => member.hasUnsavedChanges());
   }
 
-  /** For the guard of the route: all of them at once. */
-  async saveToLeave(): Promise<void> {
-    await Promise.all(this.members().map(({ store }) => store.saveToLeave()));
+  /**
+   * For the guard of the route: saves all at once. Work that was not taken is shown before the page goes. For what is still not saved it asks,
+   * with the names.
+   *
+   * @returns Whether the page can go.
+   */
+  async leave(): Promise<boolean> {
+    if (!this.auth.isAuthenticated()) return true;
+    const members = this.members();
+    for (const { isLeaving } of members) isLeaving.set(true);
+    await Promise.all(members.map(({ store }) => store.saveToLeave()));
+    // The person can have been signed out meanwhile. Then nobody would answer.
+    const canGo = !this.auth.isAuthenticated() || (!this.showUnseen() && (await this.isSure()));
+    for (const { isLeaving } of members) isLeaving.set(false);
+    return canGo;
   }
 
-  /** The students for whom something is still not saved. */
-  unsavedNames(): string {
+  private async isSure(): Promise<boolean> {
     const unsaved = this.members().filter((member) => member.hasUnsavedChanges());
-    return studentNames(
-      unsaved.map((member) => member.member().student),
-      this.language.code(),
-    );
+    if (!unsaved.length) return true;
+    const students = unsaved.map((member) => member.member().student);
+    return this.confirm.ask({
+      titleKey: 'common.unsavedTitle',
+      messageKey: 'iep.group.unsaved',
+      params: { names: studentNames(students, this.language.code()) },
+      acceptKey: 'common.leave',
+      danger: true,
+    });
+  }
+
+  /** Opens the first board with work that was not taken and that nobody has seen. @returns Whether there is one. */
+  private showUnseen(): boolean {
+    const unseen = this.members().find((member) => member.hasUnseen());
+    if (!unseen) return false;
+    this.open(unseen.member().session.id);
+    unseen.show();
+    return true;
+  }
+
+  /** The id when the group has this session. */
+  private memberId(id: string | undefined): string | null {
+    return this.group()?.sessions.find(({ session }) => session.id === id)?.session.id ?? null;
   }
 
   protected load(): void {
@@ -237,8 +288,8 @@ export class GroupPage implements HasUnsavedChanges {
       .subscribe({
         next: (group) => {
           const first = group.sessions.find(({ session }) => session.canRecord);
-          this.opened.set((first ?? group.sessions[0]).session.id);
           this.group.set(group);
+          this.opened.set(this.memberId(this.session()) ?? (first ?? group.sessions[0]).session.id);
         },
         error: (e: ApiError) => {
           this.error.set(iepErrorKey(e));
@@ -272,14 +323,21 @@ export class GroupPage implements HasUnsavedChanges {
     this.tabs()[to].nativeElement.focus();
   }
 
-  /** Once none of them runs any more, the day goes on. */
+  /**
+   * Once none of them runs any more, the day goes on. Of a board that did not load nobody knows. One that somebody else records by now is not
+   * waited for.
+   */
   protected goOn(): void {
-    if (this.members().some(({ store }) => store.session()?.runningSince)) return;
-    void this.router.navigate(this.back.link);
+    const isOver = this.members().every(({ store }) => {
+      const session = store.session();
+      return !!session && !(session.canRecord && session.runningSince);
+    });
+    if (isOver && !this.showUnseen()) void this.router.navigate(this.back.link);
   }
 
   protected beforeUnload(event: Event): void {
-    if (!this.hasUnsavedChanges()) return;
+    const isUnseen = this.members().some((member) => member.hasUnseen());
+    if (!isUnseen && !this.hasUnsavedChanges()) return;
     event.preventDefault();
     for (const { store } of this.members()) void store.save();
   }

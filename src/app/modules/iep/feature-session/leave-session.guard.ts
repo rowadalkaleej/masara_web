@@ -1,7 +1,7 @@
 import { Injector, inject, runInInjectionContext } from '@angular/core';
 import { CanDeactivateFn } from '@angular/router';
 import { AuthService } from '@core';
-import { ConfirmService, unsavedChangesGuard } from '@shared';
+import { unsavedChangesGuard } from '@shared';
 import type { GroupPage } from './group-page';
 import type { SessionPage } from './session-page';
 
@@ -15,17 +15,5 @@ export const leaveSessionGuard: CanDeactivateFn<SessionPage | null> = async (pag
   );
 };
 
-/** The same for the board of a group. The question says for whom something is not saved. */
-export const leaveGroupGuard: CanDeactivateFn<GroupPage | null> = async (page) => {
-  const auth = inject(AuthService);
-  const confirm = inject(ConfirmService);
-  if (page && auth.isAuthenticated()) await page.saveToLeave();
-  if (!page?.hasUnsavedChanges() || !auth.isAuthenticated()) return true;
-  return confirm.ask({
-    titleKey: 'common.unsavedTitle',
-    messageKey: 'iep.group.unsaved',
-    params: { names: page.unsavedNames() },
-    acceptKey: 'common.leave',
-    danger: true,
-  });
-};
+/** The board of a group saves all of them, and says itself what is in the way. */
+export const leaveGroupGuard: CanDeactivateFn<GroupPage | null> = (page) => page?.leave() ?? true;

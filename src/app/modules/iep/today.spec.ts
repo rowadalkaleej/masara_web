@@ -8,7 +8,7 @@ import { dayWith, noDay, ofToday, recording, session } from './testing/session-d
 const TODAY = `${API}/sessions/mine/today`;
 const NOW = new Date('2026-04-07T08:00:00Z');
 const running = {
-  ...{ student: recording.student, session: recording, missing: null },
+  ...{ student: recording.student, session: recording, groupId: null },
   ...{ runningSince: '2026-04-07T07:30:00Z', isLeftOpenTooLong: false },
 };
 
