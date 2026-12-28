@@ -235,7 +235,7 @@ import {
               <section class="card">
                 <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
                 @if (primary(); as g) {
-                  <app-guardian-card [g]="g" />
+                  <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
                 } @else {
                   <p class="muted">{{ 'students.guardians.none' | transloco }}</p>
                 }
@@ -243,7 +243,7 @@ import {
               <section class="card">
                 <h2 class="card-title">{{ 'students.overview.emergency' | transloco }}</h2>
                 @for (g of emergency(); track g.userId) {
-                  <app-guardian-card [g]="g" />
+                  <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
                 } @empty {
                   <p class="muted">—</p>
                 }
@@ -289,13 +289,21 @@ import {
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-file-family [student]="s" (changed)="refresh()" /></div>
+            <div class="tab">
+              <app-file-family
+                [student]="s"
+                [isSuspended]="standing().length > 0"
+                (changed)="refresh()"
+              />
+            </div>
           </ng-template>
         </mat-tab>
         @if (canViewRelations()) {
           <mat-tab [label]="'students.tabs.relations' | transloco">
             <ng-template matTabContent>
-              <div class="tab"><app-file-relations [student]="s" /></div>
+              <div class="tab">
+                <app-file-relations [student]="s" [isSuspended]="standing().length > 0" />
+              </div>
             </ng-template>
           </mat-tab>
         }

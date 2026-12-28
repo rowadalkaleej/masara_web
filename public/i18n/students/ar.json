@@ -240,6 +240,7 @@
     "kinshipDegree": "درجة القرابة",
     "isPrimary": "ولي الأمر الأساسي",
     "hasAccess": "يمكنه الدخول ومتابعة الطالب",
+    "noAccessWhileSuspended": "لا يمكنه الدخول عن طريق الطالب أثناء الإيقاف",
     "isLegalGuardian": "الولي الشرعي",
     "isEmergencyContact": "جهة اتصال للطوارئ",
     "livesWithStudent": "يعيش مع الطالب",

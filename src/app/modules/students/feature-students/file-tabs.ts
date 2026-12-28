@@ -57,7 +57,11 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
       @if (g().isPrimary) {
         <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
       }
-      @if (g().hasAccess) {
+      @if (g().hasAccess && isSuspended()) {
+        <app-tag tone="warning">{{
+          'students.guardians.noAccessWhileSuspended' | transloco
+        }}</app-tag>
+      } @else if (g().hasAccess) {
         <app-tag tone="success">{{ 'students.guardians.hasAccess' | transloco }}</app-tag>
       }
       @if (g().isEmergencyContact) {
@@ -98,6 +102,8 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
 })
 export class GuardianCard {
   readonly g = input.required<GuardianItem>();
+  /** A suspension of the student stands: the guardian is kept out, whatever the link says. */
+  readonly isSuspended = input(false);
 }
 
 /** Family tab: all family information in one place (S3, S5): guardians, the family record, brothers and sisters. */
@@ -129,7 +135,7 @@ export class GuardianCard {
       <ul class="plain">
         @for (g of guardians(); track g.userId) {
           <li class="row">
-            <app-guardian-card [g]="g" class="grow" />
+            <app-guardian-card [g]="g" [isSuspended]="isSuspended()" class="grow" />
             @if (canManageParents()) {
               <button
                 matIconButton
@@ -275,6 +281,7 @@ export class FileFamily {
   private readonly notifications = inject(NotificationService);
 
   readonly student = input.required<StudentDetails>();
+  readonly isSuspended = input(false);
   readonly changed = output<void>();
   private readonly reload = signal(0);
   protected readonly editing = signal(false);
@@ -431,7 +438,16 @@ export class FileFamily {
               <td>{{ g.parent.fullName }}</td>
               <td>{{ 'students.relations.' + g.relation | transloco }}</td>
               <td>{{ g.kinshipDegree }}</td>
-              <td>{{ (g.hasAccess ? 'students.yes' : 'students.no') | transloco }}</td>
+              <td>
+                {{
+                  (!g.hasAccess
+                    ? 'students.no'
+                    : isSuspended()
+                      ? 'students.guardians.noAccessWhileSuspended'
+                      : 'students.yes'
+                  ) | transloco
+                }}
+              </td>
             </tr>
           }
         </tbody>
@@ -525,6 +541,7 @@ export class FileRelations {
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   readonly student = input.required<StudentDetails>();
+  readonly isSuspended = input(false);
   private readonly reload = signal(0);
   protected readonly error = signal<string | null>(null);
   protected number = '';

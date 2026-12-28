@@ -240,6 +240,7 @@
     "kinshipDegree": "Degree of kinship",
     "isPrimary": "Primary guardian",
     "hasAccess": "Can sign in and see the student",
+    "noAccessWhileSuspended": "Cannot sign in through this student while suspended",
     "isLegalGuardian": "Legal guardian",
     "isEmergencyContact": "Emergency contact",
     "livesWithStudent": "Lives with the student",

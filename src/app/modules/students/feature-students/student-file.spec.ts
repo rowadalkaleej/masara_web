@@ -17,7 +17,7 @@ import {
   provideTheme,
 } from '@core';
 import { Observable, Subject, of } from 'rxjs';
-import { EnrolmentStatus, StudentDetails } from '../data-access/models';
+import { EnrolmentStatus, StudentDetails, SuspensionItem } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { FileEnrolment } from './file-tabs';
 import { StudentFile } from './student-file';
@@ -28,6 +28,9 @@ const student = {
   branchId: 'b1',
   fullNameAr: 'طالب',
   fullNameEn: 'Student',
+  // The page also receives the parts of the name, for its form.
+  nameAr: { first: 'طالب', father: null, grandfather: null, family: null },
+  nameEn: null,
   status: 'Active',
   leftAt: null,
   idType: 'NationalId',
@@ -87,6 +90,53 @@ describe('the student file', () => {
     expect(el.textContent).toContain('RA-1');
     return { fixture, el };
   }
+
+  it('has the name of the student as its title', async () => {
+    const { el } = await open();
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('طالب');
+  });
+
+  describe('what the guardian can do', () => {
+    async function tagsWhile(...suspensions: Partial<SuspensionItem>[]) {
+      const guardian = {
+        userId: 'g1',
+        relation: 'Father',
+        isPrimary: true,
+        hasAccess: true,
+        isAlive: true,
+        parent: { fullName: 'خالد' },
+      };
+      const { el } = await open({
+        provide: StudentsApi,
+        useValue: {
+          student: () => of(student),
+          guardians: () => of([guardian]),
+          enrolments: () => of([]),
+          nationalities: () => of([]),
+          suspensions: () => of(suspensions),
+        },
+      });
+      return el.querySelector('app-guardian-card')!.textContent;
+    }
+
+    it('is to sign in and see the student', async () => {
+      const lifted = { id: 'x1', reason: 'r', suspendedAt: '2026-12-01T08:00:00Z' };
+      const tags = await tagsWhile({ ...lifted, endedAt: '2026-12-02T08:00:00Z' });
+      expect(tags).toContain('students.guardians.hasAccess');
+      expect(tags).not.toContain('students.guardians.noAccessWhileSuspended');
+    });
+
+    it('is not said while the student is suspended', async () => {
+      const tags = await tagsWhile({
+        id: 'x1',
+        reason: 'r',
+        suspendedAt: '2026-12-01T08:00:00Z',
+        endedAt: null,
+      });
+      expect(tags).toContain('students.guardians.noAccessWhileSuspended');
+      expect(tags).not.toContain('students.guardians.hasAccess');
+    });
+  });
 
   describe('the day the student left', () => {
     /** Riyadh is 3 hours ahead of UTC, so it was the next day there. */
