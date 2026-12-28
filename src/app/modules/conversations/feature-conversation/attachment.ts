@@ -15,6 +15,7 @@ import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationAttachment } from '../data-access/models';
+import { AddressedPipe } from '../ui/address';
 import { FileSize } from '../ui/file-size';
 import { focusMover } from '../ui/focus';
 import { ImageDialog, ImageDialogData } from './image-dialog';
@@ -26,7 +27,7 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
 @Component({
   selector: 'app-conversation-attachment',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon, FileSize],
+  imports: [AddressedPipe, TranslocoPipe, MatButton, MatIcon, FileSize],
   template: `
     @let file = attachment();
     @if (url(); as u) {
@@ -92,7 +93,7 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
     </div>
     @if (problem(); as p) {
       <p class="problem" role="alert">
-        {{ p | transloco }}
+        {{ p | addressed | transloco }}
         @if (file.kind === 'Image') {
           <button class="link-button" type="button" (click)="load()">
             {{ 'conversations.retry' | transloco }}

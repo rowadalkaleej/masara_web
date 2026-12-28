@@ -174,6 +174,7 @@ describe('a Mastered objective', () => {
     expect(form.querySelector('fieldset')).toBeNull();
     await typeIn(page, 'target-o1', '2');
     await choose(page, 'order-o1', 'iep.order.false');
+    await typeIn(page, 'target-reason-o1', 'It holds with less help');
     await page.click(page.button('common.save', form));
     const put = page.http.expectOne(O1);
     expect(put.request.body).toEqual({
@@ -189,6 +190,7 @@ describe('a Mastered objective', () => {
         priority: 1,
         pointIds: ['p1'],
       },
+      reason: 'It holds with less help',
     });
   });
 
@@ -196,6 +198,7 @@ describe('a Mastered objective', () => {
     const page = await openPlan({ ...inProgress(worked), skillServices: [] });
     await page.click(page.button('iep.edit', item(page)));
     await typeIn(page, 'target-o1', '9');
+    await typeIn(page, 'target-reason-o1', 'Faster than expected');
     await typeIn(page, 'priority-o1', '5');
     const save = () => page.click(page.button('common.save', item(page)));
     await save();
@@ -205,9 +208,9 @@ describe('a Mastered objective', () => {
     expect(words(item(page).querySelector('[role=alert]'))).toBe('iep.errors.objectives.read_only');
     expect(document.querySelector('#priority-o1')).toBeNull();
     await save();
-    expect(page.http.expectOne(O1).request.body.objective).toMatchObject({
-      target: 9,
-      priority: 1,
+    expect(page.http.expectOne(O1).request.body).toMatchObject({
+      objective: { target: 9, priority: 1 },
+      reason: 'Faster than expected',
     });
   });
 });

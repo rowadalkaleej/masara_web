@@ -21,6 +21,7 @@ export * from './forms/control-error-key';
 export * from './forms/number-text';
 export * from './pipes/local-name';
 export * from './pipes/local-phone';
+export * from './pipes/guardian-name';
 export * from './pipes/app-date';
 export * from './i18n/translation-changes';
 export * from './i18n/list-text';

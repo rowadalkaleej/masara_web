@@ -72,6 +72,11 @@ export const iepRoutes: Routes = [
         loadComponent: iepPage,
       },
       {
+        path: 'reports/:id',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./feature-report/report-page').then((c) => c.ReportPage),
+      },
+      {
         path: 'ieps/:id/print',
         loadComponent: () => import('./feature-print/iep-print-page').then((c) => c.IepPrintPage),
       },

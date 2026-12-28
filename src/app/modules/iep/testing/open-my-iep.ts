@@ -19,6 +19,7 @@ import {
   GuardianSession,
 } from '../data-access/guardian-models';
 import { myChildIepRoutes } from '../my-child-iep.routes';
+import { myChildReportRoutes } from '../my-child-report.routes';
 
 export const MY_IEPS = '/api/v1/iep/my-children/s1/ieps';
 
@@ -251,14 +252,14 @@ export const childIeps: GuardianIepPage = {
   ieps: [childIep],
 };
 
-/** Opens the page of the IEP of the child `s1` for a guardian. Without `given` in English, with keys as texts. */
-export async function openMyIep(
-  query = '',
-  given: { language: LanguageCode; translations: Translation } = {
-    language: 'en',
-    translations: {},
-  },
-) {
+interface Texts {
+  language: LanguageCode;
+  translations: Translation;
+}
+const KEYS: Texts = { language: 'en', translations: {} };
+
+/** Opens a page of this module for a guardian. Without `given` in English, with keys as texts. */
+export async function openForGuardian(url: string, given = KEYS) {
   const { language, translations } = given;
   TestBed.configureTestingModule({
     imports: [
@@ -269,7 +270,10 @@ export async function openMyIep(
     ],
     providers: [
       provideRouter(
-        [{ path: 'my-children/:studentId/iep', children: myChildIepRoutes }],
+        [
+          { path: 'my-children/:studentId/iep', children: myChildIepRoutes },
+          { path: 'my-children/:studentId/reports/:reportId', children: myChildReportRoutes },
+        ],
         withComponentInputBinding(),
       ),
       provideHttp(),
@@ -300,14 +304,18 @@ export async function openMyIep(
       harness.detectChanges();
     }
   };
-  await router.navigateByUrl(`/my-children/s1/iep${query}`);
+  await router.navigateByUrl(url);
   await render();
   const el = harness.fixture.nativeElement as HTMLElement;
+  return { el, http, router, render };
+}
+
+/** Opens the page of the IEP of the child `s1`. */
+export async function openMyIep(query = '', given = KEYS) {
+  const page = await openForGuardian(`/my-children/s1/iep${query}`, given);
+  const { http, render } = page;
   return {
-    el,
-    http,
-    router,
-    render,
+    ...page,
     /** Answers the request for this term, or for the current one. */
     answer: async (page: GuardianIepPage, term: string | null = null) => {
       http.expectOne((r) => r.url === MY_IEPS && r.params.get('termId') === term).flush(page);

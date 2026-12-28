@@ -44,6 +44,8 @@ export const item: ConversationItem = {
 
 const untouched = { state: 'Normal' as const, editedAt: null, attachments: [] };
 
+const ahmed = { userId: 'u1', fullName: 'أحمد علي', fullNameEn: 'Ahmed Ali' };
+
 export const conversation: ConversationDetails = {
   id: 'c1',
   kind: 'Question',
@@ -51,7 +53,7 @@ export const conversation: ConversationDetails = {
   branchId: 'ruh',
   title: 'Homework help',
   status: 'WaitingForGuardian',
-  openedBy: { userId: 'u1', fullName: 'أحمد علي', fullNameEn: 'Ahmed Ali' },
+  openedBy: ahmed,
   openedAt: '2026-12-20T07:00:00Z',
   messages: [
     {
@@ -121,7 +123,7 @@ export const report: ConversationAttachment = {
 /** A guardian did it, with a note and a photo. */
 export const doneByAhmed: DoneMark = {
   id: 'd1',
-  by: conversation.openedBy,
+  by: ahmed,
   at: '2026-12-22T09:00:00Z',
   note: 'He did it twice',
   photo,
@@ -171,6 +173,14 @@ export const activityRequest: ConversationDetails = {
       },
     ],
   },
+};
+
+/** About a published progress report. */
+export const reportDiscussion: ConversationDetails = {
+  ...conversation,
+  kind: 'ReportDiscussion',
+  title: 'تقرير التقدم · Progress report 2026-03-15 – 2026-06-15',
+  reportDiscussion: { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' },
 };
 
 /** One activity of the family role, and one that the catalog suggests. */
@@ -370,6 +380,7 @@ export async function render<T>(
           hasPermission: (p: string) => (options.permissions ?? []).includes(p),
           isGuardian: () => options.isGuardian ?? false,
           hasBothPortals: () => options.hasBothPortals ?? false,
+          portal: () => (options.isGuardian ? 'guardian' : 'staff'),
           user: () => (options.userId ? { id: options.userId } : null),
         },
       },

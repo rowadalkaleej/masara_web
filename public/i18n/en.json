@@ -92,6 +92,7 @@
     "unsavedTitle": "Leave without saving?",
     "unsavedMessage": "Your changes on this page will be lost.",
     "leave": "Leave",
+    "formerGuardian": "A former guardian",
     "files": {
       "choose": "Choose a file",
       "scanHint": "PDF, JPEG or PNG, up to 10 MB.",

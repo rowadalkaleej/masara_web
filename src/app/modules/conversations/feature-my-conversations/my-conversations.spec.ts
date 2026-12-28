@@ -44,6 +44,18 @@ describe('MyConversations', () => {
     expect([...el.querySelectorAll('li bdi')].map((b) => b.textContent)).toContain('Layan Ahmed');
   });
 
+  it('writes the title of a report discussion for its reader, and leaves the words of a person alone', async () => {
+    const title = 'تقرير التقدّم · Progress report · 2026-10-01 – 2026-12-28';
+    const { el } = await render(MyConversations, {
+      api: {
+        mine: () => of(pageOf({ ...item, kind: 'ReportDiscussion', title }, { ...item, title })),
+      },
+    });
+
+    const titles = [...el.querySelectorAll('li .title')].map((t) => t.textContent);
+    expect(titles).toEqual(['conversations.report.discussion', title]);
+  });
+
   it('offers to ask a question, also when there are no conversations yet', async () => {
     const { el } = await render(MyConversations, { api: { mine: () => of(pageOf()) } });
 

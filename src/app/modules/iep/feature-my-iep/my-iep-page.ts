@@ -10,6 +10,7 @@ import { GuardianIepPage } from '../data-access/guardian-models';
 import { MyChildIepApi } from '../data-access/my-child-iep.api';
 import { IepStudentLinePipe } from '../ui/iep-ui';
 import { MyIepView } from './my-iep-view';
+import { MyReports } from './my-reports';
 
 const NO_TERM = 'iep.guardian_terms.not_found';
 
@@ -29,6 +30,7 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     LocalNamePipe,
     MatButton,
     MyIepView,
+    MyReports,
     PageHeader,
   ],
   template: `
@@ -68,6 +70,7 @@ const NO_TERM = 'iep.guardian_terms.not_found';
         </ul>
       </nav>
     }
+    <app-my-reports [studentId]="studentId()" />
     <!-- Always there, so that a screen reader says what another term brought. -->
     <div role="status">
       @if (loading()) {
@@ -120,6 +123,10 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     p {
       margin: 0;
     }
+    app-my-reports {
+      display: block;
+    }
+    app-my-reports:not(:empty),
     .terms,
     [role='status'] > p,
     .intro {

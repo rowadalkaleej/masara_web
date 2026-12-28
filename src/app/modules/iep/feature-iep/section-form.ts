@@ -35,7 +35,7 @@ import { DayField, schoolToday } from './day-field';
           {{ 'common.cancel' | transloco }}
         </button>
         <button matButton="filled" type="submit" [disabled]="store.busy()">
-          {{ 'common.save' | transloco }}
+          {{ sendKey() | transloco }}
         </button>
       </div>
     </form>
@@ -44,6 +44,7 @@ import { DayField, schoolToday } from './day-field';
 export class FormFrame {
   protected readonly store = inject(IepStore);
   readonly error = input.required<string | null>();
+  readonly sendKey = input('common.save');
   readonly sent = output<void>();
   readonly closed = output<void>();
 }

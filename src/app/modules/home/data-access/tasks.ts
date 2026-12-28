@@ -21,7 +21,9 @@ export type TaskKind =
   | 'branchWithoutManager'
   | 'uncoveredCareTeam'
   | 'answerQuestions'
-  | 'doActivities';
+  | 'doActivities'
+  | 'readReport'
+  | 'publishReport';
 
 /** One thing the signed-in user has to do, built from the home parts (role dashboards W2). */
 export interface HomeTask {
@@ -32,6 +34,8 @@ export interface HomeTask {
   detail: Bilingual;
   /** A translated note added to that line (`home.notes.*`), e.g. "4 of 7 left". */
   note?: { key: string; params: Record<string, number> };
+  /** The first and the last day that it is about, added to that line too. */
+  period?: { from: string; to: string };
   /** What someone wrote about it, shown as it is: why a section was returned, or an objective rejected. */
   reason?: string;
   /** The text of a reason that nobody wrote (`home.rejectCodes.*`). */
@@ -135,6 +139,19 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     });
   }
 
+  for (const { reportId, student, firstDay, lastDay } of data.reportsToPublish) {
+    tasks.push({
+      kind: 'publishReport',
+      about: both(student.fullNameAr, student.fullNameEn),
+      detail: both('', ''),
+      period: { from: firstDay, to: lastDay },
+      due: null,
+      count: 1,
+      tone: 'gold',
+      link: ['/iep/reports', reportId],
+    });
+  }
+
   for (const s of data.students?.teaching ?? []) {
     const left = s.students - s.entered;
     if (left <= 0) {
@@ -224,6 +241,21 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     });
   }
 
+  for (const { studentId, reportId, firstDay, lastDay } of data.unopenedReports) {
+    const child = data.children.find((c) => c.studentId === studentId);
+    if (!child) continue;
+    tasks.push({
+      kind: 'readReport',
+      about: both(child.fullNameAr, child.fullNameEn),
+      detail: both('', ''),
+      period: { from: firstDay, to: lastDay },
+      due: null,
+      count: 1,
+      tone: 'gold',
+      link: ['/my-children', studentId, 'reports', reportId],
+    });
+  }
+
   for (const request of data.activitiesToDo) {
     const child = data.children.find((c) => c.studentId === request.studentId);
     if (!child) continue;
@@ -285,6 +317,8 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'moreSessions',
   'uncoveredCareTeam',
   'doActivities',
+  'readReport',
+  'publishReport',
 ];
 
 /** The "needs my action" list of the D1 dashboard: one row per kind with the total count. */

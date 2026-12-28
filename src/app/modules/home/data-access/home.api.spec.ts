@@ -210,7 +210,7 @@ describe('the parts of the staff home', () => {
   });
 
   it.each(['branch_special_education_supervisor', 'special_education_supervisor'])(
-    'have the rejected objectives that a %s wrote',
+    'have the rejected objectives that a %s wrote, and the reports to publish',
     (role) => {
       const { http, data } = setUp(role);
       const rejected = {
@@ -224,8 +224,11 @@ describe('the parts of the staff home', () => {
         since: '2026-03-05T08:00:00Z',
       };
       http.expectOne(PENDING).flush([rejected]);
+      const toPublish = { reportId: 'r1', student: line.student };
+      http.expectOne('/api/v1/iep/reports/to-publish').flush([toPublish]);
       http.expectNone(SECTIONS);
       expect(data()!.myPendingObjectives).toEqual([rejected]);
+      expect(data()!.reportsToPublish).toEqual([toPublish]);
     },
   );
 });
@@ -234,6 +237,8 @@ describe('the parts of the parent home', () => {
   const CHILDREN = '/api/v1/students/my-children';
   const TO_ANSWER = '/api/v1/diagnosis/my-children/parent-items-to-answer';
   const TO_DO = '/api/v1/conversations/activity-requests/to-do';
+  const UNOPENED = '/api/v1/iep/my-children/reports/unopened';
+  const report = { studentId: 's1', reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' };
   const child = { studentId: 's1', fullNameAr: 'هدى', studentNumber: 'RA-1' };
   const request = { conversationId: 'c1', studentId: 's1', title: 'This week', count: 2 };
 
@@ -259,9 +264,11 @@ describe('the parts of the parent home', () => {
     http.expectOne(CHILDREN).flush([child]);
     http.expectOne(TO_ANSWER).flush([{ studentId: 's1', itemCount: 3 }]);
     http.expectOne(TO_DO).flush([request]);
+    http.expectOne(UNOPENED).flush([report]);
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([{ studentId: 's1', itemCount: 3 }]);
     expect(data().activitiesToDo).toEqual([request]);
+    expect(data().unopenedReports).toEqual([report]);
   });
 
   it('show the children also when what is asked could not be read', () => {
@@ -269,6 +276,8 @@ describe('the parts of the parent home', () => {
     http.expectOne(CHILDREN).flush([child]);
     http.expectOne(TO_ANSWER).flush(null, { status: 503, statusText: 'Unavailable' });
     http.expectOne(TO_DO).flush(null, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(UNOPENED).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data().unopenedReports).toEqual([]);
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([]);
   });

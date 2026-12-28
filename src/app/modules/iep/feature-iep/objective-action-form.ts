@@ -55,6 +55,9 @@ export const ACTION_RIGHTS = {
     }
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <p class="muted">{{ 'iep.actions.' + action() + '.hint' | transloco }}</p>
+      @if (action() === 'stop' || action() === 'master') {
+        <p class="muted">{{ 'iep.actions.reasonToGuardians' | transloco }}</p>
+      }
       @if (action() === 'responsible') {
         <app-member-select
           [members]="members()"
