@@ -11,6 +11,7 @@ import { errorInterceptor } from '../http/error.interceptor';
 import { AuthService, RefreshDroppedError } from './auth.service';
 import { BranchContextService } from '../branch/branch-context.service';
 import { NotificationService } from '../notifications/notification.service';
+import { NavBadgesService } from '../navigation/nav-badges';
 import { authResponse, flushAccess } from './testing';
 
 const LOGIN = '/api/v1/identity/auth/login';
@@ -123,7 +124,10 @@ describe('AuthService branch context', () => {
     await signIn(null, ['identity.users.view']);
     expect(auth.hasPermission('identity.users.view')).toBe(true);
 
+    const badges = TestBed.inject(NavBadgesService);
+    badges.set({ '/conversations/inbox': 3 });
     const switched = auth.switchBranch('jed');
+    expect(badges.counts().size).toBe(0);
     const req = controller.expectOne('/api/v1/identity/me/permissions?portal=staff');
     expect(req.request.headers.get('X-Branch-Id')).toBeNull(); // the context interceptor is not under test here
     req.flush({ branchId: 'jed', permissions: ['configuration.settings.view'] });

@@ -368,6 +368,8 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
         parentItemsToAnswer: [{ studentId: 's1', itemCount: 3 }],
         activitiesToDo: [],
         unopenedReports: [],
+        unopenedConversations: [],
+        waitingConversations: 0,
         reportsToPublish: [],
         myStudents: [],
         uncoveredCareTeams: [],

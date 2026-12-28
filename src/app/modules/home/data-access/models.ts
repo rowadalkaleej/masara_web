@@ -41,6 +41,8 @@ export interface HomeTeachingSheet {
 export interface EducationHome {
   academicYearId: string | null;
   branches: { branchId: string; groups: number | null; teachers: number | null }[];
+  /** In the branches where the caller is the Academic Coordinator. One without such people is left out. */
+  withoutSpecialization: { branchId: string; count: number }[];
 }
 
 /** `GET organization/overview` (organization-wide users only). */
@@ -58,6 +60,8 @@ export interface OrganizationOverview {
     managerName: string | null;
     userCount: number;
   }[];
+  /** Null for everyone but the two administrators. A deactivated branch is not in it. */
+  supervision: { hasHeadSupervisor: boolean; branchIdsWithoutSupervisor: string[] } | null;
 }
 
 /** `GET students/my-children`. */
@@ -85,6 +89,12 @@ export interface ActivitiesToDo {
   studentId: string;
   title: string;
   count: number;
+}
+
+/** `GET conversations/mine/unopened`: a conversation with a message that the guardian has not opened. Never its text. */
+export interface UnopenedConversation {
+  conversationId: string;
+  studentId: string;
 }
 
 /** `GET iep/my-children/reports/unopened`: a published progress report that the guardian has not opened. */
@@ -205,6 +215,9 @@ export interface HomeData {
   parentItemsToAnswer: ParentItemsToAnswer[];
   activitiesToDo: ActivitiesToDo[];
   unopenedReports: UnopenedReport[];
+  unopenedConversations: UnopenedConversation[];
+  /** How many conversations of the active branch wait for a Supervisor. Zero for whoever is no Supervisor there. */
+  waitingConversations: number;
   reportsToPublish: ReportToPublish[];
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];

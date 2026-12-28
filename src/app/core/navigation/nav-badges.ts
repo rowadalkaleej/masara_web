@@ -7,7 +7,7 @@ export type NavBadgesLoader = () => Observable<Record<string, number>>;
 /**
  * Counts shown next to menu items (role dashboards W5): work waiting behind a page, keyed by the item's route. The
  * home page fills them from what it loads; outside the home page they are refreshed on navigation, at most once a
- * minute (review 2026-12-11, finding 6), and they are cleared at sign-out. A missing or zero count shows nothing.
+ * minute (review 2026-12-11, finding 6). They are cleared at sign-out, and when another branch or portal opens. A missing or zero count shows nothing.
  */
 @Injectable({ providedIn: 'root' })
 export class NavBadgesService {
@@ -45,7 +45,7 @@ export class NavBadgesService {
     this.running = this.loader().subscribe({ next: (counts) => this.set(counts, now) });
   }
 
-  /** Forgets every count (sign-out), so the next user never sees the previous user's counts. */
+  /** Forgets every count, so that those of one user, branch or portal are never shown in another. */
   clear(): void {
     this.running?.unsubscribe();
     this.running = null;

@@ -81,6 +81,20 @@ export type { HomeLayout };
           [count]="d.sessionStudents"
         />
       }
+      @for (b of d.education?.withoutSpecialization; track b.branchId) {
+        <app-home-line
+          class="without-specialization"
+          link="/education/staff-without-specialization"
+          [queryParams]="{ inBranch: b.branchId }"
+          icon="psychology"
+          textKey="home.withoutSpecialization"
+          [count]="b.count"
+        >
+          @if (context.branches().length > 1) {
+            <bdi class="branch">{{ nameOf(b.branchId) }}</bdi>
+          }
+        </app-home-line>
+      }
       @switch (layout) {
         @case ('dashboard') {
           <app-home-dashboard [data]="d" [tasks]="tasks()" [branchNames]="branchNames()" />
@@ -94,15 +108,19 @@ export type { HomeLayout };
     }
   `,
   styles: `
-    .loading {
+    .loading,
+    .branch {
       color: var(--color-text-secondary);
+    }
+    .branch {
+      font-weight: 400;
     }
   `,
 })
 export class HomePage implements OnInit {
   private readonly api = inject(HomeApi);
   private readonly auth = inject(AuthService);
-  private readonly context = inject(BranchContextService);
+  protected readonly context = inject(BranchContextService);
   private readonly badges = inject(NavBadgesService);
   private readonly transloco = inject(TranslocoService);
   private readonly lang = inject(LanguageService).code;
@@ -157,7 +175,7 @@ export class HomePage implements OnInit {
     // The local (Riyadh) date, not UTC: between midnight and 3 AM UTC is still yesterday (review finding 7).
     const today = isoDay(new Date());
     const late = this.tasks().filter((t) => t.due !== null && t.due < today).length;
-    const scope = this.layout === 'dashboard' ? this.scope(lang) : null;
+    const scope = this.layout === 'dashboard' ? this.scope() : null;
     const parts = [scope, date];
     if (this.data()) {
       parts.push(
@@ -172,18 +190,17 @@ export class HomePage implements OnInit {
   });
 
   /** The subtitle's place: the one branch the numbers come from, or how many (review finding 3). */
-  private scope(lang: string): string {
+  private scope(): string {
     const shown = this.data() ? shownBranches(this.data()!) : new Set<string>();
     if (shown.size > 1) {
       return this.transloco.translate('home.kpi.inBranches', { n: shown.size });
     }
     const id = shown.size === 1 ? [...shown][0] : this.context.activeBranchId();
-    const name = id ? this.branchNames().get(id) : undefined;
-    return name
-      ? lang === 'ar'
-        ? name.ar
-        : name.en
-      : this.transloco.translate('home.allBranches');
+    return (id && this.nameOf(id)) || this.transloco.translate('home.allBranches');
+  }
+
+  protected nameOf(branchId: string): string | undefined {
+    return this.branchNames().get(branchId)?.[this.lang()];
   }
 
   constructor() {

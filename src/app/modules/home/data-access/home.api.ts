@@ -23,6 +23,7 @@ import {
   StudentInClass,
   StudentsHome,
   UncoveredCareTeam,
+  UnopenedConversation,
   UnopenedReport,
   SessionsNeedingAction,
 } from './models';
@@ -34,10 +35,10 @@ const BRANCH_MANAGER = ['branch_manager'];
 /** The accommodations in class are for who teaches a group. */
 const TEACHER = ['teacher'];
 
-export const SUPERVISOR_ROLES = [
-  'branch_special_education_supervisor',
-  'special_education_supervisor',
-];
+/** The Supervisor of a branch, and not the Head Supervisor. */
+const BRANCH_SUPERVISOR = 'branch_special_education_supervisor';
+
+export const SUPERVISOR_ROLES = [BRANCH_SUPERVISOR, 'special_education_supervisor'];
 
 /** Who can write an objective in own words on an IEP: the care team, and the Supervisors. */
 const OBJECTIVE_AUTHORS = [...CARE_TEAM_ROLES, ...SUPERVISOR_ROLES];
@@ -64,16 +65,54 @@ export class HomeApi {
       .pipe(catchError(() => of(fallback)));
   }
 
+  /** The missing supervisors only for who may open the users, where one is appointed. */
+  private readonly overview = (): Observable<OrganizationOverview | null> =>
+    this.get<OrganizationOverview | null>('/organization/overview', null).pipe(
+      map(
+        (overview) =>
+          overview && {
+            ...overview,
+            supervision: this.auth.hasPermissionAny([HP.usersView, HP.supervisorsAppoint])
+              ? overview.supervision
+              : null,
+          },
+      ),
+    );
+
+  /** Without the count of the active branch when its list may not be opened. The link to another branch switches first. */
+  private readonly education = (): Observable<EducationHome | null> =>
+    this.get<EducationHome | null>('/education/home', null).pipe(
+      map(
+        (education) =>
+          education && {
+            ...education,
+            withoutSpecialization: (education.withoutSpecialization ?? []).filter(
+              ({ branchId }) =>
+                branchId !== this.branch.activeBranchId() ||
+                this.auth.hasPermission([HP.educationView, HP.teachersView]),
+            ),
+          },
+      ),
+    );
+
+  /** Of the branch that the inbox shows. The API answers 404 to whoever is not its Supervisor. */
+  private readonly waitingConversations = (): Observable<number> => {
+    const active = this.branch.activeBranch();
+    return active?.roles.some((r) => r.systemKey === BRANCH_SUPERVISOR)
+      ? this.get(`/conversations/branches/${active.id}/inbox/waiting`, { count: 0 }).pipe(
+          map(({ count }) => count),
+        )
+      : of(0);
+  };
+
   /** Staff home: the module parts, the organization overview and the caller's students. */
   staff(): Observable<HomeData> {
     const has = (p: string) => this.auth.hasPermission(p);
     const onCareTeams = this.branch.holdsRole(CARE_TEAM_ROLES);
     return forkJoin({
       students: this.get<StudentsHome | null>('/students/home', null),
-      education: this.get<EducationHome | null>('/education/home', null),
-      overview: has(HP.branchesView)
-        ? this.get<OrganizationOverview | null>('/organization/overview', null)
-        : of(null),
+      education: this.education(),
+      overview: has(HP.branchesView) ? this.overview() : of(null),
       myStudents:
         has(HP.studentsViewAssigned) && !has(HP.studentsView) && this.branch.activeBranchId()
           ? this.get<{ items: AssignedStudent[] }>(
@@ -120,6 +159,7 @@ export class HomeApi {
       reportsToPublish: this.branch.holdsRole(SUPERVISOR_ROLES)
         ? this.get<ReportToPublish[]>('/iep/reports/to-publish', [])
         : of([]),
+      waitingConversations: this.waitingConversations(),
     }).pipe(
       map((parts) => ({
         ...parts,
@@ -127,6 +167,7 @@ export class HomeApi {
         parentItemsToAnswer: [],
         activitiesToDo: [],
         unopenedReports: [],
+        unopenedConversations: [],
       })),
     );
   }
@@ -141,6 +182,7 @@ export class HomeApi {
       ),
       activitiesToDo: this.get<ActivitiesToDo[]>('/conversations/activity-requests/to-do', []),
       unopenedReports: this.get<UnopenedReport[]>('/iep/my-children/reports/unopened', []),
+      unopenedConversations: this.get<UnopenedConversation[]>('/conversations/mine/unopened', []),
     }).pipe(
       map((parts) => ({
         ...parts,
@@ -156,6 +198,7 @@ export class HomeApi {
         sessionStudents: 0,
         sessionsNeedingAction: NO_SESSIONS,
         reportsToPublish: [],
+        waitingConversations: 0,
       })),
     );
   }

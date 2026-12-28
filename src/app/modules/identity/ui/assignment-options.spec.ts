@@ -1,5 +1,11 @@
 import { RoleListItem } from '../data-access/models';
-import { SUPERVISOR_ROLE_KEY, canRemoveAssignment, offeredRoles } from './assignment-options';
+import {
+  HEAD_SUPERVISOR_ROLE_KEY,
+  SUPERVISOR_ROLE_KEY,
+  canRemoveAssignment,
+  offeredInBranch,
+  offeredRoles,
+} from './assignment-options';
 
 const role = (id: string, systemKey: string | null): RoleListItem => ({
   id,
@@ -52,5 +58,22 @@ describe('assignment decisions', () => {
 
   it('offers no remove button to someone who may only view users', () => {
     expect(removable(holding('identity.users.view'))).toEqual([]);
+  });
+
+  it('offers an administrator who works in a branch the Head Supervisor role, and no other one for every branch', () => {
+    const everyBranch = (id: string, key: string | null): RoleListItem => ({
+      ...role(id, key),
+      level: 'platform',
+    });
+    const all = [
+      ...roles,
+      everyBranch('head', HEAD_SUPERVISOR_ROLE_KEY),
+      everyBranch('administrator', 'company_admin'),
+      everyBranch('custom everywhere', null),
+    ];
+    const ids = (isAdministrator: boolean) =>
+      offeredInBranch(all, isAdministrator).map((r) => r.id);
+    expect(ids(true)).toEqual(['teacher', 'supervisor', 'custom', 'head']);
+    expect(ids(false)).toEqual(['teacher', 'supervisor', 'custom']);
   });
 });

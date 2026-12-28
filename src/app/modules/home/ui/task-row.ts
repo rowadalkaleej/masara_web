@@ -19,6 +19,8 @@ const ICONS: Record<TaskKind, string> = {
   approveSheets: 'grading',
   approveYearResults: 'grading',
   branchWithoutManager: 'apartment',
+  noHeadSupervisor: 'supervisor_account',
+  branchWithoutSupervisor: 'supervisor_account',
   uncoveredCareTeam: 'diversity_3',
   answerQuestions: 'edit_note',
   doActivities: 'task_alt',
@@ -76,6 +78,7 @@ const ICONS: Record<TaskKind, string> = {
         class="go"
         [routerLink]="t.link"
         [fragment]="t.fragment"
+        [queryParams]="t.queryParams"
         [attr.aria-label]="(titleKey() | transloco) + ' ' + about()"
       >
         <mat-icon svgIcon="chevron_left" class="flip" />
@@ -87,6 +90,7 @@ const ICONS: Record<TaskKind, string> = {
         [class.gold]="primary()"
         [routerLink]="t.link"
         [fragment]="t.fragment"
+        [queryParams]="t.queryParams"
         >{{ 'home.actions.' + t.kind | transloco }}</a
       >
     }

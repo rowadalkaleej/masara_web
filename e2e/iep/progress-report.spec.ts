@@ -79,7 +79,7 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
   const guardian = await newPhone(browser, 'ar');
   await signInAsGuardian(guardian, father);
   const main = guardian.getByRole('main');
-  const child = guardian.locator('.people');
+  const child = guardian.locator('app-child-cards');
   const objective = (of: Page, name: string) => of.locator('.objective').filter({ hasText: name });
   const today = dayFromNow(0);
   let report = '';
@@ -154,7 +154,10 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
 
   await test.step('the guardian opens it from the home page', async () => {
     await guardian.goto('/home');
-    await child.getByRole('link', { name: 'جديد لكم: تقرير تقدم' }).tap();
+    await child
+      .getByRole('group', { name: 'جديد لكم' })
+      .getByRole('link', { name: /تقرير تقدم/ })
+      .tap();
     await expect(guardian).toHaveURL(/\/my-children\/[\w-]+\/reports\/[\w-]+$/);
     await expect(guardian.locator('.headline')).toHaveText(/يعمل على مهارة واحدة/);
     await expect(main).toContainText(MESSAGE);
@@ -287,7 +290,7 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
     await expect(page.locator('.versions li')).toContainText([/Published/, /Older version/]);
 
     await guardian.goto('/home');
-    await expect(child.getByRole('link', { name: 'محدّث لكم: تقرير تقدم' })).toBeVisible();
+    await expect(child.getByRole('link', { name: /^تقرير تقدم محدّث/ })).toBeVisible();
     // The link in the message about the first one leads to the newest, and Back does not stop at the old one.
     await guardian.goto(first);
     await expect(guardian).not.toHaveURL(first);

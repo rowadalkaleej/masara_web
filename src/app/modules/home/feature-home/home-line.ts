@@ -13,7 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TranslocoPipe, MatIcon],
   template: `
-    <a class="card" [routerLink]="link()">
+    <a class="card" [routerLink]="link()" [queryParams]="queryParams()">
       <mat-icon [svgIcon]="icon()" aria-hidden="true" />
       <span>{{ textKey() + '.' + form() | transloco: { n: count() } }}</span>
       <ng-content />
@@ -45,6 +45,7 @@ export class HomeLine {
   private readonly lang = inject(LanguageService).code;
 
   readonly link = input.required<string>();
+  readonly queryParams = input<Record<string, string>>();
   readonly icon = input.required<string>();
   readonly textKey = input.required<string>();
   readonly count = input.required<number>();

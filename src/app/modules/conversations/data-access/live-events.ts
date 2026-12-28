@@ -88,6 +88,15 @@ export function isLiveEvent(event: { name: string; data: unknown }): event is Li
   return Object.hasOwn(NAMES, event.name);
 }
 
+/** Whether other conversations may wait for a Supervisor after it. Overdue ones waited already. */
+export function changesWaiting(event: LiveEvent): boolean {
+  return (
+    event.name === 'conversationOpened' ||
+    event.name === 'statusChanged' ||
+    event.name === 'conversationGone'
+  );
+}
+
 /** Whether a list of conversations may look different after it. */
 export function changesLists(event: LiveEvent): boolean {
   return (

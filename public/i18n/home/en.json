@@ -10,8 +10,47 @@
   "searchHint": "Name, student number or ID",
   "quickLook": "At a glance",
   "myChildren": "My children",
-  "askedOfYou": "Asked of you: the school's questions ({{n}})",
-  "askedActivities": "Asked of you: activities at home ({{n}})",
+  "card": {
+    "new": "New for you",
+    "asked": "Asked of you",
+    "week": "This week",
+    "conversations": {
+      "zero": "{{n}} conversations with new messages",
+      "one": "A conversation with a new message",
+      "two": "{{n}} conversations with new messages",
+      "few": "{{n}} conversations with new messages",
+      "many": "{{n}} conversations with new messages",
+      "other": "{{n}} conversations with new messages"
+    },
+    "report": "A progress report",
+    "updatedReport": "An updated progress report",
+    "questions": "The school's questions ({{n}})",
+    "activities": "Activities at home ({{n}})",
+    "reports": {
+      "zero": "{{n}} progress reports",
+      "one": "{{n}} progress report",
+      "two": "{{n}} progress reports",
+      "few": "{{n}} progress reports",
+      "many": "{{n}} progress reports",
+      "other": "{{n}} progress reports"
+    },
+    "news": {
+      "zero": "{{n}} new things: messages and reports",
+      "one": "{{n}} new thing: messages and reports",
+      "two": "{{n}} new things: messages and reports",
+      "few": "{{n}} new things: messages and reports",
+      "many": "{{n}} new things: messages and reports",
+      "other": "{{n}} new things: messages and reports"
+    },
+    "askedThings": {
+      "zero": "{{n}} things: questions and activities",
+      "one": "{{n}} thing: questions and activities",
+      "two": "{{n}} things: questions and activities",
+      "few": "{{n}} things: questions and activities",
+      "many": "{{n}} things: questions and activities",
+      "other": "{{n}} things: questions and activities"
+    }
+  },
   "careTeamStudents": "My students",
   "classAccommodations": {
     "zero": "{{n}} students in your groups have accommodations",
@@ -21,6 +60,14 @@
     "many": "{{n}} students in your groups have accommodations",
     "other": "{{n}} students in your groups have accommodations",
     "news": "New or changed"
+  },
+  "withoutSpecialization": {
+    "zero": "{{n}} teachers and specialists have no specialization set",
+    "one": "{{n}} teacher or specialist has no specialization set",
+    "two": "{{n}} teachers and specialists have no specialization set",
+    "few": "{{n}} teachers and specialists have no specialization set",
+    "many": "{{n}} teachers and specialists have no specialization set",
+    "other": "{{n}} teachers and specialists have no specialization set"
   },
   "mySessions": {
     "zero": "You have sessions with {{n}} students",
@@ -89,7 +136,9 @@
     "moreSessions": "More sessions that wait for you",
     "recordSession": "Record a session whose day has passed",
     "readReport": "Read a new progress report",
-    "publishReport": "Report to publish"
+    "publishReport": "Report to publish",
+    "noHeadSupervisor": "No Head Supervisor appointed",
+    "branchWithoutSupervisor": "Branch without a Supervisor"
   },
   "actions": {
     "enterMarks": "Enter",
@@ -106,7 +155,9 @@
     "completeSession": "Complete",
     "moreSessions": "Show all",
     "readReport": "Open",
-    "publishReport": "Open"
+    "publishReport": "Open",
+    "noHeadSupervisor": "Appoint",
+    "branchWithoutSupervisor": "Appoint"
   },
   "rejectCodes": {
     "IepEnded": "The IEP ended"
@@ -135,8 +186,6 @@
     "grades": "No students enrolled this year",
     "children": "No children registered"
   },
-  "newReport": "New for you: a progress report",
-  "updatedReport": "Updated for you: a progress report",
   "reports": {
     "toPublish": {
       "Term": "Term report to publish",

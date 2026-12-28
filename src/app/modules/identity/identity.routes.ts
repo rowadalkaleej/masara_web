@@ -1,6 +1,12 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { AuthService, anyPermissionGuard, moduleTexts, permissionGuard } from '@core';
+import {
+  AuthService,
+  anyPermissionGuard,
+  linkedBranchGuard,
+  moduleTexts,
+  permissionGuard,
+} from '@core';
 import { unsavedChangesGuard } from '@shared';
 import { P } from './data-access/permissions';
 
@@ -8,6 +14,8 @@ import { P } from './data-access/permissions';
 export const identityRoutes: Routes = [
   {
     path: '',
+    // The home page links here for the branch where a Supervisor is missing.
+    canMatch: [linkedBranchGuard],
     ...moduleTexts('identity'),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'users' },

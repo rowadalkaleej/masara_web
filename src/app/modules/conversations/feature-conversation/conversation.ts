@@ -20,7 +20,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
+import {
+  ApiError,
+  AuthService,
+  LanguageService,
+  NavBadgesService,
+  NotificationService,
+} from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
 import {
@@ -49,6 +55,7 @@ import {
 } from '../data-access/models';
 import { CP } from '../data-access/permissions';
 import { Reloads } from '../data-access/reloads';
+import { followWaitingCount } from '../data-access/waiting-count';
 import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { ConversationTitlePipe, conversationTitles } from '../ui/conversation-title';
@@ -404,6 +411,7 @@ export class ConversationPage {
   private readonly confirm = inject(ConfirmService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
+  private readonly badges = inject(NavBadgesService);
   private readonly moveFocus = focusMover();
   private readonly destroyRef = inject(DestroyRef);
   protected readonly live = inject(LiveConnection);
@@ -530,6 +538,7 @@ export class ConversationPage {
       .subscribe(() => this.open());
 
     this.live.events(this.destroyRef).subscribe((event) => this.told(event));
+    followWaitingCount();
 
     effect(() => {
       const problem = this.currentProblem();
@@ -738,7 +747,10 @@ export class ConversationPage {
       .read(id, messageId)
       .pipe(timeout(READ_TIMEOUT_MS))
       .subscribe({
-        complete: () => answered(messageId),
+        complete: () => {
+          this.countUnopened();
+          answered(messageId);
+        },
         error: () => answered(this.readUpTo),
       });
   }
@@ -766,7 +778,17 @@ export class ConversationPage {
     this.api
       .read(conversation.id, this.shownUpTo)
       .pipe(timeout(READ_TIMEOUT_MS))
-      .subscribe({ error: () => undefined });
+      .subscribe({ complete: () => this.countUnopened(), error: () => undefined });
+  }
+
+  /** The menu of a guardian counts the conversations with something they have not opened. */
+  private countUnopened(): void {
+    if (this.auth.portal() === 'guardian') this.badges.refresh(true);
+  }
+
+  /** That of a Supervisor counts the conversations that wait for one. */
+  private countWaiting(): void {
+    if (this.auth.portal() === 'staff') this.badges.refresh(true);
   }
 
   // ------------------------------------------------------------------ closing
@@ -785,6 +807,7 @@ export class ConversationPage {
     this.api.close(id).subscribe({
       next: () => {
         this.notifications.success('conversations.close.done');
+        this.countWaiting();
         if (this.destroyRef.destroyed) return;
         if (visit === this.visit) {
           this.closing.set(false);
@@ -828,7 +851,10 @@ export class ConversationPage {
       .afterClosed()
       .subscribe((result) => {
         if (!result) return;
-        if (result === 'done') this.notifications.success(`conversations.history.${action}.done`);
+        if (result === 'done') {
+          this.notifications.success(`conversations.history.${action}.done`);
+          this.countWaiting();
+        }
         if (this.destroyRef.destroyed || visit !== this.visit) return;
         if (result === 'done') {
           // At once, so that it is marked even when the reload fails.
@@ -914,6 +940,7 @@ export class ConversationPage {
     // Not cut off when the page is left: that would abort the request.
     this.api.reply(id, text.trim(), files).subscribe({
       next: (message) => {
+        this.countWaiting();
         if (this.destroyRef.destroyed) return;
         if (visit !== this.visit) {
           // Left and come back to meanwhile: read it again, with the reply in it.

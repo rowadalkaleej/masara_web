@@ -20,12 +20,15 @@ const data = (): HomeData => ({
       { branchId: 'b1', groups: 2, teachers: 3 },
       { branchId: 'b2', groups: 4, teachers: 5 },
     ],
+    withoutSpecialization: [],
   },
   overview: null,
   children: [],
   parentItemsToAnswer: [],
   activitiesToDo: [],
   unopenedReports: [],
+  unopenedConversations: [],
+  waitingConversations: 0,
   reportsToPublish: [],
   myStudents: [],
   uncoveredCareTeams: [],
@@ -66,6 +69,16 @@ describe('home branch view', () => {
     });
     const d = { ...data(), unopenedReports: [report('r1'), report('r2')] };
     expect(badgeCounts(d)['/my-children']).toBe(2);
+  });
+
+  it('counts the conversations a guardian has not opened, and those that wait for a Supervisor', () => {
+    const unopenedConversations = ['c1', 'c2'].map((conversationId) => ({
+      conversationId,
+      studentId: 's1',
+    }));
+    const counts = badgeCounts({ ...data(), unopenedConversations, waitingConversations: 4 });
+    expect(counts['/conversations']).toBe(2);
+    expect(counts['/conversations/inbox']).toBe(4);
   });
 
   it('counts the sections assigned or returned to the user at Diagnosis', () => {

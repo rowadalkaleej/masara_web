@@ -16,6 +16,7 @@ const STUDENTS = '/api/v1/diagnosis/care-team/my-students?page=1&pageSize=5';
 const CLASSES = '/api/v1/iep/accommodations/mine';
 const SESSIONS = '/api/v1/iep/sessions/mine?page=1&pageSize=1';
 const NEEDING_ACTION = '/api/v1/iep/sessions/mine/needing-action?page=1&pageSize=5';
+const WAITING = '/api/v1/conversations/branches/b1/inbox/waiting';
 const line = {
   student: {
     id: 's1',
@@ -226,6 +227,9 @@ describe('the parts of the staff home', () => {
       http.expectOne(PENDING).flush([rejected]);
       const toPublish = { reportId: 'r1', student: line.student };
       http.expectOne('/api/v1/iep/reports/to-publish').flush([toPublish]);
+      if (role === 'branch_special_education_supervisor') {
+        http.expectOne(WAITING).flush({ count: 0 });
+      }
       http.expectNone(SECTIONS);
       expect(data()!.myPendingObjectives).toEqual([rejected]);
       expect(data()!.reportsToPublish).toEqual([toPublish]);
@@ -233,7 +237,107 @@ describe('the parts of the staff home', () => {
   );
 });
 
+describe('the parts of the staff home that depend on who may fix or answer something', () => {
+  const OVERVIEW = '/api/v1/organization/overview';
+  const supervision = { hasHeadSupervisor: false, branchIdsWithoutSupervisor: ['b1'] };
+
+  /** Works in b1 and holds these roles there; b2 is another branch of theirs. */
+  function setUp(systemKeys: string[], permissions: string[] = []) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+        {
+          provide: AuthService,
+          useValue: {
+            hasPermission: (p: string | string[]) =>
+              [p].flat().every((code) => permissions.includes(code)),
+            hasPermissionAny: (p: string[]) => p.some((code) => permissions.includes(code)),
+          },
+        },
+      ],
+    });
+    const branch = (id: string, keys: string[]) => ({
+      ...{ id, code: id, nameAr: '', nameEn: '', isActive: true },
+      roles: keys.map((systemKey) => ({ id: systemKey, nameAr: '', nameEn: '', systemKey })),
+    });
+    TestBed.inject(BranchContextService).replace({
+      userId: 'u1',
+      branches: [branch('b1', systemKeys), branch('b2', ['branch_special_education_supervisor'])],
+      activeBranchId: 'b1',
+    });
+    const http = TestBed.inject(HttpTestingController);
+    let data: HomeData | undefined;
+    TestBed.inject(HomeApi)
+      .staff()
+      .subscribe((d) => (data = d));
+    return {
+      http,
+      /** Answers what is left with nothing. */
+      data: () => {
+        for (const request of http.match(() => true)) {
+          const { url } = request.request;
+          request.flush(url.endsWith('/home') ? null : { items: [], totalCount: 0 });
+        }
+        return data!;
+      },
+    };
+  }
+
+  it('have how many conversations wait in the active branch, for its Supervisor', () => {
+    const { http, data } = setUp(['branch_special_education_supervisor']);
+    http.expectOne(WAITING).flush({ count: 3 });
+    expect(data().waitingConversations).toBe(3);
+  });
+
+  it('count none that wait when that could not be read', () => {
+    const { http, data } = setUp(['branch_special_education_supervisor']);
+    http.expectOne(WAITING).flush(null, { status: 404, statusText: 'Not Found' });
+    expect(data().waitingConversations).toBe(0);
+  });
+
+  it.each([
+    'special_education_supervisor',
+    'branch_manager',
+    'academic_coordinator',
+    'company_admin',
+    'teacher',
+  ])('do not ask for it as %s, also when they supervise another branch', (role) => {
+    const { http, data } = setUp([role]);
+    http.expectNone((r) => r.url.endsWith('/inbox/waiting'));
+    expect(data().waitingConversations).toBe(0);
+  });
+
+  it.each([
+    ['the users', ['identity.users.view'], supervision],
+    ['the users, to appoint only', ['identity.supervisors.appoint'], supervision],
+    ['no users', [], null],
+  ])('have the missing supervisors for who may open %s', (_, held, shown) => {
+    const { http, data } = setUp(['company_admin'], ['organization.branches.view', ...held]);
+    http.expectOne(OVERVIEW).flush({ branches: [], supervision });
+    expect(data().overview!.supervision).toEqual(shown);
+  });
+
+  it.each([
+    ['may open the list', ['education.structure.view', 'education.teachers.view'], ['b1', 'b2']],
+    ['may not open it in the active branch', ['education.structure.view'], ['b2']],
+  ])('have who has no specialization for someone who %s', (_, held, branches) => {
+    const { http, data } = setUp(['academic_coordinator'], held);
+    http.expectOne('/api/v1/education/home').flush({
+      ...{ academicYearId: null, branches: [] },
+      withoutSpecialization: [
+        { branchId: 'b1', count: 2 },
+        { branchId: 'b2', count: 1 },
+      ],
+    });
+    expect(data().education!.withoutSpecialization.map((b) => b.branchId)).toEqual(branches);
+  });
+});
+
 describe('the parts of the parent home', () => {
+  const CONVERSATIONS = '/api/v1/conversations/mine/unopened';
+  const unopened = { conversationId: 'c2', studentId: 's1' };
   const CHILDREN = '/api/v1/students/my-children';
   const TO_ANSWER = '/api/v1/diagnosis/my-children/parent-items-to-answer';
   const TO_DO = '/api/v1/conversations/activity-requests/to-do';
@@ -265,6 +369,8 @@ describe('the parts of the parent home', () => {
     http.expectOne(TO_ANSWER).flush([{ studentId: 's1', itemCount: 3 }]);
     http.expectOne(TO_DO).flush([request]);
     http.expectOne(UNOPENED).flush([report]);
+    http.expectOne(CONVERSATIONS).flush([unopened]);
+    expect(data().unopenedConversations).toEqual([unopened]);
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([{ studentId: 's1', itemCount: 3 }]);
     expect(data().activitiesToDo).toEqual([request]);
@@ -277,6 +383,8 @@ describe('the parts of the parent home', () => {
     http.expectOne(TO_ANSWER).flush(null, { status: 503, statusText: 'Unavailable' });
     http.expectOne(TO_DO).flush(null, { status: 503, statusText: 'Unavailable' });
     http.expectOne(UNOPENED).flush(null, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(CONVERSATIONS).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data().unopenedConversations).toEqual([]);
     expect(data().unopenedReports).toEqual([]);
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([]);

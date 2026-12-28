@@ -10,6 +10,12 @@ import { P } from '../data-access/permissions';
 /** System key of the branch Supervisor role, given and removed only with `identity.supervisors.appoint`. */
 export const SUPERVISOR_ROLE_KEY = 'branch_special_education_supervisor';
 
+/** System key of the Head Supervisor role, which is for every branch. */
+export const HEAD_SUPERVISOR_ROLE_KEY = 'special_education_supervisor';
+
+/** The API lets nobody else give a role that is for every branch: a permission held in one branch is not enough. */
+const ADMINISTRATOR_ROLE_KEYS = ['platform_admin', 'company_admin'];
+
 type Holds = (permission: string) => boolean;
 
 /**
@@ -22,6 +28,19 @@ export function offeredRoles(roles: readonly RoleListItem[], holds: Holds): Role
   return roles.filter((r) => (r.systemKey === SUPERVISOR_ROLE_KEY ? appoints : !supervisorsOnly));
 }
 
+/**
+ * Of these, the ones to offer to someone who works in a branch: those given in a branch, and to an administrator the
+ * Head Supervisor role too. They always work in some branch, so there is no other place to appoint one.
+ */
+export function offeredInBranch(
+  roles: readonly RoleListItem[],
+  isAdministrator: boolean,
+): RoleListItem[] {
+  return roles.filter(
+    (r) => r.level === 'branch' || (isAdministrator && r.systemKey === HEAD_SUPERVISOR_ROLE_KEY),
+  );
+}
+
 /** Whether to offer removing this assignment. */
 export function canRemoveAssignment(
   item: Pick<AssignmentItem, 'roleSystemKey'>,
@@ -32,7 +51,7 @@ export function canRemoveAssignment(
 
 /**
  * The roles and branches a user is offered when assigning access. Someone working in a branch is offered
- * branch roles only, starting with that branch; the server still checks every assignment (BR-014).
+ * branch roles, starting with that branch, and an administrator the Head Supervisor role; the server still checks every assignment (BR-014).
  */
 @Injectable()
 export class AssignmentOptions {
@@ -55,7 +74,9 @@ export class AssignmentOptions {
   );
   readonly roles = this.allRoles.map((all) => {
     const roles = offeredRoles(all, (p) => this.auth.hasPermission(p));
-    return this.context.activeBranchId() ? roles.filter((r) => r.level === 'branch') : roles;
+    return this.context.activeBranchId()
+      ? offeredInBranch(roles, this.context.holdsRole(ADMINISTRATOR_ROLE_KEYS))
+      : roles;
   });
   readonly roleText = (role: RoleListItem) => {
     this.translations();
