@@ -16,6 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AppDatePipe,
   ConfirmService,
+  GuardianNamePipe,
   HasUnsavedChanges,
   LoadFailed,
   PageHeader,
@@ -47,6 +48,7 @@ import { ReportText } from './report-text';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AppDatePipe,
+    GuardianNamePipe,
     IepPersonPipe,
     IepStudentLinePipe,
     IepTextPipe,
@@ -100,6 +102,27 @@ import { ReportText } from './report-text';
       @if (store.error() ?? error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
+      @if (store.notSaved(); as texts) {
+        @if (texts.length) {
+          <section class="card not-saved">
+            <h2 class="card-title">{{ 'iep.report.notSaved' | transloco }}</h2>
+            @for (t of texts; track $index) {
+              <p class="muted">
+                {{ 'iep.report.' + t.kind + '.title' | transloco }}
+                @if (t.about) {
+                  · <bdi>{{ t.about }}</bdi>
+                }
+              </p>
+              <p class="text">
+                <bdi>{{ t.text }}</bdi>
+              </p>
+            }
+            <button matButton="outlined" type="button" (click)="store.notSaved.set([])">
+              {{ 'common.close' | transloco }}
+            </button>
+          </section>
+        }
+      }
       <div role="status">
         @if (store.numbersChanged()) {
           <div class="alert alert-info">{{ 'iep.report.numbersChanged' | transloco }}</div>
@@ -147,9 +170,10 @@ import { ReportText } from './report-text';
               </dd>
               <dt>{{ 'iep.report.openedBy' | transloco }}</dt>
               <dd class="openings">
-                @for (o of r.openings; track o.guardian.id) {
+                @for (o of r.openings; track $index) {
                   <div>
-                    {{ o.guardian | iepPerson }} · <bdi>{{ o.openedAt | appDate: 'datetime' }}</bdi>
+                    {{ o.guardian | guardianName }} ·
+                    <bdi>{{ o.openedAt | appDate: 'datetime' }}</bdi>
                   </div>
                 } @empty {
                   {{ 'iep.report.notOpened' | transloco }}
@@ -260,6 +284,12 @@ import { ReportText } from './report-text';
         max-inline-size: 48rem;
         margin: 0 auto 16px;
       }
+      .not-saved {
+        margin-block-end: 16px;
+      }
+      .not-saved .text {
+        margin-block-end: 12px;
+      }
       .objective {
         display: grid;
         gap: 8px;
@@ -331,12 +361,17 @@ export class ReportPage implements HasUnsavedChanges {
         this.store.open(id);
       });
     });
+    this.store.typed = () => this.texts().flatMap((text) => text.unsaved() ?? []);
     // Without an answer nobody is offered to write.
     this.scope.ensure().catch(() => undefined);
   }
 
   hasUnsavedChanges(): boolean {
-    return this.hasUnsavedText() || this.discarding.hasUnsavedChanges();
+    return (
+      this.hasUnsavedText() ||
+      this.store.notSaved().length > 0 ||
+      this.discarding.hasUnsavedChanges()
+    );
   }
 
   protected hasUnsavedText(): boolean {

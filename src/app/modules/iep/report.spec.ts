@@ -222,6 +222,35 @@ describe('a Draft of a progress report', () => {
     expect(page.button('iep.report.publish.open')).toBeUndefined();
   });
 
+  it('keeps the text on an objective that the report leaves out meanwhile, and all others', async () => {
+    const page = await open(draftReport);
+    await page.click(page.button('iep.report.comment.add', page.objective('Greets by herself')));
+    await page.write('report-comment-o6', 'Another one');
+    await page.click(page.button('iep.report.comment.add', page.objective('Starts a task')));
+    await page.write('report-comment-o4', ' Well done ');
+    await page.save(page.objective('Starts a task'));
+    page.http
+      .expectOne(`${REPORT}/objectives/o4/comment`)
+      .flush({ code: 'iep.objectives.not_found' }, { status: 404, statusText: 'Not found' });
+    await page.render();
+    const without = (list: readonly { status: string }[]) => list.filter((_, i) => i !== 3);
+    page.http.expectOne(REPORT).flush({
+      ...draftReport,
+      objectives: without(draftReport.objectives),
+      content: { ...draftReport.content, skills: without(draftReport.content.skills!) },
+    });
+    await page.render();
+    expect(page.objective('Starts a task')).toBeUndefined();
+    expect(words(page.el.querySelector('[role=alert]'))).toBe('iep.report.objectiveLeftOut');
+    const kept = page.el.querySelector('.not-saved')!;
+    expect(words(kept)).toContain('Starts a task');
+    expect(words(kept)).toContain('Well done');
+    expect(page.field('report-comment-o6')!.value).toBe('Another one');
+    // It is there until it is put away, and leaving asks first.
+    await page.router.navigateByUrl('/iep/today');
+    expect(page.asked.at(-1)!.titleKey).toBe('common.unsavedTitle');
+  });
+
   it('says that it no longer changes when somebody published it meanwhile', async () => {
     const page = await open(draftReport);
     await page.click(page.button('iep.edit', messageCard(page.el)));
@@ -233,6 +262,10 @@ describe('a Draft of a progress report', () => {
     await page.render();
     expect(words(page.el.querySelector('[role=alert]'))).toBe('iep.errors.reports.draft_only');
     expect(page.el.querySelector('textarea')).toBeNull();
+    // What was typed can still be copied, and is put away by hand.
+    expect(words(page.el.querySelector('.not-saved'))).toContain('Late');
+    await page.click(page.button('common.close', page.el.querySelector('.not-saved')!));
+    expect(page.el.querySelector('.not-saved')).toBeNull();
   });
 });
 
@@ -241,6 +274,12 @@ describe('a published progress report', () => {
     const { el } = await open(publishedReport);
     expect(el.querySelectorAll('button, textarea')).toHaveLength(0);
     expect(words(el.querySelector('.openings'))).toMatch(/^Ahmed · 17\/06\/2026/);
+    TestBed.resetTestingModule();
+    const erased = { guardian: null, openedAt: '2026-06-18T08:00:00Z' };
+    const two = await open({ ...publishedReport, openings: [erased, erased] });
+    expect(words(two.el.querySelector('.openings'))).toMatch(
+      /^common\.formerGuardian · 18.*common\.formerGuardian · 18/,
+    );
     TestBed.resetTestingModule();
     const unopened = await open({ ...publishedReport, openings: [] });
     expect(words(unopened.el.querySelector('.openings'))).toBe('iep.report.notOpened');

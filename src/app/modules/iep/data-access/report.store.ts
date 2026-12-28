@@ -6,11 +6,14 @@ import { CONFLICT, iepErrorKey } from './iep.store';
 import { ProgressReport, ReportContent } from './report-models';
 import { ReportsApi } from './reports.api';
 
+/** An objective that the report leaves out by now. */
+const LEFT_OUT = 'iep.objectives.not_found';
 const CONTENT_CHANGED = 'iep.reports.content_changed';
 
 /** The message key of an API error on the page of a report. Its calls raise no message by themselves, so there is always one. */
 function reportErrorKey(error: ApiError): string {
   if (error.code === CONFLICT) return 'iep.report.conflict';
+  if (error.code === LEFT_OUT) return 'iep.report.objectiveLeftOut';
   return iepErrorKey(error) ?? (error.status === 403 ? 'errors.forbidden' : 'errors.unavailable');
 }
 
@@ -21,6 +24,16 @@ const filledIn = ({ skills, ...content }: ReportContent): string =>
     message: null,
     skills: skills?.map((skill) => ({ ...skill, comment: undefined })),
   });
+
+/** What a person typed and did not save. */
+export interface TypedText {
+  kind: 'message' | 'comment' | 'note';
+  /** The objective by name. Empty for the message. */
+  about: string;
+  text: string;
+  /** Whether its field is still there in this report. */
+  stillShown: (report: ProgressReport) => boolean;
+}
 
 /** The open progress report of the staff, and every change of it. Provided by its page. */
 @Injectable()
@@ -35,6 +48,11 @@ export class ReportStore {
   readonly busy = signal(false);
   /** What a Draft says became something else since it was first shown here. */
   readonly numbersChanged = signal(false);
+
+  /** Texts whose field is gone from the page: they are there to copy, until the person puts them away. */
+  readonly notSaved = signal<readonly TypedText[]>([]);
+  /** Set by the page: all that is typed on it now. */
+  typed: () => readonly TypedText[] = () => [];
 
   private readonly opened = new Subject<string>();
   private id = '';
@@ -62,6 +80,7 @@ export class ReportStore {
     this.report.set(null);
     this.error.set(null);
     this.numbersChanged.set(false);
+    this.notSaved.set([]);
     this.loading.set(true);
     this.opened.next(id);
   }
@@ -138,6 +157,8 @@ export class ReportStore {
     else if (before && filledIn(before.content) !== filledIn(next.content)) {
       this.numbersChanged.set(true);
     }
+    const gone = this.typed().filter((typed) => !typed.stillShown(next));
+    if (gone.length) this.notSaved.update((texts) => [...texts, ...gone]);
     this.report.set(next);
   }
 }

@@ -14,10 +14,16 @@ import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { ApiError, LanguageService, NotificationService } from '@core';
+import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
-import { AppDatePipe, ConfirmService, ErrorKey, FormField } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  ErrorKey,
+  FormField,
+  GuardianNamePipe,
+  guardianNames,
+} from '@shared';
 import { Observable, map, pairwise } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMessage, MessageReader } from '../data-access/models';
@@ -45,6 +51,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     ReactiveFormsModule,
     TranslocoPipe,
     AppDatePipe,
+    GuardianNamePipe,
     FormField,
     MatFormField,
     MatInput,
@@ -55,7 +62,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     @let m = message();
     <div class="by" [id]="'by-' + m.id">
       <strong
-        ><bdi>{{ author() }}</bdi></strong
+        ><bdi>{{ m.author | guardianName }}</bdi></strong
       >
       <span class="muted">{{ 'conversations.roles.' + m.authorRole | transloco }}</span>
       <time class="muted" dir="ltr" [attr.datetime]="m.sentAt">{{
@@ -223,7 +230,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
 export class Message {
   private readonly api = inject(ConversationsApi);
   private readonly confirm = inject(ConfirmService);
-  private readonly language = inject(LanguageService);
+  private readonly guardianName = guardianNames();
   private readonly destroyRef = inject(DestroyRef);
   private readonly notifications = inject(NotificationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -244,10 +251,6 @@ export class Message {
   /** Someone else deleted or hid it meanwhile: what is shown is out of date. */
   readonly outdated = output<void>();
 
-  protected readonly author = computed(() => {
-    const { fullName, fullNameEn } = this.message().author;
-    return personName(this.language.code(), fullName, fullNameEn);
-  });
   protected readonly editing = signal<EditForm | null>(null);
   /** The text was edited elsewhere since this edit began; the newer one is shown beside it. */
   protected readonly changedMeanwhile = signal(false);
@@ -266,8 +269,9 @@ export class Message {
       });
   }
 
-  protected nameOf(reader: MessageReader): string {
-    return isolated(personName(this.language.code(), reader.name, reader.nameEn));
+  protected nameOf({ name, nameEn }: MessageReader): string {
+    const who = name === null ? null : { fullName: name, fullNameEn: nameEn };
+    return isolated(this.guardianName(who));
   }
 
   private clearNotices(): void {

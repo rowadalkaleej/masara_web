@@ -526,7 +526,7 @@ export type HistoryKind =
 export interface HistoryItem {
   id: string;
   kind: HistoryKind;
-  /** Null when the system did it. */
+  /** Null when the system did it, and of a `ReportOpened` when the account of the guardian was erased since. */
   by: IepPerson | null;
   at: string;
   changes: HistoryChange[];

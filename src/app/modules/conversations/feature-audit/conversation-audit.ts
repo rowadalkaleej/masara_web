@@ -12,14 +12,11 @@ import {
   EmptyState,
   PageHeader,
   translationChanges,
+  GuardianNamePipe,
 } from '@shared';
 import { EMPTY, catchError, combineLatest, switchMap } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
-import {
-  ConversationAuditEntry,
-  ConversationPerson,
-  ConversationStudent,
-} from '../data-access/models';
+import { ConversationAuditEntry, ConversationStudent } from '../data-access/models';
 import { isolated } from '../ui/isolated';
 import { showNotFoundOn404 } from '../ui/not-found';
 
@@ -28,7 +25,16 @@ import { showNotFoundOn404 } from '../ui/not-found';
 @Component({
   selector: 'app-conversation-audit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, PageHeader, DataTable, EmptyState, AppDatePipe, MatButton],
+  imports: [
+    GuardianNamePipe,
+    RouterLink,
+    TranslocoPipe,
+    PageHeader,
+    DataTable,
+    EmptyState,
+    AppDatePipe,
+    MatButton,
+  ],
   template: `
     <app-page-header
       [title]="'conversations.audit.title' | transloco"
@@ -60,7 +66,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <span dir="ltr">{{ row.at | appDate: 'datetime' }}</span>
             }
             @case ('by') {
-              <p>{{ name(row.by) }}</p>
+              <p>{{ row.by | guardianName }}</p>
             }
             @case ('action') {
               <!-- A move names two students. -->
@@ -158,10 +164,6 @@ export class ConversationAudit {
         takeUntilDestroyed(),
       )
       .subscribe((entries) => this.entries.set(entries));
-  }
-
-  protected name(person: ConversationPerson): string {
-    return personName(this.language.code(), person.fullName, person.fullNameEn);
   }
 
   /** The student of a move, which has both; empty for the other actions. */

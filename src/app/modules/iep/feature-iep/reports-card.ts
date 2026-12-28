@@ -15,7 +15,15 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LoadFailed, Loaded, Tag, listText } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  LoadFailed,
+  Loaded,
+  Tag,
+  guardianNames,
+  listText,
+} from '@shared';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { addDays, monthsBefore } from '../data-access/days';
 import { IepStore } from '../data-access/iep.store';
@@ -23,7 +31,7 @@ import { Iep } from '../data-access/models';
 import { ProgressReport, ProgressReportSummary } from '../data-access/report-models';
 import { ReportsApi } from '../data-access/reports.api';
 import { REPORT_TONES } from '../ui/report-tones';
-import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, isolated, personName } from '../ui/iep-ui';
+import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, isolated } from '../ui/iep-ui';
 import { DayField, schoolDay, schoolToday } from './day-field';
 import { FormInPlace } from './form-in-place';
 import { FormFrame } from './section-form';
@@ -190,6 +198,7 @@ interface ListedReport extends ProgressReportSummary {
 })
 export class ReportsCard implements HasUnsavedChanges {
   private readonly api = inject(ReportsApi);
+  private readonly guardianName = guardianNames();
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly store = inject(IepStore);
@@ -284,10 +293,9 @@ export class ReportsCard implements HasUnsavedChanges {
   }
 
   protected namesIn(openings: ProgressReport['openings']): string {
-    const lang = this.language.code();
     return listText(
-      openings.map(({ guardian }) => isolated(personName(guardian, lang))),
-      lang,
+      openings.map(({ guardian }) => isolated(this.guardianName(guardian))),
+      this.language.code(),
     );
   }
 

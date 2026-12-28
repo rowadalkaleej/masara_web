@@ -134,7 +134,8 @@ export interface ProgressReport {
   created: ReportDecision;
   published: ReportDecision | null;
   discarded: ({ reason: string } & ReportDecision) | null;
-  openings: { guardian: IepPerson; openedAt: string }[];
+  /** The guardian is null when their account was erased since. */
+  openings: { guardian: IepPerson | null; openedAt: string }[];
   /** Null while there is none, and for who may not know of it. */
   discussionId: string | null;
   /** The caller writes the comments, publishes and discards. */

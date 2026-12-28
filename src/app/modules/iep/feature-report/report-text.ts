@@ -16,7 +16,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, HasUnsavedChanges } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { ProgressReport, ReportDecision } from '../data-access/report-models';
-import { ReportStore } from '../data-access/report.store';
+import { ReportStore, TypedText } from '../data-access/report.store';
 import { ReportsApi } from '../data-access/reports.api';
 import { FormInPlace } from '../feature-iep/form-in-place';
 import { WrittenField } from '../feature-iep/section-form';
@@ -151,6 +151,17 @@ export class ReportText implements HasUnsavedChanges {
     return this.edits() && this.control.dirty && this.typed() !== (this.text() ?? '');
   }
 
+  /** What is typed here and not saved. */
+  unsaved(): TypedText | null {
+    if (!this.hasUnsavedChanges()) return null;
+    return {
+      kind: this.kind(),
+      about: this.about(),
+      text: this.typed(),
+      stillShown: (report) => this.mayStill(report),
+    };
+  }
+
   focus(): void {
     this.form.open('edit');
   }
@@ -187,9 +198,9 @@ export class ReportText implements HasUnsavedChanges {
   }
 
   private mayStill(report: ProgressReport): boolean {
-    return this.kind() === 'note'
-      ? report.objectives.some((o) => o.objectiveId === this.objectiveId() && o.canNote)
-      : report.canEdit;
+    if (this.kind() === 'message') return report.canEdit;
+    const objective = report.objectives.find((o) => o.objectiveId === this.objectiveId());
+    return !!objective && (this.kind() === 'note' ? objective.canNote : report.canEdit);
   }
 
   private typed(): string {

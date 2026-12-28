@@ -246,6 +246,23 @@ describe('progress reports, with the real translations', () => {
     expect(text).not.toMatch(/home\.\w/);
   });
 
+  it.each([
+    [arabic, 'ولي أمر سابق'],
+    [english, 'A former guardian'],
+  ] as const)('a guardian whose account was erased is named alike: %#', async (given, name) => {
+    const openings = [{ guardian: null, openedAt: '2026-06-17T08:00:00Z' }];
+    const page = await openStaff(given, { ...publishedReport, openings });
+    expect(words(page.el.querySelector('.openings'))).toContain(name);
+    TestBed.resetTestingModule();
+    const messages = [{ ...reportDiscussion.messages[0], author: null }];
+    const discussion = await render(ConversationPage, {
+      ...given,
+      inputs: { id: 'c1' },
+      api: { conversation: () => of({ ...reportDiscussion, openedBy: null, messages }) },
+    });
+    expect(words(discussion.el.querySelector('app-conversation-message .by strong'))).toBe(name);
+  });
+
   it.each([arabic, english])('the discussion has all its texts ($language)', async (given) => {
     for (const isGuardian of [true, false]) {
       for (const code of [

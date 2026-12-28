@@ -44,6 +44,8 @@ export const item: ConversationItem = {
 
 const untouched = { state: 'Normal' as const, editedAt: null, attachments: [] };
 
+const ahmed = { userId: 'u1', fullName: 'أحمد علي', fullNameEn: 'Ahmed Ali' };
+
 export const conversation: ConversationDetails = {
   id: 'c1',
   kind: 'Question',
@@ -51,7 +53,7 @@ export const conversation: ConversationDetails = {
   branchId: 'ruh',
   title: 'Homework help',
   status: 'WaitingForGuardian',
-  openedBy: { userId: 'u1', fullName: 'أحمد علي', fullNameEn: 'Ahmed Ali' },
+  openedBy: ahmed,
   openedAt: '2026-12-20T07:00:00Z',
   messages: [
     {
@@ -121,7 +123,7 @@ export const report: ConversationAttachment = {
 /** A guardian did it, with a note and a photo. */
 export const doneByAhmed: DoneMark = {
   id: 'd1',
-  by: conversation.openedBy,
+  by: ahmed,
   at: '2026-12-22T09:00:00Z',
   note: 'He did it twice',
   photo,

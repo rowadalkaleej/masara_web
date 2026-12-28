@@ -69,7 +69,8 @@ export type MessageState = 'Normal' | 'Edited' | 'Deleted' | 'Hidden';
 
 export interface ConversationMessage {
   id: string;
-  author: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  author: ConversationPerson | null;
   authorRole: AuthorRole;
   /** Null when deleted or hidden, empty when the message is only files. */
   text: string | null;
@@ -85,7 +86,8 @@ export interface ConversationMessage {
 /** A guardian who read a message, and when they first did. */
 export interface MessageReader {
   userId: string;
-  name: string;
+  /** Null when their account was erased since. */
+  name: string | null;
   nameEn: string | null;
   readAt: string;
 }
@@ -105,7 +107,8 @@ export interface ConversationAuditEntry {
   /** Null when it is about the whole conversation. */
   messageId: string | null;
   action: 'Edited' | 'Deleted' | 'Hidden' | 'ConversationHidden' | 'ConversationMoved';
-  by: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  by: ConversationPerson | null;
   at: string;
   oldText: string;
   newText: string | null;
@@ -237,7 +240,8 @@ export interface ConversationDetails {
   branchId: string;
   title: string;
   status: ConversationStatus;
-  openedBy: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  openedBy: ConversationPerson | null;
   openedAt: string;
   messages: ConversationMessage[];
   /** What the caller may do here, as the API works it out; no role or permission says so. Without canWrite they only

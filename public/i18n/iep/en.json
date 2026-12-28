@@ -2605,7 +2605,9 @@
       "none": "Nobody has written about this report yet.",
       "open": "Open the discussion",
       "write": "Write to the guardians"
-    }
+    },
+    "objectiveLeftOut": "This report no longer has this objective, so nothing was saved. What you typed is below, to copy.",
+    "notSaved": "What you typed and is not saved"
   },
   "reports": {
     "title": "Progress reports",

@@ -62,9 +62,19 @@ describe('the progress reports on the page of an IEP', () => {
     ]);
     expect(lines.map((li) => words(li.querySelector('.openings')))).toEqual([
       '',
-      'iep.reports.openedBy',
+      'iep.reports.openedBy Ahmed',
       '',
     ]);
+  });
+
+  it('name a guardian whose account was erased since by what they were', async () => {
+    const page = await open(activated, [{ ...listed, id: 'r1', status: 'Published' }]);
+    const openings = [{ guardian: null, openedAt: '2026-06-17T08:00:00Z' }];
+    page.http.expectOne(`${API}/reports/r1`).flush({ ...publishedReport, openings });
+    await page.render();
+    expect(words(page.card.querySelector('.openings'))).toBe(
+      'iep.reports.openedBy common.formerGuardian',
+    );
   });
 
   it('are listed also when nobody can tell who opened one', async () => {
@@ -126,6 +136,23 @@ describe('the progress reports on the page of an IEP', () => {
   it('are not there on a Draft', async () => {
     const page = await openPlan({ ...started, canActivate: false }, [], undefined, ready);
     expect(page.el.querySelector('app-reports-card')).toBeNull();
+  });
+
+  it('were opened by a former guardian in the history, and by the system nothing else changes', async () => {
+    const line = { by: null, at: '2026-06-16T08:00:00Z', changes: [] };
+    const page = await open(
+      activated,
+      [],
+      [
+        { ...line, id: 'h1', kind: 'ReportOpened' },
+        { ...line, id: 'h2', kind: 'Completed' },
+      ],
+    );
+    const by = [...page.el.querySelectorAll('app-history-card li .muted')].map(words);
+    expect(by).toEqual([
+      expect.stringMatching(/^common\.formerGuardian ·/),
+      expect.stringMatching(/^iep\.history\.bySystem ·/),
+    ]);
   });
 
   it('are in the history by their period', async () => {

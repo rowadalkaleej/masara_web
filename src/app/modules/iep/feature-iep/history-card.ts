@@ -18,6 +18,7 @@ import {
   FILE_OPENINGS_DIALOG,
   FileOpeningsData,
   FileOpeningsDialog,
+  GuardianNamePipe,
   LoadFailed,
   appDateText,
   listText,
@@ -28,7 +29,7 @@ import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { HistoryChange, HistoryItem, HistoryKind, HistoryValue } from '../data-access/models';
-import { IEP_STYLES, IepPersonPipe, isolated } from '../ui/iep-ui';
+import { IEP_STYLES, isolated } from '../ui/iep-ui';
 import { fieldText } from '../ui/setting-text';
 
 const PAGE_SIZE = 10;
@@ -152,7 +153,7 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
 @Component({
   selector: 'app-history-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, LoadFailed, MatButton],
+  imports: [TranslocoPipe, AppDatePipe, GuardianNamePipe, LoadFailed, MatButton],
   template: `
     <section class="card">
       <div class="title">
@@ -169,8 +170,9 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
             <li>
               <strong>{{ 'iep.history.kinds.' + line.item.kind | transloco }}</strong>
               <div class="muted">
-                @if (line.item.by) {
-                  {{ line.item.by | iepPerson }}
+                @if (line.item.by || line.item.kind === 'ReportOpened') {
+                  <!-- The system opens no report. -->
+                  {{ line.item.by | guardianName }}
                 } @else {
                   {{ 'iep.history.bySystem' | transloco }}
                 }

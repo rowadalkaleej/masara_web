@@ -22,8 +22,16 @@ import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { StudentNamePipe, personName } from '@modules/students';
-import { AppDatePipe, ConfirmService, ErrorKey, FormField, PageHeader, Tag } from '@shared';
+import { StudentNamePipe } from '@modules/students';
+import {
+  AppDatePipe,
+  ConfirmService,
+  ErrorKey,
+  FormField,
+  PageHeader,
+  Tag,
+  guardianNames,
+} from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection, LiveProblem } from '../data-access/live-connection';
@@ -216,7 +224,7 @@ const SHOWN_PART = 0.5;
                 <app-conversation-message
                   [conversationId]="c.id"
                   [message]="m"
-                  [own]="c.canWrite && m.author.userId === userId()"
+                  [own]="c.canWrite && !!m.author && m.author.userId === userId()"
                   [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
                   [showReaders]="reader() === 'staff'"
                   [asked]="asked()"
@@ -368,6 +376,7 @@ export class ConversationPage {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
+  private readonly guardianName = guardianNames();
   private readonly transloco = inject(TranslocoService);
   private readonly announcer = inject(LiveAnnouncer);
   private readonly confirm = inject(ConfirmService);
@@ -583,7 +592,7 @@ export class ConversationPage {
     }
     const known = new Set(before.messages.map((m) => m.id));
     const arrived = next.messages.filter((m) => !known.has(m.id));
-    const fromOthers = arrived.filter((m) => m.author.userId !== this.userId());
+    const fromOthers = arrived.filter((m) => m.author?.userId !== this.userId());
     this.keepPlace(
       () => this.conversation.set(next),
       () => this.noticeUnseen(fromOthers),
@@ -601,12 +610,11 @@ export class ConversationPage {
 
   private newsOf(messages: readonly ConversationMessage[]): string[] {
     if (!messages.length) return [];
-    const { fullName, fullNameEn } = messages[0].author;
     return [
       messages.length > 1
         ? this.transloco.translate('conversations.conversation.newMessages')
         : this.transloco.translate('conversations.conversation.newMessageFrom', {
-            name: isolated(personName(this.language.code(), fullName, fullNameEn)),
+            name: isolated(this.guardianName(messages[0].author)),
           }),
     ];
   }
