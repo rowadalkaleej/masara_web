@@ -877,7 +877,8 @@
       "content_changed": "The report says something else by now. Read it again before you publish it.",
       "not_latest_published": "Only the published version can be updated or withdrawn. This one was replaced or withdrawn meanwhile.",
       "new_version_exists": "There is a draft of an updated version already.",
-      "iep_reopened": "The IEP was reopened, so no updated version can be made now. A new final report comes when the IEP ends."
+      "iep_reopened": "The IEP was reopened, so no updated version can be made now. A new final report comes when the IEP ends.",
+      "request_not_offered": "This report request can no longer be answered with a report of this student. Choose Cancel, and then create the report without it."
     },
     "session_groups": {
       "not_a_group_service": "Only sessions of a group service can be in a group.",
@@ -2714,6 +2715,10 @@
       "open": "Open the discussion",
       "write": "Write to the guardians"
     },
+    "request": {
+      "label": "Made for",
+      "open": "A report request of the guardian"
+    },
     "objectiveLeftOut": "This report no longer has this objective, so nothing was saved. What you typed is below, to copy.",
     "notSaved": "What you typed and is not saved",
     "backToChild": "Your child's page",
@@ -2745,6 +2750,12 @@
     "withdrawnOn": "Withdrawn on {{on}}",
     "openedBy": "Opened by {{names}}",
     "ofChild": "The progress reports of your child",
+    "request": {
+      "ask": "Request a report",
+      "none": "No progress report has been published yet.",
+      "made": "The guardian asked for this report. Once you publish it, it appears in the conversation by itself.",
+      "open": "Back to the report request"
+    },
     "new": "New",
     "updated": "Updated"
   }

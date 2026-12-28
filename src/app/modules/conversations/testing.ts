@@ -28,6 +28,7 @@ import {
   ConversationMember,
   DoneMark,
   Page,
+  ReportLine,
 } from './data-access/models';
 
 export const student = { id: 's1', fullNameAr: 'ليان أحمد', fullNameEn: 'Layan Ahmed' };
@@ -195,6 +196,28 @@ export const withdrawnDiscussion: ConversationDetails = {
   canWrite: false,
   canClose: false,
   reportDiscussion: { ...reportDiscussion.reportDiscussion!, isWithdrawn: true },
+};
+
+/** A guardian asked for a progress report, without a note. */
+export const reportRequest: ConversationDetails = {
+  ...conversation,
+  kind: 'ReportRequest',
+  title: 'طلب تقرير · Report request · 2026-12-20',
+  status: 'WaitingForSupervisor',
+  messages: [],
+};
+/** The Supervisor answered it with a report. */
+export const linkedReport: ReportLine = {
+  id: 'k1-linked',
+  kind: 'ReportLinked',
+  person: null,
+  by: { userId: 'u2', fullName: 'سارة خالد', fullNameEn: 'Sara Khaled' },
+  at: '2026-12-22T09:00:00Z',
+  report: { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15', isWithdrawn: false },
+};
+export const withdrawnReport: ReportLine = {
+  ...linkedReport,
+  report: { ...linkedReport.report, isWithdrawn: true },
 };
 
 /** One activity of the family role, and one that the catalog suggests. */

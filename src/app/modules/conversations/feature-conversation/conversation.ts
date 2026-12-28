@@ -51,6 +51,7 @@ import {
   ConversationReader,
   GuardianPresence,
   MyChild,
+  ReportLine,
   RequestedActivity,
 } from '../data-access/models';
 import { CP } from '../data-access/permissions';
@@ -67,6 +68,7 @@ import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
 import { pageVisible } from '../ui/page-visible';
 import { messageControls } from '../ui/text-control';
+import { ReportRequestAnswers } from '../feature-report-request/report-request-answers';
 import { ActivityList } from './activity-list';
 import {
   HistoryDialog,
@@ -117,6 +119,7 @@ const SHOWN_PART = 0.5;
     MemberList,
     Message,
     PresenceList,
+    ReportRequestAnswers,
     Tag,
     TypingLine,
   ],
@@ -130,8 +133,8 @@ const SHOWN_PART = 0.5;
             }}</a>
           }
           @if (c.canActOnHistory && !c.isHidden) {
-            <!-- The other kinds are about what this student works on. -->
-            @if (c.kind === 'Question') {
+            <!-- The others are about what this student works on. -->
+            @if (canMove()) {
               <button
                 matButton="outlined"
                 class="move-conversation"
@@ -222,6 +225,15 @@ const SHOWN_PART = 0.5;
           (outdated)="refresh()"
         />
       }
+      @if (canAnswerWithReport()) {
+        <app-report-request-answers
+          [conversationId]="c.id"
+          [studentId]="c.student.id"
+          [linkedIds]="linkedReportIds()"
+          (linked)="reportsChanged()"
+          (outdated)="refresh()"
+        />
+      }
       <section class="card" aria-labelledby="messages-title">
         <div class="head">
           <h2 id="messages-title" class="card-title">
@@ -252,7 +264,15 @@ const SHOWN_PART = 0.5;
               </li>
             } @else if (entry.line) {
               <li #entryItem>
-                <app-conversation-line [conversationId]="c.id" [line]="entry.line" />
+                <app-conversation-line
+                  [conversationId]="c.id"
+                  [line]="entry.line"
+                  [studentId]="c.student.id"
+                  [reader]="reader()"
+                  [canRemoveReport]="canAnswerWithReport()"
+                  (reportRemoved)="reportRemoved($event)"
+                  (outdated)="refresh()"
+                />
               </li>
             }
           } @empty {
@@ -485,7 +505,21 @@ export class ConversationPage {
     () => !!this.conversation()?.reportDiscussion?.isWithdrawn,
   );
 
-  /** The messages, with the lines about members and activities among them. */
+  /** The Supervisors, whom the API says about closing. A hidden request is only read. */
+  protected readonly canAnswerWithReport = computed(() => {
+    const c = this.conversation();
+    return c?.kind === 'ReportRequest' && c.canClose !== undefined && c.canWrite;
+  });
+  protected readonly linkedReportIds = computed(() =>
+    (this.conversation()?.lines ?? []).flatMap((l) => ('report' in l ? [l.report.reportId] : [])),
+  );
+  /** Whether its kind can go to another student: a report request only while no report is in it. */
+  protected readonly canMove = computed(() => {
+    const kind = this.conversation()?.kind;
+    return kind === 'Question' || (kind === 'ReportRequest' && !this.linkedReportIds().length);
+  });
+
+  /** The messages, with the lines about members, activities and reports among them. */
   protected readonly timeline = computed(() => {
     const conversation = this.conversation();
     return conversation ? timelineOf(conversation) : [];
@@ -632,12 +666,18 @@ export class ConversationPage {
     const known = new Set(before.messages.map((m) => m.id));
     const arrived = next.messages.filter((m) => !known.has(m.id));
     const fromOthers = arrived.filter((m) => m.author?.userId !== this.userId());
+    const knownLines = new Set(before.lines.map((l) => l.id));
+    const newLines = next.lines.filter((l) => !knownLines.has(l.id));
+    // They were told of a report as of a message, but it is none: what they read is told again, which marks that as read.
+    if (newLines.some((l) => 'report' in l)) {
+      this.readUpTo = undefined;
+      this.readWithoutMessages = false;
+    }
     this.keepPlace(
       () => this.conversation.set(next),
       () => this.noticeUnseen(fromOthers),
     );
-    const knownLines = new Set(before.lines.map((l) => l.id));
-    const lines = next.lines.filter((l) => !knownLines.has(l.id) && l.by?.userId !== this.userId());
+    const lines = newLines.filter((l) => l.by?.userId !== this.userId());
     const news = [...this.newsOf(fromOthers), ...lines.map((l) => this.newsOfLine(l))];
     if (news.length) void this.announcer.announce(news.join('. '), 'polite');
   }
@@ -910,6 +950,20 @@ export class ConversationPage {
       );
       return { ...c, activityRequest: { ...c.activityRequest, activities } };
     });
+    this.refresh();
+  }
+
+  /** A report was linked. Its line and the status come with the reload. */
+  protected reportsChanged(): void {
+    this.countWaiting();
+    this.refresh();
+  }
+
+  /** Takes the line away at once, so that it is gone even when the reload fails. */
+  protected reportRemoved({ id }: ReportLine): void {
+    this.conversation.update((c) => c && { ...c, lines: c.lines.filter((l) => l.id !== id) });
+    // The button that had the focus went with the line.
+    this.moveFocusFrom('.remove-report', '.refresh');
     this.refresh();
   }
 

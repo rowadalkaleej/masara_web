@@ -7,7 +7,8 @@ export interface Page<T> {
 
 export const EMPTY_PAGE: Page<never> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
-export type ConversationKind = 'Question' | 'ActivityRequest' | 'ReportDiscussion';
+export type ConversationKind =
+  'Question' | 'ReportRequest' | 'ActivityRequest' | 'ReportDiscussion';
 export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian' | 'Closed';
 /** What a message's author wrote it as; the Head Supervisor writes as a Supervisor. */
 export type AuthorRole = 'Guardian' | 'Supervisor' | 'CareTeamMember';
@@ -135,9 +136,9 @@ export interface ConversationMember {
   hasAccess: boolean;
 }
 
-/** A line among the messages: a care team member was added or removed, or a guardian marked an activity done or took the
- * mark off. */
-export type ConversationLine = MemberLine | ActivityLine;
+/** A line among the messages: a care team member was added or removed, a guardian marked an activity done or took the mark
+ * off, or a Supervisor answered a report request with a report. */
+export type ConversationLine = MemberLine | ActivityLine | ReportLine;
 
 interface LineBase {
   id: string;
@@ -160,6 +161,23 @@ export interface ActivityLine extends LineBase {
     note: string | null;
     photo: ConversationAttachment | null;
   };
+}
+
+/** A progress report that is linked to a report request. Removed from it, it has no line any more. */
+export interface ReportLine extends LineBase {
+  kind: 'ReportLinked';
+  person: null;
+  report: LinkedReport;
+}
+
+export interface LinkedReport {
+  /** That of the newest version. */
+  reportId: string;
+  /** Its period, with `lastDay`. */
+  firstDay: string;
+  lastDay: string;
+  /** The guardians no longer read the report. The conversation goes on. */
+  isWithdrawn: boolean;
 }
 
 /** A text in Arabic, in English or in both. */

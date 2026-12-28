@@ -70,7 +70,7 @@ const NO_TERM = 'iep.guardian_terms.not_found';
         </ul>
       </nav>
     }
-    <app-my-reports [studentId]="studentId()" />
+    <app-my-reports [studentId]="studentId()" [canAsk]="false" />
     <!-- Always there, so that a screen reader says what another term brought. -->
     <div role="status">
       @if (loading()) {

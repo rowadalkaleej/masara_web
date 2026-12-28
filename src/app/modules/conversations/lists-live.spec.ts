@@ -1,5 +1,5 @@
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { LiveEvent } from './data-access/live-events';
+import { LiveEvent, changesLists } from './data-access/live-events';
 import { ConversationItem, InboxItem, Page } from './data-access/models';
 import { BranchInbox } from './feature-branch-inbox/branch-inbox';
 import { AddedConversations } from './feature-added-conversations/added-conversations';
@@ -28,6 +28,12 @@ const status: LiveEvent = {
 };
 
 type Load = (...args: unknown[]) => Observable<Page<ConversationItem>>;
+
+it('knows that a report in a request changes the lists, as a message does', () => {
+  expect(
+    changesLists({ name: 'reportsChanged', data: { conversationId: 'c1', lastMessageAt: at } }),
+  ).toBe(true);
+});
 
 describe.each([
   { name: 'BranchInbox', call: 'branchInbox', rows: 'tbody tr.mat-mdc-row' },
