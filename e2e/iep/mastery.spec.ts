@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { overflow } from '../diagnosis/guardian-support';
 import { MOHAMED, expect, expectNoViolations, newSession, run, signIn, test } from '../support';
 import { activate, sessionPaths, startedDraft, writeWithResponsible } from './iep-support';
 import { card, running, shown } from './session-support';
@@ -113,10 +114,27 @@ test('a Supervisor confirms a mastery, reopens the objective and marks it as mas
       await page.reload();
       await expect(objective).toContainText('Follow-up check due');
 
+      // It waits for who is responsible, on their home page: here on a phone.
+      const size = theirs.viewportSize()!;
+      await theirs.setViewportSize({ width: 360, height: 740 });
+      await theirs.goto('/home');
+      const waits = theirs.locator('app-task-row').filter({ hasText: ASKS });
+      await expect(waits).toContainText('Follow-up check of an objective due');
+      await expect(waits).toContainText('Since');
+      expect(await overflow(theirs)).toBeLessThanOrEqual(0);
+      await expectNoViolations(theirs, 'home page with a follow-up check');
+      await waits.getByRole('link').click();
+      await expect(theirs).toHaveURL(new RegExp(`/iep/ieps/${iepId}#`));
+      await expect(theirs.getByRole('heading', { name: ASKS })).toBeFocused();
+      await theirs.setViewportSize(size);
+
       await start(theirs, second);
       await expect(card(theirs, ASKS)).toContainText('Follow-up check: does the skill still hold?');
       await expectNoViolations(theirs, 'board with a follow-up check');
       await sign(theirs, '9');
+      await theirs.goto('/home');
+      await expect(theirs.locator('app-home-queue')).toBeVisible();
+      await expect(waits).toHaveCount(0);
 
       await page.reload();
       const check = objective.locator('app-follow-up-check');

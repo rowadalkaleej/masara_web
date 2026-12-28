@@ -214,15 +214,31 @@ export class IepApi {
     return this.http.post<Iep>(`${this.url(iep.id)}/pending-objectives`, written, ifMatch(iep));
   }
 
-  /** @param reason Why the target changes, where the API asks for it. */
+  /**
+   * @param reason Why the target changes, where the API asks for it.
+   * @param answersFlagId The review flag that another target or mastery rule answers.
+   */
   changeObjective(
     iep: Versioned,
     id: string,
     objective: ObjectiveValues,
     reason?: string,
+    answersFlagId?: string,
   ): Observable<Iep> {
-    const body = { objective, ...(reason && { reason }) };
+    const body = { objective, ...(reason && { reason }), ...(answersFlagId && { answersFlagId }) };
     return this.http.put<Iep>(this.objective(iep, id), body, ifMatch(iep));
+  }
+
+  /** Answers a review flag with what will be tried, or dismisses it. */
+  noteOnFlag(
+    iep: Versioned,
+    id: string,
+    flagId: string,
+    action: 'answer' | 'dismiss',
+    note: string,
+  ): Observable<Iep> {
+    const url = `${this.objective(iep, id)}/review-flags/${flagId}/${action}`;
+    return this.http.post<Iep>(url, { note }, ifMatch(iep));
   }
 
   /** One that was rejected is sent again by it. */

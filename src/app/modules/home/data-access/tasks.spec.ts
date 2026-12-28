@@ -19,6 +19,7 @@ const empty = (): HomeData => ({
   classAccommodations: [],
   sessionStudents: 0,
   sessionsNeedingAction: { items: [], totalCount: 0 },
+  worthALook: [],
   careTeamStudents: { items: [], totalCount: 0 },
 });
 
@@ -94,6 +95,27 @@ describe('home tasks', () => {
     expect(tasks[0].about.en).toBe('Reem');
     expect(tasks[0].detail.ar).toBe('علاج النطق');
     // Each opens a page of its own, so none is counted together with others.
+    expect(summarizeTasks(tasks)).toEqual(tasks);
+  });
+
+  it('has a task for each objective that waits, by the kinds that it knows, also in the summary', () => {
+    const waits = (kind: string, subjectId: string) => ({
+      ...{ kind, subjectId, iepId: 'i1', since: '2026-04-06' },
+      student: { fullNameAr: 'ريم', fullNameEn: null },
+      objective: { ar: null, en: 'Looks up' },
+    });
+    const worthALook = [
+      waits('NoSession', 'o1'),
+      waits('NoSession', 'o2'),
+      waits('RuleMet', 'o3'),
+      waits('SomethingLater', 'o4'),
+    ];
+    const tasks = buildTasks({ ...empty(), worthALook }, names);
+    expect(tasks.map((t) => [t.kind, t.about.ar, t.detail.en, t.fragment])).toEqual([
+      ['objectiveWithoutSession', 'Looks up', 'ريم', 'objective-o1'],
+      ['objectiveWithoutSession', 'Looks up', 'ريم', 'objective-o2'],
+    ]);
+    // Each opens an objective of its own.
     expect(summarizeTasks(tasks)).toEqual(tasks);
   });
 

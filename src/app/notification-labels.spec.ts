@@ -238,6 +238,26 @@ describe('notification template labels, with the real translations', () => {
       label: 'فحص متابعة لم يبلغ القيمة المستهدفة',
     },
     {
+      key: 'iep.no_improvement',
+      language: 'en',
+      label: 'Objective that needs review: no improvement',
+    },
+    {
+      key: 'iep.no_improvement',
+      language: 'ar',
+      label: 'هدف يحتاج إلى مراجعة: لا تحسّن',
+    },
+    {
+      key: 'iep.no_session',
+      language: 'en',
+      label: 'Objective that needs review: no session',
+    },
+    {
+      key: 'iep.no_session',
+      language: 'ar',
+      label: 'هدف يحتاج إلى مراجعة: بلا جلسات',
+    },
+    {
       key: 'iep.session_change_proposed',
       language: 'en',
       label: 'Change of a session waiting for a Supervisor',

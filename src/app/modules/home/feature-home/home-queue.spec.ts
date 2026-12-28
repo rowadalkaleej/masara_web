@@ -106,6 +106,7 @@ describe('HomeQueue', () => {
       classAccommodations: [],
       sessionStudents: 0,
       sessionsNeedingAction: { items: [], totalCount: 0 },
+      worthALook: [],
       careTeamStudents: {
         items: [{ student, addedAt: '2026-03-05T08:00:00Z' }],
         totalCount: 7,
@@ -192,6 +193,7 @@ describe('HomeQueue', () => {
       classAccommodations: [],
       sessionStudents: 0,
       sessionsNeedingAction: { items: [], totalCount: 0 },
+      worthALook: [],
       careTeamStudents: { items: [], totalCount: 0 },
     };
 

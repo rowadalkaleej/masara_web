@@ -15,6 +15,9 @@ export type TaskKind =
   | 'finishSession'
   | 'completeSession'
   | 'moreSessions'
+  | 'reviewObjective'
+  | 'objectiveWithoutSession'
+  | 'checkObjective'
   | 'enterMarks'
   | 'approveSheets'
   | 'approveYearResults'
@@ -40,6 +43,8 @@ export interface HomeTask {
   note?: { key: string; params: Record<string, number> };
   /** The first and the last day that it is about, added to that line too. */
   period?: { from: string; to: string };
+  /** The day since which it waits (yyyy-mm-dd), added to that line too. */
+  since?: string;
   /** What someone wrote about it, shown as it is: why a section was returned, or an objective rejected. */
   reason?: string;
   /** The text of a reason that nobody wrote (`home.rejectCodes.*`). */
@@ -74,6 +79,13 @@ const SESSION_TASKS = {
   Draft: 'finishSession',
   Incomplete: 'completeSession',
 } as const satisfies Record<string, TaskKind>;
+
+/** What an objective of the user waits for, by the kind on their attention list. */
+const OBJECTIVE_TASKS: Partial<Record<string, TaskKind>> = {
+  NoImprovement: 'reviewObjective',
+  NoSession: 'objectiveWithoutSession',
+  CheckDue: 'checkObjective',
+};
 
 /** Branch names known to the page: from the organization overview, else from the user's own branches. */
 export type BranchNames = ReadonlyMap<string, Bilingual>;
@@ -141,6 +153,23 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
       count: moreSessions,
       tone: 'gold',
       link: ['/iep/sessions'],
+    });
+  }
+
+  // Names no diagnosis and no result: the page of the IEP says why, and there it is answered.
+  for (const item of data.worthALook) {
+    const kind = OBJECTIVE_TASKS[item.kind];
+    if (!kind) continue;
+    tasks.push({
+      kind,
+      about: both(item.objective.ar, item.objective.en),
+      detail: both(item.student.fullNameAr, item.student.fullNameEn),
+      since: item.since,
+      due: null,
+      count: 1,
+      tone: 'gold',
+      link: ['/iep/ieps', item.iepId],
+      fragment: objectiveFragment(item.subjectId),
     });
   }
 
@@ -351,6 +380,9 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'finishSession',
   'completeSession',
   'moreSessions',
+  'reviewObjective',
+  'objectiveWithoutSession',
+  'checkObjective',
   'uncoveredCareTeam',
   'branchWithoutSupervisor',
   'doActivities',

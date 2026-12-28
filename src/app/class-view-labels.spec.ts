@@ -101,6 +101,8 @@ describe('the accommodations in class, with the real translations', () => {
         if (url === MINE) request.flush(mine.map((a) => ({ accommodations: [a] })));
         else if (/\/(care-team\/my-students|needing-action)$/.test(url))
           request.flush({ items: [], totalCount: 0 });
+        else if (url.endsWith('/attention-list/mine'))
+          request.flush({ waitsForDecision: [], worthALook: [] });
         else request.flush(url.endsWith('/home') ? null : []);
       }
       await page.tick();
