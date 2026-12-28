@@ -479,7 +479,7 @@
       "noAnswer": "No answer came, so the data may have been erased already. Close this and look at the request before you try again.",
       "done": "The data was erased."
     },
-    "backups": "Backups are not deleted by themselves yet, so what is erased can still be in an older backup.",
+    "backups": "What is erased can still be in older backups. The last of them is deleted on {{day}}.",
     "typeName": "To confirm, type the name of the student: {{name}}",
     "typeNameHint": "The Arabic or the English name.",
     "refuse": {

@@ -84,9 +84,7 @@ describe('requests for erasure', () => {
       const stays = dialog().querySelector('.stays')!.textContent;
       expect(stays).toContain('partTexts.Medical');
       expect(stays).toContain('approve.until');
-      // Nothing deletes old backups yet, whatever day the API sends.
       expect(dialog().textContent).toContain('erasure.backups');
-      expect(dialog().textContent).not.toContain('28/03/2027');
     });
 
     it('names the student and their number, whatever is typed below', async () => {
@@ -247,11 +245,10 @@ describe('requests for erasure', () => {
           expect.stringMatching(/Salem Khaled[^]*Hope Centre/),
         );
         expect(page.el.textContent).toContain('recipients.copied');
-        // The backups are for the administrator only, and without a day, which nothing would make true.
-        expect(JSON.stringify(writeText.mock.calls)).not.toMatch(/backups|28\/03\/2027/);
+        // The backups are for the administrator only.
+        expect(JSON.stringify(writeText.mock.calls)).not.toContain('backups');
         const card = page.el.querySelector('app-recipients-card')!;
         expect(card.querySelector('.no-print.backups')!.textContent).toContain('erasure.backups');
-        expect(card.textContent).not.toContain('28/03/2027');
       } finally {
         Reflect.deleteProperty(navigator, 'clipboard');
         print.mockRestore();

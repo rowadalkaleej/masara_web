@@ -104,7 +104,7 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
     await page.answer(`${REQUEST}/preview`, preview);
     const said = page.dialog().textContent!.replace(/[\u2066-\u2069]/g, '');
     expect(said).toContain('30/06/2036');
-    expect(said).toContain(text.backups);
+    expect(said).toContain(text.backups.replace('{{day}}', '28/03/2027'));
     // What must be typed stands with the field, in the language of the page.
     const name = language === 'ar' ? 'سالم خالد' : 'Salem Khaled';
     const label = page.dialog().querySelector('#approve-name-label')!.textContent!;
@@ -147,6 +147,10 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
     const { run, recipients } = translations.students.erasure;
     expect(page.el.querySelector('.unknown')!.textContent).toContain(run.noAnswer);
     expect(page.el.textContent).toContain(recipients.erased.Rest);
+    const backups = page.el.querySelector('.backups')!.textContent!;
+    expect(backups.replace(/[\u2066-\u2069]/g, '')).toContain(
+      translations.students.erasure.backups.replace('{{day}}', '28/03/2027'),
+    );
     expect(allTexts(page.el)).not.toMatch(KEY);
   });
 

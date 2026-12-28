@@ -112,7 +112,7 @@ export type ApproveResult = 'erased' | 'unknown';
                 </p>
               </section>
             }
-            <p>{{ 'students.erasure.backups' | transloco }}</p>
+            <p>{{ 'students.erasure.backups' | transloco: { day: day(p.backupExpiresOn) } }}</p>
             <div class="fields">
               <app-tell-choice [control]="form.controls.tell" [contact]="request.contact" />
               <app-form-field
