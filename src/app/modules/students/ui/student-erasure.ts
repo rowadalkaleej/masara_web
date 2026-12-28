@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { AuthService, NotificationService } from '@core';
@@ -10,7 +9,7 @@ import { map } from 'rxjs';
 import { ErasureApi } from '../data-access/erasure.api';
 import { StudentDetails } from '../data-access/models';
 import { SP } from '../data-access/permissions';
-import { ERASURE_DIALOG } from './erasure-ui';
+import { ErasureDialogs } from './erasure-dialogs';
 import { HoldDialog, HoldDialogData } from './hold-dialog';
 import { holdLifter } from './lift-hold';
 import { RecordRequestDialog } from './record-request-dialog';
@@ -23,6 +22,7 @@ import { RecordRequestDialog } from './record-request-dialog';
   selector: 'app-student-erasure',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TranslocoPipe, Tag, MatButton, MatIcon],
+  providers: [ErasureDialogs],
   template: `
     @if (openRequest.value(); as open) {
       @if (open.exists) {
@@ -64,7 +64,7 @@ import { RecordRequestDialog } from './record-request-dialog';
 export class StudentErasure {
   private readonly api = inject(ErasureApi);
   private readonly auth = inject(AuthService);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialogs = inject(ErasureDialogs);
   private readonly notifications = inject(NotificationService);
   private readonly liftHold = holdLifter();
 
@@ -89,12 +89,8 @@ export class StudentErasure {
   );
 
   protected record(): void {
-    this.dialog
-      .open<RecordRequestDialog, StudentDetails, boolean>(RecordRequestDialog, {
-        ...ERASURE_DIALOG,
-        data: this.student(),
-      })
-      .afterClosed()
+    this.dialogs
+      .open<boolean, StudentDetails>(RecordRequestDialog, this.student())
       .subscribe((recorded) => {
         if (recorded) this.notifications.success('students.erasure.request.recorded');
         this.openRequest.reload();
@@ -102,13 +98,14 @@ export class StudentErasure {
   }
 
   protected place(): void {
-    const { id: studentId, fullNameAr, fullNameEn } = this.student();
-    this.dialog
-      .open<HoldDialog, HoldDialogData, boolean>(HoldDialog, {
-        ...ERASURE_DIALOG,
-        data: { studentId, fullNameAr, fullNameEn },
+    const { id: studentId, fullNameAr, fullNameEn, studentNumber } = this.student();
+    this.dialogs
+      .open<boolean, HoldDialogData>(HoldDialog, {
+        studentId,
+        fullNameAr,
+        fullNameEn,
+        studentNumber,
       })
-      .afterClosed()
       .subscribe((placed) => {
         if (placed) this.notifications.success('students.erasure.hold.placed');
         this.hold.reload();

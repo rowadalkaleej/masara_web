@@ -3,6 +3,7 @@ import { BASE, ended, erased, openErasure, pageOf, preview, request } from './te
 
 const REQUESTS = `${BASE}/erasure-requests`;
 const REQUEST = `${REQUESTS}/r1`;
+const NAMED = /Salem Khaled[^]*RA-1/;
 const refused = (code: string) =>
   [
     { code, title: '' },
@@ -26,6 +27,31 @@ describe('requests for erasure', () => {
     await tick('mat-option:nth-of-type(2)');
     const next = http.expectOne((r) => r.url === REQUESTS);
     expect(next.request.params.get('open')).toBe('false');
+  });
+
+  it('name the student in the buttons, for who does not see the row', async () => {
+    const { el } = await openErasure();
+    const names = [...el.querySelectorAll('td button')].map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'students.erasure.approve.named',
+      'students.erasure.refuse.named',
+      'students.erasure.extend.named',
+    ]);
+  });
+
+  it('are kept in the address: which are shown, and the page of the list', async () => {
+    const page = await openErasure({ requests: [] });
+    await page.go('/erasure?show=decided&page=3&pageSize=50');
+    const { params } = (await page.sent(REQUESTS)).request;
+    expect(['open', 'page', 'pageSize'].map((p) => params.get(p))).toEqual(['false', '3', '50']);
+
+    document.querySelector<HTMLElement>('#erasure-show')!.click();
+    await page.settle();
+    await page.tick('mat-option:nth-of-type(3)');
+    expect(page.url()).toBe('/erasure?show=all&pageSize=50');
+    const all = await page.sent(REQUESTS);
+    expect(all.request.params.has('open')).toBe(false);
+    expect(all.request.params.get('page')).toBe('1');
   });
 
   it('can be extended once, and only before the last day', async () => {
@@ -58,7 +84,17 @@ describe('requests for erasure', () => {
       const stays = dialog().querySelector('.stays')!.textContent;
       expect(stays).toContain('partTexts.Medical');
       expect(stays).toContain('approve.until');
-      expect(dialog().textContent).toContain('approve.backup');
+      // Nothing deletes old backups yet, whatever day the API sends.
+      expect(dialog().textContent).toContain('erasure.backups');
+      expect(dialog().textContent).not.toContain('28/03/2027');
+    });
+
+    it('names the student and their number, whatever is typed below', async () => {
+      const { dialog, submit, type } = await openApproval();
+      expect(dialog().getAttribute('aria-describedby')).toContain('erasure-student');
+      await type('#approve-name', 'Somebody else');
+      await submit();
+      expect(dialog().querySelector('#erasure-student')!.textContent).toMatch(NAMED);
     });
 
     it.each([{ isActive: true }, { isOnHold: true }])('is not offered with %o', async (state) => {
@@ -119,6 +155,58 @@ describe('requests for erasure', () => {
       expect((no as HTMLInputElement).disabled).toBe(false);
     });
 
+    /** An approval that was sent and has no answer yet. */
+    async function sendApproval(page: Awaited<ReturnType<typeof openErasure>>) {
+      await page.press('approve.action');
+      await page.answer(`${REQUEST}/preview`, preview);
+      await page.tick('app-tell-choice input[value=true]');
+      await page.type('#approve-name', 'سالم خالد');
+      await page.submit();
+    }
+
+    it.each([
+      { what: 'refused', said: 'students.errors.erasure.on_hold', close: 'common.cancel' },
+      { what: 'lost', said: 'approve.noAnswer', close: 'common.close' },
+    ])('says that it was $what also after Back, and reads the list then', async (its) => {
+      const page = await openErasure();
+      await sendApproval(page);
+      page.confirms.answer = false;
+      await page.back();
+      expect(page.asked.map((a) => a.messageKey)).toEqual(['students.erasure.leave.running']);
+
+      const sent = await page.sent(`${REQUEST}/approve`);
+      if (its.what === 'lost') sent.error(new ProgressEvent('error'));
+      else sent.flush(...refused('students.erasure.on_hold'));
+      await page.settle();
+      expect(page.dialog().textContent).toContain(its.said);
+      page.http.expectNone((r) => r.url === REQUESTS);
+      await page.press(its.close, page.dialog());
+      await page.answer(REQUESTS, pageOf());
+    });
+
+    it('says it, and the list is read, also when Back opened another tab meanwhile', async () => {
+      const ENDED = `${BASE}/ended-periods`;
+      const nobody = { ended: [], onHold: [], withoutDay: [] };
+      const page = await openErasure({ tab: 'ended' });
+      await page.answer(ENDED, nobody);
+      await page.go('/erasure');
+      await page.answer(REQUESTS, pageOf(request));
+      await sendApproval(page);
+      await page.back();
+      await page.answer(ENDED, nobody);
+      (await page.sent(`${REQUEST}/approve`)).flush(...refused('students.erasure.on_hold'));
+      await page.settle();
+      expect(page.dialog().textContent).toContain('students.errors.erasure.on_hold');
+      await page.press('common.cancel', page.dialog());
+      await page.answer(ENDED, nobody);
+    });
+
+    it('closes with the page', async () => {
+      const page = await openApproval();
+      expect(await page.leave()).toBe(true);
+      expect(page.dialog()).toBeNull();
+    });
+
     it('shows who received the data until the administrator is done, and asks before leaving', async () => {
       const page = await openApproval();
       const { el, asked, confirms } = page;
@@ -159,6 +247,11 @@ describe('requests for erasure', () => {
           expect.stringMatching(/Salem Khaled[^]*Hope Centre/),
         );
         expect(page.el.textContent).toContain('recipients.copied');
+        // The backups are for the administrator only, and without a day, which nothing would make true.
+        expect(JSON.stringify(writeText.mock.calls)).not.toMatch(/backups|28\/03\/2027/);
+        const card = page.el.querySelector('app-recipients-card')!;
+        expect(card.querySelector('.no-print.backups')!.textContent).toContain('erasure.backups');
+        expect(card.textContent).not.toContain('28/03/2027');
       } finally {
         Reflect.deleteProperty(navigator, 'clipboard');
         print.mockRestore();
@@ -191,6 +284,7 @@ describe('requests for erasure', () => {
   it('are refused with a reason of the list', async () => {
     const page = await openErasure();
     await page.press('refuse.action');
+    expect(page.dialog().querySelector('#erasure-student')!.textContent).toMatch(NAMED);
     await page.tick('app-tell-choice input[value=true]');
     await page.submit();
     page.http.expectNone(`${REQUEST}/refuse`);
@@ -207,6 +301,7 @@ describe('requests for erasure', () => {
   it('are extended with days, a reason and the choice of telling', async () => {
     const page = await openErasure();
     await page.press('extend.action');
+    expect(page.dialog().querySelector('#erasure-student')!.textContent).toMatch(NAMED);
     await page.type('#extend-days', '31');
     await page.type('#extend-reason', 'More files');
     await page.tick('app-tell-choice input[value=false]');
@@ -245,13 +340,41 @@ describe('students whose period has ended', () => {
   }
 
   it('stand apart from those on hold and those without a day', async () => {
-    const { el, button } = await openEnded(ended(1));
+    const { el } = await openEnded(ended(1));
     expect(el.querySelector('app-data-table')!.textContent).toContain('Student 1');
     expect(el.querySelector('app-data-table')!.textContent).toContain('30/06/2026');
     expect(el.querySelector('app-data-table')!.textContent).not.toMatch(/Student [89]/);
     expect(el.querySelector('.on-hold')!.textContent).toContain('Student 8');
     expect(el.querySelector('.without-day')!.textContent).toMatch(/Student 9[^]*30\/06\/2024/);
-    expect(button('ended.erase')!.disabled).toBe(true);
+  });
+
+  it('are not erased before somebody is chosen, and the button says so', async () => {
+    const { button, dialog, tick } = await openEnded(ended(1));
+    const erase = button('ended.erase')!;
+    const reason = () =>
+      document.getElementById(erase.getAttribute('aria-describedby') ?? '')?.textContent;
+    // It can be reached, so that its reason can be read.
+    expect(erase.disabled).toBe(false);
+    expect(erase.getAttribute('aria-disabled')).toBe('true');
+    expect(reason()).toContain('ended.chooseFirst');
+    erase.click();
+    expect(dialog()).toBeNull();
+    await tick('.toolbar input[type=checkbox]');
+    expect(erase.getAttribute('aria-disabled')).not.toBe('true');
+    expect(reason()).toBeUndefined();
+  });
+
+  it('open by their address also from another tab of the page, and Back returns to them', async () => {
+    const nobody = { ended: [], onHold: [], withoutDay: [] };
+    const page = await openErasure();
+    await page.go('/erasure?tab=ended');
+    await page.answer(LIST, nobody);
+    page.el.querySelectorAll<HTMLElement>('[role=tab]')[2].click();
+    await page.answer(`${BASE}/erasure-holds`, []);
+    expect(page.url()).toBe('/erasure?tab=holds');
+    await page.back();
+    await page.answer(LIST, nobody);
+    expect(page.url()).toBe('/erasure?tab=ended');
   });
 
   it('cannot be chosen while a request is open', async () => {
@@ -310,7 +433,11 @@ describe('students whose period has ended', () => {
     page.http.expectOne(erase(1)).error(new ProgressEvent('error'));
     await page.settle();
     page.http.expectNone(erase(2));
-    expect(page.el.querySelector('.run')!.textContent).toContain('run.noAnswer');
+    // Nobody knows whether this one was erased, so it is not among those who were not.
+    expect(page.el.querySelector('.run .unknown')!.textContent).toMatch(
+      /run\.unknown[^]*run\.noAnswer[^]*Student 1/,
+    );
+    expect(page.el.querySelector('.run .refused')).toBeNull();
     expect(page.el.querySelector('.run')!.textContent).toContain('run.notReached');
   });
 
@@ -364,6 +491,9 @@ it('a hold is lifted after asking', async () => {
     placedByName: null,
   };
   await page.answer(`${BASE}/erasure-holds`, [hold]);
+  expect(page.button('hold.lift')!.getAttribute('aria-label')).toBe(
+    'students.erasure.hold.liftNamed',
+  );
   await page.press('hold.lift');
   expect(page.asked[0].messageKey).toBe('students.erasure.hold.liftMessage');
   (await page.sent(`${BASE}/s1/erasure-hold/lift`)).flush(null);

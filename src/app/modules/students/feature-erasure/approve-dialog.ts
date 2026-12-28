@@ -16,14 +16,18 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, LoadFailed, Loaded, applyDefinitionErrors } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
+import { ErasureStudent } from '../ui/erasure-student';
 import {
   TEXT_MAX,
   dayText,
-  erasureErrorKey,
   isUnanswered,
+  isolate,
   oneOf,
+  refusalKey,
+  studentOf,
   textOrNull,
 } from '../ui/erasure-ui';
+import { StudentNamePipe } from '../ui/student-ui';
 import { TellChoice, tellControl } from '../ui/tell-choice';
 import { ErasureStore } from './erasure.store';
 
@@ -49,6 +53,8 @@ export type ApproveResult = 'erased' | 'unknown';
     FormField,
     LoadFailed,
     TellChoice,
+    ErasureStudent,
+    StudentNamePipe,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -59,6 +65,7 @@ export type ApproveResult = 'erased' | 'unknown';
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.approve.title' | transloco }}</h2>
+    <app-erasure-student [student]="student" />
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
         @if (preview.failed()) {
@@ -105,9 +112,7 @@ export type ApproveResult = 'erased' | 'unknown';
                 </p>
               </section>
             }
-            <p>
-              {{ 'students.erasure.approve.backup' | transloco: { day: day(p.backupExpiresOn) } }}
-            </p>
+            <p>{{ 'students.erasure.backups' | transloco }}</p>
             <div class="fields">
               <app-tell-choice [control]="form.controls.tell" [contact]="request.contact" />
               <app-form-field
@@ -130,10 +135,14 @@ export type ApproveResult = 'erased' | 'unknown';
                 {{ 'students.erasure.approve.final' | transloco }}
               </p>
               <app-form-field
-                [label]="'students.erasure.typeName' | transloco"
+                [label]="
+                  'students.erasure.typeName' | transloco: { name: isolate(student | studentName) }
+                "
                 for="approve-name"
                 [required]="true"
-                [hint]="p.studentNameAr"
+                [hint]="
+                  student.fullNameEn ? ('students.erasure.typeNameHint' | transloco) : undefined
+                "
                 [control]="form.controls.name"
               >
                 <mat-form-field>
@@ -207,6 +216,8 @@ export class ApproveDialog {
   private readonly ref = inject<MatDialogRef<ApproveDialog, ApproveResult>>(MatDialogRef);
   private readonly data = inject<ApproveDialogData>(MAT_DIALOG_DATA);
   protected readonly request = this.data.request;
+  protected readonly student = studentOf(this.request);
+  protected readonly isolate = isolate;
   protected readonly day = dayText();
   protected readonly preview = Loaded.now(() => this.api.preview(this.request.id));
 
@@ -247,7 +258,9 @@ export class ApproveDialog {
         this.error.set(
           e.code === 'validation.failed'
             ? (applyDefinitionErrors(this.form, e)[0] ?? null)
-            : erasureErrorKey(e, 'students.erasure.approve.noAnswer'),
+            : isUnanswered(e)
+              ? 'students.erasure.approve.noAnswer'
+              : refusalKey(e),
         );
       },
     );

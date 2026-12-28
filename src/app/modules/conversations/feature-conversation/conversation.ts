@@ -607,13 +607,13 @@ export class ConversationPage {
       () => this.noticeUnseen(fromOthers),
     );
     const knownLines = new Set(before.lines.map((l) => l.id));
-    const lines = next.lines.filter((l) => !knownLines.has(l.id) && l.by.userId !== this.userId());
+    const lines = next.lines.filter((l) => !knownLines.has(l.id) && l.by?.userId !== this.userId());
     const news = [...this.newsOf(fromOthers), ...lines.map((l) => this.newsOfLine(l))];
     if (news.length) void this.announcer.announce(news.join('. '), 'polite');
   }
 
   private newsOfLine(line: ConversationLine): string {
-    const { key, params } = lineText(line, this.language.code());
+    const { key, params } = lineText(line, this.language.code(), this.guardianName);
     return this.transloco.translate(key, params);
   }
 

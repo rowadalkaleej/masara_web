@@ -14,7 +14,9 @@ import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, westernNumber } from '@shared';
 import { EndedPeriodItem } from '../data-access/erasure.models';
-import { PersonNamePipe, oneOf } from '../ui/erasure-ui';
+import { ERASURE_STUDENT_ID } from '../ui/erasure-student';
+import { isolate, oneOf, partsKey } from '../ui/erasure-ui';
+import { StudentNamePipe } from '../ui/student-ui';
 
 /**
  * Names everybody whose data is about to be erased, with what goes, and asks once. The name of the student is typed in, or
@@ -26,7 +28,7 @@ import { PersonNamePipe, oneOf } from '../ui/erasure-ui';
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
-    PersonNamePipe,
+    StudentNamePipe,
     FormField,
     MatDialogTitle,
     MatDialogContent,
@@ -40,17 +42,14 @@ import { PersonNamePipe, oneOf } from '../ui/erasure-ui';
     <h2 mat-dialog-title>{{ 'students.erasure.confirm.title' | transloco }}</h2>
     <form (submit)="$event.preventDefault(); submit()" novalidate>
       <mat-dialog-content>
-        <ul>
+        <ul [id]="studentsId">
           @for (s of students; track s.studentId) {
             <li>
               <strong
-                ><bdi>{{ s | personName }}</bdi></strong
+                ><bdi>{{ s | studentName }}</bdi></strong
               >
               <bdi dir="ltr" class="mono">{{ s.studentNumber }}</bdi>
-              ·
-              @for (part of s.parts; track part; let last = $last) {
-                {{ 'students.erasure.parts.' + part | transloco }}{{ last ? '' : ' + ' }}
-              }
+              <br />{{ 'students.erasure.confirm.goes.' + partsKey(s.parts) | transloco }}
             </li>
           }
         </ul>
@@ -58,8 +57,12 @@ import { PersonNamePipe, oneOf } from '../ui/erasure-ui';
         <app-form-field
           [label]="
             one
-              ? ('students.erasure.typeName' | transloco)
+              ? ('students.erasure.typeName'
+                | transloco: { name: isolate(students[0] | studentName) })
               : ('students.erasure.confirm.count' | transloco: { count: students.length })
+          "
+          [hint]="
+            one && students[0].nameEn ? ('students.erasure.typeNameHint' | transloco) : undefined
           "
           for="erase-confirm"
           [required]="true"
@@ -107,6 +110,9 @@ export class ConfirmEraseDialog {
   private readonly ref = inject<MatDialogRef<ConfirmEraseDialog, boolean>>(MatDialogRef);
   protected readonly students = inject<readonly EndedPeriodItem[]>(MAT_DIALOG_DATA);
   protected readonly one = this.students.length === 1;
+  protected readonly studentsId = ERASURE_STUDENT_ID;
+  protected readonly partsKey = partsKey;
+  protected readonly isolate = isolate;
   protected readonly typed = new FormControl('', {
     nonNullable: true,
     validators: this.one

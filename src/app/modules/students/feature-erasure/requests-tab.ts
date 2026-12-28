@@ -1,17 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
 import { AuthService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -22,19 +15,34 @@ import {
   LoadFailed,
   Loaded,
   LocalPhonePipe,
-  PageQuery,
   Tag,
   translationChanges,
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
 import { SP } from '../data-access/permissions';
-import { DayPipe, ERASURE_DIALOG, relationKey } from '../ui/erasure-ui';
+import { ErasureDialogs } from '../ui/erasure-dialogs';
+import { DayPipe, relationKey, studentOf } from '../ui/erasure-ui';
 import { StudentNamePipe } from '../ui/student-ui';
 import { ApproveDialog, ApproveDialogData, ApproveResult } from './approve-dialog';
 import { ErasureStore } from './erasure.store';
 import { ExtendDialog } from './extend-dialog';
 import { RefuseDialog } from './refuse-dialog';
+
+/** Which requests are shown; those that wait when the address does not say. Also the names of their texts. */
+const SHOWS = ['open', 'decided', 'all'] as const;
+
+function queryOf(params: ParamMap) {
+  const numberAt = (name: string, isRight: (n: number) => boolean, otherwise: number) => {
+    const n = Number(params.get(name));
+    return Number.isInteger(n) && isRight(n) ? n : otherwise;
+  };
+  return {
+    show: SHOWS.find((s) => s === params.get('show')) ?? 'open',
+    page: numberAt('page', (n) => n > 0, 1),
+    pageSize: numberAt('pageSize', (n) => [10, 20, 50, 100].includes(n), 20),
+  };
+}
 
 /** Requests for erasure, those that wait first. Whoever decides approves, refuses or extends them here. */
 @Component({
@@ -66,15 +74,13 @@ import { RefuseDialog } from './refuse-dialog';
         <mat-form-field>
           <mat-select
             id="erasure-show"
-            [ngModel]="open()"
-            (ngModelChange)="show($event)"
+            [ngModel]="query().show"
+            (ngModelChange)="go({ show: $event === 'open' ? null : $event, page: null })"
             [aria-label]="'students.erasure.list.show' | transloco"
           >
-            <mat-option [value]="true">{{ 'students.erasure.list.open' | transloco }}</mat-option>
-            <mat-option [value]="false">{{
-              'students.erasure.list.decided' | transloco
-            }}</mat-option>
-            <mat-option [value]="null">{{ 'students.erasure.list.all' | transloco }}</mat-option>
+            @for (s of shows; track s) {
+              <mat-option [value]="s">{{ 'students.erasure.list.' + s | transloco }}</mat-option>
+            }
           </mat-select>
         </mat-form-field>
       </div>
@@ -86,10 +92,10 @@ import { RefuseDialog } from './refuse-dialog';
         [columns]="columns()"
         [items]="requests.value()?.items ?? []"
         [totalCount]="requests.value()?.totalCount ?? 0"
-        [page]="paging().page"
-        [pageSize]="paging().pageSize"
+        [page]="query().page"
+        [pageSize]="query().pageSize"
         [loading]="requests.loading()"
-        (pageChange)="paging.set($event)"
+        (pageChange)="go({ page: $event.page, pageSize: $event.pageSize })"
       >
         <ng-template #cell let-row let-column="column">
           @let r = asRequest(row);
@@ -98,7 +104,7 @@ import { RefuseDialog } from './refuse-dialog';
               <div class="lines">
                 @if (r.studentNameAr) {
                   <a [routerLink]="['/students', r.studentId]"
-                    ><bdi>{{ nameOf(r) | studentName }}</bdi></a
+                    ><bdi>{{ studentOf(r) | studentName }}</bdi></a
                   >
                   <bdi dir="ltr" class="mono">{{ r.studentNumber }}</bdi>
                 } @else {
@@ -195,15 +201,31 @@ import { RefuseDialog } from './refuse-dialog';
                   }}</span>
                 </div>
               } @else if (canDecide()) {
+                @let name = studentOf(r) | studentName;
                 <div class="buttons">
-                  <button matButton="outlined" type="button" (click)="approve(r)">
+                  <button
+                    matButton="outlined"
+                    type="button"
+                    [attr.aria-label]="'students.erasure.approve.named' | transloco: { name }"
+                    (click)="approve(r)"
+                  >
                     {{ 'students.erasure.approve.action' | transloco }}
                   </button>
-                  <button matButton="outlined" type="button" (click)="refuse(r)">
+                  <button
+                    matButton="outlined"
+                    type="button"
+                    [attr.aria-label]="'students.erasure.refuse.named' | transloco: { name }"
+                    (click)="refuse(r)"
+                  >
                     {{ 'students.erasure.refuse.action' | transloco }}
                   </button>
                   @if (!r.extension && r.daysLeft !== null && r.daysLeft > 0) {
-                    <button matButton="outlined" type="button" (click)="extend(r)">
+                    <button
+                      matButton="outlined"
+                      type="button"
+                      [attr.aria-label]="'students.erasure.extend.named' | transloco: { name }"
+                      (click)="extend(r)"
+                    >
                       {{ 'students.erasure.extend.action' | transloco }}
                     </button>
                   }
@@ -226,10 +248,16 @@ import { RefuseDialog } from './refuse-dialog';
       padding-block: 8px;
       overflow-wrap: anywhere;
     }
+    /* On a phone one stands below the other, and no text breaks inside its button. */
     .buttons {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       padding-block: 8px;
+    }
+    .buttons button {
+      flex: none;
+      white-space: nowrap;
     }
     .failed {
       color: var(--color-danger);
@@ -239,20 +267,26 @@ import { RefuseDialog } from './refuse-dialog';
 export class RequestsTab {
   private readonly api = inject(ErasureApi);
   private readonly auth = inject(AuthService);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialogs = inject(ErasureDialogs);
+  private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   private readonly store = inject(ErasureStore);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
   protected readonly canDecide = computed(() => this.auth.hasPermission(SP.erasureDecide));
-  protected readonly open = signal<boolean | null>(true);
-  protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly requests = new Loaded(() => {
-    const { page, pageSize } = this.paging();
-    return this.api.requests({ open: this.open(), page, pageSize });
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  /** From the address, so that Back returns to the same list. Another tab in it changes nothing here. */
+  protected readonly query = computed(() => queryOf(this.params()), {
+    equal: (a, b) => a.show === b.show && a.page === b.page && a.pageSize === b.pageSize,
   });
+  protected readonly requests = new Loaded(() => {
+    const { show, page, pageSize } = this.query();
+    return this.api.requests({ open: show === 'all' ? null : show === 'open', page, pageSize });
+  });
+  protected readonly shows = SHOWS;
   protected readonly relationKey = relationKey;
+  protected readonly studentOf = studentOf;
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
@@ -270,10 +304,10 @@ export class RequestsTab {
   });
 
   constructor() {
-    // The rows stay on the screen while the next ones are read.
+    // The rows stay on the screen while the next ones are read. After a refusal too: the hold or the status behind it can be new.
     effect(() => {
-      this.paging();
-      this.open();
+      this.query();
+      this.dialogs.closed();
       this.requests.reload();
     });
   }
@@ -282,51 +316,29 @@ export class RequestsTab {
     return row as ErasureRequestItem;
   }
 
-  protected nameOf(r: ErasureRequestItem) {
-    return { fullNameAr: r.studentNameAr!, fullNameEn: r.studentNameEn };
-  }
-
-  protected show(open: boolean | null): void {
-    this.open.set(open);
-    this.paging.update((p) => ({ ...p, page: 1 }));
+  protected go(queryParams: Params): void {
+    void this.router.navigate([], { queryParams, queryParamsHandling: 'merge' });
   }
 
   protected approve(request: ErasureRequestItem): void {
-    this.dialog
-      .open<ApproveDialog, ApproveDialogData, ApproveResult>(ApproveDialog, {
-        ...ERASURE_DIALOG,
-        data: { request, store: this.store },
-      })
-      .afterClosed()
-      .subscribe((result) => {
-        if (result === 'erased') this.notifications.success('students.erasure.approve.done');
-        // Read again after a refusal too: the hold or the status behind it can be new.
-        this.requests.reload();
-      });
+    this.dialogs
+      .open<ApproveResult, ApproveDialogData>(ApproveDialog, { request, store: this.store })
+      .subscribe((result) => this.say(result === 'erased', 'students.erasure.approve.done'));
   }
 
   protected refuse(request: ErasureRequestItem): void {
-    this.dialog
-      .open<RefuseDialog, ErasureRequestItem, boolean>(RefuseDialog, {
-        ...ERASURE_DIALOG,
-        data: request,
-      })
-      .afterClosed()
-      .subscribe((done) => this.after(done, 'students.erasure.refuse.done'));
+    this.dialogs
+      .open<boolean, ErasureRequestItem>(RefuseDialog, request)
+      .subscribe((done) => this.say(done, 'students.erasure.refuse.done'));
   }
 
   protected extend(request: ErasureRequestItem): void {
-    this.dialog
-      .open<ExtendDialog, ErasureRequestItem, boolean>(ExtendDialog, {
-        ...ERASURE_DIALOG,
-        data: request,
-      })
-      .afterClosed()
-      .subscribe((done) => this.after(done, 'students.erasure.extend.done'));
+    this.dialogs
+      .open<boolean, ErasureRequestItem>(ExtendDialog, request)
+      .subscribe((done) => this.say(done, 'students.erasure.extend.done'));
   }
 
-  private after(done: boolean | undefined, message: string): void {
-    if (done) this.notifications.success(message);
-    this.requests.reload();
+  private say(isDone: boolean | undefined, message: string): void {
+    if (isDone) this.notifications.success(message);
   }
 }

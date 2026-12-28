@@ -1,17 +1,11 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
-import { MatDialogConfig } from '@angular/material/dialog';
-import { ApiError, EffectiveSettingsService, LanguageService } from '@core';
+import { ApiError, EffectiveSettingsService } from '@core';
 import { formatAppDate } from '@shared';
+import { ErasureHoldItem, ErasurePart, ErasureRequestItem } from '../data-access/erasure.models';
 import { RELATIONS } from '../data-access/models';
-import { personName, studentsErrorKey } from './student-ui';
-
-/** A click outside must not lose what was typed. */
-export const ERASURE_DIALOG: MatDialogConfig = {
-  width: '40rem',
-  maxWidth: 'calc(100vw - 32px)',
-  disableClose: true,
-};
+import { NamedStudent } from './erasure-student';
+import { studentsErrorKey } from './student-ui';
 
 /** The longest note, proof or reason that the API takes. */
 export const TEXT_MAX = 1000;
@@ -44,14 +38,16 @@ export class DayPipe implements PipeTransform {
   }
 }
 
-/** `{{ row | personName }}` for a student of the list of ended periods, who can be without an English name. */
-@Pipe({ name: 'personName', pure: false })
-export class PersonNamePipe implements PipeTransform {
-  private readonly language = inject(LanguageService);
-  transform({ nameAr, nameEn }: { nameAr: string; nameEn: string | null }): string {
-    return personName(this.language.code(), nameAr, nameEn);
-  }
-}
+/** The student of a request or a hold. The names are null only after an erasure. */
+export const studentOf = (item: ErasureRequestItem | ErasureHoldItem): NamedStudent => ({
+  fullNameAr: item.studentNameAr ?? '',
+  fullNameEn: item.studentNameEn,
+  studentNumber: item.studentNumber,
+});
+
+/** The name of the last part of a text key: `All` for both parts, as whole sentences say it. */
+export const partsKey = (parts: readonly ErasurePart[]): ErasurePart | 'All' =>
+  parts.length > 1 ? 'All' : parts[0];
 
 /** The key of a relation of the list, or null for one in own words. */
 export const relationKey = (relation: string): string | null =>
@@ -59,11 +55,20 @@ export const relationKey = (relation: string): string | null =>
 
 /** Whether somebody born on `born` is an adult on `today`, both `yyyy-MM-dd`. */
 export function isAdult(born: string, today: string): boolean {
-  const birthday = `${Number(born.slice(0, 4)) + ADULT}${born.slice(4, 10)}`;
-  return birthday <= today;
+  const year = Number(born.slice(0, 4)) + ADULT;
+  const day = born.slice(5, 10);
+  const isLeap = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;
+  // As the API counts it: in a year without 29 February the birthday is on the 28th.
+  return `${year}-${day === '02-29' && !isLeap ? '02-28' : day}` <= today;
 }
 
-const plain = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+/** Without the marks that keep the direction of a name on the page, which are copied along. */
+const plain = (name: string) =>
+  name
+    .replace(/[\u200e\u200f\u2066-\u2069]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
 
 /** One of these names was typed. */
 export const oneOf = (...names: (string | null)[]): ValidatorFn => {
@@ -82,8 +87,5 @@ export const textOrNull = (text: string): string | null => text.trim() || null;
 export const isUnanswered = (e: ApiError): boolean => e.status === 0 || e.status >= 500;
 
 /** Why an erasure was refused, said beside it: its requests raise no message of their own. */
-export const erasureErrorKey = (e: ApiError, noAnswer: string): string =>
-  isUnanswered(e)
-    ? noAnswer
-    : (studentsErrorKey(e) ??
-      (e.status === 403 ? 'errors.forbidden' : 'errors.concurrencyConflict'));
+export const refusalKey = (e: ApiError): string =>
+  studentsErrorKey(e) ?? (e.status === 403 ? 'errors.forbidden' : 'errors.concurrencyConflict');

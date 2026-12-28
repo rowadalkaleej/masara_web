@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
-import { AppDatePipe, localText } from '@shared';
+import { AppDatePipe, guardianNames, localText } from '@shared';
 import { ConversationLine } from '../data-access/models';
 import { isolated } from '../ui/isolated';
 import { Attachment } from './attachment';
@@ -11,13 +10,14 @@ import { Attachment } from './attachment';
 export function lineText(
   line: ConversationLine,
   language: 'ar' | 'en',
+  nameOf: ReturnType<typeof guardianNames>,
 ): { key: string; params: Record<string, string> } {
-  const by = isolated(personName(language, line.by.fullName, line.by.fullNameEn));
+  const by = isolated(nameOf(line.by));
   if ('activity' in line) {
     const activity = isolated(localText(language, line.activity.objective));
     return { key: `conversations.activities.lines.${line.kind}`, params: { by, activity } };
   }
-  const person = isolated(personName(language, line.person.fullName, line.person.fullNameEn));
+  const person = isolated(nameOf(line.person));
   return { key: `conversations.members.lines.${line.kind}`, params: { by, person } };
 }
 
@@ -63,9 +63,12 @@ export function lineText(
 })
 export class ConversationLineView {
   private readonly language = inject(LanguageService);
+  private readonly nameOf = guardianNames();
   readonly conversationId = input.required<string>();
   readonly line = input.required<ConversationLine>();
-  protected readonly text = computed(() => lineText(this.line(), this.language.code()));
+  protected readonly text = computed(() =>
+    lineText(this.line(), this.language.code(), this.nameOf),
+  );
   protected readonly activity = computed(() => {
     const line = this.line();
     return 'activity' in line ? line.activity : null;

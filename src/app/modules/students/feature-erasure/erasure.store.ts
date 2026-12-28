@@ -8,7 +8,7 @@ import {
   ErasurePart,
   ErasureRequestItem,
 } from '../data-access/erasure.models';
-import { erasureErrorKey } from '../ui/erasure-ui';
+import { isUnanswered, refusalKey } from '../ui/erasure-ui';
 
 /** The name comes from what was on the page: after the erasure the API may not know it any more. */
 export interface Erased extends ErasedStudent {
@@ -21,6 +21,8 @@ export interface ErasureRun {
   done: number;
   erased: number;
   refused: { student: EndedPeriodItem; reasonKey: string }[];
+  /** No answer came, so nobody knows whether they were erased. */
+  unknown: EndedPeriodItem[];
   /** Left out after the run had to stop. */
   notReached: number;
   running: boolean;
@@ -73,6 +75,7 @@ export class ErasureStore {
       done: 0,
       erased: 0,
       refused: [],
+      unknown: [],
       notReached: 0,
       running: true,
     });
@@ -84,11 +87,11 @@ export class ErasureStore {
         this.change((run) => ({ done: run.done + 1, erased: run.erased + 1 }));
       } catch (e) {
         const error = e as ApiError;
-        const reasonKey = erasureErrorKey(error, 'students.erasure.run.noAnswer');
-        this.change((run) => ({
-          done: run.done + 1,
-          refused: [...run.refused, { student, reasonKey }],
-        }));
+        this.change(({ done, refused, unknown }) =>
+          isUnanswered(error)
+            ? { done: done + 1, unknown: [...unknown, student] }
+            : { done: done + 1, refused: [...refused, { student, reasonKey: refusalKey(error) }] },
+        );
         if (STOPS.includes(error.status)) {
           this.change(() => ({ notReached: students.length - i - 1 }));
           break;

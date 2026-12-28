@@ -466,28 +466,32 @@
     "noteHint": "Optional. Only those who decide requests read it.",
     "approve": {
       "action": "Approve",
+      "named": "Approve the request for {{name}}",
       "title": "Approve the request and erase",
       "submit": "Erase the data",
       "goes": "What is erased",
       "stays": "What stays",
       "until": "They are kept until {{day}}, because the law sets a period for them.",
       "untilUnknown": "They are kept because the law sets a period for them. The last day is not known, because the day the student left was not recorded.",
-      "backup": "The last backup that holds the erased data expires on {{day}}.",
       "final": "This cannot be undone.",
       "active": "The student is still at the school, so the request cannot be approved.",
       "onHold": "The student is on hold for a court case or a complaint, so the request cannot be approved. Lift the hold first.",
       "noAnswer": "No answer came, so the data may have been erased already. Close this and look at the request before you try again.",
       "done": "The data was erased."
     },
-    "typeName": "To confirm, type the name of the student",
+    "backups": "Backups are not deleted by themselves yet, so what is erased can still be in an older backup.",
+    "typeName": "To confirm, type the name of the student: {{name}}",
+    "typeNameHint": "The Arabic or the English name.",
     "refuse": {
       "action": "Refuse",
+      "named": "Refuse the request for {{name}}",
       "title": "Refuse the request",
       "reason": "Reason",
       "done": "The request was refused."
     },
     "extend": {
       "action": "Extend",
+      "named": "Extend the time to answer the request for {{name}}",
       "title": "Extend the time",
       "hint": "Once, by up to 30 days.",
       "days": "Days",
@@ -507,6 +511,7 @@
       "stands": "On hold: {{reason}}",
       "placed": "The student is on hold.",
       "lift": "Lift the hold",
+      "liftNamed": "Lift the hold of {{name}}",
       "liftTitle": "Lift the hold?",
       "liftMessage": "The data of {{name}} can then be erased again, on request or when the period has ended.",
       "lifted": "The hold was lifted.",
@@ -531,27 +536,41 @@
       "openRequest": "A request for erasure is open. Decide it first.",
       "holdNamed": "Put {{name}} on hold",
       "erase": "Erase the selected: {{count}}",
+      "chooseFirst": "Select at least one student first.",
       "onHold": "Period ended, but on hold",
       "withoutDay": "Nobody knows when the period ends",
       "withoutDayText": "The day they left was not recorded, they were at the school and applied again, or something in the file of an applicant does not say when it changed. They are never erased from this list."
     },
     "confirm": {
       "title": "Erase the data of these students?",
-      "count": "To confirm, type the number of students: {{count}}"
+      "count": "To confirm, type the number of students: {{count}}",
+      "goes": {
+        "Rest": "The rest of the file is erased, and the medical records stay.",
+        "Medical": "The medical records are erased.",
+        "All": "The whole file is erased, with the medical records."
+      }
     },
     "run": {
       "progress": "Students done: {{done}} of {{total}}",
       "stay": "Stay on this page until it is finished.",
+      "busy": "Data is being erased. Wait until it is finished.",
       "erased": "Erased: {{count}}",
       "refused": "Not erased: {{count}}",
       "notReached": "It stopped before the end. Not reached: {{count}}. They are still on the list.",
-      "noAnswer": "No answer came. If the student is no longer on the list, the data was erased, and who received it cannot be shown any more."
+      "unknown": "Not known: {{count}}",
+      "noAnswer": "No answer came. If a student is no longer on the list, their data was erased, and who received it cannot be shown any more."
     },
     "recipients": {
       "title": "Who received the data",
       "text": "Ask them to destroy what they received. These names are kept nowhere: print or copy them before you leave.",
       "none": "The platform knows of nobody who received the data.",
-      "erased": "Erased: {{parts}}",
+      "erased": {
+        "Rest": "The rest of the file was erased.",
+        "Medical": "The medical records were erased.",
+        "All": "The whole file was erased, with the medical records."
+      },
+      "medicalUntil": "The medical records are kept until {{day}}, because the law sets a period for them.",
+      "medicalUntilUnknown": "The medical records are kept because the law sets a period for them. The last day is not known, because the day the student left was not recorded.",
       "kinds": {
         "Guardian": "Guardian",
         "OutsideCentre": "Outside centre",

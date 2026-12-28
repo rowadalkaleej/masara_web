@@ -48,12 +48,21 @@ export function personName(lang: string, ar: string, en: string | null | undefin
   return lang === 'en' && en ? en : ar;
 }
 
-/** `{{ row | studentName }}` for anything with `fullNameAr` / `fullNameEn`. */
+/** `{{ row | studentName }}` for anything with `fullNameAr` / `fullNameEn`, or `nameAr` / `nameEn` where the English one can be missing. */
 @Pipe({ name: 'studentName', pure: false })
 export class StudentNamePipe implements PipeTransform {
   private readonly language = inject(LanguageService);
-  transform(value: { fullNameAr: string; fullNameEn?: string | null } | null | undefined): string {
-    return value ? personName(this.language.code(), value.fullNameAr, value.fullNameEn) : '';
+  transform(
+    value:
+      | { fullNameAr: string; fullNameEn?: string | null }
+      | { nameAr: string; nameEn: string | null }
+      | null
+      | undefined,
+  ): string {
+    if (!value) return '';
+    const [ar, en] =
+      'nameAr' in value ? [value.nameAr, value.nameEn] : [value.fullNameAr, value.fullNameEn];
+    return personName(this.language.code(), ar, en);
   }
 }
 

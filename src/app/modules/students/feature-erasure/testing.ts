@@ -1,4 +1,5 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
@@ -63,7 +64,8 @@ export const erased = (studentId: string, ...recipients: string[]): ErasedStuden
   parts: ['Rest'],
   erasedAt: '2026-12-28T08:00:00Z',
   medicalKeptUntil: '2036-06-30',
-  backupExpiresOn: '2027-03-28',
+  // The API still sends it, and no page shows it.
+  ...{ backupExpiresOn: '2027-03-28' },
   recipients: recipients.map((name) => ({ kind: 'OutsideCentre', name })),
 });
 
@@ -213,9 +215,11 @@ export async function openErasure(
   options: Options & { requests?: ErasureRequestItem[]; tab?: string } = {},
 ) {
   const { http, asked, confirms } = await setUp(options);
-  const harness = await RouterTestingHarness.create(
-    `/erasure${options.tab ? `?tab=${options.tab}` : ''}`,
-  );
+  const router = TestBed.inject(Router);
+  // As the app does when it starts: only then does the router hear of Back.
+  router.setUpLocationChangeListener();
+  const harness = await RouterTestingHarness.create('/elsewhere');
+  await harness.navigateByUrl(`/erasure${options.tab ? `?tab=${options.tab}` : ''}`);
   const el = harness.fixture.nativeElement as HTMLElement;
   const on = hands(
     http,
@@ -226,16 +230,25 @@ export async function openErasure(
   if (!options.tab) {
     await on.answer(`${BASE}/erasure-requests`, pageOf(...(options.requests ?? [request])));
   }
+  const go = async (url: string) => {
+    const gone = await router.navigateByUrl(url);
+    await on.settle();
+    return gone;
+  };
   return {
     ...on,
     el,
     http,
     asked,
     confirms,
-    leave: async () => {
-      const left = await TestBed.inject(Router).navigateByUrl('/elsewhere');
+    url: () => router.url,
+    /** Whether the page let go. */
+    go,
+    leave: () => go('/elsewhere'),
+    /** The button of the browser. */
+    back: async () => {
+      TestBed.inject(Location).back();
       await on.settle();
-      return left;
     },
   };
 }

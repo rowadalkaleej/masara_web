@@ -13,6 +13,7 @@ import {
 } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureHoldItem } from '../data-access/erasure.models';
+import { studentOf } from '../ui/erasure-ui';
 import { holdLifter } from '../ui/lift-hold';
 import { StatusTag } from '../ui/status-tag';
 import { StudentNamePipe } from '../ui/student-ui';
@@ -48,7 +49,7 @@ import { StudentNamePipe } from '../ui/student-ui';
             @case ('student') {
               <div class="lines">
                 <a [routerLink]="['/students', h.studentId]"
-                  ><bdi>{{ nameOf(h) | studentName }}</bdi></a
+                  ><bdi>{{ studentOf(h) | studentName }}</bdi></a
                 >
                 <bdi dir="ltr" class="mono">{{ h.studentNumber }}</bdi>
               </div>
@@ -73,7 +74,15 @@ import { StudentNamePipe } from '../ui/student-ui';
               </div>
             }
             @case ('actions') {
-              <button matButton="outlined" type="button" (click)="lift(h)">
+              <button
+                matButton="outlined"
+                type="button"
+                [attr.aria-label]="
+                  'students.erasure.hold.liftNamed'
+                    | transloco: { name: studentOf(h) | studentName }
+                "
+                (click)="lift(h)"
+              >
                 {{ 'students.erasure.hold.lift' | transloco }}
               </button>
             }
@@ -98,6 +107,7 @@ export class HoldsTab {
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   protected readonly holds = Loaded.now(() => this.api.holds());
+  protected readonly studentOf = studentOf;
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
@@ -113,10 +123,6 @@ export class HoldsTab {
 
   protected asHold(row: unknown): ErasureHoldItem {
     return row as ErasureHoldItem;
-  }
-
-  protected nameOf(h: ErasureHoldItem) {
-    return { fullNameAr: h.studentNameAr, fullNameEn: h.studentNameEn };
   }
 
   protected async lift(h: ErasureHoldItem): Promise<void> {

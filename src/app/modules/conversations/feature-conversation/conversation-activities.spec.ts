@@ -174,6 +174,21 @@ describe('the activities of an activity request', () => {
     });
   });
 
+  it('show also when the account of the guardian who marked one was erased since', async () => {
+    const fake = api();
+    const { el, items, live, settle } = await open(fake);
+    fake.set({ ...names, done: { ...doneByAhmed, by: null, photo: null } });
+    const { lines } = fake.stored.conversation;
+    const line = { ...lines.find((l) => l.kind === 'ActivityDone')!, id: 'later', by: null };
+    fake.stored.conversation = { ...fake.stored.conversation, lines: [...lines, line] };
+    live.send({ name: 'activitiesChanged', data: { conversationId: 'c1' } });
+    await vi.waitFor(async () => {
+      await settle();
+      expect(words(items()[1])).toContain('conversations.activities.doneBy');
+    });
+    expect(el.querySelectorAll('app-conversation-line')).toHaveLength(lines.length + 1);
+  });
+
   it('count as read once the page shows them, without a message to name', async () => {
     const fake = api();
     fake.stored.conversation = { ...fake.stored.conversation, lines: [] };

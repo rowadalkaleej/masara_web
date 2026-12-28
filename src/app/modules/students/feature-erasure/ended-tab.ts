@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBar } from '@angular/material/progress-bar';
+import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { BranchContextService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -25,9 +25,11 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { ErasureApi } from '../data-access/erasure.api';
 import { EndedPeriodItem } from '../data-access/erasure.models';
-import { DayPipe, ERASURE_DIALOG, PersonNamePipe } from '../ui/erasure-ui';
+import { ErasureDialogs } from '../ui/erasure-dialogs';
+import { DayPipe } from '../ui/erasure-ui';
 import { HoldDialog, HoldDialogData } from '../ui/hold-dialog';
 import { StatusTag } from '../ui/status-tag';
+import { StudentNamePipe } from '../ui/student-ui';
 import { ConfirmEraseDialog } from './confirm-erase-dialog';
 import { ErasureStore } from './erasure.store';
 
@@ -43,7 +45,8 @@ import { ErasureStore } from './erasure.store';
     TranslocoPipe,
     LocalNamePipe,
     DayPipe,
-    PersonNamePipe,
+    StudentNamePipe,
+    MatTooltip,
     DataTable,
     EmptyState,
     LoadFailed,
@@ -76,7 +79,22 @@ import { ErasureStore } from './erasure.store';
               <ul>
                 @for (r of run.refused; track r.student.studentId) {
                   <li>
-                    <bdi>{{ r.student | personName }}</bdi>: {{ r.reasonKey | transloco }}
+                    <bdi>{{ r.student | studentName }}</bdi>: {{ r.reasonKey | transloco }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          @if (run.unknown.length) {
+            <div class="unknown">
+              <p>
+                {{ 'students.erasure.run.unknown' | transloco: { count: run.unknown.length } }}
+              </p>
+              <p>{{ 'students.erasure.run.noAnswer' | transloco }}</p>
+              <ul>
+                @for (s of run.unknown; track s.studentId) {
+                  <li>
+                    <bdi>{{ s | studentName }}</bdi>
                   </li>
                 }
               </ul>
@@ -105,7 +123,9 @@ import { ErasureStore } from './erasure.store';
         <button
           matButton="filled"
           type="button"
-          [disabled]="!chosen().length || store.erasing()"
+          disabledInteractive
+          [disabled]="!!whyNot()"
+          [matTooltip]="whyNot() ? (whyNot() | transloco) : ''"
           (click)="erase()"
         >
           {{ 'students.erasure.ended.erase' | transloco: { count: chosen().length } }}
@@ -126,7 +146,7 @@ import { ErasureStore } from './erasure.store';
                 [checked]="ticked().has(s.studentId) && !s.hasOpenRequest"
                 [disabled]="s.hasOpenRequest || store.erasing()"
                 [aria-label]="
-                  'students.erasure.ended.selectNamed' | transloco: { name: s | personName }
+                  'students.erasure.ended.selectNamed' | transloco: { name: s | studentName }
                 "
                 (change)="choose(s, $event.checked)"
               />
@@ -134,7 +154,7 @@ import { ErasureStore } from './erasure.store';
             @case ('name') {
               <div class="lines">
                 <a [routerLink]="['/students', s.studentId]"
-                  ><bdi>{{ s | personName }}</bdi></a
+                  ><bdi>{{ s | studentName }}</bdi></a
                 >
                 <bdi dir="ltr" class="mono">{{ s.studentNumber }}</bdi>
                 @if (s.hasOpenRequest) {
@@ -168,9 +188,11 @@ import { ErasureStore } from './erasure.store';
               <button
                 matButton="outlined"
                 type="button"
+                disabledInteractive
                 [disabled]="store.erasing()"
+                [matTooltip]="store.erasing() ? ('students.erasure.run.busy' | transloco) : ''"
                 [attr.aria-label]="
-                  'students.erasure.ended.holdNamed' | transloco: { name: s | personName }
+                  'students.erasure.ended.holdNamed' | transloco: { name: s | studentName }
                 "
                 (click)="hold(s)"
               >
@@ -189,7 +211,7 @@ import { ErasureStore } from './erasure.store';
               @for (s of all.onHold; track s.studentId) {
                 <li>
                   <a [routerLink]="['/students', s.studentId]"
-                    ><bdi>{{ s | personName }}</bdi></a
+                    ><bdi>{{ s | studentName }}</bdi></a
                   >
                   · {{ 'students.erasure.ended.periods.' + s.period | transloco }} ·
                   <bdi>{{ s.endedOn | day }}</bdi>
@@ -206,7 +228,7 @@ import { ErasureStore } from './erasure.store';
               @for (s of all.withoutDay; track s.studentId) {
                 <li>
                   <a [routerLink]="['/students', s.studentId]"
-                    ><bdi>{{ s | personName }}</bdi></a
+                    ><bdi>{{ s | studentName }}</bdi></a
                   >
                   <bdi dir="ltr" class="mono">{{ s.studentNumber }}</bdi>
                   · {{ 'students.statuses.' + s.status | transloco }}
@@ -256,13 +278,13 @@ import { ErasureStore } from './erasure.store';
 export class EndedTab {
   private readonly api = inject(ErasureApi);
   private readonly branches = inject(BranchContextService).branches;
-  private readonly dialog = inject(MatDialog);
+  private readonly dialogs = inject(ErasureDialogs);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   protected readonly store = inject(ErasureStore);
 
-  protected readonly list = Loaded.now(() => this.api.endedPeriods());
+  protected readonly list = new Loaded(() => this.api.endedPeriods());
   protected readonly ticked = signal<ReadonlySet<string>>(new Set());
   /** An open request comes first: the erasure would take the contact of who asked. */
   protected readonly selectable = computed(() =>
@@ -273,6 +295,15 @@ export class EndedTab {
   );
   protected readonly allChosen = computed(
     () => !!this.selectable().length && this.chosen().length === this.selectable().length,
+  );
+
+  /** Why nothing can be erased now, as the key of its text; empty when it can. */
+  protected readonly whyNot = computed(() =>
+    this.store.erasing()
+      ? 'students.erasure.run.busy'
+      : this.chosen().length
+        ? ''
+        : 'students.erasure.ended.chooseFirst',
   );
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
@@ -291,12 +322,10 @@ export class EndedTab {
   });
 
   constructor() {
-    // Not where the run starts: this tab can have been left and opened again meanwhile.
-    let wasRunning = false;
+    // Not where a dialog or the run starts: this tab can have been left and opened again meanwhile.
     effect(() => {
-      const isRunning = this.store.running();
-      if (wasRunning && !isRunning) this.list.reload();
-      wasRunning = isRunning;
+      this.dialogs.closed();
+      if (!this.store.running()) this.list.reload();
     });
   }
 
@@ -322,26 +351,29 @@ export class EndedTab {
   }
 
   protected async erase(): Promise<void> {
+    // A button that can be reached to read why it does nothing can be pressed too.
+    if (this.whyNot()) return;
     const students = this.chosen();
-    const ref = this.dialog.open<ConfirmEraseDialog, readonly EndedPeriodItem[], boolean>(
-      ConfirmEraseDialog,
-      { ...ERASURE_DIALOG, data: students },
+    const isConfirmed = await firstValueFrom(
+      this.dialogs.open<boolean, readonly EndedPeriodItem[]>(ConfirmEraseDialog, students),
     );
-    if (!(await firstValueFrom(ref.afterClosed()))) return;
+    if (!isConfirmed) return;
     this.ticked.set(new Set());
     void this.store.erase(students);
   }
 
   protected hold(s: EndedPeriodItem): void {
-    this.dialog
-      .open<HoldDialog, HoldDialogData, boolean>(HoldDialog, {
-        ...ERASURE_DIALOG,
-        data: { studentId: s.studentId, fullNameAr: s.nameAr, fullNameEn: s.nameEn },
+    if (this.store.erasing()) return;
+    const { studentId, studentNumber } = s;
+    this.dialogs
+      .open<boolean, HoldDialogData>(HoldDialog, {
+        studentId,
+        studentNumber,
+        fullNameAr: s.nameAr,
+        fullNameEn: s.nameEn,
       })
-      .afterClosed()
       .subscribe((placed) => {
         if (placed) this.notifications.success('students.erasure.hold.placed');
-        this.list.reload();
       });
   }
 }

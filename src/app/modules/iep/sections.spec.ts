@@ -615,6 +615,13 @@ describe('what the family marked done', () => {
     page.http.expectOne(`${IEP}/family-role/done-marks/d1/photo`);
   });
 
+  it('says that it was a former guardian when their account was erased since', async () => {
+    const page = await openPlan(withMarks([{ ...mark, by: null }], active));
+    expect(words(role(page).querySelector('app-done-marks li')!)).toContain(
+      'common.formerGuardian',
+    );
+  });
+
   it('is shown also when the family role is not on the IEP, and says when there is nothing', async () => {
     expect(role(await openPlan(withMarks([mark], active, false)))).not.toBeNull();
     TestBed.resetTestingModule();

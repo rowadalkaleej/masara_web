@@ -94,6 +94,26 @@ describe('erasure on the student file', () => {
     });
   });
 
+  it('asks for the proof when the API does, whatever age was counted here', async () => {
+    const page = await open();
+    await page.press('request.record');
+    await page.answer(`${BASE}/s1/parents`, []);
+    await page.tick('input[value=FormerGuardian]');
+    await page.type('#erasure-name', 'Aunt Noura');
+    await page.type('#erasure-relation', 'Aunt');
+    await page.submit();
+    expect(page.dialog().querySelector('#erasure-proof')).toBeNull();
+    (await page.sent(RECORD)).flush(
+      { code: 'students.erasure_requests.proof_required', title: '' },
+      { status: 400, statusText: '' },
+    );
+    await page.settle();
+    expect(page.dialog().textContent).toContain('erasure_requests.proof_required');
+    await page.type('#erasure-proof', 'Court document');
+    await page.submit();
+    expect((await page.sent(RECORD)).request.body.guardianshipProof).toBe('Court document');
+  });
+
   it('shows the hold that stands, with its reason, and lifts it', async () => {
     const { el, press, sent, answer, button, asked } = await open({
       holds: [{ reason: 'CourtCase' }],

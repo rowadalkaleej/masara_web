@@ -49,7 +49,8 @@ test('a request is recorded, approved, and names who received the data until it 
   await expect(row).toContainText('Days left: 30');
   await expectNoViolations(page, 'requests for erasure');
 
-  await row.getByRole('button', { name: 'Approve' }).click();
+  await row.getByRole('button', { name: `Approve the request for ${student.name}` }).click();
+  await expect(dialog).toHaveAccessibleDescription(new RegExp(student.name));
   await expect(dialog.locator('.goes')).toContainText('Rest of the file');
   await expect(dialog.locator('.stays')).toContainText('Medical records');
   await expect(dialog.locator('.stays')).toContainText('because the law sets a period');

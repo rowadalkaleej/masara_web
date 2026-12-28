@@ -13,15 +13,16 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
-import { ApiError, EffectiveSettingsService } from '@core';
+import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, ListSelect, Loaded, applyDefinitionErrors, todayIn } from '@shared';
+import { FormField, ListSelect, Loaded, todayIn } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ERASURE_ASKERS, ErasureAsker } from '../data-access/erasure.models';
 import { GuardianItem, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
+import { ErasureStudent } from './erasure-student';
 import { TEXT_MAX, isAdult, notBlank, textOrNull } from './erasure-ui';
-import { studentsErrorKey } from './student-ui';
+import { formSender } from './form-sender';
 
 /**
  * Records that somebody asked at the school for the erasure of a student: who, a contact for the answer, and from 18 the
@@ -35,6 +36,7 @@ import { studentsErrorKey } from './student-ui';
     TranslocoPipe,
     FormField,
     ListSelect,
+    ErasureStudent,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -47,6 +49,7 @@ import { studentsErrorKey } from './student-ui';
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.request.record' | transloco }}</h2>
+    <app-erasure-student [student]="student" />
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
         <p class="muted">{{ 'students.erasure.request.due' | transloco }}</p>
@@ -195,18 +198,16 @@ export class RecordRequestDialog {
   private readonly api = inject(ErasureApi);
   private readonly students = inject(StudentsApi);
   private readonly ref = inject<MatDialogRef<RecordRequestDialog, boolean>>(MatDialogRef);
-  private readonly student = inject<StudentDetails>(MAT_DIALOG_DATA);
-  private readonly adult = isAdult(
-    this.student.dateOfBirth,
-    todayIn(inject(EffectiveSettingsService).timeZone()),
+  protected readonly student = inject<StudentDetails>(MAT_DIALOG_DATA);
+  /** By the date of birth, or because the API asked for the proof. */
+  private readonly adult = signal(
+    isAdult(this.student.dateOfBirth, todayIn(inject(EffectiveSettingsService).timeZone())),
   );
   protected readonly askers = ERASURE_ASKERS;
   protected readonly guardians = Loaded.now(() => this.students.guardians(this.student.id));
   protected readonly guardianId = (g: GuardianItem) => g.userId;
   protected readonly guardianName = (g: GuardianItem) => g.parent.fullName;
 
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly form = new FormGroup({
     askedBy: new FormControl<ErasureAsker | null>(null, Validators.required),
     guardianUserId: new FormControl<string | null>(null, Validators.required),
@@ -224,58 +225,57 @@ export class RecordRequestDialog {
     }),
     contact: new FormControl('', { nonNullable: true, validators: Validators.maxLength(256) }),
   });
+  private readonly sender = formSender(this.form);
+  protected readonly busy = this.sender.busy;
+  protected readonly error = this.sender.error;
   protected readonly askedBy = toSignal(this.form.controls.askedBy.valueChanges, {
     initialValue: null,
   });
   protected readonly needsProof = computed(
-    () => this.adult && !!this.askedBy() && this.askedBy() !== 'Student',
+    () => this.adult() && !!this.askedBy() && this.askedBy() !== 'Student',
   );
 
   constructor() {
-    const { askedBy, guardianUserId, name, relation, guardianshipProof } = this.form.controls;
-    // Only what belongs to the choice is asked for; what was typed for another one stays.
-    const ask = (asker: ErasureAsker | null) => {
-      const isAsked = [
-        [guardianUserId, asker === 'Guardian'],
-        [name, asker === 'FormerGuardian'],
-        [relation, asker === 'FormerGuardian'],
-        [guardianshipProof, this.adult && !!asker && asker !== 'Student'],
-      ] as const;
-      for (const [control, asked] of isAsked) {
-        if (asked) control.enable();
-        else control.disable();
-      }
-    };
-    ask(null);
-    askedBy.valueChanges.pipe(takeUntilDestroyed()).subscribe(ask);
+    this.ask(null);
+    this.form.controls.askedBy.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((asker) => this.ask(asker));
+  }
+
+  /** Only what belongs to the choice is asked for; what was typed for another one stays. */
+  private ask(asker: ErasureAsker | null): void {
+    const { guardianUserId, name, relation, guardianshipProof } = this.form.controls;
+    const isAsked = [
+      [guardianUserId, asker === 'Guardian'],
+      [name, asker === 'FormerGuardian'],
+      [relation, asker === 'FormerGuardian'],
+      [guardianshipProof, this.adult() && !!asker && asker !== 'Student'],
+    ] as const;
+    for (const [control, asked] of isAsked) {
+      if (asked) control.enable();
+      else control.disable();
+    }
   }
 
   protected submit(): void {
-    this.form.markAllAsTouched();
-    if (this.form.invalid || this.busy()) return;
     // Without what is disabled, which belongs to another choice.
     const v = this.form.value;
-    this.busy.set(true);
-    this.error.set(null);
-    this.api
-      .record(this.student.id, {
-        askedBy: v.askedBy!,
-        guardianUserId: v.guardianUserId ?? null,
-        name: textOrNull(v.name ?? ''),
-        relation: textOrNull(v.relation ?? ''),
-        contact: textOrNull(v.contact ?? ''),
-        guardianshipProof: textOrNull(v.guardianshipProof ?? ''),
-      })
-      .subscribe({
-        next: () => this.ref.close(true),
-        error: (e: ApiError) => {
-          this.busy.set(false);
-          this.error.set(
-            e.code === 'validation.failed'
-              ? (applyDefinitionErrors(this.form, e)[0] ?? null)
-              : studentsErrorKey(e),
-          );
-        },
-      });
+    this.sender.send(
+      () =>
+        this.api.record(this.student.id, {
+          askedBy: v.askedBy!,
+          guardianUserId: v.guardianUserId ?? null,
+          name: textOrNull(v.name ?? ''),
+          relation: textOrNull(v.relation ?? ''),
+          contact: textOrNull(v.contact ?? ''),
+          guardianshipProof: textOrNull(v.guardianshipProof ?? ''),
+        }),
+      () => this.ref.close(true),
+      (e) => {
+        if (e.code !== 'students.erasure_requests.proof_required') return;
+        this.adult.set(true);
+        this.ask(this.form.controls.askedBy.value);
+      },
+    );
   }
 }

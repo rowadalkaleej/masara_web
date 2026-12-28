@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { listText } from '@shared';
-import { dayText } from '../ui/erasure-ui';
+import { dayText, partsKey } from '../ui/erasure-ui';
 import { StudentNamePipe, personName } from '../ui/student-ui';
 import { Erased } from './erasure.store';
 
@@ -15,7 +15,7 @@ import { Erased } from './erasure.store';
 @Component({
   selector: 'app-recipients-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, StudentNamePipe, MatButton, MatIcon],
+  imports: [TranslocoPipe, StudentNamePipe, MatButton, MatIcon, MatTooltip],
   template: `
     <section class="card" aria-labelledby="recipients-title">
       <h2 class="card-title" id="recipients-title">
@@ -44,6 +44,7 @@ import { Erased } from './erasure.store';
           </ul>
         </article>
       }
+      <p class="no-print backups">{{ 'students.erasure.backups' | transloco }}</p>
       <div class="form-actions no-print">
         <span role="status">{{ said() ? (said()! | transloco) : '' }}</span>
         <button matButton="outlined" type="button" (click)="print()">
@@ -52,7 +53,14 @@ import { Erased } from './erasure.store';
         <button matButton="outlined" type="button" (click)="copy()">
           <mat-icon svgIcon="content_copy" /> {{ 'students.erasure.recipients.copy' | transloco }}
         </button>
-        <button matButton="filled" type="button" [disabled]="busy()" (click)="done.emit()">
+        <button
+          matButton="filled"
+          type="button"
+          disabledInteractive
+          [disabled]="busy()"
+          [matTooltip]="busy() ? ('students.erasure.run.busy' | transloco) : ''"
+          (click)="busy() || done.emit()"
+        >
           {{ 'students.erasure.recipients.done' | transloco }}
         </button>
       </div>
@@ -107,19 +115,14 @@ export class RecipientsCard {
 
   protected facts(e: Erased): string[] {
     const t = (key: string, params = {}) => this.transloco.translate<string>(key, params);
-    const parts = e.parts.map((p) => t(`students.erasure.parts.${p}`));
+    const erased = t(`students.erasure.recipients.erased.${partsKey(e.parts)}`);
+    if (e.parts.includes('Medical')) return [erased];
+    const until = e.medicalKeptUntil;
     return [
-      t('students.erasure.recipients.erased', { parts: listText(parts, this.language.code()) }),
-      ...(e.parts.includes('Medical')
-        ? []
-        : [
-            t('students.erasure.parts.Medical') +
-              ': ' +
-              (e.medicalKeptUntil
-                ? t('students.erasure.approve.until', { day: this.day(e.medicalKeptUntil) })
-                : t('students.erasure.approve.untilUnknown')),
-          ]),
-      t('students.erasure.approve.backup', { day: this.day(e.backupExpiresOn) }),
+      erased,
+      until
+        ? t('students.erasure.recipients.medicalUntil', { day: this.day(until) })
+        : t('students.erasure.recipients.medicalUntilUnknown'),
     ];
   }
 

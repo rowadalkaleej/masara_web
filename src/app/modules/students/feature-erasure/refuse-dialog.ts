@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
@@ -12,17 +12,17 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
-import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors } from '@shared';
+import { FormField } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import {
   ERASURE_REFUSALS,
   ErasureRefusal,
   ErasureRequestItem,
 } from '../data-access/erasure.models';
-import { TEXT_MAX, textOrNull } from '../ui/erasure-ui';
-import { studentsErrorKey } from '../ui/student-ui';
+import { ErasureStudent } from '../ui/erasure-student';
+import { TEXT_MAX, studentOf, textOrNull } from '../ui/erasure-ui';
+import { formSender } from '../ui/form-sender';
 import { TellChoice, tellControl } from '../ui/tell-choice';
 
 /** Refuses a request, for one of the reasons of the list. Closes with true once it is refused. */
@@ -34,6 +34,7 @@ import { TellChoice, tellControl } from '../ui/tell-choice';
     TranslocoPipe,
     FormField,
     TellChoice,
+    ErasureStudent,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -46,6 +47,7 @@ import { TellChoice, tellControl } from '../ui/tell-choice';
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.refuse.title' | transloco }}</h2>
+    <app-erasure-student [student]="student" />
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
         @if (error(); as e) {
@@ -117,33 +119,23 @@ export class RefuseDialog {
   private readonly api = inject(ErasureApi);
   private readonly ref = inject<MatDialogRef<RefuseDialog, boolean>>(MatDialogRef);
   protected readonly request = inject<ErasureRequestItem>(MAT_DIALOG_DATA);
+  protected readonly student = studentOf(this.request);
   protected readonly reasons = ERASURE_REFUSALS;
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
   protected readonly form = new FormGroup({
     reason: new FormControl<ErasureRefusal | null>(null, Validators.required),
     tell: tellControl(),
     note: new FormControl('', { nonNullable: true, validators: Validators.maxLength(TEXT_MAX) }),
   });
+  private readonly sender = formSender(this.form);
+  protected readonly busy = this.sender.busy;
+  protected readonly error = this.sender.error;
 
   protected submit(): void {
-    this.form.markAllAsTouched();
-    if (this.form.invalid || this.busy()) return;
     const { reason, tell, note } = this.form.getRawValue();
-    this.busy.set(true);
-    this.error.set(null);
-    this.api
-      .refuse(this.request.id, { reason: reason!, tell: tell!, note: textOrNull(note) })
-      .subscribe({
-        next: () => this.ref.close(true),
-        error: (e: ApiError) => {
-          this.busy.set(false);
-          this.error.set(
-            e.code === 'validation.failed'
-              ? (applyDefinitionErrors(this.form, e)[0] ?? null)
-              : studentsErrorKey(e),
-          );
-        },
-      });
+    const body = { reason: reason!, tell: tell!, note: textOrNull(note) };
+    this.sender.send(
+      () => this.api.refuse(this.request.id, body),
+      () => this.ref.close(true),
+    );
   }
 }

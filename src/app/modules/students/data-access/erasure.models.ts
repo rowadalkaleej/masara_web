@@ -78,7 +78,6 @@ export interface ErasurePreview {
   /** Null when the medical records go, and when nobody knows the day the student left. */
   medicalKeptUntil: string | null;
   medicalKeptBecause: string | null;
-  backupExpiresOn: string;
   isActive: boolean;
   isOnHold: boolean;
 }
@@ -93,7 +92,6 @@ export interface ErasedStudent {
   parts: ErasurePart[];
   erasedAt: string;
   medicalKeptUntil: string | null;
-  backupExpiresOn: string;
   /** Kept nowhere: the API says them once. */
   recipients: Recipient[];
 }

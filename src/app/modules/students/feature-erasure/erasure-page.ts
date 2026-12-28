@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PageHeader } from '@shared';
 import { SP } from '../data-access/permissions';
+import { ErasureDialogs } from '../ui/erasure-dialogs';
 import { EndedTab } from './ended-tab';
 import { LosesByLeaving } from './erasure-leave.guard';
 import { ErasureStore } from './erasure.store';
@@ -33,7 +35,7 @@ const TABS = ['requests', 'ended', 'holds'];
     MatTab,
     MatTabContent,
   ],
-  providers: [ErasureStore],
+  providers: [ErasureStore, ErasureDialogs],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <app-page-header [title]="'students.erasure.title' | transloco" />
@@ -48,7 +50,7 @@ const TABS = ['requests', 'ended', 'holds'];
       <mat-tab-group
         mat-stretch-tabs="false"
         [selectedIndex]="tab()"
-        (selectedIndexChange)="tab.set($event)"
+        (selectedIndexChange)="show($event)"
       >
         <mat-tab [label]="'students.erasure.tabs.requests' | transloco">
           <ng-template matTabContent>
@@ -87,9 +89,17 @@ export class ErasurePage implements LosesByLeaving {
   private readonly auth = inject(AuthService);
   protected readonly store = inject(ErasureStore);
   protected readonly canDecide = computed(() => this.auth.hasPermission(SP.erasureDecide));
-  protected readonly tab = signal(
-    Math.max(0, TABS.indexOf(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') ?? '')),
+  private readonly router = inject(Router);
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
+  protected readonly tab = computed(() =>
+    Math.max(0, TABS.indexOf(this.params().get('tab') ?? '')),
   );
+
+  protected show(index: number): void {
+    if (index === this.tab()) return;
+    const tab = index ? TABS[index] : null;
+    void this.router.navigate([], { queryParams: { tab }, queryParamsHandling: 'merge' });
+  }
 
   lostByLeaving(): string | null {
     if (this.store.erasing()) return 'students.erasure.leave.running';

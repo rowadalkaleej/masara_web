@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
@@ -11,13 +11,13 @@ import {
 } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, NumberText, applyDefinitionErrors } from '@shared';
+import { FormField, NumberText } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
-import { EXTENSION_DAYS_MAX, EXTENSION_REASON_MAX, notBlank } from '../ui/erasure-ui';
-import { studentsErrorKey } from '../ui/student-ui';
+import { ErasureStudent } from '../ui/erasure-student';
+import { EXTENSION_DAYS_MAX, EXTENSION_REASON_MAX, notBlank, studentOf } from '../ui/erasure-ui';
+import { formSender } from '../ui/form-sender';
 import { TellChoice, tellControl } from '../ui/tell-choice';
 
 /** Extends the time to answer a request, once. Closes with true once it is extended. */
@@ -30,6 +30,7 @@ import { TellChoice, tellControl } from '../ui/tell-choice';
     FormField,
     NumberText,
     TellChoice,
+    ErasureStudent,
     MatDialogTitle,
     MatDialogContent,
     MatDialogActions,
@@ -40,6 +41,7 @@ import { TellChoice, tellControl } from '../ui/tell-choice';
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.extend.title' | transloco }}</h2>
+    <app-erasure-student [student]="student" />
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
         @if (error(); as e) {
@@ -111,8 +113,7 @@ export class ExtendDialog {
   private readonly api = inject(ErasureApi);
   private readonly ref = inject<MatDialogRef<ExtendDialog, boolean>>(MatDialogRef);
   protected readonly request = inject<ErasureRequestItem>(MAT_DIALOG_DATA);
-  protected readonly busy = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly student = studentOf(this.request);
   protected readonly form = new FormGroup({
     days: new FormControl<number | null>(null, [
       Validators.required,
@@ -126,25 +127,15 @@ export class ExtendDialog {
     }),
     tell: tellControl(),
   });
+  private readonly sender = formSender(this.form);
+  protected readonly busy = this.sender.busy;
+  protected readonly error = this.sender.error;
 
   protected submit(): void {
-    this.form.markAllAsTouched();
-    if (this.form.invalid || this.busy()) return;
     const { days, reason, tell } = this.form.getRawValue();
-    this.busy.set(true);
-    this.error.set(null);
-    this.api
-      .extend(this.request.id, { days: days!, reason: reason.trim(), tell: tell! })
-      .subscribe({
-        next: () => this.ref.close(true),
-        error: (e: ApiError) => {
-          this.busy.set(false);
-          this.error.set(
-            e.code === 'validation.failed'
-              ? (applyDefinitionErrors(this.form, e)[0] ?? null)
-              : studentsErrorKey(e),
-          );
-        },
-      });
+    this.sender.send(
+      () => this.api.extend(this.request.id, { days: days!, reason: reason.trim(), tell: tell! }),
+      () => this.ref.close(true),
+    );
   }
 }

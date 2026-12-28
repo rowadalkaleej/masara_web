@@ -104,7 +104,14 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
     await page.answer(`${REQUEST}/preview`, preview);
     const said = page.dialog().textContent!.replace(/[\u2066-\u2069]/g, '');
     expect(said).toContain('30/06/2036');
-    expect(said).toContain('28/03/2027');
+    expect(said).toContain(text.backups);
+    // What must be typed stands with the field, in the language of the page.
+    const name = language === 'ar' ? 'سالم خالد' : 'Salem Khaled';
+    const label = page.dialog().querySelector('#approve-name-label')!.textContent!;
+    expect(label.replace(/[\u2066-\u2069]/g, '')).toContain(
+      text.typeName.replace('{{name}}', name),
+    );
+    expect(page.dialog().querySelector('#erasure-student')!.textContent).toContain(name);
     await page.tick('app-tell-choice input[value=false]');
     expect(page.dialog().textContent).toContain(text.tell.ruleDecision);
     expect(allTexts(page.dialog())).not.toMatch(KEY);
@@ -124,6 +131,9 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
     expect(allTexts(page.el)).not.toMatch(KEY);
     await page.tick('.toolbar input[type=checkbox]');
     await page.press(translations.students.erasure.ended.erase.replace('{{count}}', '2'));
+    const { goes } = translations.students.erasure.confirm;
+    expect(page.dialog().textContent).toContain(goes.Rest);
+    expect(page.dialog().textContent).toContain(goes.All);
     expect(allTexts(page.dialog())).not.toMatch(KEY);
     await page.type('#erase-confirm', '2');
     await page.submit();
@@ -134,9 +144,9 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
     });
     (await page.sent(`${BASE}/s2/erase`)).error(new ProgressEvent('error'));
     await page.settle();
-    expect(page.el.querySelector('.refused')!.textContent).toContain(
-      translations.students.erasure.run.noAnswer,
-    );
+    const { run, recipients } = translations.students.erasure;
+    expect(page.el.querySelector('.unknown')!.textContent).toContain(run.noAnswer);
+    expect(page.el.textContent).toContain(recipients.erased.Rest);
     expect(allTexts(page.el)).not.toMatch(KEY);
   });
 
