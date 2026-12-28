@@ -55,7 +55,7 @@ export type SessionStep =
 /** These send the record too. */
 const WITH_RECORD: ReadonlySet<SessionStep> = new Set(['later', 'sign', 'complete']);
 /** These are about what stands around the record. Why one was refused is said on top of the page. */
-export const AROUND_RECORD: ReadonlySet<SessionStep> = new Set([
+const AROUND_RECORD: ReadonlySet<SessionStep> = new Set([
   'notHeld',
   'setBack',
   'substitute',
@@ -115,6 +115,14 @@ export class SessionRecordStore extends RecordEditing {
   readonly step = signal<SessionStep | null>(null);
   /** The one that `stepError` is about. */
   readonly lastStep = signal<SessionStep | null>(null);
+  private readonly isAround = computed(() => {
+    const step = this.lastStep();
+    return !!step && AROUND_RECORD.has(step);
+  });
+  /** Why a step of the recording was not taken. */
+  readonly recordError = computed(() => (this.isAround() ? null : this.stepError()));
+  /** Why another one was not. What it was about can be gone from the page. */
+  readonly aroundError = computed(() => (this.isAround() ? this.stepError() : null));
   /** What there is to know beside `stepError` when somebody or the Room was busy at the start. */
   readonly startRefusal = signal<StartRefusal | null>(null);
   /** Somebody else changed the record. It is as they left it, and nothing is saved before the person has chosen. */

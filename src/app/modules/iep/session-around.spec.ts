@@ -242,7 +242,7 @@ describe('the substitute of a session', () => {
 
   it('reads on the board whose objectives these are, without another line above it', async () => {
     const page = await openSession({ ...recording, provider: mona, substitute: sara });
-    const parts = [...page.el.querySelector('app-session-page')!.children].map((e) =>
+    const parts = [...page.el.querySelector('.line')!.parentElement!.children].map((e) =>
       e.tagName === 'APP-SESSION-BOARD' ? 'board' : e.className,
     );
     expect(parts.indexOf('board') - parts.indexOf('line')).toBe(1);

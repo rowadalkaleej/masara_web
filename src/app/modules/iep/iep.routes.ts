@@ -3,7 +3,7 @@ import { CanMatchFn, Router, Routes } from '@angular/router';
 import { moduleTexts, permissionGuard } from '@core';
 import { unsavedChangesGuard } from '@shared';
 import { IP } from './data-access/permissions';
-import { leaveSessionGuard } from './feature-session/leave-session.guard';
+import { leaveGroupGuard, leaveSessionGuard } from './feature-session/leave-session.guard';
 
 const iepPage = () => import('./feature-iep/iep-page').then((c) => c.IepPage);
 const classView = () => import('./feature-class-view/class-view').then((c) => c.ClassView);
@@ -53,6 +53,11 @@ export const iepRoutes: Routes = [
         path: 'sessions/:id',
         canDeactivate: [leaveSessionGuard],
         loadComponent: () => import('./feature-session/session-page').then((c) => c.SessionPage),
+      },
+      {
+        path: 'groups/:id',
+        canDeactivate: [leaveGroupGuard],
+        loadComponent: () => import('./feature-session/group-page').then((c) => c.GroupPage),
       },
       {
         path: 'class-schedule',

@@ -82,7 +82,32 @@ export interface ScheduleItem {
   canRemove: boolean;
   /** Only of a draft: the code of the refusal that it would get now. */
   problem: string | null;
+  /** Its service is a group one, so it can be in a group. */
+  isGroupService: boolean;
+  /** The same for the sessions of a group, which the teacher runs together; null for none. */
+  groupId: string | null;
   version: number;
+}
+
+/** A session that is in a group with another one, or could be. */
+export interface ScheduleGroupSession {
+  sessionId: string;
+  student: IepStudent;
+  service: IepEntry;
+  number: number;
+  minutes: number;
+  room: ScheduleRoom | null;
+  /** The group that it is in now, which it would leave. */
+  groupId: string | null;
+  version: number;
+}
+
+export interface ScheduleGroupChoice {
+  groupId: string | null;
+  /** The others of the group. */
+  members: ScheduleGroupSession[];
+  /** Only those that can really come. */
+  canJoin: ScheduleGroupSession[];
 }
 
 export interface ScheduleTeacherDay {
@@ -199,7 +224,8 @@ export interface LoggedPlan {
 /** A change of an approved week. */
 export interface ScheduleChange {
   id: string;
-  kind: 'Placed' | 'Changed' | 'Removed' | 'OrderChanged';
+  /** `Grouped`: it came into a group. `Ungrouped`: it is in none any more, on the same day. */
+  kind: 'Placed' | 'Changed' | 'Removed' | 'OrderChanged' | 'Grouped' | 'Ungrouped';
   by: IepPerson;
   at: string;
   teacher: IepPerson;
