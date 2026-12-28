@@ -11,18 +11,21 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, PageHeader } from '@shared';
-import { SessionNeedingAction } from '../data-access/session-models';
-import { JUST_STARTED } from '../feature-session/just-started';
-import { IepIsolatedPipe, IepStudentNamePipe } from '../ui/iep-ui';
+import { OpenTogether } from '../data-access/today.store';
+import { JUST_STARTED, boardOfAll } from '../feature-session/just-started';
+import { IepStudentNamesPipe } from '../ui/group-text';
+import { IepIsolatedPipe } from '../ui/iep-ui';
 import { InPlaceOf, sinceText } from '../ui/session-text';
 
-/** The session that runs, over the whole page, with the one thing there is to do. The menu of the app stays where it is. */
+/**
+ * The session that runs, or those of a group, over the whole page, with the one thing there is to do. The menu of the app stays where it is.
+ */
 @Component({
   selector: 'app-running-now',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IepIsolatedPipe,
-    IepStudentNamePipe,
+    IepStudentNamesPipe,
     InPlaceOf,
     LocalNamePipe,
     MatButton,
@@ -32,19 +35,30 @@ import { InPlaceOf, sinceText } from '../ui/session-text';
     TranslocoPipe,
   ],
   template: `
-    @let r = running();
+    @let all = running().sessions;
+    @let first = all[0];
+    @let isOne = all.length === 1;
     <app-page-header
-      [title]="r.student | iepStudentName"
-      [subtitle]="r.session.service | localName"
+      [title]="all | iepStudentNames"
+      [subtitle]="isOne ? (first.session.service | localName) : ('iep.group.session' | transloco)"
     />
     <div class="body">
       <div>
         <h2 #title tabindex="-1">
-          {{ 'iep.record.runningSince' | transloco: { at: (since(r.runningSince) | iepIsolated) } }}
+          {{
+            'iep.record.runningSince' | transloco: { at: (since(first.runningSince) | iepIsolated) }
+          }}
         </h2>
-        <app-in-place-of [session]="r.session" />
+        @if (isOne) {
+          <app-in-place-of [session]="first.session" />
+        }
       </div>
-      <a matButton="filled" [routerLink]="['/iep/sessions', r.session.id]" [state]="state()">
+      <a
+        matButton="filled"
+        [routerLink]="board().link"
+        [queryParams]="board().queryParams"
+        [state]="state()"
+      >
         <mat-icon svgIcon="edit_note" aria-hidden="true" />
         {{ 'iep.today.record' | transloco }}
       </a>
@@ -82,11 +96,12 @@ import { InPlaceOf, sinceText } from '../ui/session-text';
   `,
 })
 export class RunningNow {
-  readonly running = input.required<SessionNeedingAction>();
+  readonly running = input.required<OpenTogether>();
   /** `FROM_TODAY` where the way back from the board leads to the Today list. */
   readonly from = input<object>({});
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
+  protected readonly board = computed(() => boardOfAll(this.running()));
   protected readonly since = sinceText();
   protected readonly state = computed(() => ({ ...JUST_STARTED, ...this.from() }));
 

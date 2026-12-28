@@ -13,7 +13,13 @@ import {
   of,
   switchMap,
 } from 'rxjs';
-import { ScheduleEdit, ScheduleItem, SchedulePlan, ScheduleWeek } from './class-schedule-models';
+import {
+  ScheduleEdit,
+  ScheduleGroupSession,
+  ScheduleItem,
+  SchedulePlan,
+  ScheduleWeek,
+} from './class-schedule-models';
 import { SessionParts, dayListOf, inOrder, withEdit } from './class-schedule-view';
 import { ClassScheduleApi } from './class-schedule.api';
 import { CONFLICT, iepErrorKey } from './iep.store';
@@ -143,6 +149,26 @@ export class ClassScheduleStore {
     );
   }
 
+  /** Puts a session of the same day into a group with this one. */
+  join(joining: ScheduleGroupSession, item: ScheduleItem): Observable<ScheduleEdit> {
+    const { branchId } = this;
+    return this.write(
+      branchId,
+      () => this.api.joinGroup(branchId, this.newest(joining), item.sessionId),
+      () => partsOf(joining, item),
+    );
+  }
+
+  /** Takes one of the group of this session out of it, or this session itself. */
+  leave(leaving: ScheduleGroupSession, item: ScheduleItem): Observable<ScheduleEdit> {
+    const { branchId } = this;
+    return this.write(
+      branchId,
+      () => this.api.leaveGroup(branchId, this.newest(leaving)),
+      () => partsOf(leaving, item),
+    );
+  }
+
   /**
    * Saves another order of a teacher's day, which shows at once. While one is on its way the next ones wait, and the last of them is
    * sent: it has the others in it.
@@ -201,7 +227,7 @@ export class ClassScheduleStore {
   }
 
   /** The person's own changes that were sent before this one can have given the session another version. */
-  private newest(item: ScheduleItem): ScheduleItem {
+  private newest<T extends Pick<ScheduleItem, 'sessionId' | 'version'>>(item: T): T | ScheduleItem {
     return this.item(item.sessionId) ?? item;
   }
 
@@ -270,6 +296,12 @@ export class ClassScheduleStore {
     return this.asked?.branchId ?? '';
   }
 }
+
+/** Those of a group have the same teacher. */
+const partsOf = (
+  { sessionId, student }: ScheduleGroupSession,
+  { teacherId }: ScheduleItem,
+): SessionParts => ({ sessionId, studentId: student.id, teacherId });
 
 const orderKey = (branchId: string, teacherId: string, day: string): string =>
   `${branchId}|${teacherId}|${day}`;

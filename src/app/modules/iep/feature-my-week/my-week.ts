@@ -19,9 +19,11 @@ import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { addDays, dayFrom } from '../data-access/days';
 import { IepApi } from '../data-access/iep.api';
-import { MyWeek as Week } from '../data-access/today-models';
+import { MyWeekDay, MyWeekSession, MyWeek as Week } from '../data-access/today-models';
 import { schoolToday } from '../feature-iep/day-field';
+import { boardOf } from '../feature-session/just-started';
 import { IepDayPipe } from '../ui/day-text';
+import { groupMark } from '../ui/group-text';
 import { IEP_STYLES, IepIsolatedPipe, IepStudentNamePipe } from '../ui/iep-ui';
 import { SessionStatusTag } from '../ui/session-text';
 
@@ -105,10 +107,14 @@ import { SessionStatusTag } from '../ui/session-text';
                       <li class="session">
                         <span class="position">{{ one.position }}</span>
                         <div class="what">
-                          <a [routerLink]="['/iep/sessions', one.session.id]">
+                          @let page = pageOf(one);
+                          <a [routerLink]="page.link" [queryParams]="page.queryParams">
                             <bdi>{{ one.student | iepStudentName }}</bdi>
                           </a>
                           <span>{{ one.session.service | localName }}</span>
+                          @if (one.groupId) {
+                            <span class="muted">{{ groupOf(one, day) }}</span>
+                          }
                           <bdi class="muted">{{
                             one.room?.name ?? ('iep.classSchedule.noRoom' | transloco)
                           }}</bdi>
@@ -205,6 +211,7 @@ export class MyWeek {
   private readonly api = inject(IepApi);
   private readonly context = inject(BranchContextService);
   private readonly router = inject(Router);
+  private readonly mark = groupMark();
   private readonly today = schoolToday();
 
   /** `?week=`: any day of it. Without one it is that of today. */
@@ -232,6 +239,17 @@ export class MyWeek {
       this.context.activeBranchId();
       untracked(() => this.load());
     });
+  }
+
+  /** One that is recorded opens on the board of its group. Whatever else can become of it is on its own page. */
+  protected pageOf({ session, groupId }: MyWeekSession): ReturnType<typeof boardOf> {
+    return boardOf(session.id, session.canRecord ? groupId : null);
+  }
+
+  /** With whom it is in a group. */
+  protected groupOf(one: MyWeekSession, { sessions }: MyWeekDay): string {
+    const others = sessions.filter((s) => s !== one && s.groupId === one.groupId);
+    return this.mark(others.map(({ student }) => student));
   }
 
   protected load(): void {

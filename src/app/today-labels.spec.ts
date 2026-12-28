@@ -6,7 +6,14 @@ import { openCatalog } from '@modules/catalog/testing/open-catalog';
 import { homeRoutes } from '@modules/home/home.routes';
 import { MyToday } from '@modules/iep/data-access/today-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
-import { dayWith, noDay, ofToday, planned, recording } from '@modules/iep/testing/session-data';
+import {
+  dayWith,
+  groupOf,
+  noDay,
+  ofToday,
+  planned,
+  recording,
+} from '@modules/iep/testing/session-data';
 import arRoot from '../../public/i18n/ar.json';
 import enRoot from '../../public/i18n/en.json';
 import arHome from '../../public/i18n/home/ar.json';
@@ -36,7 +43,7 @@ const words = (el: Element) =>
     .trim();
 
 const running = {
-  ...{ student: recording.student, session: recording, missing: null },
+  ...{ student: recording.student, session: recording, groupId: null },
   ...{ runningSince: '2026-04-07T07:30:00Z', isLeftOpenTooLong: false },
 };
 const busy = (number: number, code: string) =>
@@ -168,6 +175,54 @@ describe('the day and the week of who holds sessions, with the real translations
   );
 
   it.each([
+    {
+      ...arabic,
+      names: 'ريم وريم',
+      texts: ['مجموعة', 'ريم: في جلسة أخرى جارية الآن'],
+      notYours: 'يمكن لمشرف أن يبدأها',
+    },
+    {
+      ...english,
+      names: 'Omar and Huda',
+      texts: ['Group', 'Omar: in another running session now'],
+      notYours: 'A Supervisor can start it',
+    },
+  ])('have every text of a group ($language)', async ({ names, texts, notYours, ...given }) => {
+    const page = await open('/iep/today', given as Language);
+    const group = [busy(1, 'student_busy'), ofToday(2, 'Huda')];
+    page.http.expectOne(TODAY).flush(dayWith([groupOf('g1', group)]));
+    await page.tick();
+    for (const text of [names, ...texts]) expect(words(page.el)).toContain(text);
+    page.el.querySelector<HTMLElement>('#today-g1')!.click();
+    await page.tick();
+    const lost = { canStart: false, blockedBy: ['iep.sessions.not_yours'] };
+    page.http.expectOne(TODAY).flush(dayWith([groupOf('g1', group, lost)]));
+    await page.tick();
+    const sheet = document.querySelector('mat-dialog-container')!;
+    expect(words(sheet)).toContain(notYours);
+    expect(sheet.textContent).not.toMatch(RAW);
+  });
+
+  it.each([
+    { ...arabic, texts: ['جلسة جماعية', 'تم الحفظ', 'جارية منذ 10:30', 'إلى صفحة هذه الجلسة'] },
+    {
+      ...english,
+      texts: ['Group session', 'Saved', 'Running since', 'To the page of this session'],
+    },
+  ])('have every text of the board of a group ($language)', async ({ texts, ...given }) => {
+    const page = await open('/iep/groups/g1', given as Language);
+    const group = { id: 'g1', room: null, sessions: [running] };
+    page.http.expectOne('/api/v1/iep/sessions/groups/g1').flush(group);
+    await page.tick();
+    page.http.expectOne('/api/v1/iep/sessions/x3').flush(recording);
+    await page.tick();
+    for (const text of texts) expect(words(page.el)).toContain(text);
+    expect(page.el.textContent).not.toMatch(RAW);
+    const tabs = page.el.querySelector('[role=tablist]')!;
+    expect(tabs.getAttribute('aria-label')).toBe(given.translations.iep.group.students);
+  });
+
+  it.each([
     { ...arabic, texts: ['أسبوعي', 'الثلاثاء، 7 أبريل · اليوم', 'مكتملة', 'Blue'] },
     { ...english, texts: ['My week', 'Tuesday 7 April · Today', 'Complete', 'Blue'] },
   ])('have every text of the week ($language)', async ({ texts, ...given }) => {
@@ -177,7 +232,7 @@ describe('the day and the week of who holds sessions, with the real translations
       ...{ today: '2026-04-07', startDate: '2026-04-07', endDate: '2026-04-08' },
       days: ['2026-04-07', '2026-04-08'].map((date, i) => ({
         ...{ date, isSchoolDay: true, dayOffName: null },
-        sessions: i ? [] : [{ student, session, room, position: 1 }],
+        sessions: i ? [] : [{ student, session, room, position: 1, groupId: null }],
       })),
     });
     await page.tick();
@@ -233,7 +288,7 @@ describe('the home page of who holds sessions', () => {
   });
 
   it('gives way to the session that runs, and is there again after it', async () => {
-    const page = await openHome(dayWith([], { running }), english);
+    const page = await openHome(dayWith([], { running: [running] }), english);
     expect(words(page.el)).toMatch(/Speech therapy ?Running since 10:30 ?Record$/);
     expect(page.el.querySelectorAll('h1')).toHaveLength(1);
     document.dispatchEvent(new Event('visibilitychange'));
@@ -286,7 +341,7 @@ describe('the home page of who holds sessions', () => {
   });
 
   it('is filled by the session that a Supervisor runs too', async () => {
-    const { el } = await openHome(dayWith([], { running }), english, SUPERVISOR);
+    const { el } = await openHome(dayWith([], { running: [running] }), english, SUPERVISOR);
     expect(words(el)).toMatch(/Speech therapy ?Running since 10:30 ?Record$/);
   });
 

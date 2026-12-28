@@ -96,6 +96,8 @@ export const item = (
   canChange: true,
   canRemove: true,
   problem: null,
+  isGroupService: false,
+  groupId: null,
   version: 10,
   ...extra,
 });

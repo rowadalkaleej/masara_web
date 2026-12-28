@@ -110,6 +110,18 @@ export function cellsOf(items: readonly ScheduleItem[]): ReadonlyMap<string, Sch
   return cells;
 }
 
+/** The students with whom a session is in a group. */
+export function groupedWith(
+  { groupId, sessionId }: ScheduleItem,
+  { items, students }: Pick<ScheduleWeek, 'items' | 'students'>,
+): ScheduleStudent[] {
+  if (!groupId) return [];
+  const ids = items
+    .filter((i) => i.groupId === groupId && i.sessionId !== sessionId)
+    .map((i) => i.studentId);
+  return students.filter((s) => ids.includes(s.id));
+}
+
 /** The list of a teacher's day. */
 export const dayListOf = (
   items: readonly ScheduleItem[],
