@@ -12,7 +12,7 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
-import { ApiError, NotificationService } from '@core';
+import { AUTH_ERROR, ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ErrorKey, FormField } from '@shared';
 import { TEXT_MAX_LENGTH } from '../data-access/models';
@@ -113,6 +113,11 @@ export class AskForReport {
         void this.router.navigate(['/conversations', id]);
       },
       error: (e: ApiError) => {
+        if (e.code === AUTH_ERROR.guardianPortalClosed) {
+          // A page of its own opens and says so. The dialog would stay on top of it.
+          this.ref.close();
+          return;
+        }
         this.busy.set(false);
         this.error.set(applyFormErrors(this.form, e, silentErrorKey));
         // It lost the focus while it was disabled.

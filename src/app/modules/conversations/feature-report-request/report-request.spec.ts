@@ -118,6 +118,22 @@ describe('a report request', () => {
       expect(hidden.answers()).toBeNull();
     });
 
+    it('answers nothing and removes nothing while the student is suspended', async () => {
+      // `canClose` is there all the same.
+      const page = await open({
+        ...forSupervisor,
+        canClose: false,
+        canWrite: false,
+        isStudentSuspended: true,
+        lines: [linkedReport],
+      });
+      expect(page.answers()).toBeNull();
+      expect(buttonIn(page.line()!, NAME)).toBeUndefined();
+      // The report can still be read.
+      expect(page.line()!.querySelector('a')).not.toBeNull();
+      expect(words(page.el)).toContain('conversations.errors.conversations.student_suspended');
+    });
+
     it('leads from the line to the report, and takes the report out again', async () => {
       const page = await open({ ...forSupervisor, lines: [linkedReport] });
       expect(page.line()!.querySelector('a')!.getAttribute('href')).toBe('/iep/reports/r1');

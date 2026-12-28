@@ -26,7 +26,12 @@ describe('a guardian who asks for a progress report', () => {
         { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
         {
           provide: AuthService,
-          useValue: { accessToken: () => null, isAuthenticated: () => true, user: () => null },
+          useValue: {
+            accessToken: () => null,
+            isAuthenticated: () => true,
+            user: () => null,
+            leaveGuardianPortal: async () => undefined,
+          },
         },
       ],
     });
@@ -95,6 +100,20 @@ describe('a guardian who asks for a progress report', () => {
       'conversations.errors.questions.branch_inactive',
     );
     expect(page.dialog()!.querySelector('textarea')!.value).toBe('Please');
+    expect(page.navigate).not.toHaveBeenCalled();
+  });
+
+  it('is gone when the Guardian portal closed meanwhile, which has a page of its own', async () => {
+    const page = await open();
+    page.type('Please');
+    await page.send();
+    page.http
+      .expectOne(REQUESTS)
+      .flush({ code: 'identity.guardian_portal.closed' }, { status: 403, statusText: 'Forbidden' });
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(page.dialog()).toBeNull();
+    });
     expect(page.navigate).not.toHaveBeenCalled();
   });
 

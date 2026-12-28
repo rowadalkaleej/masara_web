@@ -186,6 +186,18 @@ test('a guardian asks for a progress report, and a Supervisor answers with a new
     await expect(report(page).getByRole('link')).toHaveAttribute('href', made);
   });
 
+  await test.step('nothing is linked or removed while the student is suspended', async () => {
+    const student = `/api/v1/students/${studentId}`;
+    await ahmed.send('put', `${student}/status`, { status: 'Active' });
+    await ahmed.send('post', `${student}/suspension`, { reason: 'Waiting for the family' });
+    await page.goto(withNote);
+    await expect(page.getByRole('main')).toContainText('The student is suspended');
+    await expect(report(page).getByRole('link')).toHaveAttribute('href', made);
+    await expect(report(page).getByRole('button')).toHaveCount(0);
+    await expect(answers).toHaveCount(0);
+    await expectNoViolations(page, 'report request about a suspended student');
+  });
+
   await guardian.context().close();
   await theirs.context().close();
 });
