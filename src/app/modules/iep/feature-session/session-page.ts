@@ -25,7 +25,6 @@ import {
   LocalNamePipe,
   PageHeader,
   Tag,
-  appDateText,
   listText,
   localText,
 } from '@shared';
@@ -44,13 +43,20 @@ import {
   isolated,
   leadTo,
 } from '../ui/iep-ui';
-import { IepGapsPipe, IepSessionNamePipe, SessionStatusTag, notHeldKey } from '../ui/session-text';
+import {
+  IepGapsPipe,
+  IepSessionNamePipe,
+  SessionStatusTag,
+  notHeldKey,
+  sinceText,
+} from '../ui/session-text';
+import { StartRefusalAlert } from '../ui/start-refusal';
 import { ChangeNotSent } from './change-not-sent';
 import { ChangeSession } from './change-session';
 import { FinishSheet, SheetResult } from './finish-sheet';
-import { isJustStarted } from './just-started';
+import { isFromToday, isJustStarted } from './just-started';
 import { LostRecordText } from './lost-record';
-import { NotHeldForm } from './not-held-form';
+import { NotHeldForm, NotHeldStep } from './not-held-form';
 import { RecordBar } from './record-bar';
 import { SaveState } from './save-state';
 import { SessionBoard } from './session-board';
@@ -99,6 +105,7 @@ import { undoer } from './undone-text';
     SessionGuardian,
     SessionRecordView,
     SessionStatusTag,
+    StartRefusalAlert,
     SubstitutePart,
     Tag,
     TranslocoPipe,
@@ -107,6 +114,7 @@ import { undoer } from './undone-text';
   providers: [
     SessionRecordStore,
     { provide: RecordEditing, useExisting: SessionRecordStore },
+    { provide: NotHeldStep, useExisting: SessionRecordStore },
     SessionChangeStore,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -157,7 +165,10 @@ import { undoer } from './undone-text';
               @if (s.status === 'Incomplete') {
                 {{ 'iep.record.titles.Incomplete' | transloco }}
               } @else if (s.runningSince) {
-                {{ 'iep.record.runningSince' | transloco: { at: (since() | iepIsolated) } }}
+                {{
+                  (s.isLeftOpenTooLong ? 'iep.record.openSince' : 'iep.record.runningSince')
+                    | transloco: { at: (since(s.runningSince) | iepIsolated) }
+                }}
               } @else {
                 {{ 'iep.record.savedForLater' | transloco }}
               }
@@ -166,6 +177,14 @@ import { undoer } from './undone-text';
           </div>
           <app-session-status [status]="s.status" />
         </div>
+        @if (s.isLeftOpenTooLong) {
+          <div class="alert alert-warning too-long">
+            <div>
+              <strong>{{ 'iep.record.leftOpenTooLong.title' | transloco }}</strong>
+              <p>{{ 'iep.record.leftOpenTooLong.hint' | transloco }}</p>
+            </div>
+          </div>
+        }
         @if (s.status === 'Incomplete') {
           <p>
             @if (store.missing().length) {
@@ -299,8 +318,10 @@ import { undoer } from './undone-text';
             }
           }
           <app-session-facts [session]="s" />
-          @if (stepError(); as e) {
-            <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
+          @if (store.startRefusal(); as r) {
+            <app-start-refusal class="part" [refusal]="r" />
+          } @else if (stepError()) {
+            <div class="alert alert-danger" role="alert">{{ stepError()! | transloco }}</div>
           }
           @if (s.canStart) {
             <h3>{{ 'iep.record.toRecord' | transloco }}</h3>
@@ -324,10 +345,20 @@ import { undoer } from './undone-text';
                   matButton="filled"
                   type="button"
                   [disabled]="!!store.step()"
-                  (click)="start()"
+                  (click)="start(false)"
                 >
                   <mat-icon svgIcon="play_arrow" aria-hidden="true" />
                   {{ 'iep.record.start' | transloco }}
+                </button>
+              }
+              @if (s.canEnterAsHeld) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [disabled]="!!store.step()"
+                  (click)="start(true)"
+                >
+                  {{ 'iep.record.alreadyHeld' | transloco }}
                 </button>
               }
               @if (s.canMarkNotHeld) {
@@ -431,6 +462,12 @@ import { undoer } from './undone-text';
       .alert {
         margin-block: 12px 0;
       }
+      .too-long {
+        margin-block: 0 12px;
+      }
+      .too-long p {
+        margin: 0;
+      }
       .above {
         display: block;
         margin-block: 0 16px;
@@ -475,13 +512,13 @@ import { undoer } from './undone-text';
 })
 export class SessionPage implements HasUnsavedChanges {
   private readonly confirm = inject(ConfirmService);
-  private readonly dateText = appDateText();
   private readonly injector = inject(Injector);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly sheet = new PartDialog<FinishSheet, null, SheetResult>(FinishSheet);
   protected readonly undo = undoer();
+  protected readonly since = sinceText();
   protected readonly notHeldKey = notHeldKey;
   protected readonly store = inject(SessionRecordStore);
   protected readonly change = inject(SessionChangeStore);
@@ -518,12 +555,6 @@ export class SessionPage implements HasUnsavedChanges {
     const status = this.store.session()?.status;
     return status === 'Draft' || status === 'Incomplete' || status === 'Complete';
   });
-  /** The time alone when it was today. */
-  protected readonly since = computed(() => {
-    const at = this.store.session()?.runningSince ?? null;
-    const isToday = at && this.dateText(at) === this.dateText(new Date().toISOString());
-    return this.dateText(at, isToday ? 'time' : 'datetime');
-  });
   /** On a Planned session the board says what can be recorded once it is started. */
   protected readonly toRecord = computed(() =>
     this.store.board().filter((o) => !o.notRecordedBecause),
@@ -538,7 +569,11 @@ export class SessionPage implements HasUnsavedChanges {
   protected readonly isChanged = computed(() =>
     this.past().some((c) => c.status === 'Accepted' || c.status === 'Applied'),
   );
+  private readonly isFromToday = isFromToday(this.router);
   protected readonly back = computed(() => {
+    if (this.isFromToday) {
+      return { key: 'iep.record.toToday', link: ['/iep/today'], fragment: undefined };
+    }
     const s = this.store.session();
     return s?.isMine
       ? { key: 'iep.record.toMySessions', link: ['/iep/sessions'], fragment: undefined }
@@ -610,8 +645,8 @@ export class SessionPage implements HasUnsavedChanges {
     void this.store.save();
   }
 
-  protected async start(): Promise<void> {
-    if (await this.store.start()) this.toTop();
+  protected async start(alreadyHeld: boolean): Promise<void> {
+    if (await this.store.start(alreadyHeld)) this.toTop();
   }
 
   protected async undoStart(): Promise<void> {

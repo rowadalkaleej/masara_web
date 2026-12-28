@@ -38,6 +38,15 @@ export class IepSessionNamePipe implements PipeTransform {
   }
 }
 
+/** Since when a session is open: the time alone when it was today. Call it in an injection context. */
+export function sinceText(): (at: string | null) => string {
+  const dateText = appDateText();
+  return (at) => {
+    const isToday = at && dateText(at) === dateText(new Date().toISOString());
+    return dateText(at, isToday ? 'time' : 'datetime');
+  };
+}
+
 /**
  * What the text of a refusal has in it: the name of the day off or of the Room, or the last day that is possible. Call it in an
  * injection context.

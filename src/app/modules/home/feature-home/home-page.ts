@@ -8,9 +8,15 @@ import {
   signal,
 } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AuthService, BranchContextService, LanguageService, NavBadgesService } from '@core';
+import {
+  AuthService,
+  BranchContextService,
+  CARE_TEAM_ROLES,
+  LanguageService,
+  NavBadgesService,
+} from '@core';
 import { PageHeader, translationChanges } from '@shared';
-import { HomeApi } from '../data-access/home.api';
+import { HomeApi, SUPERVISOR_ROLES } from '../data-access/home.api';
 import { HomeData } from '../data-access/models';
 import { HomeLayout, homeLayout } from '../data-access/layout';
 import { badgeCounts, shownBranches } from '../data-access/view';
@@ -19,6 +25,7 @@ import { ClassAccommodationsLine } from './class-accommodations-line';
 import { HomeDashboard } from './home-dashboard';
 import { HomeLine } from './home-line';
 import { HomeQueue } from './home-queue';
+import { TodayOutlet } from './today-outlet';
 
 export { homeLayout };
 export type { HomeLayout };
@@ -30,10 +37,38 @@ export type { HomeLayout };
 @Component({
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, TranslocoPipe, ClassAccommodationsLine, HomeDashboard, HomeLine, HomeQueue],
+  imports: [
+    PageHeader,
+    TranslocoPipe,
+    ClassAccommodationsLine,
+    HomeDashboard,
+    HomeLine,
+    HomeQueue,
+    TodayOutlet,
+  ],
   template: `
-    <app-page-header [title]="greeting()" [subtitle]="subtitle()" />
-    @if (data(); as d) {
+    @if (!isFilled()) {
+      <app-page-header [title]="greeting()" [subtitle]="subtitle()" />
+    }
+    @if (canHoldSessions()) {
+      <app-today-outlet
+        [hasList]="!isSupervisor()"
+        (filled)="isFilled.set($event)"
+        (left)="sessionsLeft.set($event)"
+        (changed)="load()"
+      />
+    }
+    @if (isFilled()) {
+      <!-- The session that runs is all there is. -->
+    } @else if (data(); as d) {
+      @if (isSupervisor() && sessionsLeft()) {
+        <app-home-line
+          link="/iep/today"
+          icon="today"
+          textKey="home.sessionsLeft"
+          [count]="sessionsLeft()"
+        />
+      }
       @if (d.classAccommodations.length) {
         <app-class-accommodations-line [students]="d.classAccommodations" />
       }
@@ -75,6 +110,15 @@ export class HomePage implements OnInit {
 
   protected readonly layout = homeLayout(this.auth);
   protected readonly data = signal<HomeData | null>(null);
+  /** Whoever holds sessions has a role of the care team, a Supervisor too. */
+  protected readonly canHoldSessions = computed(
+    () => this.layout !== 'parent' && this.context.holdsRole(CARE_TEAM_ROLES),
+  );
+  /** Their own sessions are one line. For everybody else the Today list is on top. */
+  protected readonly isSupervisor = computed(() => this.context.holdsRole(SUPERVISOR_ROLES));
+  /** A session that they run takes the whole page. */
+  protected readonly isFilled = signal(false);
+  protected readonly sessionsLeft = signal(0);
 
   protected readonly branchNames = computed(() => {
     const names = new Map<string, Bilingual>();
@@ -152,6 +196,10 @@ export class HomePage implements OnInit {
   }
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  protected load(): void {
     (this.layout === 'parent' ? this.api.parent() : this.api.staff()).subscribe((d) =>
       this.data.set(d),
     );

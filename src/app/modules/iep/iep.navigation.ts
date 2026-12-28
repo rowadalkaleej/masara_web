@@ -1,8 +1,15 @@
 import { CARE_TEAM_ROLES, NavItem } from '@core';
 import { IP } from './data-access/permissions';
 
-/** The two pages of the module that belong to nobody's student file: the caller's own sessions, and the week of a branch. */
+/** The pages of the module that belong to nobody's student file: the caller's day and their own sessions, and the week of a branch. */
 export const IEP_NAV_ITEMS: NavItem[] = [
+  {
+    labelKey: 'nav.today',
+    route: '/iep/today',
+    portal: 'staff',
+    icon: 'today',
+    roles: CARE_TEAM_ROLES,
+  },
   {
     labelKey: 'nav.sessionsWithStudents',
     route: '/iep/sessions',

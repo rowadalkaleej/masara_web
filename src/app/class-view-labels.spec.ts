@@ -7,6 +7,7 @@ import { homeRoutes } from '@modules/home/home.routes';
 import { ACCOMMODATION_TYPES } from '@modules/iep/data-access/accommodation-models';
 import { ClassAccommodations } from '@modules/iep/data-access/class-view-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
+import { noDay } from '@modules/iep/testing/session-data';
 import { entry } from '@modules/iep/testing/iep-data';
 import arRoot from '../../public/i18n/ar.json';
 import enRoot from '../../public/i18n/en.json';
@@ -91,6 +92,8 @@ describe('the accommodations in class, with the real translations', () => {
     /** The line, on a page of which every other part is empty. */
     async function line(mine: { mark: 'New' | 'Changed' | null }[], given: Language) {
       const page = await open('/home', given);
+      // The Today list comes with code of its own.
+      (await page.requestTo('/api/v1/iep/sessions/mine/today')).flush(noDay);
       for (const request of page.http.match(() => true)) {
         // The page only counts: that is not looking.
         expect(request.request.method).toBe('GET');

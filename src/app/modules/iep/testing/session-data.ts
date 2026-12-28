@@ -10,6 +10,7 @@ import {
   SessionObjective,
   SessionRecordValues,
 } from '../data-access/session-models';
+import { MyToday, TodaySession } from '../data-access/today-models';
 import { activated, draft, mona, sara, speech } from './iep-data';
 
 /** Speech therapy with 24 sessions, on an Active IEP from 12 March to 25 June 2026 with 7 days of grace. */
@@ -43,6 +44,7 @@ export const session = (number: number, extra: Partial<IepSession> = {}): IepSes
   isReadByGuardian: false,
   isMine: false,
   canStart: false,
+  canEnterAsHeld: false,
   canRecord: false,
   canMarkNotHeld: false,
   canSetBack: false,
@@ -122,6 +124,40 @@ export const mine: MyStudentSessions = {
   nextWithoutDay: [],
 };
 
+/** The day of who holds no sessions. */
+export const noDay: MyToday = {
+  today: null,
+  left: 0,
+  sessions: [],
+  running: null,
+  leftOpen: [],
+  done: [],
+};
+/** A session of a student with this name in the Today list, planned for today, which is Tuesday 7 April 2026, and with everything it can become. */
+export const ofToday = (
+  number: number,
+  name: string,
+  extra: Partial<IepSession> = {},
+  rest: Partial<TodaySession> = {},
+): TodaySession => ({
+  student: { ...student, fullNameEn: name },
+  session: session(number, {
+    ...{ plannedDate: '2026-04-07', isMine: true },
+    ...{ canStart: true, canEnterAsHeld: true, canMarkNotHeld: true },
+    ...extra,
+  }),
+  room: { id: 'r1', name: 'Blue' },
+  blockedBy: [],
+  ...rest,
+});
+export const dayWith = (sessions: TodaySession[], rest: Partial<MyToday> = {}): MyToday => ({
+  ...noDay,
+  today: '2026-04-07',
+  left: sessions.length,
+  sessions,
+  ...rest,
+});
+
 const onBoard = (
   objectiveId: string,
   en: string,
@@ -170,6 +206,7 @@ export const recording: IepSessionRecord = {
   iep: { id: 'i1', status: 'Active', startDate: '2026-03-12', endDate: '2026-06-25' },
   isContentHidden: false,
   runningSince: '2026-04-07T07:30:00Z',
+  isLeftOpenTooLong: false,
   actualMinutes: 45,
   sessionNote: null,
   internalNote: null,

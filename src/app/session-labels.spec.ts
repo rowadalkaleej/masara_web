@@ -8,7 +8,14 @@ import { Iep } from '@modules/iep/data-access/models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import { answerTeam } from '@modules/iep/testing/open-iep';
 import { speech } from '@modules/iep/testing/iep-data';
-import { mine, pageOf, session, week, withSessions } from '@modules/iep/testing/session-data';
+import {
+  mine,
+  noDay,
+  pageOf,
+  session,
+  week,
+  withSessions,
+} from '@modules/iep/testing/session-data';
 import arDiagnosis from '../../public/i18n/diagnosis/ar.json';
 import enDiagnosis from '../../public/i18n/diagnosis/en.json';
 import arRoot from '../../public/i18n/ar.json';
@@ -231,6 +238,10 @@ describe('the sessions, with the real translations', () => {
       'day_off',
       'not_yours',
       'already_started',
+      'day_to_come',
+      'student_busy',
+      'teacher_busy',
+      'room_busy',
       'not_draft',
       'has_record',
       'not_started',
@@ -338,6 +349,8 @@ describe('the sessions, with the real translations', () => {
   describe('on the home page', () => {
     async function line(students: number, given: Language) {
       const page = await open('/home', given);
+      // The Today list comes with code of its own.
+      (await page.requestTo('/api/v1/iep/sessions/mine/today')).flush(noDay);
       for (const request of page.http.match(() => true)) {
         const { url } = request.request;
         if (url === MINE) request.flush({ items: [], totalCount: students });

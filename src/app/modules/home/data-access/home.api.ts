@@ -32,12 +32,13 @@ const BRANCH_MANAGER = ['branch_manager'];
 /** The accommodations in class are for who teaches a group. */
 const TEACHER = ['teacher'];
 
-/** Who can write an objective in own words on an IEP: the care team, and the Supervisors. */
-const OBJECTIVE_AUTHORS = [
-  ...CARE_TEAM_ROLES,
+export const SUPERVISOR_ROLES = [
   'branch_special_education_supervisor',
   'special_education_supervisor',
 ];
+
+/** Who can write an objective in own words on an IEP: the care team, and the Supervisors. */
+const OBJECTIVE_AUTHORS = [...CARE_TEAM_ROLES, ...SUPERVISOR_ROLES];
 
 const NO_STUDENTS: CareTeamStudents = { items: [], totalCount: 0 };
 const NO_SESSIONS: SessionsNeedingAction = { items: [], totalCount: 0 };

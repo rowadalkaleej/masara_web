@@ -234,6 +234,16 @@ describe('notification template labels, with the real translations', () => {
     { key: 'iep.session_change_rejected', language: 'en', label: 'Change of a session rejected' },
     { key: 'iep.session_change_rejected', language: 'ar', label: 'رفض تعديل على جلسة' },
     {
+      key: 'iep.session_left_open',
+      language: 'en',
+      label: 'Session left open too long, to who holds it and the Supervisors',
+    },
+    {
+      key: 'iep.session_left_open',
+      language: 'ar',
+      label: 'جلسة بقيت مفتوحة مدة طويلة، لمن يعقدها وللمشرفين',
+    },
+    {
       key: 'iep.class_schedule_approved',
       language: 'en',
       label: 'Class Schedule approved, to the teachers',

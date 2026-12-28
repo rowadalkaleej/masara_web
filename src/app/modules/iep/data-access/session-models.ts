@@ -65,7 +65,10 @@ export interface IepSession {
   isReadByGuardian: boolean;
   /** The caller holds it: as its provider while it has no substitute, or as the substitute. */
   isMine: boolean;
+  /** By its status alone. Only the Today list says before the start that somebody or the Room is busy. */
   canStart: boolean;
+  /** It took place before and is entered now, without running. Never while its planned day is still to come. */
+  canEnterAsHeld: boolean;
   canRecord: boolean;
   canMarkNotHeld: boolean;
   canSetBack: boolean;
@@ -254,8 +257,10 @@ export interface IepSessionRecord extends IepSession {
   iep: { id: string; status: IepStatus; startDate: string | null; endDate: string | null };
   /** It is a Draft that the caller may not read. Then nothing says what is recorded. */
   isContentHidden: boolean;
-  /** Null when it does not run. */
+  /** Null when it is not open. */
   runningSince: string | null;
+  /** It is open for twice its planned length or longer. It no longer counts as running, and is saved as before. */
+  isLeftOpenTooLong: boolean;
   actualMinutes: number | null;
   sessionNote: string | null;
   internalNote: string | null;
@@ -281,6 +286,7 @@ export interface SessionNeedingAction {
   student: IepStudent;
   session: IepSession;
   runningSince: string | null;
+  isLeftOpenTooLong: boolean;
   /** Only of an Incomplete one. */
   missing: SessionGap[] | null;
 }

@@ -682,6 +682,10 @@
       "day_off": "The branch has a day off then: {{name}}. Choose another day.",
       "not_yours": "Only who holds this session or a Supervisor records it.",
       "already_started": "This session was started already. You see it as it is now.",
+      "day_to_come": "This session is planned for a day that is still to come, so it was not held already. You can start it now.",
+      "student_busy": "The student is in another running session now. Once that one is saved, this one can start.",
+      "teacher_busy": "Who holds this session is in another running session now. Once that one is saved, this one can start.",
+      "room_busy": "The Room {{room}} is in use in another running session now. Once that one is saved, this one can start.",
       "not_draft": "This session is no longer a draft, so its start cannot be undone.",
       "has_record": "Something is recorded in this session already, so its start cannot be undone.",
       "not_started": "This session is not started, so nothing can be recorded in it.",
@@ -1281,13 +1285,33 @@
     "withoutDay": "{{n}} without a day",
     "next": "Next sessions",
     "earlier": "Earlier days",
-    "earlierHint": "These sessions are still planned, though their day has passed. Start one to record it, or open it to say that it was not held.",
+    "earlierHint": "These sessions are still planned, though their day has passed. Start one to hold it today, enter it as already held, or open it to say that it was not held.",
     "moreOnIep": "More sessions with a day, on the IEP: {{n}}",
     "more": "Show more students",
     "empty": "You have no sessions with students yet.",
     "emptyHint": "A student appears here once their IEP is active and one of its session services names you as the provider, or you hold a session as a substitute.",
     "needsAction": "Needs action",
     "nextWithoutDay": "Next without a day"
+  },
+  "today": {
+    "title": "Today",
+    "left": {
+      "zero": "{{n}} sessions left",
+      "one": "{{n}} session left",
+      "two": "{{n}} sessions left",
+      "few": "{{n}} sessions left",
+      "many": "{{n}} sessions left",
+      "other": "{{n}} sessions left"
+    },
+    "earlier": "Earlier days",
+    "busy": "Busy now",
+    "done": "Done today: {{n}}",
+    "service": "Service",
+    "room": "Room",
+    "record": "Record"
+  },
+  "myWeek": {
+    "title": "My week"
   },
   "classView": {
     "title": "Accommodations in class",
@@ -1916,15 +1940,23 @@
       "Complete": "The session is complete",
       "NotHeld": "This session was not held"
     },
+    "toToday": "Today",
     "toMySessions": "My sessions with students",
     "toIep": "To the IEP",
     "hidden": "Somebody is recording this session. What is in it can be read once it is signed.",
     "plannedMinutes": "Planned length",
     "toRecord": "What you will record",
     "nothingToRecord": "There is no objective that you can record here. A Supervisor chooses who is responsible for each objective.",
-    "start": "Start",
+    "start": "Start now",
+    "alreadyHeld": "Already held",
+    "openRunning": "Open the running session",
     "running": "Running",
     "runningSince": "Running since {{at}}",
+    "openSince": "Open since {{at}}",
+    "leftOpenTooLong": {
+      "title": "Left open too long",
+      "hint": "This session no longer counts as running. What is recorded stays. Save it for later, or finish it."
+    },
     "undoStart": "Undo start",
     "saveForLater": "Save for later",
     "readyToComplete": "Nothing is missing any more. The session is complete once you press \"Save and complete\".",
@@ -2067,7 +2099,7 @@
       "accept": "Save without them"
     },
     "needsRecording": {
-      "yours": "Its day has passed, and nobody has said what became of it. Start it to record it, or say that it was not held.",
+      "yours": "Its day has passed, and nobody has said what became of it. Start it now to hold it today, enter it as already held on its day, or say that it was not held.",
       "others": "Its day has passed, and nobody has said what became of it yet."
     },
     "unfinished": "This session was never finished, because the IEP ended. It stays to be read and does not count.",

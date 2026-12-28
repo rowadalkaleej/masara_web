@@ -51,7 +51,11 @@ import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '..
                 } @else {
                   <app-session-status [status]="n.session.status" />
                 }
-                @if (n.runningSince) {
+                @if (n.isLeftOpenTooLong) {
+                  <app-tag tone="gold">{{
+                    'iep.record.leftOpenTooLong.title' | transloco
+                  }}</app-tag>
+                } @else if (n.runningSince) {
                   <app-tag tone="primary">{{ 'iep.record.running' | transloco }}</app-tag>
                 }
                 @if (n.session.heldDate; as day) {
