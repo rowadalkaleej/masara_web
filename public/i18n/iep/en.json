@@ -855,7 +855,10 @@
       "day_in_another_week": "Here a session only gets another day of the same week. For another week, set its day on the IEP.",
       "order_outdated": "The day has other sessions by now. Check it, then try again.",
       "session_not_found": "This session is no longer in the week.",
-      "student_not_found": "This student is no longer in the branch."
+      "student_not_found": "This student is no longer in the branch.",
+      "not_empty": "Someone placed sessions in this week or approved it meanwhile. You see it as it is now.",
+      "nothing_to_copy": "The week before has nothing to copy any more. You see this week as it is now.",
+      "can_copy": "The week before has sessions to copy by now. Copy it instead."
     },
     "reports": {
       "not_found": "This report was not found, or you cannot read it.",
@@ -2389,6 +2392,29 @@
       "problems": "Nothing was approved. These sessions cannot stand where they are:",
       "problem": "{{service}}, {{student}}, {{day}}",
       "done": "The Class Schedule is approved. Each teacher is told."
+    },
+    "nextStep": {
+      "label": "Next step",
+      "copy": {
+        "do": "Copy the previous week",
+        "what": "Sessions get the days and Rooms of the week before where these are free, as a draft."
+      },
+      "fill": {
+        "do": "Fill with suggested days",
+        "what": "The week before has nothing to copy, so sessions get suggested days, as a draft."
+      },
+      "choose": "Choose the remaining days"
+    },
+    "planned": "Got a day: {{sessions}}.",
+    "remaining": {
+      "progress": "{{at}} of {{total}}",
+      "now": "{{student}}, {{service}}, {{at}} of {{total}}",
+      "suggested": "Suggested day: {{day}}",
+      "noDay": "No day of this week fits this session.",
+      "noSuggestion": "No day is suggested for this session. You can still choose one.",
+      "another": "Another day",
+      "accept": "Accept this day",
+      "leave": "Leave without a day"
     },
     "teacherCount": {
       "zero": "{{n}} teachers",

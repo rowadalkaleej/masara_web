@@ -19,6 +19,7 @@ import {
   ScheduleItem,
   SchedulePlan,
   ScheduleWeek,
+  ScheduleWeekPlanned,
 } from './class-schedule-models';
 import { SessionParts, dayListOf, inOrder, withEdit } from './class-schedule-view';
 import { ClassScheduleApi } from './class-schedule.api';
@@ -53,6 +54,8 @@ export class ClassScheduleStore {
   readonly failed = signal(false);
   /** A message key: why the week is another one than the person saw, or why an order was not saved. */
   readonly notice = signal<string | null>(null);
+  /** What the copy or the filling of this week left, until something else happens to it. */
+  readonly planned = signal<Pick<ScheduleWeekPlanned, 'placed' | 'notPlaced'> | null>(null);
   readonly isBranchInactive = computed(() => this.branches.activeBranch()?.isActive === false);
   /** Whether anything can be planned at all. */
   readonly canPlan = computed(() => {
@@ -101,12 +104,16 @@ export class ClassScheduleStore {
     this.asked = branchId ? { branchId, day } : null;
     this.week.set(null);
     this.notice.set(null);
+    this.planned.set(null);
     this.reads.next(this.asked);
   }
 
   /** Reads the same week again. @param notice Why, when the person has to know. */
   refresh(notice: string | null = null): void {
-    if (notice) this.notice.set(notice);
+    if (notice) {
+      this.notice.set(notice);
+      this.planned.set(null);
+    }
     this.reads.next(this.asked);
   }
 
@@ -190,7 +197,23 @@ export class ClassScheduleStore {
       (approved) => {
         if (!this.isShown(branchId, startDate)) return;
         this.notice.set(null);
+        this.planned.set(null);
         this.week.set(approved);
+      },
+    );
+  }
+
+  /** Makes the draft of this empty week. */
+  plan(by: 'copy' | 'fill'): Observable<ScheduleWeekPlanned> {
+    const { branchId } = this;
+    const { startDate } = this.week()!.schedule;
+    return this.queue(
+      () => this.api.plan(branchId, startDate, by),
+      (planned) => {
+        if (!this.isShown(branchId, startDate)) return;
+        this.notice.set(null);
+        this.planned.set(planned);
+        this.week.set(planned.week);
       },
     );
   }
@@ -240,6 +263,7 @@ export class ClassScheduleStore {
     return this.queue(send, (edit) => {
       if (!this.isShown(branchId, edit.schedule.startDate)) return;
       this.notice.set(null);
+      this.planned.set(null);
       this.week.update((week) => {
         if (!week) return week;
         const { version } = week.schedule;

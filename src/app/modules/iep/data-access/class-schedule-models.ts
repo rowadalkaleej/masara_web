@@ -10,6 +10,7 @@ export type ScheduleState = 'None' | 'Draft' | 'Approved';
 /** In the order of the groups of a day. */
 export const PRIORITIES = ['High', 'Normal', 'Low'] as const;
 export type SessionPriority = (typeof PRIORITIES)[number];
+export type ScheduleNextStep = 'CopyPreviousWeek' | 'Fill' | 'ChooseDays' | 'Approve';
 
 export interface ScheduleHeader {
   /** The first school day of the week. */
@@ -26,6 +27,8 @@ export interface ScheduleHeader {
   approvedAt: string | null;
   /** Null while the branch has not set it. Then no day is ever full. */
   schoolDayMinutes: number | null;
+  /** Null when nothing is left to do: the week is approved with every session placed, or over. */
+  nextStep: ScheduleNextStep | null;
 }
 
 export interface ScheduleDay {
@@ -160,6 +163,15 @@ export interface ScheduleEdit {
   teachers: ScheduleTeacher[];
 }
 
+/** What copying the week before, or filling a week with suggested days, leaves. */
+export interface ScheduleWeekPlanned {
+  week: ScheduleWeek;
+  /** How many sessions got a day. */
+  placed: number;
+  /** How many are still to place. */
+  notPlaced: number;
+}
+
 export interface ScheduleRefusal {
   code: string;
   /** Only of a day off. */
@@ -179,6 +191,15 @@ export interface ScheduleChoice {
   sessionServiceId: string;
   sessionId: string;
   number: number;
+  days: ScheduleDayChoice[];
+}
+
+/** A session of the week that is still to place. The week has its student, service and teacher. */
+export interface ScheduleToPlace {
+  sessionServiceId: string;
+  /** Null when no day can be suggested. */
+  suggestedDay: string | null;
+  /** Of the second one of a service, as if the first one stood on its suggested day. */
   days: ScheduleDayChoice[];
 }
 

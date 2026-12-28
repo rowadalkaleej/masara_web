@@ -127,6 +127,7 @@ export const header: ScheduleHeader = {
   approvedBy: null,
   approvedAt: null,
   schoolDayMinutes: 300,
+  nextStep: 'ChooseDays',
 };
 export const approvedHeader: ScheduleHeader = {
   ...header,
