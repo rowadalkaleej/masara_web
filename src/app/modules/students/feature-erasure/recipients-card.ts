@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
@@ -44,7 +52,9 @@ import { Erased } from './erasure.store';
           </ul>
         </article>
       }
-      <p class="no-print backups">{{ 'students.erasure.backups' | transloco }}</p>
+      <p class="no-print backups">
+        {{ 'students.erasure.backups' | transloco: { day: backupsUntil() } }}
+      </p>
       <div class="form-actions no-print">
         <span role="status">{{ said() ? (said()! | transloco) : '' }}</span>
         <button matButton="outlined" type="button" (click)="print()">
@@ -112,6 +122,12 @@ export class RecipientsCard {
 
   /** The key of what became of the copying. */
   protected readonly said = signal<string | null>(null);
+
+  /** Of the student erased last, when a run went past midnight. ISO days sort as text. */
+  protected readonly backupsUntil = computed(() => {
+    const days = this.erased().map((e) => e.backupExpiresOn);
+    return this.day(days.sort().at(-1)!);
+  });
 
   protected facts(e: Erased): string[] {
     const t = (key: string, params = {}) => this.transloco.translate<string>(key, params);

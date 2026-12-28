@@ -37,6 +37,7 @@ export function apiEnvironment({ connection, secrets, folder, web }) {
     MASARA_SEED_ADMIN_PASSWORD: secrets.adminPassword,
     MASARA_SEED_DEMO_PASSWORD: secrets.demoPassword,
     Files__Local__Root: join(folder, 'files'),
+    ErasureLedger__Root: join(folder, 'erasure-ledger'),
     // .NET looks here for the developer's user secrets, which would change the run.
     APPDATA: join(folder, 'appdata'),
     // The links in its messages open the app of this stack.

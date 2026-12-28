@@ -64,8 +64,7 @@ export const erased = (studentId: string, ...recipients: string[]): ErasedStuden
   parts: ['Rest'],
   erasedAt: '2026-12-28T08:00:00Z',
   medicalKeptUntil: '2036-06-30',
-  // The API still sends it, and no page shows it.
-  ...{ backupExpiresOn: '2027-03-28' },
+  backupExpiresOn: '2027-03-28',
   recipients: recipients.map((name) => ({ kind: 'OutsideCentre', name })),
 });
 
