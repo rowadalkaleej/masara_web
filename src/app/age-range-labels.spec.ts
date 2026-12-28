@@ -78,9 +78,14 @@ describe('Age ranges and IEP templates, with the real translations', () => {
       [arCatalog, arIep],
       [enCatalog, enIep],
     ] as const) {
-      const { whenToUse, ...settings } = catalog.iepTemplates.settings;
+      const { whenToUse, ageRanges, ...settings } = catalog.iepTemplates.settings;
       expect(whenToUse).toBe(iep.setUp.whenToUse);
       expect(iep.settings).toMatchObject(settings);
+      // The history shows bare numbers, so there the unit may follow the name.
+      const fields: Record<string, string> = catalog.fields;
+      for (const [key, name] of Object.entries({ ...settings, whenToUse, ageRanges })) {
+        expect(fields[key].replace(/ \([^)]+\)$/, '')).toBe(name);
+      }
       expect(iep.settingsCard.groups).toMatchObject(catalog.iepTemplates.groups);
     }
   });
@@ -191,6 +196,13 @@ describe('Age ranges and IEP templates, with the real translations', () => {
     await press(page, translated.translations.definitions.actions.edit);
     expect(page.el.querySelector('#attr-graceDays')).not.toBeNull();
     expect(page.el.textContent).not.toMatch(RAW);
+    // The form calls everything what the page called it. Only the number of months has no place of its own there.
+    const read = [...shown].map((s) => s.split(': ')[0]);
+    const asked = [...page.el.querySelectorAll('.editor label.label')].map((l) =>
+      plain(l.textContent).replace(/ \*$/, ''),
+    );
+    const { lengthMonths } = translated.translations.catalog.iepTemplates.settings;
+    expect(asked.filter((name) => name !== lengthMonths)).toEqual(read);
   });
 
   it.each([

@@ -76,15 +76,25 @@ test('moving the end of an age range moves the start of the next one', async ({
   await expect(page.getByRole('heading', { name: 'Accommodations (1)' })).toBeVisible();
   await expect(page.getByRole('link', { name: `N ${linked}` })).toBeVisible();
 
-  const end = page.getByRole('spinbutton', { name: 'End (months)' });
+  const end = page.getByRole('spinbutton', { name: 'End' });
   await button(page, 'Edit').click();
   await end.fill('1060');
+  // Back asks first, and whoever stays has their changes.
+  await page.evaluate(() => history.back());
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(end).toHaveValue('1060');
   await button(page, 'Cancel').click();
   await expect(valueOf(page, 'End')).toHaveText('86 years and 8 months');
 
   await button(page, 'Edit').click();
   await end.fill(`${END}`);
-  await expect(page.getByText(`These ages overlap the range "${second.name}".`)).toBeVisible();
+  const overlap = page.getByRole('status').getByText(`overlap the range "${second.name}".`);
+  await expect(overlap).toBeVisible();
+  // The API has the last word, and the reason gets the focus.
+  await button(page, 'Save').click();
+  await expect(overlap).toBeFocused();
   await end.fill('1050');
   await expect(
     page.getByText(`"${second.name}" will start at 87 years and 6 months.`),
@@ -197,6 +207,18 @@ test('a template is made the default of its age range, and found by it', async (
   await expect(cardOf(page, second)).toContainText(`Default ${range.name}`);
   await expect(cardOf(page, first)).toContainText('Active');
   await expect(cardOf(page, everyAge)).toContainText('All ages');
+
+  // The search and the filters work together, and are still there on the way back from a template.
+  const search = page.getByRole('textbox', { name: 'Search' });
+  await search.fill(first.slice(2));
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await openCard(page, first).click();
+  await expect(page.getByRole('heading', { name: first })).toBeVisible();
+  await page.goBack();
+  await expect(search).toHaveValue(first.slice(2));
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await choose(page.getByRole('combobox', { name: 'Status' }), 'Inactive');
+  await expect(page.getByText('No template matches the search and the filters.')).toBeVisible();
 
   await deactivateRanges(api, LINKED);
 });

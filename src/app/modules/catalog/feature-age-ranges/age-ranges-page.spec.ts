@@ -124,10 +124,31 @@ describe('the list of Age ranges', () => {
     page.http
       .expectOne((r) => r.url === API)
       .flush({ items: [infants], page: 1, pageSize: 100, totalCount: 1 });
-    page.http.expectOne(`${API}/r1/links`).flush(null, down);
+    page.http.expectOne(`${API}/r1/links`).flush(links(null, [], []));
     await page.tick();
-    // A card without its numbers would look as if nothing were linked.
-    expect(page.el.querySelector('app-load-failed')).not.toBeNull();
-    expect(page.el.querySelector('.cards')).toBeNull();
+    expect(page.el.querySelector('app-load-failed')).toBeNull();
+    expect(page.el.querySelectorAll('app-entry-card')).toHaveLength(1);
+  });
+
+  it('shows the ranges when the links of one cannot be read, and tries again', async () => {
+    const page = await openCatalog('/catalog/age-ranges', ROUTES, READER);
+    const list = { items: [infants, children], page: 1, pageSize: 100, totalCount: 2 };
+    page.http.expectOne((r) => r.url === API).flush(list);
+    page.http.expectOne(`${API}/r1/links`).flush(links(null, ['t1'], []));
+    page.http.expectOne(`${API}/r2/links`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.tick();
+    const facts = () =>
+      [...page.el.querySelectorAll('app-entry-card')].map((c) => c.querySelectorAll('dd').length);
+    // Without its numbers a card says nothing, and never that nothing is linked.
+    expect(facts()).toEqual([3, 0]);
+    page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
+    await page.tick();
+    page.http.expectOne((r) => r.url === API).flush(list);
+    for (const id of ['r1', 'r2']) {
+      page.http.expectOne(`${API}/${id}/links`).flush(links(null, [], []));
+    }
+    await page.tick();
+    expect(facts()).toEqual([3, 3]);
+    expect(page.el.querySelector('app-load-failed')).toBeNull();
   });
 });

@@ -33,12 +33,14 @@ export const CARDS_STYLES = `
       <dl>
         @for (fact of facts(); track fact.labelKey) {
           <dt>{{ fact.labelKey | transloco }}</dt>
-          <dd>{{ fact.text }}</dd>
+          <dd>
+            <bdi>{{ fact.text }}</bdi>
+          </dd>
         }
       </dl>
       <a [routerLink]="[route(), entry().id]">
         {{ 'catalog.cards.details' | transloco }}
-        <span class="cdk-visually-hidden">{{ entry() | localName }}</span>
+        <bdi class="cdk-visually-hidden">{{ entry() | localName }}</bdi>
         <mat-icon svgIcon="arrow_forward" class="masara-icon-sm" />
       </a>
     </article>
@@ -81,10 +83,13 @@ export const CARDS_STYLES = `
       margin: auto 0 0;
       padding-block-start: 8px;
       border-block-start: 1px solid var(--color-border);
-      font-size: 13px;
+      line-height: 21px;
     }
     dt {
-      color: var(--color-text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 20px;
+      color: var(--color-text-secondary);
     }
     dd {
       margin: 0;

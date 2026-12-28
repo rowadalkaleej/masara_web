@@ -28,6 +28,7 @@ import {
   codeControl,
   disableHidden,
   fieldControl,
+  inlineApiErrorKey,
   localName,
   mayDelete,
   nameControl,
@@ -145,6 +146,8 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
   );
   readonly usageTotal = computed(() => this.usage()?.reduce((sum, u) => sum + u.count, 0) ?? null);
 
+  /** Another one for each entry that is opened in this page. */
+  private visit = 0;
   private readonly reads = new Subject<void>();
   /** The address of the form was opened. It is left for the entry's own one once the editing is over. */
   private readonly atForm = !!this.activated.snapshot.routeConfig?.path?.endsWith('/edit');
@@ -196,7 +199,11 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
     toObservable(this.id)
       .pipe(skip(1), takeUntilDestroyed())
       .subscribe(() => {
+        this.visit++;
         this.ready.set(false);
+        this.saving.set(false);
+        this.acting.set(false);
+        this.form.markAsPristine();
         this.editing.set(this.atForm);
         this.load();
       });
@@ -220,10 +227,25 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
     this.reads.next();
   }
 
-  /** Reads what is around the entry, and leaves the form alone. */
+  /** Reads what is around the entry and what uses it, and leaves the form alone. */
   refresh(): void {
     this.changes.update((n) => n + 1);
+    this.readAround();
+  }
+
+  /** Reads what is around the entry, and leaves the form alone. */
+  protected readAround(): void {
     this.reads.next();
+  }
+
+  /**
+   * Answers whether the entry that is open now is still open. What was sent for an entry goes on after the person has
+   * left it, and must not touch the page that they are on then.
+   */
+  protected stillHere(): () => boolean {
+    const visit = this.visit;
+    const id = this.id();
+    return () => !this.destroyRef.destroyed && this.visit === visit && this.id() === id;
   }
 
   /** For the unsaved-changes guard. */
@@ -263,6 +285,7 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
     const entry = this.entry();
     const api = this.definitions.for(this.config().type);
     const input = this.input(entry);
+    const here = this.stillHere();
     this.saving.set(true);
     this.conflict.set(false);
     (entry
@@ -270,10 +293,9 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
       : api.create({ ...input, code: this.form.controls.code.value })
     ).subscribe({
       next: (saved) => {
-        this.saving.set(false);
         this.notifications.success('definitions.form.saved');
-        // Whoever left meanwhile stays where they are.
-        if (this.destroyRef.destroyed || entry?.id !== this.id()) return;
+        if (!here()) return;
+        this.saving.set(false);
         if (entry) {
           this.show(saved);
           this.refresh();
@@ -284,6 +306,10 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
         }
       },
       error: (error: ApiError) => {
+        if (!here()) {
+          this.tellNotSaved(input, error);
+          return;
+        }
         this.saving.set(false);
         this.errorArgs.set(error.args ?? {});
         if (error.code === 'common.concurrency_conflict') {
@@ -314,9 +340,23 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
   readonly t: Translate = (key, params) => this.transloco.translate(key, params);
 
   private async act(done: Promise<boolean>, then: () => void): Promise<void> {
+    const here = this.stillHere();
     this.acting.set(true);
-    if ((await done) && !this.destroyRef.destroyed) then();
+    const changed = await done;
+    if (!here()) return;
+    if (changed) then();
     this.acting.set(false);
+  }
+
+  /** For whoever left the page: what the form would have shown. Some refusals were told already, on every page. */
+  private tellNotSaved({ nameAr, nameEn }: DefinitionInput, error: ApiError): void {
+    const field = error.code === 'validation.failed' ? error.errors?.[0] : undefined;
+    const key = inlineApiErrorKey(field ? { ...error, code: field.code } : error);
+    if (!key) return;
+    this.notifications.error('catalog.cards.notSaved', {
+      name: localName(this.language.code(), nameAr, nameEn),
+      reason: this.t(key, field?.args ?? error.args),
+    });
   }
 
   private stopEditing(id: string): void {
@@ -390,11 +430,15 @@ export abstract class EntryPage implements OnInit, HasUnsavedChanges {
     );
   }
 
-  /** Moves to the first field with an error, or to what else is wrong. */
+  /** Moves to the first field with an error, or to a refusal that is about several fields: it can have the focus itself. */
   private focusError(): void {
     this.focus(() => {
-      const error = this.host.nativeElement.querySelector('form .error');
-      return error?.closest('.field')?.querySelector('input, textarea, button, [tabindex="0"]');
+      const first = this.host.nativeElement.querySelector<HTMLElement>(
+        'form :is(.error, .refused)',
+      );
+      return first?.classList.contains('refused')
+        ? first
+        : first?.closest('.field')?.querySelector('input, textarea, button, [tabindex="0"]');
     });
   }
 

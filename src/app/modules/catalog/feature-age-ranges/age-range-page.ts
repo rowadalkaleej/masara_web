@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   DefinitionApis,
@@ -60,7 +60,7 @@ type End = 'startMonths' | 'endMonths';
               <app-entry-names [page]="this" />
               <div class="form-grid">
                 @for (key of ends; track key) {
-                  @let label = 'catalog.fields.' + key | transloco;
+                  @let label = names[key] | transloco;
                   <app-form-field
                     [label]="label"
                     [for]="'attr-' + key"
@@ -109,7 +109,7 @@ type End = 'startMonths' | 'endMonths';
                 @if (typed(); as ages) {
                   @if (move(); as m) {
                     @if (m.error) {
-                      <p class="refused">
+                      <p class="refused" tabindex="-1">
                         {{ m.error | transloco: (m.other ? { overlaps: m.other } : {}) }}
                       </p>
                     } @else {
@@ -161,7 +161,7 @@ type End = 'startMonths' | 'endMonths';
                       <app-catalog-template-card
                         [template]="t"
                         [level]="3"
-                        [defaultOf]="t.id === l.defaultTemplateId ? '' : null"
+                        [defaultOf]="t.id === l.defaultTemplateId ? 'this range' : null"
                       />
                     </li>
                   }
@@ -178,7 +178,8 @@ type End = 'startMonths' | 'endMonths';
                   @for (e of k.entries; track e.id) {
                     <li>
                       <a [routerLink]="[k.route, e.id]"
-                        ><span class="mono" dir="ltr">{{ e.code }}</span> {{ e | localName }}</a
+                        ><span class="mono" dir="ltr">{{ e.code }}</span>
+                        <bdi>{{ e | localName }}</bdi></a
                       >
                       @if (!e.isEffectivelyActive) {
                         <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
@@ -252,9 +253,16 @@ export class AgeRangePage extends EntryPage {
   private readonly api = inject(CatalogApi);
   private readonly apis = inject(DefinitionApis);
   private readonly kinds = inject(DefinitionTypes);
+  private readonly routes = inject(Router);
 
   protected readonly ends: readonly End[] = ['startMonths', 'endMonths'];
+  protected readonly names: Readonly<Record<End, string>> = {
+    startMonths: 'catalog.ageRanges.start',
+    endMonths: 'catalog.ageRanges.end',
+  };
   protected readonly lastMonth = LAST_MONTH;
+  /** Query parameter of the addresses from before each range had a page of its own: the range chosen since. */
+  readonly range = input<string>();
   /** Null when they could not be read. Then only the API checks the ages. */
   private readonly ranges = signal<Span[] | null>(null);
   /** Null when it could not be read. */
@@ -324,8 +332,22 @@ export class AgeRangePage extends EntryPage {
     control.markAsTouched();
   }
 
+  override ngOnInit(): void {
+    super.ngOnInit();
+    const range = this.range();
+    if (range) void this.routes.navigate([this.route(), range], { replaceUrl: true });
+  }
+
+  /** The other ranges may have moved since the page was opened. */
+  override edit(): void {
+    super.edit();
+    this.readAround();
+  }
+
+  /** An overlap is only shown: the other range may have moved meanwhile, so the API decides. */
   protected override refuses(): boolean {
-    return !!this.move()?.error;
+    const ages = this.typed();
+    return !!ages && ages.end <= ages.start;
   }
 
   protected override readRest(id: string | undefined): Observable<unknown> {

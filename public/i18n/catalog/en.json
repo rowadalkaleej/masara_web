@@ -336,7 +336,8 @@
     }
   },
   "cards": {
-    "details": "View details"
+    "details": "View details",
+    "notSaved": "The changes to \"{{name}}\" were not saved. {{reason}}"
   },
   "ageRanges": {
     "title": "Age ranges",
@@ -378,15 +379,17 @@
     "subtitle": "The length, periods, sections and settings a new IEP starts with.",
     "note": "A template carries no goals, objectives or services. Editing it changes new IEPs only.",
     "all": "All templates",
-    "ages": "Ages",
     "extraSections": "Extra sections",
     "noSections": "No extra sections",
     "withEveryAge": "With the templates that fit every age.",
+    "noMatch": "No template matches the search and the filters.",
     "makeDefault": "Make default for \"{{name}}\"",
     "defaultChanged": "This template is now the default of \"{{name}}\".",
     "noNote": "No note has been written yet.",
     "off": "Off",
     "offHint": "Leave it empty to turn this rule off.",
+    "daysHint": "A number of days.",
+    "daysOffHint": "A number of days. Leave it empty to turn this rule off.",
     "guardianSeesNothing": "Nothing",
     "standard": "Standard template",
     "standardNote": "It fits every age and is always active.",
@@ -399,7 +402,9 @@
     },
     "settings": {
       "whenToUse": "When to use it",
+      "ageRanges": "Age ranges",
       "length": "Length",
+      "lengthMonths": "Number of months",
       "noticeDays": "Notice period before the end",
       "graceDays": "Grace period after the end",
       "guardianSees": "Sees at first",
@@ -615,17 +620,17 @@
     "endMonths": "End (months)",
     "length": "Length",
     "lengthMonths": "Number of months",
-    "noticeDays": "Notice period (days)",
-    "graceDays": "Grace period (days)",
+    "noticeDays": "Notice period before the end (days)",
+    "graceDays": "Grace period after the end (days)",
     "behaviourPlan": "Behaviour plan",
     "transitionPlan": "Transition plan",
     "familyRole": "Family role",
     "consultation": "Consultation",
-    "sessionsWithoutImprovement": "Sessions without improvement",
-    "daysWithoutSession": "Days without a session",
-    "followUpCheckDays": "Days to the follow-up check",
-    "guardianSees": "What the guardian sees",
-    "whenToUse": "When to use this template"
+    "sessionsWithoutImprovement": "Review after sessions without improvement",
+    "daysWithoutSession": "Review after days without a session",
+    "followUpCheckDays": "Follow-up check after mastery (days)",
+    "guardianSees": "Sees at first",
+    "whenToUse": "When to use it"
   },
   "values": {
     "skillItemTypes": {

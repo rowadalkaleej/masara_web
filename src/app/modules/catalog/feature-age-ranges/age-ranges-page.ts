@@ -84,6 +84,11 @@ const GOAL = 'catalog.goal';
         />
       </div>
     } @else {
+      @if (incomplete()) {
+        <div class="incomplete">
+          <app-load-failed (retry)="reload.set(reload() + 1)" />
+        </div>
+      }
       <ul class="cards">
         @for (row of rows(); track row.key) {
           @if (row.range; as r) {
@@ -105,6 +110,9 @@ const GOAL = 'catalog.goal';
   styles: [
     CARDS_STYLES,
     `
+      .incomplete {
+        margin-block-end: 16px;
+      }
       .gap {
         grid-column: 1 / -1;
         font-weight: 500;
@@ -133,7 +141,7 @@ export class AgeRangesPage implements OnInit {
   protected readonly reload = signal(0);
   protected readonly failed = signal(false);
 
-  /** The ranges, each with what is linked to it. Null until they are loaded. */
+  /** The ranges, each with what is linked to it, or null when that could not be read. Null until they are loaded. */
   protected readonly read = toSignal(
     toObservable(this.reload).pipe(
       switchMap(() =>
@@ -143,7 +151,10 @@ export class AgeRangesPage implements OnInit {
             spans.length
               ? forkJoin(
                   spans.map((range) =>
-                    this.api.ageRangeLinks(range.id).pipe(map((links) => ({ range, links }))),
+                    this.api.ageRangeLinks(range.id).pipe(
+                      catchError(() => of(null)),
+                      map((links) => ({ range, links })),
+                    ),
                   ),
                 )
               : of([]),
@@ -159,12 +170,15 @@ export class AgeRangesPage implements OnInit {
     { initialValue: null },
   );
 
+  /** A card has no numbers. */
+  protected readonly incomplete = computed(() => !!this.read()?.some(({ links }) => !links));
+
   protected readonly rows = computed(() => {
     this.translations();
     const ranges = (this.read() ?? []).map(({ range, links }) => ({
       ...this.row(range),
       range,
-      facts: this.factsOf(range, links),
+      facts: links ? this.factsOf(links) : [],
     }));
     const gaps = gapsOf(ranges.map((r) => r.range)).map((gap) => ({
       ...this.row(gap),
@@ -187,7 +201,7 @@ export class AgeRangesPage implements OnInit {
     };
   }
 
-  private factsOf(range: Span, { defaultTemplateId, kinds }: AgeRangeLinks) {
+  private factsOf({ defaultTemplateId, kinds }: AgeRangeLinks) {
     const entries = (type: string) => kinds.find((k) => k.type === type)?.entries ?? [];
     const template = entries(TEMPLATE).find((e) => e.id === defaultTemplateId);
     return [

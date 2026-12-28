@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
+import { NotificationService } from '@core';
 import { DefinitionDetails, DefinitionScreenConfig, definitionRoutes } from '@shared';
 import { IEP_TEMPLATES } from '../configs/catalog-configs';
 import { MAINTAINER, READER, detailsOf, openCatalog, summary } from '../testing/open-catalog';
@@ -247,7 +248,7 @@ describe('the IEP template page', () => {
 
   it('is linked to another Age range', async () => {
     const page = await open(MAINTAINER, { links: {} });
-    expect(page.value('.ages')).toBe('catalog.ageRanges.allAges');
+    expect(page.value('.ageRanges')).toBe('catalog.ageRanges.allAges');
     await page.click('definitions.actions.edit');
     const picker = page.harness.fixture.debugElement.query(
       By.css('app-definition-picker'),
@@ -363,6 +364,23 @@ describe('the IEP template page', () => {
         .flush({ kinds: [] });
       await page.flushOffered([STANDARD, { ...OFFERED, defaultOf: ['r1', 'r2'] }]);
       expect(rows(page).map((r) => r.isDefault)).toEqual([true, true, false]);
+    });
+
+    it('tells why the API refused, and reads again what is the default', async () => {
+      const page = await open(MAINTAINER, { links });
+      rows(page)[1].button!.click();
+      page.http
+        .expectOne({ method: 'PUT', url: '/api/v1/catalog/age-ranges/r2/default-template/t1' })
+        .flush({ code: 'catalog.age_ranges.template_not_linked' }, CONFLICT);
+      await page.flushOffered();
+      expect(
+        TestBed.inject(NotificationService)
+          .notifications()
+          .map((n) => [n.severity, n.messageKey]),
+      ).toEqual([['error', 'catalog.errors.age_ranges.template_not_linked']]);
+      expect(rows(page).map((r) => r.isDefault)).toEqual([true, false, false]);
+      expect(rows(page)[1].button!.disabled).toBe(false);
+      expect(page.button('definitions.actions.edit')!.disabled).toBe(false);
     });
 
     it('shows a reader the mark, and no button', async () => {

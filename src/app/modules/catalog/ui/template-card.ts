@@ -6,6 +6,12 @@ import { EntryName } from '../data-access/catalog.api';
 import { EntryCard } from './entry-card';
 import { sectionsText, settingText } from './template-settings';
 
+/**
+ * Which Age ranges a template is the default of: the one whose page the card is on, or those with these names. A template
+ * that is no default has none.
+ */
+export type DefaultOf = 'this range' | { ranges: string };
+
 /** An IEP template of the catalog as a card. */
 @Component({
   selector: 'app-catalog-template-card',
@@ -24,11 +30,11 @@ import { sectionsText, settingText } from './template-settings';
         <app-status-badge status="inactive" />
       } @else if (isStandard()) {
         <app-tag tone="primary">{{ 'catalog.iepTemplates.standard' | transloco }}</app-tag>
-      } @else if (defaultOf() !== null) {
-        <app-tag tone="primary">{{
-          'catalog.ageRanges.defaultTemplate' | transloco
-        }}</app-tag>&ngsp;
-        <bdi>{{ defaultOf() }}</bdi>
+      } @else if (defaultOf(); as d) {
+        <app-tag tone="primary">{{ 'catalog.ageRanges.defaultTemplate' | transloco }}</app-tag>
+        @if (d !== 'this range') {
+          &ngsp;<bdi>{{ d.ranges }}</bdi>
+        }
       } @else {
         <app-status-badge status="active" />
       }
@@ -54,8 +60,7 @@ export class TemplateCard {
     EntryName & { isActive: boolean; isReviewed: boolean; attributes: Record<string, unknown> }
   >();
   readonly isStandard = input(false);
-  /** The names of the Age ranges it is the default of, or empty where the page says which one. Null: it is no default. */
-  readonly defaultOf = input<string | null>(null);
+  readonly defaultOf = input<DefaultOf | null>(null);
   /** The ages it fits. Left out where the page says them. */
   readonly ages = input<string>();
   readonly level = input(2);
@@ -64,8 +69,8 @@ export class TemplateCard {
   protected readonly facts = computed(() => {
     const ages = this.ages();
     return [
-      ...(ages ? [{ labelKey: 'catalog.iepTemplates.ages', text: ages }] : []),
-      { labelKey: 'catalog.fields.length', text: this.text('length') },
+      ...(ages ? [{ labelKey: 'catalog.iepTemplates.settings.ageRanges', text: ages }] : []),
+      { labelKey: 'catalog.iepTemplates.settings.length', text: this.text('length') },
       {
         labelKey: 'catalog.iepTemplates.extraSections',
         text: sectionsText(this.template().attributes, this.language.code(), this.t),

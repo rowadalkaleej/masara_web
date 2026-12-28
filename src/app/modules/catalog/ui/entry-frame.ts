@@ -37,7 +37,9 @@ export const ENTRY_STYLES = `
     margin: 0;
   }
   .fields dt {
+    font-size: 13px;
     font-weight: 500;
+    line-height: 20px;
     color: var(--color-text-secondary);
   }
   .fields dd {

@@ -26,6 +26,13 @@ import { EntryPage } from '../ui/entry-page';
 import { MasteryRuleField } from '../ui/objective-defaults';
 import { SETTING_GROUPS, settingText } from '../ui/template-settings';
 
+const IN_DAYS: readonly string[] = [
+  'noticeDays',
+  'graceDays',
+  'followUpCheckDays',
+  'daysWithoutSession',
+];
+
 /**
  * An IEP template: its settings in five groups, and the Age ranges it fits, of which it can be made the default. A new
  * template starts from the settings of the standard one.
@@ -75,8 +82,9 @@ import { SETTING_GROUPS, settingText } from '../ui/template-settings';
                   @for (key of g.settings; track key) {
                     @if (asksFor(key)) {
                       @let field = fieldOf(key);
+                      @let name = 'catalog.iepTemplates.settings.' + key | transloco;
                       <app-form-field
-                        [label]="field.labelKey | transloco"
+                        [label]="name"
                         [for]="'attr-' + key"
                         [required]="!!field.required"
                         [control]="control(key)"
@@ -112,7 +120,7 @@ import { SETTING_GROUPS, settingText } from '../ui/template-settings';
                             <mat-chip-listbox
                               [multiple]="true"
                               [formControl]="control(key)"
-                              [attr.aria-label]="field.labelKey | transloco"
+                              [attr.aria-label]="name"
                             >
                               @for (o of field.options ?? []; track o) {
                                 <mat-chip-option [value]="o">{{
@@ -133,9 +141,7 @@ import { SETTING_GROUPS, settingText } from '../ui/template-settings';
                                     [attr.lang]="l"
                                     [attr.dir]="l === 'ar' ? 'rtl' : 'ltr'"
                                     [attr.aria-label]="
-                                      (field.labelKey | transloco) +
-                                      ' · ' +
-                                      ('definitions.lang.' + l | transloco)
+                                      name + ' · ' + ('definitions.lang.' + l | transloco)
                                     "
                                     [placeholder]="'definitions.lang.' + l | transloco"
                                   ></textarea>
@@ -149,7 +155,7 @@ import { SETTING_GROUPS, settingText } from '../ui/template-settings';
                               [formControl]="control(key)"
                               [type]="field.targetType!"
                               [multiple]="true"
-                              [label]="field.labelKey | transloco"
+                              [label]="name"
                             />
                           }
                           @case ('custom') {
@@ -174,15 +180,15 @@ import { SETTING_GROUPS, settingText } from '../ui/template-settings';
                   }
                   @for (key of g.settings; track key) {
                     @if (key === 'ageRanges') {
-                      <dt>{{ 'catalog.iepTemplates.ages' | transloco }}</dt>
+                      <dt>{{ 'catalog.iepTemplates.settings.ageRanges' | transloco }}</dt>
                       <dd>
                         @if (ageRanges().length) {
                           <ul class="ages">
                             @for (r of ageRanges(); track r.id) {
                               <li>
-                                <a [routerLink]="['/catalog/age-ranges', r.id]">{{
-                                  r | localName
-                                }}</a>
+                                <a [routerLink]="['/catalog/age-ranges', r.id]"
+                                  ><bdi>{{ r | localName }}</bdi></a
+                                >
                                 @if (!r.isActive) {
                                   <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
                                 }
@@ -286,9 +292,11 @@ export class IepTemplatePage extends EntryPage {
 
   protected hintOf(field: DefinitionField): string | undefined {
     if (field.hintKey) return this.t(field.hintKey);
-    return field.kind === 'number' && !field.required
-      ? this.t('catalog.iepTemplates.offHint')
-      : undefined;
+    if (field.kind !== 'number') return undefined;
+    // The name of a setting says no unit, because the page for reading has it in the value.
+    const inDays = IN_DAYS.includes(field.key);
+    if (field.required) return inDays ? this.t('catalog.iepTemplates.daysHint') : undefined;
+    return this.t(`catalog.iepTemplates.${inDays ? 'daysOffHint' : 'offHint'}`);
   }
 
   protected textOf(key: string): string {
@@ -296,20 +304,24 @@ export class IepTemplatePage extends EntryPage {
   }
 
   protected makeDefault(range: DefinitionSummary): void {
+    const here = this.stillHere();
+    const done = () => {
+      if (!here()) return;
+      this.acting.set(false);
+      this.refresh();
+    };
     this.acting.set(true);
     this.api.setDefaultTemplate(range.id, this.entry()!.id).subscribe({
       next: () => {
-        this.acting.set(false);
         this.notifications.success('catalog.iepTemplates.defaultChanged', {
           name: localName(this.language.code(), range.nameAr, range.nameEn),
         });
-        this.refresh();
+        done();
       },
       error: (error: ApiError) => {
-        this.acting.set(false);
         const key = inlineApiErrorKey(error);
         if (key) this.notifications.error(key, error.args);
-        this.refresh();
+        done();
       },
     });
   }

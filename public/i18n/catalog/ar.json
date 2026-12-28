@@ -336,7 +336,8 @@
     }
   },
   "cards": {
-    "details": "عرض التفاصيل"
+    "details": "عرض التفاصيل",
+    "notSaved": "لم تُحفظ تعديلات «{{name}}». {{reason}}"
   },
   "ageRanges": {
     "title": "الفئات العمرية",
@@ -378,15 +379,17 @@
     "subtitle": "المدة والفترات والأقسام والإعدادات التي تبدأ بها الخطة التربوية الفردية الجديدة.",
     "note": "لا يحمل القالب أهدافًا عامة ولا أهدافًا تدريسية ولا خدمات. تعديله يغيّر الخطط الجديدة فقط.",
     "all": "كل القوالب",
-    "ages": "الأعمار",
     "extraSections": "الأقسام الإضافية",
     "noSections": "لا أقسام إضافية",
     "withEveryAge": "مع القوالب التي تناسب كل الأعمار.",
+    "noMatch": "لا قالب يطابق البحث والمرشحات.",
     "makeDefault": "اجعله الافتراضي لفئة «{{name}}»",
     "defaultChanged": "أصبح هذا القالب هو الافتراضي لفئة «{{name}}».",
     "noNote": "لم تُكتب ملاحظة بعد.",
     "off": "متوقف",
     "offHint": "اتركه فارغًا لإيقاف هذه القاعدة.",
+    "daysHint": "عدد من الأيام.",
+    "daysOffHint": "عدد من الأيام. اتركه فارغًا لإيقاف هذه القاعدة.",
     "guardianSeesNothing": "لا شيء",
     "standard": "القالب القياسي",
     "standardNote": "يناسب كل الأعمار وهو نشط دائمًا.",
@@ -399,7 +402,9 @@
     },
     "settings": {
       "whenToUse": "متى يُستخدم",
+      "ageRanges": "الفئات العمرية",
       "length": "المدة",
+      "lengthMonths": "عدد الأشهر",
       "noticeDays": "فترة التنبيه قبل النهاية",
       "graceDays": "فترة السماح بعد النهاية",
       "guardianSees": "يرى في البداية",
@@ -615,17 +620,17 @@
     "endMonths": "النهاية (بالأشهر)",
     "length": "المدة",
     "lengthMonths": "عدد الأشهر",
-    "noticeDays": "فترة التنبيه (بالأيام)",
-    "graceDays": "فترة السماح (بالأيام)",
+    "noticeDays": "فترة التنبيه قبل النهاية (بالأيام)",
+    "graceDays": "فترة السماح بعد النهاية (بالأيام)",
     "behaviourPlan": "خطة السلوك",
     "transitionPlan": "خطة الانتقال",
     "familyRole": "دور الأسرة",
     "consultation": "الاستشارة",
-    "sessionsWithoutImprovement": "الجلسات بلا تحسن",
-    "daysWithoutSession": "الأيام بلا جلسة",
-    "followUpCheckDays": "الأيام حتى فحص المتابعة",
-    "guardianSees": "ما يراه ولي الأمر",
-    "whenToUse": "متى يُستخدم هذا القالب"
+    "sessionsWithoutImprovement": "المراجعة بعد جلسات بلا تحسّن",
+    "daysWithoutSession": "المراجعة بعد أيام بلا جلسة",
+    "followUpCheckDays": "فحص المتابعة بعد الإتقان (بالأيام)",
+    "guardianSees": "يرى في البداية",
+    "whenToUse": "متى يُستخدم"
   },
   "values": {
     "skillItemTypes": {

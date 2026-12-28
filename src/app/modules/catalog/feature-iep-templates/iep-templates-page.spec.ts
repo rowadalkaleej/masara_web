@@ -63,7 +63,27 @@ async function open(permissions: string[], url = LIST) {
   const cards = () => [...page.el.querySelectorAll<HTMLElement>('app-catalog-template-card')];
   const names = () => cards().map((c) => c.querySelector('.name')!.textContent.trim());
   const card = (name: string) => cards()[names().indexOf(name)];
-  return { ...page, names, card };
+  /** Opens the filter with this label. Answers with its options. */
+  const options = (label: string) => {
+    const select = page.harness.fixture.debugElement
+      .queryAll(By.directive(MatSelect))
+      .find((s) => s.nativeElement.getAttribute('aria-label') === label)!;
+    (select.componentInstance as MatSelect).open();
+    page.harness.detectChanges();
+    return [...document.querySelectorAll<HTMLElement>('mat-option')];
+  };
+  const choose = (label: string, option: string) =>
+    options(label)
+      .find((o) => o.textContent.trim() === option)!
+      .click();
+  /** Answers the list, once it is asked for with these parameters. */
+  const answer = async (params: Record<string, string>, items: object[]) => {
+    const r = await page.requestTo(`${API}/iep-templates`, params);
+    r.flush({ items, page: 1, pageSize: 100, totalCount: items.length });
+    await page.tick();
+    return r.request.params;
+  };
+  return { ...page, names, card, options, choose, answer };
 }
 
 describe('the list of IEP templates', () => {
@@ -109,10 +129,7 @@ describe('the list of IEP templates', () => {
 
   it('shows the templates of an Age range with those for every age, and keeps it in the address', async () => {
     const page = await open(READER);
-    const select = page.harness.fixture.debugElement.query(By.directive(MatSelect));
-    (select.componentInstance as MatSelect).open();
-    page.harness.detectChanges();
-    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    const options = page.options('catalog.ageRanges.singular');
     expect(options.map((o) => o.textContent.trim())).toEqual([
       'definitions.list.any',
       'r1 ar',
@@ -133,6 +150,56 @@ describe('the list of IEP templates', () => {
     expect(gone.names()).toHaveLength(5);
   });
 
+  it('is searched and filtered by state and review as the other lists are, and keeps it in the address', async () => {
+    const page = await open(READER);
+    const at = () => TestBed.inject(Router).url;
+    const search = page.el.querySelector<HTMLInputElement>('input[aria-label="common.search"]')!;
+    search.value = 'plan ';
+    search.dispatchEvent(new Event('input'));
+    expect((await page.answer({ search: 'plan' }, TEMPLATES.slice(0, 3))).get('sort')).toBe('code');
+    expect(page.names()).toEqual(['t1 ar', 't2 ar', 't3 ar']);
+    expect(at()).toContain('search=plan');
+    // A space at the end is still there when the next word is typed.
+    expect(search.value).toBe('plan ');
+
+    page.choose('definitions.fields.status', 'status.inactive');
+    await page.answer({ search: 'plan', status: 'inactive' }, [TEMPLATES[2]]);
+    page.choose('definitions.review.label', 'definitions.review.notReviewed');
+    await page.answer({ search: 'plan', status: 'inactive', review: 'needed' }, [TEMPLATES[2]]);
+    page.choose('catalog.ageRanges.singular', 'r1 ar');
+    await vi.waitFor(() => expect(at()).toContain('ageRange=r1'));
+    for (const part of ['search=plan', 'status=inactive', 'review=needed']) {
+      expect(at()).toContain(part);
+    }
+    await page.tick();
+    expect(page.names()).toEqual(['t3 ar']);
+  });
+
+  it('opens with the filters of the address, and says when nothing matches', async () => {
+    const page = await openCatalog(
+      `${LIST}?search=plan&status=active&review=done&ageRange=r2`,
+      ROUTES,
+      READER,
+    );
+    const list = await page.requestTo(`${API}/iep-templates`, {
+      search: 'plan',
+      status: 'active',
+      review: 'done',
+    });
+    list.flush({ items: [TEMPLATES[2]], page: 1, pageSize: 100, totalCount: 1 });
+    page.http
+      .expectOne((r) => r.url === `${API}/age-ranges`)
+      .flush({ items: [range('r1', 0), range('r2', 36)], page: 1, pageSize: 100, totalCount: 2 });
+    page.http.expectOne(`${API}/iep-templates/offered`).flush(OFFERED);
+    await page.tick();
+    expect(
+      page.el.querySelector<HTMLInputElement>('input[aria-label="common.search"]')!.value,
+    ).toBe('plan');
+    // The only one that the API found is for another range.
+    expect(page.el.querySelector('app-catalog-template-card')).toBeNull();
+    expect(page.el.textContent).toContain('catalog.iepTemplates.noMatch');
+  });
+
   it('offers a new template only to who may add one', async () => {
     const add = (el: HTMLElement) => el.querySelector(`a[href="${LIST}/new"]`);
     const reader = await open(READER);
@@ -151,6 +218,8 @@ describe('the list of IEP templates', () => {
     await page.tick();
     page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
     await page.tick();
-    page.http.expectOne(`${API}/iep-templates/offered`);
+    expect(
+      page.http.match(`${API}/iep-templates/offered`).filter((r) => !r.cancelled),
+    ).toHaveLength(1);
   });
 });
