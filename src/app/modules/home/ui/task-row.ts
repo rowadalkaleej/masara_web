@@ -15,6 +15,9 @@ const ICONS: Record<TaskKind, string> = {
   finishSession: 'event_note',
   completeSession: 'event_note',
   moreSessions: 'event_note',
+  reviewObjective: 'edit_note',
+  objectiveWithoutSession: 'schedule',
+  checkObjective: 'task_alt',
   enterMarks: 'edit_note',
   approveSheets: 'grading',
   approveYearResults: 'grading',
@@ -59,6 +62,9 @@ const ICONS: Record<TaskKind, string> = {
             ·
           }
           <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
+        }
+        @if (t.since) {
+          · {{ 'home.notes.since' | transloco }} <bdi>{{ t.since | appDate }}</bdi>
         }
         @if (!compact() && t.due) {
           <span class="due-inline"> · {{ t.due | appDate }}</span>

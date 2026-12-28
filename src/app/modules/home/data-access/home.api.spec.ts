@@ -16,6 +16,7 @@ const STUDENTS = '/api/v1/diagnosis/care-team/my-students?page=1&pageSize=5';
 const CLASSES = '/api/v1/iep/accommodations/mine';
 const SESSIONS = '/api/v1/iep/sessions/mine?page=1&pageSize=1';
 const NEEDING_ACTION = '/api/v1/iep/sessions/mine/needing-action?page=1&pageSize=5';
+const ATTENTION = '/api/v1/iep/attention-list/mine';
 const WAITING = '/api/v1/conversations/branches/b1/inbox/waiting';
 const line = {
   student: {
@@ -31,7 +32,9 @@ const line = {
 
 describe('the parts of the staff home', () => {
   let answerAction: (asked: TestRequest) => void;
+  let answerAttention: (asked: TestRequest) => void;
   beforeEach(() => {
+    answerAttention = (asked) => asked.flush({ waitsForDecision: [], worthALook: [] });
     answerAction = (asked) => asked.flush({ items: [], totalCount: 0 });
   });
 
@@ -77,7 +80,9 @@ describe('the parts of the staff home', () => {
     if (systemKeys.some((key) => ['teacher', 'specialist'].includes(key))) {
       answerSessions(http.expectOne(SESSIONS));
       answerAction(http.expectOne(NEEDING_ACTION));
+      answerAttention(http.expectOne(ATTENTION));
     } else {
+      http.expectNone(ATTENTION);
       http.expectNone(SESSIONS);
       http.expectNone(NEEDING_ACTION);
     }
@@ -147,6 +152,23 @@ describe('the parts of the staff home', () => {
     expect(data()!.mySections).toEqual([]);
     expect(data()!.myPendingObjectives).toEqual([]);
     expect(data()!.careTeamStudents).toEqual({ items: [], totalCount: 0 });
+  });
+
+  it('have the objectives that wait for a specialist, and stand without them when they could not be read', () => {
+    const item = { kind: 'NoSession', subjectId: 'o1', iepId: 'i1', since: '2026-04-06' };
+    const read = () => {
+      const { http, data } = setUp('specialist');
+      http.expectOne(SECTIONS).flush([]);
+      http.expectOne(PENDING).flush([]);
+      http.expectOne(STUDENTS).flush({ items: [], totalCount: 0 });
+      return data()!.worthALook;
+    };
+    answerAttention = (asked) => asked.flush({ waitsForDecision: [], worthALook: [item] });
+    expect(read()).toEqual([item]);
+
+    TestBed.resetTestingModule();
+    answerAttention = (asked) => asked.flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(read()).toEqual([]);
   });
 
   describe('with the accommodations in class', () => {

@@ -173,6 +173,23 @@ export interface ObjectiveMastery {
   followUpCheck: FollowUpCheck | null;
 }
 
+/** That an objective needs review, by one of two rules. It changes nothing about the objective. */
+export interface ReviewFlag {
+  id: string;
+  /** The last results are no better than those before, or it had no session for some days. The settings of the IEP have the numbers. */
+  kind: 'NoImprovement' | 'NoSession';
+  since: string;
+  /** The last one. The flag stays until its rule no longer holds or somebody dismisses it. */
+  answer: ReviewFlagAnswer | null;
+}
+
+export interface ReviewFlagAnswer {
+  by: IepPerson;
+  at: string;
+  /** Null when the target or the mastery rule was changed. */
+  note: string | null;
+}
+
 export interface IepObjective extends ObjectiveWording {
   id: string;
   /** Null for one in own words. */
@@ -220,6 +237,8 @@ export interface IepObjective extends ObjectiveWording {
   canDecide: boolean;
   /** Null when it has no status. */
   progress: ObjectiveProgress | null;
+  /** The open ones. Who has `canEdit` answers and dismisses them. Never on paper. */
+  reviewFlags: ReviewFlag[];
 }
 
 /** What a person fills in on an objective. All of it is sent together. */
@@ -525,7 +544,9 @@ export type HistoryKind =
   | 'ReportPrepared'
   | 'ReportNewVersion'
   | 'ReportWithdrawn'
-  | 'ReportDiscardedBySystem';
+  | 'ReportDiscardedBySystem'
+  | 'ReviewFlagAnswered'
+  | 'ReviewFlagDismissed';
 
 export interface HistoryItem {
   id: string;

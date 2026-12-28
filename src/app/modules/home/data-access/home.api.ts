@@ -45,6 +45,7 @@ const OBJECTIVE_AUTHORS = [...CARE_TEAM_ROLES, ...SUPERVISOR_ROLES];
 
 const NO_STUDENTS: CareTeamStudents = { items: [], totalCount: 0 };
 const NO_SESSIONS: SessionsNeedingAction = { items: [], totalCount: 0 };
+const NOTHING_TO_LOOK_AT: Pick<HomeData, 'worthALook'> = { worthALook: [] };
 /** How many sessions have a task of their own. */
 const MOST_SESSIONS = 5;
 
@@ -156,6 +157,13 @@ export class HomeApi {
             new HttpParams().set('page', 1).set('pageSize', MOST_SESSIONS),
           )
         : of(NO_SESSIONS),
+      // Not for a Supervisor, also when they are on a care team: their page keeps the work queue that it has.
+      worthALook:
+        onCareTeams && !this.branch.holdsRole(SUPERVISOR_ROLES)
+          ? this.get('/iep/attention-list/mine', NOTHING_TO_LOOK_AT).pipe(
+              map(({ worthALook }) => worthALook),
+            )
+          : of([]),
       reportsToPublish: this.branch.holdsRole(SUPERVISOR_ROLES)
         ? this.get<ReportToPublish[]>('/iep/reports/to-publish', [])
         : of([]),
@@ -197,6 +205,7 @@ export class HomeApi {
         classAccommodations: [],
         sessionStudents: 0,
         sessionsNeedingAction: NO_SESSIONS,
+        worthALook: [],
         reportsToPublish: [],
         waitingConversations: 0,
       })),

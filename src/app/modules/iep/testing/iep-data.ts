@@ -111,6 +111,7 @@ export const objective: IepObjective = {
   canRemove: true,
   canDecide: false,
   progress: null,
+  reviewFlags: [],
 };
 
 /** One that Mona wrote for the same point, as a Supervisor gets it. */

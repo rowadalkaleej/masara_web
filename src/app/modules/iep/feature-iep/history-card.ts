@@ -100,6 +100,7 @@ const WHOLE = new Set([
   'sessionsNotHeld',
   'followUpCheckOn',
   'reportPeriod',
+  'reviewFlag',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
