@@ -60,8 +60,7 @@ describe('an objective that needs review', () => {
     post.flush(inProgress(flagged(noImprovement, { ...noSession, answer })));
     await page.render();
     expect(item(page).querySelector('form')).toBeNull();
-    expect(words(flags(page)[1])).toContain('Picture cards');
-    expect(words(flags(page)[1])).toContain('Sara · 10/04/2026');
+    expect(words(flags(page)[1])).toContain('Picture cards Sara · 10/04/2026');
     expect(words(flags(page)[0])).not.toContain('Picture cards');
   });
 

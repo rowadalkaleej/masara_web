@@ -53,9 +53,9 @@ export type FlagAction = 'answer' | 'change' | 'dismiss';
         } @else {
           {{ 'iep.review.changed' | transloco }}
         }
-        <span class="muted"
-          >{{ answer.by | iepPerson }} · <bdi>{{ answer.at | appDate }}</bdi></span
-        >
+        <span class="muted">
+          {{ answer.by | iepPerson }} · <bdi>{{ answer.at | appDate }}</bdi>
+        </span>
       </p>
     }
     @if (canAct()) {
