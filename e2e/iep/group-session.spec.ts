@@ -206,8 +206,14 @@ test('a Supervisor groups two sessions, and the teacher starts them once and rec
       const arabic = await newPhone(browser, 'ar');
       await signIn(arabic, MOHAMED);
       await arabic.goto('/iep/my-week');
-      const own = arabic.locator('app-my-week .session').filter({ hasText: `${SECOND} ${run}` });
-      await expect(own).toContainText('مجموعة مع');
+      // Each of the two names the other one.
+      const withGroup = arabic.locator('app-my-week .session').filter({ hasText: run });
+      await expect(withGroup).toHaveCount(2);
+      for (const about of [FIRST, SECOND]) {
+        await expect(
+          withGroup.filter({ hasText: new RegExp(`مجموعة مع .*${about} ${run}`) }),
+        ).toHaveCount(1);
+      }
       await expectNoViolations(arabic, 'the week with a group in Arabic');
       expect(await overflow(arabic)).toBe(0);
       await arabic.context().close();
