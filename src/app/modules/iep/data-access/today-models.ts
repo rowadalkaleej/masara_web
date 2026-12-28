@@ -2,7 +2,7 @@ import type { ScheduleRoom } from './class-schedule-models';
 import type { IepStudent } from './models';
 import type { IepSession, SessionNeedingAction } from './session-models';
 
-/** DTOs of the day and the week of who holds sessions (`MyDayMessages.cs` of the API). */
+/** DTOs of the day and the week of who holds sessions, and of the groups that they run (`MyDayMessages.cs` and `SessionGroupMessages.cs` of the API). */
 
 /** A session in the Today list. */
 export interface TodaySession {
@@ -14,14 +14,28 @@ export interface TodaySession {
   blockedBy: string[];
 }
 
+/** One session, or the Planned sessions of one group, which are started together. */
+export interface TodayRow {
+  /** Null for a single session. */
+  groupId: string | null;
+  room: ScheduleRoom | null;
+  /** Every session of it does. */
+  canStart: boolean;
+  /** What is in the way of any of them. Of a group also `iep.sessions.not_yours`: the caller may no longer record all of it. */
+  blockedBy: string[];
+  /** At least one. */
+  sessions: TodaySession[];
+}
+
 export interface MyToday {
   /** Null for who holds no sessions. */
   today: string | null;
-  /** How many `sessions` there are. */
+  /** How many `rows` there are. */
   left: number;
   /** Those of today, then those of earlier days, and last those whose student or Room is busy now. */
-  sessions: TodaySession[];
-  running: SessionNeedingAction | null;
+  rows: TodayRow[];
+  /** Nothing, one session, or several of one group. */
+  running: SessionNeedingAction[];
   /** Those that are left open too long. */
   leftOpen: SessionNeedingAction[];
   /** Complete or Not held, today. */
@@ -34,6 +48,8 @@ export interface MyWeekSession {
   room: ScheduleRoom | null;
   /** Its number in the day, from 1. */
   position: number;
+  /** The same for the sessions of a group; null for none. */
+  groupId: string | null;
 }
 
 export interface MyWeekDay {
@@ -50,4 +66,19 @@ export interface MyWeek {
   startDate: string | null;
   endDate: string | null;
   days: MyWeekDay[];
+}
+
+/** A session of a group. What is recorded in it is read and saved as that of any other. */
+export interface SessionOfGroup {
+  student: IepStudent;
+  session: IepSession;
+  runningSince: string | null;
+  isLeftOpenTooLong: boolean;
+}
+
+export interface SessionGroup {
+  id: string;
+  room: ScheduleRoom | null;
+  /** Those that the caller may record, by the name of the student. */
+  sessions: SessionOfGroup[];
 }

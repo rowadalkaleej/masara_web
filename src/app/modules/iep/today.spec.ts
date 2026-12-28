@@ -131,7 +131,7 @@ describe('the details of a session in the Today list', () => {
     start.flush(recording);
     await page.render();
     await dialogGone(page);
-    await page.answer(dayWith([ofToday(1, 'Omar')], { running }));
+    await page.answer(dayWith([ofToday(1, 'Omar')], { running: [running] }));
     expect(words(page.el.querySelector('h1'))).toBe('Reem');
     expect(words(page.el.querySelector('header p'))).toBe('Speech therapy');
     expect(words(document.activeElement)).toBe('iep.record.runningSince 10:30');
@@ -247,7 +247,7 @@ describe('a session that runs', () => {
   it('fills the page also when it was started on another device', async () => {
     const page = await open(dayWith([ofToday(1, 'Omar')]));
     document.dispatchEvent(new Event('visibilitychange'));
-    await page.answer(dayWith([ofToday(1, 'Omar')], { running }));
+    await page.answer(dayWith([ofToday(1, 'Omar')], { running: [running] }));
     expect(page.el.querySelector('app-running-now')).not.toBeNull();
     expect(page.el.textContent).not.toContain('Omar');
   });
@@ -257,7 +257,7 @@ describe('a session that runs', () => {
     vi.useFakeTimers({
       ...{ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW, shouldAdvanceTime: true },
     });
-    const page = await open(dayWith([ofToday(1, 'Omar')], { running }));
+    const page = await open(dayWith([ofToday(1, 'Omar')], { running: [running] }));
     // It is 45 minutes long and began half an hour ago, so an hour is left.
     await vi.advanceTimersByTimeAsync(59 * 60_000);
     page.http.expectNone(TODAY);
@@ -283,10 +283,10 @@ describe('"My week"', () => {
       day('2026-04-05', {
         sessions: [
           {
-            ...{ student, position: 1, room: { id: 'r1', name: 'Blue' } },
+            ...{ student, position: 1, room: { id: 'r1', name: 'Blue' }, groupId: null },
             session: session(1, { status: 'Complete' }),
           },
-          { student, position: 2, room: null, session: session(2) },
+          { student, position: 2, room: null, groupId: null, session: session(2) },
         ],
       }),
       day('2026-04-06'),

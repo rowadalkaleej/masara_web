@@ -867,6 +867,14 @@
       "not_shown": "The guardians see nothing of this IEP now, so the report cannot be published.",
       "comment_needed": "Write and save the message to the guardian before you publish the report.",
       "content_changed": "The report says something else by now. Read it again before you publish it."
+    },
+    "session_groups": {
+      "not_a_group_service": "Only sessions of a group service can be in a group.",
+      "another_teacher": "The sessions of a group have the same teacher.",
+      "another_day": "The sessions of a group are on the same day.",
+      "same_student": "The group has a session of this student already.",
+      "approve_first": "One of these sessions counts already, and the other one only once the week is approved. Approve the week first.",
+      "not_found": "This group is no longer there, or you cannot record it."
     }
   },
   "measurementTypes": {
@@ -1333,6 +1341,16 @@
   },
   "myWeek": {
     "title": "My week"
+  },
+  "group": {
+    "title": "Group",
+    "session": "Group session",
+    "with": "Group with {{names}}",
+    "notYours": "You can no longer record every student of this group, so you cannot start it. A Supervisor can start it.",
+    "students": "Students of the group",
+    "toSession": "To the page of this session",
+    "said": "{{name}}: {{text}}",
+    "unsaved": "Something is not saved yet for {{names}}. It is lost if you leave now."
   },
   "classView": {
     "title": "Accommodations in class",
@@ -2319,6 +2337,20 @@
       "removed": "Removed from the week: {{service}}, {{student}}",
       "roomIsFull": "This Room is full on the chosen day. Choose another Room or another day."
     },
+    "group": {
+      "title": "Group",
+      "canJoin": "Can join",
+      "nobody": "No other session of this day can join.",
+      "inAnother": "In another group now, which it would leave",
+      "takesRoom": "Whoever joins gets the Room of this session.",
+      "add": "Add to the group: {{student}}, {{service}}",
+      "remove": "Take out of the group: {{student}}, {{service}}",
+      "added": "In the group now: {{student}}",
+      "removed": "No longer in the group: {{student}}",
+      "roomOfAll": "The Room changes for the whole group.",
+      "leaves": "With another day, this session leaves its group.",
+      "notPlanned": "A session of the group is no longer planned, so nothing was changed."
+    },
     "why": {
       "past": "Past",
       "iepOver": "IEP over",
@@ -2395,6 +2427,8 @@
       "priority": "Priority changed from {{from}} to {{to}}.",
       "inRoom": "Room: {{to}}.",
       "withPriority": "Priority: {{to}}.",
+      "grouped": "Joined a group on {{day}}.",
+      "ungrouped": "Is in no group any more, on {{day}}.",
       "order": "Another order of the day of {{teacher}}, {{day}}.",
       "teacher": "Teacher: {{name}}"
     }

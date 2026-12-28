@@ -274,9 +274,17 @@ export async function activate(
   {
     providerId,
     serviceId,
+    mode = 'Individual',
     endDate = dayFromNow(200),
     guardianSees = ['GoalsAndObjectives', 'Services'],
-  }: { providerId: string; serviceId: string; endDate?: string; guardianSees?: string[] },
+  }: {
+    providerId: string;
+    serviceId: string;
+    /** One that the catalog offers for the service. */
+    mode?: 'Individual' | 'Group';
+    endDate?: string;
+    guardianSees?: string[];
+  },
 ): Promise<void> {
   const iep = `/api/v1/iep/ieps/${iepId}`;
   const { missing } = await head.get<{ missing: string[] }>(`${iep}/activation`);
@@ -287,7 +295,7 @@ export async function activate(
     await writeWithResponsible(head, iepId, 'Counts to ten', providerId);
   }
   if (missing.includes('SessionService')) {
-    await head.post(`${iep}/session-services`, { serviceId, providerId, mode: 'Individual' });
+    await head.post(`${iep}/session-services`, { serviceId, providerId, mode });
   }
   await head.post(`${iep}/activate`, { endDate, guardianSees });
 }
@@ -346,14 +354,21 @@ export async function cancelIep(
  */
 export async function startedDraft(
   { page, request, browser }: { page: Page; request: APIRequestContext; browser: Browser },
-  names: { about: string; email: string; discipline: string; service: string },
+  names: {
+    about: string;
+    email: string;
+    discipline: string;
+    service: string;
+    /** That of the service in the catalog. */
+    mode?: 'Individual' | 'Group';
+  },
 ) {
   const ahmed = await ApiAs.signIn(request, AHMED);
   const studentId = await applicant(ahmed, names.about);
   const head = await asHeadSupervisor(page, request, names.email);
   const { picked, rating, category } = await discipline(head, studentId, names.discipline);
   const service = await makeLinked(head, '/api/v1/catalog/services', names.service, category.id, {
-    mode: 'Individual',
+    mode: names.mode ?? 'Individual',
     sessionMinutes: 45,
     sessionsPerWeek: 2,
   });

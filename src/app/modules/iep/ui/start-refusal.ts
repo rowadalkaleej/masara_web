@@ -12,7 +12,14 @@ import { isolated } from './iep-ui';
   template: `
     @let r = refusal();
     <div class="alert alert-danger" role="alert">
-      <p>{{ r.key | transloco: { room: roomOf(r) } }}</p>
+      <p>
+        @if (student(); as name) {
+          <strong
+            ><bdi>{{ name }}</bdi></strong
+          ><br />
+        }
+        {{ r.key | transloco: { room: roomOf(r) } }}
+      </p>
       @if (r.runningSessionId; as id) {
         <a [routerLink]="['/iep/sessions', id]" [state]="from()">{{
           'iep.record.openRunning' | transloco
@@ -41,6 +48,8 @@ import { isolated } from './iep-ui';
 })
 export class StartRefusalAlert {
   readonly refusal = input.required<StartRefusal>();
+  /** Whom of a group it is about. */
+  readonly student = input<string>();
   /** The state of the navigation to the other session. */
   readonly from = input<object>({});
 

@@ -10,7 +10,7 @@ import {
   SessionObjective,
   SessionRecordValues,
 } from '../data-access/session-models';
-import { MyToday, TodaySession } from '../data-access/today-models';
+import { MyToday, TodayRow, TodaySession } from '../data-access/today-models';
 import { activated, draft, mona, sara, speech } from './iep-data';
 
 /** Speech therapy with 24 sessions, on an Active IEP from 12 March to 25 June 2026 with 7 days of grace. */
@@ -128,8 +128,8 @@ export const mine: MyStudentSessions = {
 export const noDay: MyToday = {
   today: null,
   left: 0,
-  sessions: [],
-  running: null,
+  rows: [],
+  running: [],
   leftOpen: [],
   done: [],
 };
@@ -150,11 +150,28 @@ export const ofToday = (
   blockedBy: [],
   ...rest,
 });
-export const dayWith = (sessions: TodaySession[], rest: Partial<MyToday> = {}): MyToday => ({
+/** These sessions as one group. */
+export const groupOf = (
+  groupId: string | null,
+  sessions: TodaySession[],
+  rest: Partial<TodayRow> = {},
+): TodayRow => ({
+  groupId,
+  room: sessions[0].room,
+  canStart: sessions.every((one) => one.session.canStart),
+  blockedBy: [...new Set(sessions.flatMap((one) => one.blockedBy))],
+  sessions,
+  ...rest,
+});
+/** A session by itself is a row by itself. */
+export const dayWith = (
+  rows: (TodayRow | TodaySession)[],
+  rest: Partial<MyToday> = {},
+): MyToday => ({
   ...noDay,
   today: '2026-04-07',
-  left: sessions.length,
-  sessions,
+  left: rows.length,
+  rows: rows.map((row) => ('sessions' in row ? row : groupOf(null, [row]))),
   ...rest,
 });
 

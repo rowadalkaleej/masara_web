@@ -344,6 +344,7 @@ function addMonths(month: string, months: number): string {
                 [days]="w.days"
                 [students]="students()"
                 [items]="w.items"
+                [allStudents]="w.students"
                 [colours]="colours()"
                 [canPlan]="store.canPlan()"
                 (opened)="openSession($event)"
