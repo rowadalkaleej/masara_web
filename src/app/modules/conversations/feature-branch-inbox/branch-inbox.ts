@@ -32,6 +32,7 @@ import { changesLists } from '../data-access/live-events';
 import { liveProblem } from '../data-access/live-problem';
 import { EMPTY_PAGE, InboxItem, Page } from '../data-access/models';
 import { Reloads } from '../data-access/reloads';
+import { followWaitingCount } from '../data-access/waiting-count';
 import { SupervisorScope } from '../data-access/supervisor-scope';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { ConversationTitlePipe } from '../ui/conversation-title';
@@ -217,6 +218,7 @@ export class BranchInbox {
       .events(inject(DestroyRef))
       .pipe(filter(changesLists))
       .subscribe(() => this.reloads.soon());
+    followWaitingCount();
   }
 
   protected onPage({ page, pageSize }: PageQuery): void {

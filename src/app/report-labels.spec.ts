@@ -232,29 +232,30 @@ describe('progress reports, with the real translations', () => {
   it.each([
     [
       arabic,
-      ['جديد لكم: تقرير تقدم', 'قراءة تقرير تقدم جديد', 'تقرير بانتظار النشر'],
-      ['محدّث لكم: تقرير تقدم', 'قراءة تقرير تقدم محدّث', 'تقرير ختامي بانتظار النشر'],
+      ['جديد لكم تقرير تقدم ·', 'قراءة تقرير تقدم جديد', 'تقرير بانتظار النشر'],
+      ['تقرير تقدم محدّث ·', 'قراءة تقرير تقدم محدّث', 'تقرير ختامي بانتظار النشر'],
       'تقرير فصلي بانتظار النشر',
     ],
     [
       english,
-      ['New for you: a progress report', 'Read a new progress report', 'Report to publish'],
-      ['Updated for you: a progress report', 'Read an updated', 'Final report to publish'],
+      ['New for you A progress report ·', 'Read a new progress report', 'Report to publish'],
+      ['An updated progress report ·', 'Read an updated', 'Final report to publish'],
       'Term report to publish',
     ],
   ] as const)('the home page has its lines: %#', async (given, first, updated, ofTerm) => {
     // Only for the languages and the settings around it.
     await openForGuardian('/my-children/s1/iep', given);
     const child = { studentId: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
+    const sibling = { studentId: 's2', fullNameAr: 'علي', fullNameEn: 'Ali' };
     const days = { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' };
     const student = { id: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
     const unopened = { ...days, studentId: 's1' };
     const toPublish = { ...days, student, term: null };
     const data = {
-      children: [child],
+      children: [child, sibling],
       unopenedReports: [
         { ...unopened, isUpdated: false },
-        { ...unopened, reportId: 'r2', isUpdated: true },
+        { ...unopened, studentId: 's2', reportId: 'r2', isUpdated: true },
       ],
       reportsToPublish: [
         { ...toPublish, kind: 'OnDemand', versionNumber: 1 },
@@ -264,6 +265,7 @@ describe('progress reports, with the real translations', () => {
       ...{ parentItemsToAnswer: [], activitiesToDo: [], myStudents: [], uncoveredCareTeams: [] },
       ...{ mySections: [], myPendingObjectives: [], classAccommodations: [], sessionStudents: 0 },
       sessionsNeedingAction: { items: [], totalCount: 0 },
+      unopenedConversations: [],
       careTeamStudents: { items: [], totalCount: 0 },
       ...{ students: null, education: null, overview: null },
     } as unknown as HomeData;

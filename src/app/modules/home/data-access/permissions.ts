@@ -5,4 +5,8 @@ export const HP = {
   branchesView: 'organization.branches.view',
   studentsView: 'students.students.view',
   studentsViewAssigned: 'students.students.view_assigned',
+  educationView: 'education.structure.view',
+  teachersView: 'education.teachers.view',
+  usersView: 'identity.users.view',
+  supervisorsAppoint: 'identity.supervisors.appoint',
 } as const;

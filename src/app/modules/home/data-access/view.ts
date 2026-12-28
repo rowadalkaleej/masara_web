@@ -12,7 +12,7 @@ export function shownBranches(d: HomeData): Set<string> {
   ]);
 }
 
-/** Counts for the menu, keyed by route: score entry, results, the diagnosis sections to fill, the sessions that wait, and new reports. */
+/** Counts for the menu, keyed by route: score entry, results, the diagnosis sections to fill, the sessions that wait, new reports, and the conversations. */
 export function badgeCounts(d: HomeData): Record<string, number> {
   const sum = (values: (number | null | undefined)[]) =>
     values.reduce<number>((n, v) => n + (v ?? 0), 0);
@@ -24,5 +24,7 @@ export function badgeCounts(d: HomeData): Record<string, number> {
     '/diagnosis': d.mySections.length,
     '/iep/sessions': d.sessionsNeedingAction.totalCount,
     '/my-children': d.unopenedReports.length,
+    '/conversations': d.unopenedConversations.length,
+    '/conversations/inbox': d.waitingConversations,
   };
 }

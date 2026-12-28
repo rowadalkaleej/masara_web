@@ -1,0 +1,250 @@
+import { TestBed } from '@angular/core/testing';
+import { MatIconRegistry } from '@angular/material/icon';
+import { FakeMatIconRegistry } from '@angular/material/icon/testing';
+import { AuthService, BranchContextService } from '@core';
+import { openCatalog } from '@modules/catalog/testing/open-catalog';
+import { educationRoutes } from '@modules/education/education.routes';
+import { homeRoutes } from '@modules/home/home.routes';
+import arRoot from '../../public/i18n/ar.json';
+import arEducation from '../../public/i18n/education/ar.json';
+import enEducation from '../../public/i18n/education/en.json';
+import enRoot from '../../public/i18n/en.json';
+import arHome from '../../public/i18n/home/ar.json';
+import enHome from '../../public/i18n/home/en.json';
+
+const arabic = {
+  language: 'ar' as const,
+  dir: 'rtl',
+  translations: { ...arRoot, education: arEducation, home: arHome },
+};
+const english = {
+  language: 'en' as const,
+  dir: 'ltr',
+  translations: { ...enRoot, education: enEducation, home: enHome },
+};
+type Language = typeof arabic | typeof english;
+
+/** A key without a translation would show as itself, and a sentence without its value as a mark. */
+const RAW = /(home|education|common|definitions|profile)\.\w|[{}]|undefined|null/;
+
+const riyadh = { id: 'ruh', code: 'RUH', nameAr: 'الرياض', nameEn: 'Riyadh', isActive: true };
+const jeddah = { id: 'jed', code: 'JED', nameAr: 'جدة', nameEn: 'Jeddah', isActive: true };
+const words = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
+
+/** Opens a page and answers every request with what is given for it, or with nothing. */
+async function open(
+  url: string,
+  { language, translations }: Language,
+  portal: 'staff' | 'guardian',
+  answers: Record<string, unknown>,
+  branches = [riyadh],
+) {
+  TestBed.overrideProvider(AuthService, {
+    useValue: {
+      accessToken: () => null,
+      isAuthenticated: () => false,
+      user: () => ({ fullName: 'نورة', fullNameEn: 'Noura' }),
+      portal: () => portal,
+      permissions: () => new Set(),
+      hasPermission: () => true,
+      hasPermissionAny: () => true,
+    },
+  });
+  TestBed.overrideProvider(MatIconRegistry, { useValue: new FakeMatIconRegistry() });
+  TestBed.overrideProvider(BranchContextService, {
+    useValue: {
+      branches: () => branches.map((b) => ({ ...b, roles: [] })),
+      activeBranchId: () => 'ruh',
+      activeBranch: () => ({ ...riyadh, roles: [] }),
+      holdsRole: () => false,
+    },
+  });
+  const page = await openCatalog(
+    url,
+    [
+      { path: 'home', children: homeRoutes },
+      { path: 'education', children: educationRoutes },
+    ],
+    [],
+    { language, translations },
+  );
+  for (let i = 0; i < 3; i++) await page.tick();
+  for (const request of page.http.match(() => true)) {
+    const path = request.request.url.replace('/api/v1', '');
+    request.flush((answers[path] ?? (path.endsWith('/home') ? null : [])) as object);
+  }
+  await page.tick();
+  return page.el;
+}
+
+// Here and not beside the screens, because files in a module may not reach the real translations outside it.
+describe('the home pages, with the real translations', () => {
+  afterEach(() => localStorage.removeItem('masara.lang'));
+
+  describe('what an administrator must fix', () => {
+    const overview = (supervision: object | null) => ({
+      ...{ branchCount: 2, activeBranchCount: 2, userCount: 4 },
+      branches: [riyadh, jeddah].map((b) => ({ ...b, managerName: 'سارة', userCount: 2 })),
+      supervision,
+    });
+
+    it.each([
+      {
+        ...arabic,
+        texts: ['لم يُعيَّن مشرف عام للتربية الخاصة', 'فرع بلا مشرف تربية خاصة · جدة'],
+      },
+      {
+        ...english,
+        texts: ['No Head Supervisor appointed', 'Branch without a Supervisor · Jeddah'],
+      },
+    ])('names the problem and opens the users ($language)', async ({ texts, ...given }) => {
+      const el = await open('/home', given, 'staff', {
+        '/organization/overview': overview({
+          hasHeadSupervisor: false,
+          branchIdsWithoutSupervisor: ['jed'],
+        }),
+      });
+      const rows = [...el.querySelectorAll('app-task-row')];
+      expect(rows.map((r) => words(r.querySelector('.title')!))).toEqual(texts);
+      expect(rows.map((r) => r.querySelector('a')!.getAttribute('href'))).toEqual([
+        '/identity/users',
+        '/identity/users?inBranch=jed',
+      ]);
+      expect(el.textContent).not.toMatch(RAW);
+      expect(document.documentElement.dir).toBe(given.dir);
+    });
+
+    it('says nothing of it to who is not told', async () => {
+      const el = await open('/home', english, 'staff', {
+        '/organization/overview': overview(null),
+      });
+      expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
+    });
+  });
+
+  describe('who has no specialization', () => {
+    const home = (...withoutSpecialization: { branchId: string; count: number }[]) => ({
+      '/education/home': { academicYearId: null, branches: [], withoutSpecialization },
+    });
+
+    it.each([
+      { ...arabic, n: 1, says: 'معلم أو أخصائي واحد بلا تخصص مسجل' },
+      { ...arabic, n: 2, says: 'معلمان أو أخصائيان بلا تخصص مسجل' },
+      { ...arabic, n: 3, says: '3 من المعلمين والأخصائيين بلا تخصص مسجل' },
+      { ...arabic, n: 11, says: '11 من المعلمين والأخصائيين بلا تخصص مسجل' },
+      { ...arabic, n: 100, says: '100 من المعلمين والأخصائيين بلا تخصص مسجل' },
+      { ...english, n: 1, says: '1 teacher or specialist has no specialization set' },
+      { ...english, n: 3, says: '3 teachers and specialists have no specialization set' },
+    ])(
+      'are counted, and the line opens their list: $n ($language)',
+      async ({ n, says, ...given }) => {
+        const el = await open('/home', given, 'staff', home({ branchId: 'ruh', count: n }));
+        const line = el.querySelector('.without-specialization')!;
+        expect(words(line)).toBe(says);
+        expect(line.querySelector('a')!.getAttribute('href')).toBe(
+          '/education/staff-without-specialization?inBranch=ruh',
+        );
+      },
+    );
+
+    it('have a line for each branch, with its name, for who works in several', async () => {
+      const counts = home({ branchId: 'ruh', count: 2 }, { branchId: 'jed', count: 1 });
+      const el = await open('/home', english, 'staff', counts, [riyadh, jeddah]);
+      expect([...el.querySelectorAll('.without-specialization')].map(words)).toEqual([
+        '2 teachers and specialists have no specialization setRiyadh',
+        '1 teacher or specialist has no specialization setJeddah',
+      ]);
+    });
+
+    it('have no line when everybody has one', async () => {
+      const el = await open('/home', english, 'staff', home());
+      expect(el.querySelector('.without-specialization')).toBeNull();
+    });
+
+    it.each([
+      { ...arabic, texts: ['بلا تخصص مسجل', 'الدور', 'معلم', 'أخصائي', 'الرقم الوظيفي'] },
+      {
+        ...english,
+        texts: ['No specialization set', 'Role', 'Teacher', 'Specialist', 'Employee code'],
+      },
+    ])('have every text on the list ($language)', async ({ texts, ...given }) => {
+      const person = { fullName: 'عمر', fullNameEn: 'Omar', employeeCode: null };
+      const el = await open('/education/staff-without-specialization', given, 'staff', {
+        '/education/branches/ruh/staff-without-specialization': [
+          { ...person, userId: 'u1', isSpecialist: false },
+          { ...person, userId: 'u2', isSpecialist: true },
+        ],
+      });
+      for (const text of texts) expect(words(el)).toContain(text);
+      expect(el.textContent).not.toMatch(RAW);
+    });
+  });
+
+  describe('the card of a child', () => {
+    const child = {
+      ...{ studentId: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda', studentNumber: 'RA-1' },
+      ...{ branchName: 'الرياض', gradeNameAr: 'أول', gradeNameEn: 'First' },
+      ...{ groupNameAr: null, groupNameEn: null },
+    };
+    const conversations = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ conversationId: `c${i}`, studentId: 's1' }));
+
+    it.each([
+      {
+        ...arabic,
+        lines: ['جديد لكم محادثة فيها رسالة جديدة · هدى', 'مطلوب منكم 5 أشياء: أسئلة وأنشطة · هدى'],
+      },
+      {
+        ...english,
+        lines: [
+          'New for you A conversation with a new message · Huda',
+          'Asked of you 5 things: questions and activities · Huda',
+        ],
+      },
+    ])('has its lines, and none for this week yet ($language)', async ({ lines, ...given }) => {
+      const el = await open('/home', given, 'guardian', {
+        '/students/my-children': [child],
+        '/conversations/mine/unopened': conversations(1),
+        '/diagnosis/my-children/parent-items-to-answer': [{ studentId: 's1', itemCount: 3 }],
+        '/conversations/activity-requests/to-do': [
+          { conversationId: 'c9', studentId: 's1', title: 'هذا الأسبوع', count: 2 },
+        ],
+      });
+      expect([...el.querySelectorAll('.child .line')].map(words)).toEqual(lines);
+      expect(el.textContent).not.toMatch(RAW);
+    });
+
+    const reports = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...{ reportId: `r${i}`, studentId: 's1', kind: 'OnDemand', isUpdated: false },
+        ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
+      }));
+
+    it.each([
+      [arabic, 2, 0, 'محادثتان فيهما رسائل جديدة'],
+      [arabic, 3, 0, '3 محادثات فيها رسائل جديدة'],
+      [arabic, 11, 0, '11 محادثة فيها رسائل جديدة'],
+      [arabic, 100, 0, '100 محادثة فيها رسائل جديدة'],
+      [english, 2, 0, '2 conversations with new messages'],
+      [arabic, 0, 2, 'تقريرا تقدم'],
+      [arabic, 0, 3, '3 تقارير تقدم'],
+      [arabic, 0, 11, '11 تقرير تقدم'],
+      [english, 0, 2, '2 progress reports'],
+      [arabic, 1, 1, 'شيئان جديدان: رسائل وتقارير'],
+      [arabic, 1, 2, '3 أشياء جديدة: رسائل وتقارير'],
+      [arabic, 1, 10, '11 شيئًا جديدًا: رسائل وتقارير'],
+      [english, 1, 1, '2 new things: messages and reports'],
+    ] as const)('has one line for several new things: %#', async (given, n, ofReports, says) => {
+      const el = await open('/home', given, 'guardian', {
+        '/students/my-children': [child],
+        '/conversations/mine/unopened': conversations(n),
+        '/iep/my-children/reports/unopened': reports(ofReports),
+      });
+      expect(el.querySelectorAll('.child .new a')).toHaveLength(1);
+      const link = el.querySelector('.child .new a')!;
+      expect(words(link)).toContain(says);
+      expect(link.getAttribute('href')).toBe(n ? '/conversations' : '/my-children/s1');
+      expect(el.textContent).not.toMatch(RAW);
+    });
+  });
+});

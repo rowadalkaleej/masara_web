@@ -276,6 +276,8 @@ export class AuthService {
     if (!user || !this.branchContext.select(branchId)) {
       return false;
     }
+    // Some of the menu's counts are those of the active branch.
+    this.badges.clear();
     return this.loadPermissions(user.id);
   }
 
@@ -366,6 +368,7 @@ export class AuthService {
     const version = this.accessVersion;
     try {
       this.branchContext.setActiveBranch(null);
+      this.badges.clear();
       await this.loadAccess();
       if (version !== this.accessVersion) {
         return;

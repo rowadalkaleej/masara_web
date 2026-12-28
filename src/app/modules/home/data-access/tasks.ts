@@ -19,6 +19,8 @@ export type TaskKind =
   | 'approveSheets'
   | 'approveYearResults'
   | 'branchWithoutManager'
+  | 'noHeadSupervisor'
+  | 'branchWithoutSupervisor'
   | 'uncoveredCareTeam'
   | 'answerQuestions'
   | 'doActivities'
@@ -51,6 +53,7 @@ export interface HomeTask {
   link: unknown[];
   /** The part of that page it is about. */
   fragment?: string;
+  queryParams?: Record<string, string>;
 }
 
 export type TaskGroupKey = 'late' | 'today' | 'week' | 'later';
@@ -215,6 +218,33 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     }
   }
 
+  // Both are appointed on the page of a user, so they lead to the users: for a branch while working in it, which offers it first.
+  const supervision = data.overview?.supervision;
+  if (supervision && !supervision.hasHeadSupervisor) {
+    tasks.push({
+      kind: 'noHeadSupervisor',
+      about: both('', ''),
+      detail: both('', ''),
+      due: null,
+      count: 1,
+      tone: 'red',
+      link: ['/identity/users'],
+    });
+  }
+  for (const b of data.overview?.branches ?? []) {
+    if (!supervision?.branchIdsWithoutSupervisor.includes(b.id)) continue;
+    tasks.push({
+      kind: 'branchWithoutSupervisor',
+      about: both(b.nameAr, b.nameEn),
+      detail: both(b.code, b.code),
+      due: null,
+      count: 1,
+      tone: 'red',
+      link: ['/identity/users'],
+      queryParams: { inBranch: b.id },
+    });
+  }
+
   // Names no diagnosis: the required specializations would tell.
   for (const { student: s, missingCount } of data.uncoveredCareTeams) {
     tasks.push({
@@ -322,6 +352,7 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'completeSession',
   'moreSessions',
   'uncoveredCareTeam',
+  'branchWithoutSupervisor',
   'doActivities',
   'readReport',
   'publishReport',

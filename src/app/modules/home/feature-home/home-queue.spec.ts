@@ -3,7 +3,7 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { HomeData } from '../data-access/models';
+import { HomeData, MyChild } from '../data-access/models';
 import { buildTasks } from '../data-access/tasks';
 import { HomeQueue } from './home-queue';
 
@@ -75,6 +75,8 @@ describe('HomeQueue', () => {
       parentItemsToAnswer: [],
       activitiesToDo: [],
       unopenedReports: [],
+      unopenedConversations: [],
+      waitingConversations: 0,
       reportsToPublish: [],
       myStudents: [],
       uncoveredCareTeams: [],
@@ -180,6 +182,8 @@ describe('HomeQueue', () => {
       parentItemsToAnswer: [{ studentId: 's2', itemCount: 3 }],
       activitiesToDo: [],
       unopenedReports: [],
+      unopenedConversations: [],
+      waitingConversations: 0,
       reportsToPublish: [],
       myStudents: [],
       uncoveredCareTeams: [],
@@ -213,15 +217,48 @@ describe('HomeQueue', () => {
     it('has the line "asked of you" at a child with unanswered items, which opens the questions', async () => {
       const el = await open(data);
       expect(
-        [...el.querySelectorAll('.people a')].map((a) => [
+        [...el.querySelectorAll('.child a')].map((a) => [
           a.getAttribute('href'),
-          a.textContent!.includes('home.askedOfYou'),
+          a.textContent!.includes('home.card.questions'),
         ]),
       ).toEqual([
         ['/my-children/s1', false],
         ['/my-children/s2', false],
         ['/my-children/s2#questions', true],
       ]);
+    });
+
+    it('has one card for each child, and no line where there is nothing to say', async () => {
+      const el = await open({ ...data, parentItemsToAnswer: [] });
+      const cards = [...el.querySelectorAll('.child')];
+      expect(cards.map((c) => c.querySelector('h3')!.textContent)).toEqual(['هدى', 'علي']);
+      expect(el.querySelectorAll('.line')).toHaveLength(0);
+    });
+
+    it('names the branch alone for a child without a grade', async () => {
+      const [first] = data.children;
+      const applicant = { ...first, gradeNameAr: null, gradeNameEn: null } as unknown as MyChild;
+      const el = await open({ ...data, children: [applicant] });
+      expect(el.querySelector('.child .sub')!.textContent).toBe(first.branchName);
+    });
+
+    it('opens the conversation with something new, or the list when there are several', async () => {
+      const unopened = (conversationId: string, studentId: string) => ({
+        conversationId,
+        studentId,
+      });
+      const el = await open({
+        ...{ ...data, parentItemsToAnswer: [] },
+        unopenedConversations: [unopened('c1', 's1'), unopened('c2', 's2'), unopened('c3', 's2')],
+      });
+      const lines = [...el.querySelectorAll('.child .new a')];
+      expect(lines.map((a) => a.getAttribute('href'))).toEqual([
+        '/conversations/c1',
+        '/conversations',
+      ]);
+      expect(lines[0].textContent).toContain('home.card.conversations.one');
+      // News, not work: it is no task.
+      expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
     });
 
     it('has the questions among what needs them', async () => {
@@ -237,13 +274,13 @@ describe('HomeQueue', () => {
     it('has a line at the child, and a task, for each activity request with something left to do', async () => {
       const request = { conversationId: 'c1', studentId: 's1', title: 'This week', count: 2 };
       const el = await open({ ...data, parentItemsToAnswer: [], activitiesToDo: [request] });
-      const lines = [...el.querySelectorAll('.people a')];
+      const lines = [...el.querySelectorAll('.child a')];
       expect(lines.map((a) => a.getAttribute('href'))).toEqual([
         '/my-children/s1',
         '/conversations/c1',
         '/my-children/s2',
       ]);
-      expect(lines[1].textContent).toContain('home.askedActivities');
+      expect(lines[1].textContent).toContain('home.card.activities');
       const task = el.querySelector('app-task-row')!;
       expect(task.textContent).toContain('home.tasks.doActivities');
       expect(task.querySelector('a')!.getAttribute('href')).toBe('/conversations/c1');
@@ -255,13 +292,13 @@ describe('HomeQueue', () => {
         ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
       };
       const el = await open({ ...data, parentItemsToAnswer: [], unopenedReports: [report] });
-      const lines = [...el.querySelectorAll('.people a')];
+      const lines = [...el.querySelectorAll('.child a')];
       expect(lines.map((a) => a.getAttribute('href'))).toEqual([
         '/my-children/s1',
         '/my-children/s2',
         '/my-children/s2/reports/r1',
       ]);
-      expect(lines[2].textContent).toContain('home.newReport');
+      expect(lines[2].textContent).toContain('home.card.report');
       // Two of them are told apart by their period.
       const seen = lines[2].cloneNode(true) as Element;
       seen.querySelectorAll('.cdk-visually-hidden').forEach((e) => e.remove());
@@ -280,7 +317,7 @@ describe('HomeQueue', () => {
         ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
       };
       const el = await open({ ...data, parentItemsToAnswer: [], unopenedReports: [report] });
-      expect(el.querySelector('.people .asked')!.textContent).toContain('home.updatedReport');
+      expect(el.querySelector('.child .new')!.textContent).toContain('home.card.updatedReport');
       const title = el.querySelector('app-task-row .title')!.textContent;
       expect(title).toContain('home.reports.readUpdated');
       expect(title).not.toContain('home.tasks.readReport');
@@ -317,7 +354,7 @@ describe('HomeQueue', () => {
     it('asks nothing when every item has an answer', async () => {
       const el = await open({ ...data, parentItemsToAnswer: [] });
       expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
-      expect(el.textContent).not.toContain('home.askedOfYou');
+      expect(el.textContent).not.toContain('home.card.questions');
     });
   });
 });

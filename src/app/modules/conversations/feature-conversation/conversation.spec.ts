@@ -369,6 +369,7 @@ describe('ConversationPage', () => {
             hasPermission: () => true,
             isGuardian: () => true,
             hasBothPortals: () => false,
+            portal: () => 'guardian',
             user: () => ({ id: 'u3' }),
           },
         },

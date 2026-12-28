@@ -381,6 +381,13 @@
     "editNamed": "Edit the specializations of {{name}}",
     "saved": "Specializations saved."
   },
+  "withoutSpecialization": {
+    "title": "No specialization set",
+    "empty": "Every teacher and specialist has a specialization set.",
+    "role": "Role",
+    "teacher": "Teacher",
+    "specialist": "Specialist"
+  },
   "assignments": {
     "title": "Teaching assignments",
     "subtitle": "Who teaches each grade subject and group, term by term.",
