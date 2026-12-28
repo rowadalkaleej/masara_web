@@ -32,6 +32,8 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AppDatePipe,
   AuditTable,
+  LoadFailed,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   Tag,
@@ -51,6 +53,7 @@ import { ExtensionOutlet } from '../ui/extension-outlet';
 import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
 import { StudentErasure } from '../ui/student-erasure';
+import { StudentSuspension, Suspensions } from '../ui/student-suspension';
 import {
   StudentPersonalFields,
   nationalityList,
@@ -88,6 +91,7 @@ import {
     TranslocoPipe,
     PageHeader,
     AuditTable,
+    LoadFailed,
     ExtensionOutlet,
     LocalNamePipe,
     AppDatePipe,
@@ -96,6 +100,8 @@ import {
     LocalPairPipe,
     StatusTag,
     StudentErasure,
+    StudentSuspension,
+    Suspensions,
     Tag,
     StudentPhoto,
     StudentPersonalFields,
@@ -139,7 +145,7 @@ import {
               <mat-icon svgIcon="flag" /> {{ 'students.file.status' | transloco }}
             </button>
             <mat-menu #statusMenu="matMenu">
-              @for (st of statuses; track st) {
+              @for (st of statuses(); track st) {
                 <button
                   mat-menu-item
                   type="button"
@@ -159,6 +165,11 @@ import {
               />
             </label>
           }
+          <app-student-suspension
+            [student]="s"
+            [stands]="standing().length > 0"
+            (changed)="refresh()"
+          />
           @if (canChangeId()) {
             <button matButton="outlined" type="button" (click)="changeId(s)">
               <mat-icon svgIcon="badge" /> {{ 'students.idChange.title' | transloco }}
@@ -206,6 +217,12 @@ import {
           </div>
         </div>
       </section>
+      @if (suspensions.failed()) {
+        <app-load-failed (retry)="suspensions.reload()" />
+      }
+      @if (standing().length) {
+        <app-suspensions [suspensions]="standing()" [isNotice]="true" />
+      }
 
       <mat-tab-group
         mat-stretch-tabs="false"
@@ -307,7 +324,10 @@ import {
         @if (canViewHistory()) {
           <mat-tab [label]="'students.tabs.history' | transloco">
             <ng-template matTabContent>
-              <div class="tab"><app-audit-table [load]="history" /></div>
+              <div class="tab">
+                <app-suspensions [suspensions]="suspensions.value() ?? []" />
+                <app-audit-table [load]="history" />
+              </div>
             </ng-template>
           </mat-tab>
         }
@@ -388,7 +408,14 @@ export class StudentFile {
   protected readonly notFound = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly statuses = STUDENT_STATUSES;
+  /** Those that can be set by hand. Suspending has an action of its own, and so has lifting it: a suspended student only leaves here. */
+  protected readonly statuses = computed(() =>
+    STUDENT_STATUSES.filter(
+      (st) =>
+        st !== 'Suspended' &&
+        (this.student()?.status !== 'Suspended' || !['Applicant', 'Active'].includes(st)),
+    ),
+  );
   protected readonly form = studentForm();
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
   protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
@@ -489,6 +516,16 @@ export class StudentFile {
       ),
     ),
     { initialValue: null },
+  );
+
+  /** The newest first. Read again with the file: each change of it gives another student. */
+  protected readonly suspensions = Loaded.following(() => {
+    const student = this.student();
+    return student && this.api.suspensions(student.id);
+  });
+  /** The one that stands, or none. Leaving the school does not end it. */
+  protected readonly standing = computed(() =>
+    (this.suspensions.value() ?? []).filter((s) => !s.endedAt),
   );
 
   private readonly guardians = toSignal(

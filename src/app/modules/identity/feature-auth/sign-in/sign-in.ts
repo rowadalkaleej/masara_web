@@ -10,7 +10,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, safeReturnUrl } from '@core';
 import { FormField } from '@shared';
-import { SignInMessage, signInError } from './sign-in-error';
+import { PAUSED, SignInMessage, signInError } from './sign-in-error';
 
 /**
  * Sign-in (BR-IAM-002): staff with email and password; parents with their phone and either a password or a
@@ -269,7 +269,9 @@ export class SignIn {
   protected readonly codeSent = signal(false);
   protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
-  protected readonly message = signal<SignInMessage | null>(null);
+  protected readonly message = signal<SignInMessage | null>(
+    this.auth.isAccessPaused() ? PAUSED : null,
+  );
 
   protected setMethod(method: 'email' | 'phone'): void {
     this.method.set(method);

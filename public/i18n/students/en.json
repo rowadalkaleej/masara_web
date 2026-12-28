@@ -46,6 +46,23 @@
     "leftOn": "Left on",
     "readOnly": "You can view this file but not change it."
   },
+  "suspension": {
+    "action": "Suspend",
+    "title": "Suspend the student",
+    "text": "The student stays at the school, and the work with them goes on as usual. Until the suspension is lifted, the guardians cannot sign in through this student and get no messages about them. The system does not tell them so.",
+    "reason": "Reason",
+    "reasonHint": "Only the staff read it.",
+    "done": "The student is suspended.",
+    "lift": "Lift the suspension",
+    "liftTitle": "Lift the suspension?",
+    "liftMessage": "{{name}} is active again. The guardians can sign in again and see what was published in the meantime.",
+    "liftMessageLeft": "The status of {{name}} stays as it is. If they become active again, the guardians can sign in again.",
+    "lifted": "The suspension was lifted.",
+    "notice": "Suspended: the guardians cannot sign in through this student",
+    "history": "Suspensions",
+    "from": "Suspended:",
+    "ended": "Lifted:"
+  },
   "tabs": {
     "overview": "Overview",
     "personal": "Personal",
@@ -150,6 +167,7 @@
   "statuses": {
     "Applicant": "Applicant",
     "Active": "Active",
+    "Suspended": "Suspended",
     "Withdrawn": "Withdrawn",
     "Transferred": "Transferred",
     "Graduated": "Graduated",
@@ -667,6 +685,12 @@
       "id_number_taken": "Another student has this ID number.",
       "nationality_invalid": "Choose a nationality from the list.",
       "no_primary_phone": "The primary guardian has no mobile."
+    },
+    "suspension": {
+      "not_active": "Only an active student can be suspended.",
+      "already_suspended": "The student is already suspended.",
+      "not_suspended": "The student is not suspended.",
+      "lift_first": "The student is suspended. The suspension has to be lifted first."
     },
     "transfer": {
       "not_allowed": "You cannot transfer students.",

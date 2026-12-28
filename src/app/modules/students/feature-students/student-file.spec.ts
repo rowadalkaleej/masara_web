@@ -74,6 +74,7 @@ describe('the student file', () => {
             guardians: () => of([]),
             enrolments: () => of([]),
             nationalities: () => of([]),
+            suspensions: () => of([]),
           },
         },
         contributed,
@@ -126,6 +127,7 @@ describe('the student file', () => {
           guardians: () => of([]),
           enrolments: () => of(enrolments),
           nationalities: () => of([]),
+          suspensions: () => of([]),
         },
       });
       return /G\d/.exec(el.querySelector('.meta')!.textContent)?.[0] ?? null;

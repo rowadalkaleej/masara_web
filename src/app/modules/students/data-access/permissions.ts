@@ -3,6 +3,7 @@ export const SP = {
   studentsView: 'students.students.view',
   studentsViewAssigned: 'students.students.view_assigned',
   studentsManage: 'students.students.manage',
+  studentsSuspend: 'students.students.suspend',
   parentsManage: 'students.parents.manage',
   relationsView: 'students.relations.view',
   relationsManage: 'students.relations.manage',

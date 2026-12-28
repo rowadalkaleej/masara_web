@@ -5,6 +5,7 @@ import { Tag, TagTone } from '@shared';
 const TONES: Record<string, TagTone> = {
   Applicant: 'warning',
   Active: 'success',
+  Suspended: 'warning',
   Withdrawn: 'neutral',
   Transferred: 'neutral',
   Graduated: 'primary',

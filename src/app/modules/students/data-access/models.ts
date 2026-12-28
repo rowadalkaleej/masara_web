@@ -2,7 +2,8 @@
 
 export type Gender = 'Male' | 'Female';
 export type IdType = 'NationalId' | 'Iqama' | 'Passport' | 'Other';
-export type StudentStatus = 'Applicant' | 'Active' | 'Withdrawn' | 'Transferred' | 'Graduated';
+export type StudentStatus =
+  'Applicant' | 'Active' | 'Suspended' | 'Withdrawn' | 'Transferred' | 'Graduated';
 export type GuardianRelation =
   | 'Father'
   | 'Mother'
@@ -21,6 +22,7 @@ export type YearOutcome = 'Passed' | 'PassedSecondSession' | 'Repeat';
 export const STUDENT_STATUSES: StudentStatus[] = [
   'Applicant',
   'Active',
+  'Suspended',
   'Withdrawn',
   'Transferred',
   'Graduated',
@@ -41,6 +43,19 @@ export const LANGUAGES = ['Arabic', 'English', 'Other'] as const;
 /** The student number is this prefix and the ID number (S18, F7). */
 export const STUDENT_NUMBER_PREFIX = 'RA';
 export const OUTCOMES: YearOutcome[] = ['Passed', 'PassedSecondSession', 'Repeat'];
+
+export const SUSPENSION_REASON_MAX = 500;
+
+/** A time in which the guardians are kept out through the student, whatever the status is. The reason is for the staff alone. */
+export interface SuspensionItem {
+  id: string;
+  reason: string;
+  suspendedAt: string;
+  suspendedByName: string | null;
+  /** When it was lifted. Null while it stands. */
+  endedAt: string | null;
+  endedByName: string | null;
+}
 
 export interface Page<T> {
   items: T[];
