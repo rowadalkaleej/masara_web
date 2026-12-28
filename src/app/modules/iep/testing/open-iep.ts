@@ -41,6 +41,12 @@ export const readOnlyTeam = {
 const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['progress.percent', 'percent'],
   ['reports.openedBy', 'names'],
+  ['reports.titles.OnDemand', 'from', 'to'],
+  ['reports.titles.Term', 'term', 'from', 'to'],
+  ['reports.titles.Final', 'from', 'to'],
+  ['reports.version', 'n'],
+  ['report.versions.beforeReopening', 'date'],
+  ['report.reopened.note', 'date'],
   ['progress.average', 'percent'],
   ['progress.mastered', 'mastered', 'of'],
   ['progress.basedOn.other', 'n'],

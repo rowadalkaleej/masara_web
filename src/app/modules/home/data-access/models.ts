@@ -91,13 +91,23 @@ export interface ActivitiesToDo {
 export interface UnopenedReport {
   studentId: string;
   reportId: string;
+  kind: ReportKind;
+  /** It took the place of one that was published before. */
+  isUpdated: boolean;
   firstDay: string;
   lastDay: string;
 }
 
+export type ReportKind = 'OnDemand' | 'Term' | 'Final';
+
 /** `GET iep/reports/to-publish`: a Draft of a progress report that waits for a Supervisor. */
 export interface ReportToPublish {
   reportId: string;
+  kind: ReportKind;
+  /** Only of a Term report. */
+  term: { name: { ar: string | null; en: string | null } } | null;
+  /** From 2 on it is to take the place of a published one. */
+  versionNumber: number;
   student: Pick<DiagnosisStudent, 'id' | 'fullNameAr' | 'fullNameEn'>;
   firstDay: string;
   lastDay: string;

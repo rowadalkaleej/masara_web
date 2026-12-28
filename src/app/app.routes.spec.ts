@@ -115,6 +115,7 @@ describe('the portal of each route', () => {
       ['guardian', '/my-children/s1/iep?term=t1'],
       ['guardian', '/my-children/s1/reports/r1'],
       ['guardian', '/my-children/s1/reports/r1?skill=2'],
+      ['guardian', '/my-children/s1/reports/r1/print'],
       ['guardian', '/conversations'],
       ['guardian', '/conversations?page=2'],
       ['guardian', '/conversations/ask'],

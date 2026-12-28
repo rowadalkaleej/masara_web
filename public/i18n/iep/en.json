@@ -101,7 +101,8 @@
     "dateInPast": "Choose today or a later day.",
     "send": "Reopen",
     "done": "The IEP is active again.",
-    "sessions": "Sessions that were still planned when it ended are planned again, and those that were not finished can go on."
+    "sessions": "Sessions that were still planned when it ended are planned again, and those that were not finished can go on.",
+    "finalReport": "If there is a final report, its draft is discarded, and a published one is marked \"Older version\" until a new one follows."
   },
   "deletion": {
     "open": "Delete this draft",
@@ -498,7 +499,11 @@
       "ReportNoteChanged": "Internal note in a progress report",
       "ReportDiscarded": "Progress report discarded",
       "ReportPublished": "Progress report published",
-      "ReportOpened": "Progress report opened by a guardian"
+      "ReportOpened": "Progress report opened by a guardian",
+      "ReportPrepared": "Draft of a progress report prepared",
+      "ReportNewVersion": "Draft of an updated version of a progress report made",
+      "ReportWithdrawn": "Progress report withdrawn",
+      "ReportDiscardedBySystem": "Draft of a progress report discarded"
     },
     "fields": {
       "ageRange": "Age range",
@@ -869,7 +874,10 @@
       "note_not_yours": "Only a Supervisor, or who is responsible for this objective, writes a note on it.",
       "not_shown": "The guardians see nothing of this IEP now, so the report cannot be published.",
       "comment_needed": "Write and save the message to the guardian before you publish the report.",
-      "content_changed": "The report says something else by now. Read it again before you publish it."
+      "content_changed": "The report says something else by now. Read it again before you publish it.",
+      "not_latest_published": "Only the published version can be updated or withdrawn. This one was replaced or withdrawn meanwhile.",
+      "new_version_exists": "There is a draft of an updated version already.",
+      "iep_reopened": "The IEP was reopened, so no updated version can be made now. A new final report comes when the IEP ends."
     },
     "session_groups": {
       "not_a_group_service": "Only sessions of a group service can be in a group.",
@@ -2571,17 +2579,34 @@
     "statuses": {
       "Draft": "Draft",
       "Published": "Published",
-      "Discarded": "Discarded"
+      "Discarded": "Discarded",
+      "Replaced": "Older version",
+      "Withdrawn": "Withdrawn"
     },
+    "kind": "Kind",
+    "kinds": {
+      "OnDemand": "Progress report",
+      "Term": "Term report",
+      "Final": "Final report"
+    },
+    "updatedOn": "Updated on {{on}}",
     "toIep": "The IEP",
     "status": "Status",
     "period": "Period",
     "createdBy": "Made by",
+    "preparedBySystem": "Prepared by the system",
     "publishedBy": "Published by",
     "discardedBy": "Discarded by",
+    "discardCodes": {
+      "IepReopened": "The IEP was reopened",
+      "ReportWithdrawn": "The report that it was to update was withdrawn",
+      "other": "Discarded by the system"
+    },
+    "withdrawnBy": "Withdrawn by",
     "openedBy": "Opened by",
     "notOpened": "No guardian has opened it yet",
     "draftHint": "The guardians do not see a draft, and nobody is told of it.",
+    "draftHintUpdate": "The guardians still read the version before it, until this one is published.",
     "notShown": "The guardians see nothing of this IEP now, so the report cannot be published. Choose on the IEP what they see.",
     "message": {
       "title": "Message to the guardian",
@@ -2609,12 +2634,15 @@
       "Draft": "This is what the guardian will see once the report is published.",
       "Published": "This is what the guardian sees.",
       "Discarded": "This is what the guardian would have seen.",
+      "Replaced": "This is what the guardian saw until a newer version was published.",
+      "Withdrawn": "This is what the guardian saw until the report was withdrawn.",
       "unsaved": "What you typed and did not save is not in it."
     },
     "publish": {
       "open": "Publish",
       "title": "Publish this report?",
       "message": "Every guardian of {{name}} who has access is told, and can read it. From then on it no longer changes.",
+      "messageUpdate": "Every guardian of {{name}} who has access is told that the report was updated. From then on they read this version, and no longer the one before it.",
       "done": "The report is published.",
       "unsaved": "Something you typed is not saved yet. Save it or clear it before you publish."
     },
@@ -2625,6 +2653,60 @@
       "send": "Discard the report",
       "keep": "Keep the draft",
       "done": "The report is discarded."
+    },
+    "withdraw": {
+      "open": "Withdraw",
+      "title": "Withdraw this report?",
+      "whatItDoes": "The guardians can no longer read this report, nor any version of it. A message in the app tells them that it was withdrawn, without your reason. They can still read the discussion about it, but nobody can write in it any more. The report stays here for the staff, with your reason.",
+      "draftGoes": "The draft of its updated version is discarded with it.",
+      "send": "Withdraw the report",
+      "keep": "Keep the report",
+      "done": "The report is withdrawn."
+    },
+    "dataChanged": {
+      "title": "Data changed after publishing",
+      "message": "A session of this period was completed or changed. The guardians still read the report as it was published."
+    },
+    "newVersion": {
+      "open": "Publish an updated version",
+      "toDraft": "Open the draft of the updated version",
+      "done": "The draft of the updated version is ready. Nothing changes for the guardians until you publish it.",
+      "exists": "Somebody else already made a draft of an updated version. This is it."
+    },
+    "versions": {
+      "title": "Versions of this report ({{n}})",
+      "beforeReopening": "Older version: from before the plan was reopened on {{date}}"
+    },
+    "reopened": {
+      "note": "This report is from before the plan was reopened on {{date}}.",
+      "newOneComes": "A new final report will follow.",
+      "reason": "Why it was reopened, team only:"
+    },
+    "final": {
+      "mastered": {
+        "Male": "{{name}} mastered {{skills}}",
+        "Female": "{{name}} mastered {{skills}}",
+        "Unknown": "{{name}} mastered {{skills}}"
+      },
+      "workedOnSkills": {
+        "Male": "{{name}} worked on {{skills}}",
+        "Female": "{{name}} worked on {{skills}}",
+        "Unknown": "{{name}} worked on {{skills}}"
+      },
+      "plain": "The final report about {{name}}",
+      "workedOn": "What we worked on",
+      "carriesOver": "What goes on in the next plan",
+      "fromTo": "At the start: {{start}}. In the end: {{now}}.",
+      "NotStarted": "We did not start it",
+      "start": "Start of the plan",
+      "result": "Result"
+    },
+    "print": {
+      "title": "Print the report",
+      "skills": "The skills",
+      "skill": "Skill",
+      "status": "Status",
+      "InProgress": "being worked on"
     },
     "discussion": {
       "title": "Discussion with the guardians",
@@ -2648,12 +2730,22 @@
     "lastDay": "Last day",
     "lastBeforeFirst": "The last day cannot be before the first.",
     "created": "The draft of the report is ready.",
-    "ofPeriod": "Report from {{from}} to {{to}}",
+    "titles": {
+      "OnDemand": "Report from {{from}} to {{to}}",
+      "Term": "Term report ({{term}}), from {{from}} to {{to}}",
+      "Final": "Final report, from {{from}} to {{to}}"
+    },
+    "version": "Version {{n}}",
+    "olderVersion": "Older version",
     "madeBy": "Made by {{name}} on {{on}}",
+    "preparedOn": "Prepared by the system on {{on}}",
     "publishedOn": "Published on {{on}}",
     "discardedOn": "Discarded on {{on}}",
+    "replacedOn": "Replaced by a newer version on {{on}}",
+    "withdrawnOn": "Withdrawn on {{on}}",
     "openedBy": "Opened by {{names}}",
     "ofChild": "The progress reports of your child",
-    "new": "New"
+    "new": "New",
+    "updated": "Updated"
   }
 }

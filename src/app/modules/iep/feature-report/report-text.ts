@@ -178,7 +178,8 @@ export class ReportText implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return this.edits() && this.isTyped() && this.typed() !== (this.text() ?? '');
+    // A page that opens on the letter asks before the inputs are there. Nothing is typed then.
+    return this.isTyped() && this.edits() && this.typed() !== (this.text() ?? '');
   }
 
   /** What is typed here and not saved. */

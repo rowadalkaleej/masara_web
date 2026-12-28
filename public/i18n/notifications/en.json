@@ -103,6 +103,8 @@
     "iep_rule_no_longer_met": "Mastery rule of a Mastered objective no longer met",
     "iep_check_not_reached": "Follow-up check that did not reach the target",
     "iep_report_published": "Progress report published, to the guardians",
+    "iep_report_updated": "Progress report updated, to the guardians",
+    "iep_report_withdrawn": "Progress report withdrawn, to the guardians",
     "iep_session_change_proposed": "Change of a session waiting for a Supervisor",
     "iep_session_change_accepted": "Change of a session accepted",
     "iep_session_change_rejected": "Change of a session rejected",

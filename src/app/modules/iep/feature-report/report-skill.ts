@@ -14,7 +14,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { appDateText, localText, translationChanges } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { ObjectiveChartData } from '../data-access/progress-models';
-import { ReportSkill, SkillProgress } from '../data-access/report-models';
+import { ReportKind, ReportSkill, SkillProgress } from '../data-access/report-models';
 import { shownResult } from '../data-access/session-values';
 import { plainMeasure } from '../feature-my-iep/my-status';
 import { IepTextPipe, isolated } from '../ui/iep-ui';
@@ -50,7 +50,7 @@ import { SupervisorSays } from './supervisor-says';
         <dl class="numbers">
           @for (n of numbers(); track n.key) {
             <div>
-              <dt>{{ 'iep.report.numbers.' + n.key | transloco }}</dt>
+              <dt>{{ 'iep.report.' + n.key | transloco }}</dt>
               <dd>
                 <bdi dir="ltr">{{ n.value }}</bdi>
               </dd>
@@ -141,6 +141,7 @@ export class ReportSkillView {
   private readonly inWords = plainMeasure();
 
   readonly skill = input.required<ReportSkill>();
+  readonly kind = input.required<ReportKind>();
   readonly supervisor = input.required<GuardianProvider | null>();
   readonly closed = output<void>();
 
@@ -152,10 +153,11 @@ export class ReportSkillView {
     if (!progress) return [];
     const { start, now, target, measurementType } = progress;
     const sign = measurementType === 'PercentCorrect' ? '%' : '';
+    const isFinal = this.kind() === 'Final';
     return [
-      { key: 'start', value: start?.value ?? null },
-      { key: 'now', value: now?.value ?? null },
-      { key: 'target', value: target },
+      { key: isFinal ? 'final.start' : 'numbers.start', value: start?.value ?? null },
+      { key: isFinal ? 'final.result' : 'numbers.now', value: now?.value ?? null },
+      { key: 'numbers.target', value: target },
     ].flatMap(({ key, value }) =>
       value === null ? [] : [{ key, value: `${shownResult(value, measurementType)}${sign}` }],
     );
@@ -175,7 +177,8 @@ export class ReportSkillView {
   protected readonly baseline = computed(() => {
     this.translations();
     const progress = this.skill().progress;
-    if (!progress?.baseline) return null;
+    // A Final report starts from it, so it is among the numbers.
+    if (!progress?.baseline || this.kind() === 'Final') return null;
     const { value, date } = progress.baseline;
     return this.t(date ? 'baselineOn' : 'baseline', {
       value: this.valueText(value, progress),

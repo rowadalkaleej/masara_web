@@ -1581,6 +1581,11 @@ describe('the IEP screens, with the real translations', () => {
       expect(words(card)).toContain(given.translations.iep.ended.how.NextActivated);
       await pressIn(end, card, reopen.open);
       expect(words(inDialog())).toContain(reopen.staysRejected);
+      expect(words(inDialog())).toContain(
+        given.language === 'ar'
+          ? 'إذا كان للخطة تقرير ختامي، فمسودته تُستبعد، والمنشور منه يحمل علامة «نسخة أقدم» إلى أن يصدر تقرير جديد.'
+          : 'If there is a final report, its draft is discarded, and a published one is marked "Older version" until a new one follows.',
+      );
       inDialog().querySelector('form')!.dispatchEvent(new Event('submit'));
       await end.tick();
       expect(inDialog().textContent).not.toMatch(RAW);

@@ -1,17 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import { ApiError, NavBadgesService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LoadFailed, PageHeader } from '@shared';
-import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
-import { GuardianReport } from '../data-access/report-models';
-import { ReportsApi } from '../data-access/reports.api';
+import { openedReport } from '../data-access/opened-report';
 import { IepStudentNamePipe } from '../ui/iep-ui';
 import { ReportReader } from './report-reader';
 
-/** A published progress report, for a guardian on a phone, with one button to ask about it. Reading it takes it off what is new. */
+/** A published progress report, for a guardian on a phone, with one button to ask about it. */
 @Component({
   selector: 'app-my-report-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,17 +21,31 @@ import { ReportReader } from './report-reader';
     TranslocoPipe,
   ],
   template: `
-    @let r = report();
+    @let r = opened.report();
     <app-page-header
-      [title]="'iep.report.title' | transloco"
+      [title]="'iep.report.kinds.' + (r?.kind ?? 'OnDemand') | transloco"
       [subtitle]="r ? (r.content.student | iepStudentName) : ''"
     >
-      <a actions matButton="outlined" [routerLink]="['/my-children', studentId()]">
-        {{ 'iep.report.backToChild' | transloco }}
-      </a>
+      <div actions>
+        <a matButton="outlined" [routerLink]="['/my-children', studentId()]">
+          {{ 'iep.report.backToChild' | transloco }}
+        </a>
+        @if (r) {
+          <a
+            matButton="outlined"
+            [routerLink]="['/my-children', studentId(), 'reports', r.id, 'print']"
+            >{{ 'iep.print.print' | transloco }}</a
+          >
+        }
+      </div>
     </app-page-header>
     @if (r) {
-      <app-report-reader [content]="r.content" [supervisor]="r.supervisor" [skill]="skill()" />
+      <app-report-reader
+        [content]="r.content"
+        [about]="r"
+        [supervisor]="r.supervisor"
+        [skill]="skill()"
+      />
       <div class="foot">
         @if (r.discussionId; as id) {
           <a matButton="filled" [routerLink]="['/conversations', id]">{{
@@ -50,10 +60,10 @@ import { ReportReader } from './report-reader';
           >
         }
       </div>
-    } @else if (notFound()) {
+    } @else if (opened.notFound()) {
       <div class="alert alert-danger" role="alert">{{ 'iep.report.notFound' | transloco }}</div>
-    } @else if (failed()) {
-      <app-load-failed (retry)="again.next()" />
+    } @else if (opened.failed()) {
+      <app-load-failed (retry)="opened.retry()" />
     } @else {
       <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
     }
@@ -75,45 +85,15 @@ import { ReportReader } from './report-reader';
   `,
 })
 export class MyReportPage {
-  private readonly api = inject(ReportsApi);
-  private readonly badges = inject(NavBadgesService);
-
   readonly studentId = input.required<string>();
   readonly reportId = input.required<string>();
   /** `?skill=`: the skill that is open. */
   readonly skill = input<string>();
 
-  protected readonly report = signal<GuardianReport | null>(null);
-  protected readonly notFound = signal(false);
-  protected readonly failed = signal(false);
-  protected readonly again = new Subject<void>();
-
-  private readonly address = computed(() => ({
-    student: this.studentId(),
-    report: this.reportId(),
-  }));
-
-  constructor() {
-    merge(toObservable(this.address), this.again)
-      .pipe(
-        switchMap(() => {
-          const { student, report } = this.address();
-          this.report.set(null);
-          this.notFound.set(false);
-          this.failed.set(false);
-          return this.api.open(student, report).pipe(
-            catchError((e: ApiError) => {
-              (e.status === 404 ? this.notFound : this.failed).set(true);
-              return EMPTY;
-            }),
-          );
-        }),
-        takeUntilDestroyed(),
-      )
-      .subscribe((report) => {
-        this.report.set(report);
-        // It is not new any more.
-        this.badges.refresh(true);
-      });
-  }
+  protected readonly opened = openedReport(this.studentId, this.reportId, (id) => [
+    '/my-children',
+    this.studentId(),
+    'reports',
+    id,
+  ]);
 }

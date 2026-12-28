@@ -521,7 +521,11 @@ export type HistoryKind =
   | 'ReportNoteChanged'
   | 'ReportDiscarded'
   | 'ReportPublished'
-  | 'ReportOpened';
+  | 'ReportOpened'
+  | 'ReportPrepared'
+  | 'ReportNewVersion'
+  | 'ReportWithdrawn'
+  | 'ReportDiscardedBySystem';
 
 export interface HistoryItem {
   id: string;

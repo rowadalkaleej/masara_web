@@ -43,6 +43,7 @@ export type ReopenResult = 'reopened' | 'refused';
       <p>{{ 'iep.reopen.comesBack' | transloco }}</p>
       <p>{{ 'iep.reopen.sessions' | transloco }}</p>
       <p>{{ 'iep.reopen.staysRejected' | transloco }}</p>
+      <p>{{ 'iep.reopen.finalReport' | transloco }}</p>
       @if (store.iep()) {
         <app-written-field
           [label]="'iep.actions.reason' | transloco"

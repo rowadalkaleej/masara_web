@@ -15,6 +15,15 @@ const NAMES = `Names animals ${run}`;
 const MESSAGE = `A good start ${run}`;
 const COMMENT = `Give him time to ask ${run}`;
 const NOTE = `He was tired ${run}`;
+const UPDATED = `Even better than we thought ${run}`;
+const REASON = `Results of another student ${run}`;
+
+/** How many sheets the page takes on paper. Only headless Chromium makes a PDF. */
+async function pagesOf(page: Page): Promise<number> {
+  await page.evaluate(() => document.fonts.ready);
+  const pdf = await page.pdf({ preferCSSPageSize: true });
+  return pdf.toString('latin1').match(/\/Type\s*\/Page(?![a-z])/g)?.length ?? 0;
+}
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('main').getByRole('button', { name, exact: typeof name === 'string' });
@@ -22,14 +31,15 @@ const button = (page: Page, name: string | RegExp) =>
 /**
  * A progress report (masara_docs#101). Mohamed, a Specialist in Riyadh, gives the only session service and is responsible for both
  * objectives. He records one session, which gives the first objective 75% and the second nothing. A new Head Supervisor makes the
- * report and publishes it, and the father reads it on a phone in Arabic. Every name is made up.
+ * report and publishes it, and the father reads it on a phone in Arabic and prints it. Then there is an updated version, which is
+ * withdrawn in the end. Every name is made up.
  */
-test('a Supervisor publishes a progress report, and a guardian reads it on a phone in Arabic', async ({
+test('a Supervisor publishes, updates and withdraws a progress report, and a guardian reads and prints it in Arabic', async ({
   page,
   request,
   browser,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   const { ahmed, head, theirs, studentId, iepId, service, specialistId } = await startedDraft(
     { page, request, browser },
     { about: 'ProgressReport', email: 'iep-report', discipline: 'IR', service: 'E2EIERA' },
@@ -73,6 +83,7 @@ test('a Supervisor publishes a progress report, and a guardian reads it on a pho
   const objective = (of: Page, name: string) => of.locator('.objective').filter({ hasText: name });
   const today = dayFromNow(0);
   let report = '';
+  let discussion = '';
 
   await test.step('a Supervisor makes a Draft of it', async () => {
     await page.goto(`/iep/ieps/${iepId}`);
@@ -200,6 +211,7 @@ test('a Supervisor publishes a progress report, and a guardian reads it on a pho
     await guardian.getByRole('button', { name: 'إرسال' }).tap();
     await expect(guardian).toHaveURL(/\/conversations\/[\w-]+$/);
     await expect(main).toContainText(question);
+    discussion = new URL(guardian.url()).pathname;
     await main.locator('.report').getByRole('link').tap();
     await expect(guardian.locator('.headline')).toBeVisible();
 
@@ -207,6 +219,120 @@ test('a Supervisor publishes a progress report, and a guardian reads it on a pho
     await page.getByRole('link', { name: 'Open the discussion' }).click();
     await expect(page.getByRole('main')).toContainText(question);
     await expect(page.locator('.report').getByRole('link')).toHaveAttribute('href', report);
+  });
+
+  const first = new URL(guardian.url()).pathname;
+
+  await test.step('the guardian prints it on one page, also with 25 skills and a long message', async () => {
+    await guardian.getByRole('link', { name: 'طباعة' }).tap();
+    await expect(guardian).toHaveURL(`${first}/print`);
+    const sheet = guardian.locator('app-printed-report');
+    await expect(sheet).toContainText(MESSAGE);
+    await expect(sheet.locator('tbody tr')).toHaveCount(2);
+    await expect(sheet.locator('tbody tr').first()).toContainText(ASKS);
+    await expect(sheet).not.toContainText(NOTE);
+    await expect(sheet.getByRole('button')).toHaveCount(0);
+    expect(await overflow(guardian)).toBe(0);
+    await expectNoViolations(guardian, 'report laid out for paper');
+    expect(await pagesOf(guardian)).toBe(1);
+
+    const answer = '**/api/v1/iep/my-children/*/reports/*';
+    const withMore = (skills: number, message: string) =>
+      guardian.route(answer, async (route) => {
+        const response = await route.fetch();
+        const json = await response.json();
+        const [skill] = json.content.skills;
+        json.content.skills = Array.from({ length: skills }, () => skill);
+        json.content.message = message;
+        await route.fulfill({ response, json });
+      });
+    await withMore(25, 'يتقدّم في المهارات خطوة بعد خطوة. '.repeat(40));
+    await guardian.reload();
+    await expect(sheet.locator('tbody tr')).toHaveCount(25);
+    expect(await pagesOf(guardian)).toBe(1);
+
+    // What cannot fit goes on to a second page.
+    await guardian.unroute(answer);
+    await withMore(45, 'يتقدّم في المهارات خطوة بعد خطوة. '.repeat(55));
+    await guardian.reload();
+    await expect(sheet.locator('tbody tr')).toHaveCount(45);
+    expect(await pagesOf(guardian)).toBe(2);
+    await guardian.unroute(answer);
+  });
+
+  await test.step('a Supervisor publishes an updated version, and the guardian reads that one', async () => {
+    await page.goto(report);
+    await button(page, 'Publish an updated version').click();
+    await expect(page.locator('.facts')).toContainText(
+      'The guardians still read the version before',
+    );
+    expect(new URL(page.url()).pathname).not.toBe(report);
+    // The texts of the one before came along, and the internal note did not.
+    await expect(page.getByRole('main')).toContainText(MESSAGE);
+    await expect(page.getByRole('main')).not.toContainText(NOTE);
+    await button(page, /^Edit Message/).click();
+    await page.getByLabel('Message to the guardian').fill(UPDATED);
+    await button(page, /^Save Message/).click();
+    await expect(page.getByLabel('Message to the guardian')).toHaveCount(0);
+    await expectNoViolations(page, 'Draft of an updated version');
+    await guardian.goto(first);
+    await expect(main).toContainText(MESSAGE);
+
+    await button(page, 'Publish').click();
+    const question = page.getByRole('dialog');
+    await expect(question).toContainText('is told that the report was updated');
+    await question.getByRole('button', { name: 'Publish' }).click();
+    await expect(page.locator('.facts app-tag')).toHaveText('Published');
+    await page.getByText('Versions of this report (2)').click();
+    await expect(page.locator('.versions li')).toContainText([/Published/, /Older version/]);
+
+    await guardian.goto('/home');
+    await expect(child.getByRole('link', { name: 'محدّث لكم: تقرير تقدم' })).toBeVisible();
+    // The link in the message about the first one leads to the newest, and Back does not stop at the old one.
+    await guardian.goto(first);
+    await expect(guardian).not.toHaveURL(first);
+    await expect(main).toContainText(UPDATED);
+    await expect(main).not.toContainText(MESSAGE);
+    await expect(guardian.locator('.period')).toContainText('حُدّث في');
+    await expectNoViolations(guardian, 'letter of an updated version');
+    await guardian.goBack();
+    await expect(guardian).toHaveURL('/home');
+  });
+
+  await test.step('a Supervisor withdraws it, and for the guardian it is gone', async () => {
+    await page.reload();
+    await button(page, 'Withdraw').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('The guardians can no longer read this report');
+    const send = dialog.getByRole('button', { name: 'Withdraw the report' });
+    await send.click();
+    await expect(dialog).toContainText('This field is required.');
+    await expectNoViolations(page, 'withdrawing a report');
+    await dialog.getByLabel('Reason').fill(REASON);
+    await send.click();
+    await expect(page.locator('.facts app-tag')).toHaveText('Withdrawn');
+    await expect(page.locator('.facts')).toContainText(REASON);
+    await expect(button(page, /Withdraw|Publish/)).toHaveCount(0);
+
+    await guardian.goto(first);
+    await expect(main.getByRole('alert')).toContainText('لم يُعثر على هذا التقرير');
+    await guardian.goto('/home');
+    await expect(child).toBeVisible();
+    await expect(main).not.toContainText('تقرير تقدم');
+    await guardian.goto(`/my-children/${studentId}`);
+    await expect(guardian.getByRole('link', { name: 'فتح الخطة' })).toBeVisible();
+    await expect(guardian.getByRole('link', { name: /^تقرير من/ })).toHaveCount(0);
+
+    // What was written about it is still there to read, once the other module has been told.
+    await expect(async () => {
+      await guardian.goto(discussion);
+      await expect(main).toContainText('سحبت المدرسة هذا التقرير', { timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(main).toContainText('ماذا نفعل في البيت؟');
+    await expect(main).not.toContainText(REASON);
+    await expect(main.getByRole('textbox')).toHaveCount(0);
+    await expect(main.locator('.report').getByRole('link')).toHaveCount(0);
+    await expectNoViolations(guardian, 'discussion of a withdrawn report');
   });
 
   await guardian.context().close();

@@ -30,6 +30,7 @@ import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
 import { ProgressReport, ProgressReportSummary } from '../data-access/report-models';
 import { ReportsApi } from '../data-access/reports.api';
+import { IepReportTitlePipe } from '../ui/report-title';
 import { REPORT_TONES } from '../ui/report-tones';
 import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe, isolated } from '../ui/iep-ui';
 import { DayField, schoolDay, schoolToday } from './day-field';
@@ -54,6 +55,7 @@ interface ListedReport extends ProgressReportSummary {
     FormFrame,
     IepIsolatedPipe,
     IepPersonPipe,
+    IepReportTitlePipe,
     LoadFailed,
     MatButton,
     RouterLink,
@@ -100,21 +102,23 @@ interface ListedReport extends ProgressReportSummary {
           @for (r of list; track r.id) {
             <li>
               <div class="line">
-                <a [routerLink]="['/iep/reports', r.id]">{{
-                  'iep.reports.ofPeriod'
-                    | transloco
-                      : {
-                          from: (r.firstDay | appDate | iepIsolated),
-                          to: (r.lastDay | appDate | iepIsolated),
-                        }
-                }}</a>
+                <a [routerLink]="['/iep/reports', r.id]">{{ r | iepReportTitle }}</a>
                 <app-tag [tone]="tones[r.status]">{{
                   'iep.report.statuses.' + r.status | transloco
                 }}</app-tag>
+                @if (r.iepReopenedOn && r.status === 'Published') {
+                  <app-tag>{{ 'iep.reports.olderVersion' | transloco }}</app-tag>
+                }
+                @if (r.dataChanged) {
+                  <app-tag tone="gold">{{ 'iep.report.dataChanged.title' | transloco }}</app-tag>
+                }
               </div>
               <div class="muted">
+                @if (r.versionNumber > 1) {
+                  {{ 'iep.reports.version' | transloco: { n: r.versionNumber } }} ·
+                }
                 {{
-                  'iep.reports.madeBy'
+                  (r.created.by ? 'iep.reports.madeBy' : 'iep.reports.preparedOn')
                     | transloco
                       : {
                           name: (r.created.by | iepPerson | iepIsolated),
@@ -133,6 +137,20 @@ interface ListedReport extends ProgressReportSummary {
                   {{
                     'iep.reports.discardedOn'
                       | transloco: { on: (r.discardedAt | appDate | iepIsolated) }
+                  }}
+                }
+                @if (r.replacedAt) {
+                  ·
+                  {{
+                    'iep.reports.replacedOn'
+                      | transloco: { on: (r.replacedAt | appDate | iepIsolated) }
+                  }}
+                }
+                @if (r.withdrawnAt) {
+                  ·
+                  {{
+                    'iep.reports.withdrawnOn'
+                      | transloco: { on: (r.withdrawnAt | appDate | iepIsolated) }
                   }}
                 }
               </div>

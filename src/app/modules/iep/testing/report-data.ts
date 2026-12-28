@@ -1,6 +1,8 @@
 import {
   GuardianReport,
+  GuardianReportAbout,
   ProgressReport,
+  ReportAbout,
   ReportContent,
   ReportObjective,
   ReportSkill,
@@ -113,7 +115,19 @@ export const reportContent: ReportContent = {
   },
 };
 
+const onDemand: ReportAbout = { kind: 'OnDemand', term: null, iepReopenedOn: null };
+export const firstVersion: GuardianReportAbout = { ...onDemand, updatedOn: null };
+export const ofFirstTerm: Pick<ReportAbout, 'kind' | 'term'> = {
+  kind: 'Term',
+  term: {
+    name: { ar: 'الفصل الأول', en: 'First term' },
+    academicYear: { ar: '2025/2026', en: '2025/2026' },
+  },
+};
+
 export const guardianReport: GuardianReport = {
+  ...firstVersion,
+  newFinalReportComes: false,
   id: 'r1',
   content: reportContent,
   supervisor: { fullName: 'هدى', fullNameEn: 'Huda' },
@@ -133,6 +147,7 @@ const objectives: ReportObjective[] = reportContent.skills!.map((skill, i) => ({
 
 /** As a Supervisor gets it. */
 export const draftReport: ProgressReport = {
+  ...onDemand,
   id: 'r1',
   iepId: 'i1',
   student: { id: 's1', studentNumber: 'RA-1', fullNameAr: 'سارة', fullNameEn: 'Sara' },
@@ -144,9 +159,20 @@ export const draftReport: ProgressReport = {
   created: { by: sara, at: '2026-06-15T08:00:00Z' },
   published: null,
   discarded: null,
+  withdrawn: null,
+  iepReopeningReason: null,
+  newFinalReportComes: false,
+  dataChanged: false,
+  versionNumber: 1,
+  versions: [
+    { id: 'r1', versionNumber: 1, status: 'Draft', publishedAt: null, iepReopenedOn: null },
+  ],
+  followsId: null,
   openings: [],
   discussionId: null,
   canEdit: true,
+  canMakeNewVersion: false,
+  canWithdraw: false,
   version: 7,
 };
 
@@ -162,6 +188,15 @@ export const publishedReport: ProgressReport = {
   status: 'Published',
   fingerprint: null,
   published: { by: sara, at: '2026-06-16T08:00:00Z' },
+  versions: [
+    {
+      id: 'r1',
+      versionNumber: 1,
+      status: 'Published',
+      publishedAt: '2026-06-16T08:00:00Z',
+      iepReopenedOn: null,
+    },
+  ],
   openings: [
     {
       guardian: { id: 'g1', fullName: 'أحمد', fullNameEn: 'Ahmed' },
@@ -171,4 +206,23 @@ export const publishedReport: ProgressReport = {
   objectives: objectives.map((o) => ({ ...o, canNote: false })),
   canEdit: false,
   version: 8,
+};
+
+/** As a Supervisor gets it. */
+export const publishedForSupervisor: ProgressReport = {
+  ...publishedReport,
+  canMakeNewVersion: true,
+  canWithdraw: true,
+};
+
+/** The Draft of an updated version of it. */
+export const updateDraft: ProgressReport = {
+  ...draftReport,
+  id: 'r2',
+  versionNumber: 2,
+  followsId: 'r1',
+  versions: [
+    { id: 'r2', versionNumber: 2, status: 'Draft', publishedAt: null, iepReopenedOn: null },
+    ...publishedReport.versions,
+  ],
 };

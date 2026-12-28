@@ -338,11 +338,16 @@
       "report_not_found": "This progress report was not found, or you cannot read it.",
       "opening_not_allowed": "Only a guardian or a Supervisor can write about a progress report.",
       "not_published": "This progress report is not published, so there is nothing to write about yet.",
-      "student_left": "The student is no longer at the school."
+      "student_left": "The student is no longer at the school.",
+      "report_withdrawn": "The report was withdrawn, so nobody can write about it any more."
     }
   },
   "report": {
     "about": "About the progress report",
+    "withdrawn": {
+      "guardian": "The school withdrew this report. You can still read this discussion, but nobody can write in it any more.",
+      "staff": "This report was withdrawn, and the guardians no longer see it. The discussion can still be read, but nobody can write in it any more."
+    },
     "discussion": "Progress report, {{firstDay}} to {{lastDay}}",
     "title": {
       "guardian": "Ask the Supervisor",

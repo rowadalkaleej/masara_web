@@ -10,7 +10,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService, LanguageService, SpecialEducationScopeService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -24,7 +24,7 @@ import {
 } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { IepText } from '../data-access/models';
-import { ProgressReport, ReportSkill } from '../data-access/report-models';
+import { OpenReportAbout, ProgressReport, ReportSkill } from '../data-access/report-models';
 import { ReportStore } from '../data-access/report.store';
 import { ReportsApi } from '../data-access/reports.api';
 import { PartDialog } from '../feature-iep/iep-dialog';
@@ -37,10 +37,13 @@ import {
 } from '../ui/iep-ui';
 import { REPORT_TONES } from '../ui/report-tones';
 import { SkillSteps } from '../ui/skill-steps';
-import { DiscardReportDialog } from './discard-report-dialog';
+import { IepTermPipe, discardCodeKey } from '../ui/report-title';
 import { NotSavedTexts } from './not-saved-texts';
+import { ReopenedNote } from './reopened-note';
 import { ReportReader } from './report-reader';
+import { ReasonedAct, ReportReasonDialog } from './report-reason-dialog';
 import { ReportText } from './report-text';
+import { ReportVersions } from './report-versions';
 
 /**
  * The skill of the letter that is the objective at this place. Both lists have the order of the IEP, so in lists of one length it is at the
@@ -74,8 +77,11 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
     MatButton,
     NotSavedTexts,
     PageHeader,
+    IepTermPipe,
+    ReopenedNote,
     ReportReader,
     ReportText,
+    ReportVersions,
     RouterLink,
     SkillSteps,
     Tag,
@@ -103,7 +109,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
               matButton="outlined"
               type="button"
               [disabled]="store.busy()"
-              (click)="discarding.open(null)"
+              (click)="reasoning.open('discard')"
             >
               {{ 'iep.report.discard.open' | transloco }}
             </button>
@@ -115,6 +121,29 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             >
               {{ 'iep.report.publish.open' | transloco }}
             </button>
+          }
+          @if (!isPreview()) {
+            @if (r.canWithdraw) {
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="store.busy()"
+                (click)="reasoning.open('withdraw')"
+              >
+                {{ 'iep.report.withdraw.open' | transloco }}
+              </button>
+            }
+            <!-- With changed data it stands in the notice about that. -->
+            @if (r.canMakeNewVersion && !r.dataChanged && !nextDraftId()) {
+              <button
+                matButton="outlined"
+                type="button"
+                [disabled]="store.busy()"
+                (click)="makeNewVersion()"
+              >
+                {{ 'iep.report.newVersion.open' | transloco }}
+              </button>
+            }
           }
         </div>
       </app-page-header>
@@ -130,6 +159,38 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
       @if (r.canEdit && !r.isShownToGuardians) {
         <div class="alert alert-info not-shown">{{ 'iep.report.notShown' | transloco }}</div>
       }
+      @if (!isPreview()) {
+        @if (about().iepReopenedOn; as on) {
+          <app-reopened-note
+            class="note"
+            [on]="on"
+            [newOneComes]="r.newFinalReportComes"
+            [reason]="r.iepReopeningReason"
+          />
+        }
+        @if (r.dataChanged) {
+          <div class="alert alert-info data-changed">
+            <div>
+              <strong>{{ 'iep.report.dataChanged.title' | transloco }}</strong>
+              <p>{{ 'iep.report.dataChanged.message' | transloco }}</p>
+            </div>
+            @if (nextDraftId(); as draftId) {
+              <a matButton="outlined" [routerLink]="['/iep/reports', draftId]">{{
+                'iep.report.newVersion.toDraft' | transloco
+              }}</a>
+            } @else if (r.canMakeNewVersion) {
+              <button
+                matButton="filled"
+                type="button"
+                [disabled]="store.busy()"
+                (click)="makeNewVersion()"
+              >
+                {{ 'iep.report.newVersion.open' | transloco }}
+              </button>
+            }
+          </div>
+        }
+      }
 
       @if (isPreview()) {
         <p class="preview">
@@ -138,7 +199,12 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             {{ 'iep.report.preview.unsaved' | transloco }}
           }
         </p>
-        <app-report-reader [content]="r.content" [supervisor]="supervisor()" [skill]="skill()" />
+        <app-report-reader
+          [content]="r.content"
+          [about]="about()"
+          [supervisor]="supervisor()"
+          [skill]="skill()"
+        />
       }
       <!-- What is typed stays while the letter is shown. -->
       <div [hidden]="isPreview()">
@@ -150,9 +216,23 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
                 'iep.report.statuses.' + r.status | transloco
               }}</app-tag>
               @if (r.status === 'Draft') {
-                <p class="muted">{{ 'iep.report.draftHint' | transloco }}</p>
+                <p class="muted">
+                  {{
+                    (r.followsId ? 'iep.report.draftHintUpdate' : 'iep.report.draftHint')
+                      | transloco
+                  }}
+                </p>
               }
             </dd>
+            @if (r.kind !== 'OnDemand') {
+              <dt>{{ 'iep.report.kind' | transloco }}</dt>
+              <dd>
+                {{ 'iep.report.kinds.' + r.kind | transloco }}
+                @if (r.term; as term) {
+                  · <bdi>{{ term | iepTerm }}</bdi>
+                }
+              </dd>
+            }
             <dt>{{ 'iep.report.period' | transloco }}</dt>
             <dd>
               <bdi>{{ r.content.firstDay | appDate }}</bdi> –
@@ -160,7 +240,13 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             </dd>
             <dt>{{ 'iep.report.createdBy' | transloco }}</dt>
             <dd>
-              {{ r.created.by | iepPerson }} · <bdi>{{ r.created.at | appDate }}</bdi>
+              {{
+                r.created.by
+                  ? (r.created.by | iepPerson)
+                  : ('iep.report.preparedBySystem' | transloco)
+              }}
+              ·
+              <bdi>{{ r.created.at | appDate }}</bdi>
             </dd>
             @if (r.published; as p) {
               <dt>{{ 'iep.report.publishedBy' | transloco }}</dt>
@@ -182,15 +268,31 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             @if (r.discarded; as d) {
               <dt>{{ 'iep.report.discardedBy' | transloco }}</dt>
               <dd>
-                {{ d.by | iepPerson }} · <bdi>{{ d.at | appDate }}</bdi>
+                {{ d.by ? (d.by | iepPerson) : ('iep.history.bySystem' | transloco) }} ·
+                <bdi>{{ d.at | appDate }}</bdi>
               </dd>
               <dt>{{ 'iep.actions.reason' | transloco }}</dt>
               <dd class="text">
-                <bdi>{{ d.reason }}</bdi>
+                <bdi>{{ d.reason ?? (discardCodeKey(d.code) | transloco) }}</bdi>
+              </dd>
+            }
+            @if (r.withdrawn; as w) {
+              <dt>{{ 'iep.report.withdrawnBy' | transloco }}</dt>
+              <dd>
+                {{ w.by | iepPerson }} · <bdi>{{ w.at | appDate }}</bdi>
+              </dd>
+              <dt>{{ 'iep.actions.reason' | transloco }}</dt>
+              <dd class="text">
+                <bdi>{{ w.reason }}</bdi>
               </dd>
             }
           </dl>
-          <a [routerLink]="['/iep/ieps', r.iepId]">{{ 'iep.report.toIep' | transloco }}</a>
+          @if (r.versions.length > 1) {
+            <app-report-versions [versions]="r.versions" [shownId]="r.id" />
+          }
+          <a class="to-iep" [routerLink]="['/iep/ieps', r.iepId]">{{
+            'iep.report.toIep' | transloco
+          }}</a>
         </section>
 
         <section class="card">
@@ -273,9 +375,21 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
       p {
         margin: 0;
       }
-      .fields + a {
-        display: inline-block;
+      .to-iep,
+      app-report-versions {
+        display: block;
         margin-block-start: 12px;
+      }
+      .note {
+        margin-block-end: 16px;
+      }
+      .data-changed {
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .data-changed p {
+        font-weight: 400;
       }
       dd .muted {
         margin-block-start: 4px;
@@ -307,6 +421,7 @@ export class ReportPage implements HasUnsavedChanges {
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmService);
   private readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
   private readonly scope = inject(SpecialEducationScopeService);
   protected readonly store = inject(ReportStore);
 
@@ -317,11 +432,13 @@ export class ReportPage implements HasUnsavedChanges {
   readonly skill = input<string>();
 
   private readonly texts = viewChildren(ReportText);
-  protected readonly discarding = new PartDialog<DiscardReportDialog, null>(DiscardReportDialog, {
-    width: '32rem',
-    maxWidth: 'calc(100vw - 32px)',
-  });
+  /** Asks for the reason of a discard or a withdrawal. */
+  protected readonly reasoning = new PartDialog<ReportReasonDialog, ReasonedAct>(
+    ReportReasonDialog,
+    { width: '32rem', maxWidth: 'calc(100vw - 32px)' },
+  );
   protected readonly tones = REPORT_TONES;
+  protected readonly discardCodeKey = discardCodeKey;
   /** Why it was not published. */
   protected readonly error = signal<string | null>(null);
   protected readonly isPreview = computed(() => this.view() === 'guardian');
@@ -335,6 +452,25 @@ export class ReportPage implements HasUnsavedChanges {
       item,
       progress: skillOf(report!, i)?.progress,
     }));
+  });
+
+  /** What the letter says beside its content. A replaced or a withdrawn one no longer waits for a new report. */
+  protected readonly about = computed((): OpenReportAbout => {
+    const { kind, term, iepReopenedOn, newFinalReportComes, status, versionNumber, published } =
+      this.store.report()!;
+    return {
+      kind,
+      term,
+      newFinalReportComes,
+      iepReopenedOn: status === 'Published' ? iepReopenedOn : null,
+      updatedOn: versionNumber > 1 ? (published?.at ?? null) : null,
+    };
+  });
+  /** The Draft that is to take the place of this published report. */
+  protected readonly nextDraftId = computed(() => {
+    const report = this.store.report();
+    if (report?.status !== 'Published') return null;
+    return report.versions.find(({ status }) => status === 'Draft')?.id ?? null;
   });
 
   /** The name under the letter: who published it, or who would do so now. */
@@ -364,7 +500,7 @@ export class ReportPage implements HasUnsavedChanges {
     return (
       this.hasUnsavedText() ||
       this.store.notSaved().length > 0 ||
-      this.discarding.hasUnsavedChanges()
+      this.reasoning.hasUnsavedChanges()
     );
   }
 
@@ -374,6 +510,11 @@ export class ReportPage implements HasUnsavedChanges {
 
   protected beforeUnload(event: Event): void {
     if (this.hasUnsavedChanges()) event.preventDefault();
+  }
+
+  protected makeNewVersion(): void {
+    this.error.set(null);
+    this.store.makeNewVersion((id) => void this.router.navigate(['/iep/reports', id]));
   }
 
   protected async publish(): Promise<void> {
@@ -393,7 +534,9 @@ export class ReportPage implements HasUnsavedChanges {
     }
     const isSure = await this.confirm.ask({
       titleKey: 'iep.report.publish.title',
-      messageKey: 'iep.report.publish.message',
+      messageKey: report.followsId
+        ? 'iep.report.publish.messageUpdate'
+        : 'iep.report.publish.message',
       params: { name: studentName(report.student, this.language.code()) },
       acceptKey: 'iep.report.publish.open',
     });

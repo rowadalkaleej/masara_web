@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ConversationPage } from '../feature-conversation/conversation';
 import { MyConversations } from '../feature-my-conversations/my-conversations';
-import { buttonIn, item, pageOf, render, reportDiscussion } from '../testing';
+import { buttonIn, item, pageOf, render, reportDiscussion, withdrawnDiscussion } from '../testing';
 import { NewReportDiscussion } from './new-report-discussion';
 
 describe('the first message about a progress report', () => {
@@ -76,6 +76,54 @@ describe('the discussion of a progress report', () => {
     expect(link.textContent!.replace(/\s+/g, ' ')).toBe('15/03/2026 – 15/06/2026');
   });
 
+  it.each([
+    { isGuardian: true, side: 'guardian', href: undefined },
+    { isGuardian: false, side: 'staff', href: '/iep/reports/r1' },
+  ])(
+    'is only read once the report was withdrawn, and says so once ($side)',
+    async ({ isGuardian, side, href }) => {
+      const { el } = await render(ConversationPage, {
+        api: { conversation: () => of(withdrawnDiscussion), myChildren: () => of([]) },
+        isGuardian,
+        inputs: { id: 'c1' },
+      });
+      expect(el.querySelectorAll('app-conversation-message')).toHaveLength(
+        withdrawnDiscussion.messages.length,
+      );
+      expect(el.querySelector('form, textarea, .reopens')).toBeNull();
+      expect(buttonIn(el, 'conversations.close.action')).toBeUndefined();
+      expect(el.textContent!.match(/conversations\.report\.withdrawn\.\w+/g)).toEqual([
+        `conversations.report.withdrawn.${side}`,
+      ]);
+      // The guardians still read which days it was about.
+      expect(el.querySelector('.report')!.textContent).toContain('15/03/2026');
+      expect(el.querySelector('.report a')?.getAttribute('href')).toBe(href);
+    },
+  );
+
+  it('refuses a message that comes just after the withdrawal, and keeps what was typed', async () => {
+    const error = {
+      status: 409,
+      code: 'conversations.report_discussions.report_withdrawn',
+      title: '',
+    };
+    const page = await render(ConversationPage, {
+      api: {
+        conversation: () => of(reportDiscussion),
+        myChildren: () => of([]),
+        reply: () => throwError(() => error),
+      },
+      isGuardian: true,
+      inputs: { id: 'c1' },
+    });
+    page.type('#reply', 'One more thing');
+    await page.submit();
+    expect(page.el.querySelector('form [role=alert]')!.textContent).toContain(
+      'conversations.errors.report_discussions.report_withdrawn',
+    );
+    expect(page.el.querySelector('textarea')!.value).toBe('One more thing');
+  });
+
   it('cannot be moved to another student, only hidden', async () => {
     const { el } = await render(ConversationPage, {
       api: { conversation: () => of({ ...reportDiscussion, canActOnHistory: true }) },
@@ -83,6 +131,23 @@ describe('the discussion of a progress report', () => {
     });
     expect(buttonIn(el, 'conversations.history.move.action')).toBeUndefined();
     expect(buttonIn(el, 'conversations.history.hide.action')).toBeDefined();
+  });
+
+  it('is not begun about a withdrawn report', async () => {
+    const error = {
+      status: 409,
+      code: 'conversations.report_discussions.report_withdrawn',
+      title: '',
+    };
+    const page = await render(NewReportDiscussion, {
+      api: { writeAboutReport: () => throwError(() => error) },
+      inputs: { reportId: 'r1' },
+    });
+    page.type('#report-message', 'Hello');
+    await page.submit();
+    expect(page.el.querySelector('[role=alert]')!.textContent).toContain(
+      'conversations.errors.report_discussions.report_withdrawn',
+    );
   });
 
   it('has its mark in a list', async () => {

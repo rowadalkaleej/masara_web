@@ -28,6 +28,8 @@ export type TaskKind =
 /** One thing the signed-in user has to do, built from the home parts (role dashboards W2). */
 export interface HomeTask {
   kind: TaskKind;
+  /** Its title, when that of the kind (`home.tasks.*`) does not say enough. */
+  titleKey?: string;
   /** What it is about: subject, branch (shown as the title's second half). */
   about: Bilingual;
   /** The line under the title: group, branch code (data, both languages). */
@@ -139,11 +141,14 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     });
   }
 
-  for (const { reportId, student, firstDay, lastDay } of data.reportsToPublish) {
+  for (const report of data.reportsToPublish) {
+    const { reportId, kind, term, versionNumber, student, firstDay, lastDay } = report;
     tasks.push({
       kind: 'publishReport',
+      ...(kind !== 'OnDemand' && { titleKey: `home.reports.toPublish.${kind}` }),
       about: both(student.fullNameAr, student.fullNameEn),
-      detail: both('', ''),
+      detail: term ? both(term.name.ar, term.name.en) : both('', ''),
+      ...(versionNumber > 1 && { note: { key: 'home.notes.updatedVersion', params: {} } }),
       period: { from: firstDay, to: lastDay },
       due: null,
       count: 1,
@@ -241,11 +246,12 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     });
   }
 
-  for (const { studentId, reportId, firstDay, lastDay } of data.unopenedReports) {
+  for (const { studentId, reportId, isUpdated, firstDay, lastDay } of data.unopenedReports) {
     const child = data.children.find((c) => c.studentId === studentId);
     if (!child) continue;
     tasks.push({
       kind: 'readReport',
+      ...(isUpdated && { titleKey: 'home.reports.readUpdated' }),
       about: both(child.fullNameAr, child.fullNameEn),
       detail: both('', ''),
       period: { from: firstDay, to: lastDay },

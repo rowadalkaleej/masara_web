@@ -16,6 +16,11 @@ export const myChildReportRoutes: Routes = [
         pathMatch: 'full',
         loadComponent: () => import('./feature-report/my-report-page').then((c) => c.MyReportPage),
       },
+      {
+        path: 'print',
+        loadComponent: () =>
+          import('./feature-print/report-print-page').then((c) => c.ReportPrintPage),
+      },
     ],
   },
 ];

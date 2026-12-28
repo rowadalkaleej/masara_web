@@ -54,6 +54,8 @@ export interface ReportSkill {
   /** Those of the period, the first one first. */
   changes?: ReportChange[];
   progress?: SkillProgress;
+  /** The next IEP took it over. Not there when nobody knows. */
+  carriesOver?: boolean;
 }
 
 export interface ReportSessions {
@@ -79,8 +81,39 @@ export interface ReportContent {
   sessions?: ReportSessions;
 }
 
+/** `OnDemand` is one that a Supervisor made for days of their own choice. */
+export type ReportKind = 'OnDemand' | 'Term' | 'Final';
+
+/** The names of a term as they were when the report was made. */
+export interface ReportTerm {
+  name: IepText;
+  academicYear: IepText;
+}
+
+/** What a report is, beside what it says. */
+export interface ReportAbout {
+  kind: ReportKind;
+  /** Only of a Term report. */
+  term: ReportTerm | null;
+  /** The IEP was reopened on that day, after this Final report was published. */
+  iepReopenedOn: string | null;
+}
+
+/** What the guardians read of a report beside the letter. */
+export interface GuardianReportAbout extends ReportAbout {
+  /** The day on which this version was published. Null on a first one. */
+  updatedOn: string | null;
+}
+
+/** The same of a report that is open, with what its note about the reopening says. */
+export interface OpenReportAbout extends GuardianReportAbout {
+  /** The IEP is Active again, or it ended and the next version is a Draft. Otherwise nobody knows of one to come. */
+  newFinalReportComes: boolean;
+}
+
 /** A published report, for a guardian. */
-export interface GuardianReport {
+export interface GuardianReport extends OpenReportAbout {
+  /** That of the newest version, also when an older one was asked for. */
   id: string;
   content: ReportContent;
   supervisor: GuardianProvider;
@@ -89,7 +122,7 @@ export interface GuardianReport {
   discussionId: string | null;
 }
 
-export interface GuardianReportSummary {
+export interface GuardianReportSummary extends GuardianReportAbout {
   id: string;
   firstDay: string;
   lastDay: string;
@@ -98,11 +131,36 @@ export interface GuardianReportSummary {
   isOpened: boolean;
 }
 
-export type ReportStatus = 'Draft' | 'Discarded' | 'Published';
+/** `Replaced`: a newer version was published. */
+export type ReportStatus = 'Draft' | 'Discarded' | 'Published' | 'Replaced' | 'Withdrawn';
 
 export interface ReportDecision {
   by: IepPerson;
   at: string;
+}
+
+/** Who made a report. Null when the system prepared it. */
+export interface ReportCreated {
+  by: IepPerson | null;
+  at: string;
+}
+
+/** Why the system discarded a Draft. */
+export const DISCARD_CODES = ['IepReopened', 'ReportWithdrawn'] as const;
+
+/** By a person with a reason, or by the system with a code. */
+export type ReportDiscard = { at: string } & (
+  | { by: IepPerson; reason: string; code: null }
+  | { by: null; reason: null; code: (typeof DISCARD_CODES)[number] }
+);
+
+/** One of the versions of a report. A discarded Draft is not among them. */
+export interface ReportVersion {
+  id: string;
+  versionNumber: number;
+  status: Exclude<ReportStatus, 'Discarded'>;
+  publishedAt: string | null;
+  iepReopenedOn: string | null;
 }
 
 /** An objective that the report is about, for what the staff write on it. */
@@ -118,7 +176,7 @@ export interface ReportObjective {
 }
 
 /** A report, for the staff. */
-export interface ProgressReport {
+export interface ProgressReport extends ReportAbout {
   id: string;
   iepId: string;
   student: IepStudent;
@@ -131,24 +189,43 @@ export interface ProgressReport {
   fingerprint: string | null;
   /** The guardians see something of the IEP. Without that it is not published. */
   isShownToGuardians: boolean;
-  created: ReportDecision;
+  created: ReportCreated;
   published: ReportDecision | null;
-  discarded: ({ reason: string } & ReportDecision) | null;
+  discarded: ReportDiscard | null;
+  withdrawn: ({ reason: string } & ReportDecision) | null;
+  /** Why the IEP was reopened. The guardians never read it. */
+  iepReopeningReason: string | null;
+  /** As the guardians have it. */
+  newFinalReportComes: boolean;
+  /** A session of its period changed after it was published. */
+  dataChanged: boolean;
+  /** From 1. */
+  versionNumber: number;
+  /** The newest first, this one too. */
+  versions: ReportVersion[];
+  /** The version that this one follows. */
+  followsId: string | null;
   /** The guardian is null when their account was erased since. */
   openings: { guardian: IepPerson | null; openedAt: string }[];
   /** Null while there is none, and for who may not know of it. */
   discussionId: string | null;
   /** The caller writes the comments, publishes and discards. */
   canEdit: boolean;
+  canMakeNewVersion: boolean;
+  canWithdraw: boolean;
   version: number;
 }
 
-export interface ProgressReportSummary {
+export interface ProgressReportSummary extends ReportAbout {
   id: string;
   status: ReportStatus;
   firstDay: string;
   lastDay: string;
-  created: ReportDecision;
+  versionNumber: number;
+  dataChanged: boolean;
+  created: ReportCreated;
   publishedAt: string | null;
   discardedAt: string | null;
+  replacedAt: string | null;
+  withdrawnAt: string | null;
 }

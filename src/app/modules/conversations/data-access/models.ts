@@ -201,10 +201,13 @@ export interface ActivityRequest {
 
 /** The published progress report that a conversation of the kind `ReportDiscussion` is about. */
 export interface ReportDiscussion {
+  /** That of the newest version. */
   reportId: string;
   /** Its period, with `lastDay`. */
   firstDay: string;
   lastDay: string;
+  /** Nobody writes about it any more, and the guardians no longer read the report. */
+  isWithdrawn: boolean;
 }
 
 /** What a Supervisor can ask the guardians of a student to do. */

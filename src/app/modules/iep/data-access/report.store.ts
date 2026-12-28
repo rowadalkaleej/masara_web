@@ -9,6 +9,7 @@ import { ReportsApi } from './reports.api';
 /** An objective that the report leaves out by now. */
 const LEFT_OUT = 'iep.objectives.not_found';
 const CONTENT_CHANGED = 'iep.reports.content_changed';
+const NEW_VERSION_EXISTS = 'iep.reports.new_version_exists';
 
 /** The message key of an API error on the page of a report. Its calls raise no message by themselves, so there is always one. */
 function reportErrorKey(error: ApiError): string {
@@ -126,6 +127,37 @@ export class ReportStore {
         else if (e.code === CONFLICT || e.code.startsWith('iep.')) {
           this.readAgain(key, then.stillShown);
         }
+      },
+    });
+  }
+
+  /**
+   * Makes the Draft of an updated version, and gives its id. When somebody made it meanwhile, that is the one to go on with. When it
+   * can no longer be made, the page says why.
+   */
+  makeNewVersion(made: (draftId: string) => void): void {
+    const id = this.id;
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.api.newVersion(id).subscribe({
+      next: (draft) => {
+        this.busy.set(false);
+        if (id !== this.id) return;
+        this.notifications.success('iep.report.newVersion.done');
+        made(draft.id);
+      },
+      error: (e: ApiError) => {
+        this.busy.set(false);
+        if (id !== this.id) return;
+        const draftId = e.args?.['draftId'];
+        if (e.code === NEW_VERSION_EXISTS && typeof draftId === 'string') {
+          this.notifications.info('iep.report.newVersion.exists');
+          made(draftId);
+          return;
+        }
+        this.error.set(reportErrorKey(e));
+        if (e.code.startsWith('iep.')) this.readAgain(reportErrorKey(e), () => false);
       },
     });
   }

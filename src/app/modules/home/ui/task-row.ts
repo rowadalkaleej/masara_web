@@ -39,7 +39,7 @@ const ICONS: Record<TaskKind, string> = {
     <span class="dot" [class]="t.tone" aria-hidden="true"><mat-icon [svgIcon]="icon()" /></span>
     <span class="text">
       <span class="title">
-        {{ 'home.tasks.' + t.kind | transloco }}
+        {{ titleKey() | transloco }}
         @if (about()) {
           <span class="about">· {{ about() }}</span>
         }
@@ -53,6 +53,9 @@ const ICONS: Record<TaskKind, string> = {
           {{ t.note.key | transloco: t.note.params }}
         }
         @if (t.period; as p) {
+          @if (detail() || t.note) {
+            ·
+          }
           <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
         }
         @if (!compact() && t.due) {
@@ -73,7 +76,7 @@ const ICONS: Record<TaskKind, string> = {
         class="go"
         [routerLink]="t.link"
         [fragment]="t.fragment"
-        [attr.aria-label]="('home.tasks.' + t.kind | transloco) + ' ' + about()"
+        [attr.aria-label]="(titleKey() | transloco) + ' ' + about()"
       >
         <mat-icon svgIcon="chevron_left" class="flip" />
       </a>
@@ -209,6 +212,9 @@ export class TaskRow {
   readonly primary = input(false);
 
   protected readonly icon = computed(() => ICONS[this.task().kind]);
+  protected readonly titleKey = computed(
+    () => this.task().titleKey ?? `home.tasks.${this.task().kind}`,
+  );
   protected readonly about = computed(() => this.pick(this.task().about));
   protected readonly detail = computed(() => this.pick(this.task().detail).trim());
 
