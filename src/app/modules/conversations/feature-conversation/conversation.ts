@@ -55,6 +55,7 @@ import {
 } from '../data-access/models';
 import { CP } from '../data-access/permissions';
 import { Reloads } from '../data-access/reloads';
+import { followWaitingCount } from '../data-access/waiting-count';
 import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
 import { ConversationTitlePipe, conversationTitles } from '../ui/conversation-title';
@@ -537,6 +538,7 @@ export class ConversationPage {
       .subscribe(() => this.open());
 
     this.live.events(this.destroyRef).subscribe((event) => this.told(event));
+    followWaitingCount();
 
     effect(() => {
       const problem = this.currentProblem();

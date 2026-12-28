@@ -3,7 +3,9 @@ import { NavBadgesService } from '@core';
 import { ConfirmService } from '@shared';
 import { of, throwError } from 'rxjs';
 import { CP } from '../data-access/permissions';
-import { conversation, intersect, render } from '../testing';
+import { LiveEvent } from '../data-access/live-events';
+import { BranchInbox } from '../feature-branch-inbox/branch-inbox';
+import { conversation, intersect, item, pageOf, render, riyadh } from '../testing';
 import { ConversationPage } from './conversation';
 
 const guardian = { permissions: [CP.myChildrenView], isGuardian: true };
@@ -69,5 +71,84 @@ describe('the counts of the menu', () => {
     const { load, reply } = await open(guardian);
     await reply();
     expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('the count of what waits for a Supervisor, when others change it', () => {
+  const at = '2026-12-22T09:00:00Z';
+  const opened: LiveEvent = {
+    name: 'conversationOpened',
+    data: {
+      ...{ conversationId: 'c7', messageId: 'm7' },
+      ...{ status: 'WaitingForSupervisor', lastMessageAt: at },
+    },
+  };
+  const answered: LiveEvent = {
+    name: 'statusChanged',
+    data: { conversationId: 'c7', status: 'WaitingForGuardian', lastMessageAt: at },
+  };
+  const closed: LiveEvent = {
+    name: 'statusChanged',
+    data: { conversationId: 'c7', status: 'Closed', lastMessageAt: at },
+  };
+  const gone: LiveEvent = { name: 'conversationGone', data: { conversationId: 'c7' } };
+  const overdue: LiveEvent = { name: 'conversationOverdue', data: { conversationId: 'c7' } };
+  const typing: LiveEvent = {
+    name: 'typing',
+    data: { conversationId: 'c7', role: 'Guardian', forSeconds: 6 },
+  };
+
+  /** Opens the screen as someone with this role in the active branch. */
+  async function openAs(systemKey: string, screen: typeof BranchInbox | typeof ConversationPage) {
+    const load = vi.fn(() => of({}));
+    const page = await render<unknown>(screen, {
+      ...staff,
+      ...(screen === ConversationPage ? { inputs: { id: 'c1' } } : {}),
+      branch: { ...riyadh, roles: [{ id: 'r', nameAr: '', nameEn: '', systemKey }] },
+      api: {
+        conversation: () => of(conversation),
+        branchInbox: () => of(pageOf(item)),
+        mySpecialEducationScope: () => of({ isHeadSupervisor: false, supervisorBranches: [] }),
+      },
+    });
+    TestBed.inject(NavBadgesService).register(load);
+    vi.useFakeTimers();
+    const tell = async (...events: LiveEvent[]) => {
+      load.mockClear();
+      events.forEach((event) => page.live.send(event));
+      await vi.advanceTimersByTimeAsync(300);
+      return load.mock.calls.length;
+    };
+    return { ...page, load, tell };
+  }
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ['inbox', BranchInbox],
+    ['page of another conversation', ConversationPage],
+  ])('follows a new question, an answer, a close and a hide on the %s', async (_, screen) => {
+    const { tell } = await openAs('branch_special_education_supervisor', screen);
+    for (const event of [opened, answered, closed, gone]) expect(await tell(event)).toBe(1);
+    expect(await tell(opened, answered, closed)).toBe(1);
+    expect(await tell(overdue, typing)).toBe(0);
+  });
+
+  it.each(['special_education_supervisor', 'branch_manager', 'company_admin'])(
+    'is not read for %s, who has none',
+    async (role) => {
+      const { tell } = await openAs(role, BranchInbox);
+      expect(await tell(opened, closed)).toBe(0);
+    },
+  );
+
+  it('is still read when the screen closes just after the change', async () => {
+    const { fixture, live, load } = await openAs(
+      'branch_special_education_supervisor',
+      BranchInbox,
+    );
+    live.send(closed);
+    fixture.destroy();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

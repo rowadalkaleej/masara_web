@@ -5,8 +5,11 @@ import { UNAVAILABLE_PATH } from '../navigation/open-again';
 import { AuthService } from './auth.service';
 import { FORBIDDEN_PATH } from './permission.guard';
 
+/** The branch to work in. Not `branchId`: lists filter by that. */
+const LINKED_BRANCH = 'inBranch';
+
 /**
- * For a page of the active branch that is linked to for another one: `?branchId=` makes that one active first. The address
+ * For a page of the active branch that is linked to for another one: `?inBranch=` makes that one active first. The address
  * loses it then, so that the branch switcher works on the page. Put it on a route above the permission guards: the
  * permissions are those of the branch. Someone who does not work in that branch goes to the forbidden page.
  */
@@ -15,10 +18,13 @@ export const linkedBranchGuard: CanMatchFn = async () => {
   const auth = inject(AuthService);
   const context = inject(BranchContextService);
   const url = router.currentNavigation()?.extractedUrl;
-  const branchId: unknown = url?.queryParams['branchId'];
+  const branchId: unknown = url?.queryParams[LINKED_BRANCH];
   if (!url || typeof branchId !== 'string') return true;
   if (branchId !== context.activeBranchId()) {
-    if (!context.branches().some((b) => b.id === branchId)) return router.parseUrl(FORBIDDEN_PATH);
+    const isTheirs = () => context.branches().some((b) => b.id === branchId);
+    // Somebody else may have added it since they signed in.
+    if (!isTheirs()) await auth.loadAccess();
+    if (!isTheirs()) return router.parseUrl(FORBIDDEN_PATH);
     try {
       // Another portal opened meanwhile: that is where they are now.
       if (!(await auth.switchBranch(branchId))) return router.parseUrl(router.url);
@@ -29,6 +35,6 @@ export const linkedBranchGuard: CanMatchFn = async () => {
     }
   }
   const page = router.parseUrl(url.toString());
-  delete page.queryParams['branchId'];
+  delete page.queryParams[LINKED_BRANCH];
   return page;
 };

@@ -10,11 +10,15 @@ class Page {}
 
 describe('linkedBranchGuard', () => {
   const active = signal('ruh');
+  const branches = signal<{ id: string }[]>([]);
+  const loadAccess = vi.fn<() => Promise<void>>();
   const switchBranch = vi.fn<(id: string) => Promise<boolean>>();
   let router: Router;
 
   beforeEach(() => {
     active.set('ruh');
+    branches.set([{ id: 'ruh' }, { id: 'jed' }]);
+    loadAccess.mockReset().mockResolvedValue();
     switchBranch.mockReset().mockImplementation(async (id) => {
       active.set(id);
       return true;
@@ -26,38 +30,45 @@ describe('linkedBranchGuard', () => {
           { path: 'forbidden', component: Page },
           { path: 'unavailable', component: Page },
         ]),
-        { provide: AuthService, useValue: { switchBranch } },
+        { provide: AuthService, useValue: { switchBranch, loadAccess } },
         {
           provide: BranchContextService,
-          useValue: { activeBranchId: active, branches: () => [{ id: 'ruh' }, { id: 'jed' }] },
+          useValue: { activeBranchId: active, branches },
         },
       ],
     });
     router = TestBed.inject(Router);
   });
 
-  it('makes the branch of the link active, and takes it out of the address', async () => {
-    await router.navigateByUrl('/list?branchId=jed&page=2');
+  it('makes the branch of the link active, and takes it out of the address, but no filter', async () => {
+    await router.navigateByUrl('/list?inBranch=jed&branchId=ruh');
     expect(switchBranch).toHaveBeenCalledExactlyOnceWith('jed');
-    expect(router.url).toBe('/list?page=2');
+    expect(router.url).toBe('/list?branchId=ruh');
   });
 
-  it.each(['/list', '/list?branchId=ruh'])('switches nothing for %s', async (url) => {
+  it.each(['/list', '/list?inBranch=ruh'])('switches nothing for %s', async (url) => {
     await router.navigateByUrl(url);
     expect(switchBranch).not.toHaveBeenCalled();
     expect(router.url).toBe('/list');
   });
 
+  it('knows a branch that was added after they signed in', async () => {
+    loadAccess.mockImplementation(async () => branches.update((all) => [...all, { id: 'new' }]));
+    await router.navigateByUrl('/list?inBranch=new');
+    expect(switchBranch).toHaveBeenCalledExactlyOnceWith('new');
+    expect(router.url).toBe('/list');
+  });
+
   it('opens nothing of a branch that is not theirs', async () => {
-    await router.navigateByUrl('/list?branchId=dmm');
+    await router.navigateByUrl('/list?inBranch=dmm');
     expect(switchBranch).not.toHaveBeenCalled();
     expect(router.url).toBe('/forbidden');
   });
 
   it('keeps the address to try again when the branch cannot be opened', async () => {
     switchBranch.mockRejectedValue(new Error('503'));
-    await router.navigateByUrl('/list?branchId=jed');
+    await router.navigateByUrl('/list?inBranch=jed');
     expect(router.url.startsWith('/unavailable?')).toBe(true);
-    expect(router.parseUrl(router.url).queryParams).toEqual({ returnUrl: '/list?branchId=jed' });
+    expect(router.parseUrl(router.url).queryParams).toEqual({ returnUrl: '/list?inBranch=jed' });
   });
 });

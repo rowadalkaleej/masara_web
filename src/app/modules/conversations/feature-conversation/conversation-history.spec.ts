@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { NotificationService } from '@core';
+import { NavBadgesService, NotificationService } from '@core';
 import { of, throwError } from 'rxjs';
 import { ConversationDetails } from '../data-access/models';
 import { CP } from '../data-access/permissions';
@@ -99,6 +99,7 @@ describe('history actions on a conversation', () => {
     const { el, settle, openDialog, closed } = await open(fake);
     expect(el.textContent).not.toContain('conversations.history.hidden.label');
     const success = vi.spyOn(TestBed.inject(NotificationService), 'success');
+    const count = vi.spyOn(TestBed.inject(NavBadgesService), 'refresh');
     const box = await openDialog(HIDE);
     expect(box.querySelector('app-list-select')).toBeNull();
 
@@ -109,12 +110,15 @@ describe('history actions on a conversation', () => {
       expect(box.querySelector('.error')).not.toBeNull();
     }
     expect(fake.hideConversation).not.toHaveBeenCalled();
+    expect(count).not.toHaveBeenCalled();
 
     write(box, ' Written by mistake ');
     submit(box).click();
     await closed();
     expect(fake.hideConversation).toHaveBeenCalledExactlyOnceWith('c1', 'Written by mistake');
     expect(success).toHaveBeenCalledTimes(1);
+    // It waits for nobody any more.
+    expect(count).toHaveBeenCalledExactlyOnceWith(true);
     expect(el.textContent).toContain('conversations.history.hidden.label');
     expect(buttonIn(el, HIDE)).toBeUndefined();
     expect(document.activeElement).toBe(el.querySelector('.refresh'));
@@ -123,6 +127,7 @@ describe('history actions on a conversation', () => {
   it('moves the conversation to one of the students it can be moved to, with a reason', async () => {
     const fake = api();
     const { el, settle, openDialog, closed, choose } = await open(fake);
+    const count = vi.spyOn(TestBed.inject(NavBadgesService), 'refresh');
     const box = await openDialog(MOVE);
     expect(fake.moveCandidates).toHaveBeenCalledExactlyOnceWith('c1');
 
@@ -134,10 +139,12 @@ describe('history actions on a conversation', () => {
     await settle();
     expect(box.querySelectorAll('.error')).toHaveLength(1);
     expect(fake.moveConversation).not.toHaveBeenCalled();
+    expect(count).not.toHaveBeenCalled();
 
     write(box, 'Opened on the wrong child');
     submit(box).click();
     await closed();
+    expect(count).toHaveBeenCalledExactlyOnceWith(true);
     expect(fake.moveConversation).toHaveBeenCalledExactlyOnceWith(
       'c1',
       's2',
