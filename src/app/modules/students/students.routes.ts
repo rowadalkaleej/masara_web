@@ -4,6 +4,7 @@ import { AuthService, FORBIDDEN_PATH, moduleTexts, permissionGuard } from '@core
 import { loadModuleLayout, unsavedChangesGuard } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import { SP } from './data-access/permissions';
+import { erasureLeaveGuard } from './feature-erasure/erasure-leave.guard';
 
 /** Matches when the user holds at least one of the permissions (a teacher's `view_assigned` or a manager's `view`). */
 function anyPermission(...codes: string[]): CanMatchFn {
@@ -22,6 +23,11 @@ const NAV: ModuleNavGroup[] = [
       },
       { labelKey: 'students.register.title', route: '/students/new', anyOf: [SP.studentsManage] },
       { labelKey: 'students.parents.title', route: '/students/parents', anyOf: [SP.parentsManage] },
+      {
+        labelKey: 'students.erasure.title',
+        route: '/students/erasure',
+        anyOf: [SP.erasureRequest, SP.erasureDecide],
+      },
     ],
   },
   {
@@ -91,6 +97,12 @@ export const studentsRoutes: Routes = [
         canMatch: [permissionGuard(SP.resultsApprove)],
         loadComponent: () =>
           import('./feature-scores/results-approval').then((c) => c.ResultsApproval),
+      },
+      {
+        path: 'erasure',
+        canMatch: [anyPermission(SP.erasureRequest, SP.erasureDecide)],
+        canDeactivate: [erasureLeaveGuard],
+        loadComponent: () => import('./feature-erasure/erasure-page').then((c) => c.ErasurePage),
       },
       {
         path: ':id',

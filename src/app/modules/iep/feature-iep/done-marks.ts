@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FileAccess, StoredFile } from '@shared';
+import { AppDatePipe, FileAccess, GuardianNamePipe, StoredFile } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { IepDoneMark } from '../data-access/section-models';
-import { IEP_STYLES, IepPersonPipe, IepTextPipe } from '../ui/iep-ui';
+import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
 import { IepNonePipe } from '../ui/none-text';
 
 /** What the guardians marked done at home, the last one first. It says who and when, and counts in no progress. */
 @Component({
   selector: 'app-done-marks',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepNonePipe, IepPersonPipe, IepTextPipe, StoredFile, TranslocoPipe],
+  imports: [AppDatePipe, GuardianNamePipe, IepNonePipe, IepTextPipe, StoredFile, TranslocoPipe],
   template: `
     <h3>{{ 'iep.family.doneMarks.title' | transloco }}</h3>
     <ul>
@@ -24,7 +24,7 @@ import { IepNonePipe } from '../ui/none-text';
             ><bdi>{{ m.mark.instruction | iepText }}</bdi></span
           >
           <span class="muted">
-            {{ m.mark.by | iepPerson }} · <bdi>{{ m.mark.at | appDate: 'datetime' }}</bdi>
+            {{ m.mark.by | guardianName }} · <bdi>{{ m.mark.at | appDate: 'datetime' }}</bdi>
           </span>
           @if (m.mark.note) {
             <span class="labelled">

@@ -383,7 +383,234 @@
     "emailUnconfirmed": "Not confirmed yet",
     "saved": "Contact details saved."
   },
+  "erasure": {
+    "title": "Erasing student data",
+    "tabs": {
+      "requests": "Requests",
+      "ended": "Period ended",
+      "holds": "Holds"
+    },
+    "parts": {
+      "Rest": "Rest of the file",
+      "Medical": "Medical records"
+    },
+    "partTexts": {
+      "Rest": "Everything but the medical records: personal data, photo and files, messages, notes and plans. The results stay without anything that says whose they were.",
+      "Medical": "Medical reports, diagnoses and the reports of specialists, with what says whose they are."
+    },
+    "request": {
+      "record": "Record a request for erasure",
+      "isOpen": "Request for erasure is open",
+      "recorded": "The request was recorded.",
+      "due": "The answer is due within 30 days.",
+      "askedBy": "Who asks",
+      "guardian": "Guardian",
+      "noGuardians": "The student has no guardians.",
+      "studentHint": "The student can ask from grade 10.",
+      "name": "Name",
+      "relation": "Relation to the student",
+      "contact": "Mobile or email for the answer",
+      "contactHint": "Needed only if the system is to tell the person.",
+      "proof": "Proof that the guardianship continues",
+      "proofHint": "The student is 18 or older. Write what was shown, such as a court document."
+    },
+    "askers": {
+      "Guardian": "A guardian",
+      "Student": "The student",
+      "FormerGuardian": "Somebody who was a guardian"
+    },
+    "list": {
+      "show": "Show",
+      "open": "Waiting for a decision",
+      "decided": "Decided",
+      "all": "All",
+      "empty": "No requests.",
+      "student": "Student",
+      "erased": "Erased student",
+      "recorded": "Recorded",
+      "due": "Due",
+      "daysLeft": "Days left: {{days}}",
+      "lastDay": "Today is the last day",
+      "daysLate": "Days late: {{days}}",
+      "extended": "Days added: {{days}}",
+      "decision": "Decision",
+      "proof": "Proof:"
+    },
+    "decisions": {
+      "Approved": "Approved",
+      "Refused": "Refused"
+    },
+    "refusals": {
+      "StillEnrolled": "The student is still enrolled",
+      "LawSetsPeriod": "The law sets a period for keeping the data",
+      "CourtCase": "A court case is open",
+      "RepeatedWithoutCause": "Repeated without cause",
+      "UnusualEffort": "It takes unusual effort"
+    },
+    "telling": {
+      "No": "The system did not tell the person",
+      "Waiting": "The message is being sent",
+      "Sent": "The person was told",
+      "Failed": "The message could not be sent: tell the person yourself"
+    },
+    "tell": {
+      "label": "Tell the person",
+      "contact": "Contact on the request:",
+      "noContact": "The request has no mobile or email, so the system cannot tell the person.",
+      "yes": "Yes, the system sends a message",
+      "no": "No, the system sends nothing",
+      "ruleDecision": "The rule asks the school to tell the person, so note the contact now, because it leaves the request with the decision.",
+      "ruleExtension": "The rule asks the school to tell the person of the extension and its reason before it starts."
+    },
+    "note": "Note",
+    "noteHint": "Optional. Only those who decide requests read it.",
+    "approve": {
+      "action": "Approve",
+      "named": "Approve the request for {{name}}",
+      "title": "Approve the request and erase",
+      "submit": "Erase the data",
+      "goes": "What is erased",
+      "stays": "What stays",
+      "until": "They are kept until {{day}}, because the law sets a period for them.",
+      "untilUnknown": "They are kept because the law sets a period for them. The last day is not known, because the day the student left was not recorded.",
+      "final": "This cannot be undone.",
+      "active": "The student is still at the school, so the request cannot be approved.",
+      "onHold": "The student is on hold for a court case or a complaint, so the request cannot be approved. Lift the hold first.",
+      "noAnswer": "No answer came, so the data may have been erased already. Close this and look at the request before you try again.",
+      "done": "The data was erased."
+    },
+    "backups": "Backups are not deleted by themselves yet, so what is erased can still be in an older backup.",
+    "typeName": "To confirm, type the name of the student: {{name}}",
+    "typeNameHint": "The Arabic or the English name.",
+    "refuse": {
+      "action": "Refuse",
+      "named": "Refuse the request for {{name}}",
+      "title": "Refuse the request",
+      "reason": "Reason",
+      "done": "The request was refused."
+    },
+    "extend": {
+      "action": "Extend",
+      "named": "Extend the time to answer the request for {{name}}",
+      "title": "Extend the time",
+      "hint": "Once, by up to 30 days.",
+      "days": "Days",
+      "reason": "Reason",
+      "reasonHint": "If the system tells the person, it sends the reason in these words.",
+      "done": "The time was extended."
+    },
+    "hold": {
+      "action": "Put on hold",
+      "title": "Put the erasure on hold",
+      "text": "While the hold stands, nothing erases the data of this student.",
+      "reason": "Reason",
+      "reasons": {
+        "CourtCase": "Open court case",
+        "Complaint": "Complaint"
+      },
+      "stands": "On hold: {{reason}}",
+      "placed": "The student is on hold.",
+      "lift": "Lift the hold",
+      "liftNamed": "Lift the hold of {{name}}",
+      "liftTitle": "Lift the hold?",
+      "liftMessage": "The data of {{name}} can then be erased again, on request or when the period has ended.",
+      "lifted": "The hold was lifted.",
+      "since": "Since",
+      "empty": "No student is on hold."
+    },
+    "ended": {
+      "intro": "The data of these students was kept long enough. Nothing is erased before you confirm it.",
+      "empty": "No period has ended.",
+      "selectAll": "Select all",
+      "select": "Select",
+      "selectNamed": "Select {{name}}",
+      "branch": "Branch",
+      "left": "Left on",
+      "period": "Period that ended",
+      "goes": "What is erased",
+      "periods": {
+        "Rest": "Keeping the rest of the file",
+        "Medical": "Keeping the medical records",
+        "Applicant": "Applicant who never enrolled"
+      },
+      "openRequest": "A request for erasure is open. Decide it first.",
+      "holdNamed": "Put on hold: {{name}}",
+      "erase": "Erase the selected: {{count}}",
+      "chooseFirst": "Select at least one student first.",
+      "onHold": "Period ended, but on hold",
+      "withoutDay": "Nobody knows when the period ends",
+      "withoutDayText": "The day they left was not recorded, they were at the school and applied again, or something in the file of an applicant does not say when it changed. They are never erased from this list."
+    },
+    "confirm": {
+      "title": "Erase the data of these students?",
+      "count": "To confirm, type the number of students: {{count}}",
+      "goes": {
+        "Rest": "The rest of the file is erased, and the medical records stay.",
+        "Medical": "The medical records are erased.",
+        "All": "The whole file is erased, with the medical records."
+      }
+    },
+    "run": {
+      "progress": "Students done: {{done}} of {{total}}",
+      "stay": "Stay on this page until it is finished.",
+      "busy": "Data is being erased. Wait until it is finished.",
+      "erased": "Erased: {{count}}",
+      "refused": "Not erased: {{count}}",
+      "notReached": "It stopped before the end. Not reached: {{count}}. They are still on the list.",
+      "unknown": "Not known: {{count}}",
+      "noAnswer": "No answer came. If a student is no longer on the list, their data was erased, and who received it cannot be shown any more."
+    },
+    "recipients": {
+      "title": "Who received the data",
+      "text": "Ask them to destroy what they received. These names are kept nowhere: print or copy them before you leave.",
+      "none": "The platform knows of nobody who received the data.",
+      "erased": {
+        "Rest": "The rest of the file was erased.",
+        "Medical": "The medical records were erased.",
+        "All": "The whole file was erased, with the medical records."
+      },
+      "medicalUntil": "The medical records are kept until {{day}}, because the law sets a period for them.",
+      "medicalUntilUnknown": "The medical records are kept because the law sets a period for them. The last day is not known, because the day the student left was not recorded.",
+      "kinds": {
+        "Guardian": "Guardian",
+        "OutsideCentre": "Outside centre",
+        "PrintedIep": "Printed the IEP"
+      },
+      "print": "Print",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "copyFailed": "It could not be copied. Print it instead.",
+      "done": "I am done with these names"
+    },
+    "leave": {
+      "title": "Leave this page?",
+      "recipients": "The names of who received the data are shown only here and will be gone.",
+      "running": "The data of students is being erased. The student whose turn it is may still be erased, and the others stay on the list. The names of who received the data will be gone.",
+      "stay": "Stay"
+    }
+  },
   "errors": {
+    "erasure": {
+      "student_active": "The student is at the school, so their data is not erased.",
+      "on_hold": "The student is on hold for a court case or a complaint, so nothing is erased.",
+      "rest_first": "The medical records are erased only after the rest of the file, or together with it.",
+      "period_not_ended": "No period of this student has ended.",
+      "parts_changed": "What would be erased has changed. Look again before you confirm."
+    },
+    "erasure_requests": {
+      "not_found": "This request was not found.",
+      "open": "A request for this student is waiting for a decision.",
+      "decided": "This request was already decided.",
+      "student_too_young": "The student can ask from grade 10.",
+      "proof_required": "The student is 18 or older. Write what proves that the guardianship continues.",
+      "already_extended": "The time was already extended once.",
+      "extension_too_late": "The time can be extended only before the due day.",
+      "no_contact": "The request has no mobile or email, so the system cannot tell the person."
+    },
+    "erasure_holds": {
+      "already_on_hold": "The student is already on hold.",
+      "not_found": "The student is not on hold."
+    },
     "enrolments": {
       "ended": "This enrolment has already ended.",
       "grade_invalid": "Choose a valid grade.",

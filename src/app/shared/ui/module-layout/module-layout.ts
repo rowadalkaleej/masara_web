@@ -152,6 +152,16 @@ export interface ModuleNavGroup {
         display: flex;
       }
     }
+    /* Like the menu of the shell, it is not on paper. */
+    @media print {
+      .layout {
+        display: block;
+      }
+      .layout .nav,
+      .layout .toggle {
+        display: none;
+      }
+    }
   `,
 })
 export class ModuleLayout {

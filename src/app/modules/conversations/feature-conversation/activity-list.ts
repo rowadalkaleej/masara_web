@@ -13,10 +13,9 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { ApiError, LanguageService, NotificationService } from '@core';
+import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { personName } from '@modules/students';
-import { AppDatePipe, ConfirmService, ErrorKey, FormField } from '@shared';
+import { AppDatePipe, ConfirmService, ErrorKey, FormField, guardianNames } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ActivityRequest, RequestedActivity, TEXT_MAX_LENGTH } from '../data-access/models';
 import { AttachmentPicker } from '../ui/attachment-picker';
@@ -215,7 +214,7 @@ import { Attachment } from './attachment';
 export class ActivityItem {
   private readonly api = inject(ConversationsApi);
   private readonly confirm = inject(ConfirmService);
-  private readonly language = inject(LanguageService);
+  private readonly nameOf = guardianNames();
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly moveFocus = focusMover();
@@ -239,8 +238,8 @@ export class ActivityItem {
     files: new FormControl<File[]>([], { nonNullable: true }),
   });
   protected readonly doneBy = computed(() => {
-    const by = this.activity().done?.by;
-    return by ? isolated(personName(this.language.code(), by.fullName, by.fullNameEn)) : '';
+    const { done } = this.activity();
+    return done ? isolated(this.nameOf(done.by)) : '';
   });
 
   protected start(): void {

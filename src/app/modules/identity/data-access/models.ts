@@ -43,6 +43,8 @@ export interface PermissionItem {
   code: string;
   minimumLevel: AccessLevel;
   labelKey: string;
+  /** No role can be given it: only the Organization Administrator has it. */
+  isOrganizationAdministratorOnly?: boolean;
 }
 
 export interface PermissionGroup {

@@ -23,6 +23,16 @@ describe('lockReason', () => {
     ).toBeNull();
   });
 
+  it('locks what only the Organization Administrator has, also for who holds it', () => {
+    const decide = {
+      ...item('students.erasure.decide', 'platform'),
+      isOrganizationAdministratorOnly: true,
+    };
+    expect(lockReason(decide, 'platform', holdsAll, true)).toBe(
+      'identity.matrix.organizationAdministratorOnly',
+    );
+  });
+
   it('locks what the editor does not hold, and everything on a read-only role', () => {
     const holdsNone = () => false;
     expect(lockReason(item('identity.users.view', 'branch'), 'branch', holdsNone, true)).toBe(

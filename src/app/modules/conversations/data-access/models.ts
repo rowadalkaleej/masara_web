@@ -141,7 +141,8 @@ export type ConversationLine = MemberLine | ActivityLine;
 
 interface LineBase {
   id: string;
-  by: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  by: ConversationPerson | null;
   at: string;
 }
 
@@ -181,7 +182,8 @@ export interface RequestedActivity {
 
 export interface DoneMark {
   id: string;
-  by: ConversationPerson;
+  /** Null for a guardian whose account was erased since. */
+  by: ConversationPerson | null;
   at: string;
   note: string | null;
   /** Read like the file of a message. */

@@ -13,6 +13,8 @@ export const SP = {
   scoresEnterAssigned: 'students.scores.enter_assigned',
   resultsApprove: 'students.results.approve',
   idNumberChange: 'students.id_number.change',
+  erasureRequest: 'students.erasure.request',
+  erasureDecide: 'students.erasure.decide',
   myChildrenView: 'students.my_children.view',
   myContactUpdate: 'identity.my_contact.update',
   auditView: 'audit.view',

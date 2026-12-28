@@ -113,7 +113,8 @@ export interface IepDoneMark {
   objectiveId: string;
   objective: IepText;
   instruction: IepText;
-  by: IepPerson;
+  /** Null for a guardian whose account was erased since. */
+  by: IepPerson | null;
   at: string;
   note: string | null;
   photoName: string | null;

@@ -68,7 +68,8 @@
   "matrix": {
     "readOnly": "This role cannot be changed.",
     "aboveLevel": "This permission needs a higher role level.",
-    "notHeld": "You can only grant permissions you hold."
+    "notHeld": "You can only grant permissions you hold.",
+    "organizationAdministratorOnly": "Only the Organization Administrator has this permission. No other role can be given it."
   },
   "users": {
     "title": "Users",
