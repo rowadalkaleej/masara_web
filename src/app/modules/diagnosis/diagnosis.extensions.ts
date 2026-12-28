@@ -14,14 +14,14 @@ import { DiagnosisApi } from './data-access/diagnosis.api';
 import { DiagnosisReadersStore } from './data-access/diagnosis-readers.store';
 import { DP } from './data-access/permissions';
 
-/** "Refer" on the student file. Only an applicant or an enrolled (Active) student can be referred. */
+/** "Refer" on the student file. Only an applicant or an enrolled student can be referred, also one who is suspended. */
 export const DIAGNOSIS_STUDENT_ACTIONS: StudentAction[] = [
   {
     key: 'refer',
     labelKey: 'studentActions.refer',
     icon: 'assignment_add',
     anyOf: [DP.referralsSend],
-    statuses: ['Applicant', 'Active'],
+    statuses: ['Applicant', 'Active', 'Suspended'],
     scope: 'diagnosis',
     load: () => import('./feature-referrals/refer-dialog').then((c) => c.ReferDialog),
   },

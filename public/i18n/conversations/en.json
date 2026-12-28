@@ -285,6 +285,7 @@
     },
     "conversations": {
       "read_only": "You can read this conversation but not change it.",
+      "student_suspended": "The student is suspended. This conversation can be read, but nobody changes anything in it until the suspension is lifted.",
       "closing_not_allowed": "You cannot close this conversation."
     },
     "response_time": {

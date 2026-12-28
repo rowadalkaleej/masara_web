@@ -276,6 +276,10 @@ const SHOWN_PART = 0.5;
               | transloco
           }}
         </p>
+      } @else if (c.isStudentSuspended) {
+        <p #reply class="card muted">
+          {{ 'conversations.errors.conversations.student_suspended' | transloco }}
+        </p>
       } @else if (c.canWrite) {
         <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
           @if (error(); as e) {

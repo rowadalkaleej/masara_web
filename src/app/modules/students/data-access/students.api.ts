@@ -38,6 +38,7 @@ import {
   StudentListItem,
   StudentRelations,
   StudentStatus,
+  SuspensionItem,
   YearOption,
   YearResultInput,
   YearResultItem,
@@ -103,6 +104,19 @@ export class StudentsApi {
 
   setStatus(id: string, status: StudentStatus): Observable<StudentDetails> {
     return this.http.put<StudentDetails>(`${this.base}/${id}/status`, { status });
+  }
+
+  suspend(id: string, reason: string): Observable<StudentDetails> {
+    return this.http.post<StudentDetails>(`${this.base}/${id}/suspension`, { reason });
+  }
+
+  liftSuspension(id: string): Observable<StudentDetails> {
+    return this.http.post<StudentDetails>(`${this.base}/${id}/suspension/lift`, null);
+  }
+
+  /** All of them, the newest first. */
+  suspensions(id: string): Observable<SuspensionItem[]> {
+    return this.http.get<SuspensionItem[]>(`${this.base}/${id}/suspensions`);
   }
 
   photoUrl(id: string): string {

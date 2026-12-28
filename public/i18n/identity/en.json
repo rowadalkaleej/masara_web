@@ -13,6 +13,7 @@
       "invalidCredentials": "The email or password is incorrect.",
       "lockedOut": "The account is locked after too many failed attempts. Try again in {{minutes}} min.",
       "inactive": "This account is deactivated. Contact your administrator.",
+      "guardianAccessPaused": "Your access is paused for now. Please contact the school.",
       "tooManyAttempts": "Too many attempts. Try again in {{minutes}} min.",
       "tooManyCodes": "Too many codes were sent. Try again later."
     },

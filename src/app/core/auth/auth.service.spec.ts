@@ -67,6 +67,18 @@ describe('AuthService.restore', () => {
 
     expect(auth.status()).toBe('anonymous');
     expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.isAccessPaused()).toBe(false);
+  });
+
+  it('starts signed out for a guardian whose access is paused, and knows why', async () => {
+    const restored = auth.restore();
+    controller
+      .expectOne('/api/v1/identity/auth/refresh')
+      .flush({ code: 'auth.guardian_access_paused' }, { status: 401, statusText: 'Unauthorized' });
+    await restored;
+
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(auth.isAccessPaused()).toBe(true);
   });
 });
 

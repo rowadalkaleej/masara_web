@@ -77,6 +77,7 @@ describe('what the Diagnosis module adds to the student file', () => {
             guardians: () => of([]),
             enrolments: () => of([]),
             nationalities: () => of([]),
+            suspensions: () => of([]),
           },
         },
         { provide: STUDENT_LINKS, multi: true, useValue: DIAGNOSIS_STUDENT_LINKS },

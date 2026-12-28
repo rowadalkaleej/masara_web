@@ -164,7 +164,7 @@ export class ReDiagnosisCard {
 
   /** The API then starts no re-diagnosis and sets no date for them. */
   protected readonly hasLeft = computed(
-    () => !['Applicant', 'Active'].includes(this.student().status),
+    () => !['Applicant', 'Active', 'Suspended'].includes(this.student().status),
   );
   protected readonly shown = computed(() => this.canEdit() || !!this.reDiagnosis().dueOn);
   protected readonly today = computed(() => todayIn(this.settings.timeZone()));

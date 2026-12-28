@@ -350,7 +350,8 @@
       "students": {
         "view": "View students of the branch",
         "view_assigned": "View only the students of my groups",
-        "manage": "Register and edit students"
+        "manage": "Register and edit students",
+        "suspend": "Suspend students and lift the suspension"
       },
       "parents": {
         "manage": "Manage parents and guardians"

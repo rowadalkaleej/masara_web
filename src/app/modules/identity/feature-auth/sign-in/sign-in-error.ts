@@ -5,6 +5,9 @@ export interface SignInMessage {
   params?: Record<string, unknown>;
 }
 
+/** For a guardian whose access is paused, also when a session that was there could not go on. */
+export const PAUSED: SignInMessage = { key: 'identity.signIn.errors.guardianAccessPaused' };
+
 /**
  * The message shown under the sign-in form. Bad email and bad password are one message on purpose (the
  * API does not say which). Locked-out and rate-limited say how long to wait.
@@ -24,6 +27,8 @@ export function signInError(error: ApiError): SignInMessage {
       };
     case AUTH_ERROR.inactive:
       return { key: 'identity.signIn.errors.inactive' };
+    case AUTH_ERROR.guardianAccessPaused:
+      return PAUSED;
     case AUTH_ERROR.guardianPortalClosed:
       return { key: 'identity.guardianPortalClosed.title' };
     case 'notifications.codes.rate_limited':

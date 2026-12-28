@@ -120,6 +120,10 @@ export class AuthService {
   private restoring = false;
 
   private readonly end = signal<SessionEnd | null>(null);
+  private readonly paused = signal(false);
+
+  /** The session could not go on because the access of this guardian is paused. The sign-in page says so, until somebody signs in. */
+  readonly isAccessPaused = this.paused.asReadonly();
 
   /** Null when nobody is signed in, or with an older API. */
   readonly sessionEnd = this.end.asReadonly();
@@ -511,6 +515,10 @@ export class AuthService {
         }
         return this.apply(response, activityAt).accessToken;
       }),
+      tap({
+        error: (failure: unknown) =>
+          this.paused.set(isApiError(failure) && failure.code === AUTH_ERROR.guardianAccessPaused),
+      }),
       finalize(() => {
         // The next session may have sent its own meanwhile.
         if (this.refreshInFlight === sent) {
@@ -551,7 +559,9 @@ export class AuthService {
       return;
     }
     this.clear();
-    this.notifications.warn('auth.sessionEnded');
+    if (!this.paused()) {
+      this.notifications.warn('auth.sessionEnded');
+    }
     const returnUrl = this.router.url;
     void this.router.navigate([SIGN_IN_PATH], {
       queryParams: returnUrl && returnUrl !== '/' ? { returnUrl } : {},
@@ -596,6 +606,7 @@ export class AuthService {
           },
     );
     this.statusState.set('authenticated');
+    this.paused.set(false);
     this.scheduleRefresh(session.expiresAt);
     return session;
   }

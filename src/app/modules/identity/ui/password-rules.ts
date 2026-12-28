@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { AUTH_ERROR } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /** The server's password policy as hints that tick as the user types; the server's answer still decides. */
@@ -48,7 +49,12 @@ export class PasswordRules {
 
 /** Maps the server's failed rule codes (`auth.password_policy` → `rules`) to a message key. */
 export function passwordErrorKey(code: string): string {
-  return code === 'auth.password_policy'
-    ? 'identity.password.policyFailed'
-    : `identity.errors.${code}`;
+  switch (code) {
+    case 'auth.password_policy':
+      return 'identity.password.policyFailed';
+    case AUTH_ERROR.guardianAccessPaused:
+      return 'identity.signIn.errors.guardianAccessPaused';
+    default:
+      return `identity.errors.${code}`;
+  }
 }

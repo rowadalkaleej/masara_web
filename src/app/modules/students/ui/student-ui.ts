@@ -60,8 +60,9 @@ export class StudentNamePipe implements PipeTransform {
       | undefined,
   ): string {
     if (!value) return '';
+    // The details of a student have `nameAr` too: the parts of the name, for a form.
     const [ar, en] =
-      'nameAr' in value ? [value.nameAr, value.nameEn] : [value.fullNameAr, value.fullNameEn];
+      'fullNameAr' in value ? [value.fullNameAr, value.fullNameEn] : [value.nameAr, value.nameEn];
     return personName(this.language.code(), ar, en);
   }
 }
