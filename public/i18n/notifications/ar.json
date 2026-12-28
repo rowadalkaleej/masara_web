@@ -103,6 +103,8 @@
     "iep_rule_no_longer_met": "قاعدة الإتقان لم تعد محقّقة لهدف متقن",
     "iep_check_not_reached": "فحص متابعة لم يبلغ القيمة المستهدفة",
     "iep_report_published": "نشر تقرير تقدم، لأولياء الأمر",
+    "iep_report_updated": "تحديث تقرير تقدم، لأولياء الأمر",
+    "iep_report_withdrawn": "سحب تقرير تقدم، لأولياء الأمر",
     "iep_session_change_proposed": "تعديل على جلسة بانتظار القرار",
     "iep_session_change_accepted": "قبول تعديل على جلسة",
     "iep_session_change_rejected": "رفض تعديل على جلسة",

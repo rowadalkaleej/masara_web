@@ -1,8 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { ProgressReport, ReportContent } from './data-access/report-models';
+import { sara } from './testing/iep-data';
 import { API, CONFLICT, openIep } from './testing/open-iep';
-import { dialog, dialogGone } from './testing/page-actions';
-import { draftForMona, draftReport, publishedReport } from './testing/report-data';
+import { arrivedAt, dialog, dialogGone } from './testing/page-actions';
+import {
+  draftForMona,
+  draftReport,
+  ofFirstTerm,
+  publishedForSupervisor,
+  publishedReport,
+  updateDraft,
+} from './testing/report-data';
 import { words } from './testing/words';
 
 const REPORT = `${API}/reports/r1`;
@@ -342,7 +350,7 @@ describe('a Draft of a progress report', () => {
       status: 'Discarded',
       published: null,
       openings: [],
-      discarded: { reason: 'Too early', by: draftReport.created.by, at: '2026-06-16T08:00:00Z' },
+      discarded: { reason: 'Too early', code: null, by: sara, at: '2026-06-16T08:00:00Z' },
     });
     expect(sent.body).toEqual({ reason: 'Too early' });
     await dialogGone(page);
@@ -425,6 +433,263 @@ describe('a published progress report', () => {
   ])('leads to its discussion: $href', async ({ discussionId, isSupervisor, href }) => {
     const { el } = await open({ ...publishedReport, discussionId }, { isSupervisor });
     expect(el.querySelector('.discussion a')?.getAttribute('href')).toBe(href);
+  });
+});
+
+/** The text beside a title of the first card. */
+const fact = (el: Element, title: string) =>
+  words(
+    [...el.querySelectorAll('.facts dt')].find((dt) => words(dt) === title)?.nextElementSibling,
+  );
+const header = (el: Element) => el.querySelector('app-page-header')!;
+
+describe('a report that the system prepared', () => {
+  const created = { by: null, at: '2026-06-15T08:00:00Z' };
+
+  it('says so, and which term it is about', async () => {
+    const { el } = await open({ ...draftReport, ...ofFirstTerm, created });
+    expect(fact(el, 'iep.report.kind')).toBe('iep.report.kinds.Term · First term, 2025/2026');
+    expect(fact(el, 'iep.report.createdBy')).toBe('iep.report.preparedBySystem · 15/06/2026');
+    TestBed.resetTestingModule();
+    const final = await open({ ...draftReport, kind: 'Final', created });
+    expect(fact(final.el, 'iep.report.kind')).toBe('iep.report.kinds.Final');
+    TestBed.resetTestingModule();
+    // One for days that a Supervisor chose is simply a report.
+    expect(fact((await open(draftReport)).el, 'iep.report.kind')).toBe('');
+  });
+
+  it.each([
+    ['IepReopened', 'IepReopened'],
+    ['ReportWithdrawn', 'ReportWithdrawn'],
+    // One that this page does not know yet.
+    ['SomethingNew', 'other'],
+  ])('and discarded again (%s) has the reason in words, and no name', async (sent, text) => {
+    const code = sent as 'IepReopened';
+    const discarded = { by: null, reason: null, code, at: '2026-06-20T08:00:00Z' };
+    const { el } = await open({ ...draftReport, status: 'Discarded', canEdit: false, discarded });
+    expect(fact(el, 'iep.report.discardedBy')).toBe('iep.history.bySystem · 20/06/2026');
+    expect(fact(el, 'iep.actions.reason')).toBe(`iep.report.discardCodes.${text}`);
+  });
+});
+
+describe('an updated version', () => {
+  const NEW_VERSION = `${REPORT}/new-version`;
+  const MAKE = 'iep.report.newVersion.open';
+  type Page = Awaited<ReturnType<typeof open>>;
+  /** Its Draft opens at its own address. */
+  const opensDraft = async (page: Page) => {
+    await arrivedAt(page, '/iep/reports/r2');
+    page.http.expectOne(`${API}/reports/r2`).flush(updateDraft);
+    await page.render();
+    expect(page.button('iep.report.publish.open')).toBeDefined();
+  };
+
+  it('is offered beside the notice that the data changed, and opens as a Draft', async () => {
+    const page = await open({ ...publishedForSupervisor, dataChanged: true });
+    const notice = page.el.querySelector('.data-changed')!;
+    expect(words(notice)).toContain('iep.report.dataChanged.title');
+    expect(page.button(MAKE, header(page.el))).toBeUndefined();
+    await page.click(page.button(MAKE, notice));
+    const sent = page.http.expectOne(NEW_VERSION);
+    expect(sent.request.method).toBe('POST');
+    expect(sent.request.body).toBeNull();
+    sent.flush(updateDraft, { status: 201, statusText: 'Created' });
+    await opensDraft(page);
+    // The guardians go on reading the one before.
+    expect(fact(page.el, 'iep.report.status')).toContain('iep.report.draftHintUpdate');
+  });
+
+  it('is a quiet button without changed data, and there for nobody else', async () => {
+    const page = await open(publishedForSupervisor);
+    expect(page.el.querySelector('.data-changed')).toBeNull();
+    const quiet = page.button(MAKE, header(page.el))!;
+    expect(quiet.getAttribute('matButton')).toBe('outlined');
+    TestBed.resetTestingModule();
+    const reader = await open({ ...publishedReport, dataChanged: true }, { isSupervisor: false });
+    expect(reader.el.querySelector('.data-changed')).not.toBeNull();
+    expect(reader.el.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('that somebody made meanwhile is opened instead of a second one', async () => {
+    const page = await open(publishedForSupervisor);
+    await page.click(page.button(MAKE));
+    page.http
+      .expectOne(NEW_VERSION)
+      .flush(
+        { code: 'iep.reports.new_version_exists', draftId: 'r2' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await opensDraft(page);
+  });
+
+  it('that waits as a Draft is a link in place of the button', async () => {
+    const { versions } = updateDraft;
+    const report = { ...publishedForSupervisor, canMakeNewVersion: false, versions };
+    const { el, button } = await open({ ...report, dataChanged: true });
+    expect(button(MAKE)).toBeUndefined();
+    expect(el.querySelector('.data-changed a')!.getAttribute('href')).toBe('/iep/reports/r2');
+  });
+
+  it('is refused once the IEP was reopened, and the report is read again', async () => {
+    const page = await open(publishedForSupervisor);
+    await page.click(page.button(MAKE));
+    page.http.expectOne(NEW_VERSION).flush(...refused('iep.reports.iep_reopened'));
+    await page.render();
+    page.http.expectOne(REPORT).flush(publishedReport);
+    await page.render();
+    expect(words(page.el.querySelector('[role=alert]'))).toBe('iep.errors.reports.iep_reopened');
+    expect(page.button(MAKE)).toBeUndefined();
+  });
+
+  it('says before it is published that it takes the place of the one before', async () => {
+    const page = await open({ ...updateDraft, id: 'r1' });
+    page.confirms.answer = false;
+    await page.click(page.button('iep.report.publish.open'));
+    expect(page.asked.at(-1)).toMatchObject({ messageKey: 'iep.report.publish.messageUpdate' });
+  });
+});
+
+describe('the versions of a report', () => {
+  const versions: ProgressReport['versions'] = [
+    {
+      ...{ id: 'r3', versionNumber: 3, status: 'Published' },
+      ...{ publishedAt: '2026-06-22T08:00:00Z', iepReopenedOn: null },
+    },
+    {
+      ...{ id: 'r1', versionNumber: 2, status: 'Replaced' },
+      ...{ publishedAt: '2026-06-20T08:00:00Z', iepReopenedOn: '2026-06-21' },
+    },
+    {
+      ...{ id: 'r0', versionNumber: 1, status: 'Replaced' },
+      ...{ publishedAt: '2026-06-16T08:00:00Z', iepReopenedOn: null },
+    },
+  ];
+
+  it('are a closed list, the newest first, and say which one is from before a reopening', async () => {
+    const report = { ...publishedReport, kind: 'Final', status: 'Replaced' } as const;
+    const { el } = await open({
+      ...report,
+      versionNumber: 2,
+      versions,
+      iepReopenedOn: '2026-06-21',
+    });
+    const list = el.querySelector<HTMLDetailsElement>('details.versions')!;
+    expect(list.open).toBe(false);
+    expect([...list.querySelectorAll('li')].map(words)).toEqual([
+      'iep.reports.version 3 · iep.report.statuses.Published · 22/06/2026',
+      'iep.reports.version 2 · iep.report.versions.beforeReopening 21/06/2026 · 20/06/2026',
+      'iep.reports.version 1 · iep.report.statuses.Replaced · 16/06/2026',
+    ]);
+    // The one that is open is no link.
+    expect([...list.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/iep/reports/r3',
+      '/iep/reports/r0',
+    ]);
+    // The new one is there, so nothing says that it is still to come.
+    expect(words(el.querySelector('.facts app-tag'))).toBe('iep.report.statuses.Replaced');
+    expect(el.querySelector('app-reopened-note')).toBeNull();
+  });
+
+  it('are not mentioned of a report with one', async () => {
+    expect((await open(publishedReport)).el.querySelector('.versions')).toBeNull();
+  });
+});
+
+describe('a published report is withdrawn', () => {
+  const OPEN = 'iep.report.withdraw.open';
+  const withdrawn: ProgressReport = {
+    ...publishedReport,
+    status: 'Withdrawn',
+    withdrawn: { reason: 'Wrong results', by: sara, at: '2026-06-18T08:00:00Z' },
+    discussionId: 'c1',
+  };
+
+  it('with a reason, after it was said what the guardians no longer see', async () => {
+    const page = await open(publishedForSupervisor);
+    await page.click(page.button(OPEN));
+    expect(words(dialog())).toContain('iep.report.withdraw.whatItDoes');
+    expect(words(dialog())).not.toContain('iep.report.withdraw.draftGoes');
+    const send = () => page.click(page.button('iep.report.withdraw.send', dialog()!));
+    await send();
+    page.http.expectNone(`${REPORT}/withdraw`);
+    expect(words(dialog())).toContain('validation.required');
+    await page.write('withdraw-reason', ' Wrong results ');
+    await send();
+    const sent = await page.answer('withdraw', withdrawn);
+    expect(sent.body).toEqual({ reason: 'Wrong results' });
+    expect(sent.headers.get('If-Match')).toBe('"8"');
+    await dialogGone(page);
+    expect(words(page.el.querySelector('.facts app-tag'))).toBe('iep.report.statuses.Withdrawn');
+    expect(fact(page.el, 'iep.report.withdrawnBy')).toBe('Sara · 18/06/2026');
+    expect(fact(page.el, 'iep.actions.reason')).toBe('Wrong results');
+    // What was written about it can still be read.
+    expect(page.el.querySelector('.discussion a')!.getAttribute('href')).toBe('/conversations/c1');
+    expect(page.button(OPEN)).toBeUndefined();
+  });
+
+  it('says that the Draft of an updated version goes with it', async () => {
+    const page = await open({ ...publishedForSupervisor, versions: updateDraft.versions });
+    await page.click(page.button(OPEN));
+    expect(words(dialog())).toContain('iep.report.withdraw.draftGoes');
+  });
+
+  it('keeps the reason to copy when a newer version was published meanwhile', async () => {
+    const page = await open(publishedForSupervisor);
+    await page.click(page.button(OPEN));
+    await page.write('withdraw-reason', 'Wrong results');
+    await page.click(page.button('iep.report.withdraw.send', dialog()!));
+    page.http.expectOne(`${REPORT}/withdraw`).flush(...refused('iep.reports.not_latest_published'));
+    await page.render();
+    page.http.expectOne(REPORT).flush({ ...publishedReport, status: 'Replaced' });
+    await page.render();
+    await dialogGone(page);
+    expect(words(page.el.querySelector('[role=alert]'))).toBe(
+      'iep.errors.reports.not_latest_published',
+    );
+    expect(words(page.el.querySelector('.not-saved'))).toContain('Wrong results');
+  });
+});
+
+describe('a Final report whose IEP was reopened', () => {
+  const older: ProgressReport = {
+    ...publishedForSupervisor,
+    kind: 'Final',
+    canMakeNewVersion: false,
+    iepReopenedOn: '2026-06-21',
+    iepReopeningReason: 'Completed by mistake',
+    newFinalReportComes: true,
+  };
+
+  it('can be updated again once the IEP ended without a new one, and says of none to come', async () => {
+    const over = { ...older, newFinalReportComes: false, canMakeNewVersion: true };
+    const { el, button } = await open(over);
+    expect(words(el.querySelector('app-reopened-note'))).toBe(
+      'iep.report.reopened.note 21/06/2026 iep.report.reopened.reason Completed by mistake',
+    );
+    expect(button('iep.report.newVersion.open')).toBeDefined();
+    TestBed.resetTestingModule();
+    const preview = await open(over, { query: '?view=guardian' });
+    expect(words(preview.el.querySelector('app-reopened-note'))).toBe(
+      'iep.report.reopened.note 21/06/2026',
+    );
+  });
+
+  it('has the note on top, with the reason for the staff', async () => {
+    const { el, button } = await open(older);
+    expect(words(el.querySelector('app-reopened-note'))).toBe(
+      'iep.report.reopened.note 21/06/2026 iep.report.reopened.newOneComes iep.report.reopened.reason Completed by mistake',
+    );
+    expect(button('iep.report.newVersion.open')).toBeUndefined();
+    expect(button('iep.report.withdraw.open')).toBeDefined();
+  });
+
+  it('has it without the reason on what the guardians see', async () => {
+    const { el } = await open(older, { query: '?view=guardian' });
+    const notes = [...el.querySelectorAll('app-reopened-note')];
+    expect(notes.map(words)).toEqual([
+      'iep.report.reopened.note 21/06/2026 iep.report.reopened.newOneComes',
+    ]);
+    expect(notes[0].closest('app-report-letter')).not.toBeNull();
   });
 });
 

@@ -183,6 +183,18 @@ describe('notification template labels, with the real translations', () => {
       label: 'Progress report published, to the guardians',
     },
     { key: 'iep.report_published', language: 'ar', label: 'نشر تقرير تقدم، لأولياء الأمر' },
+    {
+      key: 'iep.report_updated',
+      language: 'en',
+      label: 'Progress report updated, to the guardians',
+    },
+    { key: 'iep.report_updated', language: 'ar', label: 'تحديث تقرير تقدم، لأولياء الأمر' },
+    {
+      key: 'iep.report_withdrawn',
+      language: 'en',
+      label: 'Progress report withdrawn, to the guardians',
+    },
+    { key: 'iep.report_withdrawn', language: 'ar', label: 'سحب تقرير تقدم، لأولياء الأمر' },
     { key: 'iep.notice_started', language: 'en', label: 'End of an IEP near' },
     { key: 'iep.notice_started', language: 'ar', label: 'اقتراب نهاية خطة تربوية فردية' },
     {

@@ -2,23 +2,25 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
 import { EMPTY } from 'rxjs';
-import { ReportContent } from './data-access/report-models';
+import { GuardianReport, ReportContent } from './data-access/report-models';
 import { drawnAt } from './testing/drawing-width';
 import { childIeps, openForGuardian, openMyIep } from './testing/open-my-iep';
 import { arrivedAt } from './testing/page-actions';
-import { guardianReport, reportContent } from './testing/report-data';
+import { firstVersion, guardianReport, ofFirstTerm, reportContent } from './testing/report-data';
 import { words } from './testing/words';
 
 const REPORT = '/api/v1/iep/my-children/s1/reports/r1';
 const PAGE = '/my-children/s1/reports/r1';
 
-async function open(content: ReportContent = reportContent, url = PAGE, discussionId?: string) {
+async function open(
+  content: ReportContent = reportContent,
+  url = PAGE,
+  rest: Partial<GuardianReport> = {},
+) {
   // The chart takes the width of a phone.
   drawnAt(360);
   const page = await openForGuardian(url);
-  page.http
-    .expectOne(REPORT)
-    .flush({ ...guardianReport, content, discussionId: discussionId ?? null });
+  page.http.expectOne(REPORT).flush({ ...guardianReport, content, ...rest });
   await page.render();
   const row = (name: string) =>
     [...page.el.querySelectorAll<HTMLAnchorElement>('section a')].find((a) =>
@@ -155,7 +157,7 @@ describe('the letter of a progress report', () => {
     const ask = (el: Element) => el.querySelector('.foot a')!.getAttribute('href');
     expect(ask(first.el)).toBe('/conversations/report-discussion?reportId=r1');
     TestBed.resetTestingModule();
-    const second = await open(reportContent, PAGE, 'c1');
+    const second = await open(reportContent, PAGE, { discussionId: 'c1' });
     expect(ask(second.el)).toBe('/conversations/c1');
   });
 
@@ -180,6 +182,96 @@ describe('the letter of a progress report', () => {
     await page.render();
     expect(words(page.el.querySelector('[role=alert]'))).toBe('iep.report.notFound');
     expect(page.el.querySelector('app-load-failed')).toBeNull();
+  });
+
+  it('says which term it is about, and when it was updated', async () => {
+    const { el } = await open(reportContent, PAGE, { ...ofFirstTerm, updatedOn: '2026-06-23' });
+    expect(words(el.querySelector('h1'))).toBe('iep.report.kinds.Term');
+    expect(words(el.querySelector('.period'))).toBe(
+      'First term, 2025/2026 · 15/03/2026 – 15/06/2026 · iep.report.updatedOn',
+    );
+  });
+
+  it.each([
+    [true, 'iep.report.reopened.note iep.report.reopened.newOneComes'],
+    [false, 'iep.report.reopened.note'],
+  ])(
+    'has the note on top when the plan was reopened after it, and a new one comes: %s',
+    async (newFinalReportComes, note) => {
+      const about = { kind: 'Final', iepReopenedOn: '2026-06-21', newFinalReportComes } as const;
+      const { el } = await open(reportContent, PAGE, about);
+      const letter = el.querySelector('app-report-letter')!;
+      expect(words(letter.firstElementChild)).toBe(note);
+    },
+  );
+
+  it('changes an older address to the one of the newest version, without a step in Back', async () => {
+    const page = await openForGuardian('/my-children/s1/iep');
+    await page.router.navigateByUrl('/my-children/s1/reports/r0?skill=0');
+    await page.render();
+    const before = history.length;
+    page.http.expectOne('/api/v1/iep/my-children/s1/reports/r0').flush(guardianReport);
+    await arrivedAt(page, PAGE);
+    expect(history.length).toBe(before);
+    // It is there already, and is not read twice. The skills can have another order now, so the letter is shown.
+    page.http.expectNone(REPORT);
+    expect(page.el.querySelector('.headline')).not.toBeNull();
+    expect(page.el.querySelector('.foot a')!.getAttribute('href')).toContain('reportId=r1');
+  });
+});
+
+describe('a Final report', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const final = { kind: 'Final' } as const;
+  const carrying = (carriesOver?: boolean): ReportContent => ({
+    ...reportContent,
+    skills: reportContent.skills!.map((skill, i) =>
+      carriesOver === undefined ? skill : { ...skill, carriesOver: i === 0 && carriesOver },
+    ),
+  });
+
+  it('tells what became of the whole plan, each skill from its start to its result', async () => {
+    const { el } = await open(reportContent, PAGE, final);
+    expect(words(el.querySelector('h1'))).toBe('iep.report.kinds.Final');
+    expect(headings(el)).toEqual([
+      'iep.report.final.mastered.Female',
+      'iep.report.canDo.Female',
+      'iep.report.final.workedOn',
+      'iep.report.atHome.Female',
+      'iep.report.more.both',
+    ]);
+    // The four that are worked on or mastered. In another report the numbers are a tap away.
+    expect(el.querySelectorAll('.from-to')).toHaveLength(4);
+    TestBed.resetTestingModule();
+    expect((await open()).el.querySelector('.from-to')).toBeNull();
+  });
+
+  it('says that a skill that was not started was not, and nothing of "yet"', async () => {
+    const { el } = await open(reportContent, PAGE, final);
+    expect(words(el.querySelector('.other'))).toBe(
+      'Waits for her turn iep.report.final.NotStarted',
+    );
+  });
+
+  it('names what goes on in the next plan, and says nothing of it when nobody knows', async () => {
+    const { el } = await open(carrying(true), PAGE, final);
+    expect([...el.querySelectorAll('.carriesOver li')].map(words)).toEqual(['Names animals']);
+    for (const content of [carrying(false), carrying()]) {
+      TestBed.resetTestingModule();
+      const other = await open(content, PAGE, final);
+      expect(other.el.querySelector('.carriesOver')).toBeNull();
+    }
+  });
+
+  it('has the start of the plan and the result among the numbers of a skill', async () => {
+    const { el } = await open(reportContent, `${PAGE}?skill=0`, final);
+    expect([...el.querySelectorAll('.numbers > div')].map(words)).toEqual([
+      'iep.report.final.start 45%',
+      'iep.report.final.result 78.3%',
+      'iep.report.numbers.target 80%',
+    ]);
+    // It is the first of the numbers already.
+    expect(el.querySelector('.baseline')).toBeNull();
   });
 });
 
@@ -262,7 +354,23 @@ describe('a skill of a progress report', () => {
 
 describe('the progress reports on the page of the IEP of a child', () => {
   const LIST = '/api/v1/iep/my-children/s1/reports';
-  const days = { firstDay: '2026-03-15', lastDay: '2026-06-15', publishedAt: '' };
+  const days = { ...firstVersion, firstDay: '2026-03-15', lastDay: '2026-06-15', publishedAt: '' };
+
+  it('say what kind they are, that one is an older version, and that one was updated', async () => {
+    const page = await openMyIep();
+    page.http.expectOne(LIST).flush([
+      { ...days, ...ofFirstTerm, id: 'r4', isOpened: false, updatedOn: '2026-06-23' },
+      { ...days, id: 'r3', isOpened: true, updatedOn: '2026-06-23' },
+      { ...days, kind: 'Final', id: 'r2', isOpened: true, iepReopenedOn: '2026-06-21' },
+    ]);
+    await page.answer(childIeps);
+    expect([...page.el.querySelectorAll('app-my-reports li')].map(words)).toEqual([
+      // Not opened since: that says more than the day.
+      'iep.reports.titles.Term iep.reports.updated',
+      'iep.reports.titles.OnDemand iep.report.updatedOn',
+      'iep.reports.titles.Final iep.reports.olderVersion',
+    ]);
+  });
 
   it('are links, in the order of the API, with a mark on one that is new', async () => {
     const page = await openMyIep();
@@ -277,6 +385,13 @@ describe('the progress reports on the page of the IEP of a child', () => {
       '/my-children/s1/reports/r1',
     ]);
     expect(lines.map((li) => !!li.querySelector('app-tag'))).toEqual([true, false]);
+  });
+
+  it('are where the message about a withdrawn report leads', async () => {
+    const page = await openMyIep('#reports');
+    page.http.expectOne(LIST).flush([{ ...days, id: 'r1', isOpened: true }]);
+    await page.answer(childIeps);
+    expect(words(document.activeElement)).toBe('iep.reports.ofChild');
   });
 
   it('are not mentioned when there is none', async () => {

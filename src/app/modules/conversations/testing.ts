@@ -180,7 +180,21 @@ export const reportDiscussion: ConversationDetails = {
   ...conversation,
   kind: 'ReportDiscussion',
   title: 'تقرير التقدم · Progress report 2026-03-15 – 2026-06-15',
-  reportDiscussion: { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' },
+  reportDiscussion: {
+    reportId: 'r1',
+    firstDay: '2026-03-15',
+    lastDay: '2026-06-15',
+    isWithdrawn: false,
+  },
+};
+
+/** The same once the report was withdrawn. */
+export const withdrawnDiscussion: ConversationDetails = {
+  ...reportDiscussion,
+  status: 'Closed',
+  canWrite: false,
+  canClose: false,
+  reportDiscussion: { ...reportDiscussion.reportDiscussion!, isWithdrawn: true },
 };
 
 /** One activity of the family role, and one that the catalog suggests. */

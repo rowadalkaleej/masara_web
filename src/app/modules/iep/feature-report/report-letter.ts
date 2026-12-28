@@ -1,13 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, translationChanges } from '@shared';
+import { translationChanges } from '@shared';
 import { GuardianObjectiveStatus, GuardianProvider } from '../data-access/guardian-models';
-import { ReportContent, ReportSkill } from '../data-access/report-models';
-import { IepTextPipe, isolated, studentName } from '../ui/iep-ui';
+import {
+  OpenReportAbout,
+  ReportContent,
+  ReportResult,
+  ReportSkill,
+} from '../data-access/report-models';
+import { shownResult } from '../data-access/session-values';
+import { plainMeasure } from '../feature-my-iep/my-status';
+import { IepTextPipe } from '../ui/iep-ui';
 import { SkillSteps } from '../ui/skill-steps';
+import { ReopenedNote } from './reopened-note';
+import { reportHeadline } from './report-headline';
+import { ReportPeriod } from './report-period';
+import { notWorkedOnKey, sessionTexts } from './report-texts';
 import { SkillChanges } from './skill-changes';
 import { SupervisorSays } from './supervisor-says';
 
@@ -20,9 +30,10 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
   selector: 'app-report-letter',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    AppDatePipe,
     IepTextPipe,
     MatIcon,
+    ReopenedNote,
+    ReportPeriod,
     RouterLink,
     SkillChanges,
     SkillSteps,
@@ -31,16 +42,17 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
   ],
   template: `
     @let c = content();
+    @if (about().iepReopenedOn; as on) {
+      <app-reopened-note [on]="on" [newOneComes]="about().newFinalReportComes" />
+    }
     <h2 class="headline">{{ headline() }}</h2>
-    <p class="period">
-      <bdi>{{ c.firstDay | appDate }}</bdi> – <bdi>{{ c.lastDay | appDate }}</bdi>
-    </p>
+    <app-report-period class="period" [content]="c" [about]="about()" />
     @if (c.message; as message) {
       <app-supervisor-says class="message" [text]="message" [supervisor]="supervisor()" />
     }
     @for (part of parts(); track part.key) {
       <section [class]="part.key">
-        <h3>{{ 'iep.report.' + part.key + '.' + gender() | transloco }}</h3>
+        <h3>{{ 'iep.report.' + part.title | transloco }}</h3>
         <ul>
           @for (s of part.skills; track s.index) {
             <li [class.link]="s.opens">
@@ -57,12 +69,27 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
                     @if (s.skill.progress; as progress) {
                       <app-skill-steps [progress]="progress" />
                     }
+                    @if (s.fromTo; as text) {
+                      <span class="from-to">{{ text }}</span>
+                    }
                   </span>
                   <mat-icon svgIcon="chevron_left" class="flip" aria-hidden="true" />
                 </a>
               } @else {
                 <bdi>{{ s.skill.name | iepText }}</bdi>
               }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (carriesOver().length) {
+      <section class="carriesOver">
+        <h3>{{ 'iep.report.final.carriesOver' | transloco }}</h3>
+        <ul>
+          @for (s of carriesOver(); track $index) {
+            <li>
+              <bdi>{{ s.name | iepText }}</bdi>
             </li>
           }
         </ul>
@@ -86,26 +113,19 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
     @if (moreKey(); as more) {
       <details>
         <summary>{{ more | transloco }}</summary>
-        @if (sessions(); as s) {
+        @if (sessions().length) {
           <ul class="sessions">
-            <li>{{ 'iep.report.sessions.held' | transloco: { n: s.held, total: s.total } }}</li>
-            @if (s.notHeld; as n) {
+            @for (line of sessions(); track $index) {
               <li>
-                {{ 'iep.report.sessions.notHeld' | transloco: { n } }}
-                <ul class="reasons">
-                  @for (r of s.reasons; track r.reason) {
-                    <li>
-                      {{ 'iep.report.sessions.reasons.' + r.reason | transloco: { n: r.count } }}
-                    </li>
-                  }
-                </ul>
+                {{ line.text }}
+                @if (line.reasons.length) {
+                  <ul class="reasons">
+                    @for (reason of line.reasons; track $index) {
+                      <li>{{ reason }}</li>
+                    }
+                  </ul>
+                }
               </li>
-            }
-            @if (s.beingCompleted; as n) {
-              <li>{{ 'iep.report.sessions.beingCompleted' | transloco: { n } }}</li>
-            }
-            @if (s.notRecorded; as n) {
-              <li>{{ 'iep.report.sessions.notRecorded' | transloco: { n } }}</li>
             }
           </ul>
         }
@@ -115,7 +135,7 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
               <bdi>{{ o.skill.name | iepText }}</bdi>
             </h3>
             @if (o.tellsStatus) {
-              <p>{{ 'iep.report.others.' + o.skill.status | transloco }}</p>
+              <p>{{ o.statusKey | transloco }}</p>
             }
             @if (o.skill.changes?.length) {
               <app-skill-changes [skill]="o.skill" />
@@ -137,6 +157,10 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
     }
     p {
       margin: 0;
+    }
+    app-reopened-note {
+      margin-block-end: 16px;
+      font-size: 16px;
     }
     .headline {
       margin: 0;
@@ -192,9 +216,13 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
       min-inline-size: 0;
       font-weight: 500;
     }
-    app-skill-steps {
+    app-skill-steps,
+    .from-to {
       font-size: 16px;
       font-weight: 400;
+    }
+    .from-to {
+      color: var(--color-text-secondary);
     }
     mat-icon {
       flex: none;
@@ -232,11 +260,14 @@ export const opens = ({ status, progress, comment }: ReportSkill): boolean =>
   `,
 })
 export class ReportLetter {
-  private readonly language = inject(LanguageService);
+  private readonly headlineOf = reportHeadline();
+  private readonly inWords = plainMeasure();
+  private readonly sessionsOf = sessionTexts();
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
   readonly content = input.required<ReportContent>();
+  readonly about = input.required<OpenReportAbout>();
   /** Null while nobody knows who will publish it. */
   readonly supervisor = input.required<GuardianProvider | null>();
   /** Somebody taps a skill. The address leads to it. */
@@ -245,29 +276,45 @@ export class ReportLetter {
   /** It chooses between words. When nobody knows it, they speak of the child. */
   protected readonly gender = computed(() => this.content().student.gender ?? 'Unknown');
 
-  protected readonly parts = computed(() =>
-    [
-      { key: 'canDo', skills: this.ofStatus('Mastered') },
-      { key: 'workingOn', skills: this.ofStatus('InProgress') },
-    ].filter(({ skills }) => skills.length),
+  /** The plan is over, so it is told in the past. */
+  protected readonly isFinal = computed(() => this.about().kind === 'Final');
+
+  protected readonly parts = computed(() => {
+    this.translations();
+    return [
+      { key: 'canDo', title: `canDo.${this.gender()}`, skills: this.ofStatus('Mastered') },
+      {
+        key: 'workingOn',
+        title: this.isFinal() ? 'final.workedOn' : `workingOn.${this.gender()}`,
+        skills: this.ofStatus('InProgress'),
+      },
+    ].filter(({ skills }) => skills.length);
+  });
+
+  /** What the next IEP took over. Without one, or when it took nothing, nothing is said of it. */
+  protected readonly carriesOver = computed(() =>
+    (this.content().skills ?? []).filter((skill) => skill.carriesOver),
   );
 
   protected readonly sessions = computed(() => {
-    const sessions = this.content().sessions;
-    return sessions?.total ? sessions : null;
+    this.translations();
+    return this.sessionsOf(this.content().sessions);
   });
 
   /** Those that were not started, and those that were stopped. That one was stopped is among its changes, unless they are not shown. */
   protected readonly others = computed(() =>
-    [...this.ofStatus('NotStarted'), ...this.ofStatus('Stopped')].map(({ skill }) => ({
-      skill,
-      tellsStatus: !skill.changes?.some(({ kind }) => kind === 'Stopped'),
-    })),
+    (['NotStarted', 'Stopped'] as const).flatMap((status) =>
+      this.ofStatus(status).map(({ skill }) => ({
+        skill,
+        statusKey: notWorkedOnKey(status, this.about().kind),
+        tellsStatus: !skill.changes?.some(({ kind }) => kind === 'Stopped'),
+      })),
+    ),
   );
 
   /** What is folded away. Null when there is nothing. */
   protected readonly moreKey = computed(() => {
-    const [hasSessions, hasSkills] = [!!this.sessions(), !!this.others().length];
+    const [hasSessions, hasSkills] = [!!this.sessions().length, !!this.others().length];
     if (!hasSessions && !hasSkills) return null;
     return `iep.report.more.${hasSessions ? (hasSkills ? 'both' : 'sessions') : 'skills'}`;
   });
@@ -275,34 +322,26 @@ export class ReportLetter {
   /** "Sara mastered two new skills", "Sara is working on 4 skills", or a plain sentence. */
   protected readonly headline = computed(() => {
     this.translations();
-    const { headline, student } = this.content();
-    const name = isolated(studentName(student, this.language.code()));
-    const { masteredInPeriod = 0, workingOn = 0 } = headline ?? {};
-    if (!masteredInPeriod && !workingOn) return this.t('headline.plain', { name });
-    return masteredInPeriod
-      ? this.t(`headline.mastered.${this.gender()}`, {
-          name,
-          skills: this.skillsText('newSkills', masteredInPeriod),
-        })
-      : this.t(`headline.workingOn.${this.gender()}`, {
-          name,
-          skills: this.skillsText('skills', workingOn),
-        });
+    return this.headlineOf(this.content(), this.about().kind);
   });
+
+  /** Of a Final report: "At the start: 4 out of 10. In the end: 8 out of 10." Null without both. */
+  private fromTo({ progress }: ReportSkill): string | null {
+    if (!this.isFinal() || !progress?.start || !progress.now) return null;
+    const { start, now, measurementType, unit = null } = progress;
+    const inWords = ({ value }: ReportResult) =>
+      this.inWords(shownResult(value, measurementType), { measurementType, unit });
+    return this.transloco.translate('iep.report.final.fromTo', {
+      start: inWords(start),
+      now: inWords(now),
+    });
+  }
 
   private ofStatus(status: GuardianObjectiveStatus) {
     return (this.content().skills ?? []).flatMap((skill, index) =>
-      skill.status === status ? [{ skill, index, opens: opens(skill) }] : [],
+      skill.status === status
+        ? [{ skill, index, opens: opens(skill), fromTo: this.fromTo(skill) }]
+        : [],
     );
-  }
-
-  /** Two is a word in both languages, though English has no form of its own for it. */
-  private skillsText(key: string, n: number): string {
-    const form = n === 2 ? 'two' : new Intl.PluralRules(this.language.code()).select(n);
-    return this.t(`${key}.${form}`, { n });
-  }
-
-  private t(key: string, params: Record<string, unknown>): string {
-    return this.transloco.translate(`iep.report.${key}`, params);
   }
 }

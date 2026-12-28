@@ -493,6 +493,7 @@ describe('reopening an IEP', () => {
     expect(dialog()!.textContent).toContain('iep.reopen.comesBack');
     expect(dialog()!.textContent).toContain('iep.reopen.sessions');
     expect(dialog()!.textContent).toContain('iep.reopen.staysRejected');
+    expect(dialog()!.textContent).toContain('iep.reopen.finalReport');
     await page.click(page.button(SEND, dialog()!));
     expect(dialog()!.textContent!.match(/validation\.required/g)).toHaveLength(2);
     await typeIn(page, 'reopen-reason', ' Too early ');

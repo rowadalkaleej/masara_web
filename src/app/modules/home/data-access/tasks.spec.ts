@@ -39,7 +39,7 @@ describe('home tasks', () => {
 
   it('has a task for each report that a Supervisor has to publish, also in the summary', () => {
     const report = (reportId: string) => ({
-      reportId,
+      ...{ reportId, kind: 'OnDemand' as const, term: null, versionNumber: 1 },
       student: { id: 's1', fullNameAr: 'ريم', fullNameEn: 'Reem' },
       firstDay: '2026-03-15',
       lastDay: '2026-06-15',

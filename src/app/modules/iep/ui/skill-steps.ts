@@ -37,11 +37,11 @@ import { SkillProgress } from '../data-access/report-models';
     }
     .bar {
       display: flex;
-      gap: 4px;
+      gap: var(--step-gap, 4px);
     }
     i {
-      inline-size: 28px;
-      block-size: 10px;
+      inline-size: var(--step-inline-size, 28px);
+      block-size: var(--step-block-size, 10px);
       border-radius: 5px;
       background: var(--color-border);
     }

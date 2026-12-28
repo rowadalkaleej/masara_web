@@ -61,7 +61,7 @@ describe('home branch view', () => {
 
   it('counts the reports that a guardian has not opened at "My children"', () => {
     const report = (reportId: string) => ({
-      ...{ reportId, studentId: 's1' },
+      ...{ reportId, studentId: 's1', kind: 'OnDemand' as const, isUpdated: false },
       ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
     });
     const d = { ...data(), unopenedReports: [report('r1'), report('r2')] };

@@ -120,7 +120,8 @@
     "activities": "Activities: {{n}}",
     "session": "Session {{number}} of {{total}}",
     "sessionAlone": "Session {{number}}",
-    "moreSessions": "Sessions: {{n}}"
+    "moreSessions": "Sessions: {{n}}",
+    "updatedVersion": "Updated version"
   },
   "numbers": {
     "myStudents": "My students",
@@ -134,5 +135,13 @@
     "grades": "No students enrolled this year",
     "children": "No children registered"
   },
-  "newReport": "New for you: a progress report"
+  "newReport": "New for you: a progress report",
+  "updatedReport": "Updated for you: a progress report",
+  "reports": {
+    "toPublish": {
+      "Term": "Term report to publish",
+      "Final": "Final report to publish"
+    },
+    "readUpdated": "Read an updated progress report"
+  }
 }

@@ -36,7 +36,7 @@ import { isolated, personName } from '../ui/iep-ui';
     }
     .by {
       margin-block-start: 4px;
-      font-size: 16px;
+      font-size: var(--by-size, 16px);
       color: var(--color-text-secondary);
     }
   `,

@@ -103,7 +103,8 @@ function byChild<T extends { studentId: string }>(items: readonly T[]): Map<stri
                   class="asked"
                   [routerLink]="['/my-children', c.studentId, 'reports', r.reportId]"
                 >
-                  {{ 'home.newReport' | transloco }} · <bdi>{{ r.firstDay | appDate }}</bdi> –
+                  {{ (r.isUpdated ? 'home.updatedReport' : 'home.newReport') | transloco }} ·
+                  <bdi>{{ r.firstDay | appDate }}</bdi> –
                   <bdi>{{ r.lastDay | appDate }}</bdi>
                   <span class="cdk-visually-hidden"
                     >· {{ lang() === 'ar' ? c.fullNameAr : (c.fullNameEn ?? c.fullNameAr) }}</span

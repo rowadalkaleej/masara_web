@@ -14,18 +14,25 @@ import {
 } from './testing/iep-data';
 import { API, IEP, openPlan } from './testing/open-iep';
 import { arrivedAt, choose, typeIn } from './testing/page-actions';
-import { draftReport, publishedReport } from './testing/report-data';
+import { draftReport, ofFirstTerm, publishedReport } from './testing/report-data';
 import { words } from './testing/words';
 
 const REPORTS = `${IEP}/reports`;
 const listed: ProgressReportSummary = {
   id: 'r2',
+  kind: 'OnDemand',
+  term: null,
+  iepReopenedOn: null,
   status: 'Draft',
   firstDay: '2026-03-15',
   lastDay: '2026-06-15',
+  versionNumber: 1,
+  dataChanged: false,
   created: { by: sara, at: '2026-06-15T08:00:00Z' },
   publishedAt: null,
   discardedAt: null,
+  replacedAt: null,
+  withdrawnAt: null,
 };
 
 async function open(iep: Iep, list: ProgressReportSummary[] = [], history: HistoryItem[] = []) {
@@ -65,6 +72,35 @@ describe('the progress reports on the page of an IEP', () => {
       'iep.reports.openedBy Ahmed',
       '',
     ]);
+  });
+
+  it('say what kind they are, who prepared them, and what became of them', async () => {
+    const on = '2026-06-16T08:00:00Z';
+    const created = { by: null, at: on };
+    const page = await open(activated, [
+      { ...listed, ...ofFirstTerm, id: 'r5', created },
+      { ...listed, id: 'r4', versionNumber: 2, status: 'Published', dataChanged: true },
+      { ...listed, id: 'r3', status: 'Replaced', replacedAt: on },
+      { ...listed, id: 'r2', status: 'Withdrawn', withdrawnAt: on },
+      { ...listed, id: 'r1', kind: 'Final', status: 'Published', iepReopenedOn: '2026-06-21' },
+    ]);
+    for (const id of ['r4', 'r1']) {
+      page.http.expectOne(`${API}/reports/${id}`).flush({ ...publishedReport, openings: [] });
+    }
+    await page.render();
+    const lines = [...page.card.querySelectorAll('li')];
+    const days = '15/03/2026 15/06/2026';
+    expect(lines.map((li) => words(li.querySelector('.line')))).toEqual([
+      `iep.reports.titles.Term First term ${days} iep.report.statuses.Draft`,
+      `iep.reports.titles.OnDemand ${days} iep.report.statuses.Published iep.report.dataChanged.title`,
+      `iep.reports.titles.OnDemand ${days} iep.report.statuses.Replaced`,
+      `iep.reports.titles.OnDemand ${days} iep.report.statuses.Withdrawn`,
+      `iep.reports.titles.Final ${days} iep.report.statuses.Published iep.reports.olderVersion`,
+    ]);
+    expect(words(lines[0].querySelector('.muted'))).toBe('iep.reports.preparedOn');
+    expect(words(lines[1].querySelector('.muted'))).toContain('iep.reports.version 2');
+    expect(words(lines[2].querySelector('.muted'))).toContain('iep.reports.replacedOn');
+    expect(words(lines[3].querySelector('.muted'))).toContain('iep.reports.withdrawnOn');
   });
 
   it('name a guardian whose account was erased since by what they were', async () => {
@@ -173,6 +209,40 @@ describe('the progress reports on the page of an IEP', () => {
     expect(words(page.el.querySelector('app-history-card li'))).toMatch(
       /ReportPublished.*reportPeriod: 15\/03\/2026 – 15\/06\/2026$/,
     );
+  });
+
+  it('are in the history when the system prepared or discarded one, and when one was withdrawn', async () => {
+    const at = '2026-06-16T08:00:00Z';
+    const now = (field: string, value: string) => ({
+      ...{ field, before: null, of: null },
+      after: { value, ar: null, en: null },
+    });
+    const page = await open(
+      activated,
+      [],
+      [
+        { id: 'h1', kind: 'ReportPrepared', by: null, at, changes: [] },
+        {
+          ...{ id: 'h2', kind: 'ReportDiscardedBySystem', by: null, at },
+          changes: [now('reasonCode', 'IepReopened')],
+        },
+        // One that this page does not know yet.
+        {
+          ...{ id: 'h4', kind: 'ReportDiscardedBySystem', by: null, at },
+          changes: [now('reasonCode', 'SomethingNew')],
+        },
+        {
+          ...{ id: 'h3', kind: 'ReportWithdrawn', by: sara, at },
+          changes: [now('reason', 'Wrong results')],
+        },
+      ],
+    );
+    expect([...page.el.querySelectorAll('app-history-card li')].map(words)).toEqual([
+      expect.stringMatching(/^iep\.history\.kinds\.ReportPrepared iep\.history\.bySystem ·/),
+      expect.stringMatching(/bySystem .*reasonCode: iep\.report\.discardCodes\.IepReopened$/),
+      expect.stringMatching(/bySystem .*reasonCode: iep\.report\.discardCodes\.other$/),
+      expect.stringMatching(/ReportWithdrawn Sara .*reason: Wrong results$/),
+    ]);
   });
 });
 

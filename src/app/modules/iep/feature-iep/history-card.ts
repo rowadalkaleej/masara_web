@@ -30,6 +30,7 @@ import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { HistoryChange, HistoryItem, HistoryKind, HistoryValue } from '../data-access/models';
 import { IEP_STYLES, isolated } from '../ui/iep-ui';
+import { discardCodeKey } from '../ui/report-title';
 import { fieldText } from '../ui/setting-text';
 
 const PAGE_SIZE = 10;
@@ -358,6 +359,9 @@ export class HistoryCard {
     const isOfSession = OF_SESSION.has(kind) || field === 'plannedDate';
     const ownerName = owner && this.ownerText(field, owner);
     const inWords = (value: HistoryValue | null) => {
+      if (kind === 'ReportDiscardedBySystem' && field === 'reasonCode') {
+        return this.t(discardCodeKey(value?.value));
+      }
       if (!isOfSession) return this.valueText(field, value);
       return field === 'status' && value?.value
         ? this.t(`iep.sessions.statuses.${value.value}`)

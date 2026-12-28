@@ -120,7 +120,8 @@
     "activities": "عدد الأنشطة: {{n}}",
     "session": "الجلسة {{number}} من {{total}}",
     "sessionAlone": "الجلسة {{number}}",
-    "moreSessions": "عدد الجلسات: {{n}}"
+    "moreSessions": "عدد الجلسات: {{n}}",
+    "updatedVersion": "نسخة محدّثة"
   },
   "numbers": {
     "myStudents": "طلابي",
@@ -134,5 +135,13 @@
     "grades": "لا طلاب مسجلون هذا العام",
     "children": "لا أبناء مسجلون"
   },
-  "newReport": "جديد لكم: تقرير تقدم"
+  "newReport": "جديد لكم: تقرير تقدم",
+  "updatedReport": "محدّث لكم: تقرير تقدم",
+  "reports": {
+    "toPublish": {
+      "Term": "تقرير فصلي بانتظار النشر",
+      "Final": "تقرير ختامي بانتظار النشر"
+    },
+    "readUpdated": "قراءة تقرير تقدم محدّث"
+  }
 }

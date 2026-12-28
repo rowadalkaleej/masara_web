@@ -5,15 +5,21 @@ import { buildTasks } from '@modules/home/data-access/tasks';
 import { HomeQueue } from '@modules/home/feature-home/home-queue';
 import { NewReportDiscussion } from '@modules/conversations/feature-report-discussion/new-report-discussion';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
-import { render, reportDiscussion } from '@modules/conversations/testing';
-import { ProgressReport, ReportContent } from '@modules/iep/data-access/report-models';
+import { render, reportDiscussion, withdrawnDiscussion } from '@modules/conversations/testing';
+import {
+  OpenReportAbout,
+  ProgressReport,
+  ReportContent,
+} from '@modules/iep/data-access/report-models';
 import { iepRoutes } from '@modules/iep/iep.routes';
 import { openCatalog } from '@modules/catalog/testing/open-catalog';
 import { drawnAt } from '@modules/iep/testing/drawing-width';
 import { openForGuardian } from '@modules/iep/testing/open-my-iep';
 import {
   draftReport,
+  firstVersion,
   guardianReport,
+  ofFirstTerm,
   publishedReport,
   reportContent,
 } from '@modules/iep/testing/report-data';
@@ -41,12 +47,17 @@ type Language = typeof arabic | typeof english;
 /** A key without a translation would show as itself, and a sentence without its value as a mark. */
 const RAW = /(iep|home|conversations|common|validation|errors)\.\w|[{}]|undefined|null/;
 
-async function letter(given: Language, content: ReportContent = reportContent, query = '') {
+async function letter(
+  given: Language,
+  content: ReportContent = reportContent,
+  query = '',
+  about: Partial<OpenReportAbout> = {},
+) {
   drawnAt(360);
   const page = await openForGuardian(`/my-children/s1/reports/r1${query}`, given);
   page.http
     .expectOne('/api/v1/iep/my-children/s1/reports/r1')
-    .flush({ ...guardianReport, content });
+    .flush({ ...guardianReport, content, ...about });
   await page.render();
   return page;
 }
@@ -219,17 +230,37 @@ describe('progress reports, with the real translations', () => {
   }
 
   it.each([
-    [arabic, 'جديد لكم: تقرير تقدم', 'قراءة تقرير تقدم جديد', 'تقرير بانتظار النشر'],
-    [english, 'New for you: a progress report', 'Read a new progress report', 'Report to publish'],
-  ] as const)('the home page has its lines: %#', async (given, line, read, publish) => {
+    [
+      arabic,
+      ['جديد لكم: تقرير تقدم', 'قراءة تقرير تقدم جديد', 'تقرير بانتظار النشر'],
+      ['محدّث لكم: تقرير تقدم', 'قراءة تقرير تقدم محدّث', 'تقرير ختامي بانتظار النشر'],
+      'تقرير فصلي بانتظار النشر',
+    ],
+    [
+      english,
+      ['New for you: a progress report', 'Read a new progress report', 'Report to publish'],
+      ['Updated for you: a progress report', 'Read an updated', 'Final report to publish'],
+      'Term report to publish',
+    ],
+  ] as const)('the home page has its lines: %#', async (given, first, updated, ofTerm) => {
     // Only for the languages and the settings around it.
     await openForGuardian('/my-children/s1/iep', given);
     const child = { studentId: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
     const days = { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' };
     const student = { id: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
+    const unopened = { ...days, studentId: 's1' };
+    const toPublish = { ...days, student, term: null };
     const data = {
-      ...{ children: [child], unopenedReports: [{ ...days, studentId: 's1' }] },
-      reportsToPublish: [{ ...days, student }],
+      children: [child],
+      unopenedReports: [
+        { ...unopened, isUpdated: false },
+        { ...unopened, reportId: 'r2', isUpdated: true },
+      ],
+      reportsToPublish: [
+        { ...toPublish, kind: 'OnDemand', versionNumber: 1 },
+        { ...toPublish, kind: 'Final', versionNumber: 2 },
+        { ...toPublish, ...ofFirstTerm, versionNumber: 1 },
+      ],
       ...{ parentItemsToAnswer: [], activitiesToDo: [], myStudents: [], uncoveredCareTeams: [] },
       ...{ mySections: [], myPendingObjectives: [], classAccommodations: [], sessionStudents: 0 },
       sessionsNeedingAction: { items: [], totalCount: 0 },
@@ -242,12 +273,15 @@ describe('progress reports, with the real translations', () => {
     fixture.componentRef.setInput('parent', true);
     await fixture.whenStable();
     const text = words(fixture.nativeElement);
-    for (const part of [line, read, publish]) expect(text).toContain(part);
+    for (const part of [...first, ...updated, ofTerm]) expect(text).toContain(part);
     expect(text).not.toMatch(/home\.\w/);
   });
 
   // One person would be addressed by these. The letter speaks to the parents together.
   const TO_ONE = /(طفل|رسالت|رد|يمكن|إمكان|تغييرات|نص|تعديل)ك(?!م)|اضغط(?!وا)|الذي تكتب(?!ون)/;
+
+  const final = { kind: 'Final', iepReopenedOn: '2026-06-21' } as const;
+  const period = { firstDay: '2026-03-15', lastDay: '2026-06-15' };
 
   it('speaks to the parents together around the letter too, in Arabic', async () => {
     for (const query of ['', '?skill=0']) {
@@ -267,10 +301,15 @@ describe('progress reports, with the real translations', () => {
     TestBed.resetTestingModule();
 
     const child = await openForGuardian('/my-children/s1/iep', arabic);
-    child.http
-      .expectOne('/api/v1/iep/my-children/s1/reports')
-      .flush([{ id: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15', isOpened: false }]);
+    child.http.expectOne('/api/v1/iep/my-children/s1/reports').flush([
+      { ...firstVersion, ...period, ...ofFirstTerm, id: 'r2', isOpened: false },
+      { ...firstVersion, ...period, ...final, id: 'r1', isOpened: true },
+    ]);
     await child.render();
+    expect([...child.el.querySelectorAll('app-my-reports li')].map(words)).toEqual([
+      'التقرير الفصلي (الفصل الأول)، من 15/03/2026 إلى 15/06/2026 جديد',
+      'التقرير الختامي، من 15/03/2026 إلى 15/06/2026 نسخة أقدم',
+    ]);
     expect(words(child.el.querySelector('app-my-reports h2'))).toBe('تقارير تقدم طفلكم');
     TestBed.resetTestingModule();
 
@@ -339,6 +378,7 @@ describe('progress reports, with the real translations', () => {
         'opening_not_allowed',
         'not_published',
         'student_left',
+        'report_withdrawn',
       ]) {
         const error = { status: 409, code: `conversations.report_discussions.${code}`, title: '' };
         const form = await render(NewReportDiscussion, {
@@ -363,4 +403,157 @@ describe('progress reports, with the real translations', () => {
       TestBed.resetTestingModule();
     }
   });
+
+  it.each([
+    {
+      ...arabic,
+      note: 'هذا التقرير صدر قبل إعادة فتح الخطة في 21/06/2026. سيصدر تقرير ختامي جديد.',
+      texts: [
+        'التقرير الختامي',
+        'سارة أتقنت مهارتين',
+        'حُدّث في 23/06/2026',
+        'ما عملنا عليه',
+        'في البداية: 35% من الإجابات صحيحة. وفي النهاية: 78.3% من الإجابات صحيحة.',
+        'ما يستمر في الخطة القادمة',
+        'لم نبدأ بها',
+      ],
+    },
+    {
+      ...english,
+      note: 'This report is from before the plan was reopened on 21/06/2026. A new final report will follow.',
+      texts: [
+        'Final report',
+        'Sara mastered two skills',
+        'Updated on 23/06/2026',
+        'What we worked on',
+        'At the start: 35% correct. In the end: 78.3% correct.',
+        'What goes on in the next plan',
+        'We did not start it',
+      ],
+    },
+  ])('a Final report looks back on the plan ($language)', async ({ note, texts, ...given }) => {
+    const skills = reportContent.skills!.map((skill, i) =>
+      i
+        ? skill
+        : {
+            ...skill,
+            carriesOver: true,
+            progress: { ...skill.progress!, start: skill.progress!.baseline },
+          },
+    );
+    const about = { ...final, updatedOn: '2026-06-23', newFinalReportComes: true };
+    const { el } = await letter(given as Language, { ...reportContent, skills }, '', about);
+    expect(words(el.querySelector('app-reopened-note'))).toBe(note);
+    for (const text of texts) expect(words(el)).toContain(text);
+    expect(words(el)).not.toMatch(RAW);
+    if (given.language === 'ar') expect(words(el)).not.toMatch(TO_ONE);
+  });
+
+  it.each([
+    {
+      ...arabic,
+      what: 'التقرير الفصلي · سارة',
+      head: ['المهارة', 'أول الفترة', 'الآن', 'المطلوب', 'الحالة'],
+      row: ['تبدأ المهمة', '7 تذكيرات', '3 تذكيرات', '2 تذكيرات', 'تتقدّم'],
+      dir: 'rtl',
+    },
+    {
+      ...english,
+      what: 'Term report · Sara',
+      head: ['Skill', 'Start of the period', 'Now', 'Target', 'Status'],
+      row: ['Starts a task', '7 reminders', '3 reminders', '2 reminders', 'progressing'],
+      dir: 'ltr',
+    },
+  ])('a printed report is in the language of the guardian ($language)', async (given) => {
+    const page = await openForGuardian(
+      '/my-children/s1/reports/r1/print',
+      given as unknown as Language,
+    );
+    page.http
+      .expectOne('/api/v1/iep/my-children/s1/reports/r1')
+      .flush({ ...guardianReport, ...ofFirstTerm });
+    await page.render();
+    const sheet = page.el.querySelector('app-printed-report')!;
+    const cells = (row: Element) => [...row.children].map(words);
+    expect(words(sheet.querySelector('.what'))).toBe(given.what);
+    expect(cells(sheet.querySelector('thead tr')!)).toEqual(given.head);
+    expect(cells(sheet.querySelectorAll('tbody tr')[3])).toEqual(given.row);
+    expect(words(page.el)).not.toMatch(RAW);
+    expect(document.documentElement.dir).toBe(given.dir);
+    // What stands in the margin of each sheet.
+    const rules = [...document.head.querySelectorAll('style')].map((s) => s.textContent!);
+    expect(rules.find((r) => r.includes('@page'))).toContain(given.what.split(' · ')[0]);
+  });
+
+  const at = '2026-06-20T08:00:00Z';
+  const by = publishedReport.published!.by;
+  const states: readonly [Partial<ProgressReport>, string, string][] = [
+    [{ status: 'Replaced' }, 'نسخة أقدم', 'Older version'],
+    [{ status: 'Withdrawn', withdrawn: { by, at, reason: 'X' } }, 'مسحوب', 'Withdrawn'],
+    [
+      {
+        status: 'Discarded',
+        published: null,
+        created: { by: null, at },
+        discarded: { by: null, reason: null, code: 'IepReopened', at },
+      },
+      'مستبعد',
+      'Discarded',
+    ],
+    [{ ...final, dataChanged: true, iepReopeningReason: 'X' }, 'منشور', 'Published'],
+    [{ dataChanged: true, canMakeNewVersion: true, canWithdraw: true }, 'منشور', 'Published'],
+  ];
+  it.each(states)('the staff read each state in both languages: %#', async (rest, ar, en) => {
+    for (const [given, state] of [
+      [arabic, ar],
+      [english, en],
+    ] as const) {
+      const versions = [
+        { ...publishedReport.versions[0], id: 'r9', versionNumber: 2 },
+        { ...publishedReport.versions[0], iepReopenedOn: '2026-06-21' },
+      ];
+      const { el } = await openStaff(given, { ...publishedReport, ...rest, versions });
+      expect(words(el.querySelector('.facts app-tag'))).toBe(state);
+      expect(words(el)).not.toMatch(RAW);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it.each([arabic, english])('no code of the API is without its text ($language)', (given) => {
+    const { iep } = given.translations;
+    const has = (texts: object, keys: string[]) =>
+      expect(Object.keys(texts)).toEqual(expect.arrayContaining(keys));
+    has(iep.history.kinds, [
+      'ReportPrepared',
+      'ReportNewVersion',
+      'ReportWithdrawn',
+      'ReportDiscardedBySystem',
+    ]);
+    has(iep.errors.reports, ['not_latest_published', 'new_version_exists', 'iep_reopened']);
+    has(iep.report.discardCodes, ['IepReopened', 'ReportWithdrawn', 'other']);
+    has(iep.report.preview, ['Replaced', 'Withdrawn']);
+    has(iep.reports.titles, ['OnDemand', 'Term', 'Final']);
+    has(given.translations.home.reports.toPublish, ['Term', 'Final']);
+  });
+
+  it.each([
+    [arabic, true, 'سحبت المدرسة هذا التقرير'],
+    [arabic, false, 'سُحب هذا التقرير'],
+    [english, true, 'The school withdrew this report'],
+    [english, false, 'This report was withdrawn'],
+  ] as const)(
+    'the discussion of a withdrawn report says so: %#',
+    async (given, isGuardian, says) => {
+      const page = await render(ConversationPage, {
+        ...given,
+        isGuardian,
+        inputs: { id: 'c1' },
+        api: { conversation: () => of(withdrawnDiscussion), myChildren: () => of([]) },
+      });
+      const text = words(page.el);
+      expect(text).toContain(says);
+      expect(text).not.toMatch(RAW);
+      if (given === arabic && isGuardian) expect(text).not.toMatch(TO_ONE);
+    },
+  );
 });

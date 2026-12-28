@@ -143,7 +143,7 @@ const SHOWN_PART = 0.5;
               {{ 'conversations.history.hide.action' | transloco }}
             </button>
           }
-          @if (c.canClose) {
+          @if (c.canClose && !isWithdrawn()) {
             <button
               matButton="outlined"
               class="close"
@@ -180,15 +180,21 @@ const SHOWN_PART = 0.5;
           {{ 'conversations.report.about' | transloco }}
           <!-- Each side has a page of its own for it. -->
           @if (reader(); as r) {
-            <a
-              [routerLink]="
-                r === 'guardian'
-                  ? ['/my-children', c.student.id, 'reports', report.reportId]
-                  : ['/iep/reports', report.reportId]
-              "
-              ><bdi>{{ report.firstDay | appDate }}</bdi> –
-              <bdi>{{ report.lastDay | appDate }}</bdi></a
-            >
+            @if (r === 'guardian' && report.isWithdrawn) {
+              <!-- They can no longer read it. -->
+              <bdi>{{ report.firstDay | appDate }}</bdi> –
+              <bdi>{{ report.lastDay | appDate }}</bdi>
+            } @else {
+              <a
+                [routerLink]="
+                  r === 'guardian'
+                    ? ['/my-children', c.student.id, 'reports', report.reportId]
+                    : ['/iep/reports', report.reportId]
+                "
+                ><bdi>{{ report.firstDay | appDate }}</bdi> –
+                <bdi>{{ report.lastDay | appDate }}</bdi></a
+              >
+            }
           }
         </p>
       }
@@ -229,7 +235,7 @@ const SHOWN_PART = 0.5;
                 <app-conversation-message
                   [conversationId]="c.id"
                   [message]="m"
-                  [own]="c.canWrite && !!m.author && m.author.userId === userId()"
+                  [own]="c.canWrite && !isWithdrawn() && !!m.author && m.author.userId === userId()"
                   [canHide]="c.canHideMessages && m.authorRole === 'Guardian'"
                   [showReaders]="reader() === 'staff'"
                   [asked]="asked()"
@@ -255,7 +261,14 @@ const SHOWN_PART = 0.5;
         }
         <app-typing-line [typists]="typists.all()" [reader]="reader()" />
       </section>
-      @if (c.canWrite) {
+      @if (isWithdrawn()) {
+        <p #reply class="card muted withdrawn">
+          {{
+            'conversations.report.withdrawn.' + (reader() === 'staff' ? 'staff' : 'guardian')
+              | transloco
+          }}
+        </p>
+      } @else if (c.canWrite) {
         <form #reply class="card" [formGroup]="form" (ngSubmit)="send(c.id)" novalidate>
           @if (error(); as e) {
             @let why = e.key | addressed;
@@ -458,6 +471,11 @@ export class ConversationPage {
       ? 'guardian'
       : 'staff';
   });
+
+  /** Its report was withdrawn. It is only read then, and nothing opens it again. */
+  protected readonly isWithdrawn = computed(
+    () => !!this.conversation()?.reportDiscussion?.isWithdrawn,
+  );
 
   /** The messages, with the lines about members and activities among them. */
   protected readonly timeline = computed(() => {

@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { GuardianProvider } from '../data-access/guardian-models';
-import { ReportContent } from '../data-access/report-models';
+import { OpenReportAbout, ReportContent } from '../data-access/report-models';
 import { ReportLetter, opens } from './report-letter';
 import { ReportSkillView } from './report-skill';
 
@@ -29,10 +29,16 @@ import { ReportSkillView } from './report-skill';
   template: `
     <article class="card">
       @if (open(); as s) {
-        <app-report-skill [skill]="s" [supervisor]="supervisor()" (closed)="toLetter()" />
+        <app-report-skill
+          [skill]="s"
+          [kind]="about().kind"
+          [supervisor]="supervisor()"
+          (closed)="toLetter()"
+        />
       } @else {
         <app-report-letter
           [content]="content()"
+          [about]="about()"
           [supervisor]="supervisor()"
           (opened)="cameFromLetter = true"
         />
@@ -56,6 +62,7 @@ export class ReportReader {
   private readonly router = inject(Router);
 
   readonly content = input.required<ReportContent>();
+  readonly about = input.required<OpenReportAbout>();
   readonly supervisor = input.required<GuardianProvider | null>();
   /** `?skill=`: its place among the skills of the content. Anything else shows the letter. */
   readonly skill = input<string>();

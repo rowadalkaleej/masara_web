@@ -63,6 +63,17 @@ export class ReportsApi {
     return this.change('post', report, 'discard', { reason });
   }
 
+  /** Makes the Draft that is to take the place of a published report. */
+  newVersion(id: string): Observable<ProgressReport> {
+    return this.http.post<ProgressReport>(`${this.base}/reports/${id}/new-version`, null, {
+      context: silentErrors(),
+    });
+  }
+
+  withdraw(report: Versioned, reason: string): Observable<ProgressReport> {
+    return this.change('post', report, 'withdraw', { reason });
+  }
+
   /** The published ones of a child, for a guardian, the newest first. */
   ofChild(studentId: string): Observable<GuardianReportSummary[]> {
     return this.http.get<GuardianReportSummary[]>(`${this.base}/my-children/${studentId}/reports`, {

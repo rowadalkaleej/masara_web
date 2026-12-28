@@ -251,7 +251,7 @@ describe('HomeQueue', () => {
 
     it('has a line "new for you" at the child, and a task, for each report that is not opened', async () => {
       const report = {
-        ...{ studentId: 's2', reportId: 'r1' },
+        ...{ studentId: 's2', reportId: 'r1', kind: 'OnDemand' as const, isUpdated: false },
         ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
       };
       const el = await open({ ...data, parentItemsToAnswer: [], unopenedReports: [report] });
@@ -272,6 +272,46 @@ describe('HomeQueue', () => {
         '15/03/2026 – 15/06/2026',
       );
       expect(task.querySelector('a')!.getAttribute('href')).toBe('/my-children/s2/reports/r1');
+    });
+
+    it('says "updated" of a report that took the place of one before', async () => {
+      const report = {
+        ...{ studentId: 's2', reportId: 'r2', kind: 'Final' as const, isUpdated: true },
+        ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
+      };
+      const el = await open({ ...data, parentItemsToAnswer: [], unopenedReports: [report] });
+      expect(el.querySelector('.people .asked')!.textContent).toContain('home.updatedReport');
+      const title = el.querySelector('app-task-row .title')!.textContent;
+      expect(title).toContain('home.reports.readUpdated');
+      expect(title).not.toContain('home.tasks.readReport');
+    });
+
+    it('says of each report to publish what kind it is, and that it updates another', async () => {
+      const report = {
+        ...{ reportId: 'r1', student: { id: 's1', fullNameAr: 'ريم', fullNameEn: 'Reem' } },
+        ...{ firstDay: '2026-03-15', lastDay: '2026-06-15', versionNumber: 1, term: null },
+      };
+      const term = { name: { ar: 'الفصل الأول', en: 'First term' } };
+      const el = await open({
+        ...{ ...data, parentItemsToAnswer: [] },
+        reportsToPublish: [
+          { ...report, kind: 'Term', term },
+          { ...report, kind: 'Final', versionNumber: 2 },
+          { ...report, kind: 'OnDemand' },
+        ],
+      });
+      const text = (e: Element | null) => e!.textContent!.replace(/\s+/g, ' ').trim();
+      const rows = [...el.querySelectorAll('app-task-row')];
+      expect(
+        rows.map((r) => [text(r.querySelector('.title')), text(r.querySelector('.detail'))]),
+      ).toEqual([
+        ['home.reports.toPublish.Term · ريم', 'الفصل الأول · 15/03/2026 – 15/06/2026'],
+        [
+          'home.reports.toPublish.Final · ريم',
+          'home.notes.updatedVersion · 15/03/2026 – 15/06/2026',
+        ],
+        ['home.tasks.publishReport · ريم', '15/03/2026 – 15/06/2026'],
+      ]);
     });
 
     it('asks nothing when every item has an answer', async () => {
