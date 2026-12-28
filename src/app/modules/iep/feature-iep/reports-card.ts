@@ -6,13 +6,15 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -80,6 +82,14 @@ interface ListedReport extends ProgressReportSummary {
           (sent)="create()"
           (closed)="close()"
         >
+          @if (requestId(); as id) {
+            <p>
+              {{ 'iep.reports.request.made' | transloco }}
+              <a [routerLink]="['/conversations', id]">{{
+                'iep.reports.request.open' | transloco
+              }}</a>
+            </p>
+          }
           <p class="muted">{{ 'iep.reports.createHint' | transloco }}</p>
           <app-day-field
             [label]="'iep.reports.firstDay' | transloco"
@@ -248,6 +258,12 @@ export class ReportsCard implements HasUnsavedChanges {
   });
   protected readonly creates = computed(() => this.canCreate() && !!this.place.opened());
   protected readonly error = signal<string | null>(null);
+  /** `?reportRequest=`: the report request of a guardian that the Supervisor comes from, until they close the form. */
+  private readonly asked = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('reportRequest'))),
+    { requireSync: true },
+  );
+  protected readonly requestId = linkedSignal(() => this.asked());
 
   /** The last day that a report can have: today, unless the IEP was over before. */
   protected readonly last = computed(() => {
@@ -268,6 +284,9 @@ export class ReportsCard implements HasUnsavedChanges {
       this.iepId();
       untracked(() => this.form.reset());
     });
+    effect(() => {
+      if (this.requestId() && this.canCreate()) untracked(() => this.open());
+    });
   }
 
   hasUnsavedChanges(): boolean {
@@ -284,6 +303,7 @@ export class ReportsCard implements HasUnsavedChanges {
   }
 
   protected close(): void {
+    this.requestId.set(null);
     this.form.reset();
     this.error.set(null);
     this.place.close();
@@ -298,7 +318,9 @@ export class ReportsCard implements HasUnsavedChanges {
       return;
     }
     this.error.set(null);
-    this.store.step((iep) => this.api.create(iep.id, period), {
+    const reportRequestId = this.requestId();
+    const values = reportRequestId ? { ...period, reportRequestId } : period;
+    this.store.step((iep) => this.api.create(iep.id, values), {
       saidKey: 'iep.reports.created',
       done: (report) => {
         // Nothing is left to lose here.

@@ -170,6 +170,7 @@ export const draftReport: ProgressReport = {
   followsId: null,
   openings: [],
   discussionId: null,
+  reportRequestId: null,
   canEdit: true,
   canMakeNewVersion: false,
   canWithdraw: false,

@@ -250,8 +250,9 @@ export async function openPlan(
   history: HistoryItem[] = [],
   team: object = readOnlyTeam,
   activation: IepActivation = ready,
+  query = '',
 ) {
-  const page = await openIep('/iep/ieps/i1');
+  const page = await openIep(`/iep/ieps/i1${query}`);
   page.http.expectOne(IEP).flush(iep);
   await page.render();
   // The page of one that ended does not show the care team of today.
