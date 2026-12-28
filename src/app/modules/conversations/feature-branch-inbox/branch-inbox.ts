@@ -34,6 +34,7 @@ import { EMPTY_PAGE, InboxItem, Page } from '../data-access/models';
 import { Reloads } from '../data-access/reloads';
 import { SupervisorScope } from '../data-access/supervisor-scope';
 import { ConversationStatusTag } from '../ui/conversation-status';
+import { ConversationTitlePipe } from '../ui/conversation-title';
 import { LiveNotice } from '../ui/live-notice';
 import { showNotFoundOn404 } from '../ui/not-found';
 import { ResponseTimeDialog } from './response-time-dialog';
@@ -53,6 +54,7 @@ import { ResponseTimeDialog } from './response-time-dialog';
     LocalNamePipe,
     StudentNamePipe,
     ConversationStatusTag,
+    ConversationTitlePipe,
     LiveNotice,
     MatButton,
     Tag,
@@ -99,7 +101,7 @@ import { ResponseTimeDialog } from './response-time-dialog';
           @switch (column.field) {
             @case ('title') {
               <a [routerLink]="['/conversations', row.id]"
-                ><bdi>{{ row.title }}</bdi></a
+                ><bdi>{{ row | conversationTitle }}</bdi></a
               >
             }
             @case ('kind') {

@@ -37,13 +37,18 @@ describe('conversations routes', () => {
           provide: AuthService,
           useValue: {
             hasPermission: () => false,
+            permissions: () => new Set(),
+            isAuthenticated: () => false,
             isGuardian: () => false,
             portal: () => null,
             hasBothPortals: () => false,
             user: () => null,
           },
         },
-        { provide: BranchContextService, useValue: { activeBranch: () => null } },
+        {
+          provide: BranchContextService,
+          useValue: { activeBranch: () => null, activeBranchId: () => null },
+        },
       ],
     });
     return { conversation, audit, added };

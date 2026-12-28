@@ -343,6 +343,7 @@
   },
   "report": {
     "about": "عن تقرير التقدم",
+    "discussion": "تقرير التقدم، من {{firstDay}} إلى {{lastDay}}",
     "title": {
       "guardian": "اسألوا المشرف",
       "staff": "الكتابة إلى أولياء الأمر"

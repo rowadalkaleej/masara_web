@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
@@ -140,6 +141,8 @@ export async function openClassSchedule(options: OpenOptions = {}) {
       provideHttp(),
       provideHttpClientTesting(),
       provideTheme(),
+      // A dialog takes the focus once it has opened, which would be some time during a test.
+      { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
       {

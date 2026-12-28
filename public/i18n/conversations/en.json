@@ -343,6 +343,7 @@
   },
   "report": {
     "about": "About the progress report",
+    "discussion": "Progress report, {{firstDay}} to {{lastDay}}",
     "title": {
       "guardian": "Ask the Supervisor",
       "staff": "Write to the guardians"

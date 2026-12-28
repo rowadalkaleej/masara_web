@@ -51,6 +51,7 @@ import { CP } from '../data-access/permissions';
 import { Reloads } from '../data-access/reloads';
 import { AttachmentPicker } from '../ui/attachment-picker';
 import { ConversationStatusTag } from '../ui/conversation-status';
+import { ConversationTitlePipe, conversationTitles } from '../ui/conversation-title';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover, isFocusLeftBy } from '../ui/focus';
 import { Address, AddressedPipe } from '../ui/address';
@@ -98,6 +99,7 @@ const SHOWN_PART = 0.5;
     FormField,
     StudentNamePipe,
     ConversationStatusTag,
+    ConversationTitlePipe,
     MatFormField,
     MatInput,
     MatButton,
@@ -113,7 +115,7 @@ const SHOWN_PART = 0.5;
   ],
   template: `
     @if (conversation(); as c) {
-      <app-page-header [title]="c.title" [subtitle]="c.student | studentName">
+      <app-page-header [title]="c | conversationTitle" [subtitle]="c.student | studentName">
         <div actions>
           @if (c.canReadAudit) {
             <a matButton="outlined" [routerLink]="['/conversations', c.id, 'audit']">{{
@@ -392,6 +394,7 @@ export class ConversationPage {
   private readonly moveFocus = focusMover();
   private readonly destroyRef = inject(DestroyRef);
   protected readonly live = inject(LiveConnection);
+  private readonly titleOf = conversationTitles();
 
   readonly id = input.required<string>();
 
@@ -802,7 +805,7 @@ export class ConversationPage {
     this.dialog
       .open<HistoryDialog, HistoryDialogData, HistoryDialogResult>(
         HistoryDialog,
-        historyDialog({ action, conversationId: c.id, title: c.title, student: c.student }),
+        historyDialog({ action, conversationId: c.id, title: this.titleOf(c), student: c.student }),
       )
       .afterClosed()
       .subscribe((result) => {
