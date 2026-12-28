@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, toParams } from '@core';
+import { APP_CONFIG, silentErrors, toParams } from '@core';
 import { AuditPage } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -29,6 +29,7 @@ import {
   Page,
   Requirement,
   SpecialistItem,
+  StaffWithoutSpecialization,
   TermInput,
   TermItem,
 } from './models';
@@ -258,6 +259,14 @@ export class EducationApi {
     return this.http.put<SpecialistItem>(
       `${this.base}/branches/${branchId}/specialists/${userId}/specializations`,
       { specializationIds },
+    );
+  }
+
+  /** The page itself says when it failed. */
+  staffWithoutSpecialization(branchId: string): Observable<StaffWithoutSpecialization[]> {
+    return this.http.get<StaffWithoutSpecialization[]>(
+      `${this.base}/branches/${branchId}/staff-without-specialization`,
+      { context: silentErrors() },
     );
   }
 

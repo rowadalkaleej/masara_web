@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { anyPermissionGuard, moduleTexts, permissionGuard } from '@core';
+import { anyPermissionGuard, linkedBranchGuard, moduleTexts, permissionGuard } from '@core';
 import {
   definitionRoutes,
   loadDefinitionOverview,
@@ -257,6 +257,21 @@ export const educationRoutes: Routes = [
         canMatch: [permissionGuard(P.teachersView)],
         loadComponent: () =>
           import('./feature-teachers/specialists').then((c) => c.SpecialistsList),
+      },
+      {
+        // Opened from the home page, which counts them in every branch of an Academic Coordinator.
+        path: 'staff-without-specialization',
+        canMatch: [linkedBranchGuard],
+        children: [
+          {
+            path: '',
+            canMatch: [permissionGuard(P.teachersView)],
+            loadComponent: () =>
+              import('./feature-teachers/staff-without-specialization').then(
+                (c) => c.StaffWithoutSpecializationList,
+              ),
+          },
+        ],
       },
       {
         path: 'assignments',

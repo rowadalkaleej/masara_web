@@ -407,3 +407,12 @@ export interface AbsencePerson {
 export type TimeOffInput = { startDate: string; endDate?: string } & (
   { wholeBranch: true; name: string } | { teacherId: string }
 );
+
+/** A teacher or specialist with no specialization set. Someone who is both is a specialist here. */
+export interface StaffWithoutSpecialization {
+  userId: string;
+  fullName: string;
+  fullNameEn: string | null;
+  employeeCode: string | null;
+  isSpecialist: boolean;
+}
