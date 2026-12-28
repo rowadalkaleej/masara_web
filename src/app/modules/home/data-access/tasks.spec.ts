@@ -199,14 +199,14 @@ describe('home tasks', () => {
       return summarizeTasks(buildTasks(data, names));
     };
 
-    it('gives each branch without a Supervisor its own line, which opens the users of that branch', () => {
+    it('gives each branch without a Supervisor its own line, which opens the users in that branch', () => {
       const lines = withSupervision({
         hasHeadSupervisor: true,
         branchIdsWithoutSupervisor: ['jed', 'ruh'],
       });
       expect(lines.map((t) => [t.kind, t.about.en, t.link, t.queryParams])).toEqual([
-        ['branchWithoutSupervisor', 'Riyadh', ['/identity/users'], { branchId: 'ruh' }],
-        ['branchWithoutSupervisor', 'Jeddah', ['/identity/users'], { branchId: 'jed' }],
+        ['branchWithoutSupervisor', 'Riyadh', ['/identity/users'], { inBranch: 'ruh' }],
+        ['branchWithoutSupervisor', 'Jeddah', ['/identity/users'], { inBranch: 'jed' }],
       ]);
     });
 

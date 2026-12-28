@@ -3,15 +3,16 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { StudentNamePipe } from '@modules/students';
 import { AppDatePipe, EmptyState } from '@shared';
-import { ChildLineItem, childCards } from '../data-access/child-cards';
+import { ChildLine, childCards } from '../data-access/child-cards';
 import { HomeData, MyChild } from '../data-access/models';
 
 /** For a guardian: a card for each child, with what is new, what the school asks and what comes this week. */
 @Component({
   selector: 'app-child-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, MatIcon, AppDatePipe, EmptyState],
+  imports: [RouterLink, TranslocoPipe, MatIcon, AppDatePipe, EmptyState, StudentNamePipe],
   template: `
     <h2>{{ 'home.myChildren' | transloco }}</h2>
     <div class="cards">
@@ -21,7 +22,7 @@ import { HomeData, MyChild } from '../data-access/models';
           <a class="who" [routerLink]="['/my-children', c.studentId]">
             <mat-icon svgIcon="person" aria-hidden="true" />
             <span>
-              <h3>{{ nameOf(c) }}</h3>
+              <h3>{{ c | studentName }}</h3>
               <span class="sub">{{ placeOf(c) }}</span>
             </span>
           </a>
@@ -35,23 +36,16 @@ import { HomeData, MyChild } from '../data-access/models';
               <span class="label" aria-hidden="true">{{
                 'home.card.' + line.key | transloco
               }}</span>
-              @for (item of line.items; track $index) {
-                <a [routerLink]="item.link" [fragment]="item.fragment">
-                  <span>
-                    {{ textKey(item) | transloco: { n: item.n } }}
-                    @if (item.period; as p) {
-                      · <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
-                    }
-                    <span class="cdk-visually-hidden">
-                      @if (item.title) {
-                        · <bdi>{{ item.title }}</bdi>
-                      }
-                      · {{ nameOf(c) }}</span
-                    >
-                  </span>
-                  <mat-icon class="flip" svgIcon="chevron_left" aria-hidden="true" />
-                </a>
-              }
+              <a [routerLink]="line.link" [fragment]="line.fragment">
+                <span>
+                  {{ textKey(line) | transloco: { n: line.n } }}
+                  @if (line.period; as p) {
+                    · <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
+                  }
+                  <span class="cdk-visually-hidden"> · {{ c | studentName }}</span>
+                </span>
+                <mat-icon class="forward" svgIcon="chevron_right" aria-hidden="true" />
+              </a>
             </div>
           }
         </section>
@@ -118,6 +112,7 @@ import { HomeData, MyChild } from '../data-access/models';
     }
     .sub {
       font-size: 12px;
+      line-height: 18px;
       color: var(--color-text-secondary);
     }
     .line {
@@ -128,6 +123,7 @@ import { HomeData, MyChild } from '../data-access/models';
       display: block;
       padding-inline: 16px;
       font-size: 13px;
+      line-height: 20px;
       font-weight: 500;
       color: var(--color-text-secondary);
     }
@@ -137,11 +133,11 @@ import { HomeData, MyChild } from '../data-access/models';
       color: var(--color-primary);
       font-weight: 500;
     }
-    .flip {
+    .forward {
       flex: none;
       color: var(--color-text-secondary);
     }
-    :host-context([dir='ltr']) .flip {
+    .forward:dir(rtl) {
       transform: scaleX(-1);
     }
   `,
@@ -152,17 +148,13 @@ export class ChildCards {
   protected readonly lang = inject(LanguageService).code;
   protected readonly cards = computed(() => childCards(this.data()));
 
-  protected nameOf(child: MyChild): string {
-    return this.lang() === 'ar' ? child.fullNameAr : (child.fullNameEn ?? child.fullNameAr);
-  }
-
   /** An applicant has no grade yet. */
   protected placeOf(child: MyChild): string {
     const grade = this.lang() === 'ar' ? child.gradeNameAr : child.gradeNameEn;
     return [grade, child.branchName].filter(Boolean).join(' · ');
   }
 
-  protected textKey({ textKey, isPlural, n }: ChildLineItem): string {
+  protected textKey({ textKey, isPlural, n }: ChildLine): string {
     return isPlural ? `${textKey}.${new Intl.PluralRules(this.lang()).select(n ?? 0)}` : textKey;
   }
 }

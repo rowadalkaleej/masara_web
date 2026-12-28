@@ -218,7 +218,7 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     }
   }
 
-  // Both are appointed on the page of a user, so they lead to the users.
+  // Both are appointed on the page of a user, so they lead to the users: for a branch while working in it, which offers it first.
   const supervision = data.overview?.supervision;
   if (supervision && !supervision.hasHeadSupervisor) {
     tasks.push({
@@ -241,7 +241,7 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
       count: 1,
       tone: 'red',
       link: ['/identity/users'],
-      queryParams: { branchId: b.id },
+      queryParams: { inBranch: b.id },
     });
   }
 

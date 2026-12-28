@@ -108,7 +108,7 @@ describe('the home pages, with the real translations', () => {
       expect(rows.map((r) => words(r.querySelector('.title')!))).toEqual(texts);
       expect(rows.map((r) => r.querySelector('a')!.getAttribute('href'))).toEqual([
         '/identity/users',
-        '/identity/users?branchId=jed',
+        '/identity/users?inBranch=jed',
       ]);
       expect(el.textContent).not.toMatch(RAW);
       expect(document.documentElement.dir).toBe(given.dir);
@@ -142,7 +142,7 @@ describe('the home pages, with the real translations', () => {
         const line = el.querySelector('.without-specialization')!;
         expect(words(line)).toBe(says);
         expect(line.querySelector('a')!.getAttribute('href')).toBe(
-          '/education/staff-without-specialization?branchId=ruh',
+          '/education/staff-without-specialization?inBranch=ruh',
         );
       },
     );
@@ -192,16 +192,13 @@ describe('the home pages, with the real translations', () => {
     it.each([
       {
         ...arabic,
-        lines: [
-          'جديد لكم محادثة فيها رسالة جديدة · هدى',
-          'مطلوب منكم أسئلة المدرسة (3) · هدى أنشطة في المنزل (2) · هذا الأسبوع · هدى',
-        ],
+        lines: ['جديد لكم محادثة فيها رسالة جديدة · هدى', 'مطلوب منكم 5 أشياء: أسئلة وأنشطة · هدى'],
       },
       {
         ...english,
         lines: [
           'New for you A conversation with a new message · Huda',
-          "Asked of you The school's questions (3) · Huda Activities at home (2) · هذا الأسبوع · Huda",
+          'Asked of you 5 things: questions and activities · Huda',
         ],
       },
     ])('has its lines, and none for this week yet ($language)', async ({ lines, ...given }) => {
@@ -217,20 +214,37 @@ describe('the home pages, with the real translations', () => {
       expect(el.textContent).not.toMatch(RAW);
     });
 
+    const reports = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...{ reportId: `r${i}`, studentId: 's1', kind: 'OnDemand', isUpdated: false },
+        ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
+      }));
+
     it.each([
-      [arabic, 2, 'محادثتان فيهما رسائل جديدة'],
-      [arabic, 3, '3 محادثات فيها رسائل جديدة'],
-      [arabic, 11, '11 محادثة فيها رسائل جديدة'],
-      [arabic, 100, '100 محادثة فيها رسائل جديدة'],
-      [english, 2, '2 conversations with new messages'],
-    ] as const)('counts several conversations: %#', async (given, n, says) => {
+      [arabic, 2, 0, 'محادثتان فيهما رسائل جديدة'],
+      [arabic, 3, 0, '3 محادثات فيها رسائل جديدة'],
+      [arabic, 11, 0, '11 محادثة فيها رسائل جديدة'],
+      [arabic, 100, 0, '100 محادثة فيها رسائل جديدة'],
+      [english, 2, 0, '2 conversations with new messages'],
+      [arabic, 0, 2, 'تقريرا تقدم'],
+      [arabic, 0, 3, '3 تقارير تقدم'],
+      [arabic, 0, 11, '11 تقرير تقدم'],
+      [english, 0, 2, '2 progress reports'],
+      [arabic, 1, 1, 'شيئان جديدان: رسائل وتقارير'],
+      [arabic, 1, 2, '3 أشياء جديدة: رسائل وتقارير'],
+      [arabic, 1, 10, '11 شيئًا جديدًا: رسائل وتقارير'],
+      [english, 1, 1, '2 new things: messages and reports'],
+    ] as const)('has one line for several new things: %#', async (given, n, ofReports, says) => {
       const el = await open('/home', given, 'guardian', {
         '/students/my-children': [child],
         '/conversations/mine/unopened': conversations(n),
+        '/iep/my-children/reports/unopened': reports(ofReports),
       });
+      expect(el.querySelectorAll('.child .new a')).toHaveLength(1);
       const link = el.querySelector('.child .new a')!;
       expect(words(link)).toContain(says);
-      expect(link.getAttribute('href')).toBe('/conversations');
+      expect(link.getAttribute('href')).toBe(n ? '/conversations' : '/my-children/s1');
+      expect(el.textContent).not.toMatch(RAW);
     });
   });
 });

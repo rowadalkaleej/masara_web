@@ -246,15 +246,16 @@ describe('progress reports, with the real translations', () => {
     // Only for the languages and the settings around it.
     await openForGuardian('/my-children/s1/iep', given);
     const child = { studentId: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
+    const sibling = { studentId: 's2', fullNameAr: 'علي', fullNameEn: 'Ali' };
     const days = { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' };
     const student = { id: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
     const unopened = { ...days, studentId: 's1' };
     const toPublish = { ...days, student, term: null };
     const data = {
-      children: [child],
+      children: [child, sibling],
       unopenedReports: [
         { ...unopened, isUpdated: false },
-        { ...unopened, reportId: 'r2', isUpdated: true },
+        { ...unopened, studentId: 's2', reportId: 'r2', isUpdated: true },
       ],
       reportsToPublish: [
         { ...toPublish, kind: 'OnDemand', versionNumber: 1 },

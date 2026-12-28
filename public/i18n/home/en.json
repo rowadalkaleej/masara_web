@@ -25,7 +25,31 @@
     "report": "A progress report",
     "updatedReport": "An updated progress report",
     "questions": "The school's questions ({{n}})",
-    "activities": "Activities at home ({{n}})"
+    "activities": "Activities at home ({{n}})",
+    "reports": {
+      "zero": "{{n}} progress reports",
+      "one": "{{n}} progress report",
+      "two": "{{n}} progress reports",
+      "few": "{{n}} progress reports",
+      "many": "{{n}} progress reports",
+      "other": "{{n}} progress reports"
+    },
+    "news": {
+      "zero": "{{n}} new things: messages and reports",
+      "one": "{{n}} new thing: messages and reports",
+      "two": "{{n}} new things: messages and reports",
+      "few": "{{n}} new things: messages and reports",
+      "many": "{{n}} new things: messages and reports",
+      "other": "{{n}} new things: messages and reports"
+    },
+    "askedThings": {
+      "zero": "{{n}} things: questions and activities",
+      "one": "{{n}} thing: questions and activities",
+      "two": "{{n}} things: questions and activities",
+      "few": "{{n}} things: questions and activities",
+      "many": "{{n}} things: questions and activities",
+      "other": "{{n}} things: questions and activities"
+    }
   },
   "careTeamStudents": "My students",
   "classAccommodations": {

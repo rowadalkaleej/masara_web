@@ -13,6 +13,7 @@ import {
   SARA,
   admin,
   applicant,
+  choose,
   code,
   expect,
   expectNoViolations,
@@ -83,13 +84,20 @@ test.describe('sign-in in Arabic', () => {
   });
 });
 
+/** From the list of users to where their roles are given. */
+async function openAccessOf(page: Page, name: string): Promise<void> {
+  await page.getByRole('textbox', { name: 'Search' }).fill(name);
+  await page.getByRole('main').getByRole('link', { name, exact: true }).click();
+  await page.getByRole('tab', { name: 'Access' }).click();
+}
+
 test('an administrator sees a branch without a Supervisor, until one is appointed', async ({
   page,
   request,
   browser,
 }) => {
   const ahmed = await ApiAs.signIn(request, AHMED);
-  const branch = await newBranch(ahmed, 'HS', 'Supervised');
+  await newBranch(ahmed, 'HS', 'Supervised');
   const line = (of: Page) =>
     of
       .locator('app-task-row')
@@ -106,19 +114,61 @@ test('an administrator sees a branch without a Supervisor, until one is appointe
   await expect(page.locator('app-home-dashboard, app-home-queue').first()).toBeVisible();
   await expect(page.getByRole('main')).not.toContainText('without a Supervisor');
 
+  // Somebody who works nowhere yet. The new branch is not the one Ahmed works in.
+  const name = `Appointee ${run}`;
+  await ahmed.createUser(name, uniqueEmail('home-supervisor'), []);
   const theirs = await newSession(browser);
   await signIn(theirs, AHMED);
   await line(theirs).getByRole('link').first().click();
-  await expect(theirs).toHaveURL(`/identity/users?branchId=${branch.id}`);
-
-  await ahmed.createUser(`Supervisor ${run}`, uniqueEmail('home-supervisor'), [
-    { roleId: await ahmed.roleId('branch_special_education_supervisor'), branchId: branch.id },
-  ]);
+  await expect(theirs).toHaveURL('/identity/users');
+  await expect(theirs.locator('app-branch-switcher button')).toContainText(`Supervised ${run}`);
+  await openAccessOf(theirs, name);
+  await choose(theirs.getByRole('combobox', { name: 'Role' }), /^Special Education Supervisor/);
+  await expect(theirs.getByRole('combobox', { name: 'Branch' })).toContainText(`Supervised ${run}`);
+  await theirs.getByRole('button', { name: 'Assign', exact: true }).click();
+  await expect(theirs.locator('app-user-access .assignments')).toContainText(
+    'Special Education Supervisor',
+  );
   for (const administrator of [theirs, platform]) {
     await administrator.goto('/home');
     await expect(administrator.getByRole('heading', { name: 'Branches' })).toBeVisible();
     await expect(line(administrator)).toHaveCount(0);
   }
+});
+
+test('an administrator appoints a Head Supervisor from the home page', async ({
+  page,
+  request,
+}) => {
+  const ahmed = await ApiAs.signIn(request, AHMED);
+  const name = `Head of all ${run}`;
+  await ahmed.createUser(name, uniqueEmail('home-head'), []);
+  const line = page.locator('app-task-row').filter({ hasText: 'No Head Supervisor appointed' });
+
+  // Other specs appoint one, and may need them: then only what the home page is told first is not real.
+  const overview = '**/api/v1/organization/overview';
+  await page.route(overview, async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.supervision.hasHeadSupervisor = false;
+    await route.fulfill({ response, json });
+  });
+  await signIn(page, AHMED);
+  await line.getByRole('link').first().click();
+  await expect(page).toHaveURL('/identity/users');
+  await page.unroute(overview);
+
+  await openAccessOf(page, name);
+  await choose(page.getByRole('combobox', { name: 'Role' }), /^Head Special Education Supervisor/);
+  // The role is for every branch.
+  await expect(page.getByRole('combobox', { name: 'Branch' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Assign', exact: true }).click();
+  await expect(page.locator('app-user-access .assignments')).toContainText(
+    'Head Special Education Supervisor',
+  );
+  await page.goto('/home');
+  await expect(page.getByRole('heading', { name: 'Branches' })).toBeVisible();
+  await expect(line).toHaveCount(0);
 });
 
 test('an Academic Coordinator opens the list of who has no specialization', async ({

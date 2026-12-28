@@ -85,7 +85,7 @@ export type { HomeLayout };
         <app-home-line
           class="without-specialization"
           link="/education/staff-without-specialization"
-          [queryParams]="{ branchId: b.branchId }"
+          [queryParams]="{ inBranch: b.branchId }"
           icon="psychology"
           textKey="home.withoutSpecialization"
           [count]="b.count"
