@@ -28,6 +28,8 @@ const empty: HomeData = {
   parentItemsToAnswer: [],
   activitiesToDo: [],
   unopenedReports: [],
+  unopenedConversations: [],
+  waitingConversations: 0,
   reportsToPublish: [],
   myStudents: [],
   uncoveredCareTeams: [],

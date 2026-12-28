@@ -232,14 +232,14 @@ describe('progress reports, with the real translations', () => {
   it.each([
     [
       arabic,
-      ['جديد لكم: تقرير تقدم', 'قراءة تقرير تقدم جديد', 'تقرير بانتظار النشر'],
-      ['محدّث لكم: تقرير تقدم', 'قراءة تقرير تقدم محدّث', 'تقرير ختامي بانتظار النشر'],
+      ['جديد لكم تقرير تقدم ·', 'قراءة تقرير تقدم جديد', 'تقرير بانتظار النشر'],
+      ['تقرير تقدم محدّث ·', 'قراءة تقرير تقدم محدّث', 'تقرير ختامي بانتظار النشر'],
       'تقرير فصلي بانتظار النشر',
     ],
     [
       english,
-      ['New for you: a progress report', 'Read a new progress report', 'Report to publish'],
-      ['Updated for you: a progress report', 'Read an updated', 'Final report to publish'],
+      ['New for you A progress report ·', 'Read a new progress report', 'Report to publish'],
+      ['An updated progress report ·', 'Read an updated', 'Final report to publish'],
       'Term report to publish',
     ],
   ] as const)('the home page has its lines: %#', async (given, first, updated, ofTerm) => {
@@ -264,6 +264,7 @@ describe('progress reports, with the real translations', () => {
       ...{ parentItemsToAnswer: [], activitiesToDo: [], myStudents: [], uncoveredCareTeams: [] },
       ...{ mySections: [], myPendingObjectives: [], classAccommodations: [], sessionStudents: 0 },
       sessionsNeedingAction: { items: [], totalCount: 0 },
+      unopenedConversations: [],
       careTeamStudents: { items: [], totalCount: 0 },
       ...{ students: null, education: null, overview: null },
     } as unknown as HomeData;

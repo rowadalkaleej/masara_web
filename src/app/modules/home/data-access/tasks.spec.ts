@@ -1,4 +1,4 @@
-import { HomeData } from './models';
+import { HomeData, OrganizationOverview } from './models';
 import { buildTasks, groupTasks, HomeTask, isoDay, summarizeTasks } from './tasks';
 
 const empty = (): HomeData => ({
@@ -9,6 +9,8 @@ const empty = (): HomeData => ({
   parentItemsToAnswer: [],
   activitiesToDo: [],
   unopenedReports: [],
+  unopenedConversations: [],
+  waitingConversations: 0,
   reportsToPublish: [],
   myStudents: [],
   uncoveredCareTeams: [],
@@ -172,6 +174,7 @@ describe('home tasks', () => {
           userCount: 1,
         },
       ],
+      supervision: null,
     };
 
     const kinds = buildTasks(data, names).map((t) => [t.kind, t.tone]);
@@ -179,6 +182,47 @@ describe('home tasks', () => {
       ['approveSheets', 'gold'],
       ['branchWithoutManager', 'red'],
     ]);
+  });
+
+  describe('about the supervisors who are missing', () => {
+    const branch = (id: string, nameEn: string, isActive = true) => ({
+      ...{ id, code: id.toUpperCase(), nameAr: `${nameEn} ar`, nameEn, isActive },
+      ...{ city: null, managerName: 'Sara', userCount: 1 },
+    });
+    const withSupervision = (supervision: OrganizationOverview['supervision']) => {
+      const data = empty();
+      data.overview = {
+        ...{ branchCount: 3, activeBranchCount: 2, userCount: 3 },
+        branches: [branch('ruh', 'Riyadh'), branch('jed', 'Jeddah'), branch('old', 'Old', false)],
+        supervision,
+      };
+      return summarizeTasks(buildTasks(data, names));
+    };
+
+    it('gives each branch without a Supervisor its own line, which opens the users of that branch', () => {
+      const lines = withSupervision({
+        hasHeadSupervisor: true,
+        branchIdsWithoutSupervisor: ['jed', 'ruh'],
+      });
+      expect(lines.map((t) => [t.kind, t.about.en, t.link, t.queryParams])).toEqual([
+        ['branchWithoutSupervisor', 'Riyadh', ['/identity/users'], { branchId: 'ruh' }],
+        ['branchWithoutSupervisor', 'Jeddah', ['/identity/users'], { branchId: 'jed' }],
+      ]);
+    });
+
+    it('says once that there is no Head Supervisor', () => {
+      const lines = withSupervision({ hasHeadSupervisor: false, branchIdsWithoutSupervisor: [] });
+      expect(lines.map((t) => [t.kind, t.link])).toEqual([
+        ['noHeadSupervisor', ['/identity/users']],
+      ]);
+    });
+
+    it('says nothing when all are appointed, or to whom the API does not tell it', () => {
+      expect(withSupervision({ hasHeadSupervisor: true, branchIdsWithoutSupervisor: [] })).toEqual(
+        [],
+      );
+      expect(withSupervision(null)).toEqual([]);
+    });
   });
 
   it('gives each care team that misses a required specialization its own line, with no diagnosis named', () => {

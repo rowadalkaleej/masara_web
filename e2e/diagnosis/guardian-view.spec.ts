@@ -87,7 +87,7 @@ test('a guardian answers the parent items, and sees the diagnosis once it is app
   // The home page leads to the questions and names no diagnosis.
   await theirs.reload();
   await expect(theirs.getByRole('main')).not.toContainText(/diagnos/i);
-  await theirs.getByRole('link', { name: /Asked of you/ }).click();
+  await theirs.getByRole('group', { name: 'Asked of you' }).getByRole('link').click();
   await expect(theirs).toHaveURL(`${childPath}#questions`);
   await expect(questions(theirs)).toContainText('until the school finishes');
   await expect(questions(theirs).locator('.question')).toHaveCount(1);
