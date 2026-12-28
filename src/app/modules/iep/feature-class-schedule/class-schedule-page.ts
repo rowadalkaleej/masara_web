@@ -11,6 +11,7 @@ import {
   effect,
   inject,
   input,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -23,7 +24,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
-import { BranchContextService, EffectiveSettingsService, LanguageService } from '@core';
+import { ApiError, BranchContextService, EffectiveSettingsService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AppDatePipe,
@@ -34,23 +35,27 @@ import {
   localName,
   todayIn,
 } from '@shared';
+import { ScheduleNextStep } from '../data-access/class-schedule-models';
 import {
   WITHOUT_CLASS,
   coloursOf,
   gradeOf,
   known,
+  leftOf,
   studentsOf,
   tabsOf,
   teachersOf,
 } from '../data-access/class-schedule-view';
-import { ClassScheduleStore } from '../data-access/class-schedule.store';
+import { ClassScheduleStore, scheduleErrorKey } from '../data-access/class-schedule.store';
 import { addDays, dayFrom } from '../data-access/days';
 import { IepCountPipe } from '../ui/count-text';
 import { monthInWords } from '../ui/day-text';
 import { IepIsolatedPipe, IepPersonPipe, studentName } from '../ui/iep-ui';
 import { ApproveScheduleDialog } from './approve-schedule-dialog';
+import { NEXT_STEP_ID, NextStep, PlannedCount } from './next-step';
 import { PlaceDialog } from './place-dialog';
 import { PlacedSessionDialog, PlacedSessionResult } from './placed-session-dialog';
+import { RemainingDaysDialog } from './remaining-days-dialog';
 import { ScheduleChangesDialog } from './schedule-changes-dialog';
 import { ScheduleMonthView } from './schedule-month';
 import { SCHEDULE_DIALOG, ScheduleStateTag, cellId, sessionId } from './schedule-ui';
@@ -97,7 +102,9 @@ function addMonths(month: string, months: number): string {
     MatTabLink,
     MatTabNav,
     MatTabNavPanel,
+    NextStep,
     PageHeader,
+    PlannedCount,
     RouterLink,
     ScheduleMonthView,
     ScheduleStateTag,
@@ -110,15 +117,7 @@ function addMonths(month: string, months: number): string {
     <app-page-header
       [title]="'iep.classSchedule.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('iep.classSchedule.noBranch' | transloco)"
-    >
-      <div actions>
-        @if (canApprove()) {
-          <button matButton="filled" type="button" (click)="approve()">
-            {{ 'iep.classSchedule.approve.open' | transloco }}
-          </button>
-        }
-      </div>
-    </app-page-header>
+    />
     @if (!branchId()) {
       <app-empty-state [title]="'iep.classSchedule.noBranch' | transloco" />
     } @else {
@@ -178,7 +177,22 @@ function addMonths(month: string, months: number): string {
         @if (store.failed()) {
           <app-load-failed (retry)="store.refresh()" />
         }
+        <!-- Always there, so that a screen reader hears what comes into it. -->
+        <div role="status">
+          @if (store.planned(); as planned) {
+            <app-planned-count class="line" [placed]="planned.placed" [left]="planned.notPlaced" />
+          }
+        </div>
         @if (shown(); as w) {
+          @if (nextStep(); as step) {
+            <app-schedule-next-step
+              [step]="step"
+              [left]="left()"
+              [canApprove]="canApprove()"
+              [saving]="planning()"
+              (taken)="take($event)"
+            />
+          }
           @if (w.schedule.approvedBy) {
             <p class="line">
               {{
@@ -384,6 +398,7 @@ function addMonths(month: string, months: number): string {
       transform: scaleX(-1);
     }
     .line {
+      display: block;
       margin: 0 0 8px;
       color: var(--color-text-secondary);
     }
@@ -507,6 +522,13 @@ export class ClassSchedulePage {
     const week = this.shown();
     return week ? coloursOf(week) : new Map<string, string>();
   });
+  /** The week is being copied or filled. */
+  protected readonly planning = signal(false);
+  protected readonly nextStep = computed(() =>
+    this.store.canPlan() ? (this.shown()?.schedule.nextStep ?? null) : null,
+  );
+  /** Of the whole week, whatever the filters show. */
+  protected readonly left = computed(() => leftOf(this.shown()?.students ?? []));
   protected readonly canApprove = computed(
     () => this.store.canPlan() && this.shown()?.schedule.state !== 'Approved',
   );
@@ -581,7 +603,33 @@ export class ClassSchedulePage {
     this.open(TeacherDayDialog, day, () => this.focus(teacherDayId(day)));
   }
 
-  protected approve(): void {
+  protected take(step: ScheduleNextStep): void {
+    if (step === 'Approve') this.approve();
+    else if (step === 'ChooseDays') this.chooseDays();
+    else this.plan(step === 'Fill' ? 'fill' : 'copy');
+  }
+
+  private chooseDays(): void {
+    this.open(RemainingDaysDialog, null, () => this.focus(NEXT_STEP_ID));
+  }
+
+  private plan(by: 'copy' | 'fill'): void {
+    if (this.planning()) return;
+    this.planning.set(true);
+    const shown = () => `${this.branchId()} ${this.shown()?.schedule.startDate}`;
+    const asked = shown();
+    this.store.plan(by).subscribe({
+      next: () => this.planning.set(false),
+      error: (e: ApiError) => {
+        this.planning.set(false);
+        // The person can have turned to another week, which this says nothing about.
+        if (this.isGone || shown() !== asked) return;
+        this.store.refresh(scheduleErrorKey(e));
+      },
+    });
+  }
+
+  private approve(): void {
     this.open<string>(ApproveScheduleDialog, null, (problem) => {
       if (problem) this.openSession(problem);
       else this.focus(null);

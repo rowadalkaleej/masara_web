@@ -37,8 +37,9 @@ describe('approving the Class Schedule', () => {
     );
     expect(text).toContain('iep.classSchedule.approve.left iep.sessionCount.other 3');
     expect(text).toContain('iep.classSchedule.approve.told');
-    // The one gold button of the page.
-    expect(el.querySelectorAll('app-page-header button')).toHaveLength(1);
+    // The one gold button of the page is in the box with the next step.
+    expect(el.querySelectorAll('app-page-header button')).toHaveLength(0);
+    expect(el.querySelectorAll('.gold')).toHaveLength(1);
   });
 
   it('sends the version that was seen, and shows the approved week', async () => {

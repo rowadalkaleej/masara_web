@@ -42,7 +42,8 @@ import {
   refusalParams,
 } from '../ui/session-text';
 import { PlacedGroup } from './placed-group';
-import { problemKey, whyKey } from './schedule-ui';
+import { ScheduleDays, dayOptionsOf } from './schedule-days';
+import { problemKey } from './schedule-ui';
 
 /** What became of the session. */
 export interface PlacedSessionResult {
@@ -93,6 +94,7 @@ interface Refusal {
     MatSelect,
     PlacedGroup,
     RouterLink,
+    ScheduleDays,
     SessionStatusTag,
     TranslocoPipe,
   ],
@@ -150,23 +152,12 @@ interface Refusal {
             @if (choices.failed()) {
               <app-load-failed (retry)="choices.reload()" />
             }
-            <div class="days">
-              @for (d of days(); track d.date) {
-                <button
-                  type="button"
-                  [class.chosen]="d.date === day()"
-                  [attr.aria-pressed]="d.date === day()"
-                  [disabled]="d.isDisabled || saving()"
-                  (click)="choose({ day: d.date })"
-                >
-                  {{ d.date | iepDay: 'dayOfWeek' }}
-                  <small>{{ d.date | iepDay: 'shortDay' }}</small>
-                  @if (d.why) {
-                    <small>{{ d.why | transloco }}</small>
-                  }
-                </button>
-              }
-            </div>
+            <app-schedule-days
+              [days]="days()"
+              [chosen]="day()"
+              [disabled]="saving()"
+              (picked)="choose({ day: $event })"
+            />
             @if (refusal(); as r) {
               @if (r.at === 'day') {
                 <div id="day-refused" class="error" role="alert">
@@ -285,42 +276,6 @@ interface Refusal {
       font-size: 13px;
       font-weight: 500;
     }
-    .days {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-      gap: 8px;
-      margin-block-end: 8px;
-    }
-    .days button {
-      display: grid;
-      align-content: start;
-      min-block-size: 64px;
-      padding: 8px 4px;
-      border: 1px solid var(--color-border-strong);
-      border-radius: var(--radius-sm);
-      background: var(--color-surface);
-      color: var(--color-text);
-      font: inherit;
-      font-weight: 500;
-      overflow-wrap: anywhere;
-      cursor: pointer;
-    }
-    .days small {
-      font-size: 12px;
-      line-height: 18px;
-      font-weight: 400;
-    }
-    .days button:disabled {
-      border-color: transparent;
-      background: var(--color-neutral-soft);
-      color: var(--color-neutral);
-      cursor: default;
-    }
-    .days button.chosen {
-      border-color: var(--color-primary);
-      background: var(--color-primary);
-      color: #fff;
-    }
     .error {
       font-size: 12px;
       font-weight: 500;
@@ -397,18 +352,7 @@ export class PlacedSessionDialog {
   });
   protected readonly days = computed(() => {
     const [choice] = this.choices.value() ?? [];
-    const { startDate = '' } = this.store.week()?.schedule ?? {};
-    return (this.store.week()?.days ?? [])
-      .filter((d) => d.date >= startDate)
-      .map(({ date }) => {
-        const found = choice?.days.find((d) => d.date === date);
-        return {
-          date,
-          isDisabled: !found || !!found.refusal,
-          why: found?.refusal ? whyKey(found.refusal.code) : null,
-          fullRoomIds: found?.fullRoomIds ?? [],
-        };
-      });
+    return dayOptionsOf(this.store.week(), choice?.days);
   });
   protected readonly isPast = computed(
     () => (this.item()?.day ?? '') < (this.store.week()?.schedule.today ?? ''),

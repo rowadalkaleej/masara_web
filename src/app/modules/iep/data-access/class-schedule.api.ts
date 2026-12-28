@@ -10,7 +10,9 @@ import {
   ScheduleItem,
   ScheduleMonth,
   SchedulePlan,
+  ScheduleToPlace,
   ScheduleWeek,
+  ScheduleWeekPlanned,
 } from './class-schedule-models';
 import { Page } from './models';
 
@@ -31,6 +33,22 @@ export class ClassScheduleApi {
   week(branchId: string, day: string | null): Observable<ScheduleWeek> {
     return this.http.get<ScheduleWeek>(this.url(branchId), {
       params: day ? { week: day } : {},
+      context: silentErrors(),
+    });
+  }
+
+  /** Makes the draft of an empty week: from the week before, or by suggested days when there is nothing to copy. */
+  plan(branchId: string, week: string, by: 'copy' | 'fill'): Observable<ScheduleWeekPlanned> {
+    return this.http.post<ScheduleWeekPlanned>(`${this.url(branchId)}/${by}`, null, {
+      params: { week },
+      context: silentErrors(),
+    });
+  }
+
+  /** Each session of the week that has no day yet, those of one service one after the other. */
+  toPlace(branchId: string, week: string): Observable<ScheduleToPlace[]> {
+    return this.http.get<ScheduleToPlace[]>(`${this.url(branchId)}/to-place`, {
+      params: { week },
       context: silentErrors(),
     });
   }

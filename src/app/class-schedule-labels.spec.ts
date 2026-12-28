@@ -1,4 +1,9 @@
-import { PRIORITIES, ScheduleChange } from '@modules/iep/data-access/class-schedule-models';
+import { TestBed } from '@angular/core/testing';
+import {
+  PRIORITIES,
+  ScheduleChange,
+  ScheduleNextStep,
+} from '@modules/iep/data-access/class-schedule-models';
 import { PAGE, openClassSchedule, words } from '@modules/iep/testing/open-class-schedule';
 import {
   MONDAY,
@@ -258,6 +263,93 @@ describe('the Class Schedule, with the real translations', () => {
     expectClean(p.dialog()!);
   });
 
+  it.each([
+    {
+      ...arabic,
+      steps: {
+        CopyPreviousWeek: ['نسخ الأسبوع السابق', 'أيام الأسبوع السابق وغرفه إن كانت متاحة'],
+        Fill: ['ملء الأسبوع بأيام مقترحة', 'أيام مقترحة'],
+        ChooseDays: ['اختيار الأيام الباقية', 'ما زال بلا يوم في هذا الأسبوع: 3 جلسات.'],
+        Approve: ['اعتماد الأسبوع', 'لم يبق ما يوضع في هذا الأسبوع.'],
+      },
+      planned: 'حُدِّد يوم لـ: 6 جلسات. ما زال بلا يوم في هذا الأسبوع: 3 جلسات.',
+    },
+    {
+      ...english,
+      steps: {
+        CopyPreviousWeek: [
+          'Copy the previous week',
+          'the days and Rooms of the week before where these are free',
+        ],
+        Fill: ['Fill with suggested days', 'get suggested days'],
+        ChooseDays: ['Choose the remaining days', 'Still without a day this week: 3 sessions.'],
+        Approve: ['Approve the week', 'Nothing is left to place for this week.'],
+      },
+      planned: 'Got a day: 6 sessions. Still without a day this week: 3 sessions.',
+    },
+  ])('has every text of the next step ($language)', async ({ steps, planned, ...given }) => {
+    for (const [nextStep, [button, sentence]] of Object.entries(steps)) {
+      TestBed.resetTestingModule();
+      const p = await openClassSchedule({
+        ...(given as Language),
+        week: { ...week, schedule: { ...header, nextStep: nextStep as ScheduleNextStep } },
+      });
+      const box = p.el.querySelector('.next-step')!;
+      expect(words(box.querySelector('.gold'))).toBe(button);
+      expect(words(box.querySelector('p'))).toContain(sentence);
+      expectClean(p.el);
+      if (nextStep !== 'CopyPreviousWeek') continue;
+      await p.click(p.button(button));
+      await p.answer('POST', '/copy', { week, placed: 6, notPlaced: 3 });
+      expect(words(p.el.querySelector('app-planned-count'))).toBe(planned);
+    }
+  });
+
+  it.each([
+    {
+      ...arabic,
+      texts: ['1 من 2', 'سالم', 'علاج النطق', 'منى', 'اليوم المقترح: الخميس، 9 أبريل'],
+      accept: 'قبول هذا اليوم',
+      another: 'يوم آخر',
+      leave: 'ترك الجلسة بلا يوم',
+      noDay: 'لا يوجد في هذا الأسبوع يوم يناسب هذه الجلسة.',
+      why: 'يوم المعلم ممتلئ',
+    },
+    {
+      ...english,
+      texts: ['1 of 2', 'Salem', 'Speech therapy', 'Mona', 'Suggested day: Thursday 9 April'],
+      accept: 'Accept this day',
+      another: 'Another day',
+      leave: 'Leave without a day',
+      noDay: 'No day of this week fits this session.',
+      why: "Teacher's day is full",
+    },
+  ])('has every text of the remaining days ($language)', async (one) => {
+    const { texts, accept, another, leave, noDay, why, ...given } = one;
+    const p = await openClassSchedule(given as Language);
+    await p.click(p.button(given.translations.iep.classSchedule.nextStep.choose));
+    const days = (free: string | null) =>
+      week.days.map(({ date }) => ({
+        date,
+        refusal: date === free ? null : { code: 'iep.sessions.teacher_full', dayOffName: null },
+        fullRoomIds: [],
+      }));
+    await p.answer('GET', '/to-place', [
+      { sessionServiceId: 'v-salem-speech', suggestedDay: THURSDAY, days: days(THURSDAY) },
+      { sessionServiceId: 'v-omar', suggestedDay: null, days: days(null) },
+    ]);
+    for (const text of [...texts, accept]) expect(words(p.dialog())).toContain(text);
+    await p.click(p.buttonIn(p.dialog()!, another));
+    expect(words(p.dialog())).toContain(why);
+    expectClean(p.dialog()!);
+    await p.click(p.buttonIn(p.dialog()!, leave));
+    expect(words(p.dialog())).toContain(noDay);
+    expectClean(p.dialog()!);
+    await p.click(p.buttonIn(p.dialog()!, leave));
+    expect(p.buttonIn(p.dialog()!, leave)).toBeUndefined();
+    expectClean(p.dialog()!);
+  });
+
   it('has a text for each refusal of the API, and for each state and priority', () => {
     const ofGroups = [
       'not_a_group_service',
@@ -278,6 +370,9 @@ describe('the Class Schedule, with the real translations', () => {
       'order_outdated',
       'session_not_found',
       'student_not_found',
+      'not_empty',
+      'nothing_to_copy',
+      'can_copy',
     ].sort();
     for (const { errors, classSchedule } of [arIep, enIep]) {
       expect(Object.keys(errors.class_schedule).sort()).toEqual(codes);
