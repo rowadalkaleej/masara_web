@@ -67,7 +67,7 @@ import { StudentNamePipe } from '../ui/student-ui';
             }
             @case ('since') {
               <div class="lines">
-                <bdi>{{ h.placedAt | appDate }}</bdi>
+                <bdi class="day">{{ h.placedAt | appDate }}</bdi>
                 @if (h.placedByName) {
                   <bdi class="muted">{{ h.placedByName }}</bdi>
                 }
@@ -96,8 +96,14 @@ import { StudentNamePipe } from '../ui/student-ui';
     .lines {
       display: grid;
       gap: 4px;
+      justify-items: start;
       padding-block: 8px;
       overflow-wrap: anywhere;
+    }
+    /* A day and the text of a button stay on one line. */
+    .day,
+    button {
+      white-space: nowrap;
     }
   `,
 })

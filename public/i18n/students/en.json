@@ -534,7 +534,7 @@
         "Applicant": "Applicant who never enrolled"
       },
       "openRequest": "A request for erasure is open. Decide it first.",
-      "holdNamed": "Put {{name}} on hold",
+      "holdNamed": "Put on hold: {{name}}",
       "erase": "Erase the selected: {{count}}",
       "chooseFirst": "Select at least one student first.",
       "onHold": "Period ended, but on hold",

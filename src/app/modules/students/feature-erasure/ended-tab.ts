@@ -169,12 +169,12 @@ import { ErasureStore } from './erasure.store';
               <app-status-tag [status]="s.status" />
             }
             @case ('left') {
-              <bdi>{{ s.leftOn | day }}</bdi>
+              <bdi class="day">{{ s.leftOn | day }}</bdi>
             }
             @case ('period') {
               <div class="lines">
                 <span>{{ 'students.erasure.ended.periods.' + s.period | transloco }}</span>
-                <bdi>{{ s.endedOn | day }}</bdi>
+                <bdi class="day">{{ s.endedOn | day }}</bdi>
               </div>
             }
             @case ('goes') {
@@ -230,8 +230,8 @@ import { ErasureStore } from './erasure.store';
                   <a [routerLink]="['/students', s.studentId]"
                     ><bdi>{{ s | studentName }}</bdi></a
                   >
-                  <bdi dir="ltr" class="mono">{{ s.studentNumber }}</bdi>
-                  · {{ 'students.statuses.' + s.status | transloco }}
+                  · <bdi dir="ltr" class="mono">{{ s.studentNumber }}</bdi> ·
+                  {{ 'students.statuses.' + s.status | transloco }}
                   @if (s.lastLeftOn) {
                     · {{ 'students.erasure.ended.left' | transloco }}:
                     <bdi>{{ s.lastLeftOn | day }}</bdi>
@@ -271,7 +271,13 @@ import { ErasureStore } from './erasure.store';
     .lines {
       display: grid;
       gap: 4px;
+      justify-items: start;
       padding-block: 8px;
+    }
+    /* A day and the text of a button stay on one line. */
+    .day,
+    button {
+      white-space: nowrap;
     }
   `,
 })

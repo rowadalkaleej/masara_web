@@ -141,7 +141,7 @@ function queryOf(params: ParamMap) {
             }
             @case ('recorded') {
               <div class="lines">
-                <bdi>{{ r.recordedAt | appDate }}</bdi>
+                <bdi class="day">{{ r.recordedAt | appDate }}</bdi>
                 @if (r.recordedByName) {
                   <bdi class="muted">{{ r.recordedByName }}</bdi>
                 }
@@ -149,7 +149,7 @@ function queryOf(params: ParamMap) {
             }
             @case ('due') {
               <div class="lines">
-                <bdi>{{ r.dueOn | day }}</bdi>
+                <bdi class="day">{{ r.dueOn | day }}</bdi>
                 @if (r.daysLeft !== null) {
                   @if (r.daysLeft < 0) {
                     <app-tag tone="danger">{{
@@ -257,6 +257,9 @@ function queryOf(params: ParamMap) {
     }
     .buttons button {
       flex: none;
+      white-space: nowrap;
+    }
+    .day {
       white-space: nowrap;
     }
     .failed {
