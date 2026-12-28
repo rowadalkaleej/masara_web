@@ -1,6 +1,6 @@
 import type { ScheduleRoom } from './class-schedule-models';
 import type { IepStudent } from './models';
-import type { IepSession, SessionNeedingAction } from './session-models';
+import type { IepSession } from './session-models';
 
 /** DTOs of the day and the week of who holds sessions, and of the groups that they run (`MyDayMessages.cs` and `SessionGroupMessages.cs` of the API). */
 
@@ -35,9 +35,9 @@ export interface MyToday {
   /** Those of today, then those of earlier days, and last those whose student or Room is busy now. */
   rows: TodayRow[];
   /** Nothing, one session, or several of one group. */
-  running: SessionNeedingAction[];
+  running: OpenSession[];
   /** Those that are left open too long. */
-  leftOpen: SessionNeedingAction[];
+  leftOpen: OpenSession[];
   /** Complete or Not held, today. */
   done: TodaySession[];
 }
@@ -74,6 +74,12 @@ export interface SessionOfGroup {
   session: IepSession;
   runningSince: string | null;
   isLeftOpenTooLong: boolean;
+}
+
+/** A session of the caller that is open. */
+export interface OpenSession extends SessionOfGroup {
+  /** Also when the others of the group are finished; null for none. */
+  groupId: string | null;
 }
 
 export interface SessionGroup {

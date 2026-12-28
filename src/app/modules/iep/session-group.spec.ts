@@ -1,4 +1,6 @@
+import { Location } from '@angular/common';
 import { TestRequest } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
 import { IepSessionRecord } from './data-access/session-models';
 import { API, openIep } from './testing/open-iep';
 import { NO_ANSWER, refusedWith, useSessionClock, words } from './testing/open-session';
@@ -24,8 +26,9 @@ const memberOf = (session: IepSessionRecord) => ({
   runningSince: session.runningSince,
 });
 
-async function openGroup(...sessions: IepSessionRecord[]) {
-  const page = await openIep('/iep/groups/g1');
+const openGroup = (...sessions: IepSessionRecord[]) => openAt('/iep/groups/g1', ...sessions);
+async function openAt(url: string, ...sessions: IepSessionRecord[]) {
+  const page = await openIep(url);
   page.http
     .expectOne(GROUP)
     .flush({ id: 'g1', room: { id: 'r1', name: 'Blue' }, sessions: sessions.map(memberOf) });
@@ -103,6 +106,22 @@ describe('the board of a group', () => {
     page.http.expectNone(`${API}/sessions/x1/record`);
   });
 
+  it('keeps the open tab in the address, so that a reload comes to the same student', async () => {
+    const page = await openGroup(omar, reem);
+    expect(page.router.url).toBe('/iep/groups/g1?session=x1');
+    const push = vi.spyOn(TestBed.inject(Location), 'go');
+    await page.click(page.tab('Reem'));
+    expect(page.router.url).toBe('/iep/groups/g1?session=x2');
+    // No new entry in the history: Back leaves the board.
+    expect(push).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    const again = await openAt('/iep/groups/g1?session=x2', omar, reem);
+    expect(words(again.board().querySelector('app-record-bar'))).toContain('Reem');
+    TestBed.resetTestingModule();
+    const other = await openAt('/iep/groups/g1?session=gone', omar, reem);
+    expect(other.router.url).toBe('/iep/groups/g1?session=x1');
+  });
+
   it('goes from tab to tab by the arrow keys, around the end too', async () => {
     const page = await openGroup(omar, reem);
     const press = async (key: string) => {
@@ -154,7 +173,7 @@ describe('the board of a group', () => {
       await page.render();
     };
     await later('x1', omar);
-    expect(page.router.url).toBe('/iep/groups/g1');
+    expect(page.router.url).toBe('/iep/groups/g1?session=x1');
     await page.click(page.tab('Reem'));
     await later('x2', reem);
     await arrivedAt(page, '/iep/sessions');
@@ -215,4 +234,101 @@ describe('leaving the board of a group', () => {
     });
     expect(page.marks()).toEqual([NOT_SAVED, SAVED]);
   });
+});
+
+describe('work of a student behind another tab that was not taken', () => {
+  const NOT_ALL = 'iep.group.notAllSaved';
+  const said = (page: { el: HTMLElement }) =>
+    words(page.el.querySelector('app-group-page > [role=status]'));
+  type Opened = Awaited<ReturnType<typeof openGroup>>;
+
+  /** Omar gets a result, and the teacher turns to Reem. */
+  async function openWithWork() {
+    const page = await openGroup(omar, reem);
+    await page.rate('7');
+    await page.click(page.tab('Reem'));
+    return page;
+  }
+  /** The API does not take this result, and takes the rest. */
+  async function refuseResult(page: Opened) {
+    page
+      .saveOf('x1')
+      .flush(...refusedWith('iep.session_results.not_yours', 403, { objectiveId: 'o1' }));
+    await page.render();
+    await page.take(page.saveOf('x1'), omar);
+  }
+  /** A substitute holds the session of Omar now. */
+  async function takeOver(page: Opened) {
+    page.saveOf('x1').flush(...refusedWith('iep.sessions.not_yours', 403));
+    await page.render();
+    page.http
+      .expectOne(`${API}/sessions/x1`)
+      .flush({ ...omar, isMine: false, canRecord: false, isContentHidden: true, version: 12 });
+    await page.render();
+  }
+  const saveReemForLater = async (page: Opened) => {
+    await page.click(page.button('iep.record.saveForLater', page.board()));
+    page.saveOf('x2').flush({ ...reem, runningSince: null, version: 11 });
+    await page.render();
+  };
+
+  it.each([
+    ['a result was refused', refuseResult],
+    ['somebody else took the session over', takeOver],
+  ])('is on its tab and spoken when %s, and holds the page until it was seen', async (_, lose) => {
+    const page = await openWithWork();
+    await lose(page);
+    expect(page.marks()).toEqual([NOT_ALL, SAVED]);
+    expect(said(page)).toBe(`iep.group.said Omar iep.group.notTaken ${ASKS}`);
+
+    // Leaving leads to it first.
+    expect(await page.router.navigateByUrl('/iep/my-week')).toBe(false);
+    await page.render();
+    expect(page.tab('Omar').getAttribute('aria-selected')).toBe('true');
+    expect(words(page.board())).toContain(ASKS);
+    expect(words(page.board())).toContain('7 / 10');
+    expect(page.router.url).toBe('/iep/groups/g1?session=x1');
+    // It was seen, so nothing holds the page any more.
+    expect(await page.router.navigateByUrl('/iep/my-week')).toBe(true);
+    expect(page.asked).toHaveLength(0);
+  });
+
+  it('is shown in place of going back when the last one is saved for later', async () => {
+    const page = await openWithWork();
+    await takeOver(page);
+    await saveReemForLater(page);
+    expect(page.router.url).toBe('/iep/groups/g1?session=x1');
+    expect(words(page.board())).toContain('iep.record.moved.lost');
+  });
+
+  it('is found by the save of leaving too', async () => {
+    const page = await openGroup(omar, reem);
+    await page.rate('7');
+    const left = page.router.navigateByUrl('/iep/my-week');
+    await page.render();
+    await refuseResult(page);
+    expect(await left).toBe(false);
+    await page.render();
+    expect(words(page.board())).toContain('iep.errors.session_results.not_yours');
+  });
+});
+
+it('stays on the board of a group while one of its boards did not load', async () => {
+  const page = await openIep('/iep/groups/g1');
+  const sessions = [omar, reem].map(memberOf);
+  page.http.expectOne(GROUP).flush({ id: 'g1', room: null, sessions });
+  await page.render();
+  page.http.expectOne(`${API}/sessions/x1`).flush(omar);
+  page.http.expectOne(`${API}/sessions/x2`).flush(...NO_ANSWER);
+  await page.render();
+  const tabs = [...page.el.querySelectorAll('[role=tab]')].map(words);
+  expect(tabs[1]).toMatch(/^Reem ?iep\.group\.notLoaded$/);
+  await page.click(page.button('iep.record.saveForLater'));
+  page.http
+    .expectOne(`${API}/sessions/x1/record`)
+    .flush({ ...omar, runningSince: null, version: 11 });
+  await page.render();
+  await vi.advanceTimersByTimeAsync(500);
+  await page.render();
+  expect(page.router.url).toBe('/iep/groups/g1?session=x1');
 });

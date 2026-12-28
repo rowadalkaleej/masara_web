@@ -2,17 +2,12 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiError, NavBadgesService } from '@core';
-import { Observable, Subject, catchError, forkJoin, fromEvent, map, of, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, fromEvent, of, switchMap } from 'rxjs';
 import { IepApi } from './iep.api';
 import { untilLeftOpen } from './longest-run';
-import {
-  IepSession,
-  IepSessionRecord,
-  NotHeldReason,
-  SessionNeedingAction,
-} from './session-models';
+import { IepSession, IepSessionRecord, NotHeldReason } from './session-models';
 import { StartRefusal, groupRefusalOf, isBusyCode, startRefusalOf } from './start-refusal';
-import { MyToday, SessionGroup, TodayRow } from './today-models';
+import { MyToday, OpenSession, TodayRow } from './today-models';
 
 const NOTHING: MyToday = {
   today: null,
@@ -27,14 +22,11 @@ const NOTHING: MyToday = {
 export const rowKey = ({ groupId, sessions }: TodayRow): string =>
   groupId ?? sessions[0].session.id;
 
-const ofGroup = ({ id, sessions }: SessionGroup) =>
-  sessions.map(({ session }) => [session.id, id] as const);
-
 /** Sessions that are open together: one, or several of one group. */
 export interface OpenTogether {
-  /** Null for one alone, and when it is not known which group it is. */
+  /** Null for a session that is in none. */
   groupId: string | null;
-  sessions: SessionNeedingAction[];
+  sessions: OpenSession[];
 }
 
 /**
@@ -57,25 +49,19 @@ export class TodayStore {
   /** Counts how often what other lists show of these sessions became out of date. */
   readonly outdated = signal(0);
 
-  /** The group of each open session, null for none. The Today list does not say it. */
-  private readonly groups = signal<ReadonlyMap<string, string | null>>(new Map());
   /** What the caller has running. */
   readonly running = computed((): OpenTogether | null => {
     const sessions = this.day()?.running ?? [];
-    if (!sessions.length) return null;
-    return { sessions, groupId: sessions.length > 1 ? this.groupOf(sessions[0]) : null };
+    return sessions.length ? { sessions, groupId: sessions[0].groupId } : null;
   });
   /** What is left open too long, the sessions of a group as one. */
   readonly leftOpen = computed((): OpenTogether[] => {
-    const byGroup = new Map<string, SessionNeedingAction[]>();
+    const byGroup = new Map<string, OpenSession[]>();
     for (const open of this.day()?.leftOpen ?? []) {
-      const key = this.groupOf(open) ?? open.session.id;
+      const key = open.groupId ?? open.session.id;
       byGroup.set(key, [...(byGroup.get(key) ?? []), open]);
     }
-    return [...byGroup.values()].map((sessions) => ({
-      sessions,
-      groupId: sessions.length > 1 ? this.groupOf(sessions[0]) : null,
-    }));
+    return [...byGroup.values()].map((sessions) => ({ sessions, groupId: sessions[0].groupId }));
   });
 
   private readonly read = new Subject<void>();
@@ -84,12 +70,7 @@ export class TodayStore {
   constructor() {
     this.read
       .pipe(
-        switchMap(() =>
-          this.api.myToday().pipe(
-            switchMap((day) => this.withGroups(day)),
-            catchError(() => of(null)),
-          ),
-        ),
+        switchMap(() => this.api.myToday().pipe(catchError(() => of(null)))),
         takeUntilDestroyed(),
       )
       .subscribe((day) => this.take(day));
@@ -113,7 +94,9 @@ export class TodayStore {
     const started = await this.go(session.id, this.api.startSession(session, alreadyHeld));
     if (started?.runningSince) {
       const { student, runningSince, isLeftOpenTooLong } = started;
-      const running = { student, session: started, runningSince, isLeftOpenTooLong, missing: null };
+      const row = this.day()?.rows.find((r) => r.sessions.some((s) => s.session.id === session.id));
+      const groupId = row?.groupId ?? null;
+      const running = { student, session: started, runningSince, isLeftOpenTooLong, groupId };
       this.runs([...(this.day()?.running ?? []), running]);
     }
     return started;
@@ -123,11 +106,10 @@ export class TodayStore {
   async startGroup(groupId: string): Promise<boolean> {
     const group = await this.go(groupId, this.api.startSessionGroup(groupId), groupRefusalOf);
     if (!group) return false;
-    this.groups.update((all) => new Map([...all, ...ofGroup(group)]));
     this.runs(
       group.sessions
         .filter((one) => one.runningSince && !one.isLeftOpenTooLong)
-        .map((one) => ({ ...one, missing: null })),
+        .map((one) => ({ ...one, groupId })),
     );
     return true;
   }
@@ -142,36 +124,9 @@ export class TodayStore {
     return !!marked;
   }
 
-  private runs(running: SessionNeedingAction[]): void {
+  private runs(running: OpenSession[]): void {
     this.day.update((day) => ({ ...(day ?? NOTHING), running }));
     this.load();
-  }
-
-  private groupOf({ session }: SessionNeedingAction): string | null {
-    return this.groups().get(session.id) ?? null;
-  }
-
-  /**
-   * The Today list has no group on what is open, and the week of the caller has. It is asked only when more than one is open. Without its answer
-   * each of them leads to its own page.
-   */
-  private withGroups(day: MyToday): Observable<MyToday> {
-    const open = [...day.running, ...day.leftOpen];
-    const unknown = open.filter(({ session }) => !this.groups().has(session.id));
-    if (open.length < 2 || !unknown.length) return of(day);
-    const days = new Set(unknown.map(({ session }) => session.plannedDate ?? session.heldDate));
-    return forkJoin(
-      [...days].map((date) => this.api.myWeek(date).pipe(catchError(() => of(null)))),
-    ).pipe(
-      map((weeks) => {
-        const found = weeks
-          .flatMap((week) => week?.days ?? [])
-          .flatMap(({ sessions }) => sessions)
-          .map(({ session, groupId }) => [session.id, groupId] as const);
-        this.groups.update((all) => new Map([...all, ...found]));
-        return day;
-      }),
-    );
   }
 
   /** @param id Of the session, or of the group. */

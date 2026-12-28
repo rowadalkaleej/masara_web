@@ -43,7 +43,7 @@ const words = (el: Element) =>
     .trim();
 
 const running = {
-  ...{ student: recording.student, session: recording, missing: null },
+  ...{ student: recording.student, session: recording, groupId: null },
   ...{ runningSince: '2026-04-07T07:30:00Z', isLeftOpenTooLong: false },
 };
 const busy = (number: number, code: string) =>
@@ -178,13 +178,13 @@ describe('the day and the week of who holds sessions, with the real translations
     {
       ...arabic,
       names: 'ريم وريم',
-      texts: ['مجموعة', 'الطالب في جلسة أخرى جارية الآن'],
+      texts: ['مجموعة', 'ريم: في جلسة أخرى جارية الآن'],
       notYours: 'يمكن لمشرف أن يبدأها',
     },
     {
       ...english,
       names: 'Omar and Huda',
-      texts: ['Group', 'The student is in another running session now'],
+      texts: ['Group', 'Omar: in another running session now'],
       notYours: 'A Supervisor can start it',
     },
   ])('have every text of a group ($language)', async ({ names, texts, notYours, ...given }) => {

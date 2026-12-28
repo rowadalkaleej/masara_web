@@ -12,9 +12,9 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, PageHeader } from '@shared';
 import { OpenTogether } from '../data-access/today.store';
-import { JUST_STARTED } from '../feature-session/just-started';
+import { JUST_STARTED, boardOfAll } from '../feature-session/just-started';
 import { IepStudentNamesPipe } from '../ui/group-text';
-import { IepIsolatedPipe, IepStudentNamePipe } from '../ui/iep-ui';
+import { IepIsolatedPipe } from '../ui/iep-ui';
 import { InPlaceOf, sinceText } from '../ui/session-text';
 
 /**
@@ -25,7 +25,6 @@ import { InPlaceOf, sinceText } from '../ui/session-text';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     IepIsolatedPipe,
-    IepStudentNamePipe,
     IepStudentNamesPipe,
     InPlaceOf,
     LocalNamePipe,
@@ -54,25 +53,15 @@ import { InPlaceOf, sinceText } from '../ui/session-text';
           <app-in-place-of [session]="first.session" />
         }
       </div>
-      <div class="ways">
-        @if (running().groupId; as id) {
-          <a matButton="filled" [routerLink]="['/iep/groups', id]" [state]="state()">
-            <mat-icon svgIcon="edit_note" aria-hidden="true" />
-            {{ 'iep.today.record' | transloco }}
-          </a>
-        } @else {
-          <!-- One each while it is not known which group they are. -->
-          @for (r of all; track r.session.id) {
-            <a matButton="filled" [routerLink]="['/iep/sessions', r.session.id]" [state]="state()">
-              <mat-icon svgIcon="edit_note" aria-hidden="true" />
-              {{ 'iep.today.record' | transloco }}
-              @if (!isOne) {
-                · <bdi>{{ r.student | iepStudentName }}</bdi>
-              }
-            </a>
-          }
-        }
-      </div>
+      <a
+        matButton="filled"
+        [routerLink]="board().link"
+        [queryParams]="board().queryParams"
+        [state]="state()"
+      >
+        <mat-icon svgIcon="edit_note" aria-hidden="true" />
+        {{ 'iep.today.record' | transloco }}
+      </a>
     </div>
   `,
   styles: `
@@ -91,10 +80,6 @@ import { InPlaceOf, sinceText } from '../ui/session-text';
       flex-direction: column;
       justify-content: space-between;
       gap: 24px;
-    }
-    .ways {
-      display: grid;
-      gap: 16px;
     }
     h2 {
       margin: 0;
@@ -116,6 +101,7 @@ export class RunningNow {
   readonly from = input<object>({});
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
+  protected readonly board = computed(() => boardOfAll(this.running()));
   protected readonly since = sinceText();
   protected readonly state = computed(() => ({ ...JUST_STARTED, ...this.from() }));
 

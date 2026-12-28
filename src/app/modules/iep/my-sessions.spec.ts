@@ -269,7 +269,7 @@ describe('the start of a session from "My sessions"', () => {
 
   it('gives way to a session that runs already, and has both lists read again once that one ended', async () => {
     const page = await open();
-    page.http.expectOne(TODAY).flush(dayWith([], { running: [running] }));
+    page.http.expectOne(TODAY).flush(dayWith([], { running: [{ ...running, groupId: null }] }));
     await page.render();
     expect(words(page.el.querySelector('h1'))).toBe('Reem');
     expect(page.el.querySelector('.start')).toBeNull();
