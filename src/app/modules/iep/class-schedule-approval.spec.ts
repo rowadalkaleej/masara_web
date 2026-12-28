@@ -12,6 +12,7 @@ import {
   huda,
   mona,
   noura,
+  rami,
   salem,
   week,
 } from './testing/schedule-data';
@@ -151,6 +152,7 @@ describe('approving the Class Schedule', () => {
       number: 1,
       before: plan(TUESDAY),
       after: plan(THURSDAY),
+      teacherBefore: null,
       ...extra,
     });
     const NONE = {
@@ -202,6 +204,20 @@ describe('approving the Class Schedule', () => {
       await p.render();
       expect(p.dialog()!.querySelectorAll('li')).toHaveLength(6);
       expect(p.buttonIn(p.dialog()!, 'iep.classSchedule.changes.more')).toBeUndefined();
+    });
+
+    it('says from whom to whom a session went that kept its day', async () => {
+      const p = await openClassSchedule({ week: approved });
+      await p.click(p.button('iep.classSchedule.changes.open'));
+      const changed = change('c1', {
+        ...{ kind: 'TeacherChanged', before: plan(TUESDAY), after: plan(TUESDAY) },
+        ...{ teacher: rami, teacherBefore: mona },
+      });
+      await p.answer('GET', '/changes', pageOf([changed]));
+      expect([...p.dialog()!.querySelectorAll('li p')].map(words).slice(1, 3)).toEqual([
+        'iep.classSchedule.changes.on Tuesday 7 April',
+        'iep.classSchedule.changes.teacherChanged Mona Rami',
+      ]);
     });
 
     it('says that nothing changed, and is not there in a draft', async () => {

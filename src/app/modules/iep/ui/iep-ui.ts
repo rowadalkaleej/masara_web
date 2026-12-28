@@ -38,7 +38,7 @@ export function leadTo(place: HTMLElement | null | undefined): void {
 @Pipe({ name: 'iepPerson', pure: false })
 export class IepPersonPipe implements PipeTransform {
   private readonly language = inject(LanguageService);
-  transform(who: IepPerson | null | undefined): string {
+  transform(who: Pick<IepPerson, 'fullName' | 'fullNameEn'> | null | undefined): string {
     return who ? personName(who, this.language.code()) : '—';
   }
 }

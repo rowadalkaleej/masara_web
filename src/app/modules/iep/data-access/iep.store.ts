@@ -9,6 +9,8 @@ import { Iep } from './models';
 export const CONFLICT = 'common.concurrency_conflict';
 /** The change would take away sessions that have a day, and waits for a yes. `SessionsRemoval` asks for it. */
 export const REMOVES_DAYS = 'iep.sessions.removes_days';
+/** The end date would move to an earlier day, and waits for a yes. `ExtendDialog` asks for it. */
+export const MOVES_EARLIER = 'iep.end_date.moves_earlier';
 
 /** What follows on a change of the IEP. */
 export interface AfterSave {
@@ -152,7 +154,7 @@ export class IepStore {
         const key = iepErrorKey(e);
         then.refused(key, e);
         // The page is not out of date: this is a question.
-        if (e.code === REMOVES_DAYS) return;
+        if (e.code === REMOVES_DAYS || e.code === MOVES_EARLIER) return;
         if (e.code === CONFLICT || e.code.startsWith('iep.')) this.refresh(key, then.stillShown);
       },
     });

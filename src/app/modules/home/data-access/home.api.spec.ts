@@ -360,6 +360,8 @@ describe('the parts of the staff home that depend on who may fix or answer somet
 describe('the parts of the parent home', () => {
   const CONVERSATIONS = '/api/v1/conversations/mine/unopened';
   const unopened = { conversationId: 'c2', studentId: 's1' };
+  const NEXT = '/api/v1/iep/my-children/next-sessions';
+  const next = { studentId: 's1', day: '2026-04-07', service: { ar: 'النطق', en: 'Speech' } };
   const CHILDREN = '/api/v1/students/my-children';
   const TO_ANSWER = '/api/v1/diagnosis/my-children/parent-items-to-answer';
   const TO_DO = '/api/v1/conversations/activity-requests/to-do';
@@ -392,6 +394,8 @@ describe('the parts of the parent home', () => {
     http.expectOne(TO_DO).flush([request]);
     http.expectOne(UNOPENED).flush([report]);
     http.expectOne(CONVERSATIONS).flush([unopened]);
+    http.expectOne(NEXT).flush([next]);
+    expect(data().nextSessions).toEqual([next]);
     expect(data().unopenedConversations).toEqual([unopened]);
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([{ studentId: 's1', itemCount: 3 }]);
@@ -406,9 +410,26 @@ describe('the parts of the parent home', () => {
     http.expectOne(TO_DO).flush(null, { status: 503, statusText: 'Unavailable' });
     http.expectOne(UNOPENED).flush(null, { status: 503, statusText: 'Unavailable' });
     http.expectOne(CONVERSATIONS).flush(null, { status: 503, statusText: 'Unavailable' });
+    http.expectOne(NEXT).flush([next]);
+    expect(data().nextSessions).toEqual([next]);
     expect(data().unopenedConversations).toEqual([]);
     expect(data().unopenedReports).toEqual([]);
     expect(data().children).toEqual([child]);
     expect(data().parentItemsToAnswer).toEqual([]);
+  });
+
+  it('are all there but the next sessions when these could not be read', () => {
+    const { http, data } = setUp();
+    http.expectOne(CHILDREN).flush([child]);
+    http.expectOne(TO_ANSWER).flush([]);
+    http.expectOne(TO_DO).flush([request]);
+    http.expectOne(UNOPENED).flush([report]);
+    http.expectOne(CONVERSATIONS).flush([unopened]);
+    http.expectOne(NEXT).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data().nextSessions).toEqual([]);
+    expect(data().children).toEqual([child]);
+    expect(data().activitiesToDo).toEqual([request]);
+    expect(data().unopenedReports).toEqual([report]);
+    expect(data().unopenedConversations).toEqual([unopened]);
   });
 });

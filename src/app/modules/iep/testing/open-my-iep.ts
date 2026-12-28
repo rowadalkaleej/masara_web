@@ -20,6 +20,7 @@ import {
 } from '../data-access/guardian-models';
 import { myChildIepRoutes } from '../my-child-iep.routes';
 import { myChildReportRoutes } from '../my-child-report.routes';
+import { myChildWeekRoutes } from '../my-child-week.routes';
 
 export const MY_IEPS = '/api/v1/iep/my-children/s1/ieps';
 
@@ -272,6 +273,7 @@ export async function openForGuardian(url: string, given = KEYS) {
       provideRouter(
         [
           { path: 'my-children/:studentId/iep', children: myChildIepRoutes },
+          { path: 'my-children/:studentId/week', children: myChildWeekRoutes },
           { path: 'my-children/:studentId/reports/:reportId', children: myChildReportRoutes },
         ],
         withComponentInputBinding(),

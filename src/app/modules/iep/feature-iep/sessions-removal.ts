@@ -10,8 +10,7 @@ import { isolated } from '../ui/iep-ui';
 import { sessionsText } from '../ui/setting-text';
 
 /**
- * Saves a change that can leave a service with fewer sessions. One that lowers no total can too: after a start was undone, a service
- * can have more sessions than its total until the next edit. When some with a day would go, it names them and asks. A yes sends
+ * Saves a change that can leave a service with fewer sessions. When some with a day would go, it names them and asks. A yes sends
  * the same change with their days, and a no leaves the form as it was. Create it in an injection context.
  */
 export class SessionsRemoval {

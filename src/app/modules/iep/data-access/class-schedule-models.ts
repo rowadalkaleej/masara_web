@@ -245,8 +245,12 @@ export interface LoggedPlan {
 /** A change of an approved week. */
 export interface ScheduleChange {
   id: string;
-  /** `Grouped`: it came into a group. `Ungrouped`: it is in none any more, on the same day. */
-  kind: 'Placed' | 'Changed' | 'Removed' | 'OrderChanged' | 'Grouped' | 'Ungrouped';
+  /**
+   * `Grouped`: it came into a group. `Ungrouped`: it is in none any more, on the same day. `TeacherChanged`: somebody else holds it, on
+   * the same day.
+   */
+  kind:
+    'Placed' | 'Changed' | 'Removed' | 'OrderChanged' | 'Grouped' | 'Ungrouped' | 'TeacherChanged';
   by: IepPerson;
   at: string;
   teacher: IepPerson;
@@ -258,6 +262,8 @@ export interface ScheduleChange {
   number: number | null;
   before: LoggedPlan | null;
   after: LoggedPlan | null;
+  /** Who held it before; null when it is the same person. */
+  teacherBefore: IepPerson | null;
 }
 
 /** A place that holds no more, as the refusal of an approval names it. */

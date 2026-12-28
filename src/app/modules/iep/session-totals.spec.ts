@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { NotificationService } from '@core';
 import { Iep } from './data-access/models';
 import { IepSessionService } from './data-access/service-models';
-import { completed, mona, readOnly, sara, speech, started } from './testing/iep-data';
+import { completed, readOnly, speech, started } from './testing/iep-data';
 import { IEP, openPlan } from './testing/open-iep';
-import { Opened, choose, dialog, typeIn } from './testing/page-actions';
+import { Opened, typeIn } from './testing/page-actions';
 import { withSessions } from './testing/session-data';
 
 const SERVICE = `${IEP}/session-services/v1`;
@@ -21,14 +21,6 @@ const withService = (extra: Partial<IepSessionService>, version = 7): Iep => ({
     sessionServices: [{ ...speech, totalSessions: 24, ...extra }],
   },
 });
-/** Sara is on the care team too, and can give the service. */
-const withSara: Iep = {
-  ...withService({}),
-  careTeam: [mona, sara].map((user) => ({
-    ...withSessions.careTeam[0],
-    user,
-  })),
-};
 const item = (p: Opened) => p.el.querySelector<HTMLElement>('app-session-service-item')!;
 const total = (p: Opened) =>
   [...item(p).querySelectorAll('dt')]
@@ -99,8 +91,8 @@ describe('a change that removes sessions with a day', () => {
     rest: object;
     fill: (p: Opened) => Promise<void>;
     send: (p: Opened) => Promise<void>;
-    /** What was typed. A choice from a list is not. */
-    field?: [id: string, value: string];
+    /** What was typed. */
+    field: [id: string, value: string];
   }[] = [
     {
       name: 'the total',
@@ -138,47 +130,6 @@ describe('a change that removes sessions with a day', () => {
       send: (p) => p.click(p.button('common.save', item(p))),
       field: ['per-week-v1', '1'],
     },
-    {
-      name: 'another provider',
-      iep: withSara,
-      url: `${SERVICE}/provider`,
-      rest: { providerId: 'u1' },
-      fill: async (p) => {
-        await p.click(p.button('iep.services.actions.provider.open'));
-        await choose(p, 'provider-v1', 'Sara');
-      },
-      send: (p) => p.click(p.button('iep.services.actions.provider.send')),
-    },
-    {
-      name: 'a later end date',
-      iep: withService({}),
-      url: `${IEP}/end-date`,
-      rest: { endDate: '2999-01-31' },
-      fill: async (p) => {
-        await p.click(p.el.querySelector<HTMLElement>('app-end-menu button'));
-        await p.click(
-          [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((m) =>
-            m.textContent!.includes('iep.ending.extend.open'),
-          ),
-        );
-        await typeIn(p, 'new-end-date', '2999-01-31');
-      },
-      send: (p) => p.click(p.button('iep.ending.extend.send', dialog()!)),
-      field: ['new-end-date', '2999-01-31'],
-    },
-    {
-      name: 'the reopening',
-      iep: { ...completed, canReopen: true },
-      url: `${IEP}/reopen`,
-      rest: { reason: 'Too early', endDate: '2999-01-31' },
-      fill: async (p) => {
-        await p.click(p.button('iep.reopen.open'));
-        await typeIn(p, 'reopen-reason', 'Too early');
-        await typeIn(p, 'reopen-end-date', '2999-01-31');
-      },
-      send: (p) => p.click(p.button('iep.reopen.send', dialog()!)),
-      field: ['reopen-reason', 'Too early'],
-    },
   ];
 
   it.each(places)('is confirmed with the days that were shown: $name', async (place) => {
@@ -212,8 +163,7 @@ describe('a change that removes sessions with a day', () => {
     expect(page.http.expectOne(place.url).request.body.confirmedDays).toEqual(newer);
   });
 
-  const typed = places.filter((place) => place.field);
-  it.each(typed)('leaves the form as it was after a no: $name', async (place) => {
+  it.each(places)('leaves the form as it was after a no: $name', async (place) => {
     const page = await openPlan(place.iep);
     page.confirms.answer = false;
     await place.fill(page);
@@ -222,7 +172,7 @@ describe('a change that removes sessions with a day', () => {
     await page.render();
     expect(page.asked).toHaveLength(1);
     page.http.expectNone(place.url);
-    const [id, value] = place.field!;
+    const [id, value] = place.field;
     const field = document.querySelector<HTMLInputElement>(`[id="${id}"]`)!;
     expect(field.value).toBe(value);
     expect(field.closest('form')!.querySelector('[role=alert]')).toBeNull();

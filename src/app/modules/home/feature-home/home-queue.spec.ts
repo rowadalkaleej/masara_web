@@ -75,6 +75,7 @@ describe('HomeQueue', () => {
       parentItemsToAnswer: [],
       activitiesToDo: [],
       unopenedReports: [],
+      nextSessions: [],
       unopenedConversations: [],
       waitingConversations: 0,
       reportsToPublish: [],
@@ -183,6 +184,7 @@ describe('HomeQueue', () => {
       parentItemsToAnswer: [{ studentId: 's2', itemCount: 3 }],
       activitiesToDo: [],
       unopenedReports: [],
+      nextSessions: [],
       unopenedConversations: [],
       waitingConversations: 0,
       reportsToPublish: [],
@@ -260,6 +262,20 @@ describe('HomeQueue', () => {
       ]);
       expect(lines[0].textContent).toContain('home.card.conversations.one');
       // News, not work: it is no task.
+      expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
+    });
+
+    it('has the next session of a child under "this week", which opens that week and is no task', async () => {
+      const next = { studentId: 's2', day: '2026-04-07', service: { ar: 'النطق', en: 'Speech' } };
+      const el = await open({ ...data, parentItemsToAnswer: [], nextSessions: [next] });
+      const [first, second] = el.querySelectorAll('.child');
+      expect(first.querySelector('.line')).toBeNull();
+      const line = second.querySelector('.week')!;
+      expect(line.getAttribute('aria-label')).toBe('home.card.week');
+      expect(line.querySelector('a')!.getAttribute('href')).toBe('/my-children/s2/week');
+      const seen = line.querySelector('a')!.cloneNode(true) as Element;
+      seen.querySelectorAll('.cdk-visually-hidden, mat-icon').forEach((e) => e.remove());
+      expect(seen.textContent!.replace(/\s+/g, ' ').trim()).toMatch(/7 .+ · (Speech|النطق)$/);
       expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
     });
 

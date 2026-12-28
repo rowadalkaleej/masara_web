@@ -201,21 +201,27 @@ test('everyone who reads an IEP sees how many days are left and what is unfinish
   await end.getByRole('button', { name: words }).click();
   await expect(page.getByRole('heading', { name: words })).toBeFocused();
 
-  await fromMenu(page, 'End or extend', 'Extend the end date');
+  await fromMenu(page, 'End or extend', 'Change the end date');
   const dialog = page.locator('app-extend-dialog');
   await expect(dialog).toContainText(shown(endDate));
-  await dialog.locator('#new-end-date').fill(dayFromNow(1));
-  const send = dialog.getByRole('button', { name: 'Extend', exact: true });
+  await dialog.locator('#new-end-date').fill(dayFromNow(-1));
+  const send = dialog.getByRole('button', { name: 'Save', exact: true });
   await send.click();
-  await expect(dialog).toContainText('Choose a day after the end date');
-  await expectNoViolations(page, 'form to extend the end date');
+  await expect(dialog).toContainText('Choose today or a later day');
+  await expectNoViolations(page, 'form to change the end date');
+
+  // An earlier day is asked about first.
+  await dialog.locator('#new-end-date').fill(dayFromNow(4));
+  await send.click();
+  await page.getByRole('button', { name: 'Keep the end date' }).click();
+  await expect(plan.locator('.facts')).toContainText(shown(endDate));
   const later = dayFromNow(60);
   await dialog.locator('#new-end-date').fill(later);
   await send.click();
   await expect(dialog).toHaveCount(0);
   await expect(plan.locator('.facts')).toContainText(shown(later));
   await expect(end.locator('section')).toHaveCount(0);
-  await expect(plan.locator('app-history-card')).toContainText('End date extended');
+  await expect(plan.locator('app-history-card')).toContainText('End date changed');
 
   await theirs.reload();
   await expect(theirs.locator('.facts')).toContainText(shown(later));

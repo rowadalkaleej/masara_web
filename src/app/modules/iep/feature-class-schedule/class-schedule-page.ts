@@ -7,6 +7,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  booleanAttribute,
   computed,
   effect,
   inject,
@@ -56,6 +57,8 @@ import { NEXT_STEP_ID, NextStep, PlannedCount } from './next-step';
 import { PlaceDialog } from './place-dialog';
 import { PlacedSessionDialog, PlacedSessionResult } from './placed-session-dialog';
 import { RemainingDaysDialog } from './remaining-days-dialog';
+import { RescheduleDialog } from './reschedule-dialog';
+import { ReschedulingCard } from './rescheduling-card';
 import { ScheduleChangesDialog } from './schedule-changes-dialog';
 import { ScheduleMonthView } from './schedule-month';
 import { SCHEDULE_DIALOG, ScheduleStateTag, cellId, sessionId } from './schedule-ui';
@@ -105,6 +108,7 @@ function addMonths(month: string, months: number): string {
     NextStep,
     PageHeader,
     PlannedCount,
+    ReschedulingCard,
     RouterLink,
     ScheduleMonthView,
     ScheduleStateTag,
@@ -171,6 +175,11 @@ function addMonths(month: string, months: number): string {
       @if (isMonth()) {
         <app-schedule-month [branchId]="branchId()!" [month]="shownMonth()" />
       } @else {
+        <app-rescheduling-card
+          [branchId]="branchId()!"
+          [opensAtOnce]="reschedule()"
+          (opened)="decide($event)"
+        />
         @if (store.notice(); as notice) {
           <div class="alert alert-warning" role="alert">{{ notice | transloco }}</div>
         }
@@ -459,6 +468,10 @@ export class ClassSchedulePage {
   readonly grade = input<string>();
   readonly program = input<string>();
   readonly teacher = input<string>();
+  /** `?reschedule=true`: a message led to the sessions that need rescheduling. */
+  readonly reschedule = input(false, { transform: booleanAttribute });
+
+  private readonly rescheduling = viewChild(ReschedulingCard);
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private opened?: MatDialogRef<unknown>;
@@ -611,6 +624,16 @@ export class ClassSchedulePage {
 
   private chooseDays(): void {
     this.open(RemainingDaysDialog, null, () => this.focus(NEXT_STEP_ID));
+  }
+
+  /** @param sessionId The session to begin with; null for the first one. */
+  protected decide(sessionId: string | null): void {
+    this.open(RescheduleDialog, sessionId, () => {
+      // What was decided can be in the week that is shown.
+      this.rescheduling()?.reload();
+      this.store.refresh();
+      this.focus(null);
+    });
   }
 
   private plan(by: 'copy' | 'fill'): void {

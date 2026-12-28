@@ -184,3 +184,29 @@ export interface GuardianIepPage {
   /** The newest first. */
   ieps: GuardianIep[];
 }
+
+/** A session in the approved week of the child. */
+export interface GuardianWeekSession {
+  service: IepText;
+  teacher: GuardianProvider;
+  /** As it is planned. */
+  minutes: number;
+  /** The name; null for none. */
+  room: string | null;
+  /** The day that it had before it was moved; null when it was not. */
+  movedFrom: string | null;
+}
+
+export interface GuardianWeekDay {
+  date: string;
+  sessions: GuardianWeekSession[];
+}
+
+export interface GuardianWeek {
+  /** The first school day. */
+  startDate: string;
+  endDate: string;
+  today: string;
+  /** Only those with a session. Empty also while the week is not approved or the guardian is not shown the sessions. */
+  days: GuardianWeekDay[];
+}

@@ -1,12 +1,8 @@
-import { LiveAnnouncer } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  Injector,
-  afterNextRender,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
@@ -19,9 +15,9 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { ApiError, BranchContextService, LanguageService } from '@core';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe, localName } from '@shared';
+import { ApiError, BranchContextService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { LoadFailed, Loaded, LocalNamePipe } from '@shared';
 import {
   ScheduleService,
   ScheduleStudent,
@@ -34,16 +30,11 @@ import {
   scheduleErrorKey,
 } from '../data-access/class-schedule.store';
 import { IepDayPipe } from '../ui/day-text';
-import {
-  IepIsolatedPipe,
-  IepPersonPipe,
-  IepStudentNamePipe,
-  isolated,
-  studentName,
-} from '../ui/iep-ui';
+import { IepIsolatedPipe, IepPersonPipe, IepStudentNamePipe } from '../ui/iep-ui';
 import { IepMinutesPipe } from '../ui/service-text';
 import { IepRefusalParamsPipe } from '../ui/session-text';
 import { PlannedCount } from './next-step';
+import { OneAtATime } from './one-at-a-time';
 import { ScheduleDays, dayOptionsOf } from './schedule-days';
 
 const WEEK_OVER = 'iep.class_schedule.week_over';
@@ -216,14 +207,10 @@ interface Refusal {
   `,
 })
 export class RemainingDaysDialog {
-  private readonly announcer = inject(LiveAnnouncer);
   private readonly api = inject(ClassScheduleApi);
   private readonly branchId = inject(BranchContextService).activeBranchId()!;
-  private readonly injector = inject(Injector);
-  private readonly language = inject(LanguageService);
   private readonly ref = inject<MatDialogRef<RemainingDaysDialog>>(MatDialogRef);
   private readonly store = inject(ClassScheduleStore);
-  private readonly transloco = inject(TranslocoService);
   private readonly startDate = this.store.week()!.schedule.startDate;
   /** What is shown now: the name of the student, or the end. */
   private readonly now = viewChild<string, ElementRef<HTMLElement>>('now', { read: ElementRef });
@@ -232,6 +219,7 @@ export class RemainingDaysDialog {
     () => this.api.toPlace(this.branchId, this.startDate),
     () => this.next(),
   );
+  private readonly steps = new OneAtATime(this.now, this.list.failed);
   /** Null before the first answer, and at the end. */
   protected readonly shown = signal<Shown | null>(null);
   protected readonly placed = signal(0);
@@ -240,8 +228,6 @@ export class RemainingDaysDialog {
   protected readonly showsDays = signal(false);
   /** How many of each service were left without a day. */
   private readonly passed = new Map<string, number>();
-  /** The dialog itself takes the focus when it opens. After that it goes to each session. */
-  private movesFocus = false;
 
   /** What is offered is out of date until it was read again. */
   protected readonly isBusy = computed(() => this.saving() || this.list.loading());
@@ -252,15 +238,11 @@ export class RemainingDaysDialog {
   protected readonly hasFreeDay = computed(() => this.days().some((d) => !d.isDisabled));
 
   constructor() {
-    // The button that had the focus goes with the session.
-    effect(() => {
-      if (this.list.failed()) this.focusNow();
-    });
     this.list.reload();
   }
 
   protected retry(): void {
-    this.movesFocus = true;
+    this.steps.start();
     this.list.reload();
   }
 
@@ -268,7 +250,7 @@ export class RemainingDaysDialog {
     if (this.isBusy()) return;
     this.passed.set(sessionServiceId, (this.passed.get(sessionServiceId) ?? 0) + 1);
     this.refusal.set(null);
-    this.movesFocus = true;
+    this.steps.start();
     this.next();
   }
 
@@ -276,7 +258,7 @@ export class RemainingDaysDialog {
     if (this.isBusy()) return;
     this.busy(true);
     this.refusal.set(null);
-    this.movesFocus = true;
+    this.steps.start();
     this.store.place(sessionServiceId, day).subscribe({
       next: () => {
         this.busy(false);
@@ -334,26 +316,10 @@ export class RemainingDaysDialog {
     }
     this.showsDays.set(false);
     this.shown.set(shown);
-    if (shown) this.announce(shown);
-    this.focusNow();
-  }
-
-  private focusNow(): void {
-    if (this.movesFocus) {
-      afterNextRender(() => this.now()?.nativeElement.focus(), { injector: this.injector });
+    if (shown) {
+      this.steps.announce(shown.student, shown.service.service, shown.at, shown.total);
     }
-  }
-
-  private announce({ student, service, at, total }: Shown): void {
-    const lang = this.language.code();
-    void this.announcer.announce(
-      this.transloco.translate('iep.classSchedule.remaining.now', {
-        student: isolated(studentName(student, lang)),
-        service: isolated(localName(lang, service.service.nameAr, service.service.nameEn)),
-        at,
-        total,
-      }),
-    );
+    this.steps.focus();
   }
 
   private busy(saving: boolean): void {

@@ -78,6 +78,18 @@ import { IepSessionNamePipe } from '../ui/session-text';
                 @for (line of linesOf(c); track line) {
                   <p>{{ line }}</p>
                 }
+                @if (c.teacherBefore; as before) {
+                  <p>
+                    {{
+                      'iep.classSchedule.changes.teacherChanged'
+                        | transloco
+                          : {
+                              from: (before | iepPerson | iepIsolated),
+                              to: (c.teacher | iepPerson | iepIsolated),
+                            }
+                    }}
+                  </p>
+                }
                 <p class="muted">
                   {{
                     'iep.classSchedule.changes.teacher'

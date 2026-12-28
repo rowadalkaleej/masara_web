@@ -5,7 +5,7 @@ const child = (studentId: string) => ({ studentId }) as MyChild;
 const nothing = {
   children: [child('s1'), child('s2')],
   ...{ parentItemsToAnswer: [], activitiesToDo: [], unopenedReports: [] },
-  unopenedConversations: [],
+  ...{ unopenedConversations: [], nextSessions: [] },
 } as unknown as HomeData;
 
 describe('the cards of a guardian', () => {
@@ -88,6 +88,24 @@ describe('the cards of a guardian', () => {
     ],
   ])('have one line for %s', (_, data, line) => {
     expect(linesWith(data)).toEqual([line]);
+  });
+
+  it('have the next session last, which opens the week of that child', () => {
+    const next = { day: '2026-04-07', service: { ar: 'النطق', en: 'Speech' } };
+    const [first, second] = childCards({
+      ...nothing,
+      parentItemsToAnswer: questions,
+      nextSessions: [
+        { ...next, studentId: 's2' },
+        { ...next, studentId: 's1', day: '2026-04-08' },
+      ],
+    });
+    expect(first.lines.map((l) => l.key)).toEqual(['asked', 'week']);
+    expect(first.lines[1]).toEqual({
+      ...{ key: 'week', link: ['/my-children', 's1', 'week'] },
+      session: { ...next, studentId: 's1', day: '2026-04-08' },
+    });
+    expect(second.lines.map((l) => l.session?.day)).toEqual(['2026-04-07']);
   });
 
   it('have what is new first, then what is asked, however much there is', () => {

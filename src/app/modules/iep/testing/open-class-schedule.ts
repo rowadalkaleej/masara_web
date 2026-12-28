@@ -73,7 +73,7 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['classSchedule.month.open', 'start', 'end'],
   ['classSchedule.month.day', 'day', 'sessions'],
   ['classSchedule.changes.byAt', 'name', 'at'],
-  ...['moved', 'movedIn', 'movedOut', 'room', 'priority'].map(
+  ...['moved', 'movedIn', 'movedOut', 'room', 'priority', 'teacherChanged'].map(
     (key) => [`classSchedule.changes.${key}`, 'from', 'to'] as const,
   ),
   ...['placed', 'on', 'removed'].map((key) => [`classSchedule.changes.${key}`, 'day'] as const),
