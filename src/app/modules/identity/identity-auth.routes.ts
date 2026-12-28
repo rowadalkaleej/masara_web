@@ -22,6 +22,13 @@ export const identityAuthRoutes: Routes = [
         loadComponent: () => import('./feature-auth/forgot-password').then((c) => c.ForgotPassword),
       },
       {
+        // Signed in or not: staff who are guardians come here too.
+        path: 'guardian-portal-closed',
+        title: 'Masara',
+        loadComponent: () =>
+          import('./feature-auth/guardian-portal-closed').then((c) => c.GuardianPortalClosed),
+      },
+      {
         // The emailed link (invitation or reset); open whether or not someone is signed in here.
         path: 'reset-password',
         title: 'Masara',

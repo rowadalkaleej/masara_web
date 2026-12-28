@@ -6,6 +6,7 @@ export type Portal = 'staff' | 'guardian';
 
 /**
  * How a switch ended. `dropped`: the user went somewhere else, chose the current portal or signed out before it was
- * done, so there is nothing to tell them. After `dropped` and `failed` they are in the portal they were in.
+ * done, so there is nothing to tell them. `closed`: the Guardian portal is closed for everybody, which a page of its own
+ * says. But after `switched` they are in the portal they were in.
  */
-export type PortalSwitch = 'switched' | 'dropped' | 'failed';
+export type PortalSwitch = 'switched' | 'dropped' | 'failed' | 'closed';

@@ -19,6 +19,7 @@ import {
   UserAccess,
   UserDetails,
   UserListItem,
+  GuardianPortalNotice,
 } from './models';
 
 export interface ListQuery {
@@ -72,6 +73,14 @@ export class IdentityApi {
   private readonly http = inject(HttpClient);
   private readonly root = `${inject(APP_CONFIG).apiBaseUrl}/v1`;
   private readonly base = `${this.root}/identity`;
+
+  /** A failure raises no toast: the page that asks says the same without it. */
+  guardianPortalNotice(): Observable<GuardianPortalNotice> {
+    return this.http.get<GuardianPortalNotice>(
+      `${this.root}/configuration/guardian-portal/notice`,
+      { context: silentErrors() },
+    );
+  }
 
   // Roles and permissions (W2)
   roles(query: RoleListQuery): Observable<Page<RoleListItem>> {

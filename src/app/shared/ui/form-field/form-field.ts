@@ -28,7 +28,7 @@ import { controlErrorKey } from '../../forms/control-error-key';
       @if (error(); as e) {
         <div class="error" role="alert">{{ e.key | transloco: e.params }}</div>
       } @else if (hint()) {
-        <div class="hint">{{ hint() }}</div>
+        <div class="hint" [id]="for() + '-hint'">{{ hint() }}</div>
       }
     </div>
   `,
@@ -61,6 +61,7 @@ export class FormField {
   readonly label = input.required<string>();
   /** The id of the projected control, for the label. */
   readonly for = input.required<string>();
+  /** Its element has the id `<for>-hint`, for the control's `aria-describedby`. */
   readonly hint = input<string>();
   readonly required = input(false);
   readonly control = input<AbstractControl | null>(null);

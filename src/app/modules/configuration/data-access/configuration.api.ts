@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG } from '@core';
 import { Observable } from 'rxjs';
 import {
+  GuardianPortal,
   HistoryQuery,
   Page,
   SettingCategoryItem,
@@ -45,6 +46,24 @@ export class ConfigurationApi {
     return this.http.delete<SettingRow>(
       `${this.base}/settings/${encodeURIComponent(key)}/${path(target)}`,
     );
+  }
+
+  guardianPortal(): Observable<GuardianPortal> {
+    return this.http.get<GuardianPortal>(`${this.base}/guardian-portal`);
+  }
+
+  /** Closes it, with these notes. */
+  closeGuardianPortal(noteAr: string, noteEn: string): Observable<GuardianPortal> {
+    return this.http.post<GuardianPortal>(`${this.base}/guardian-portal/close`, { noteAr, noteEn });
+  }
+
+  /** The notes alone, while it is closed. Refused with 409 when somebody opened it meanwhile. */
+  saveGuardianPortalNote(noteAr: string, noteEn: string): Observable<GuardianPortal> {
+    return this.http.put<GuardianPortal>(`${this.base}/guardian-portal/note`, { noteAr, noteEn });
+  }
+
+  openGuardianPortal(): Observable<GuardianPortal> {
+    return this.http.post<GuardianPortal>(`${this.base}/guardian-portal/open`, null);
   }
 
   history(query: HistoryQuery): Observable<Page<SettingChange>> {

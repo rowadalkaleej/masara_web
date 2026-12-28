@@ -13,6 +13,10 @@
       "title": "Branch settings",
       "text": "The active branch's values and what it inherits."
     },
+    "guardianPortal": {
+      "title": "Guardian portal",
+      "text": "Close it for all guardians for a while, and open it again."
+    },
     "history": {
       "title": "Settings history",
       "text": "Who changed which setting, where and when."
@@ -27,6 +31,30 @@
       "title": "Branch settings",
       "subtitle": "Values for one branch, inherited from the global values unless customized here.",
       "choose": "Branch"
+    }
+  },
+  "guardianPortal": {
+    "title": "Guardian portal",
+    "subtitle": "Close it for all guardians for a while, for example during maintenance.",
+    "open": "Open",
+    "closed": "Closed",
+    "changed": "Last changed:",
+    "effect": "While it is closed, no guardian can sign in, and those who are signed in are out at once. They read that the portal is closed for now, and your note under it. Staff keep working. When you open it, everything is as it was.",
+    "noMessages": "While it is closed, guardians get no SMS or email. What they are told waits for them in the app.",
+    "notePublic": "The note can be read by anyone, also without signing in. Do not write anything private in it.",
+    "noteAr": "Note in Arabic",
+    "noteEn": "Note in English",
+    "noteHint": "Optional, for example when it opens again.",
+    "closeIt": "Close the Guardian portal",
+    "openIt": "Open the Guardian portal",
+    "saveNote": "Save the note",
+    "nowClosed": "The Guardian portal is closed.",
+    "nowOpen": "The Guardian portal is open.",
+    "noteSaved": "Note saved.",
+    "openedMeanwhile": "The note was not saved: somebody opened the Guardian portal meanwhile.",
+    "confirm": {
+      "title": "Close the Guardian portal?",
+      "message": "All guardians who are signed in are out at once, and what they have not saved is lost."
     }
   },
   "problems": {

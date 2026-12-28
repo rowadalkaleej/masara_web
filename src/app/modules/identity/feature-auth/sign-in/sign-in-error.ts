@@ -24,6 +24,8 @@ export function signInError(error: ApiError): SignInMessage {
       };
     case AUTH_ERROR.inactive:
       return { key: 'identity.signIn.errors.inactive' };
+    case AUTH_ERROR.guardianPortalClosed:
+      return { key: 'identity.guardianPortalClosed.title' };
     case 'notifications.codes.rate_limited':
       return { key: 'identity.signIn.errors.tooManyCodes' };
     case AUTH_ERROR.invalidCredentials:

@@ -106,6 +106,16 @@ export interface Page<T> {
   totalCount: number;
 }
 
+/** Whether the Guardian portal is closed for every guardian, and who changed that last. */
+export interface GuardianPortal {
+  isClosed: boolean;
+  noteAr: string | null;
+  noteEn: string | null;
+  changedAt: string | null;
+  changedByName: string | null;
+  changedByNameEn: string | null;
+}
+
 /** Where a settings screen reads and writes: a level, and the branch for branch settings. */
 export interface SettingsTarget {
   level: SettingLevel;

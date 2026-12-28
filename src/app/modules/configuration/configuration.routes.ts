@@ -39,6 +39,14 @@ export const configurationRoutes: Routes = [
         loadComponent: settingsPage,
       },
       {
+        path: 'guardian-portal',
+        canMatch: [permissionGuard(P.guardianPortalManage)],
+        loadComponent: () =>
+          import('./feature-guardian-portal/guardian-portal-page').then(
+            (c) => c.GuardianPortalPage,
+          ),
+      },
+      {
         path: 'history',
         canMatch: [permissionGuard(P.historyView)],
         loadComponent: () =>

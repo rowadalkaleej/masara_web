@@ -29,6 +29,16 @@
     "code": "Code",
     "subtitlePhone": "Enter the mobile number registered with the school and your password."
   },
+  "guardianPortalClosed": {
+    "title": "The Guardian portal is closed for now",
+    "message": "Guardians cannot sign in at the moment. Nothing about your children or your account has changed.",
+    "tryAgain": "Try again",
+    "signIn": "Go to sign-in",
+    "staffPortal": "Go to the Staff portal",
+    "note": "Note from the school",
+    "staff": "If you work at the school, sign in with your email.",
+    "stillClosed": "The portal is still closed."
+  },
   "common": {
     "status": "Status",
     "allStatuses": "All statuses",

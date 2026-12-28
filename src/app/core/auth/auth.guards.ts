@@ -1,18 +1,22 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, CanMatchFn, Router } from '@angular/router';
 import { BranchContextService } from '../branch/branch-context.service';
-import { AuthService, SIGN_IN_PATH } from './auth.service';
+import { AuthService, GUARDIAN_PORTAL_CLOSED_PATH, SIGN_IN_PATH } from './auth.service';
 
 /**
  * The app shell: signed-in users only. Others go to sign-in and come back to the page they asked for. A `canMatch`, so
  * that it answers before the permission guards of the pages, which would send a signed-out user to "forbidden" and lose
- * the address.
+ * the address. Those whom the closed Guardian portal keeps out are told so instead.
  */
 export const authGuard: CanMatchFn = () => {
-  if (inject(AuthService).isAuthenticated()) {
+  const auth = inject(AuthService);
+  if (auth.isAuthenticated()) {
     return true;
   }
   const router = inject(Router);
+  if (auth.isKeptOut) {
+    return router.parseUrl(GUARDIAN_PORTAL_CLOSED_PATH);
+  }
   const url = router.currentNavigation()?.extractedUrl.toString();
   const returnUrl = url && url !== '/' ? { returnUrl: url } : undefined;
   return router.createUrlTree([SIGN_IN_PATH], { queryParams: returnUrl });

@@ -23,9 +23,10 @@ import { BranchContextService } from '../branch/branch-context.service';
 import { NavBadgesService } from '../navigation/nav-badges';
 import { openAgain } from '../navigation/open-again';
 import { APP_CONFIG } from '../config/app-config';
+import { isApiError } from '../http/api-error';
 import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
-import { AuthResponse, AuthUser } from './auth.models';
+import { AUTH_ERROR, AuthResponse, AuthUser } from './auth.models';
 import { Portal, PortalSwitch } from './portal';
 import { UserActivity } from './user-activity';
 
@@ -68,6 +69,8 @@ const REFRESH_LEAD_MS = 60_000;
 const MIN_REFRESH_DELAY_MS = 5_000;
 
 export const SIGN_IN_PATH = '/auth/sign-in';
+/** The page that says that the Guardian portal is closed for now. */
+export const GUARDIAN_PORTAL_CLOSED_PATH = '/auth/guardian-portal-closed';
 
 /** What callers of `refresh()` get when the session it was for ended meanwhile: there is nothing left to end or say. */
 export class RefreshDroppedError extends Error {}
@@ -111,6 +114,10 @@ export class AuthService {
   private readonly sessionEnded = new Subject<void>();
   private endedSessions = 0;
   private signingOut = false;
+  private leavingGuardianPortal: Promise<void> | null = null;
+  private guardianPortalClosed = false;
+  /** The page that is opened after it finds out by itself that nobody is signed in. */
+  private restoring = false;
 
   private readonly end = signal<SessionEnd | null>(null);
 
@@ -132,6 +139,11 @@ export class AuthService {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.refreshTimer));
+  }
+
+  /** Nobody is signed in, because the Guardian portal is closed. */
+  get isKeptOut(): boolean {
+    return this.guardianPortalClosed;
   }
 
   /** Another number after each session that ends, to tell whether the current one is still the same. */
@@ -179,6 +191,8 @@ export class AuthService {
 
   /** Start-up: resumes the session from the refresh cookie if there is one. Never throws. */
   restore(): Promise<void> {
+    this.guardianPortalClosed = false;
+    this.restoring = true;
     return firstValueFrom(
       this.refresh().pipe(
         switchMap(() => from(this.loadAccess())),
@@ -188,6 +202,7 @@ export class AuthService {
           }
           return of(undefined);
         }),
+        finalize(() => (this.restoring = false)),
       ),
     );
   }
@@ -209,6 +224,46 @@ export class AuthService {
       if (version === this.accessVersion) {
         this.clearPermissions();
       }
+    }
+    await this.leavingGuardianPortal;
+  }
+
+  /**
+   * The API refused something because the Guardian portal is closed for everybody. Whoever works in the Staff portal stays
+   * where they are: what asked for it deals with the refusal. Someone in the Guardian portal who is staff too goes on in the
+   * Staff portal. For anyone else the session is put away here, so that nothing of the portal stays on the screen: the API
+   * keeps it, and `restore()` takes it up again. The page that says so opens.
+   */
+  leaveGuardianPortal(): Promise<void> {
+    if (this.session() && this.activePortal() === 'staff') {
+      return Promise.resolve();
+    }
+    this.leavingGuardianPortal ??= this.leave().finally(() => (this.leavingGuardianPortal = null));
+    return this.leavingGuardianPortal;
+  }
+
+  private async leave(): Promise<void> {
+    const user = this.user();
+    const isStarting = this.activePortal() === null;
+    if (user) {
+      this.clearAccess();
+      // Not stored: it is what the closed portal leaves, not their choice.
+      this.chosenPortal = { userId: user.id, portal: 'staff' };
+      const session = this.sessionNumber;
+      try {
+        await this.reloadAccess(user.id);
+      } catch {
+        if (session === this.sessionNumber) {
+          this.clear();
+        }
+      }
+    }
+    this.guardianPortalClosed = !this.session();
+    if (this.session() && isStarting) {
+      // They have not seen the portal yet: the page they asked for opens, in the Staff portal.
+      this.notifications.warn('auth.guardianPortalClosed');
+    } else if (!this.restoring) {
+      void this.router.navigateByUrl(GUARDIAN_PORTAL_CLOSED_PATH);
     }
   }
 
@@ -284,8 +339,13 @@ export class AuthService {
       this.choosePortal(userId, portal);
       this.badges.clear();
       return 'switched';
-    } catch {
-      return wanted() ? 'failed' : 'dropped';
+    } catch (error) {
+      if (!wanted()) {
+        return 'dropped';
+      }
+      return isApiError(error) && error.code === AUTH_ERROR.guardianPortalClosed
+        ? 'closed'
+        : 'failed';
     } finally {
       if (wanted()) {
         this.switchingPortal = null;
@@ -459,9 +519,12 @@ export class AuthService {
     return sent;
   }
 
-  /** Ends the session on the server (best effort) and here, then goes to the sign-in page. */
+  /**
+   * Ends the session on the server (best effort) and here, then goes to the sign-in page. Also the session that the closed
+   * Guardian portal put away: its cookie would sign the next person in once the portal opens.
+   */
   async signOut(): Promise<void> {
-    if (this.session()) {
+    if (this.session() || this.guardianPortalClosed) {
       this.signingOut = true;
       await firstValueFrom(
         this.http
@@ -470,6 +533,7 @@ export class AuthService {
       );
       this.signingOut = false;
     }
+    this.guardianPortalClosed = false;
     this.clear();
     await this.router.navigateByUrl(SIGN_IN_PATH);
   }
@@ -480,7 +544,7 @@ export class AuthService {
    * then refuses whatever is still running.
    */
   endSession(): void {
-    if (!this.session() || this.signingOut) {
+    if (!this.session() || this.signingOut || this.leavingGuardianPortal) {
       return;
     }
     this.clear();
@@ -516,6 +580,7 @@ export class AuthService {
       user: response.user,
     };
     this.session.set(session);
+    this.guardianPortalClosed = false;
     const now = Date.now();
     this.end.set(
       response.sessionEndsInSeconds === undefined
