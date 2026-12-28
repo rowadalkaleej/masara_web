@@ -7,6 +7,7 @@ import { AppDatePipe, EmptyState } from '@shared';
 import { LiveProblem } from '../data-access/live-connection';
 import { ConversationItem, ConversationReader, EMPTY_PAGE, Page } from '../data-access/models';
 import { ConversationStatusTag } from './conversation-status';
+import { ConversationTitlePipe } from './conversation-title';
 import { LiveNotice } from './live-notice';
 
 /** A list of conversations by page, the one written in last first. */
@@ -20,6 +21,7 @@ import { LiveNotice } from './live-notice';
     AppDatePipe,
     StudentNamePipe,
     ConversationStatusTag,
+    ConversationTitlePipe,
     LiveNotice,
     MatButton,
   ],
@@ -37,7 +39,7 @@ import { LiveNotice } from './live-notice';
         @for (c of r.items; track c.id) {
           <li>
             <a class="card item" [routerLink]="['/conversations', c.id]">
-              <strong class="title" dir="auto">{{ c.title }}</strong>
+              <strong class="title" dir="auto">{{ c | conversationTitle }}</strong>
               <span
                 ><bdi>{{ c.student | studentName }}</bdi></span
               >
