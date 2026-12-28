@@ -515,7 +515,13 @@ export type HistoryKind =
   | 'SessionChangeProposed'
   | 'SessionChangeAccepted'
   | 'SessionChangeApplied'
-  | 'SessionChangeRejected';
+  | 'SessionChangeRejected'
+  | 'ReportCreated'
+  | 'ReportCommentChanged'
+  | 'ReportNoteChanged'
+  | 'ReportDiscarded'
+  | 'ReportPublished'
+  | 'ReportOpened';
 
 export interface HistoryItem {
   id: string;

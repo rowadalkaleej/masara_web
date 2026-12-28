@@ -84,10 +84,21 @@ export const routes: Routes = [
           ),
       },
       {
+        // The address in the messages about a report.
+        path: 'my-children/:studentId/iep/reports/:reportId',
+        redirectTo: 'my-children/:studentId/reports/:reportId',
+      },
+      {
         path: 'my-children/:studentId/iep',
         canMatch: [portalGuard('guardian')],
         loadChildren: () =>
           import('@modules/iep/my-child-iep.routes').then((m) => m.myChildIepRoutes),
+      },
+      {
+        path: 'my-children/:studentId/reports/:reportId',
+        canMatch: [portalGuard('guardian')],
+        loadChildren: () =>
+          import('@modules/iep/my-child-report.routes').then((m) => m.myChildReportRoutes),
       },
       {
         path: 'my-children',

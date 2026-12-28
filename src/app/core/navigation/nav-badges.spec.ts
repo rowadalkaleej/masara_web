@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { NavBadgesService } from './nav-badges';
 
 describe('NavBadgesService', () => {
@@ -24,6 +24,20 @@ describe('NavBadgesService', () => {
     expect(loads).toBe(1);
     service.refresh(false, 1_000_001 + NavBadgesService.maxAgeMs);
     expect(loads).toBe(2);
+  });
+
+  it('loads again when it is told to, whatever is on its way', () => {
+    const answers: Subject<Record<string, number>>[] = [];
+    service.register(() => {
+      answers.push(new Subject());
+      return answers[answers.length - 1];
+    });
+    service.refresh(false, 1_000_000);
+    service.refresh(true, 1_000_001);
+    answers[0].next({ '/a': 1 });
+    expect(service.counts().size).toBe(0);
+    answers[1].next({ '/a': 0, '/b': 2 });
+    expect([...service.counts()]).toEqual([['/b', 2]]);
   });
 
   it('forgets every count at sign-out', () => {

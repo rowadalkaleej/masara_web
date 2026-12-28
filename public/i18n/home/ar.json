@@ -87,7 +87,9 @@
     "finishSession": "إنهاء جلسة بدأت",
     "completeSession": "إكمال جلسة غير مكتملة",
     "moreSessions": "جلسات أخرى بانتظارك",
-    "recordSession": "تسجيل جلسة مضى يومها"
+    "recordSession": "تسجيل جلسة مضى يومها",
+    "readReport": "قراءة تقرير تقدم جديد",
+    "publishReport": "تقرير بانتظار النشر"
   },
   "actions": {
     "enterMarks": "إدخال",
@@ -102,7 +104,9 @@
     "rejectedObjective": "فتح",
     "finishSession": "فتح",
     "completeSession": "إكمال",
-    "moreSessions": "عرض الكل"
+    "moreSessions": "عرض الكل",
+    "readReport": "فتح",
+    "publishReport": "فتح"
   },
   "rejectCodes": {
     "IepEnded": "انتهت الخطة"
@@ -129,5 +133,6 @@
     "branches": "لا فروع",
     "grades": "لا طلاب مسجلون هذا العام",
     "children": "لا أبناء مسجلون"
-  }
+  },
+  "newReport": "جديد لكم: تقرير تقدم"
 }

@@ -162,7 +162,7 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
             <line class="level" x1="0" x2="28" y1="8" y2="8" />
           </svg>
           <span>
-            {{ 'iep.objectives.target' | transloco }}:
+            {{ targetKey() | transloco }}:
             <app-measure-text [value]="c.target" [type]="c.measurementType" [unit]="c.unit" />
             · {{ 'iep.directions.' + c.direction | transloco }}
           </span>
@@ -209,7 +209,9 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
           <tr>
             <th scope="col">{{ 'iep.chart.date' | transloco }}</th>
             <th scope="col">{{ 'iep.chart.result' | transloco }}</th>
-            <th scope="col">{{ 'iep.chart.inProgress' | transloco }}</th>
+            @if (!isForGuardian()) {
+              <th scope="col">{{ 'iep.chart.inProgress' | transloco }}</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -219,9 +221,11 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
                 <bdi>{{ r.point.heldDate | appDate }}</bdi>
               </td>
               <td>{{ valueOf(r.point) }}</td>
-              <td>
-                {{ remarkOf(r) ?? 'iep.chart.counts' | transloco }}
-              </td>
+              @if (!isForGuardian()) {
+                <td>
+                  {{ remarkOf(r) ?? 'iep.chart.counts' | transloco }}
+                </td>
+              }
             </tr>
           }
         </tbody>
@@ -354,6 +358,8 @@ export class ObjectiveChart {
   private readonly inWords = measureWords();
 
   readonly chart = input.required<ObjectiveChartData>();
+  /** In their words, and without what counts for the staff alone. */
+  readonly isForGuardian = input(false);
 
   private readonly place = viewChild.required<ElementRef<HTMLElement>>('place');
   private readonly dots = viewChildren<ElementRef<SVGElement>>('dot');
@@ -369,6 +375,9 @@ export class ObjectiveChart {
   protected readonly layout = computed(() =>
     this.width() ? chartLayout(this.chart(), this.width()) : null,
   );
+  protected readonly targetKey = computed(() =>
+    this.isForGuardian() ? 'iep.report.numbers.target' : 'iep.objectives.target',
+  );
   protected readonly hasBelowMinimum = computed(() =>
     this.results().some((r) => r.point.belowMinimum),
   );
@@ -383,16 +392,16 @@ export class ObjectiveChart {
     const { target, baseline } = this.chart();
     if (!layout) return [];
     const levels = [
-      { key: 'target', value: target },
-      { key: 'baseline', value: baseline },
-    ].flatMap(({ key, value }) =>
+      { key: 'target', nameKey: this.targetKey(), value: target },
+      { key: 'baseline', nameKey: 'iep.objectives.baseline', value: baseline },
+    ].flatMap(({ key, nameKey, value }) =>
       value === null
         ? []
         : [
             {
               key,
               y: layout.yOf(value),
-              lines: this.transloco.translate<string>(`iep.objectives.${key}`).split(' '),
+              lines: this.transloco.translate<string>(nameKey).split(' '),
             },
           ],
     );

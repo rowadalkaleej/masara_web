@@ -1,0 +1,266 @@
+import { Location } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
+import { NavBadgesService } from '@core';
+import { EMPTY } from 'rxjs';
+import { ReportContent } from './data-access/report-models';
+import { drawnAt } from './testing/drawing-width';
+import { childIeps, openForGuardian, openMyIep } from './testing/open-my-iep';
+import { arrivedAt } from './testing/page-actions';
+import { guardianReport, reportContent } from './testing/report-data';
+import { words } from './testing/words';
+
+const REPORT = '/api/v1/iep/my-children/s1/reports/r1';
+const PAGE = '/my-children/s1/reports/r1';
+
+async function open(content: ReportContent = reportContent, url = PAGE, discussionId?: string) {
+  // The chart takes the width of a phone.
+  drawnAt(360);
+  const page = await openForGuardian(url);
+  page.http
+    .expectOne(REPORT)
+    .flush({ ...guardianReport, content, discussionId: discussionId ?? null });
+  await page.render();
+  const row = (name: string) =>
+    [...page.el.querySelectorAll<HTMLAnchorElement>('section a')].find((a) =>
+      a.textContent!.includes(name),
+    )!;
+  return {
+    ...page,
+    row,
+    /** Taps a skill, or a button. */
+    tap: async (target: HTMLElement) => {
+      target.click();
+      await page.render();
+    },
+  };
+}
+const headings = (el: Element) => [...el.querySelectorAll('h2, section h3, summary')].map(words);
+
+describe('the letter of a progress report', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('has its parts in the order in which they are read', async () => {
+    const { el } = await open();
+    expect(headings(el)).toEqual([
+      'iep.report.headline.mastered.Female',
+      'iep.report.canDo.Female',
+      'iep.report.workingOn.Female',
+      'iep.report.atHome.Female',
+      'iep.report.more.both',
+    ]);
+    expect(words(el.querySelector('.period'))).toBe('15/03/2026 – 15/06/2026');
+    const message = el.querySelector('.message .text')!;
+    expect(message.textContent!.trim()).toBe('A good term.\nKeep on.');
+    expect(words(el.querySelector('.atHome li'))).toContain('Ask her for three animals');
+  });
+
+  it('has one line for each skill, with its bar and its word', async () => {
+    const { el, row } = await open();
+    const lines = (part: string) =>
+      [...el.querySelectorAll(`.${part} li`)].map((li) => [
+        words(li.querySelector('bdi')),
+        li.querySelectorAll('.bar .filled').length,
+        words(li.querySelector('.word')),
+      ]);
+    expect(lines('canDo')).toEqual([
+      ['Asks for what she wants', 5, 'iep.report.words.Mastered'],
+      ['Greets by herself', 5, 'iep.report.words.Mastered'],
+    ]);
+    expect(lines('workingOn')).toEqual([
+      ['Names animals', 4, 'iep.report.words.CloseToMastery'],
+      ['Starts a task', 0, 'iep.report.words.Progressing'],
+    ]);
+    // The bar says all of it, so its word is not read twice. Without a bar the word is read.
+    expect(row('Names animals').querySelector('.bar')!.getAttribute('role')).toBe('img');
+    expect(row('Names animals').querySelector('.word')!.getAttribute('aria-hidden')).toBe('true');
+    expect(row('Starts a task').querySelector('.word')!.hasAttribute('aria-hidden')).toBe(false);
+  });
+
+  it('folds away the sessions, what was not started, and what was stopped with the reason', async () => {
+    const { el } = await open();
+    const more = el.querySelector('details')!;
+    expect(more.open).toBe(false);
+    expect([...more.querySelectorAll('.sessions > li')].map((li) => words(li))).toEqual([
+      'iep.report.sessions.held',
+      expect.stringMatching(/notHeld .*StudentAbsent .*StaffAbsent/),
+      'iep.report.sessions.beingCompleted',
+      'iep.report.sessions.notRecorded',
+    ]);
+    expect([...more.querySelectorAll('.other')].map(words)).toEqual([
+      'Waits for her turn iep.report.others.NotStarted',
+      'Writes her name iep.report.others.Stopped ( 26/04/2026 ) First the skills before writing',
+    ]);
+  });
+
+  it('leaves out what is hidden, and says nothing about it', async () => {
+    // Without the progress there are the names, and what the Supervisor says of them.
+    const names = reportContent.skills!.map(({ name, status, comment }) => ({
+      ...{ name, status },
+      ...(comment && { comment }),
+    }));
+    const first = await open({ ...reportContent, skills: names });
+    expect(first.el.querySelector('app-skill-steps')).toBeNull();
+    expect(first.row('Names animals')).toBeDefined();
+    expect(first.row('Starts a task')).toBeUndefined();
+    expect(words(first.el)).toContain('Starts a task');
+    TestBed.resetTestingModule();
+
+    const { firstDay, lastDay, student, message } = reportContent;
+    const { el } = await open({ firstDay, lastDay, student, message });
+    expect(headings(el)).toEqual(['iep.report.headline.plain']);
+    expect(el.querySelector('details, section')).toBeNull();
+  });
+
+  it.each([
+    [{ masteredInPeriod: 1, workingOn: 3 }, 'mastered'],
+    [{ masteredInPeriod: 0, workingOn: 3 }, 'workingOn'],
+  ])('has a headline of %o', async (headline, key) => {
+    const { el } = await open({ ...reportContent, headline });
+    expect(headings(el)[0]).toBe(`iep.report.headline.${key}.Female`);
+  });
+
+  it('speaks of the child when nobody knows whether it is a boy or a girl', async () => {
+    const student = { ...reportContent.student, gender: null };
+    const { el } = await open({ ...reportContent, student });
+    expect(headings(el).slice(0, 2)).toEqual([
+      'iep.report.headline.mastered.Unknown',
+      'iep.report.canDo.Unknown',
+    ]);
+  });
+
+  it('has one button to ask the Supervisor: to the discussion, or to the first message', async () => {
+    const first = await open();
+    const ask = (el: Element) => el.querySelector('.foot a')!.getAttribute('href');
+    expect(ask(first.el)).toBe('/conversations/report-discussion?reportId=r1');
+    TestBed.resetTestingModule();
+    const second = await open(reportContent, PAGE, 'c1');
+    expect(ask(second.el)).toBe('/conversations/c1');
+  });
+
+  it('is no longer counted in the menu once it is opened', async () => {
+    const page = await openForGuardian(PAGE);
+    const load = vi.fn(() => EMPTY);
+    TestBed.inject(NavBadgesService).register(load);
+    // Fresh counts are read again all the same.
+    TestBed.inject(NavBadgesService).set({ '/my-children': 1 });
+    expect(load).not.toHaveBeenCalled();
+    page.http.expectOne(REPORT).flush(guardianReport);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that it is not there, and otherwise lets them try again', async () => {
+    const page = await openForGuardian(PAGE);
+    page.http.expectOne(REPORT).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
+    await page.render();
+    page.http.expectOne(REPORT).flush(null, { status: 404, statusText: 'Not found' });
+    await page.render();
+    expect(words(page.el.querySelector('[role=alert]'))).toBe('iep.report.notFound');
+    expect(page.el.querySelector('app-load-failed')).toBeNull();
+  });
+});
+
+describe('a skill of a progress report', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('opens with a tap, and the back button of the phone leads to its line in the letter', async () => {
+    const page = await open();
+    // As the app does at its start.
+    page.router.setUpLocationChangeListener();
+    await page.tap(page.row('Names animals'));
+    expect(page.router.url).toBe(`${PAGE}?skill=0`);
+    const title = page.el.querySelector('app-report-skill h2');
+    expect(words(title)).toBe('Names animals');
+    expect(document.activeElement).toBe(title);
+    expect(page.el.querySelector('app-report-letter')).toBeNull();
+
+    TestBed.inject(Location).back();
+    await arrivedAt(page, PAGE);
+    await page.render();
+    expect(document.activeElement).toBe(page.row('Names animals'));
+
+    // Its own button does the same.
+    await page.tap(page.row('Starts a task'));
+    await page.tap(page.el.querySelector<HTMLElement>('.back')!);
+    await arrivedAt(page, PAGE);
+    await page.render();
+    expect(document.activeElement).toBe(page.row('Starts a task'));
+    // The report is read once.
+    page.http.expectNone(REPORT);
+  });
+
+  it('has the three numbers, the baseline, the chart, what changed and the comment', async () => {
+    const { el } = await open(reportContent, `${PAGE}?skill=0`);
+    const skill = el.querySelector('app-report-skill')!;
+    expect([...skill.querySelectorAll('.numbers > div')].map(words)).toEqual([
+      'iep.report.numbers.start 45%',
+      'iep.report.numbers.now 78.3%',
+      'iep.report.numbers.target 80%',
+    ]);
+    expect(words(skill.querySelector('.measure'))).toBe('iep.report.measure.PercentCorrect');
+    expect(words(skill.querySelector('.baseline'))).toBe('iep.report.baselineOn');
+    // The chart has the results and the target, and nothing else.
+    expect(skill.querySelectorAll('svg[role=group] .point')).toHaveLength(3);
+    expect(skill.querySelectorAll('svg[role=group] .level')).toHaveLength(1);
+    expect(skill.querySelectorAll('.legend li')).toHaveLength(2);
+    expect(skill.querySelectorAll('thead th')).toHaveLength(2);
+    // Without a reason nothing says that one is missing.
+    expect([...skill.querySelectorAll('.changes li')].map(words)).toEqual([
+      'iep.report.changes.TargetMoved',
+      'iep.report.changes.TargetMoved Faster than expected',
+    ]);
+    expect(words(skill.querySelector('app-supervisor-says'))).toContain(
+      'Name them in the story too',
+    );
+  });
+
+  it('says why it was mastered, and what the follow-up check said', async () => {
+    const { el } = await open(reportContent, `${PAGE}?skill=1`);
+    expect([...el.querySelectorAll('.changes li')].map(words)).toEqual([
+      'iep.report.changes.Mastered Asks at home too',
+      'iep.report.check.Holding',
+    ]);
+    expect(words(el.querySelector('.baseline'))).toBe('iep.report.baseline');
+  });
+
+  it('says when lower is better, and has no baseline without one', async () => {
+    const { el } = await open(reportContent, `${PAGE}?skill=3`);
+    expect(words(el.querySelector('.measure'))).toBe(
+      'iep.report.measure.Quantity iep.report.lowerIsBetter',
+    );
+    expect(el.querySelector('.baseline, .bar')).toBeNull();
+  });
+
+  it.each(['2', '9', 'x', ''])('is not there for ?skill=%s, so the letter is shown', async (at) => {
+    const { el } = await open(reportContent, `${PAGE}?skill=${at}`);
+    expect(el.querySelector('app-report-letter')).not.toBeNull();
+  });
+});
+
+describe('the progress reports on the page of the IEP of a child', () => {
+  const LIST = '/api/v1/iep/my-children/s1/reports';
+  const days = { firstDay: '2026-03-15', lastDay: '2026-06-15', publishedAt: '' };
+
+  it('are links, in the order of the API, with a mark on one that is new', async () => {
+    const page = await openMyIep();
+    page.http.expectOne(LIST).flush([
+      { ...days, id: 'r2', isOpened: false },
+      { ...days, id: 'r1', isOpened: true },
+    ]);
+    await page.answer(childIeps);
+    const lines = [...page.el.querySelectorAll('app-my-reports li')];
+    expect(lines.map((li) => li.querySelector('a')!.getAttribute('href'))).toEqual([
+      '/my-children/s1/reports/r2',
+      '/my-children/s1/reports/r1',
+    ]);
+    expect(lines.map((li) => !!li.querySelector('app-tag'))).toEqual([true, false]);
+  });
+
+  it('are not mentioned when there is none', async () => {
+    const page = await openMyIep();
+    page.http.expectOne(LIST).flush([]);
+    await page.answer(childIeps);
+    expect(words(page.el.querySelector('app-my-reports'))).toBe('');
+  });
+});

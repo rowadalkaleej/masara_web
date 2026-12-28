@@ -214,8 +214,15 @@ export class IepApi {
     return this.http.post<Iep>(`${this.url(iep.id)}/pending-objectives`, written, ifMatch(iep));
   }
 
-  changeObjective(iep: Versioned, id: string, objective: ObjectiveValues): Observable<Iep> {
-    return this.http.put<Iep>(this.objective(iep, id), { objective }, ifMatch(iep));
+  /** @param reason Why the target changes, where the API asks for it. */
+  changeObjective(
+    iep: Versioned,
+    id: string,
+    objective: ObjectiveValues,
+    reason?: string,
+  ): Observable<Iep> {
+    const body = { objective, ...(reason && { reason }) };
+    return this.http.put<Iep>(this.objective(iep, id), body, ifMatch(iep));
   }
 
   /** One that was rejected is sent again by it. */

@@ -61,6 +61,15 @@ export class ConversationsApi {
     });
   }
 
+  /** Opens the discussion of a published report, or writes in the one that is there. The form shows why it failed. */
+  writeAboutReport(reportId: string, message: string): Observable<ConversationDetails> {
+    return this.http.post<ConversationDetails>(
+      `${this.base}/report-discussions`,
+      { reportId, message },
+      { context: silentErrors() },
+    );
+  }
+
   // The activity itself shows why one of these two failed.
   markDone(
     id: string,

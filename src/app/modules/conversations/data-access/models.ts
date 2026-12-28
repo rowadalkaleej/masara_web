@@ -7,7 +7,7 @@ export interface Page<T> {
 
 export const EMPTY_PAGE: Page<never> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
-export type ConversationKind = 'Question' | 'ActivityRequest';
+export type ConversationKind = 'Question' | 'ActivityRequest' | 'ReportDiscussion';
 export type ConversationStatus = 'WaitingForSupervisor' | 'WaitingForGuardian' | 'Closed';
 /** What a message's author wrote it as; the Head Supervisor writes as a Supervisor. */
 export type AuthorRole = 'Guardian' | 'Supervisor' | 'CareTeamMember';
@@ -194,6 +194,14 @@ export interface ActivityRequest {
   isIepEnded: boolean;
 }
 
+/** The published progress report that a conversation of the kind `ReportDiscussion` is about. */
+export interface ReportDiscussion {
+  reportId: string;
+  /** Its period, with `lastDay`. */
+  firstDay: string;
+  lastDay: string;
+}
+
 /** What a Supervisor can ask the guardians of a student to do. */
 export interface ActivityOffer {
   iepId: string;
@@ -254,6 +262,8 @@ export interface ConversationDetails {
   presence?: GuardianPresence[];
   /** Only for that kind, which may have no message. */
   activityRequest?: ActivityRequest;
+  /** Only for that kind. */
+  reportDiscussion?: ReportDiscussion;
 }
 
 export interface QuestionInput {

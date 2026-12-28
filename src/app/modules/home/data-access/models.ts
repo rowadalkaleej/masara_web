@@ -87,6 +87,22 @@ export interface ActivitiesToDo {
   count: number;
 }
 
+/** `GET iep/my-children/reports/unopened`: a published progress report that the guardian has not opened. */
+export interface UnopenedReport {
+  studentId: string;
+  reportId: string;
+  firstDay: string;
+  lastDay: string;
+}
+
+/** `GET iep/reports/to-publish`: a Draft of a progress report that waits for a Supervisor. */
+export interface ReportToPublish {
+  reportId: string;
+  student: Pick<DiagnosisStudent, 'id' | 'fullNameAr' | 'fullNameEn'>;
+  firstDay: string;
+  lastDay: string;
+}
+
 /** `GET students/assigned`: a page of the teacher's students (only what the home needs). */
 export interface AssignedStudent {
   id: string;
@@ -178,6 +194,8 @@ export interface HomeData {
   children: MyChild[];
   parentItemsToAnswer: ParentItemsToAnswer[];
   activitiesToDo: ActivitiesToDo[];
+  unopenedReports: UnopenedReport[];
+  reportsToPublish: ReportToPublish[];
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
   mySections: MySection[];

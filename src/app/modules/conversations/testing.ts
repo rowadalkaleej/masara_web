@@ -173,6 +173,14 @@ export const activityRequest: ConversationDetails = {
   },
 };
 
+/** About a published progress report. */
+export const reportDiscussion: ConversationDetails = {
+  ...conversation,
+  kind: 'ReportDiscussion',
+  title: 'تقرير التقدم · Progress report 2026-03-15 – 2026-06-15',
+  reportDiscussion: { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' },
+};
+
 /** One activity of the family role, and one that the catalog suggests. */
 export const activityOffer: ActivityOffer = {
   iepId: 'i1',
@@ -370,6 +378,7 @@ export async function render<T>(
           hasPermission: (p: string) => (options.permissions ?? []).includes(p),
           isGuardian: () => options.isGuardian ?? false,
           hasBothPortals: () => options.hasBothPortals ?? false,
+          portal: () => (options.isGuardian ? 'guardian' : 'staff'),
           user: () => (options.userId ? { id: options.userId } : null),
         },
       },

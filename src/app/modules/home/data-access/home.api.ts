@@ -19,9 +19,11 @@ import {
   MySection,
   OrganizationOverview,
   ParentItemsToAnswer,
+  ReportToPublish,
   StudentInClass,
   StudentsHome,
   UncoveredCareTeam,
+  UnopenedReport,
   SessionsNeedingAction,
 } from './models';
 import { HP } from './permissions';
@@ -115,12 +117,21 @@ export class HomeApi {
             new HttpParams().set('page', 1).set('pageSize', MOST_SESSIONS),
           )
         : of(NO_SESSIONS),
+      reportsToPublish: this.branch.holdsRole(SUPERVISOR_ROLES)
+        ? this.get<ReportToPublish[]>('/iep/reports/to-publish', [])
+        : of([]),
     }).pipe(
-      map((parts) => ({ ...parts, children: [], parentItemsToAnswer: [], activitiesToDo: [] })),
+      map((parts) => ({
+        ...parts,
+        children: [],
+        parentItemsToAnswer: [],
+        activitiesToDo: [],
+        unopenedReports: [],
+      })),
     );
   }
 
-  /** Parent home: the children, and what the school asked about them. */
+  /** Parent home: the children, what the school asked about them, and what is new to read. */
   parent(): Observable<HomeData> {
     return forkJoin({
       children: this.get<MyChild[]>('/students/my-children', []),
@@ -129,6 +140,7 @@ export class HomeApi {
         [],
       ),
       activitiesToDo: this.get<ActivitiesToDo[]>('/conversations/activity-requests/to-do', []),
+      unopenedReports: this.get<UnopenedReport[]>('/iep/my-children/reports/unopened', []),
     }).pipe(
       map((parts) => ({
         ...parts,
@@ -143,6 +155,7 @@ export class HomeApi {
         classAccommodations: [],
         sessionStudents: 0,
         sessionsNeedingAction: NO_SESSIONS,
+        reportsToPublish: [],
       })),
     );
   }

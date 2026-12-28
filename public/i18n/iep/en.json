@@ -232,7 +232,8 @@
       "above": "Above the target in the follow-up check",
       "done": "Follow-up check",
       "tooFew": "Too few attempts to say whether the skill still holds"
-    }
+    },
+    "targetReason": "Why the target changes"
   },
   "progress": {
     "title": "Progress",
@@ -491,7 +492,13 @@
       "SessionChangeProposed": "Change of a session proposed",
       "SessionChangeAccepted": "Change of a session accepted",
       "SessionChangeApplied": "Complete session changed by a Supervisor",
-      "SessionChangeRejected": "Change of a session rejected"
+      "SessionChangeRejected": "Change of a session rejected",
+      "ReportCreated": "Draft of a progress report made",
+      "ReportCommentChanged": "Comment in a progress report",
+      "ReportNoteChanged": "Internal note in a progress report",
+      "ReportDiscarded": "Progress report discarded",
+      "ReportPublished": "Progress report published",
+      "ReportOpened": "Progress report opened by a guardian"
     },
     "fields": {
       "ageRange": "Age range",
@@ -604,7 +611,9 @@
       "notHeldReason": "Why it was not held",
       "substitute": "Substitute",
       "sessionShown": "The session, for the guardian",
-      "sessionsNotHeld": "Planned sessions that became \"Not held\""
+      "sessionsNotHeld": "Planned sessions that became \"Not held\"",
+      "reportPeriod": "Period of the report",
+      "comment": "Comment to the guardian"
     },
     "noObjectiveChosen": "None was chosen."
   },
@@ -847,6 +856,17 @@
       "order_outdated": "The day has other sessions by now. Check it, then try again.",
       "session_not_found": "This session is no longer in the week.",
       "student_not_found": "This student is no longer in the branch."
+    },
+    "reports": {
+      "not_found": "This report was not found, or you cannot read it.",
+      "active_or_completed_only": "Only an active or a completed IEP has progress reports.",
+      "period_outside": "Choose days that the IEP has had so far: from its start date to today, or to the day it ended.",
+      "no_session": "No complete session was held on these days. Choose other days.",
+      "draft_only": "This report was published or discarded meanwhile, so it no longer changes.",
+      "note_not_yours": "Only a Supervisor, or who is responsible for this objective, writes a note on it.",
+      "not_shown": "The guardians see nothing of this IEP now, so the report cannot be published.",
+      "comment_needed": "Write and save the message to the guardian before you publish the report.",
+      "content_changed": "The report says something else by now. Read it again before you publish it."
     }
   },
   "measurementTypes": {
@@ -939,7 +959,8 @@
       "open": "Reject",
       "hint": "The author reads the reason, and can change the objective and send it again.",
       "send": "Reject the objective"
-    }
+    },
+    "reasonToGuardians": "The guardians read this reason once a progress report of this period is published."
   },
   "offer": {
     "title": "Add an objective",
@@ -1679,7 +1700,7 @@
       }
     },
     "readPresentLevel": "Read the present level before you show it: the guardian reads it as it was written.",
-    "progress": "Progress: the guardian reads the status of each objective, how far it is, its latest result, and the averages. They never read that a mastery rule is met, that a session had too few attempts, or the chart.",
+    "progress": "Progress: the guardian reads the status of each objective, how far it is, its latest result, and the averages. They never read that a mastery rule is met or that a session had too few attempts. Progress reports follow these parts too, and show the results of a skill as a chart.",
     "sessionDetails": "Session details and notes: the guardian reads each session that is complete or was not held, with its day, who held it, the minutes, the results and the session note. They never read internal notes, notes on a result, or files. A single session can be hidden on its own page."
   },
   "teamMeeting": {
@@ -2377,5 +2398,192 @@
       "order": "Another order of the day of {{teacher}}, {{day}}.",
       "teacher": "Teacher: {{name}}"
     }
+  },
+  "report": {
+    "title": "Progress report",
+    "notFound": "This report was not found, or you cannot read it.",
+    "ask": "Ask the Supervisor",
+    "signed": "{{name}}, Supervisor",
+    "supervisor": "The Supervisor",
+    "steps": "{{n}} of 5, {{word}}",
+    "words": {
+      "JustStarting": "just starting",
+      "Progressing": "progressing",
+      "CloseToMastery": "close to mastery",
+      "Mastered": "mastered"
+    },
+    "headline": {
+      "mastered": {
+        "Male": "{{name}} mastered {{skills}}",
+        "Female": "{{name}} mastered {{skills}}",
+        "Unknown": "{{name}} mastered {{skills}}"
+      },
+      "workingOn": {
+        "Male": "{{name}} is working on {{skills}}",
+        "Female": "{{name}} is working on {{skills}}",
+        "Unknown": "{{name}} is working on {{skills}}"
+      },
+      "plain": "A report about {{name}} for this period"
+    },
+    "newSkills": {
+      "zero": "{{n}} new skills",
+      "one": "a new skill",
+      "two": "two new skills",
+      "few": "{{n}} new skills",
+      "many": "{{n}} new skills",
+      "other": "{{n}} new skills"
+    },
+    "skills": {
+      "zero": "{{n}} skills",
+      "one": "one skill",
+      "two": "two skills",
+      "few": "{{n}} skills",
+      "many": "{{n}} skills",
+      "other": "{{n}} skills"
+    },
+    "canDo": {
+      "Male": "What he can do now",
+      "Female": "What she can do now",
+      "Unknown": "What your child can do now"
+    },
+    "workingOn": {
+      "Male": "What we're working on",
+      "Female": "What we're working on",
+      "Unknown": "What we're working on"
+    },
+    "atHome": {
+      "Male": "How you can help at home",
+      "Female": "How you can help at home",
+      "Unknown": "How you can help at home"
+    },
+    "more": {
+      "both": "The sessions and other skills",
+      "sessions": "The sessions",
+      "skills": "Other skills"
+    },
+    "sessions": {
+      "held": "Sessions held: {{n}} of {{total}}",
+      "notHeld": "Not held: {{n}}",
+      "beingCompleted": "Being completed: {{n}}",
+      "notRecorded": "Not recorded yet: {{n}}",
+      "reasons": {
+        "StudentAbsent": "Your child was absent: {{n}}",
+        "StaffAbsent": "The staff member was absent: {{n}}",
+        "SchoolClosed": "The school was closed: {{n}}",
+        "Other": "Another reason: {{n}}"
+      }
+    },
+    "others": {
+      "NotStarted": "Not started yet",
+      "Stopped": "We stopped working on it"
+    },
+    "backToLetter": "Back to the report",
+    "numbers": {
+      "start": "Start of the period",
+      "now": "Now",
+      "target": "Target"
+    },
+    "measure": {
+      "Rating": "A score out of 10.",
+      "PercentCorrect": "The share of correct answers.",
+      "Quantity": "Counted in: {{unit}}."
+    },
+    "lowerIsBetter": "Here, lower is better.",
+    "baseline": "When the plan was made: {{value}}.",
+    "baselineOn": "When the plan was made: {{value}}, on {{on}}.",
+    "changed": "What changed",
+    "changes": {
+      "TargetMoved": "The target changed from {{from}} to {{to}} on {{on}}.",
+      "TargetSet": "The target became {{to}} on {{on}}.",
+      "TargetChanged": "The target changed on {{on}}.",
+      "Mastered": "The skill was mastered on {{on}}.",
+      "Reopened": "We started working on the skill again on {{on}}.",
+      "Stopped": "We stopped working on the skill on {{on}}."
+    },
+    "check": {
+      "Holding": "We checked the skill again later: it is still holding.",
+      "WorkedOnAgain": "We checked the skill again later: it is being worked on again."
+    },
+    "statuses": {
+      "Draft": "Draft",
+      "Published": "Published",
+      "Discarded": "Discarded"
+    },
+    "toIep": "The IEP",
+    "status": "Status",
+    "period": "Period",
+    "createdBy": "Made by",
+    "publishedBy": "Published by",
+    "discardedBy": "Discarded by",
+    "openedBy": "Opened by",
+    "notOpened": "No guardian has opened it yet",
+    "draftHint": "The guardians do not see a draft, and nobody is told of it.",
+    "notShown": "The guardians see nothing of this IEP now, so the report cannot be published. Choose on the IEP what they see.",
+    "message": {
+      "title": "Message to the guardian",
+      "hint": "At most {{max}} characters. The guardians read it as you write it. It is needed to publish the report.",
+      "empty": "No message yet."
+    },
+    "objectives": "Objectives",
+    "noObjectives": "No objective was worked on in this period.",
+    "comment": {
+      "title": "Comment to the guardian",
+      "add": "Add a comment to the guardian",
+      "hint": "At most {{max}} characters. The guardians read it as you write it. Save it empty to take it away."
+    },
+    "note": {
+      "title": "Internal note, team only",
+      "add": "Add an internal note",
+      "hint": "At most {{max}} characters. For the Supervisor. The guardians never read it. Save it empty to take it away."
+    },
+    "saved": "Saved.",
+    "conflict": "Someone else changed this report meanwhile, so nothing was saved. The latest version is loaded, and what you typed is still here. Check it, then try again.",
+    "numbersChanged": "A session or the IEP changed meanwhile, and the report shows the new numbers now. Read it again before you publish it.",
+    "preview": {
+      "open": "See what the guardian sees",
+      "close": "Back to the report",
+      "Draft": "This is what the guardian will see once the report is published.",
+      "Published": "This is what the guardian sees.",
+      "Discarded": "This is what the guardian would have seen.",
+      "unsaved": "What you typed and did not save is not in it."
+    },
+    "publish": {
+      "open": "Publish",
+      "title": "Publish this report?",
+      "message": "Every guardian of {{name}} who has access is told, and can read it. From then on it no longer changes.",
+      "done": "The report is published.",
+      "unsaved": "Something you typed is not saved yet. Save it or clear it before you publish."
+    },
+    "discard": {
+      "open": "Discard",
+      "title": "Discard this report?",
+      "whatItDoes": "It does not go out. It stays here to read, with your reason, and the guardians are not told.",
+      "send": "Discard the report",
+      "keep": "Keep the draft",
+      "done": "The report is discarded."
+    },
+    "discussion": {
+      "title": "Discussion with the guardians",
+      "none": "Nobody has written about this report yet.",
+      "open": "Open the discussion",
+      "write": "Write to the guardians"
+    }
+  },
+  "reports": {
+    "title": "Progress reports",
+    "empty": "No report has been made of this IEP.",
+    "create": "Create a report",
+    "createHint": "The system fills in the numbers of these days. They need at least one complete session. Nobody is told before you publish the report.",
+    "firstDay": "First day",
+    "lastDay": "Last day",
+    "lastBeforeFirst": "The last day cannot be before the first.",
+    "created": "The draft of the report is ready.",
+    "ofPeriod": "Report from {{from}} to {{to}}",
+    "madeBy": "Made by {{name}} on {{on}}",
+    "publishedOn": "Published on {{on}}",
+    "discardedOn": "Discarded on {{on}}",
+    "openedBy": "Opened by {{names}}",
+    "ofChild": "The progress reports of your child",
+    "new": "New"
   }
 }

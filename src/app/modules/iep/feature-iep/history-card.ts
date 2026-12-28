@@ -28,7 +28,7 @@ import { Subject, catchError, map, of, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { HistoryChange, HistoryItem, HistoryKind, HistoryValue } from '../data-access/models';
-import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IEP_STYLES, IepPersonPipe, isolated } from '../ui/iep-ui';
 import { fieldText } from '../ui/setting-text';
 
 const PAGE_SIZE = 10;
@@ -44,6 +44,7 @@ const LONG = new Set([
   'activities',
   'staffNote',
   'note',
+  'comment',
   'sharedActivities',
   'behaviour',
   'replacementBehaviour',
@@ -96,6 +97,7 @@ const WHOLE = new Set([
   'notHeldReason',
   'sessionsNotHeld',
   'followUpCheckOn',
+  'reportPeriod',
 ]);
 /** Names, a line for each. */
 const NAMES = new Set(['points', 'subjects', 'sessionForms', 'strategies']);
@@ -394,6 +396,13 @@ export class HistoryCard {
     if (name && NAMES.has(field)) return listText(name.split('\n'), lang);
     if (name) return name;
     if (DAYS.has(field) && value?.value) return this.dateText(value.value);
+    // The first and the last day: 2026-01-01/2026-03-31.
+    if (field === 'reportPeriod' && value?.value) {
+      return value.value
+        .split('/')
+        .map((day) => isolated(this.dateText(day)))
+        .join(' – ');
+    }
     return fieldText(field, value?.value ?? null, lang, this.t);
   }
 

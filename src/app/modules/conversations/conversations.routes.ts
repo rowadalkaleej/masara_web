@@ -68,6 +68,15 @@ export const conversationsRoutes: Routes = [
         ],
       },
       {
+        // Both sides write about a report, each from its page of the portal they are in.
+        path: 'report-discussion',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () =>
+          import('./feature-report-discussion/new-report-discussion').then(
+            (c) => c.NewReportDiscussion,
+          ),
+      },
+      {
         // No permission: the list is the caller's own, and empty for who was added to no conversation.
         path: 'added',
         canMatch: [portalGuard('staff')],

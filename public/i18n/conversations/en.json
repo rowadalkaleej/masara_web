@@ -8,7 +8,8 @@
   },
   "kinds": {
     "Question": "Question",
-    "ActivityRequest": "Activity request"
+    "ActivityRequest": "Activity request",
+    "ReportDiscussion": "Report discussion"
   },
   "status": {
     "guardian": {
@@ -332,6 +333,26 @@
       "mark_not_found": "The done mark was not found.",
       "mark_removed": "The done mark was already taken off.",
       "one_photo": "Only one photo can be added."
+    },
+    "report_discussions": {
+      "report_not_found": "This progress report was not found, or you cannot read it.",
+      "opening_not_allowed": "Only a guardian or a Supervisor can write about a progress report.",
+      "not_published": "This progress report is not published, so there is nothing to write about yet.",
+      "student_left": "The student is no longer at the school."
     }
+  },
+  "report": {
+    "about": "About the progress report",
+    "title": {
+      "guardian": "Ask the Supervisor",
+      "staff": "Write to the guardians"
+    },
+    "subtitle": {
+      "guardian": "Your message goes to the Supervisors, with the progress report it is about",
+      "staff": "Every guardian with access reads your message, with the progress report it is about"
+    },
+    "message": "Your message",
+    "send": "Send",
+    "sent": "Your message was sent."
   }
 }

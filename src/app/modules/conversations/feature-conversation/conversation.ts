@@ -23,7 +23,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe, personName } from '@modules/students';
-import { ConfirmService, ErrorKey, FormField, PageHeader, Tag } from '@shared';
+import { AppDatePipe, ConfirmService, ErrorKey, FormField, PageHeader, Tag } from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { LiveConnection, LiveProblem } from '../data-access/live-connection';
@@ -80,6 +80,7 @@ const SHOWN_PART = 0.5;
   selector: 'app-conversation',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AppDatePipe,
     ReactiveFormsModule,
     RouterLink,
     TranslocoPipe,
@@ -110,8 +111,8 @@ const SHOWN_PART = 0.5;
             }}</a>
           }
           @if (c.canActOnHistory && !c.isHidden) {
-            <!-- An activity request is about what this student works on. -->
-            @if (c.kind !== 'ActivityRequest') {
+            <!-- The other kinds are about what this student works on. -->
+            @if (c.kind === 'Question') {
               <button
                 matButton="outlined"
                 class="move-conversation"
@@ -159,6 +160,23 @@ const SHOWN_PART = 0.5;
         <p class="card hidden">
           <app-tag>{{ 'conversations.history.hidden.label' | transloco }}</app-tag>
           <span>{{ 'conversations.history.hidden.note' | transloco }}</span>
+        </p>
+      }
+      @if (c.reportDiscussion; as report) {
+        <p class="card report">
+          {{ 'conversations.report.about' | transloco }}
+          <!-- Each side has a page of its own for it. -->
+          @if (reader(); as r) {
+            <a
+              [routerLink]="
+                r === 'guardian'
+                  ? ['/my-children', c.student.id, 'reports', report.reportId]
+                  : ['/iep/reports', report.reportId]
+              "
+              ><bdi>{{ report.firstDay | appDate }}</bdi> –
+              <bdi>{{ report.lastDay | appDate }}</bdi></a
+            >
+          }
         </p>
       }
       @if (c.canManageMembers) {
@@ -293,6 +311,9 @@ const SHOWN_PART = 0.5;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+    .report {
+      margin-block: 0 16px;
     }
     .hidden {
       display: flex;

@@ -18,7 +18,10 @@ const DECIDED: Record<string, Portal | 'shared' | 'by page'> = {
   forbidden: 'shared',
   '**': 'shared',
   'my-children/:studentId/diagnosis': 'guardian',
+  // It only leads to the one below, which has the guard.
+  'my-children/:studentId/iep/reports/:reportId': 'shared',
   'my-children/:studentId/iep': 'guardian',
+  'my-children/:studentId/reports/:reportId': 'guardian',
   'my-children': 'guardian',
   identity: 'staff',
   organization: 'staff',
@@ -110,6 +113,8 @@ describe('the portal of each route', () => {
       ['guardian', '/my-children/s1/diagnosis/e1'],
       ['guardian', '/my-children/s1/iep'],
       ['guardian', '/my-children/s1/iep?term=t1'],
+      ['guardian', '/my-children/s1/reports/r1'],
+      ['guardian', '/my-children/s1/reports/r1?skill=2'],
       ['guardian', '/conversations'],
       ['guardian', '/conversations?page=2'],
       ['guardian', '/conversations/ask'],
@@ -126,6 +131,7 @@ describe('the portal of each route', () => {
       ['staff', '/diagnosis/my-students'],
       ['staff', '/diagnosis/educational-diagnoses/e1'],
       ['staff', '/iep/ieps/i1/print'],
+      ['staff', '/iep/reports/r1'],
       ['staff', '/catalog'],
       ['staff', '/conversations/inbox'],
       ['staff', '/conversations/added'],
@@ -137,9 +143,15 @@ describe('the portal of each route', () => {
       expect(await open(url, other(portal))).toEqual({ portal, url });
     });
 
+    it('leads from the address in a message about a report to its page', async () => {
+      const { portal, url } = await open('/my-children/s1/iep/reports/r1', 'staff');
+      expect({ portal, url }).toEqual({ portal: 'guardian', url: '/my-children/s1/reports/r1' });
+    });
+
     it.for(
       ['/home', '/me', '/me/password', '/notifications', '/conversations/c1', '/no-branch']
         .concat('/forbidden', '/unavailable', '/nowhere')
+        .concat('/conversations/report-discussion?reportId=r1')
         .flatMap((url): [string, Portal][] => [
           [url, 'staff'],
           [url, 'guardian'],
