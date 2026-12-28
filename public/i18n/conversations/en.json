@@ -417,8 +417,8 @@
     "remove": {
       "action": "Remove",
       "name": "Remove the report from {{firstDay}} to {{lastDay}}",
-      "title": "Remove this report from the conversation?",
-      "message": "Its line goes away for everyone in the conversation. The report itself does not change, and nobody is told.",
+      "title": "Remove the report from {{firstDay}} to {{lastDay}}?",
+      "message": "The report goes away from the conversation for everyone in it. The report itself does not change, and nobody is told.",
       "done": "The report was removed from the conversation."
     }
   },

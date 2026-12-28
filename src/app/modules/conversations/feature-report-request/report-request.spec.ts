@@ -17,6 +17,7 @@ import {
   reportRequest,
   withdrawnReport,
 } from '../testing';
+import { isolated } from '../ui/isolated';
 
 const words = (el: Element | null | undefined) =>
   el
@@ -55,6 +56,7 @@ describe('a report request', () => {
       }),
       ...options.requests,
     };
+    const ask = vi.fn<ConfirmService['ask']>(async () => options.confirms ?? true);
     const screen = await render(ConversationPage, {
       api: { conversation: load, myChildren: () => of([]), read },
       isGuardian: options.isGuardian,
@@ -62,7 +64,7 @@ describe('a report request', () => {
       inputs: { id: 'c1' },
       providers: [
         { provide: ReportRequestsApi, useValue: requests },
-        { provide: ConfirmService, useValue: { ask: async () => options.confirms ?? true } },
+        { provide: ConfirmService, useValue: { ask } },
       ],
     });
     return {
@@ -71,6 +73,7 @@ describe('a report request', () => {
       load,
       read,
       requests,
+      ask,
       success: vi.spyOn(TestBed.inject(NotificationService), 'success'),
       line: () => screen.el.querySelector<HTMLElement>('app-linked-report'),
       answers: () => screen.el.querySelector<HTMLElement>('app-report-request-answers'),
@@ -124,9 +127,15 @@ describe('a report request', () => {
       expect(page.success).toHaveBeenCalledWith('conversations.reportRequest.remove.done');
     });
 
-    it('asks before it takes a report out', async () => {
+    it('names the report and what happens before it takes the report out', async () => {
       const page = await open({ ...forSupervisor, lines: [linkedReport] }, { confirms: false });
       await page.press(NAME);
+      const { titleKey, messageKey, params } = page.ask.mock.lastCall![0];
+      expect([titleKey, messageKey]).toEqual([
+        'conversations.reportRequest.remove.title',
+        'conversations.reportRequest.remove.message',
+      ]);
+      expect(params).toEqual({ firstDay: isolated('15/03/2026'), lastDay: isolated('15/06/2026') });
       expect(page.requests.remove).not.toHaveBeenCalled();
       expect(page.line()).not.toBeNull();
     });

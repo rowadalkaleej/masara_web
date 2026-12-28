@@ -62,8 +62,8 @@ import { isolated } from '../ui/isolated';
     }
     /* High enough for a thumb. */
     .report > :is(a, span) {
-      padding-block: 8px;
-      line-height: 24px;
+      padding-block: 10px;
+      line-height: 21px;
     }
     /* Its text lines up with the report when it is below it. */
     .remove-report {
@@ -115,6 +115,7 @@ export class LinkedReportView {
     const confirmed = await this.confirm.ask({
       titleKey: 'conversations.reportRequest.remove.title',
       messageKey: 'conversations.reportRequest.remove.message',
+      params: this.days(),
       acceptKey: 'conversations.reportRequest.remove.action',
       danger: true,
     });
