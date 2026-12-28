@@ -434,6 +434,16 @@ describe('a published progress report', () => {
     const { el } = await open({ ...publishedReport, discussionId }, { isSupervisor });
     expect(el.querySelector('.discussion a')?.getAttribute('href')).toBe(href);
   });
+
+  it('leads to the report request that it was made for', async () => {
+    const made = await open({ ...draftReport, reportRequestId: 'c1' });
+    expect(made.el.querySelector('.facts .request a')!.getAttribute('href')).toBe(
+      '/conversations/c1',
+    );
+    TestBed.resetTestingModule();
+    const other = await open(draftReport);
+    expect(other.el.querySelector('.facts .request')).toBeNull();
+  });
 });
 
 /** The text beside a title of the first card. */

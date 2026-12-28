@@ -11,6 +11,7 @@ import {
   DataTableColumn,
   EmptyState,
   PageHeader,
+  appDateText,
   translationChanges,
   GuardianNamePipe,
 } from '@shared';
@@ -20,8 +21,8 @@ import { ConversationAuditEntry, ConversationStudent } from '../data-access/mode
 import { isolated } from '../ui/isolated';
 import { showNotFoundOn404 } from '../ui/not-found';
 
-/** What was edited, deleted and hidden in a conversation, and who hid or moved the whole of it, oldest first, with the
- * texts as they were. Read-only. The API decides who may read it. */
+/** What was edited, deleted and hidden in a conversation, which reports were removed from it, and who hid or moved the
+ * whole of it, oldest first, with the texts as they were. Read-only. The API decides who may read it. */
 @Component({
   selector: 'app-conversation-audit',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,12 +70,17 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <p>{{ row.by | guardianName }}</p>
             }
             @case ('action') {
-              <!-- A move names two students. -->
-              <p [class.text]="row.fromStudent">
+              <!-- A move names two students, and a report its period. -->
+              <p [class.text]="row.fromStudent || row.report">
                 {{
                   'conversations.audit.actions.' + row.action
                     | transloco
-                      : { from: studentName(row.fromStudent), to: studentName(row.toStudent) }
+                      : {
+                          from: studentName(row.fromStudent),
+                          to: studentName(row.toStudent),
+                          firstDay: day(row.report?.firstDay),
+                          lastDay: day(row.report?.lastDay),
+                        }
                 }}
               </p>
             }
@@ -119,6 +125,7 @@ export class ConversationAudit {
   private readonly router = inject(Router);
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+  private readonly dateText = appDateText();
   private readonly translations = translationChanges();
 
   readonly id = input.required<string>();
@@ -170,6 +177,10 @@ export class ConversationAudit {
   protected studentName(student?: ConversationStudent | null): string {
     if (!student) return '';
     return isolated(personName(this.language.code(), student.fullNameAr, student.fullNameEn));
+  }
+
+  protected day(value?: string): string {
+    return value ? isolated(this.dateText(value)) : '';
   }
 
   protected retry(): void {

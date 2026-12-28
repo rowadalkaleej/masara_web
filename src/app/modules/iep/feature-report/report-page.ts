@@ -248,6 +248,14 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
               ·
               <bdi>{{ r.created.at | appDate }}</bdi>
             </dd>
+            @if (r.reportRequestId; as id) {
+              <dt>{{ 'iep.report.request.label' | transloco }}</dt>
+              <dd class="request">
+                <a [routerLink]="['/conversations', id]">{{
+                  'iep.report.request.open' | transloco
+                }}</a>
+              </dd>
+            }
             @if (r.published; as p) {
               <dt>{{ 'iep.report.publishedBy' | transloco }}</dt>
               <dd>

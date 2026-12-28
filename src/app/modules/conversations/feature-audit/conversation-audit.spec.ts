@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { auditEntries, buttonIn, historyEntries, render } from '../testing';
+import { auditEntries, buttonIn, historyEntries, removedReportEntry, render } from '../testing';
 import { ConversationAudit } from './conversation-audit';
 
 describe('ConversationAudit', () => {
@@ -77,6 +77,19 @@ describe('ConversationAudit', () => {
     expect(hidden[2]).toBe('conversations.audit.actions.ConversationHidden');
     expect(hidden[reasonAt]).toBe('Written by mistake');
     expect(edited[reasonAt]).toBe('—');
+  });
+
+  it('shows who removed a report and when, without a text or a reason', async () => {
+    const { el } = await open(() => of([removedReportEntry]));
+    const cells = [...el.querySelectorAll('tbody td')].map((cell) => cell.textContent!.trim());
+    expect(cells).toEqual([
+      '22/12/2026 13:00',
+      'Hind Salem',
+      'conversations.audit.actions.ReportRemoved',
+      '—',
+      '—',
+      '—',
+    ]);
   });
 
   it('says when nothing was changed', async () => {

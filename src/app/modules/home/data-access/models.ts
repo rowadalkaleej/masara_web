@@ -91,7 +91,8 @@ export interface ActivitiesToDo {
   count: number;
 }
 
-/** `GET conversations/mine/unopened`: a conversation with a message that the guardian has not opened. Never its text. */
+/** `GET conversations/mine/unopened`: a conversation with a message, or a report that answers a request, that the
+ * guardian has not read. Never its text. */
 export interface UnopenedConversation {
   conversationId: string;
   studentId: string;

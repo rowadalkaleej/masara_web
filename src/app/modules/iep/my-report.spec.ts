@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
 import { EMPTY } from 'rxjs';
 import { GuardianReport, ReportContent } from './data-access/report-models';
+import { IEP_MY_CHILD_CARDS } from './iep.extensions';
 import { drawnAt } from './testing/drawing-width';
 import { childIeps, openForGuardian, openMyIep } from './testing/open-my-iep';
 import { arrivedAt } from './testing/page-actions';
@@ -399,5 +400,22 @@ describe('the progress reports on the page of the IEP of a child', () => {
     page.http.expectOne(LIST).flush([]);
     await page.answer(childIeps);
     expect(words(page.el.querySelector('app-my-reports'))).toBe('');
+  });
+
+  it('can be asked for on the page of the child only, also when there is none yet', async () => {
+    const page = await openMyIep();
+    page.http.expectOne(LIST).flush([{ ...days, id: 'r1', isOpened: true }]);
+    await page.answer(childIeps);
+    expect(page.el.querySelector('app-my-reports button')).toBeNull();
+
+    const card = TestBed.createComponent(await IEP_MY_CHILD_CARDS[1].load());
+    card.componentRef.setInput('studentId', 's1');
+    card.detectChanges();
+    page.http.expectOne(LIST).flush([]);
+    card.detectChanges();
+    const el = card.nativeElement as HTMLElement;
+    expect(words(el)).toBe('iep.reports.ofChild iep.reports.request.ask iep.reports.request.none');
+    el.querySelector('button')!.click();
+    await vi.waitFor(() => expect(document.querySelector('app-ask-for-report')).not.toBeNull());
   });
 });

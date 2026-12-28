@@ -209,6 +209,8 @@ export interface ProgressReport extends ReportAbout {
   openings: { guardian: IepPerson | null; openedAt: string }[];
   /** Null while there is none, and for who may not know of it. */
   discussionId: string | null;
+  /** The conversation in which a guardian asked for it, for the Supervisors only. */
+  reportRequestId: string | null;
   /** The caller writes the comments, publishes and discards. */
   canEdit: boolean;
   canMakeNewVersion: boolean;
