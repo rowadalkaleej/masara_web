@@ -461,6 +461,8 @@ export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'd
 
 const ageRangesPage = () =>
   import('../feature-age-ranges/age-ranges-page').then((c) => c.AgeRangesPage);
+const ageRangePage = () =>
+  import('../feature-age-ranges/age-range-page').then((c) => c.AgeRangePage);
 const months = (key: string) =>
   f(key, 'number', {
     required: true,
@@ -470,14 +472,16 @@ const months = (key: string) =>
     hintKey: T(`ageRanges.${key}Hint`),
   });
 
-/** One ruler shows all the ranges and what is linked to the chosen one. A range that nothing uses can be deleted. */
+/** Cards from the youngest range. The page of a range is its form too, and shows what is linked to it. */
 export const AGE_RANGES = specialEducation('age_range', 'ageRanges', 'straighten', {
   noDescription: true,
   fields: [months('startMonths'), months('endMonths')],
   records: [STANDARD_SET_ENTRY, DEFAULT_TEMPLATE],
-  pages: { list: ageRangesPage, details: ageRangesPage },
+  pages: { list: ageRangesPage, form: ageRangePage, details: ageRangePage },
 });
 
+const iepTemplatesPage = () =>
+  import('../feature-iep-templates/iep-templates-page').then((c) => c.IepTemplatesPage);
 const iepTemplatePage = () =>
   import('../feature-iep-templates/iep-template-page').then((c) => c.IepTemplatePage);
 const days = (key: string) => f(key, 'number', { required: true, integer: true, min: 0, max: 365 });
@@ -486,14 +490,13 @@ const rule = (key: string, max: number) =>
   f(key, 'number', { integer: true, min: 1, max, emptyKey: T('iepTemplates.off') });
 const section = (key: string) => oneOf(key, 'sectionStates', { required: true });
 
-/** The settings a new IEP starts with, never its content. Its page reads as sentences and is its form too. */
+/** The settings a new IEP starts with, never its content. Cards, and a page that is its form too. */
 export const IEP_TEMPLATES = specialEducation('iep_template', 'iepTemplates', 'edit_document', {
   noDescription: true,
-  noteKey: T('iepTemplates.note'),
   alwaysActive: isStandardTemplate,
   neverDeleted: isStandardTemplate,
   fields: [
-    oneOf('length', 'templateLengths', { required: true, column: true }),
+    oneOf('length', 'templateLengths', { required: true }),
     f('lengthMonths', 'number', {
       required: true,
       integer: true,
@@ -522,7 +525,7 @@ export const IEP_TEMPLATES = specialEducation('iep_template', 'iepTemplates', 'e
     f('whenToUse', 'localizedText', { maxLength: 500, rows: 3 }),
     ageRanges(),
   ],
-  pages: { form: iepTemplatePage, details: iepTemplatePage },
+  pages: { list: iepTemplatesPage, form: iepTemplatePage, details: iepTemplatePage },
 });
 
 /** Its items are saved with it, so it has its own form. Each is an ordinary skill item, put in a section. */
