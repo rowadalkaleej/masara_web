@@ -292,6 +292,16 @@ export const historyEntries: ConversationAuditEntry[] = [
   },
 ];
 
+/** A Supervisor took a report out of the conversation. */
+export const removedReportEntry: ConversationAuditEntry = {
+  ...history,
+  id: 'e7',
+  action: 'ReportRemoved',
+  at: '2026-12-22T10:00:00Z',
+  reason: null,
+  report: { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' },
+};
+
 /** A file of a given size without its bytes. */
 export function fileOf(name: string, type: string, size = 1024): File {
   const file = new File(['x'], name, { type });

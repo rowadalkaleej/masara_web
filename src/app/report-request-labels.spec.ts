@@ -1,9 +1,11 @@
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ReportRequestsApi } from '@modules/conversations/data-access/report-requests.api';
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
+import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import { AskForReport } from '@modules/conversations/feature-report-request/ask-for-report';
 import {
   linkedReport,
+  removedReportEntry,
   render,
   reportRequest,
   withdrawnReport,
@@ -29,6 +31,7 @@ describe.each([
     withdrawn: { guardian: 'سحبت المدرسة هذا التقرير', staff: 'سُحب هذا التقرير' },
     ask: 'ملاحظة (اختياري)',
     answers: ['إعداد تقرير', 'ربط تقرير منشور'],
+    removed: 'إزالة تقرير التقدم من 15/03/2026 إلى 15/06/2026 من المحادثة',
   },
   {
     language: 'en' as const,
@@ -39,10 +42,11 @@ describe.each([
     withdrawn: { guardian: 'The school withdrew', staff: 'This report was withdrawn' },
     ask: 'Note (optional)',
     answers: ['Make a report', 'Link a published report'],
+    removed: 'Progress report from 15/03/2026 to 15/06/2026 removed from the conversation',
   },
 ])(
   'a report request in the real translations ($language)',
-  ({ title, line, report, withdrawn, ask, answers, ...given }) => {
+  ({ title, line, report, withdrawn, ask, answers, removed, ...given }) => {
     afterEach(() => localStorage.removeItem('masara.lang'));
 
     it.each([true, false])('is read in one language (guardian: %s)', async (isGuardian) => {
@@ -76,6 +80,16 @@ describe.each([
         words,
       );
       expect(actions).toEqual(isGuardian ? [] : answers);
+    });
+
+    it('names the report that was removed in the audit', async () => {
+      const { el } = await render(ConversationAudit, {
+        ...given,
+        inputs: { id: 'c1' },
+        api: { audit: () => of([removedReportEntry]) },
+      });
+      expect(words(el)).not.toMatch(RAW);
+      expect(words(el.querySelectorAll('tbody td')[2])).toBe(removed);
     });
 
     it('is asked for in one language', async () => {

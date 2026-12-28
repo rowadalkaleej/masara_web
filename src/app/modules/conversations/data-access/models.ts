@@ -105,9 +105,10 @@ export interface GuardianPresence {
 /** One edit, delete or hide of a message, or an action of the Head Supervisor on the whole conversation. */
 export interface ConversationAuditEntry {
   id: string;
-  /** Null when it is about the whole conversation. */
+  /** Null when it is about the whole conversation or about a report. */
   messageId: string | null;
-  action: 'Edited' | 'Deleted' | 'Hidden' | 'ConversationHidden' | 'ConversationMoved';
+  action:
+    'Edited' | 'Deleted' | 'Hidden' | 'ConversationHidden' | 'ConversationMoved' | 'ReportRemoved';
   /** Null for a guardian whose account was erased since. */
   by: ConversationPerson | null;
   at: string;
@@ -120,6 +121,8 @@ export interface ConversationAuditEntry {
   /** The student it was about before a move, and since. Only for `ConversationMoved`. */
   fromStudent?: ConversationStudent | null;
   toStudent?: ConversationStudent | null;
+  /** The report that was removed from a report request. Only for `ReportRemoved`. */
+  report?: { reportId: string; firstDay: string; lastDay: string } | null;
 }
 
 /** What an added care team member may do in the conversation. */

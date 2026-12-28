@@ -243,9 +243,9 @@
   "audit": {
     "open": "Audit",
     "title": "Conversation audit",
-    "subtitle": "What was edited, deleted, hidden or moved, oldest first",
+    "subtitle": "What was edited, deleted, hidden, moved or removed, oldest first",
     "back": "Back to the conversation",
-    "empty": "Nothing was edited, deleted, hidden or moved",
+    "empty": "Nothing was edited, deleted, hidden, moved or removed",
     "failed": "The audit could not be loaded.",
     "fields": {
       "at": "When",
@@ -261,7 +261,8 @@
       "Deleted": "Deleted",
       "Hidden": "Hidden",
       "ConversationHidden": "Whole conversation hidden",
-      "ConversationMoved": "Conversation moved from {{from}} to {{to}}"
+      "ConversationMoved": "Conversation moved from {{from}} to {{to}}",
+      "ReportRemoved": "Progress report from {{firstDay}} to {{lastDay}} removed from the conversation"
     }
   },
   "inbox": {
