@@ -50,6 +50,7 @@ import { StudentsApi } from '../data-access/students.api';
 import { ExtensionOutlet } from '../ui/extension-outlet';
 import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
+import { StudentErasure } from '../ui/student-erasure';
 import {
   StudentPersonalFields,
   nationalityList,
@@ -94,6 +95,7 @@ import {
     StudentNamePipe,
     LocalPairPipe,
     StatusTag,
+    StudentErasure,
     Tag,
     StudentPhoto,
     StudentPersonalFields,
@@ -161,6 +163,9 @@ import {
             <button matButton="outlined" type="button" (click)="changeId(s)">
               <mat-icon svgIcon="badge" /> {{ 'students.idChange.title' | transloco }}
             </button>
+          }
+          @if (canAskErasure()) {
+            <app-student-erasure [student]="s" />
           }
         </div>
       </app-page-header>
@@ -387,6 +392,9 @@ export class StudentFile {
   protected readonly form = studentForm();
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
   protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
+  protected readonly canAskErasure = computed(() =>
+    this.auth.hasPermissionAny([SP.erasureRequest, SP.erasureDecide]),
+  );
   protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */

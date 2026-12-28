@@ -184,6 +184,22 @@
       }
     },
     "academic": {},
+    "students": {
+      "dataKeeping": {
+        "years": {
+          "label": "Keeping the file of a student who left (years)",
+          "description": "After the day the student left: everything but the medical records. Nothing is erased before the Organization Administrator confirms it."
+        },
+        "medicalYears": {
+          "label": "Keeping the medical records (years)",
+          "description": "After the day the student left: medical reports, diagnoses and the reports of specialists. Not shorter than the period for the rest of the file."
+        },
+        "applicantYears": {
+          "label": "Keeping the file of an applicant who never enrolled (years)",
+          "description": "After the last change of the file. Then everything can be erased."
+        }
+      }
+    },
     "education": {
       "groups": {
         "defaultCapacity": {

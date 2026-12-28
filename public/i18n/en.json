@@ -222,6 +222,7 @@
         "scores": "Scores",
         "results": "Results",
         "id_number": "ID number",
+        "erasure": "Erasing student data",
         "my_children": "Parent area"
       },
       "notifications": {
@@ -366,6 +367,10 @@
       },
       "id_number": {
         "change": "Change a student's ID number"
+      },
+      "erasure": {
+        "request": "Record requests for erasure and see those of the branch",
+        "decide": "Decide requests for erasure, place holds, and erase when the period has ended"
       },
       "my_children": {
         "view": "See my own children (parents)"

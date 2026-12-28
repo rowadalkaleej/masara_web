@@ -254,6 +254,56 @@ describe('notification template labels, with the real translations', () => {
       label: 'اعتماد الجدول الأسبوعي للجلسات، للمعلمين',
     },
     {
+      key: 'students.erasure_extended',
+      language: 'en',
+      label: 'Request for erasure extended, to the person who asked',
+    },
+    {
+      key: 'students.erasure_extended',
+      language: 'ar',
+      label: 'تمديد مهلة طلب حذف البيانات، لمقدم الطلب',
+    },
+    {
+      key: 'students.erasure_refused',
+      language: 'en',
+      label: 'Request for erasure refused, to the person who asked',
+    },
+    {
+      key: 'students.erasure_refused',
+      language: 'ar',
+      label: 'رفض طلب حذف البيانات، لمقدم الطلب',
+    },
+    {
+      key: 'students.erasure_approved',
+      language: 'en',
+      label: 'Data erased on request, to the person who asked',
+    },
+    {
+      key: 'students.erasure_approved',
+      language: 'ar',
+      label: 'حذف البيانات بناءً على طلب، لمقدم الطلب',
+    },
+    {
+      key: 'students.erasure_approved_medical_kept',
+      language: 'en',
+      label: 'Data erased on request but the medical records kept, to the person who asked',
+    },
+    {
+      key: 'students.erasure_approved_medical_kept',
+      language: 'ar',
+      label: 'حذف البيانات بناءً على طلب مع بقاء السجلات الطبية، لمقدم الطلب',
+    },
+    {
+      key: 'students.erasure_periods_ended',
+      language: 'en',
+      label: 'Students whose data was kept long enough, once a year',
+    },
+    {
+      key: 'students.erasure_periods_ended',
+      language: 'ar',
+      label: 'طلاب انتهت مدة حفظ بياناتهم، مرة في السنة',
+    },
+    {
       key: 'iep.class_schedule_changed',
       language: 'en',
       label: 'Approved Class Schedule changed, to the teacher',
@@ -343,7 +393,7 @@ describe('notification template labels, with the real translations', () => {
 
   /** What the API fills, in one template or another. */
   const FILLED =
-    'student number link code minutes grade group branch what title reason date outcome from to count'.split(
+    'student number link code minutes grade group branch what title reason date outcome from to count requested due until'.split(
       ' ',
     );
   it.each([ar, en])('lists every placeholder that the API fills, and no other', ({ templates }) => {
