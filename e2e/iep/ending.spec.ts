@@ -13,7 +13,8 @@ import {
 
 /**
  * The page of an IEP that ended has nothing that changes it, but for what the guardian sees. Only older lines of the history, who
- * printed it, and its sessions of another week or without a day can be asked for. A Supervisor can reopen one that was Active.
+ * printed it, and its sessions of another week or without a day can be asked for. A Supervisor can reopen one that was Active, and
+ * make a report about it.
  */
 async function expectReadOnly(page: Page, { canReopen }: { canReopen: boolean }) {
   const plan = page.locator('app-iep-plan');
@@ -21,7 +22,7 @@ async function expectReadOnly(page: Page, { canReopen }: { canReopen: boolean })
   const rest = page.locator(
     'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button):not(app-sessions-card button)',
   );
-  await expect(rest).toHaveText(canReopen ? ['Reopen this IEP'] : []);
+  await expect(rest).toHaveText(canReopen ? ['Reopen this IEP', 'Create a report'] : []);
   const log = plan.locator('app-history-card').getByRole('button');
   await expect(
     log.filter({ hasNotText: /^\s*(Show older changes|Who printed it)\s*$/ }),
