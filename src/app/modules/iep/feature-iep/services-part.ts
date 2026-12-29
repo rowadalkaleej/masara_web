@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, viewChildren } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, SectionTitle } from '@shared';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { IepNonePipe } from '../ui/none-text';
@@ -25,13 +25,20 @@ import { SupportServiceItem } from './support-service-item';
     MatButton,
     SessionServiceItem,
     SupportServiceItem,
+    SectionTitle,
   ],
   template: `
     @let i = iep();
     @let s = i.services;
     <section class="card session">
       <div class="title">
-        <h2 #sessionTitle class="card-title" tabindex="-1" [id]="sessionTitleId">
+        <h2
+          #sessionTitle
+          class="card-title"
+          tabindex="-1"
+          [id]="sessionTitleId"
+          [appSectionTitle]="'iep.services.session.title' | transloco"
+        >
           {{ 'iep.services.session.title' | transloco }}
         </h2>
         @if (i.canEdit) {
@@ -77,7 +84,12 @@ import { SupportServiceItem } from './support-service-item';
     </section>
 
     <section class="card support">
-      <h2 #supportTitle class="card-title" tabindex="-1">
+      <h2
+        #supportTitle
+        class="card-title"
+        tabindex="-1"
+        [appSectionTitle]="'iep.services.support.title' | transloco"
+      >
         {{ 'iep.services.support.title' | transloco }}
       </h2>
       @for (service of s.supportServices; track service.id) {
@@ -97,7 +109,9 @@ import { SupportServiceItem } from './support-service-item';
     @if (suggests || s.suggestedSupportServices.length) {
       <section class="card suggested">
         <div class="title">
-          <h2 class="card-title">{{ 'iep.services.suggestions.title' | transloco }}</h2>
+          <h2 class="card-title" [appSectionTitle]="'iep.services.suggestions.title' | transloco">
+            {{ 'iep.services.suggestions.title' | transloco }}
+          </h2>
           @if (suggests) {
             <button matButton="outlined" type="button" (click)="suggest()">
               {{ 'iep.services.suggest.open' | transloco }}

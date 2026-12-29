@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, viewChildren } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, SectionTitle } from '@shared';
 import { ACCOMMODATION_TYPES } from '../data-access/accommodation-models';
 import { Iep } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
@@ -17,12 +17,17 @@ import { PartDialog } from './iep-dialog';
 @Component({
   selector: 'app-accommodations-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AccommodationItem, IepNonePipe, MatButton],
+  imports: [TranslocoPipe, AccommodationItem, IepNonePipe, MatButton, SectionTitle],
   template: `
     @let i = iep();
     <section class="card accommodations">
       <div class="title">
-        <h2 #heading class="card-title" tabindex="-1">
+        <h2
+          #heading
+          class="card-title"
+          tabindex="-1"
+          [appSectionTitle]="'iep.accommodations.title' | transloco"
+        >
           {{ 'iep.accommodations.title' | transloco }}
         </h2>
         @if (i.canEdit) {
@@ -52,7 +57,12 @@ import { PartDialog } from './iep-dialog';
     @if (suggests || i.accommodations.suggested.length) {
       <section class="card suggested">
         <div class="title">
-          <h2 class="card-title">{{ 'iep.accommodations.suggestions.title' | transloco }}</h2>
+          <h2
+            class="card-title"
+            [appSectionTitle]="'iep.accommodations.suggestions.title' | transloco"
+          >
+            {{ 'iep.accommodations.suggestions.title' | transloco }}
+          </h2>
           @if (suggests) {
             <button matButton="outlined" type="button" (click)="adding.open({ suggests: true })">
               {{ 'iep.accommodations.suggest.open' | transloco }}

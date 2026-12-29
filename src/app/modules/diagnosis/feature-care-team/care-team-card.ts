@@ -13,7 +13,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, LoadFailed, LocalNamePipe, Tag } from '@shared';
+import { AppDatePipe, ConfirmService, LoadFailed, LocalNamePipe, SectionTitle, Tag } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { CareTeamMember, CareTeamPage } from '../data-access/models';
@@ -42,11 +42,14 @@ import { SpecializationNames } from './specialization-names';
     LoadFailed,
     SpecializationNames,
     Tag,
+    SectionTitle,
   ],
   template: `
     <section class="card">
       <div class="title">
-        <h2 class="card-title">{{ 'diagnosis.careTeam.title' | transloco }}</h2>
+        <h2 class="card-title" [appSectionTitle]="'diagnosis.careTeam.title' | transloco">
+          {{ 'diagnosis.careTeam.title' | transloco }}
+        </h2>
         @if (canAdd()) {
           <button matButton="outlined" type="button" (click)="add()">
             <mat-icon svgIcon="add" /> {{ 'diagnosis.careTeam.add.action' | transloco }}

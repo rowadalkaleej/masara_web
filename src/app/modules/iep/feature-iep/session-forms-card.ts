@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe } from '@shared';
+import { AppDatePipe, LocalNamePipe, SectionTitle } from '@shared';
 import { IepSessionForm } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
+import { IepNonePipe } from '../ui/none-text';
 import { AddSessionFormsDialog } from './add-session-forms-dialog';
 import { EntryRemoval } from './entry-removal';
 import { PartDialog } from './iep-dialog';
@@ -14,11 +15,24 @@ import { PartDialog } from './iep-dialog';
 @Component({
   selector: 'app-session-forms-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, IepPersonPipe, LocalNamePipe, MatButton],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    IepPersonPipe,
+    LocalNamePipe,
+    MatButton,
+    SectionTitle,
+    IepNonePipe,
+  ],
   template: `
     <section class="card">
       <div class="title">
-        <h2 #heading class="card-title" tabindex="-1">
+        <h2
+          #heading
+          class="card-title"
+          tabindex="-1"
+          [appSectionTitle]="'iep.sessionForms.title' | transloco"
+        >
           {{ 'iep.sessionForms.title' | transloco }}
         </h2>
         @if (canEdit()) {
@@ -60,7 +74,7 @@ import { PartDialog } from './iep-dialog';
             }
           </li>
         } @empty {
-          <li class="muted">{{ 'iep.sessionForms.empty' | transloco }}</li>
+          <li class="muted">{{ 'iep.sessionForms.empty' | iepNone | transloco }}</li>
         }
       </ul>
     </section>

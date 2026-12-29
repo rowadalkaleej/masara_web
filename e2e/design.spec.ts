@@ -1,4 +1,5 @@
 import { Page } from '@playwright/test';
+import { startedDraft } from './iep/iep-support';
 import {
   AHMED,
   ApiAs,
@@ -204,5 +205,33 @@ test.describe('a page with a list of its sections', () => {
         await expectNoViolations(page, `the file as a form at ${width} px`);
       }
     });
+  });
+
+  test('an IEP shows all its sections and what its activation needs', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const { iepId } = await startedDraft(
+      { page, request, browser },
+      { about: 'DesignIep', email: 'design-iep', discipline: 'DI', service: 'E2EDES' },
+    );
+    // The way to the Draft goes through pages in English.
+    await page.getByRole('button', { name: 'العربية' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/iep/ieps/${iepId}`);
+      await expect(page.locator('app-care-team-card')).toBeVisible();
+      const needs = page.locator('app-activation-needs');
+      await expect(needs.getByRole('heading')).toHaveText('ما يلزم قبل التفعيل: 3');
+      expect(await faults(page), `at ${width} px`).toEqual([]);
+      await keepsItsSections(page);
+      await expectNoViolations(page, `the IEP at ${width} px`);
+
+      await needs.getByRole('button', { name: 'لم يُختر مكان التعلم.' }).click();
+      await expect(page.getByRole('heading', { name: 'مكان التعلم' })).toBeFocused();
+    }
   });
 });

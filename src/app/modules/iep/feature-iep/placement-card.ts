@@ -17,7 +17,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { FormField, HasUnsavedChanges, SectionTitle } from '@shared';
 import {
   IepPlacement,
   MAX_PERIODS_PER_WEEK,
@@ -47,13 +47,20 @@ import { PLACEMENT_TITLE } from './iep-titles';
     MatInput,
     MatRadioButton,
     MatRadioGroup,
+    SectionTitle,
   ],
   template: `
     @let p = placement();
     @let c = form.controls;
     <section class="card">
       <div class="title">
-        <h2 #heading [id]="titleId" class="card-title" tabindex="-1">
+        <h2
+          #heading
+          [id]="titleId"
+          class="card-title"
+          tabindex="-1"
+          [appSectionTitle]="'iep.placement.title' | transloco"
+        >
           {{ 'iep.placement.title' | transloco }}
         </h2>
         @if (canEdit() && !edits()) {

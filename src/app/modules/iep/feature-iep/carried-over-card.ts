@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, SectionTitle } from '@shared';
 import { Iep } from '../data-access/models';
 import { ENDS_BEFORE, IepToSettle, LEFT_OUT, NEEDS_SOMEBODY } from '../data-access/next-models';
 import { IepLink } from '../ui/iep-link';
@@ -24,14 +24,27 @@ const wordFor = (known: readonly string[], { kind }: IepToSettle): string =>
 @Component({
   selector: 'app-carried-over-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepIsolatedPipe, IepLink, IepTextPipe, MatButton, PlaceList],
+  imports: [
+    TranslocoPipe,
+    IepIsolatedPipe,
+    IepLink,
+    IepTextPipe,
+    MatButton,
+    PlaceList,
+    SectionTitle,
+  ],
   template: `
     @let i = iep();
     @let from = i.preparedFrom;
     @let c = i.carriedOver;
     @if (from && c) {
       <section class="card">
-        <h2 class="card-title" tabindex="-1" [id]="titleId">
+        <h2
+          class="card-title"
+          tabindex="-1"
+          [id]="titleId"
+          [appSectionTitle]="'iep.carriedOver.title' | transloco"
+        >
           {{ 'iep.carriedOver.title' | transloco }}
         </h2>
         <p>

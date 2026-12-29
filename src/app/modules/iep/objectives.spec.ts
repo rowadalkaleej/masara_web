@@ -100,7 +100,7 @@ describe('a point that waits for an objective', () => {
   it('is only read by who may not add an objective', async () => {
     const page = await openPlan(readOnly(withParts([objective], [asks, waves])));
     expect(pointRow(page, 'Asks for things').textContent).toContain('iep.points.waitsFor.Pick');
-    expect(page.el.querySelectorAll('button, input')).toHaveLength(0);
+    expect(page.el.querySelectorAll('button:not(nav button), input')).toHaveLength(0);
   });
 
   it('can be added to by a care team member, who changes nothing else of the IEP', async () => {

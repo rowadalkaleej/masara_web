@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, SectionTitle } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
@@ -35,6 +35,7 @@ import { TransitionPlanCard } from './transition-plan-card';
     FamilyRoleCard,
     MatButton,
     TransitionPlanCard,
+    SectionTitle,
   ],
   template: `
     @let i = iep();
@@ -59,7 +60,12 @@ import { TransitionPlanCard } from './transition-plan-card';
     }
     @if (toAdd().length) {
       <section class="card part to-add">
-        <h2 class="card-title" tabindex="-1" [id]="adderId">
+        <h2
+          class="card-title"
+          tabindex="-1"
+          [id]="adderId"
+          [appSectionTitle]="'iep.sections.title' | transloco"
+        >
           {{ 'iep.sections.title' | transloco }}
         </h2>
         <div class="buttons">
