@@ -55,6 +55,7 @@ const data = (): HomeData => ({
   reportsOfWhoLeft: [],
   myStudents: [],
   uncoveredCareTeams: [],
+  appointmentsToDecide: [],
   mySections: [],
   myPendingObjectives: [],
   classAccommodations: [],

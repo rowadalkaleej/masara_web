@@ -44,7 +44,14 @@ import { SecurityEventItem } from '../data-access/models';
         <dd dir="ltr" class="small">{{ event.userAgent ?? '—' }}</dd>
         @for (entry of event.details ?? {} | keyvalue; track entry.key) {
           <dt>{{ 'identity.events.details.' + entry.key | transloco }}</dt>
-          <dd dir="ltr" class="mono">{{ format(entry.value) }}</dd>
+          @if (event.type === 'supervisorAppointmentDeclined') {
+            <!-- Somebody wrote this reason. Those of the other events are codes. -->
+            <dd>
+              <bdi>{{ format(entry.value) }}</bdi>
+            </dd>
+          } @else {
+            <dd dir="ltr" class="mono">{{ format(entry.value) }}</dd>
+          }
         }
       </dl>
     </mat-dialog-content>

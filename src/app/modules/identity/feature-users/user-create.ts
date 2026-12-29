@@ -27,7 +27,7 @@ import {
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { CreatedUser } from '../data-access/models';
-import { AssignmentOptions } from '../ui/assignment-options';
+import { AssignmentOptions, SUPERVISOR_ROLE_KEY } from '../ui/assignment-options';
 import { inlineErrorKey } from '../ui/errors';
 
 type AssignmentRow = FormGroup<{
@@ -178,6 +178,11 @@ type AssignmentRow = FormGroup<{
               >
                 <mat-icon svgIcon="delete" />
               </button>
+              @if (options.role(row.controls.roleId.value)?.systemKey === supervisor) {
+                <p class="waits" role="status">
+                  {{ 'identity.users.supervisorWaits' | transloco }}
+                </p>
+              }
             </div>
           }
         </div>
@@ -228,6 +233,10 @@ type AssignmentRow = FormGroup<{
     .row app-list-select {
       inline-size: 16rem;
     }
+    .waits {
+      flex-basis: 100%;
+      margin: 0;
+    }
     .invite {
       margin-block-start: 16px;
     }
@@ -250,6 +259,7 @@ export class UserCreate implements OnInit {
   private readonly api = inject(IdentityApi);
   private readonly fb = inject(NonNullableFormBuilder);
   protected readonly options = inject(AssignmentOptions);
+  protected readonly supervisor = SUPERVISOR_ROLE_KEY;
 
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);

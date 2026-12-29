@@ -24,6 +24,7 @@ const ICONS: Record<TaskKind, string> = {
   branchWithoutManager: 'apartment',
   noHeadSupervisor: 'supervisor_account',
   branchWithoutSupervisor: 'supervisor_account',
+  decideAppointment: 'supervisor_account',
   uncoveredCareTeam: 'diversity_3',
   answerQuestions: 'edit_note',
   doActivities: 'task_alt',
@@ -46,7 +47,9 @@ const ICONS: Record<TaskKind, string> = {
       <span class="title">
         {{ titleKey() | transloco }}
         @if (about()) {
-          <span class="about">· {{ about() }}</span>
+          <span class="about"
+            >· <bdi>{{ about() }}</bdi></span
+          >
         }
       </span>
       <span class="detail">

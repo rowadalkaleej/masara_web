@@ -35,6 +35,7 @@ const empty: HomeData = {
   reportsOfWhoLeft: [],
   myStudents: [],
   uncoveredCareTeams: [],
+  appointmentsToDecide: [],
   mySections: [],
   myPendingObjectives: [],
   classAccommodations: [],

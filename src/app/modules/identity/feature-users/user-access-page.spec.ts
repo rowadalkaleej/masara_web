@@ -4,8 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { APP_CONFIG, AuthService, provideHttp, provideTheme } from '@core';
-import { AssignmentItem, UserAccess } from '../data-access/models';
+import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
+import { AssignmentItem } from '../data-access/models';
 import { identityRoutes } from '../identity.routes';
 
 @Component({ template: 'forbidden' })
@@ -23,7 +23,7 @@ const assignment = (id: string, roleSystemKey: string): AssignmentItem => ({
   assignedAt: '2026-01-01T00:00:00Z',
 });
 
-const access: UserAccess = {
+const access = {
   userId: 'u1',
   platform: [],
   branches: [
@@ -41,8 +41,21 @@ const access: UserAccess = {
   ],
 };
 
+/** Of the user, as Supervisor in Jeddah, where they hold nothing yet. */
+const waiting = {
+  id: 'w1',
+  user: { id: 'u1', fullName: 'هدى', fullNameEn: 'Huda' },
+  branch: { id: 'jed', code: 'JED', nameAr: 'جدة', nameEn: 'Jeddah', isActive: true },
+  askedBy: { id: 'u9', fullName: 'ليلى', fullNameEn: 'Layla' },
+  askedAt: '2026-04-07T09:00:00Z',
+  branchHasManager: true,
+};
+
 describe('UserAccessPage', () => {
-  async function open(state?: { name: string }) {
+  const ACCESS = '/api/v1/identity/users/u1/access';
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((e) => e.remove()));
+
+  async function open(state?: { name: string }, waits: object[] = [], fails = false) {
     const granted = new Set(['identity.supervisors.appoint']);
     TestBed.configureTestingModule({
       imports: [
@@ -67,6 +80,7 @@ describe('UserAccessPage', () => {
           provide: AuthService,
           useValue: {
             accessToken: () => null,
+            permissions: () => granted,
             hasPermission: (p: string | string[]) => [p].flat().every((code) => granted.has(code)),
             hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
           },
@@ -77,10 +91,97 @@ describe('UserAccessPage', () => {
     await TestBed.inject(Router).navigateByUrl('/identity/users/u1', { state });
     harness.detectChanges();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/v1/identity/users/u1/access').flush(access);
+    const answer = (waits: object[]) => {
+      http.expectOne(ACCESS).flush({ ...access, waitingAppointments: waits });
+      harness.detectChanges();
+    };
+    if (fails) http.expectOne(ACCESS).flush(null, { status: 503, statusText: 'Unavailable' });
+    else answer(waits);
     harness.detectChanges();
-    return { http, el: harness.fixture.nativeElement as HTMLElement };
+    const el = harness.fixture.nativeElement as HTMLElement;
+    const settle = async () => {
+      harness.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+      harness.detectChanges();
+    };
+    const press = async (within: ParentNode, text: string) => {
+      [...within.querySelectorAll('button')].find((b) => b.textContent!.includes(text))!.click();
+      await settle();
+    };
+    /** Answers with the request, which goes out once the dialog has closed. */
+    const withdraw = async () => {
+      await press(el.querySelector('.waiting')!, 'identity.access.withdraw');
+      http.expectNone((r) => r.method === 'DELETE');
+      await press(document.querySelector('app-confirm-dialog')!, 'identity.access.withdraw');
+      return vi.waitFor(() => http.expectOne((r) => r.method === 'DELETE'));
+    };
+    return { http, el, answer, settle, press, withdraw };
   }
+
+  const cards = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('.card')];
+  const said = () =>
+    TestBed.inject(NotificationService)
+      .notifications()
+      .map((n) => n.messageKey);
+
+  it('shows an appointment that waits in its branch, also where the user has nothing else', async () => {
+    const { el } = await open(undefined, [
+      waiting,
+      { ...waiting, id: 'w2', branch: { ...waiting.branch, id: 'b1', code: 'B1' } },
+    ]);
+
+    // One card for each branch: the one with roles, and the one with nothing but the appointment.
+    const [branch, jeddah] = cards(el).slice(-2);
+    expect(branch.querySelectorAll('.assignments li')).toHaveLength(2);
+    expect(branch.querySelectorAll('.waiting')).toHaveLength(1);
+    expect(jeddah.textContent).toContain('جدة');
+    expect(jeddah.textContent).not.toContain('identity.access.none');
+    const line = jeddah.querySelector('.waiting')!;
+    expect(line.textContent).toContain('identity.access.waits');
+    expect([...line.querySelectorAll('bdi')].map((b) => b.textContent)).toEqual([
+      ...['ليلى', '07/04/2026'],
+    ]);
+    expect(line.textContent).not.toContain('identity.access.noManager');
+  });
+
+  it('says when the branch has no Branch Manager who could approve it', async () => {
+    const { el } = await open(undefined, [{ ...waiting, branchHasManager: false }]);
+    expect(el.querySelector('.waiting')!.textContent).toContain('identity.access.noManager');
+  });
+
+  it('withdraws it, once that is confirmed', async () => {
+    const { el, answer, settle, withdraw } = await open(undefined, [waiting]);
+    const sent = await withdraw();
+    expect(sent.request.url).toBe('/api/v1/identity/users/u1/supervisor-appointments/w1');
+    sent.flush(null);
+    await settle();
+    answer([]);
+    expect(el.querySelector('.waiting')).toBeNull();
+    expect(said()).toEqual(['identity.access.withdrawn']);
+  });
+
+  it('says so and reads again when it was decided meanwhile', async () => {
+    const { el, answer, settle, withdraw } = await open(undefined, [waiting]);
+    (await withdraw()).flush(
+      { code: 'identity.supervisor_appointments.not_found' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    await settle();
+    answer([]);
+    expect(el.querySelector('[role=alert]')!.textContent).toContain(
+      'identity.errors.identity.supervisor_appointments.not_found',
+    );
+    expect(el.querySelector('.waiting')).toBeNull();
+  });
+
+  it('can be tried again when the access could not be read', async () => {
+    const { el, answer, press } = await open(undefined, [], true);
+    expect(el.textContent).toContain('common.loadFailed');
+    await press(el, 'common.retry');
+    answer([waiting]);
+    expect(el.textContent).not.toContain('common.loadFailed');
+    expect(el.querySelector('.waiting')).toBeTruthy();
+  });
 
   it('shows the name the list passed, and only the Supervisor role can be removed', async () => {
     const { http, el } = await open({ name: 'Person One' });

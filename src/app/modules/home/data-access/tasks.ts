@@ -24,6 +24,7 @@ export type TaskKind =
   | 'branchWithoutManager'
   | 'noHeadSupervisor'
   | 'branchWithoutSupervisor'
+  | 'decideAppointment'
   | 'uncoveredCareTeam'
   | 'answerQuestions'
   | 'doActivities'
@@ -271,11 +272,25 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
       kind: 'branchWithoutSupervisor',
       about: both(b.nameAr, b.nameEn),
       detail: both(b.code, b.code),
+      // The API does not say here whether somebody is appointed already and waits for the Branch Manager.
+      note: { key: 'home.notes.mayWait', params: {} },
       due: null,
       count: 1,
       tone: 'red',
       link: ['/identity/users'],
       queryParams: { inBranch: b.id },
+    });
+  }
+
+  for (const { user, branch: b } of data.appointmentsToDecide) {
+    tasks.push({
+      kind: 'decideAppointment',
+      about: both(user.fullName, user.fullNameEn),
+      detail: both(b.nameAr, b.nameEn),
+      due: null,
+      count: 1,
+      tone: 'gold',
+      link: ['/identity/supervisor-appointments'],
     });
   }
 

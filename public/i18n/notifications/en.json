@@ -26,7 +26,7 @@
     "titleEn": "Title (English)",
     "bodyAr": "Text (Arabic)",
     "bodyEn": "Text (English)",
-    "placeholders": "Placeholders. In almost every message: {student}, {link} and, but for the conversations, {number}. One-time code: {code}, {minutes}. Student enrolled or moved: {grade}, {group}, {branch}. Student file changed: {what}. Conversations: {title}. Returned section, rejected objective, and request for erasure that was extended or refused: {reason}. Dates of an IEP: {date}. Re-diagnosis with an Active IEP: {outcome}. Class Schedule: {from}, {to}. Class Schedule and the yearly message about students whose period has ended: {count}. Request for erasure, without the student: {requested}, {due}, {until}.",
+    "placeholders": "Placeholders. In almost every message: {student}, {link} and, but for the conversations, {number}. One-time code: {code}, {minutes}. Student enrolled or moved: {grade}, {group} and {branch}, which the appointment of a Supervisor has too. Appointment of a Supervisor, without the student: {user}, {by}. Student file changed: {what}. Conversations: {title}. Returned section, rejected objective, declined appointment of a Supervisor, and request for erasure that was extended or refused: {reason}. Dates of an IEP: {date}. Re-diagnosis with an Active IEP: {outcome}. Class Schedule: {from}, {to}. Class Schedule and the yearly message about students whose period has ended: {count}. Request for erasure, without the student: {requested}, {due}, {until}.",
     "saved": "Template saved.",
     "manage": "Edit"
   },
@@ -85,6 +85,9 @@
     "diagnosis_part_shown": "Part of the diagnosis shown to the guardian",
     "diagnosis_questions_from_school": "Questions from the school, to the guardian",
     "diagnosis_section_signed_again": "Diagnosis section signed again",
+    "identity_supervisor_appointment_asked": "Appointment of a Supervisor waiting for the Branch Manager",
+    "identity_supervisor_appointment_approved": "Appointment of a Supervisor approved",
+    "identity_supervisor_appointment_declined": "Appointment of a Supervisor declined",
     "conversations_message_posted": "New message in a conversation",
     "conversations_member_added": "Care team member added to a conversation",
     "conversations_activity_request": "Activity request, to the guardian",

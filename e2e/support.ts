@@ -205,6 +205,9 @@ export async function switchBranch(page: Page, name: RegExp): Promise<void> {
   await expect(page.locator('app-branch-switcher button')).toContainText(name);
 }
 
+/** The Branch Managers that `ApiAs` made, by branch: their email addresses. */
+const managers = new Map<string, string>();
+
 /** Calls the API as a demo user, for setting up data the spec is not about. */
 export class ApiAs {
   private constructor(
@@ -296,7 +299,7 @@ export class ApiAs {
     return role!.id;
   }
 
-  /** Creates a user with a temporary password and the given branch roles. */
+  /** Creates a user with a temporary password and the given branch roles. A Supervisor works at once: their appointment is approved. */
   async createUser(
     name: string,
     email: string,
@@ -306,7 +309,35 @@ export class ApiAs {
       '/api/v1/identity/users',
       { fullName: name, email, preferredLanguage: 'en', assignments, sendInvitation: false },
     );
+    await this.approveAppointments(created.user.id);
     return { id: created.user.id, temporaryPassword: created.temporaryPassword };
+  }
+
+  /** Approves what waits for this user, as a Branch Manager of each branch. */
+  async approveAppointments(userId: string): Promise<void> {
+    const { waitingAppointments } = await this.get<{
+      waitingAppointments: { id: string; branch: { id: string; code: string } }[];
+    }>(`/api/v1/identity/users/${userId}/access`);
+    for (const { id, branch } of waitingAppointments) {
+      const manager = await this.managerOf(branch);
+      await manager.send('post', `/api/v1/identity/supervisor-appointments/${id}/approve`, {});
+    }
+  }
+
+  /** The demo data has a Branch Manager in Riyadh only. Another branch gets one when a spec first needs them. */
+  private async managerOf(branch: { id: string; code: string }): Promise<ApiAs> {
+    if (branch.code === 'RUH') return ApiAs.signIn(this.request, SARA);
+    const password = 'Manager#2026-pass';
+    let email = managers.get(branch.id);
+    if (!email) {
+      email = uniqueEmail(`manager-${branch.code.toLowerCase()}`);
+      const { temporaryPassword } = await this.createUser(`Manager ${branch.code}`, email, [
+        { roleId: await this.roleId('branch_manager'), branchId: branch.id },
+      ]);
+      await ApiAs.replaceTemporaryPassword(this.request, email, temporaryPassword, password);
+      managers.set(branch.id, email);
+    }
+    return ApiAs.signIn(this.request, email, password);
   }
 
   /** Creates a Head Supervisor, the only maintainer of the special education catalog, ready to sign in. */

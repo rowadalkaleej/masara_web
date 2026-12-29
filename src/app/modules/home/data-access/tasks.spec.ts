@@ -16,6 +16,7 @@ const empty = (): HomeData => ({
   reportsOfWhoLeft: [],
   myStudents: [],
   uncoveredCareTeams: [],
+  appointmentsToDecide: [],
   mySections: [],
   myPendingObjectives: [],
   classAccommodations: [],
@@ -58,6 +59,22 @@ describe('home tasks', () => {
         note: { key: 'home.notes.updatedVersion' },
       },
     });
+  });
+
+  it('has a task for each appointment that waits, and one with their number in the summary', () => {
+    const waits = (ar: string, en: string | null) => ({
+      user: { fullName: ar, fullNameEn: en },
+      branch: { nameAr: 'الرياض', nameEn: 'Riyadh' },
+    });
+    const appointmentsToDecide = [waits('هدى', 'Huda'), waits('عمر', null)];
+    const tasks = buildTasks({ ...empty(), appointmentsToDecide }, names);
+    expect(tasks.map((t) => [t.kind, t.about.en, t.detail.en, t.tone, t.link])).toEqual([
+      ['decideAppointment', 'Huda', 'Riyadh', 'gold', ['/identity/supervisor-appointments']],
+      ['decideAppointment', 'عمر', 'Riyadh', 'gold', ['/identity/supervisor-appointments']],
+    ]);
+    expect(summarizeTasks(tasks)).toMatchObject([
+      { count: 2, about: { ar: 'هدى، عمر' }, link: ['/identity/supervisor-appointments'] },
+    ]);
   });
 
   it('has a task for each session to finish, and one line for those that are left', () => {
@@ -234,6 +251,10 @@ describe('home tasks', () => {
       expect(lines.map((t) => [t.kind, t.about.en, t.link, t.queryParams])).toEqual([
         ['branchWithoutSupervisor', 'Riyadh', ['/identity/users'], { inBranch: 'ruh' }],
         ['branchWithoutSupervisor', 'Jeddah', ['/identity/users'], { inBranch: 'jed' }],
+      ]);
+      // Nobody tells this page whether somebody is appointed there already and waits.
+      expect(lines.map((t) => t.note?.key)).toEqual([
+        ...['home.notes.mayWait', 'home.notes.mayWait'],
       ]);
     });
 

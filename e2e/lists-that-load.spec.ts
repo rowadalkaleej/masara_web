@@ -184,7 +184,7 @@ const ANSWERS: Record<string, unknown> = {
   '/identity/roles': paged(names('r1', 'Teacher', { level: 'branch', isActive: true })),
   '/organization/branches': paged(names(BRANCH, 'Riyadh', { isActive: true })),
   '/identity/users/u9': USER,
-  '/users/u9/access': { userId: 'u9', platform: [], branches: [] },
+  '/users/u9/access': { userId: 'u9', platform: [], branches: [], waitingAppointments: [] },
   '/lists/nationalities': [names('n1', 'Saudi')],
   '/score-sheets/subjects': [SHEET_SUBJECT],
   '/score-sheets': SHEET,

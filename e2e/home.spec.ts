@@ -91,7 +91,7 @@ async function openAccessOf(page: Page, name: string): Promise<void> {
   await page.getByRole('tab', { name: 'Access' }).click();
 }
 
-test('an administrator sees a branch without a Supervisor, until one is appointed', async ({
+test('an administrator sees a branch without a Supervisor, until an appointment is approved', async ({
   page,
   request,
   browser,
@@ -116,7 +116,7 @@ test('an administrator sees a branch without a Supervisor, until one is appointe
 
   // Somebody who works nowhere yet. The new branch is not the one Ahmed works in.
   const name = `Appointee ${run}`;
-  await ahmed.createUser(name, uniqueEmail('home-supervisor'), []);
+  const { id } = await ahmed.createUser(name, uniqueEmail('home-supervisor'), []);
   const theirs = await newSession(browser);
   await signIn(theirs, AHMED);
   await line(theirs).getByRole('link').first().click();
@@ -126,9 +126,21 @@ test('an administrator sees a branch without a Supervisor, until one is appointe
   await choose(theirs.getByRole('combobox', { name: 'Role' }), /^Special Education Supervisor/);
   await expect(theirs.getByRole('combobox', { name: 'Branch' })).toContainText(`Supervised ${run}`);
   await theirs.getByRole('button', { name: 'Assign', exact: true }).click();
+  const appointment = theirs.locator('app-user-access .waiting');
+  await expect(appointment).toContainText('Waiting for the Branch Manager');
+  await expect(appointment).toContainText('This branch has no Branch Manager yet');
+
+  // Nobody is Supervisor there yet, and the line does not say that nobody was appointed.
+  await platform.goto('/home');
+  await expect(line(platform)).toContainText('An appointment may already wait');
+
+  await ahmed.approveAppointments(id);
+  await theirs.reload();
+  await theirs.getByRole('tab', { name: 'Access' }).click();
   await expect(theirs.locator('app-user-access .assignments')).toContainText(
     'Special Education Supervisor',
   );
+  await expect(appointment).toHaveCount(0);
   for (const administrator of [theirs, platform]) {
     await administrator.goto('/home');
     await expect(administrator.getByRole('heading', { name: 'Branches' })).toBeVisible();

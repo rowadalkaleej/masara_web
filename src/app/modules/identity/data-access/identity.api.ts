@@ -5,10 +5,10 @@ import { APP_CONFIG, AuthUser, MyBranch, silentErrors } from '@core';
 import { Observable, map } from 'rxjs';
 import {
   AccessLevel,
-  AssignmentItem,
   AuditEntry,
   BranchOption,
   CreatedUser,
+  GivenRole,
   InitialAssignment,
   Page,
   PermissionModule,
@@ -20,6 +20,7 @@ import {
   UserDetails,
   UserListItem,
   GuardianPortalNotice,
+  WaitingAppointment,
 } from './models';
 
 export interface ListQuery {
@@ -192,8 +193,8 @@ export class IdentityApi {
     return this.http.get<UserAccess>(`${this.base}/users/${id}/access`);
   }
 
-  assignRole(userId: string, roleId: string, branchId: string | null): Observable<AssignmentItem> {
-    return this.http.post<AssignmentItem>(`${this.base}/users/${userId}/access`, {
+  assignRole(userId: string, roleId: string, branchId: string | null): Observable<GivenRole> {
+    return this.http.post<GivenRole>(`${this.base}/users/${userId}/access`, {
       roleId,
       branchId,
     });
@@ -201,6 +202,25 @@ export class IdentityApi {
 
   unassignRole(userId: string, assignmentId: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/users/${userId}/access/${assignmentId}`);
+  }
+
+  withdrawAppointment(userId: string, appointmentId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.base}/users/${userId}/supervisor-appointments/${appointmentId}`,
+    );
+  }
+
+  /** Those in the branches where the caller is Branch Manager. */
+  appointmentsToDecide(): Observable<WaitingAppointment[]> {
+    return this.http.get<WaitingAppointment[]>(`${this.base}/supervisor-appointments`);
+  }
+
+  approveAppointment(id: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/supervisor-appointments/${id}/approve`, null);
+  }
+
+  declineAppointment(id: string, reason: string): Observable<void> {
+    return this.http.post<void>(`${this.base}/supervisor-appointments/${id}/decline`, { reason });
   }
 
   // Branches the caller may pick from (filters, assignments)

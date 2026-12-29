@@ -162,6 +162,12 @@ export interface UncoveredCareTeam {
   missingCount: number;
 }
 
+/** `GET identity/supervisor-appointments`: the appointment of a Supervisor that waits in a branch the caller manages (only what the home needs). */
+export interface AppointmentToDecide {
+  user: { fullName: string; fullNameEn: string | null };
+  branch: { nameAr: string; nameEn: string };
+}
+
 /** `GET diagnosis/sections/mine`: a section the caller has to fill. Returned ones come first, then the oldest. */
 export interface MySection {
   sectionId: string;
@@ -274,6 +280,7 @@ export interface HomeData {
   overviewBranches: OverviewBranch[] | null;
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
+  appointmentsToDecide: AppointmentToDecide[];
   mySections: MySection[];
   myPendingObjectives: MyPendingObjective[];
   careTeamStudents: CareTeamStudents;

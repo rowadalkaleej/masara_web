@@ -375,6 +375,7 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
         reportsOfWhoLeft: [],
         myStudents: [],
         uncoveredCareTeams: [],
+        appointmentsToDecide: [],
         mySections: [],
         myPendingObjectives: [],
         classAccommodations: [],

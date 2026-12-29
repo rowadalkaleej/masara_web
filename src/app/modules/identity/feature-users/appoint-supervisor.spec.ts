@@ -5,7 +5,14 @@ import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { APP_CONFIG, AuthService, BranchContextService, provideHttp, provideTheme } from '@core';
+import {
+  APP_CONFIG,
+  AuthService,
+  BranchContextService,
+  NotificationService,
+  provideHttp,
+  provideTheme,
+} from '@core';
 import { identityRoutes } from '../identity.routes';
 
 @Component({ template: 'forbidden' })
@@ -83,14 +90,16 @@ async function open(url: string, systemKey: string, permissions: string[]) {
   const answerLists = () => {
     http
       .match('/api/v1/identity/users/u1/access')
-      .forEach((r) => r.flush({ userId: 'u1', platform: [], branches: [] }));
+      .forEach((r) =>
+        r.flush({ userId: 'u1', platform: [], branches: [], waitingAppointments: [] }),
+      );
     http.match((r) => r.url === '/api/v1/identity/roles').forEach((r) => r.flush(page(roles)));
     http
       .match((r) => r.url === '/api/v1/organization/branches')
       .forEach((r) => r.flush(page(branches)));
   };
   return {
-    ...{ context, router, http, el, settle },
+    ...{ context, router, http, el, settle, answerLists },
     openUser: async () => {
       await router.navigateByUrl('/identity/users/u1');
       await settle();
@@ -98,8 +107,8 @@ async function open(url: string, systemKey: string, permissions: string[]) {
       await settle();
     },
     /** What the list of roles offers. Given one, chooses it. */
-    offered: async (choose?: string) => {
-      el.querySelector<HTMLElement>('app-user-access .mat-mdc-select-trigger')!.click();
+    offered: async (choose?: string, within = 'app-user-access') => {
+      el.querySelector<HTMLElement>(`${within} .mat-mdc-select-trigger`)!.click();
       await settle();
       const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
       const names = options.map((o) => o.textContent!.split('·')[0].trim());
@@ -135,6 +144,40 @@ describe('appointing a supervisor from the home page', () => {
     await page.offered('supervisor');
     expect(page.el.querySelectorAll('app-user-access app-list-select')).toHaveLength(2);
     expect(await page.assign()).toEqual({ roleId: 'supervisor', branchId: 'jed' });
+  });
+
+  it.each([
+    [true, 'identity.access.appointed'],
+    [false, 'identity.access.assigned'],
+  ])('says whether the appointment waits: %s', async (isWaiting, says) => {
+    const page = await open('/identity/users', 'company_admin', APPOINTS);
+    await page.openUser();
+    await page.offered(isWaiting ? 'supervisor' : 'teacher');
+    page.el.querySelector<HTMLElement>('app-user-access .add > button')!.click();
+    page.http.expectOne((r) => r.method === 'POST').flush({ id: 'x1', isWaiting });
+    await page.settle();
+    const said = TestBed.inject(NotificationService).notifications();
+    expect(said.map((n) => n.messageKey)).toEqual([says]);
+  });
+
+  it('says before a new user is saved that the appointment as Supervisor waits', async () => {
+    const page = await open('/identity/users/new', 'company_admin', [
+      ...APPOINTS,
+      'identity.users.create',
+    ]);
+    await page.settle();
+    page.answerLists();
+    await page.settle();
+    const add = [...page.el.querySelectorAll('button')].find((b) =>
+      b.textContent!.includes('identity.users.addRole'),
+    )!;
+    const says = () => page.el.textContent!.includes('identity.users.supervisorWaits');
+    add.click();
+    await page.settle();
+    await page.offered('teacher', '.row');
+    expect(says()).toBe(false);
+    await page.offered('supervisor', '.row');
+    expect(says()).toBe(true);
   });
 
   it('leaves the filter by branch as it is, and the branch the user works in', async () => {
