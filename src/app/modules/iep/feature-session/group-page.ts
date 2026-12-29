@@ -17,7 +17,7 @@ import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ConfirmService, HasUnsavedChanges, LoadFailed, PageHeader } from '@shared';
+import { ConfirmService, HasUnsavedChanges, LoadFailed, PageHeader, PageAbove } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { SessionGroup } from '../data-access/today-models';
@@ -48,6 +48,7 @@ import { SESSION_LINE } from './session-line';
     <app-page-header
       [title]="'iep.group.session' | transloco"
       [subtitle]="group()?.room?.name ?? ''"
+      [above]="above"
     />
     @if (group(); as g) {
       <div class="bar">
@@ -208,6 +209,9 @@ export class GroupPage implements HasUnsavedChanges {
 
   protected readonly isStarted = isJustStarted(this.router);
   protected readonly from = isFromToday(this.router) ? FROM_TODAY : {};
+  protected readonly above: readonly PageAbove[] = isFromToday(this.router)
+    ? [{ labelKey: 'nav.today', link: '/iep/today' }]
+    : [{ labelKey: 'nav.sessionsWithStudents', link: '/iep/sessions' }];
   protected readonly back = isFromToday(this.router)
     ? { key: 'iep.record.toToday', link: ['/iep/today'] }
     : { key: 'iep.record.toMySessions', link: ['/iep/sessions'] };

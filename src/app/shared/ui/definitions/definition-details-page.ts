@@ -48,6 +48,7 @@ import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionHistory } from './definition-history';
 import { listAll } from './list-all';
+import { listAbove } from '../../definitions/pages-above';
 
 const AUDIT_VIEW = 'audit.view';
 
@@ -84,7 +85,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
   ],
   template: `
     @if (details(); as d) {
-      <app-page-header [title]="(d | localName) || d.code" [subtitle]="other(d)">
+      <app-page-header [title]="(d | localName) || d.code" [subtitle]="other(d)" [above]="above()">
         <div actions class="actions">
           @if (canManage()) {
             <a matButton="filled" [routerLink]="['edit']">
@@ -505,6 +506,7 @@ export class DefinitionDetailsPage {
     initialValue: this.transloco.getActiveLang(),
   });
 
+  protected readonly above = computed(() => listAbove(this.config(), this.types));
   private readonly injector = inject(Injector);
   protected readonly entryTabs = computed(() => {
     const type = this.config().entryTabs;

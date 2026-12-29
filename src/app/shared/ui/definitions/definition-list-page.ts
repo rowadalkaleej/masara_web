@@ -45,6 +45,7 @@ import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionPicker } from '../fields/definition-picker';
+import { moduleAbove } from '../../definitions/pages-above';
 
 const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 const NO_MARKS: ReadonlyMap<string, string> = new Map();
@@ -84,6 +85,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
     <app-page-header
       [title]="config().i18n + '.title' | transloco"
       [subtitle]="config().i18n + '.subtitle' | transloco"
+      [above]="above()"
     >
       <div actions class="actions">
         @if (canManage() && canReorder()) {
@@ -448,6 +450,7 @@ export class DefinitionListPage {
     { requireSync: true },
   );
 
+  protected readonly above = computed(() => [moduleAbove(this.config().type)]);
   private readonly injector = inject(Injector);
   /** Beside the names, by the id of the row. */
   protected readonly marks = toSignal(

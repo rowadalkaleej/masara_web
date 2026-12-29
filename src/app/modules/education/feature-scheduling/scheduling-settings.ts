@@ -33,6 +33,7 @@ import { TimeOffCard } from './time-off-card';
     <app-page-header
       [title]="'education.scheduling.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     >
       <div actions>
         @if (branchIds().length && timeOffKinds().length) {

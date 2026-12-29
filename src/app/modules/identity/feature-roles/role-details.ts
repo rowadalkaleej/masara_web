@@ -12,14 +12,17 @@ import { MatIcon } from '@angular/material/icon';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { forkJoin } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 import { ApiError, AuthService, NotificationService } from '@core';
 import {
+  AuditEntry,
+  AuditReferences,
   ConfirmService,
   HasPermissionDirective,
   LevelBadge,
   PageHeader,
   StatusBadge,
+  namesOfList,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { PermissionModule, RoleDetails } from '../data-access/models';
@@ -54,7 +57,11 @@ import { PermissionMatrix } from '../ui/permission-matrix';
   ],
   template: `
     @if (role(); as r) {
-      <app-page-header [title]="r | localName" [subtitle]="r.description ?? ''">
+      <app-page-header
+        [title]="r | localName"
+        [subtitle]="r.description ?? ''"
+        [above]="[{ labelKey: 'nav.roles', link: '/identity/roles' }]"
+      >
         <div actions *appHasPermission="P.rolesManage">
           @if (r.isEditable) {
             <a matButton="outlined" routerLink="edit">
@@ -121,7 +128,7 @@ import { PermissionMatrix } from '../ui/permission-matrix';
         </mat-tab>
         <mat-tab [label]="'audit.history' | transloco">
           <div class="tab-body">
-            <app-audit-table [load]="history" />
+            <app-audit-table [load]="history" [references]="references" [describe]="describe" />
           </div>
         </mat-tab>
       </mat-tab-group>
@@ -172,6 +179,22 @@ export class RoleDetailsPage implements OnInit {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.roleHistory(this.roleId(), page, pageSize);
+  protected readonly references: AuditReferences = {
+    PermissionCode: namesOfList(() =>
+      this.api
+        .permissionCatalog()
+        .pipe(
+          map((modules) =>
+            modules
+              .flatMap((m) => m.groups.flatMap((g) => g.permissions))
+              .map(({ code, labelKey }) => ({ id: code, labelKey })),
+          ),
+        ),
+    ),
+  };
+  /** The role itself is the page. */
+  protected readonly describe = (_: AuditEntry, column: string) =>
+    column === 'RoleId' ? [] : null;
 
   ngOnInit(): void {
     forkJoin([this.api.role(this.roleId()), this.api.permissionCatalog()]).subscribe({

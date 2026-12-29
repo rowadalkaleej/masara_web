@@ -57,6 +57,7 @@ import { BranchStatusService } from '../ui/branch-status.service';
     <app-page-header
       [title]="'organization.branches.title' | transloco"
       [subtitle]="'organization.branches.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.organization', link: '/organization' }]"
     >
       <div actions>
         <a matButton="filled" routerLink="new" *appHasPermission="P.branchesCreate">

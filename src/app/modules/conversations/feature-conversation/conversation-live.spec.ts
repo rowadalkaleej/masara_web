@@ -95,7 +95,7 @@ describe('ConversationPage, live', () => {
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
     };
-    const messages = () => [...el.querySelectorAll<HTMLElement>('ol > li')];
+    const messages = () => [...el.querySelectorAll<HTMLElement>('.messages > li')];
     return {
       ...screen,
       shown,
@@ -337,7 +337,7 @@ describe('ConversationPage, live', () => {
       type('#reply', 'Half a rep');
       await click(EDIT, messages()[0]);
       const edited = messages()[0].querySelector('textarea')!;
-      type('ol textarea', 'Half an ed');
+      type('.messages textarea', 'Half an ed');
       edited.focus();
       edited.setSelectionRange(2, 4);
 
@@ -541,7 +541,7 @@ describe('ConversationPage, live', () => {
         this: Element,
       ) {
         let top = 100 + noticeHeight() - page.scrollY;
-        for (const item of el.querySelectorAll<HTMLElement>('ol > li')) {
+        for (const item of el.querySelectorAll<HTMLElement>('.messages > li')) {
           const height = page.heights[item.dataset['id']!] ?? 200;
           if (item === this) return { top, bottom: top + height, height } as DOMRect;
           top += height;
@@ -765,7 +765,7 @@ describe('ConversationPage, live', () => {
       live.send(posted('m3'));
       live.send(says({ ...typist, forSeconds: 60 }));
       await wait(300);
-      expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+      expect(el.querySelectorAll('.messages > li')).toHaveLength(3);
       expect(line(el)).toBe('هند سالم and أحمد علي');
     });
 

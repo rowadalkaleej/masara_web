@@ -1,10 +1,20 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  computed,
+  inject,
+  input,
+  runInInjectionContext,
+} from '@angular/core';
 import { APP_CONFIG, toParams } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tap } from 'rxjs';
 import { DefinitionScreenConfig } from '../../definitions/definition-config';
+import { moduleAbove } from '../../definitions/pages-above';
 import { AuditPage, AuditTable } from '../audit-table/audit-table';
+import { AuditReferences } from '../audit-table/record-names';
 import { PageHeader } from '../page-header/page-header';
 import { DefinitionHistoryReader } from './definition-history';
 
@@ -18,10 +28,12 @@ import { DefinitionHistoryReader } from './definition-history';
     <app-page-header
       [title]="'definitions.history.title' | transloco"
       [subtitle]="'definitions.history.subtitle' | transloco"
+      [above]="above()"
     />
     <app-audit-table
       [load]="load"
       [describe]="reader.describe"
+      [references]="names()"
       [subject]="configs().length ? reader.subject : null"
     />
   `,
@@ -39,6 +51,16 @@ export class ModuleHistory {
   });
   /** From the route data: the module's API looks up definitions of all its types at once. */
   readonly sharedLookup = input<boolean>();
+  /** From the route data: where the names behind the ids of the module's other records come from. */
+  readonly references = input<() => AuditReferences>();
+
+  private readonly injector = inject(Injector);
+  protected readonly names = computed(() => {
+    const references = this.references();
+    return references ? runInInjectionContext(this.injector, references) : {};
+  });
+
+  protected readonly above = computed(() => [moduleAbove(this.module())]);
 
   protected readonly load = (page: number, pageSize: number) =>
     this.http

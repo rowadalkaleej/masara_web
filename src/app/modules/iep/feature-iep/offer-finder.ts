@@ -15,9 +15,8 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, LoadedView, LocalNamePipe } from '@shared';
+import { FormField, LoadFailed, LoadedView, LocalNamePipe, hasWords } from '@shared';
 import { IepStore } from '../data-access/iep.store';
-import { hasWords } from './offer-search';
 
 /** How many entries are drawn at first, and how many more on demand. */
 const STEP = 20;

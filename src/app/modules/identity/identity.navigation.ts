@@ -6,6 +6,7 @@ export const IDENTITY_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.users',
     route: '/identity/users',
+    group: 'organization',
     portal: 'staff',
     icon: 'group',
     anyOf: [P.usersView, P.supervisorsAppoint],
@@ -13,6 +14,7 @@ export const IDENTITY_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.roles',
     route: '/identity/roles',
+    group: 'organization',
     portal: 'staff',
     icon: 'admin_panel_settings',
     permissions: [P.rolesView],
@@ -20,6 +22,7 @@ export const IDENTITY_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.securityActivity',
     route: '/identity/security-activity',
+    group: 'organization',
     portal: 'staff',
     icon: 'shield_person',
     permissions: [P.securityEventsView],

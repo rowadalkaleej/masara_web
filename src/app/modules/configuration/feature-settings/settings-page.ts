@@ -61,6 +61,7 @@ import { SourceBadge } from '../ui/source-badge';
     <app-page-header
       [title]="'configuration.screens.' + level() + '.title' | transloco"
       [subtitle]="'configuration.screens.' + level() + '.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.configuration', link: '/configuration' }]"
     >
       <div actions>
         @if (canViewHistory()) {

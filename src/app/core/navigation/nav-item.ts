@@ -1,10 +1,16 @@
 import { InjectionToken, Signal } from '@angular/core';
 import { Portal } from '../auth/portal';
 
+/** The groups of the main menu, in their order. Their headings are `nav.groups.<group>`. */
+export const NAV_GROUPS = ['learning', 'specialEducation', 'organization', 'system'] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
 export interface NavItem {
   /** Translation key for the label. */
   labelKey: string;
   route: string;
+  /** Where it stands in the main menu. Entries without a group stand above the groups: Home, and those of guardians. */
+  group?: NavGroup;
   /** Other addresses that belong to this entry, with all below them: pages that no entry opens directly. */
   also?: readonly string[];
   /** Material Symbols name (outlined), e.g. 'manage_accounts'. */

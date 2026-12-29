@@ -54,7 +54,7 @@ describe('A message in a conversation', () => {
       },
       providers: [{ provide: ConfirmService, useValue: { ask } }],
     });
-    const messages = () => [...screen.el.querySelectorAll<HTMLElement>('ol > li')];
+    const messages = () => [...screen.el.querySelectorAll<HTMLElement>('.messages > li')];
     return { ...screen, shown, load, ask, messages };
   }
 
@@ -92,7 +92,7 @@ describe('A message in a conversation', () => {
       const box = messages()[0].querySelector('textarea')!;
       expect(box.value).toBe('How can I help at home?');
 
-      type('ol textarea', ' Better ');
+      type('.messages textarea', ' Better ');
       shown.stored = withFirst(edited);
       messages()[0].querySelector('form')!.dispatchEvent(new Event('submit'));
       await settle();
@@ -108,7 +108,7 @@ describe('A message in a conversation', () => {
       const edit = vi.fn();
       const { messages, press, type, settle } = await open('u1', { api: { edit } });
       await press(EDIT);
-      type('ol textarea', 'Something else');
+      type('.messages textarea', 'Something else');
       await press('common.cancel');
       expect(messages()[0].textContent).toContain('How can I help at home?');
 
@@ -127,7 +127,7 @@ describe('A message in a conversation', () => {
         api: { edit, attachment: () => of(new Blob()) },
       });
       const save = async () => {
-        type('ol textarea', ' ');
+        type('.messages textarea', ' ');
         messages()[0].querySelector('form')!.dispatchEvent(new Event('submit'));
         await settle();
       };
@@ -304,10 +304,10 @@ describe('A message in a conversation', () => {
 
       await press(EDIT);
       expect(alert()).toBeUndefined();
-      type('ol textarea', 'Mine');
+      type('.messages textarea', 'Mine');
       await press('common.save');
       expect(alert()).toBe('conversations.errors.questions.branch_inactive');
-      expect(el.querySelector<HTMLTextAreaElement>('ol textarea')!.value).toBe('Mine');
+      expect(el.querySelector<HTMLTextAreaElement>('.messages textarea')!.value).toBe('Mine');
     });
 
     it('clears an old error when the message is reloaded', async () => {
@@ -368,7 +368,7 @@ describe('A message in a conversation', () => {
       const { messages, press, type } = await open('u1', { api: { edit: () => of(edited) } });
       await press(EDIT);
       expect(document.activeElement).toBe(messages()[0].querySelector('textarea'));
-      type('ol textarea', 'Better');
+      type('.messages textarea', 'Better');
       await press('common.save');
       expect(toasts()).toEqual([['success', 'conversations.message.editDone']]);
       expect(document.activeElement).toBe(buttonIn(messages()[0], EDIT));
@@ -402,7 +402,7 @@ describe('A message in a conversation', () => {
       const edit = vi.fn(() => new Subject());
       const { shown, messages, press, type } = await open('u1', { api: { edit } });
       await press(EDIT);
-      type('ol textarea', 'Mine');
+      type('.messages textarea', 'Mine');
       shown.stored = withFirst({ text: 'From another tab', state: 'Edited' });
       await press(REFRESH);
 
@@ -443,7 +443,7 @@ describe('A message in a conversation', () => {
         api: { edit: () => throwError(() => refusal) },
       });
       await press(EDIT);
-      type('ol textarea', 'Mine');
+      type('.messages textarea', 'Mine');
       shown.stored = withFirst({ state: 'Hidden', ...gone });
       await press('common.save');
       expect(messages()[0].textContent).toContain('conversations.message.editLost.Hidden');
@@ -547,7 +547,7 @@ describe('A message in a conversation', () => {
     expect(messages()[2].textContent).toContain('report.pdf');
 
     await press(EDIT, messages()[2]);
-    type('ol textarea', 'See the new sheet.');
+    type('.messages textarea', 'See the new sheet.');
     shown.stored = withThird(edited);
     await press('common.save');
     expect(edit).toHaveBeenCalledExactlyOnceWith('c1', 'm3', 'See the new sheet.');

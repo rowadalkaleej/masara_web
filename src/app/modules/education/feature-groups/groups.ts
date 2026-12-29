@@ -76,6 +76,7 @@ import {
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
+import { educationReferences } from '../ui/history-references';
 
 export const GROUP_TONE: Record<GroupStatus, TagTone> = {
   Planned: 'primary',
@@ -231,6 +232,7 @@ export class CopyGroupsDialog {
     <app-page-header
       [title]="'education.groups.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     >
       <div actions class="actions">
         @if (canManage() && branch()) {
@@ -492,6 +494,10 @@ export class GroupsList {
   template: `
     <app-page-header
       [title]="(id() ? 'education.groups.edit' : 'education.groups.new') | transloco"
+      [above]="[
+        { labelKey: 'nav.education', link: '/education' },
+        { labelKey: 'education.groups.title', link: '/education/groups' },
+      ]"
     />
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @if (error(); as e) {
@@ -815,7 +821,14 @@ export class GroupForm implements OnInit {
   ],
   template: `
     @if (group(); as g) {
-      <app-page-header [title]="g | localName" [subtitle]="g.code">
+      <app-page-header
+        [title]="g | localName"
+        [subtitle]="g.code"
+        [above]="[
+          { labelKey: 'nav.education', link: '/education' },
+          { labelKey: 'education.groups.title', link: '/education/groups' },
+        ]"
+      >
         <div actions class="actions">
           @if (canManage()) {
             @if (g.status !== 'Closed') {
@@ -885,7 +898,7 @@ export class GroupForm implements OnInit {
       @if (canViewHistory()) {
         <section class="card">
           <h2 class="card-title">{{ 'audit.history' | transloco }}</h2>
-          <app-audit-table [load]="history" />
+          <app-audit-table [load]="history" [references]="references" />
         </section>
       }
     }
@@ -966,6 +979,7 @@ export class GroupDetailsPage {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Group', this.id(), page, pageSize);
+  protected readonly references = educationReferences();
 
   protected name(names: Map<string, DefinitionSummary>, id: string | null): string {
     return id ? localName(names.get(id), this.lang()) : '—';

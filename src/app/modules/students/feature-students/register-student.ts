@@ -56,6 +56,7 @@ import { studentsErrorKey } from '../ui/student-ui';
     <app-page-header
       [title]="'students.register.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ''"
+      [above]="[{ labelKey: 'nav.students', link: '/students' }]"
     />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>

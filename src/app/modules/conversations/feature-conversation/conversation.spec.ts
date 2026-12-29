@@ -36,7 +36,7 @@ describe('ConversationPage', () => {
 
     expect(el.querySelector('h1')!.textContent).toBe('Homework help');
     expect(el.textContent).toContain('Layan Ahmed');
-    const messages = [...el.querySelectorAll('li')].map((m) => m.textContent!);
+    const messages = [...el.querySelectorAll('.messages > li')].map((m) => m.textContent!);
     expect(messages).toHaveLength(2);
     expect(messages[0]).toContain('Ahmed Ali');
     expect(messages[0]).toContain('conversations.roles.Guardian');
@@ -56,11 +56,11 @@ describe('ConversationPage', () => {
 
     expect(el.querySelector('h1 > bdi')?.textContent).toBe('Can he come?');
     expect(el.querySelector('app-page-header p > bdi')?.textContent).toBe('Layan Ahmed');
-    expect([...el.querySelectorAll('li .by bdi')].map((b) => b.textContent)).toEqual([
+    expect([...el.querySelectorAll('.messages .by bdi')].map((b) => b.textContent)).toEqual([
       'Ahmed Ali',
       'سارة خالد',
     ]);
-    expect(el.querySelectorAll('li .text[dir="auto"]')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages .text[dir="auto"]')).toHaveLength(2);
   });
 
   it('tells a guardian whether it waits for them or for the Supervisor', async () => {
@@ -181,7 +181,7 @@ describe('ConversationPage', () => {
     sent.complete();
     await settle();
 
-    const messages = el.querySelectorAll('li');
+    const messages = el.querySelectorAll('.messages > li');
     expect(messages).toHaveLength(3);
     expect(messages[2].textContent).toContain('Thank you.');
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('');
@@ -213,7 +213,7 @@ describe('ConversationPage', () => {
     el.querySelector<HTMLButtonElement>('app-page-header button')!.click();
     await settle();
 
-    expect(el.querySelectorAll('li')).toHaveLength(3);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(3);
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('Half');
   });
 
@@ -226,7 +226,7 @@ describe('ConversationPage', () => {
       },
     });
 
-    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
     expect(el.textContent).not.toContain('conversations.status.');
   });
 
@@ -292,7 +292,7 @@ describe('ConversationPage', () => {
     await settle();
     expect(send().disabled).toBe(true);
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('To the second');
-    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
   });
 
   it('keeps the conversation and says so when a refresh fails, until one succeeds', async () => {
@@ -307,7 +307,7 @@ describe('ConversationPage', () => {
     };
     answered = throwError(() => unavailable);
     await refresh();
-    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
     expect(el.querySelector('[role="alert"]')!.textContent).toContain(
       'conversations.conversation.failed',
     );
@@ -327,7 +327,7 @@ describe('ConversationPage', () => {
     type('#reply', 'Thank you.');
     await submit();
 
-    expect(el.querySelectorAll('li')).toHaveLength(3);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(3);
     expect(el.querySelector('[role="alert"]')!.textContent).toContain(
       'conversations.conversation.failed',
     );
@@ -344,12 +344,12 @@ describe('ConversationPage', () => {
     await submit();
     answered = of({ ...conversation, messages: [...conversation.messages, { ...answer }] });
     await press('conversations.conversation.refresh');
-    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(3);
 
     answered = throwError(() => unavailable);
     sent.next(answer);
     await settle();
-    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(3);
   });
 
   it('lets a guardian who did not open it read every message and reply', async () => {
@@ -376,14 +376,14 @@ describe('ConversationPage', () => {
       ],
     });
     expect(conversation.openedBy!.userId).not.toBe('u3');
-    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
     expect(el.textContent).toContain('conversations.status.guardian.WaitingForGuardian');
 
     stored = { ...conversation, messages: [...conversation.messages, fromMother] };
     type('#reply', 'Thank you.');
     await submit();
     expect(reply).toHaveBeenCalledExactlyOnceWith('c1', 'Thank you.', []);
-    expect(el.querySelectorAll('li')[2].textContent).toContain('Hind Salem');
+    expect(el.querySelectorAll('.messages > li')[2].textContent).toContain('Hind Salem');
   });
 
   it('replies with files only, then empties the picker and its messages', async () => {
@@ -438,7 +438,7 @@ describe('ConversationPage', () => {
       'conversations.errors.questions.branch_inactive',
     );
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('Thank you.');
-    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -635,7 +635,7 @@ describe('ConversationPage', () => {
         ...asGuardian,
         api: { conversation: () => of(stored), myChildren, reply: () => of(answer) },
       });
-      expect(el.querySelectorAll('ol > li')).toHaveLength(2);
+      expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
       expect(el.textContent).toContain('conversations.status.guardian.Closed');
       expect(el.querySelector('form')!.textContent).toContain(REOPENS);
 
@@ -664,7 +664,7 @@ describe('ConversationPage', () => {
       inputs: { id: 'c1' },
       api: { conversation: () => of({ ...conversation, canWrite: false, canReadAudit: true }) },
     });
-    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
     expect(el.querySelector('form')).toBeNull();
     expect(el.textContent).toContain('conversations.errors.conversations.read_only');
     expect(el.querySelector('[href="/conversations/c1/audit"]')).not.toBeNull();

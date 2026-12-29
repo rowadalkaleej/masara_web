@@ -164,7 +164,11 @@ export class ParentsList {
   imports: [RouterLink, TranslocoPipe, PageHeader, Tag, StudentNamePipe, LocalPairPipe],
   template: `
     @if (details(); as d) {
-      <app-page-header [title]="d.parent.fullName" [subtitle]="d.parent.fullNameEn ?? ''" />
+      <app-page-header
+        [title]="d.parent.fullName"
+        [subtitle]="d.parent.fullNameEn ?? ''"
+        [above]="[{ labelKey: 'students.parents.title', link: '/students/parents' }]"
+      />
       <section class="card">
         <dl class="fields">
           <dt>{{ 'students.guardians.phone' | transloco }}</dt>

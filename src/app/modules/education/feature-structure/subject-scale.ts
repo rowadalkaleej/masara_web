@@ -15,7 +15,6 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { FormField, PageHeader, apiErrorKey, inlineApiErrorKey } from '@shared';
@@ -43,7 +42,6 @@ type ComponentForm = FormGroup<{
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     TranslocoPipe,
     PageHeader,
     FormField,
@@ -56,9 +54,14 @@ type ComponentForm = FormGroup<{
     MatIcon,
   ],
   template: `
-    <app-page-header [title]="'education.scale.title' | transloco" [subtitle]="subtitle()">
-      <a matButton routerLink="../..">{{ 'education.scale.back' | transloco }}</a>
-    </app-page-header>
+    <app-page-header
+      [title]="'education.scale.title' | transloco"
+      [subtitle]="subtitle()"
+      [above]="[
+        { labelKey: 'nav.education', link: '/education' },
+        { labelKey: 'education.gradeSubjects.title', link: '/education/grade-subjects' },
+      ]"
+    ></app-page-header>
 
     @if (scale(); as s) {
       <form class="card" [formGroup]="form" (ngSubmit)="save(s)" novalidate>

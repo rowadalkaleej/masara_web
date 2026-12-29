@@ -57,7 +57,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     expectArabic(el);
     expect(el.querySelector('app-page-header')!.textContent).toContain('ليان أحمد');
     expect(el.querySelector('app-conversation-status')!.textContent).toContain('بانتظار ردك');
-    const messages = [...el.querySelectorAll('li')].map((m) => m.textContent!);
+    const messages = [...el.querySelectorAll('.messages > li')].map((m) => m.textContent!);
     expect(messages[0]).toContain('أحمد علي');
     expect(messages[0]).toContain('ولي الأمر');
     expect(messages[1]).toContain('مشرف التربية الخاصة');
@@ -152,7 +152,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
       });
       await vi.waitFor(async () => {
         await settle();
-        expect(el.querySelectorAll('ol > li')).toHaveLength(count);
+        expect(el.querySelectorAll('.messages > li')).toHaveLength(count);
       });
     };
     await add('m3');
@@ -216,7 +216,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
     });
 
     expectArabic(el);
-    const messages = [...el.querySelectorAll<HTMLElement>('ol > li')];
+    const messages = [...el.querySelectorAll<HTMLElement>('.messages > li')];
     expect(messages[0].textContent).toContain('عُدّلت');
     expect(messages[0].textContent).toContain('1.5 ميجابايت');
     expect(messages[0].textContent).toContain('200 كيلوبايت');
@@ -448,7 +448,7 @@ describe('conversations screens in Arabic, with the real translations', () => {
       /تمت إضافة .عمر علي. \(فريق الرعاية\) إلى المحادثة بواسطة .سارة خالد./,
     );
     expect(lines[1]).toMatch(/تمت إزالة .عمر علي./);
-    expect(el.querySelectorAll('ol .by')[2].textContent).toContain('عضو فريق الرعاية');
+    expect(el.querySelectorAll('.messages .by')[2].textContent).toContain('عضو فريق الرعاية');
 
     buttonIn(members, 'إزالة')!.click();
     const dialog = await vi.waitFor(() => {

@@ -132,7 +132,11 @@ export class MyChildren {
       </div>
     }
     @if (child(); as d) {
-      <app-page-header [title]="d.student | studentName" [subtitle]="d.student.studentNumber" />
+      <app-page-header
+        [title]="d.student | studentName"
+        [subtitle]="d.student.studentNumber"
+        [above]="[{ labelKey: 'nav.myChildren', link: '/my-children' }]"
+      />
       <section class="card hero">
         <app-student-photo
           [studentId]="d.student.id"

@@ -61,6 +61,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
     <app-page-header
       [title]="'catalog.ratingMeanings.title' | transloco"
       [subtitle]="'catalog.ratingMeanings.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
     />
     @if (!canManage()) {
       <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>

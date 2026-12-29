@@ -40,7 +40,7 @@ async function open(
   });
   TestBed.inject(NavBadgesService).register(load);
   const read = async () => {
-    intersect(page.el.querySelectorAll('ol > li')[1], 1);
+    intersect(page.el.querySelectorAll('.messages > li')[1], 1);
     await page.settle();
   };
   const reply = async () => {

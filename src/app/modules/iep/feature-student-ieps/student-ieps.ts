@@ -11,6 +11,7 @@ import {
   Loaded,
   LocalNamePipe,
   PageHeader,
+  StudentAbovePipe,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -20,7 +21,13 @@ import { NewDrafts } from '../data-access/new-drafts';
 import { PartDialog } from '../feature-iep/iep-dialog';
 import { ReopenDialog, ReopenResult } from '../feature-iep/reopen-dialog';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
-import { IEP_STYLES, IepIsolatedPipe, IepStatusTag, IepStudentLinePipe } from '../ui/iep-ui';
+import {
+  IEP_STYLES,
+  IepIsolatedPipe,
+  IepStatusTag,
+  IepStudentLinePipe,
+  IepStudentNamePipe,
+} from '../ui/iep-ui';
 
 /** Every IEP of a student, the newest first, each linking to its own page. */
 @Component({
@@ -34,6 +41,8 @@ import { IEP_STYLES, IepIsolatedPipe, IepStatusTag, IepStudentLinePipe } from '.
     LoadFailed,
     LocalNamePipe,
     PageHeader,
+    StudentAbovePipe,
+    IepStudentNamePipe,
     IepIsolatedPipe,
     IepStatusTag,
     IepStudentLinePipe,
@@ -48,6 +57,7 @@ import { IEP_STYLES, IepIsolatedPipe, IepStatusTag, IepStudentLinePipe } from '.
           ? ('iep.list.titleOf' | transloco: { student: (who | iepStudentLine | iepIsolated) })
           : ('iep.list.title' | transloco)
       "
+      [above]="who ? (who.id | studentAbove: (who | iepStudentName)) : []"
     >
       <div actions>
         @if (ieps()) {

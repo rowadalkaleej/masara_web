@@ -43,6 +43,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
     <app-page-header
       [title]="'configuration.guardianPortal.title' | transloco"
       [subtitle]="'configuration.guardianPortal.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.configuration', link: '/configuration' }]"
     />
     @if (failed()) {
       <app-load-failed (retry)="load()" />

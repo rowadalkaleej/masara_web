@@ -12,7 +12,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  HasUnsavedChanges,
+  PageHeader,
+  StudentAbovePipe,
+} from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -46,6 +52,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     RouterLink,
     TranslocoPipe,
     PageHeader,
+    StudentAbovePipe,
     AppDatePipe,
     DxNamePipe,
     ConsentCard,
@@ -63,6 +70,19 @@ import { WeakPointLineCard } from './weak-point-line-card';
     <app-page-header
       [title]="'diagnosis.educational.title' | transloco"
       [subtitle]="diagnosis() ? (diagnosis()!.student | dxName) : ''"
+      [above]="
+        diagnosis()
+          ? (diagnosis()!.student.id
+            | studentAbove
+              : (diagnosis()!.student | dxName)
+              : [
+                  {
+                    labelKey: 'diagnosis.studentPage.title',
+                    link: ['/diagnosis/students', diagnosis()!.student.id],
+                  },
+                ])
+          : []
+      "
     >
       <div actions>
         @if (diagnosis()?.canEdit) {

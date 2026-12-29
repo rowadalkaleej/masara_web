@@ -11,6 +11,8 @@ import { Observable } from 'rxjs';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, NotificationService } from '@core';
 import {
+  AuditEntry,
+  AuditReferences,
   ConfirmService,
   FormField,
   HasPermissionDirective,
@@ -23,6 +25,9 @@ import {
   personProfileValue,
   resetPersonProfile,
   localPhone,
+  namesOfBranches,
+  namesOfList,
+  namesOneByOne,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -70,7 +75,11 @@ import { UserAccessTab } from './user-access';
   ],
   template: `
     @if (user(); as u) {
-      <app-page-header [title]="u.fullName" [subtitle]="u.email">
+      <app-page-header
+        [title]="u.fullName"
+        [subtitle]="u.email"
+        [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
+      >
         <div actions>
           @if (u.isActive) {
             <button
@@ -249,7 +258,7 @@ import { UserAccessTab } from './user-access';
                 <app-security-events [userId]="u.id" [filters]="false" />
               }
               <h2 class="card-title history">{{ 'audit.history' | transloco }}</h2>
-              <app-audit-table [load]="history" />
+              <app-audit-table [load]="history" [references]="references" [describe]="describe" />
             </div>
           </ng-template>
         </mat-tab>
@@ -311,6 +320,15 @@ export class UserDetailsPage implements OnInit {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.userHistory(this.userId(), page, pageSize);
+  protected readonly references: AuditReferences = {
+    RoleId: namesOneByOne((id) => this.api.role(id)),
+    ScopeId: namesOfBranches(),
+    NationalityId: namesOfList(() => this.api.nationalities(), { leavesOutInactive: true }),
+    EducationLevelId: namesOfList(() => this.api.educationLevels(), { leavesOutInactive: true }),
+  };
+  /** The user is the page. */
+  protected readonly describe = (_: AuditEntry, column: string) =>
+    column === 'UserId' ? [] : null;
 
   ngOnInit(): void {
     this.load();

@@ -42,6 +42,7 @@ import { CatalogApi, CatalogGap } from '../data-access/catalog.api';
     <app-page-header
       [title]="'catalog.gaps.title' | transloco"
       [subtitle]="'catalog.gaps.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
     />
     <div class="alert alert-info">{{ 'catalog.gaps.note' | transloco }}</div>
     @if (failed()) {

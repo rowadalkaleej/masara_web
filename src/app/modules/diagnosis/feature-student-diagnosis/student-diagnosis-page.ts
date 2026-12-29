@@ -4,7 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, PageHeader } from '@shared';
+import { LoadFailed, PageHeader, StudentAbovePipe } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import {
@@ -13,7 +13,7 @@ import {
   StudentDiagnosisPage,
   StudentFacts,
 } from '../data-access/models';
-import { DX_STYLES, DxStudentLinePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
+import { DX_STYLES, DxNamePipe, DxStudentLinePipe, diagnosisErrorKey } from '../ui/diagnosis-ui';
 import { CareTeamCard } from '../feature-care-team/care-team-card';
 import { CurrentCategoryCard } from './current-category-card';
 import { EducationalDiagnosesCard } from './educational-diagnoses-card';
@@ -35,7 +35,9 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
     MatButton,
     TranslocoPipe,
     PageHeader,
+    StudentAbovePipe,
     LoadFailed,
+    DxNamePipe,
     DxStudentLinePipe,
     CurrentCategoryCard,
     StudentFactsCard,
@@ -50,6 +52,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
     <app-page-header
       [title]="'diagnosis.studentPage.title' | transloco"
       [subtitle]="page()?.student | dxStudentLine"
+      [above]="page() ? (page()!.student.id | studentAbove: (page()!.student | dxName)) : []"
     >
       <div actions>
         @if (page(); as p) {

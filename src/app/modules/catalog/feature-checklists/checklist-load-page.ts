@@ -69,6 +69,10 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
           | transloco
       "
       [subtitle]="checklist() ? (checklist()! | localName) : undefined"
+      [above]="[
+        { labelKey: 'nav.catalog', link: '/catalog' },
+        { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+      ]"
     />
     @switch (state()) {
       @case ('loading') {

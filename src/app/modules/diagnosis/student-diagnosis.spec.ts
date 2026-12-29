@@ -263,7 +263,7 @@ describe("a student's diagnosis page", () => {
 
   it("links to the student's IEPs for whoever reads the page, and for nobody else", async () => {
     await open({ ...page, canEdit: false, canAdd: false });
-    const link = () => el().querySelector('app-page-header a');
+    const link = () => el().querySelector('app-page-header [actions] a');
     expect(link()!.getAttribute('href')).toBe('/iep/students/s1');
     expect(link()!.textContent).toContain('diagnosis.studentPage.iep');
     TestBed.resetTestingModule();

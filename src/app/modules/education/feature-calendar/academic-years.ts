@@ -54,6 +54,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
     <app-page-header
       [title]="'education.years.title' | transloco"
       [subtitle]="'education.years.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     >
       <div actions>
         @if (canManage()) {
@@ -155,7 +156,14 @@ export class AcademicYears {
   ],
   template: `
     @if (year(); as y) {
-      <app-page-header [title]="y | localName" [subtitle]="y.startDate | dayRange: y.endDate">
+      <app-page-header
+        [title]="y | localName"
+        [subtitle]="y.startDate | dayRange: y.endDate"
+        [above]="[
+          { labelKey: 'nav.education', link: '/education' },
+          { labelKey: 'education.years.title', link: '/education/academic-years' },
+        ]"
+      >
         <div actions class="actions">
           @if (canManage()) {
             @if (y.status !== 'Archived') {

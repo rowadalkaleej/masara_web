@@ -386,6 +386,8 @@ export async function render<T>(
   options: {
     api: Partial<Record<keyof ConversationsApi, unknown>>;
     permissions?: string[];
+    /** System roles held in the branches of the reader. */
+    roles?: string[];
     isGuardian?: boolean;
     /** Works in the school too, beside being a guardian. */
     hasBothPortals?: boolean;
@@ -437,6 +439,8 @@ export async function render<T>(
           branches: signal(branch ? [branch] : []),
           activeBranch: signal(branch),
           activeBranchId: signal(branch?.id ?? null),
+          holdsRole: (keys: readonly string[]) =>
+            (options.roles ?? []).some((r) => keys.includes(r)),
         },
       },
       {

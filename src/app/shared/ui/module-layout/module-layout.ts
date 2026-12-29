@@ -24,46 +24,48 @@ export interface ModuleNavGroup {
 
 /**
  * A module's pages with its secondary navigation on the inline-start side (left in English, right in Arabic):
- * grouped links filtered by permission, collapsing behind a menu button on narrow screens. Groups come from the
- * route's `data.nav`.
+ * grouped links filtered by permission, collapsing behind a menu button on narrow screens. A menu that would hold
+ * one link is not shown, and the page has the full width. Groups come from the route's `data.nav`.
  */
 @Component({
   selector: 'app-module-layout',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, MatButton, MatIcon],
   template: `
-    <div class="layout">
-      <button
-        matButton
-        type="button"
-        class="toggle"
-        (click)="open.set(!open())"
-        [attr.aria-expanded]="open()"
-        aria-controls="module-nav"
-      >
-        <mat-icon svgIcon="menu" /> {{ titleKey() | transloco }}
-      </button>
-      <nav
-        id="module-nav"
-        class="nav"
-        [class.open]="open()"
-        [attr.aria-label]="titleKey() | transloco"
-      >
-        @for (group of groups(); track $index) {
-          @if (group.labelKey) {
-            <div class="group">{{ group.labelKey | transloco }}</div>
+    <div class="layout" [class.with-menu]="hasMenu()">
+      @if (hasMenu()) {
+        <button
+          matButton
+          type="button"
+          class="toggle"
+          (click)="open.set(!open())"
+          [attr.aria-expanded]="open()"
+          aria-controls="module-nav"
+        >
+          <mat-icon svgIcon="menu" /> {{ titleKey() | transloco }}
+        </button>
+        <nav
+          id="module-nav"
+          class="nav"
+          [class.open]="open()"
+          [attr.aria-label]="titleKey() | transloco"
+        >
+          @for (group of groups(); track $index) {
+            @if (group.labelKey) {
+              <div class="group">{{ group.labelKey | transloco }}</div>
+            }
+            @for (l of group.links; track l.route) {
+              <a
+                [routerLink]="l.route"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: !!l.exact }"
+                (click)="open.set(false)"
+                >{{ l.labelKey | transloco }}</a
+              >
+            }
           }
-          @for (l of group.links; track l.route) {
-            <a
-              [routerLink]="l.route"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: !!l.exact }"
-              (click)="open.set(false)"
-              >{{ l.labelKey | transloco }}</a
-            >
-          }
-        }
-      </nav>
+        </nav>
+      }
       <div class="content"><router-outlet /></div>
     </div>
   `,
@@ -78,9 +80,12 @@ export interface ModuleNavGroup {
     }
     .layout {
       display: grid;
-      grid-template-columns: 15rem minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       align-items: stretch;
       min-block-size: calc(100vh - 72px);
+    }
+    .with-menu {
+      grid-template-columns: 15rem minmax(0, 1fr);
     }
     .content {
       min-inline-size: 0;
@@ -129,8 +134,10 @@ export interface ModuleNavGroup {
     @media (max-width: 1024px) {
       .layout {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr;
         min-block-size: 0;
+      }
+      .with-menu {
+        grid-template-rows: auto auto 1fr;
       }
       .toggle {
         display: flex;
@@ -177,5 +184,9 @@ export class ModuleLayout {
     this.nav()
       .map((g) => ({ ...g, links: g.links.filter((l) => isNavVisible(l, this.viewer)) }))
       .filter((g) => g.links.length > 0),
+  );
+
+  protected readonly hasMenu = computed(
+    () => this.groups().reduce((count, group) => count + group.links.length, 0) > 1,
   );
 }

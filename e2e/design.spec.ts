@@ -20,7 +20,9 @@ const PAGES = [
   '/students',
   '/students/new',
   '/students/scores',
+  '/catalog',
   '/catalog/skill-items',
+  '/catalog/skill-items/new',
   '/notifications/templates',
   '/notifications/deliveries',
   '/me',
@@ -130,6 +132,62 @@ test('in English the text of a field sits at the left, also Arabic text', async 
     await expect(page.locator('input:not([type=file])').first()).toBeVisible();
     expect(await faults(page), path).toEqual([]);
   }
+});
+
+test('the main menu stands in groups, on a desktop and in the drawer of a phone', async ({
+  page,
+}) => {
+  await signIn(page, AHMED);
+  const menu = page.locator('app-sidebar').getByRole('navigation');
+  const inGroup = (name: string) => menu.getByRole('list', { name, exact: true }).getByRole('link');
+  const groups = async () => {
+    await expect(menu.getByRole('link').first()).toHaveText('Home');
+    await expect(inGroup('Students and education').first()).toHaveText('Students');
+    await expect(inGroup('Organization')).toHaveText([
+      'Organization',
+      'Users',
+      'Roles & permissions',
+      'Security activity',
+    ]);
+    await expect(inGroup('System').last()).toHaveText('Configuration');
+    // He holds every permission, but is no guardian.
+    await expect(menu.getByRole('link', { name: 'My children' })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: 'My contact details' })).toHaveCount(0);
+  };
+  await groups();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.locator('#nav-toggle').click();
+  await groups();
+  await page.keyboard.press('Tab');
+  await expect(inGroup('Students and education').first()).toBeFocused();
+});
+
+test('the catalog starts with a page of its lists, and each has the full width and a way back', async ({
+  page,
+}) => {
+  await signIn(page, AHMED);
+  await page.goto('/catalog');
+  await page.locator('#catalog-search').fill('goal');
+  await page.getByRole('main').getByRole('link', { name: 'Goals' }).first().click();
+  await expect(page).toHaveURL(/\/catalog\/goals/);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('Goals');
+  await expect(page.locator('#module-nav')).toHaveCount(0);
+
+  const above = page.getByRole('navigation', { name: 'Pages above this one' }).getByRole('link');
+  await expect(above).toHaveText(['Special Education Catalog']);
+  const link = (await above.boundingBox())!;
+  expect(link.height).toBeGreaterThanOrEqual(24);
+  expect(link.y + link.height).toBeLessThanOrEqual((await title.boundingBox())!.y + 1);
+  // The list begins where the page does.
+  const main = (await page.getByRole('main').boundingBox())!;
+  const table = (await page.locator('app-data-table').first().boundingBox())!;
+  expect(main.width - table.width).toBeLessThan(80);
+
+  await above.click();
+  await expect(page).toHaveURL(/\/catalog$/);
+  await expect(page.locator('#catalog-search')).toBeVisible();
 });
 
 test('the address of the IEP module leads to a page with a title', async ({ page }) => {

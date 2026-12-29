@@ -14,9 +14,9 @@
   },
   "layout": {
     "switchLanguage": "English",
+    "pagesAbove": "الصفحات الأعلى",
     "mainNavigation": "القائمة الرئيسية",
     "openNavigation": "القائمة",
-    "administration": "الإدارة",
     "skipToContent": "انتقل إلى المحتوى",
     "signOut": "تسجيل الخروج",
     "switchBranch": "تبديل الفرع",
@@ -38,6 +38,12 @@
     "waiting": "{{count}} بانتظار إجراء"
   },
   "nav": {
+    "groups": {
+      "learning": "الطلاب والتعليم",
+      "specialEducation": "التربية الخاصة",
+      "organization": "المؤسسة",
+      "system": "النظام"
+    },
     "home": "الرئيسية",
     "identity": "الهوية والصلاحيات",
     "organization": "المؤسسة",
@@ -449,6 +455,10 @@
     "subject": "العنصر",
     "changes": "التفاصيل",
     "empty": "لا توجد تغييرات مسجلة.",
+    "gone": "لم يعد موجودًا",
+    "nameUnavailable": "الاسم غير متاح",
+    "notShown": "تغيّر (لا تُعرض القيمة)",
+    "noDetails": "لا توجد تفاصيل للعرض",
     "actions": {
       "Create": "إنشاء",
       "Update": "تعديل",
@@ -487,31 +497,20 @@
       "Email": "البريد الإلكتروني",
       "PhoneNumber": "الهاتف",
       "Address": "العنوان",
-      "LogoKey": "الشعار",
       "IsActive": "نشط",
       "ManagerUserId": "المدير",
-      "DeactivatedAt": "تاريخ الإيقاف",
-      "DeactivatedBy": "أوقفه",
-      "CreatedAt": "تاريخ الإنشاء",
-      "CreatedBy": "أنشأه",
       "FullName": "الاسم الكامل",
       "MustChangePassword": "يجب تغيير كلمة المرور",
       "PreferredLanguage": "اللغة",
-      "ProfileImageKey": "الصورة الشخصية",
       "Description": "الوصف",
-      "IsSystem": "دور نظام",
       "Level": "المستوى",
       "OwnerScopeId": "المالك",
       "OwnerScopeType": "مستوى المالك",
-      "PermissionsUpdatedAt": "تاريخ تغيير الصلاحيات",
-      "SystemKey": "مفتاح النظام",
       "PermissionCode": "الصلاحية",
       "RoleId": "الدور",
       "UserId": "المستخدم",
       "ScopeId": "الفرع",
       "ScopeType": "المستوى",
-      "AssignedAt": "تاريخ الإسناد",
-      "AssignedBy": "أسنده",
       "Type": "النوع",
       "ParentId": "الأصل",
       "Sequence": "الترتيب",
@@ -565,7 +564,99 @@
       "CriterionAr": "المعيار (عربي)",
       "CriterionEn": "المعيار (إنجليزي)",
       "Domains": "المجالات",
-      "TemplateId": "القالب الافتراضي"
+      "TemplateId": "القالب الافتراضي",
+      "GroupId": "المجموعة",
+      "Name": "الاسم",
+      "StartTermId": "من الفصل",
+      "EndTermId": "ينتهي قبل الفصل",
+      "Role": "الدور",
+      "Note": "ملاحظة",
+      "IsPrimary": "المادة الأساسية",
+      "SpecializationId": "التخصص",
+      "SchoolDays": "أيام الدراسة",
+      "SchoolDayMinutes": "اليوم الدراسي (بالدقائق)",
+      "ResultLayout": "نموذج النتيجة",
+      "MaxMark": "الدرجة العظمى",
+      "PassMark": "درجة النجاح",
+      "CreditHours": "الساعات المعتمدة",
+      "Weight": "الوزن",
+      "TermSequence": "ترتيب الفصل",
+      "FullNameAr": "الاسم الكامل (عربي)",
+      "FullNameEn": "الاسم الكامل (إنجليزي)",
+      "Gender": "الجنس",
+      "EmployeeCode": "الرقم الوظيفي",
+      "NationalId": "الهوية الوطنية",
+      "JobTitle": "المسمى الوظيفي",
+      "Qualification": "المؤهل",
+      "HireDate": "تاريخ التعيين",
+      "NationalityId": "الجنسية",
+      "IdType": "نوع الهوية",
+      "IdNumber": "رقم الهوية",
+      "IdIssueDate": "تاريخ إصدار الهوية",
+      "IdExpiryDate": "تاريخ انتهاء الهوية",
+      "Employer": "جهة العمل",
+      "EducationLevelId": "المستوى التعليمي",
+      "AlternatePhone": "هاتف بديل",
+      "HomePhone": "هاتف المنزل",
+      "WorkPhone": "هاتف العمل",
+      "StudentNumber": "رقم الطالب",
+      "DateOfBirth": "تاريخ الميلاد",
+      "BirthCity": "مدينة الميلاد",
+      "BirthRegion": "منطقة الميلاد",
+      "BirthCountryId": "بلد الميلاد",
+      "PrimaryLanguage": "اللغة الأساسية",
+      "PrimaryLanguageOther": "لغة أخرى",
+      "Race": "العِرق",
+      "Mobile": "الجوال",
+      "PoBox": "صندوق البريد",
+      "PriorSchooling": "الدراسة السابقة",
+      "Notes": "ملاحظات",
+      "Passport_Number": "رقم الجواز",
+      "Passport_IssuePlace": "مكان إصدار الجواز",
+      "Passport_IssueDate": "تاريخ إصدار الجواز",
+      "Passport_ExpiryDate": "تاريخ انتهاء الجواز",
+      "Social_LivesWith": "يعيش مع",
+      "Social_SiblingOrder": "الترتيب بين الإخوة",
+      "Social_PreviousEnvironment": "البيئة السابقة",
+      "Social_CurrentEnvironment": "البيئة الحالية",
+      "Social_HasFriendsOfSameAge": "لديه أصدقاء من نفس العمر",
+      "Social_LeisureActivities": "أنشطة وقت الفراغ",
+      "Social_InterestsAndHobbies": "الاهتمامات والهوايات",
+      "Social_GuardianObservations": "ملاحظات ولي الأمر",
+      "Social_SocialWorkerObservations": "ملاحظات الأخصائي الاجتماعي",
+      "Social_ResearcherName": "الباحث",
+      "Social_ResearchDate": "تاريخ البحث",
+      "Noor_Username": "اسم المستخدم في نور",
+      "Noor_EducationOffice": "مكتب التعليم",
+      "Noor_StudySystem": "نظام الدراسة",
+      "Noor_FileStatus": "حالة الملف",
+      "Noor_RecordStatus": "حالة السجل",
+      "Address_BuildingNumber": "رقم المبنى",
+      "Address_Street": "الشارع",
+      "Address_District": "الحي",
+      "Address_City": "المدينة",
+      "Address_PostalCode": "الرمز البريدي",
+      "Address_AdditionalNumber": "الرقم الإضافي",
+      "Address_ShortCode": "العنوان المختصر",
+      "Address_UnitNumber": "رقم الوحدة",
+      "NameAr_First": "الاسم الأول (عربي)",
+      "FirstNameAr": "الاسم الأول (عربي)",
+      "NameEn_First": "الاسم الأول (إنجليزي)",
+      "FirstNameEn": "الاسم الأول (إنجليزي)",
+      "NameAr_Father": "اسم الأب (عربي)",
+      "FatherNameAr": "اسم الأب (عربي)",
+      "NameEn_Father": "اسم الأب (إنجليزي)",
+      "FatherNameEn": "اسم الأب (إنجليزي)",
+      "NameAr_Grandfather": "اسم الجد (عربي)",
+      "GrandfatherNameAr": "اسم الجد (عربي)",
+      "NameEn_Grandfather": "اسم الجد (إنجليزي)",
+      "GrandfatherNameEn": "اسم الجد (إنجليزي)",
+      "NameAr_Family": "اسم العائلة (عربي)",
+      "FamilyNameAr": "اسم العائلة (عربي)",
+      "NameEn_Family": "اسم العائلة (إنجليزي)",
+      "FamilyNameEn": "اسم العائلة (إنجليزي)",
+      "NoteAr": "ملاحظة (عربي)",
+      "NoteEn": "ملاحظة (إنجليزي)"
     },
     "values": {
       "OwnTextObjective": {
@@ -573,6 +664,177 @@
           "0": "إضافة كما هو",
           "1": "تعديل وإضافة",
           "2": "إبقاء في الخطة فقط"
+        }
+      },
+      "AcademicYear": {
+        "Status": {
+          "0": "مخطط",
+          "1": "نشط",
+          "2": "مكتمل",
+          "3": "مؤرشف"
+        }
+      },
+      "AcademicTerm": {
+        "Status": {
+          "0": "مخطط",
+          "1": "نشط",
+          "2": "مكتمل"
+        },
+        "Kind": {
+          "0": "أساسي",
+          "1": "تكميلي"
+        }
+      },
+      "Group": {
+        "Status": {
+          "0": "مخطط",
+          "1": "نشط",
+          "2": "مغلق"
+        }
+      },
+      "Stage": {
+        "Status": {
+          "0": "نشط",
+          "1": "غير نشط"
+        }
+      },
+      "Grade": {
+        "Status": {
+          "0": "نشط",
+          "1": "غير نشط"
+        },
+        "ResultLayout": {
+          "1": "معدلات الفصول والساعات المعتمدة",
+          "2": "الدرجات الموزونة",
+          "3": "مستويات الإتقان"
+        }
+      },
+      "Subject": {
+        "Status": {
+          "0": "نشط",
+          "1": "غير نشط"
+        }
+      },
+      "Program": {
+        "Status": {
+          "0": "نشط",
+          "1": "غير نشط"
+        },
+        "ResultLayout": {
+          "1": "معدلات الفصول والساعات المعتمدة",
+          "2": "الدرجات الموزونة",
+          "3": "مستويات الإتقان"
+        },
+        "DurationUnit": {
+          "0": "أسابيع",
+          "1": "أشهر",
+          "2": "سنوات"
+        }
+      },
+      "GradeSubject": {
+        "Requirement": {
+          "0": "إلزامية",
+          "1": "اختيارية"
+        },
+        "ResultLayout": {
+          "1": "معدلات الفصول والساعات المعتمدة",
+          "2": "الدرجات الموزونة",
+          "3": "مستويات الإتقان"
+        }
+      },
+      "GradeSubjectPeriod": {
+        "Requirement": {
+          "0": "إلزامية",
+          "1": "اختيارية"
+        }
+      },
+      "TeachingAssignment": {
+        "Kind": {
+          "1": "مادة",
+          "2": "رائد الفصل"
+        },
+        "Role": {
+          "1": "المعلم الأساسي",
+          "2": "معلم مساعد"
+        }
+      },
+      "BranchCalendarSettings": {
+        "SchoolDays": {
+          "0": "الأحد",
+          "1": "الاثنين",
+          "2": "الثلاثاء",
+          "3": "الأربعاء",
+          "4": "الخميس",
+          "5": "الجمعة",
+          "6": "السبت"
+        }
+      },
+      "Student": {
+        "Status": {
+          "1": "متقدم",
+          "2": "منتظم",
+          "3": "منسحب",
+          "4": "منقول",
+          "5": "متخرج",
+          "6": "موقوف"
+        },
+        "Gender": {
+          "1": "ذكر",
+          "2": "أنثى"
+        },
+        "IdType": {
+          "1": "هوية وطنية",
+          "2": "إقامة",
+          "3": "جواز سفر",
+          "4": "أخرى"
+        },
+        "PrimaryLanguage": {
+          "Arabic": "العربية",
+          "English": "الإنجليزية",
+          "Other": "أخرى"
+        }
+      },
+      "ApplicationUser": {
+        "Gender": {
+          "1": "ذكر",
+          "2": "أنثى"
+        },
+        "IdType": {
+          "1": "هوية وطنية",
+          "2": "إقامة",
+          "3": "جواز سفر",
+          "4": "أخرى"
+        },
+        "PreferredLanguage": {
+          "ar": "العربية",
+          "en": "الإنجليزية"
+        }
+      },
+      "Role": {
+        "Level": {
+          "0": "المنصة",
+          "1": "الفرع"
+        }
+      },
+      "UserRoleAssignment": {
+        "ScopeType": {
+          "0": "المنصة",
+          "1": "الفرع"
+        }
+      },
+      "BranchService": {
+        "Kind": {
+          "0": "نوع تقييم",
+          "1": "نوع خطة",
+          "2": "خدمة",
+          "3": "تخصص",
+          "4": "فئة أدوات مساعدة",
+          "5": "أداة مساعدة"
+        },
+        "Status": {
+          "0": "متاح",
+          "1": "غير متاح مؤقتًا",
+          "2": "متوقف"
         }
       }
     },
@@ -595,7 +857,16 @@
       "Stage": "المرحلة",
       "Grade": "الصف",
       "Subject": "المادة",
-      "Program": "البرنامج"
+      "Program": "البرنامج",
+      "Student": "طالب",
+      "BranchCalendarSettings": "أيام الدراسة في الفرع",
+      "DayOff": "يوم إجازة",
+      "TeacherSubject": "مادة معلم",
+      "TeacherGrade": "صف معلم",
+      "TeacherSpecialization": "تخصص معلم",
+      "TeachingAssignment": "إسناد تدريس",
+      "GradeSubjectComponent": "جزء من درجة مادة الصف",
+      "GradeSubjectPeriod": "فصول مادة الصف"
     }
   },
   "definitions": {

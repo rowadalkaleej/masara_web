@@ -10,7 +10,14 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  StudentAbovePipe,
+} from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { GuardianPart, Iep } from '../data-access/models';
 import { NewDrafts } from '../data-access/new-drafts';
@@ -22,6 +29,7 @@ import {
   IepPersonPipe,
   IepStatusTag,
   IepStudentLinePipe,
+  IepStudentNamePipe,
 } from '../ui/iep-ui';
 import { ProgressAverageText } from '../ui/objective-progress';
 import { AccommodationsPart } from './accommodations-part';
@@ -63,6 +71,8 @@ import { TeamMeetingCard } from './team-meeting-card';
     RouterLink,
     TranslocoPipe,
     PageHeader,
+    StudentAbovePipe,
+    IepStudentNamePipe,
     AppDatePipe,
     LocalNamePipe,
     IepAgePipe,
@@ -101,7 +111,16 @@ import { TeamMeetingCard } from './team-meeting-card';
   providers: [ObjectiveAdder],
   template: `
     @let i = iep();
-    <app-page-header [title]="'iep.title' | transloco" [subtitle]="i.student | iepStudentLine">
+    <app-page-header
+      [title]="'iep.title' | transloco"
+      [subtitle]="i.student | iepStudentLine"
+      [above]="
+        i.student.id
+          | studentAbove
+            : (i.student | iepStudentName)
+            : [{ labelKey: 'iep.list.title', link: ['/iep/students', i.student.id] }]
+      "
+    >
       <div actions>
         <a matButton="outlined" [routerLink]="['/diagnosis/students', i.student.id]">{{
           'iep.diagnosisPage' | transloco

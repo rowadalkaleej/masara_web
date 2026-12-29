@@ -28,6 +28,7 @@ import {
   Tag,
   clearApiErrors,
   todayIn,
+  StudentAbovePipe,
 } from '@shared';
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
 import { ParentAnswer } from '../data-access/parent-item-models';
@@ -69,6 +70,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     RouterLink,
     TranslocoPipe,
     PageHeader,
+    StudentAbovePipe,
     AppDatePipe,
     LocalNamePipe,
     DxNamePipe,
@@ -96,6 +98,19 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           : ('diagnosis.sections.one' | transloco)
       "
       [subtitle]="section()?.student | dxStudentLine"
+      [above]="
+        section()
+          ? (section()!.student.id
+            | studentAbove
+              : (section()!.student | dxName)
+              : [
+                  {
+                    labelKey: 'diagnosis.studentPage.title',
+                    link: ['/diagnosis/students', section()!.student.id],
+                  },
+                ])
+          : []
+      "
     >
       <div actions>
         @if (section()?.canAssign) {
