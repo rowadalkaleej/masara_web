@@ -141,6 +141,7 @@
     "readReport": "Read a new progress report",
     "noHeadSupervisor": "No Head Supervisor appointed",
     "branchWithoutSupervisor": "Branch without a Supervisor",
+    "decideAppointment": "Appointment of a Supervisor to decide",
     "reviewObjective": "Objective needs review",
     "objectiveWithoutSession": "Objective without a session for some time",
     "checkObjective": "Follow-up check of an objective due",
@@ -163,6 +164,8 @@
     "readReport": "Open",
     "noHeadSupervisor": "Appoint",
     "branchWithoutSupervisor": "Appoint",
+    "openUsers": "Open the users",
+    "decideAppointment": "Open",
     "reviewObjective": "Open",
     "objectiveWithoutSession": "Open",
     "checkObjective": "Open",
@@ -183,7 +186,8 @@
     "sessionAlone": "Session {{number}}",
     "moreSessions": "Sessions: {{n}}",
     "since": "Since",
-    "updatedVersion": "Updated version"
+    "updatedVersion": "Updated version",
+    "appointmentWaits": "Appointment waits for the Branch Manager"
   },
   "numbers": {
     "myStudents": "My students",

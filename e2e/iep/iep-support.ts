@@ -44,6 +44,13 @@ export async function make(api: ApiAs, segment: string, prefix: string, rest: ob
   return { id, nameEn };
 }
 
+/** Publishes the Draft of a session form. Until then no IEP is offered the form. */
+export async function publishForm(head: ApiAs, formId: string): Promise<void> {
+  const form = `/api/v1/catalog/session-forms/${formId}`;
+  const { version } = await head.get<{ version: number }>(form);
+  await head.post(`${form}/publish`, { reachesActiveIeps: false }, version);
+}
+
 /** Makes a catalog entry of this run that is offered to students with a diagnosis of this category. */
 export async function makeLinked(
   api: ApiAs,

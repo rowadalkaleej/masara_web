@@ -82,6 +82,7 @@ describe('HomeQueue', () => {
       reportsOfWhoLeft: [],
       myStudents: [],
       uncoveredCareTeams: [],
+      appointmentsToDecide: [],
       mySections: [
         {
           sectionId: 'sec1',
@@ -192,6 +193,7 @@ describe('HomeQueue', () => {
       reportsOfWhoLeft: [],
       myStudents: [],
       uncoveredCareTeams: [],
+      appointmentsToDecide: [],
       mySections: [],
       myPendingObjectives: [],
       classAccommodations: [],

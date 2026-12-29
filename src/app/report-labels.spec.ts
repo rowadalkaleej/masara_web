@@ -285,6 +285,7 @@ describe('progress reports, with the real translations', () => {
         { ...unopened, studentId: 's2', reportId: 'r2', isUpdated: true },
       ],
       ...{ parentItemsToAnswer: [], activitiesToDo: [], myStudents: [], uncoveredCareTeams: [] },
+      appointmentsToDecide: [],
       ...{ mySections: [], myPendingObjectives: [], classAccommodations: [], sessionStudents: 0 },
       sessionsNeedingAction: { items: [], totalCount: 0 },
       worthALook: [],

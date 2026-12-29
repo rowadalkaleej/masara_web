@@ -1,7 +1,9 @@
 import { inject } from '@angular/core';
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
 import {
   AuthService,
+  BranchContextService,
+  FORBIDDEN_PATH,
   anyPermissionGuard,
   linkedBranchGuard,
   moduleTexts,
@@ -19,6 +21,19 @@ export const identityRoutes: Routes = [
     ...moduleTexts('identity'),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'users' },
+      {
+        path: 'supervisor-appointments',
+        // The dialog for the reason of a decline is one of Diagnosis.
+        ...moduleTexts('identity', 'diagnosis'),
+        // By the role, as in the API: no permission opens it.
+        canMatch: [
+          () =>
+            inject(BranchContextService).holdsRole(['branch_manager']) ||
+            inject(Router).parseUrl(FORBIDDEN_PATH),
+        ],
+        loadComponent: () =>
+          import('./feature-appointments/waiting-appointments').then((c) => c.WaitingAppointments),
+      },
       {
         path: 'users',
         canMatch: [anyPermissionGuard(P.usersView, P.supervisorsAppoint)],

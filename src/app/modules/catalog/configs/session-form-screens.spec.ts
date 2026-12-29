@@ -129,6 +129,7 @@ async function edit(attributes: Record<string, unknown>) {
   return { ...page, ...form(page), put, sent: () => put().request.body.attributes };
 }
 
+/** The page of a form that is published as it is, on the tab with what it asks. */
 async function details(attributes: Record<string, unknown>, permissions = READER) {
   const page = await open('/catalog/session-forms/f1', permissions);
   const references = Object.fromEntries(
@@ -142,7 +143,31 @@ async function details(attributes: Record<string, unknown>, permissions = READER
     .flush(detailsOf('f1', 'session_form', { attributes, references }));
   page.http.expectOne(`${FORMS}/f1/usage`).flush([]);
   await render(page);
+  page.http.expectOne(`${FORMS}/f1/versions`).flush({
+    hasUnpublishedChanges: false,
+    activeIeps: 0,
+    versions: [
+      {
+        number: 1,
+        publishedAt: '2026-12-01T10:00:00Z',
+        publishedByName: null,
+        reachesActiveIeps: true,
+        appliedAt: null,
+        appliedByName: null,
+        questions: attributes['questions'],
+        requiredAttachments: attributes['requiredAttachments'],
+      },
+    ],
+  });
+  await render(page);
   return page;
+}
+
+async function openContent(page: Page) {
+  [...page.el.querySelectorAll<HTMLElement>('[role="tab"]')]
+    .find((t) => t.textContent!.includes('sessionForms.content'))!
+    .click();
+  await render(page);
 }
 
 async function list(...forms: Record<string, unknown>[]) {
@@ -357,7 +382,9 @@ describe('the questions of a session form', () => {
   });
 
   it('are read in order in both languages, with their timing and required mark', async () => {
-    const { el } = await details(withQuestions(helped, slept));
+    const page = await details(withQuestions(helped, slept));
+    await openContent(page);
+    const { el } = page;
     const read = [...el.querySelectorAll('app-session-questions-view li')].map((li) => ({
       texts: [...li.querySelectorAll('p')].map((p) => [p.lang, p.textContent!.trim()]),
       timing: /questionTimings\.(BeforeSession|DuringOrAfterSession)/.exec(li.textContent!)![1],
@@ -410,7 +437,9 @@ describe('the required attachments of a session form', () => {
   });
 
   it('are read with their file kinds', async () => {
-    const { el } = await details({ ...DEFAULT, requiredAttachments: [video, report] });
+    const page = await details({ ...DEFAULT, requiredAttachments: [video, report] });
+    await openContent(page);
+    const { el } = page;
     const read = [...el.querySelectorAll('app-session-attachments-view li')];
     expect(read.map((li) => li.textContent!.trim())).toEqual([
       'catalog.values.fileKinds.Video',
@@ -421,11 +450,13 @@ describe('the required attachments of a session form', () => {
 
 describe('the session form page and list', () => {
   it('shows the links of a form, and says that it has no questions or attachments yet', async () => {
-    const { el } = await details({ ...DEFAULT, discipline: 'slt', category: 'asd' });
+    const page = await details({ ...DEFAULT, discipline: 'slt', category: 'asd' });
+    const { el } = page;
     expect([...el.querySelectorAll('dl.fields a.chip')].map((a) => a.getAttribute('href'))).toEqual(
       ['/catalog/disciplines/slt', '/catalog/medical-categories/asd'],
     );
-    const text = el.querySelector('dl.fields')!.textContent!;
+    await openContent(page);
+    const text = el.querySelector('app-session-form-content-tab')!.textContent!;
     expect(text).toContain('catalog.sessionForms.noQuestions');
     expect(text).toContain('catalog.sessionForms.noAttachments');
   });

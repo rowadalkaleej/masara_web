@@ -14,20 +14,21 @@ import { MatIcon } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
-import { ConfirmService, LevelBadge, ListSelect } from '@shared';
+import { AppDatePipe, ConfirmService, LevelBadge, ListSelect, LoadFailed, Tag } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
-import { AssignmentItem, UserAccess } from '../data-access/models';
+import { AssignmentItem, UserAccess, WaitingAppointment } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { AssignmentOptions, canRemoveAssignment } from '../ui/assignment-options';
 import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe, localName } from '../ui/local-name';
 import { showNotFoundOn404 } from '../ui/not-found';
+import { PersonNamePipe } from '../ui/person-name';
 
 /**
  * A user's access grouped Platform (the whole organization) and each branch (BR-IAM-005), as in the Sara example: two
  * branches, a different role in each. Add a role in a scope, or remove one, with the server checking that
  * the administrator may grant it (BR-014). Supervisors are appointed and removed only by holders of
- * `identity.supervisors.appoint`.
+ * `identity.supervisors.appoint`, and an appointment waits in its branch until a Branch Manager approves it.
  */
 @Component({
   selector: 'app-user-access',
@@ -43,6 +44,10 @@ import { showNotFoundOn404 } from '../ui/not-found';
     MatIconButton,
     MatIcon,
     ListSelect,
+    AppDatePipe,
+    LoadFailed,
+    PersonNamePipe,
+    Tag,
   ],
   template: `
     @if (error(); as e) {
@@ -78,7 +83,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
         <h2 class="card-title"><app-level-badge level="platform" /></h2>
         <ng-container *ngTemplateOutlet="list; context: { $implicit: a.platform }" />
       </div>
-      @for (branch of a.branches; track branch.branchId) {
+      @for (branch of branches(); track branch.branchId) {
         <div class="card">
           <h2 class="card-title">
             <app-level-badge level="branch" />
@@ -87,9 +92,38 @@ import { showNotFoundOn404 } from '../ui/not-found';
               <span class="muted">({{ 'status.inactive' | transloco }})</span>
             }
           </h2>
-          <ng-container *ngTemplateOutlet="list; context: { $implicit: branch.assignments }" />
+          @if (branch.assignments.length || !branch.waiting) {
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: branch.assignments }" />
+          }
+          @if (branch.waiting; as w) {
+            <div class="waiting">
+              <span>{{ 'identity.access.supervisor' | transloco }}</span>
+              <app-tag tone="warning">{{ 'identity.access.waits' | transloco }}</app-tag>
+              <span class="muted">
+                {{ 'identity.access.appointedBy' | transloco }}
+                <bdi>{{ w.appointedBy | personName }}</bdi> ·
+                <bdi>{{ w.appointedAt | appDate }}</bdi>
+              </span>
+              @if (canAppoint()) {
+                <button matButton type="button" [disabled]="busy()" (click)="withdraw(w)">
+                  {{ 'identity.access.withdraw' | transloco }}
+                </button>
+              }
+              @if (!w.userIsActive) {
+                <p class="why">{{ 'identity.access.userInactive' | transloco }}</p>
+              }
+              @if (branch.isActive && !w.branchHasManager) {
+                <p class="why">{{ 'identity.access.noManager' | transloco }}</p>
+              }
+            </div>
+          }
         </div>
       }
+    } @else if (!failed()) {
+      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+    }
+    @if (failed()) {
+      <app-load-failed (retry)="reload()" />
     }
 
     <ng-template #list let-items>
@@ -107,6 +141,7 @@ import { showNotFoundOn404 } from '../ui/not-found';
                 <button
                   matIconButton
                   type="button"
+                  [disabled]="busy()"
                   (click)="remove(item)"
                   [attr.aria-label]="'identity.access.remove' | transloco"
                 >
@@ -154,6 +189,19 @@ import { showNotFoundOn404 } from '../ui/not-found';
     .none {
       margin: 0;
     }
+    .waiting {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .assignments + .waiting {
+      margin-block-start: 12px;
+    }
+    .why {
+      flex-basis: 100%;
+      margin: 0;
+    }
   `,
 })
 export class UserAccessTab implements OnInit {
@@ -169,7 +217,21 @@ export class UserAccessTab implements OnInit {
   protected readonly canAssign = computed(() =>
     this.auth.hasPermissionAny([P.accessAssign, P.supervisorsAppoint]),
   );
+  protected readonly canAppoint = computed(() => this.auth.hasPermission(P.supervisorsAppoint));
   protected readonly access = signal<UserAccess | null>(null);
+  protected readonly failed = signal(false);
+  /** Those where the user holds a role, and those where nothing but an appointment waits. */
+  protected readonly branches = computed(() => {
+    const { branches = [], waitingAppointments = [] } = this.access() ?? {};
+    const held = branches.map((b) => ({
+      ...b,
+      waiting: waitingAppointments.find((w) => w.branch.id === b.branchId),
+    }));
+    const only = waitingAppointments
+      .filter((w) => !branches.some((b) => b.branchId === w.branch.id))
+      .map((w) => ({ ...w.branch, branchId: w.branch.id, assignments: [], waiting: w }));
+    return [...held, ...only].sort((a, b) => a.code.localeCompare(b.code));
+  });
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected roleId: string | null = null;
@@ -202,10 +264,12 @@ export class UserAccessTab implements OnInit {
     this.api
       .assignRole(this.userId(), this.roleId, this.needsBranch() ? this.branchId : null)
       .subscribe({
-        next: () => {
+        next: ({ isWaiting }) => {
           this.busy.set(false);
           this.roleId = null;
-          this.notifications.success('identity.access.assigned');
+          this.notifications.success(
+            isWaiting ? 'identity.access.appointed' : 'identity.access.assigned',
+          );
           this.reload();
         },
         error: (error: ApiError) => {
@@ -225,16 +289,54 @@ export class UserAccessTab implements OnInit {
     if (!ok) {
       return;
     }
+    this.busy.set(true);
+    this.error.set(null);
     this.api.unassignRole(this.userId(), item.id).subscribe({
-      next: () => this.reload(),
-      error: (error: ApiError) => this.error.set(inlineErrorKey(error)),
+      next: () => {
+        this.busy.set(false);
+        this.reload();
+      },
+      error: (error: ApiError) => {
+        this.busy.set(false);
+        this.error.set(inlineErrorKey(error));
+      },
     });
   }
 
-  private reload(): void {
+  protected async withdraw({ id, branch }: WaitingAppointment): Promise<void> {
+    const ok = await this.confirm.ask({
+      titleKey: 'identity.access.withdraw',
+      messageKey: 'identity.access.withdrawConfirm',
+      params: { branch: localName(this.language.code(), branch.nameAr, branch.nameEn) },
+      acceptKey: 'identity.access.withdraw',
+      danger: true,
+    });
+    if (!ok) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    this.api.withdrawAppointment(this.userId(), id).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.notifications.success('identity.access.withdrawn');
+        this.reload();
+      },
+      error: (error: ApiError) => {
+        this.busy.set(false);
+        this.error.set(inlineErrorKey(error));
+        // Decided or withdrawn meanwhile: what stands here is out of date.
+        if (error.status === 404) this.reload();
+      },
+    });
+  }
+
+  protected reload(): void {
+    this.failed.set(false);
     this.api.userAccess(this.userId()).subscribe({
       next: (access) => this.access.set(access),
       error: (error: ApiError) => {
+        this.failed.set(error.status !== 404);
         // Only when the page opens: after a change it stays, whatever the caller can still reach.
         if (!this.access()) {
           showNotFoundOn404(this.router, error);

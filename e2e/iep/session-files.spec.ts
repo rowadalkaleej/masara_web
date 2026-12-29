@@ -13,6 +13,7 @@ import {
 import {
   activate,
   makeLinked,
+  publishForm,
   sessionPaths,
   startedDraft,
   writeWithResponsible,
@@ -58,6 +59,7 @@ test('a teacher answers a session form and uploads a film from a phone, and a gu
     ],
     requiredAttachments: [{ fileKind: 'Video' }],
   });
+  await publishForm(head, form.id);
   await head.post(`/api/v1/iep/ieps/${iepId}/session-forms`, { sessionFormId: form.id });
   await writeWithResponsible(head, iepId, ASKS, specialistId);
   await activate(head, iepId, {

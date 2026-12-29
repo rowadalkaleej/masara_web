@@ -16,6 +16,7 @@ const empty = (): HomeData => ({
   reportsOfWhoLeft: [],
   myStudents: [],
   uncoveredCareTeams: [],
+  appointmentsToDecide: [],
   mySections: [],
   myPendingObjectives: [],
   classAccommodations: [],
@@ -58,6 +59,22 @@ describe('home tasks', () => {
         note: { key: 'home.notes.updatedVersion' },
       },
     });
+  });
+
+  it('has a task for each appointment that waits, and one with their number in the summary', () => {
+    const waits = (ar: string, en: string | null) => ({
+      user: { fullName: ar, fullNameEn: en },
+      branch: { nameAr: 'الرياض', nameEn: 'Riyadh' },
+    });
+    const appointmentsToDecide = [waits('هدى', 'Huda'), waits('عمر', null)];
+    const tasks = buildTasks({ ...empty(), appointmentsToDecide }, names);
+    expect(tasks.map((t) => [t.kind, t.about.en, t.detail.en, t.tone, t.link])).toEqual([
+      ['decideAppointment', 'Huda', 'Riyadh', 'gold', ['/identity/supervisor-appointments']],
+      ['decideAppointment', 'عمر', 'Riyadh', 'gold', ['/identity/supervisor-appointments']],
+    ]);
+    expect(summarizeTasks(tasks)).toMatchObject([
+      { count: 2, about: { ar: 'هدى، عمر' }, link: ['/identity/supervisor-appointments'] },
+    ]);
   });
 
   it('has a task for each session to finish, and one line for those that are left', () => {
@@ -230,6 +247,7 @@ describe('home tasks', () => {
       const lines = withSupervision({
         hasHeadSupervisor: true,
         branchIdsWithoutSupervisor: ['jed', 'ruh'],
+        branchIdsWithWaitingAppointment: ['jed'],
       });
       expect(lines.map((t) => [t.kind, t.about.en, t.link, t.queryParams])).toEqual([
         ['branchWithoutSupervisor', 'Riyadh', ['/identity/users'], { inBranch: 'ruh' }],
@@ -237,17 +255,37 @@ describe('home tasks', () => {
       ]);
     });
 
+    it('says where an appointment waits, and offers to appoint where none does', () => {
+      const [riyadh, jeddah] = withSupervision({
+        hasHeadSupervisor: true,
+        branchIdsWithoutSupervisor: ['jed', 'ruh'],
+        branchIdsWithWaitingAppointment: ['jed'],
+      });
+      expect([riyadh.note, riyadh.actionKey]).toEqual([undefined, undefined]);
+      expect([jeddah.note?.key, jeddah.actionKey]).toEqual([
+        ...['home.notes.appointmentWaits', 'home.actions.openUsers'],
+      ]);
+    });
+
     it('says once that there is no Head Supervisor', () => {
-      const lines = withSupervision({ hasHeadSupervisor: false, branchIdsWithoutSupervisor: [] });
+      const lines = withSupervision({
+        hasHeadSupervisor: false,
+        branchIdsWithoutSupervisor: [],
+        branchIdsWithWaitingAppointment: [],
+      });
       expect(lines.map((t) => [t.kind, t.link])).toEqual([
         ['noHeadSupervisor', ['/identity/users']],
       ]);
     });
 
     it('says nothing when all are appointed, or to whom the API does not tell it', () => {
-      expect(withSupervision({ hasHeadSupervisor: true, branchIdsWithoutSupervisor: [] })).toEqual(
-        [],
-      );
+      expect(
+        withSupervision({
+          hasHeadSupervisor: true,
+          branchIdsWithoutSupervisor: [],
+          branchIdsWithWaitingAppointment: [],
+        }),
+      ).toEqual([]);
       expect(withSupervision(null)).toEqual([]);
     });
   });

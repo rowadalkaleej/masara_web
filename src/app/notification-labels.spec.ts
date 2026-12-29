@@ -25,6 +25,32 @@ const template: TemplateItem = {
 describe('notification template labels, with the real translations', () => {
   it.each([
     {
+      key: 'identity.supervisor_appointment_made',
+      language: 'en',
+      label: 'Appointment of a Supervisor waiting for the Branch Manager',
+    },
+    {
+      key: 'identity.supervisor_appointment_made',
+      language: 'ar',
+      label: 'تعيين مشرف بانتظار موافقة مدير الفرع',
+    },
+    {
+      key: 'identity.supervisor_appointment_approved',
+      language: 'en',
+      label: 'Appointment of a Supervisor approved',
+    },
+    {
+      key: 'identity.supervisor_appointment_approved',
+      language: 'ar',
+      label: 'الموافقة على تعيين مشرف',
+    },
+    {
+      key: 'identity.supervisor_appointment_declined',
+      language: 'en',
+      label: 'Appointment of a Supervisor declined',
+    },
+    { key: 'identity.supervisor_appointment_declined', language: 'ar', label: 'رفض تعيين مشرف' },
+    {
       key: 'iep.session_file_to_see',
       language: 'en',
       label: 'File of a session shown to the guardians',
@@ -450,7 +476,7 @@ describe('notification template labels, with the real translations', () => {
 
   /** What the API fills, in one template or another. */
   const FILLED =
-    'student number link code minutes grade group branch what title reason date outcome from to count requested due until'.split(
+    'student number link code minutes grade group branch what title reason date outcome from to count requested due until user by'.split(
       ' ',
     );
   it.each([ar, en])('lists every placeholder that the API fills, and no other', ({ templates }) => {

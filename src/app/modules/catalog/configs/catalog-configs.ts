@@ -1,8 +1,10 @@
 import { DefinitionField, DefinitionScreenConfig, DefinitionWarnings } from '@shared';
 import { ACADEMIC } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
+import { SessionFormsApi } from '../data-access/session-forms.api';
 import { ChecklistTabs } from '../feature-checklists/checklist-tabs';
 import { MedicalLinks } from '../feature-medical-links/medical-links';
+import { SessionFormVersions } from '../feature-session-forms/session-form-versions';
 import { MasteryField, MasteryView } from '../ui/mastery';
 import {
   HIGHEST_RATING,
@@ -22,7 +24,12 @@ import {
 } from '../ui/session-form-items';
 import { SubtypesField, SubtypesView } from '../ui/subtypes';
 import { SkillItemTabs } from '../feature-skill-items/skill-item-tabs';
-import { CHECKLIST_VERSION, DEFAULT_TEMPLATE, STANDARD_SET_ENTRY } from './catalog-records';
+import {
+  CHECKLIST_VERSION,
+  DEFAULT_TEMPLATE,
+  SESSION_FORM_VERSION,
+  STANDARD_SET_ENTRY,
+} from './catalog-records';
 
 /** The seeded template every IEP can start on. It fits every age, is always active and is never deleted. */
 export function isStandardTemplate(entry: { code: string }): boolean {
@@ -412,6 +419,9 @@ const isSharedDefault = (form: { attributes?: Record<string, unknown> | null }) 
 
 export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'dynamic_form', {
   neverDeleted: isSharedDefault,
+  records: [STANDARD_SET_ENTRY, SESSION_FORM_VERSION],
+  entryTabs: SessionFormVersions,
+  marks: SessionFormsApi,
   fields: [
     f('discipline', 'reference', {
       targetType: 'catalog.discipline',
@@ -444,6 +454,7 @@ export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'd
       format: questionsText,
       initial: [],
       emptyKey: T('sessionForms.noQuestions'),
+      onOverview: false,
       hintKey: T('sessionForms.questionsHint'),
     }),
     f('requiredAttachments', 'custom', {
@@ -452,6 +463,7 @@ export const SESSION_FORMS = specialEducation('session_form', 'sessionForms', 'd
       format: attachmentsText,
       initial: [],
       emptyKey: T('sessionForms.noAttachments'),
+      onOverview: false,
       hintKey: T('sessionForms.attachmentsHint'),
     }),
     ageRanges({ sectionKey: T('sections.links'), hiddenFor: isSharedDefault }),

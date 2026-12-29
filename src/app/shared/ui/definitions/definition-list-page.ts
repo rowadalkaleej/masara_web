@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
@@ -39,6 +47,7 @@ import { DefinitionActions } from './definition-actions.service';
 import { DefinitionPicker } from '../fields/definition-picker';
 
 const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 };
+const NO_MARKS: ReadonlyMap<string, string> = new Map();
 
 /**
  * The list screen of any config-driven definition type: search, status, review and attribute filters, a parent
@@ -218,6 +227,9 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
             <span [class.muted]="!row.isEffectivelyActive" [title]="other(row)">{{
               row | localName
             }}</span>
+            @if (marks().get(row.id); as mark) {
+              <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+            }
           }
           @case ('parent') {
             {{ parentName(row.parentId) }}
@@ -303,6 +315,9 @@ const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 
     }
     .parent-filter {
       min-inline-size: 14rem;
+    }
+    .mark {
+      margin-inline-start: 8px;
     }
   `,
 })
@@ -431,6 +446,15 @@ export class DefinitionListPage {
       startWith(EMPTY),
     ),
     { requireSync: true },
+  );
+
+  private readonly injector = inject(Injector);
+  /** Beside the names, by the id of the row. */
+  protected readonly marks = toSignal(
+    toObservable(computed(() => this.config().marks)).pipe(
+      switchMap((type) => (type ? this.injector.get(type).marks() : of(NO_MARKS))),
+    ),
+    { initialValue: NO_MARKS },
   );
 
   protected setFilter<T>(target: { set(value: T): void }, value: T): void {

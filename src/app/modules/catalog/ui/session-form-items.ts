@@ -18,30 +18,18 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, Translate, listText } from '@shared';
+import {
+  FILE_KINDS,
+  QUESTION_TIMINGS,
+  SessionAttachment,
+  SessionQuestion,
+} from '../data-access/session-forms.api';
 import { errorRow } from './subtypes';
-
-/** When a question is shown, as the API names it. */
-export const QUESTION_TIMINGS = ['BeforeSession', 'DuringOrAfterSession'] as const;
-/** The kinds of file a required attachment can ask for. */
-export const FILE_KINDS = ['Audio', 'Video', 'Photo', 'ReportFile'] as const;
 
 /** The API's limits. The messages (`catalog.sessionForms.*Full`, `catalog.errors.session_forms.*`) name them too. */
 const MAX_QUESTIONS = 100;
 const MAX_ATTACHMENTS = 20;
 const MAX_TEXT = 2000;
-
-/** The API gives an item its id. Without one it is new, so an item that has one must be sent back with it. */
-export interface SessionQuestion {
-  id?: string;
-  text: { ar: string; en: string };
-  timing: (typeof QUESTION_TIMINGS)[number] | null;
-  required: boolean;
-}
-
-export interface SessionAttachment {
-  id?: string;
-  fileKind: (typeof FILE_KINDS)[number];
-}
 
 /** The first question at fault, as the API would report it, or null when there is none. */
 function questionsError(questions: readonly SessionQuestion[]): ValidationErrors | null {

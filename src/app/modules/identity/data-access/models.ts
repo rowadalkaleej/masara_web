@@ -140,6 +140,32 @@ export interface UserAccess {
   userId: string;
   platform: AssignmentItem[];
   branches: BranchAccess[];
+  /** One for a branch at most. Its branch is among `branches` only when the user holds a role there too. */
+  waitingAppointments: WaitingAppointment[];
+}
+
+/** `POST users/{id}/access`. With `isWaiting` the id is that of a waiting appointment. */
+export interface GivenRole {
+  id: string;
+  isWaiting: boolean;
+}
+
+export interface AppointmentPerson {
+  id: string;
+  fullName: string;
+  fullNameEn: string | null;
+}
+
+/** An appointment of a Supervisor that no Branch Manager of the branch has decided yet. */
+export interface WaitingAppointment {
+  id: string;
+  user: AppointmentPerson;
+  /** It is not approved while the account of the user is deactivated. */
+  userIsActive: boolean;
+  branch: BranchOption;
+  branchHasManager: boolean;
+  appointedBy: AppointmentPerson;
+  appointedAt: string;
 }
 
 export interface SecurityEventItem {

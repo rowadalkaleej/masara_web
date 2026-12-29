@@ -1,6 +1,7 @@
 import { Signal, Type } from '@angular/core';
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@core';
+import type { Observable } from 'rxjs';
 import { unsavedChangesGuard } from '../guards/unsaved-changes.guard';
 import type { AuditChange } from '../ui/audit-table/audit-table';
 import { DefinitionDetails, DefinitionSummary } from './definition.models';
@@ -76,6 +77,8 @@ export interface DefinitionField {
    * page (`entryTabs`) keep the links, which its overview then leaves out. The history still names it.
    */
   onForm?: false;
+  /** False when a tab of the entry's page (`entryTabs`) shows it, and its overview does not. */
+  onOverview?: false;
 }
 
 /**
@@ -86,11 +89,19 @@ export interface DefinitionEntryTabs {
   readonly tabs: Signal<readonly { key: string; labelKey: string; count?: number }[]>;
   /** The content of every tab: a component with input `tab`, the tab's key. */
   readonly component: Type<unknown>;
-  /** Grows with every change made on the tabs, for the page to read the entry again. */
+  /** What stands above all the tabs, without inputs. */
+  readonly header?: Type<unknown>;
+  /** Grows with every change made on the tabs or above them, for the page to read the entry again. */
   readonly changes: Signal<number>;
   read(type: string, id: string): void;
   /** The entry, each time the page has read it, for tabs that show more of it. */
   show?(entry: DefinitionDetails): void;
+}
+
+/** What a list says beside the names of some entries, where the entries themselves do not tell it. */
+export interface DefinitionMarks {
+  /** The translation keys of the marks, by the id of the entry. None when they cannot be read: the list is still of use. */
+  marks(): Observable<ReadonlyMap<string, string>>;
 }
 
 /** What the API may find missing on an entry, shown on its page as a warning. */
@@ -178,6 +189,8 @@ export interface DefinitionScreenConfig {
   children?: readonly DefinitionChildren[];
   /** Further tabs of the details page. */
   entryTabs?: Type<DefinitionEntryTabs>;
+  /** Marks beside the names in the list: a service provided in root, asked once for all the entries. */
+  marks?: Type<DefinitionMarks>;
   warnings?: DefinitionWarnings;
   /** A note shown on the list and form (translation key). */
   noteKey?: string;

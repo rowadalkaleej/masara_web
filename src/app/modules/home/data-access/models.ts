@@ -61,7 +61,12 @@ export interface OrganizationOverview {
     userCount: number;
   }[];
   /** Null for everyone but the two administrators. A deactivated branch is not in it. */
-  supervision: { hasHeadSupervisor: boolean; branchIdsWithoutSupervisor: string[] } | null;
+  supervision: {
+    hasHeadSupervisor: boolean;
+    branchIdsWithoutSupervisor: string[];
+    /** Where the appointment of a Supervisor waits for the Branch Manager. The branch can be among those without one too. */
+    branchIdsWithWaitingAppointment: string[];
+  } | null;
 }
 
 /** `GET students/my-children`. */
@@ -160,6 +165,12 @@ export interface UncoveredCareTeam {
   student: DiagnosisStudent;
   /** How many required specializations nobody covers. */
   missingCount: number;
+}
+
+/** `GET identity/supervisor-appointments`: the appointment of a Supervisor that waits in a branch the caller manages (only what the home needs). */
+export interface AppointmentToDecide {
+  user: { fullName: string; fullNameEn: string | null };
+  branch: { nameAr: string; nameEn: string };
 }
 
 /** `GET diagnosis/sections/mine`: a section the caller has to fill. Returned ones come first, then the oldest. */
@@ -274,6 +285,7 @@ export interface HomeData {
   overviewBranches: OverviewBranch[] | null;
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
+  appointmentsToDecide: AppointmentToDecide[];
   mySections: MySection[];
   myPendingObjectives: MyPendingObjective[];
   careTeamStudents: CareTeamStudents;

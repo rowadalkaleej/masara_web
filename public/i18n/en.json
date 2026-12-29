@@ -451,6 +451,11 @@
         "Create": "New version of the checklist's items",
         "Update": "Version of the checklist's items changed",
         "Delete": "Version of the checklist's items deleted"
+      },
+      "SessionFormVersion": {
+        "Create": "Version of the session form published",
+        "Update": "Version applied to the Active IEPs",
+        "Delete": "Version of the session form deleted"
       }
     },
     "fields": {

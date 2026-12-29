@@ -10,6 +10,7 @@ import { HomeApi } from './home.api';
 import { CatalogWork, HomeData } from './models';
 
 const UNCOVERED = '/api/v1/diagnosis/care-team/uncovered';
+const APPOINTMENTS = '/api/v1/identity/supervisor-appointments';
 const SECTIONS = '/api/v1/diagnosis/sections/mine';
 const PENDING = '/api/v1/iep/pending-objectives/mine';
 const STUDENTS = '/api/v1/diagnosis/care-team/my-students?page=1&pageSize=5';
@@ -35,7 +36,9 @@ const line = {
 describe('the parts of the staff home', () => {
   let answerAction: (asked: TestRequest) => void;
   let answerAttention: (asked: TestRequest) => void;
+  let answerAppointments: (asked: TestRequest) => void;
   beforeEach(() => {
+    answerAppointments = (asked) => asked.flush([]);
     answerAttention = (asked) => asked.flush({ waitsForDecision: [], worthALook: [] });
     answerAction = (asked) => asked.flush({ items: [], totalCount: 0 });
   });
@@ -93,8 +96,28 @@ describe('the parts of the staff home', () => {
     } else {
       http.expectNone(BRANCHES);
     }
+    if (systemKeys.includes('branch_manager')) answerAppointments(http.expectOne(APPOINTMENTS));
+    else http.expectNone(APPOINTMENTS);
     return { http, data: () => data };
   }
+
+  it('have the appointments that wait for a Branch Manager, and nobody else asks for them', () => {
+    const appointment = {
+      user: { fullName: 'هدى', fullNameEn: 'Huda' },
+      branch: { nameAr: 'الرياض', nameEn: 'Riyadh' },
+    };
+    answerAppointments = (asked) => asked.flush([appointment]);
+    const { http, data } = setUp('branch_manager');
+    http.expectOne(UNCOVERED).flush([]);
+    expect(data()!.appointmentsToDecide).toEqual([appointment]);
+  });
+
+  it('show without the appointments when those could not be read', () => {
+    answerAppointments = (asked) => asked.flush(null, { status: 503, statusText: 'Unavailable' });
+    const { http, data } = setUp('branch_manager');
+    http.expectOne(UNCOVERED).flush([]);
+    expect(data()!.appointmentsToDecide).toEqual([]);
+  });
 
   it('have the care teams that miss a required specialization, for a Branch Manager', () => {
     const { http, data } = setUp('branch_manager');
@@ -268,7 +291,11 @@ describe('the parts of the staff home', () => {
 
 describe('the parts of the staff home that depend on who may fix or answer something', () => {
   const OVERVIEW = '/api/v1/organization/overview';
-  const supervision = { hasHeadSupervisor: false, branchIdsWithoutSupervisor: ['b1'] };
+  const supervision = {
+    hasHeadSupervisor: false,
+    branchIdsWithoutSupervisor: ['b1'],
+    branchIdsWithWaitingAppointment: [],
+  };
 
   /** Works in b1 and holds these roles there; b2 is another branch of theirs. */
   function setUp(systemKeys: string[], permissions: string[] = []) {

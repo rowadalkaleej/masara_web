@@ -24,6 +24,7 @@ export type TaskKind =
   | 'branchWithoutManager'
   | 'noHeadSupervisor'
   | 'branchWithoutSupervisor'
+  | 'decideAppointment'
   | 'uncoveredCareTeam'
   | 'answerQuestions'
   | 'doActivities'
@@ -35,6 +36,8 @@ export interface HomeTask {
   kind: TaskKind;
   /** Its title, when that of the kind (`home.tasks.*`) does not say enough. */
   titleKey?: string;
+  /** The words of its button, when those of the kind (`home.actions.*`) do not fit. */
+  actionKey?: string;
   /** What it is about: subject, branch (shown as the title's second half). */
   about: Bilingual;
   /** The line under the title: group, branch code (data, both languages). */
@@ -267,15 +270,30 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
   }
   for (const b of data.overview?.branches ?? []) {
     if (!supervision?.branchIdsWithoutSupervisor.includes(b.id)) continue;
+    const waits = supervision.branchIdsWithWaitingAppointment.includes(b.id);
     tasks.push({
       kind: 'branchWithoutSupervisor',
       about: both(b.nameAr, b.nameEn),
       detail: both(b.code, b.code),
+      note: waits ? { key: 'home.notes.appointmentWaits', params: {} } : undefined,
+      actionKey: waits ? 'home.actions.openUsers' : undefined,
       due: null,
       count: 1,
       tone: 'red',
       link: ['/identity/users'],
       queryParams: { inBranch: b.id },
+    });
+  }
+
+  for (const { user, branch: b } of data.appointmentsToDecide) {
+    tasks.push({
+      kind: 'decideAppointment',
+      about: both(user.fullName, user.fullNameEn),
+      detail: both(b.nameAr, b.nameEn),
+      due: null,
+      count: 1,
+      tone: 'gold',
+      link: ['/identity/supervisor-appointments'],
     });
   }
 

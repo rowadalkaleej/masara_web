@@ -103,6 +103,7 @@
     "language": "Preferred language",
     "initialRoles": "Roles",
     "initialRolesHint": "Optional. More can be added later from the user's Access tab.",
+    "supervisorWaits": "The appointment as Supervisor waits until the Branch Manager approves it. Until then the user has no rights of a Supervisor in this branch.",
     "addRole": "Add role",
     "removeRole": "Remove role",
     "sendInvitation": "Send an invitation email",
@@ -145,7 +146,34 @@
     "none": "No roles here.",
     "remove": "Remove role",
     "removeConfirm": "Remove the role {{role}}?",
-    "roleInactive": "role deactivated"
+    "roleInactive": "role deactivated",
+    "appointed": "The appointment now waits for the Branch Manager. The user has no rights of a Supervisor until it is approved.",
+    "supervisor": "Special Education Supervisor",
+    "waits": "Waiting for the Branch Manager",
+    "appointedBy": "Appointed by",
+    "noManager": "This branch has no Branch Manager yet. The appointment waits until there is one.",
+    "userInactive": "The account of this user is deactivated. The appointment can be approved once it is activated.",
+    "withdraw": "Withdraw",
+    "withdrawConfirm": "Withdraw the appointment as Supervisor in {{branch}}? The Branch Manager can no longer approve it then.",
+    "withdrawn": "The appointment was withdrawn."
+  },
+  "appointments": {
+    "title": "Waiting appointments",
+    "subtitle": "Supervisors appointed in the branches you manage.",
+    "user": "Appointed Supervisor",
+    "appointedAt": "Appointed on",
+    "actions": "Decision",
+    "approve": "Approve",
+    "approveOf": "Approve the appointment of {{name}}",
+    "approved": "The appointment was approved. The Supervisor now has their rights in the branch.",
+    "decline": "Decline",
+    "declineOf": "Decline the appointment of {{name}}",
+    "declineTitle": "Decline the appointment",
+    "declineIntro": "The appointment of {{name}} as Supervisor in {{branch}} is removed. Whoever made it is told the reason.",
+    "declined": "The appointment was declined.",
+    "reason": "Reason",
+    "userInactive": "Account deactivated",
+    "empty": "No appointment waits for you"
   },
   "sessions": {
     "none": "No active sessions.",
@@ -196,7 +224,11 @@
       "roleDeactivated": "Role deactivated",
       "accessRevokedByAdmin": "Access revoked by administrator",
       "roleActivated": "Role activated",
-      "roleUpdated": "Role updated"
+      "roleUpdated": "Role updated",
+      "supervisorAppointmentMade": "Supervisor appointed",
+      "supervisorAppointmentApproved": "Appointment of a Supervisor approved",
+      "supervisorAppointmentDeclined": "Appointment of a Supervisor declined",
+      "supervisorAppointmentWithdrawn": "Appointment of a Supervisor withdrawn"
     },
     "details": {
       "reason": "Reason",
@@ -296,9 +328,14 @@
       "access": {
         "not_found": "The assignment was not found.",
         "already_assigned": "The user already holds this role in this scope.",
+        "already_waiting": "This user is already appointed in this branch, and the appointment waits for the Branch Manager.",
         "role_inactive": "A deactivated role cannot be assigned.",
         "branch_required": "Choose the branch for a branch-level role.",
         "last_platform_admin": "At least one active platform administrator must remain."
+      },
+      "supervisor_appointments": {
+        "not_found": "This appointment no longer waits. Somebody else approved, declined or withdrew it.",
+        "user_inactive": "The account of this user is deactivated. The appointment can be approved once an administrator activates it."
       },
       "delegation": {
         "exceeds_scope": "You cannot grant more access than you hold."

@@ -141,6 +141,7 @@
     "readReport": "قراءة تقرير تقدم جديد",
     "noHeadSupervisor": "لم يُعيَّن مشرف عام للتربية الخاصة",
     "branchWithoutSupervisor": "فرع بلا مشرف تربية خاصة",
+    "decideAppointment": "تعيين مشرف بانتظار موافقتك",
     "reviewObjective": "هدف يحتاج إلى مراجعة",
     "objectiveWithoutSession": "هدف بلا جلسات منذ مدة",
     "checkObjective": "حان فحص المتابعة لهدف",
@@ -163,6 +164,8 @@
     "readReport": "فتح",
     "noHeadSupervisor": "تعيين مشرف",
     "branchWithoutSupervisor": "تعيين مشرف",
+    "openUsers": "عرض المستخدمين",
+    "decideAppointment": "فتح",
     "reviewObjective": "فتح",
     "objectiveWithoutSession": "فتح",
     "checkObjective": "فتح",
@@ -183,7 +186,8 @@
     "sessionAlone": "الجلسة {{number}}",
     "moreSessions": "عدد الجلسات: {{n}}",
     "since": "منذ",
-    "updatedVersion": "نسخة محدّثة"
+    "updatedVersion": "نسخة محدّثة",
+    "appointmentWaits": "تعيين بانتظار موافقة مدير الفرع"
   },
   "numbers": {
     "myStudents": "طلابي",

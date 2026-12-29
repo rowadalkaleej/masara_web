@@ -12,6 +12,7 @@ import {
 } from '@core';
 import {
   ActivitiesToDo,
+  AppointmentToDecide,
   AssignedStudent,
   CareTeamStudents,
   CatalogWork,
@@ -34,7 +35,7 @@ import {
 } from './models';
 import { HP } from './permissions';
 
-/** The care teams to complete are for the Branch Manager only, and no permission is theirs alone. */
+/** The care teams to complete and the appointments to decide are for the Branch Manager only, and no permission is theirs alone. */
 const BRANCH_MANAGER = ['branch_manager'];
 
 /** The accommodations in class are for who teaches a group. */
@@ -188,6 +189,9 @@ export class HomeApi {
       uncoveredCareTeams: this.branch.holdsRole(BRANCH_MANAGER)
         ? this.get<UncoveredCareTeam[]>('/diagnosis/care-team/uncovered', [])
         : of([]),
+      appointmentsToDecide: this.branch.holdsRole(BRANCH_MANAGER)
+        ? this.get<AppointmentToDecide[]>('/identity/supervisor-appointments', [])
+        : of([]),
       mySections: onCareTeams ? this.get<MySection[]>('/diagnosis/sections/mine', []) : of([]),
       myPendingObjectives: this.branch.holdsRole(OBJECTIVE_AUTHORS)
         ? this.get<MyPendingObjective[]>('/iep/pending-objectives/mine', [])
@@ -267,6 +271,7 @@ export class HomeApi {
         overview: null,
         myStudents: [],
         uncoveredCareTeams: [],
+        appointmentsToDecide: [],
         mySections: [],
         myPendingObjectives: [],
         careTeamStudents: NO_STUDENTS,
