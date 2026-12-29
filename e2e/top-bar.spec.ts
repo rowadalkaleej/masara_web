@@ -61,6 +61,7 @@ async function simulateApi(page: Page, fullName: string, branchName = BRANCH): P
     '/api/v1/iep/sessions/mine/today': {
       ...{ today: null, left: 0, sessions: [], running: null, leftOpen: [], done: [] },
     },
+    '/api/v1/iep/attention-list/mine': { items: [] },
     '/api/v1/diagnosis/care-team/my-students': { items: [], totalCount: 0 },
     // Whether the sidebar has the conversations they were added to.
     '/api/v1/conversations/added': { items: [], totalCount: 0 },

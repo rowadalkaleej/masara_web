@@ -250,6 +250,7 @@ describe('HomeQueue', () => {
       const unopened = (conversationId: string, studentId: string) => ({
         conversationId,
         studentId,
+        hasNewMessage: true,
       });
       const el = await open({
         ...{ ...data, parentItemsToAnswer: [] },
@@ -327,6 +328,39 @@ describe('HomeQueue', () => {
         '15/03/2026 – 15/06/2026',
       );
       expect(task.querySelector('a')!.getAttribute('href')).toBe('/my-children/s2/reports/r1');
+    });
+
+    it('has one line for a report that answers a request, and two things when a message came with it', async () => {
+      const report = {
+        ...{ studentId: 's2', reportId: 'r1', kind: 'OnDemand' as const, isUpdated: false },
+        ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
+      };
+      const request = { conversationId: 'c1', studentId: 's2', hasNewMessage: false };
+      const newIn = async (hasNewMessage: boolean) => {
+        const el = await open({
+          ...{ ...data, parentItemsToAnswer: [], unopenedReports: [report] },
+          unopenedConversations: [{ ...request, hasNewMessage }],
+        });
+        return [...el.querySelectorAll('.child .new a')];
+      };
+      const [line, ...more] = await newIn(false);
+      expect(more).toEqual([]);
+      expect(line.getAttribute('href')).toBe('/my-children/s2/reports/r1');
+      expect(line.textContent).toContain('home.card.report');
+
+      TestBed.resetTestingModule();
+      const [both] = await newIn(true);
+      expect(both.getAttribute('href')).toBe('/conversations');
+      expect(both.textContent).toContain('home.card.news');
+    });
+
+    it('has no line for a request with a report that the guardian opened before it was linked', async () => {
+      const request = { conversationId: 'c1', studentId: 's2', hasNewMessage: false };
+      const el = await open({
+        ...{ ...data, parentItemsToAnswer: [], unopenedReports: [] },
+        unopenedConversations: [request],
+      });
+      expect(el.querySelectorAll('.child .line')).toHaveLength(0);
     });
 
     it('says "updated" of a report that took the place of one before', async () => {

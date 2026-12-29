@@ -20,7 +20,9 @@ describe('the cards of a guardian', () => {
     ...{ studentId: 's1', reportId, kind: 'OnDemand' as const, isUpdated },
     ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
   });
-  const conversation = (conversationId: string) => ({ conversationId, studentId: 's1' });
+  const conversation = (conversationId: string, hasNewMessage = true) => ({
+    ...{ conversationId, studentId: 's1', hasNewMessage },
+  });
   const request = (conversationId: string, count: number) => ({
     ...{ conversationId, studentId: 's1', title: 'Week 1', count },
   });
@@ -65,6 +67,19 @@ describe('the cards of a guardian', () => {
         unopenedReports: [report('r1'), report('r2')],
       },
       ['new', 'home.card.news', 3, '/conversations', undefined],
+    ],
+    [
+      'a report that answers a request',
+      { unopenedConversations: [conversation('c1', false)], unopenedReports: [report('r1')] },
+      ['new', 'home.card.report', undefined, '/my-children/s1/reports/r1', undefined],
+    ],
+    [
+      'a report that answers a request, with a message in another conversation',
+      {
+        unopenedConversations: [conversation('c1', false), conversation('c2')],
+        unopenedReports: [report('r1')],
+      },
+      ['new', 'home.card.news', 2, '/conversations', undefined],
     ],
     [
       'questions',

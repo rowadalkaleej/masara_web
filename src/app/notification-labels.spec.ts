@@ -33,6 +33,16 @@ describe('notification template labels, with the real translations', () => {
       label: 'Activity request, to the guardian',
     },
     { key: 'conversations.activity_request', language: 'ar', label: 'طلب أنشطة لولي الأمر' },
+    {
+      key: 'conversations.requested_report_ready',
+      language: 'en',
+      label: 'Requested progress report ready',
+    },
+    {
+      key: 'conversations.requested_report_ready',
+      language: 'ar',
+      label: 'تقرير التقدم المطلوب جاهز',
+    },
     { key: 'conversations.overdue', language: 'en', label: 'Overdue conversation' },
     { key: 'conversations.overdue', language: 'ar', label: 'محادثة متأخرة' },
     {

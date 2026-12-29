@@ -187,7 +187,9 @@ describe('the home pages, with the real translations', () => {
       ...{ groupNameAr: null, groupNameEn: null },
     };
     const conversations = (n: number) =>
-      Array.from({ length: n }, (_, i) => ({ conversationId: `c${i}`, studentId: 's1' }));
+      Array.from({ length: n }, (_, i) => ({
+        ...{ conversationId: `c${i}`, studentId: 's1', hasNewMessage: true },
+      }));
 
     it.each([
       {

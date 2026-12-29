@@ -73,10 +73,11 @@ describe('home branch view', () => {
     expect(badgeCounts(d)['/my-children']).toBe(2);
   });
 
-  it('counts the conversations a guardian has not opened, and those that wait for a Supervisor', () => {
+  it('counts the conversations a guardian has not opened, also with a report alone, and those that wait for a Supervisor', () => {
     const unopenedConversations = ['c1', 'c2'].map((conversationId) => ({
       conversationId,
       studentId: 's1',
+      hasNewMessage: conversationId === 'c1',
     }));
     const counts = badgeCounts({ ...data(), unopenedConversations, waitingConversations: 4 });
     expect(counts['/conversations']).toBe(2);
