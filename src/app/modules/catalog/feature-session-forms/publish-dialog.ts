@@ -89,6 +89,8 @@ export interface PublishDialogData {
     mat-radio-group {
       display: grid;
       gap: 12px;
+      /* The last line of Arabic text reaches below its box, where the content is cut off. */
+      padding-block-end: 4px;
     }
     strong,
     span {

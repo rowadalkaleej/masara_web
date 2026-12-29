@@ -396,6 +396,10 @@ export class SessionFormAsks {
       gap: 16px;
       margin-block-end: 24px;
     }
+    /* They stand beside each other, not below. */
+    .columns .card {
+      margin-block-start: 0;
+    }
   `,
 })
 export class SessionFormContentTab {
