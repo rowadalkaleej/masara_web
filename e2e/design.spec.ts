@@ -23,7 +23,7 @@ const PAGES = [
   '/catalog/skill-items',
   '/notifications/templates',
   '/notifications/deliveries',
-  '/me/profile',
+  '/me',
   '/me/sessions',
 ];
 
@@ -40,6 +40,16 @@ function faults(page: Page): Promise<string[]> {
     // Material draws a field for the direction of the page: another one around it tears the border.
     for (const field of document.querySelectorAll('mat-form-field')) {
       if (getComputedStyle(field).direction !== root.dir) found.push(`direction of ${name(field)}`);
+    }
+    // A value stands under its label. Only its characters run left to right where they are English, numbers or codes.
+    const typed = 'input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), textarea';
+    for (const input of document.querySelectorAll<HTMLElement>(typed)) {
+      const { direction, textAlign } = getComputedStyle(input);
+      const side = { start: ['left', 'right'], end: ['right', 'left'] }[textAlign];
+      const stands = side ? side[direction === 'rtl' ? 1 : 0] : textAlign;
+      if (stands !== (root.dir === 'rtl' ? 'right' : 'left')) {
+        found.push(`text at the ${stands} of ${input.id || input.getAttribute('aria-label')}`);
+      }
     }
     for (const card of document.querySelectorAll('.card + .card')) {
       const box = getComputedStyle(card.parentElement!);
@@ -111,6 +121,15 @@ test.describe('in Arabic', () => {
     expect(Math.max(0, width) * Math.max(0, height)).toBeLessThan(icon.width * icon.height * 0.2);
     expect(count.x).toBeGreaterThanOrEqual(0);
   });
+});
+
+test('in English the text of a field sits at the left, also Arabic text', async ({ page }) => {
+  await signIn(page, AHMED);
+  for (const path of ['/students/new', '/identity/roles/new', '/me']) {
+    await page.goto(path);
+    await expect(page.locator('input:not([type=file])').first()).toBeVisible();
+    expect(await faults(page), path).toEqual([]);
+  }
 });
 
 test('the address of the IEP module leads to a page with a title', async ({ page }) => {

@@ -285,6 +285,13 @@ a {
   }
 }
 
+/* A value stands at the start of its page, under the label. `dir` on an input orders its characters only. */
+input,
+textarea {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
 /* The calendar of a date field opens over a form of the same white. */
 .mat-datepicker-content {
   --mat-datepicker-calendar-container-elevation-shadow:
