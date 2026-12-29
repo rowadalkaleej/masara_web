@@ -226,13 +226,12 @@ function linkForm() {
               [group]="parent.controls.nameAr"
               [legend]="'students.fields.nameAr' | transloco"
               prefix="parent-nameAr"
-              [required]="true"
             />
             <app-name-fields
               [group]="parent.controls.nameEn"
               [legend]="'students.fields.nameEn' | transloco"
               prefix="parent-nameEn"
-              dir="ltr"
+              textDir="ltr"
             />
             <div class="form-grid">
               <app-form-field

@@ -300,7 +300,9 @@ a {
   padding: 16px;
 }
 
-.card + .card {
+/* Cards under each other are 16 px apart. A container that already has a `gap` (a grid, or a flex column) carries `has-gap`, or its
+   first card stands higher than the others and stacked cards are 32 px apart. `:where` keeps the weight of `.card + .card`. */
+:where(:not(.has-gap)) > .card + .card {
   margin-block-start: 16px;
 }
 

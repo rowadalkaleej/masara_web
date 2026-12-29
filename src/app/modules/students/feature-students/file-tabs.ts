@@ -110,6 +110,7 @@ export class GuardianCard {
 @Component({
   selector: 'app-file-family',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'has-gap' },
   imports: [
     RouterLink,
     TranslocoPipe,
@@ -407,6 +408,7 @@ export class FileFamily {
 @Component({
   selector: 'app-file-relations',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'has-gap' },
   imports: [
     FormsModule,
     RouterLink,

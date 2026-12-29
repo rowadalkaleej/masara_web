@@ -60,6 +60,12 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       --mat-button-tonal-container-color: rgb(255 255 255 / 14%);
       --mat-button-tonal-label-text-color: #fff;
       --mat-icon-button-icon-color: #fff;
+      --mat-button-outlined-disabled-label-text-color: rgb(255 255 255 / 70%);
+      --mat-button-outlined-disabled-outline-color: rgb(255 255 255 / 35%);
+      --mat-button-text-disabled-label-text-color: rgb(255 255 255 / 70%);
+      --mat-button-filled-disabled-container-color: rgb(255 255 255 / 14%);
+      --mat-button-filled-disabled-label-text-color: rgb(255 255 255 / 70%);
+      --mat-icon-button-disabled-icon-color: rgb(255 255 255 / 70%);
     }
   `,
 })

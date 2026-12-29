@@ -5,6 +5,7 @@ export const STUDENTS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.students',
     route: '/students',
+    also: ['/iep/students', '/iep/ieps', '/iep/reports', '/iep/accommodations'],
     portal: 'staff',
     icon: 'backpack',
     anyOf: ['students.students.view', 'students.students.view_assigned'],
@@ -12,6 +13,7 @@ export const STUDENTS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.scores',
     route: '/students/scores',
+    also: ['/students/results'],
     portal: 'staff',
     icon: 'edit_note',
     anyOf: [

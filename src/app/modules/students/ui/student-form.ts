@@ -263,13 +263,12 @@ type TextKey =
         [group]="form().controls.nameAr"
         [legend]="'students.fields.nameAr' | transloco"
         prefix="nameAr"
-        [required]="true"
       />
       <app-name-fields
         [group]="form().controls.nameEn"
         [legend]="'students.fields.nameEn' | transloco"
         prefix="nameEn"
-        dir="ltr"
+        textDir="ltr"
       />
       <div class="form-grid">
         <app-form-field

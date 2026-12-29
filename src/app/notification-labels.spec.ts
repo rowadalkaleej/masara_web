@@ -60,6 +60,18 @@ describe('notification template labels, with the real translations', () => {
       language: 'ar',
       label: 'عرض ملف من جلسة على أولياء الأمور',
     },
+    { key: 'parents.invited', language: 'en', label: 'Guardian invited to their account' },
+    { key: 'parents.invited', language: 'ar', label: 'دعوة ولي أمر إلى حسابه' },
+    {
+      key: 'iep.week_changed',
+      language: 'en',
+      label: 'Session in the coming days changed, to the guardians',
+    },
+    {
+      key: 'iep.week_changed',
+      language: 'ar',
+      label: 'تغيير في جلسات الأيام القريبة، لأولياء الأمر',
+    },
     { key: 'conversations.message_posted', language: 'en', label: 'New message in a conversation' },
     { key: 'conversations.message_posted', language: 'ar', label: 'رسالة جديدة في محادثة' },
     {

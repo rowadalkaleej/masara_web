@@ -104,7 +104,7 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
       <ng-template #cell let-row let-column="column">
         @switch (column.field) {
           @case ('createdAt') {
-            {{ row.createdAt | appDate: 'datetime' }}
+            <bdi dir="ltr">{{ row.createdAt | appDate: 'datetime' }}</bdi>
           }
           @case ('templateKey') {
             {{ 'notifications.keys.' + row.templateKey.replace('.', '_') | transloco }}

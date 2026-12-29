@@ -36,10 +36,18 @@ import { SessionItem } from '../data-access/models';
                     <app-status-badge status="current" />
                   }
                 </td>
-                <td dir="ltr">{{ s.ipAddress ?? '—' }}</td>
-                <td dir="ltr">{{ s.createdAt | appDate: 'datetime' }}</td>
-                <td dir="ltr">{{ s.lastSeenAt | appDate: 'datetime' }}</td>
-                <td dir="ltr">{{ s.expiresAt | appDate: 'datetime' }}</td>
+                <td>
+                  <bdi dir="ltr">{{ s.ipAddress ?? '—' }}</bdi>
+                </td>
+                <td>
+                  <bdi dir="ltr">{{ s.createdAt | appDate: 'datetime' }}</bdi>
+                </td>
+                <td>
+                  <bdi dir="ltr">{{ s.lastSeenAt | appDate: 'datetime' }}</bdi>
+                </td>
+                <td>
+                  <bdi dir="ltr">{{ s.expiresAt | appDate: 'datetime' }}</bdi>
+                </td>
                 <td class="end">
                   @if (!s.isCurrent || allowEndCurrent()) {
                     <button matButton type="button" (click)="end.emit(s)">
@@ -55,7 +63,9 @@ import { SessionItem } from '../data-access/models';
     }
   `,
   styles: `
+    /* position: relative holds the hidden heading of the last column, which else widens the page. */
     .scroll {
+      position: relative;
       overflow-x: auto;
     }
     .table {
@@ -71,8 +81,10 @@ import { SessionItem } from '../data-access/models';
       font-size: 13px;
     }
     th {
-      font-weight: 600;
-      color: var(--color-text-secondary);
+      font-weight: 500;
+      color: #fff;
+      background: var(--color-primary);
+      white-space: nowrap;
     }
     .agent {
       margin-inline-end: 8px;

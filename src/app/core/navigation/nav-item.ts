@@ -5,6 +5,8 @@ export interface NavItem {
   /** Translation key for the label. */
   labelKey: string;
   route: string;
+  /** Other addresses that belong to this entry, with all below them: pages that no entry opens directly. */
+  also?: readonly string[];
   /** Material Symbols name (outlined), e.g. 'manage_accounts'. */
   icon?: string;
   /** Hide the item unless the user holds all of these permissions. */
@@ -53,6 +55,31 @@ export function isNavVisible(
     (!item.permissions?.length || viewer.hasPermission(item.permissions)) &&
     (!item.anyOf?.length || viewer.hasPermissionAny(item.anyOf))
   );
+}
+
+/** How much of `path` the route covers, in characters: 0 when the path is neither the route nor below it. */
+function covered(route: string, path: string): number {
+  return path === route || path.startsWith(`${route}/`) ? route.length : 0;
+}
+
+/**
+ * The entry of the page at `url`: the one whose own or other address covers most of it, so that a page of `/students/scores` does
+ * not light `/students` too. Its own address wins over an equally long other one, and else the first entry does.
+ */
+export function activeNavItem<T extends Pick<NavItem, 'route' | 'also'>>(
+  items: readonly T[],
+  url: string,
+): T | null {
+  const path = url.split(/[?#]/)[0];
+  let best: T | null = null;
+  let most = 0;
+  for (const item of items) {
+    const own = covered(item.route, path);
+    const other = Math.max(0, ...(item.also ?? []).map((route) => covered(route, path)));
+    const score = Math.max(own && own + 0.5, other);
+    if (score > most) [best, most] = [item, score];
+  }
+  return best;
 }
 
 /** Each business module contributes its menu entries through this token (registered in app.config.ts). */

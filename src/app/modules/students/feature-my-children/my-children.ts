@@ -125,6 +125,7 @@ export class MyChildren {
   ],
   template: `
     @if (missing()) {
+      <app-page-header [title]="'students.myChildren.title' | transloco" />
       <div class="card">
         <p>{{ 'students.myChildren.notFound' | transloco }}</p>
         <a routerLink="/my-children">{{ 'students.myChildren.title' | transloco }}</a>
@@ -171,7 +172,7 @@ export class MyChildren {
           </dl>
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
-          <div class="tab">
+          <div class="tab has-gap">
             @if (d.family; as f) {
               <dl class="card fields">
                 <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
@@ -220,7 +221,7 @@ export class MyChildren {
         </mat-tab>
         <mat-tab [label]="'students.tabs.grades' | transloco">
           <ng-template matTabContent>
-            <div class="tab">
+            <div class="tab has-gap">
               <p class="muted">{{ 'students.myChildren.publishedOnly' | transloco }}</p>
               <app-results-view [results]="results()" [showStatus]="false" />
             </div>

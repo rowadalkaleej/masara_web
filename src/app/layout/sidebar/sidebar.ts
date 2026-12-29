@@ -5,10 +5,11 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -17,6 +18,7 @@ import {
   NAV_ITEMS,
   NavBadgesService,
   SpecialEducationScopeService,
+  activeNavItem,
   injectNavViewer,
   isNavVisible,
 } from '@core';
@@ -26,7 +28,7 @@ import {
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MatIcon],
+  imports: [RouterLink, TranslocoPipe, MatIcon],
   template: `
     <nav class="side" [attr.aria-label]="'layout.mainNavigation' | transloco">
       <div class="brand">
@@ -41,8 +43,8 @@ import {
             <a
               class="nav"
               [routerLink]="item.route"
-              routerLinkActive="on"
-              ariaCurrentWhenActive="page"
+              [class.on]="item === active()"
+              [attr.aria-current]="item === active() ? 'page' : null"
             >
               @if (item.icon) {
                 <mat-icon class="masara-icon-sm" [svgIcon]="item.icon" aria-hidden="true" />
@@ -166,6 +168,8 @@ export class Sidebar {
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? [])
     .flat()
     .map((item) => ({ item, visible: item.visible?.() }));
+  private readonly router = inject(Router);
+  private readonly url = signal(this.router.url);
   private readonly badgeService = inject(NavBadgesService);
   protected readonly badges = this.badgeService.counts;
 
@@ -177,12 +181,13 @@ export class Sidebar {
       untracked(() => void this.scope.refresh().catch(() => undefined));
     });
     // Counts change as work is done on other pages: reload them on navigation when they are a minute old.
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(inject(DestroyRef)),
       )
-      .subscribe(() => {
+      .subscribe((e) => {
+        this.url.set(e.urlAfterRedirects);
         if (this.auth.isAuthenticated()) {
           this.badgeService.refresh();
           void this.scope.ensure().catch(() => undefined);
@@ -196,4 +201,6 @@ export class Sidebar {
       .filter(({ item, visible }) => isNavVisible(item, this.viewer) && (!visible || visible()))
       .map(({ item }) => item),
   );
+
+  protected readonly active = computed(() => activeNavItem(this.items(), this.url()));
 }

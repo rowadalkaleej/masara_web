@@ -13,6 +13,7 @@ export const IEP_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.sessionsWithStudents',
     route: '/iep/sessions',
+    also: ['/iep'],
     portal: 'staff',
     icon: 'event_note',
     roles: CARE_TEAM_ROLES,
@@ -20,6 +21,7 @@ export const IEP_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.classSchedule',
     route: '/iep/class-schedule',
+    also: ['/iep'],
     portal: 'staff',
     icon: 'calendar_view_week',
     permissions: [IP.classSchedulesManage],

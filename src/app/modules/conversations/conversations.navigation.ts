@@ -38,6 +38,7 @@ export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.branchInbox',
     route: '/conversations/inbox',
+    also: ['/conversations'],
     portal: 'staff',
     icon: 'inbox',
     permissions: [CP.studentsView],
@@ -46,6 +47,7 @@ export const CONVERSATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.addedConversations',
     route: '/conversations/added',
+    also: ['/conversations'],
     portal: 'staff',
     icon: 'forum',
     visible: () => inject(AddedScope).isInAny,

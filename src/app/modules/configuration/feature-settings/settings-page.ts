@@ -99,7 +99,7 @@ import { SourceBadge } from '../ui/source-badge';
       <mat-tab-group animationDuration="0ms" class="tabs">
         @for (category of categories(); track category) {
           <mat-tab [label]="'configuration.categories.' + category | transloco">
-            <ul class="rows" role="list">
+            <ul class="rows has-gap" role="list">
               @for (row of byCategory()[category]; track row.key) {
                 <li class="card row" [attr.data-key]="row.key">
                   <div class="text">

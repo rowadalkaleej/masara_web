@@ -120,7 +120,11 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
   });
 }
 
-/** The four parts of a name as one group, with the full name shown beneath. */
+/**
+ * The four parts of a name as one group, with the full name shown beneath. `textDir` is the direction of the characters only.
+ * It must not be called `dir`: that would also land on this element, and Material's fields inside would be drawn for the
+ * direction of the page while the browser lays them out in the other one.
+ */
 @Component({
   selector: 'app-name-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -133,7 +137,7 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
           <app-form-field
             [label]="'students.name.' + part | transloco"
             [for]="prefix() + '-' + part"
-            [required]="required()"
+            [required]="isRequired(part)"
             [control]="group().controls[part]"
           >
             <mat-form-field>
@@ -141,14 +145,16 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
                 matInput
                 [id]="prefix() + '-' + part"
                 [formControlName]="part"
-                [attr.dir]="dir()"
+                [attr.dir]="textDir()"
                 autocomplete="off"
               />
             </mat-form-field>
           </app-form-field>
         }
       </div>
-      <p class="muted preview" [attr.dir]="dir()">{{ preview() }}</p>
+      <p class="muted preview">
+        <bdi [attr.dir]="textDir()">{{ preview() }}</bdi>
+      </p>
     </fieldset>
   `,
   styles: `
@@ -174,9 +180,13 @@ export class NameFields {
   readonly group = input.required<NameForm>();
   readonly legend = input.required<string>();
   readonly prefix = input.required<string>();
-  readonly required = input(false);
-  readonly dir = input<'rtl' | 'ltr'>('rtl');
+  readonly textDir = input<'rtl' | 'ltr'>('rtl');
   protected readonly parts = ['first', 'father', 'grandfather', 'family'] as const;
+
+  /** The form decides, so the star and the check agree. */
+  protected isRequired(part: keyof NameForm['controls']): boolean {
+    return this.group().controls[part].hasValidator(Validators.required);
+  }
 
   protected preview(): string {
     const v = this.group().getRawValue();

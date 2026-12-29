@@ -24,6 +24,7 @@ import {
 @Component({
   selector: 'app-my-contact',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'has-gap' },
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,

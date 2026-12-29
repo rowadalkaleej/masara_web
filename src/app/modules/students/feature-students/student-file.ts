@@ -234,8 +234,8 @@ import {
         (selectedIndexChange)="tab.set($event)"
       >
         <mat-tab [label]="'students.tabs.overview' | transloco">
-          <div class="tab">
-            <div class="cards">
+          <div class="tab has-gap">
+            <div class="cards has-gap">
               <section class="card">
                 <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
                 @if (primary(); as g) {
@@ -269,7 +269,7 @@ import {
           </div>
         </mat-tab>
         <mat-tab [label]="'students.tabs.personal' | transloco">
-          <div class="tab">
+          <div class="tab has-gap">
             <form class="card" (submit)="$event.preventDefault(); save(s)" novalidate>
               @if (error(); as e) {
                 <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -293,7 +293,7 @@ import {
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
           <ng-template matTabContent>
-            <div class="tab">
+            <div class="tab has-gap">
               <app-file-family
                 [student]="s"
                 [isSuspended]="standing().length > 0"
@@ -305,7 +305,7 @@ import {
         @if (canViewRelations()) {
           <mat-tab [label]="'students.tabs.relations' | transloco">
             <ng-template matTabContent>
-              <div class="tab">
+              <div class="tab has-gap">
                 <app-file-relations [student]="s" [isSuspended]="standing().length > 0" />
               </div>
             </ng-template>
@@ -313,23 +313,27 @@ import {
         }
         <mat-tab [label]="'students.tabs.enrolment' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-file-enrolment [student]="s" (changed)="refresh()" /></div>
+            <div class="tab has-gap">
+              <app-file-enrolment [student]="s" (changed)="refresh()" />
+            </div>
           </ng-template>
         </mat-tab>
         <mat-tab [label]="'students.tabs.grades' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-file-grades [student]="s" /></div>
+            <div class="tab has-gap"><app-file-grades [student]="s" /></div>
           </ng-template>
         </mat-tab>
         <mat-tab [label]="'students.tabs.previousSchools' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-file-previous-schools [student]="s" (changed)="refresh()" /></div>
+            <div class="tab has-gap">
+              <app-file-previous-schools [student]="s" (changed)="refresh()" />
+            </div>
           </ng-template>
         </mat-tab>
         @for (t of extraTabs(); track t.labelKey) {
           <mat-tab [label]="t.labelKey | transloco">
             <ng-template matTabContent>
-              <div class="tab">
+              <div class="tab has-gap">
                 <app-extension-outlet [load]="t.load" [scope]="t.scope" [studentId]="s.id" />
               </div>
             </ng-template>
@@ -338,7 +342,7 @@ import {
         @if (canViewHistory()) {
           <mat-tab [label]="'students.tabs.history' | transloco">
             <ng-template matTabContent>
-              <div class="tab">
+              <div class="tab has-gap">
                 <app-suspensions [suspensions]="suspensions.value() ?? []" />
                 <app-audit-table [load]="history" />
               </div>
