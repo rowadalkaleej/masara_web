@@ -6,6 +6,7 @@ import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/
 import { ConversationPage } from '@modules/conversations/feature-conversation/conversation';
 import { AddMemberDialog } from '@modules/conversations/feature-conversation/add-member-dialog';
 import { AddedConversations } from '@modules/conversations/feature-added-conversations/added-conversations';
+import { NewConversation } from '@modules/conversations/feature-new-conversation/new-conversation';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import {
   activityOffer,
@@ -24,6 +25,7 @@ import {
   photo,
   render,
   report,
+  student,
   stubObjectUrls,
 } from '@modules/conversations/testing';
 import { of, throwError } from 'rxjs';
@@ -478,6 +480,27 @@ describe('conversations screens in English, with the real translations', () => {
     el.querySelectorAll<HTMLElement>('mat-checkbox input')[1].click();
     await settle();
     expectEnglish(el);
+  });
+
+  it('shows a Supervisor the form of a new conversation, and why it cannot be started', async () => {
+    const code = 'conversations.questions.no_guardian';
+    const { el, type, submit } = await render(NewConversation, {
+      ...english,
+      inputs: { studentId: 's1' },
+      api: {
+        studentToWriteAbout: () => of(student),
+        start: () => throwError(() => ({ status: 409, code })),
+      },
+    });
+    await submit();
+    expectEnglish(el);
+    expect(el.querySelector('h1')!.textContent).toBe('New conversation');
+    type('#conversation-title', 'Visit');
+    type('#conversation-message', 'Hello');
+    await submit();
+    expect(el.querySelector('[role=alert]')!.textContent).toContain(
+      'No guardian of this student can sign in',
+    );
   });
 
   it('shows a care team member the conversations they were added to', async () => {

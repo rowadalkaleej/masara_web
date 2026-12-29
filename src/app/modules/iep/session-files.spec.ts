@@ -363,6 +363,10 @@ describe('removing a file', () => {
     expect(button(page, `${T}accept`)).toBeUndefined();
   });
 
+  const removed = {
+    ...{ ...removal, status: 'Accepted' as const },
+    ...{ decidedBy: mona, decidedAt: '2026-04-07T09:00:00Z' },
+  };
   const toDecide = signed({
     // A Supervisor could remove it too, which would accept the proposal.
     files: [sessionFile('f1', { canRemove: true })],
@@ -379,10 +383,9 @@ describe('removing a file', () => {
     expect(page.asked[0]).toMatchObject({ danger: true, params: { name: 'f1.png' } });
     page.confirms.answer = true;
     await page.click(button(page, `${T}accept`)!);
-    const gone = { ...removal, status: 'Accepted' as const };
     page.http.expectOne(`${SESSION}/file-removals/m1/accept`).flush({
       ...{ ...complete, canSetGuardianView: true },
-      fileRemovals: [{ ...gone, decidedBy: mona, decidedAt: '2026-04-07T09:00:00Z' }],
+      fileRemovals: [{ ...removed, fileName: 'f1.png' }],
     });
     await page.render();
     expect(rows(page)).toHaveLength(0);
@@ -391,13 +394,35 @@ describe('removing a file', () => {
       expect(past).toContain(text);
     expect(past).toContain('iep.record.changes.decidedBy Mona');
 
-    // The log of the file that is gone.
+    // The Supervisor still opens it from there, and sees who did.
+    const stored = card(page).querySelector('app-past-removals app-stored-file')!;
+    page.http.expectNone(`${FILES}/f1`);
+    await page.click(stored.querySelector<HTMLElement>('.link-button')!);
+    expect(words(stored.querySelector('.link-button'))).toContain('f1.png');
+    expect(page.http.expectOne(`${FILES}/f1`).request.responseType).toBe('blob');
     await page.click(button(page, 'common.files.openings.show')!);
     page.http
       .expectOne(`${FILES}/f1/openings`)
       .flush([{ openedBy: mona, openedAt: '2026-04-07T08:30:00Z' }]);
     await page.render();
     expect(words(dialog())).toContain('Mona');
+  });
+
+  it('leaves a record without a name or a link when its content is gone, with the log for a Supervisor', async () => {
+    const page = await openSession({
+      ...{ ...complete, canSetGuardianView: true },
+      fileRemovals: [removed],
+    });
+    expect(card(page).querySelector('app-past-removals app-stored-file')).toBeNull();
+    await page.click(button(page, 'common.files.openings.show')!);
+    page.http.expectOne(`${FILES}/f1/openings`).flush([]);
+  });
+
+  it('leaves the care team the record alone', async () => {
+    const page = await openSession({ ...complete, fileRemovals: [removed] });
+    const past = card(page).querySelector('app-past-removals')!;
+    expect(words(past)).toContain(`${T}outcomes.Accepted`);
+    expect(past.querySelector('button')).toBeNull();
   });
 
   it('that the end of the IEP rejected says that the system did it', async () => {

@@ -84,6 +84,13 @@ describe('history actions on a conversation', () => {
     expect(buttonIn(el, MOVE)).toBeUndefined();
   });
 
+  it('does not offer to move a question that a Supervisor started', async () => {
+    const [question, answer] = conversation.messages;
+    const { el } = await open(api({ messages: [answer, question] }));
+    expect(buttonIn(el, HIDE)).toBeDefined();
+    expect(buttonIn(el, MOVE)).toBeUndefined();
+  });
+
   it('marks a hidden conversation, which can be neither hidden again nor moved', async () => {
     const { el } = await open(api({ isHidden: true, canReadAudit: true }));
     expect(el.textContent).toContain('conversations.history.hidden.label');

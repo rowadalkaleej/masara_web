@@ -19,16 +19,24 @@ import {
   week,
 } from '@modules/iep/testing/schedule-data';
 import arRoot from '../../public/i18n/ar.json';
+import arEducation from '../../public/i18n/education/ar.json';
+import enEducation from '../../public/i18n/education/en.json';
 import enRoot from '../../public/i18n/en.json';
 import arIep from '../../public/i18n/iep/ar.json';
 import enIep from '../../public/i18n/iep/en.json';
 
-const arabic = { language: 'ar' as const, translations: { ...arRoot, iep: arIep } };
-const english = { language: 'en' as const, translations: { ...enRoot, iep: enIep } };
+const arabic = {
+  language: 'ar' as const,
+  translations: { ...arRoot, iep: arIep, education: arEducation },
+};
+const english = {
+  language: 'en' as const,
+  translations: { ...enRoot, iep: enIep, education: enEducation },
+};
 type Language = typeof arabic | typeof english;
 
 /** A key without a translation would show as itself, and a sentence without its value as a mark. */
-const RAW = /(iep|common|errors|validation)\.\w|[{}]|undefined|null/;
+const RAW = /(iep|education|common|errors|validation)\.\w|[{}]|undefined|null/;
 /** Digits are Western in both languages. */
 const EASTERN = /[\u0660-\u0669\u06F0-\u06F9]/;
 
@@ -90,6 +98,30 @@ describe('the Class Schedule, with the real translations', () => {
     expect(session('x-salem')!.getAttribute('aria-label')).toBe(label);
     expectClean(el);
   });
+
+  it.each([
+    { ...arabic, button: 'غياب أو يوم إجازة', texts: ['لمن؟', 'أول يوم'] },
+    { ...english, button: 'Absence or day off', texts: ['Who', 'First day'] },
+  ])(
+    'has every text of an absence or a day off ($language)',
+    async ({ button, texts, ...given }) => {
+      const p = await openClassSchedule({
+        ...(given as Language),
+        permissions: [
+          'iep.class_schedules.manage',
+          'education.branch_calendar.manage',
+          'iep.absences.manage',
+        ],
+      });
+      await p.click(p.button(button));
+      await vi.waitFor(async () => {
+        await p.render();
+        expect(p.dialog()).not.toBeNull();
+      });
+      for (const text of texts) expect(words(p.dialog())).toContain(text);
+      expectClean(p.dialog()!);
+    },
+  );
 
   it.each([
     { ...arabic, texts: ['4 جلسات', 'ممتلئ', 'غائب'], day: ['300 من 300 دقيقة', 'عالية'] },

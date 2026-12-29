@@ -18,13 +18,22 @@ const template: TemplateItem = {
   titleEn: '',
   bodyAr: '',
   bodyEn: '',
-  isActive: true,
   version: 1,
 };
 
 // Here and not beside the screen, because files in a module may not reach the real translations outside it.
 describe('notification template labels, with the real translations', () => {
   it.each([
+    {
+      key: 'iep.session_file_to_see',
+      language: 'en',
+      label: 'File of a session shown to the guardians',
+    },
+    {
+      key: 'iep.session_file_to_see',
+      language: 'ar',
+      label: 'عرض ملف من جلسة على أولياء الأمور',
+    },
     { key: 'conversations.message_posted', language: 'en', label: 'New message in a conversation' },
     { key: 'conversations.message_posted', language: 'ar', label: 'رسالة جديدة في محادثة' },
     {

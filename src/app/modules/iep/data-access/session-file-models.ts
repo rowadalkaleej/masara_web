@@ -46,8 +46,10 @@ export interface SessionFile {
 /** That a file is to go from a signed session, whatever became of it. */
 export interface SessionFileRemoval {
   id: string;
-  /** Also once the file is gone. */
+  /** Also once the file was removed. */
   fileId: string;
+  /** Of a removed file that the caller can still open: a Supervisor, while its content is there. Else null. */
+  fileName: string | null;
   kind: SessionFileKind;
   /** `Applied`: a Supervisor removed it. */
   status: 'Waiting' | 'Accepted' | 'Rejected' | 'Applied';

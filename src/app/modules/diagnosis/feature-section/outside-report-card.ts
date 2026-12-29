@@ -10,7 +10,12 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { ApiError, NotificationService, SpecialEducationScopeService } from '@core';
+import {
+  ApiError,
+  NotificationService,
+  SpecialEducationScopeService,
+  supervisesBranch,
+} from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AppDatePipe,
@@ -109,12 +114,9 @@ export class OutsideReportCard {
   readonly outdated = output<ApiError>();
 
   /** For the Supervisors of the branch. Once a diagnosis is closed, its section no longer says who they are. */
-  protected readonly canSeeOpenings = computed(() => {
-    const { isHeadSupervisor, supervisorBranches } = this.scope();
-    return (
-      isHeadSupervisor || supervisorBranches.some((b) => b.id === this.section().student.branchId)
-    );
-  });
+  protected readonly canSeeOpenings = computed(() =>
+    supervisesBranch(this.scope(), this.section().student.branchId),
+  );
   protected readonly opening = signal(false);
   protected readonly error = signal<string | null>(null);
 

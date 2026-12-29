@@ -2,12 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  effect,
   inject,
   input,
-  linkedSignal,
   signal,
-  untracked,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -23,11 +20,10 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
-import { ApiError, BranchContextService, NotificationService } from '@core';
+import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { EmptyState, ErrorKey, FormField, HasUnsavedChanges, PageHeader, Tag } from '@shared';
-import { Subscription } from 'rxjs';
+import { FormField, HasUnsavedChanges, PageHeader, Tag } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import {
   ActivityOffer,
@@ -37,10 +33,10 @@ import {
   TEXT_MAX_LENGTH,
   TITLE_MAX_LENGTH,
 } from '../data-access/models';
+import { StudentChoice, StudentChooser } from '../feature-student-choice/student-choice';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { SentTextPipe } from '../ui/sent-text';
 import { textControl } from '../ui/text-control';
-import { StudentSearch } from './student-search';
 
 const LANGUAGES = ['ar', 'en'] as const;
 
@@ -78,15 +74,14 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
     ReactiveFormsModule,
     TranslocoPipe,
     PageHeader,
-    EmptyState,
     FormField,
     MatButton,
     MatCheckbox,
     MatFormField,
     MatInput,
     SentTextPipe,
+    StudentChooser,
     StudentNamePipe,
-    StudentSearch,
     Tag,
   ],
   template: `
@@ -94,16 +89,8 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
       [title]="'conversations.activityRequest.title' | transloco"
       [subtitle]="'conversations.activityRequest.subtitle' | transloco"
     />
-    @if (!studentId()) {
-      @if (branch; as b) {
-        <div class="card">
-          <app-student-search [branchId]="b.id" (chosen)="chosenId.set($event?.id)" />
-        </div>
-      } @else {
-        <app-empty-state [title]="'conversations.inbox.noBranch' | transloco" />
-      }
-    }
-    @if (error(); as e) {
+    <app-student-chooser [choice]="choice" />
+    @if (choice.error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
     }
     @if (offer(); as o) {
@@ -218,7 +205,7 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
           </mat-form-field>
         </app-form-field>
         <div class="form-actions">
-          <button matButton="outlined" type="button" (click)="cancel()">
+          <button matButton="outlined" type="button" [disabled]="busy()" (click)="choice.leave()">
             {{ 'common.cancel' | transloco }}
           </button>
           <button matButton="filled" type="submit" [disabled]="busy()">
@@ -226,12 +213,11 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
           </button>
         </div>
       </form>
-    } @else if (loading()) {
+    } @else if (choice.loading()) {
       <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
     }
   `,
   styles: `
-    :host > .card,
     :host > .alert {
       margin-block-end: 16px;
     }
@@ -304,19 +290,20 @@ export class NewActivityRequest implements HasUnsavedChanges {
   /** Query parameter (component input binding): the student the page was opened for. Without it, one is searched. */
   readonly studentId = input<string>();
 
-  protected readonly branch = inject(BranchContextService).activeBranch();
-  protected readonly chosenId = linkedSignal(() => this.studentId());
   protected readonly languages = LANGUAGES;
   protected readonly max = MAX_ACTIVITIES;
 
   protected readonly offer = signal<ActivityOffer | null>(null);
-  protected readonly loading = signal(false);
+  protected readonly choice = new StudentChoice<ActivityOffer>(
+    this.studentId,
+    (id) => this.api.activityOffer(id),
+    (offer) => this.show(offer),
+    silentErrorKey,
+  );
   protected readonly busy = signal(false);
-  protected readonly error = signal<ErrorKey | null>(null);
   /** The form was sent once: from then on it says what is missing. */
   protected readonly sent = signal(false);
   protected readonly choiceError = signal<string | null>(null);
-  private request: Subscription | null = null;
 
   protected readonly form = new FormGroup({
     title: textControl(TITLE_MAX_LENGTH),
@@ -328,44 +315,25 @@ export class NewActivityRequest implements HasUnsavedChanges {
   });
 
   constructor() {
-    effect(() => {
-      const id = this.chosenId();
-      untracked(() => this.read(id));
-    });
     this.form.controls.activities.valueChanges.subscribe(() => {
       if (this.sent()) this.choiceError.set(this.choiceProblem());
     });
-    this.destroyRef.onDestroy(() => this.request?.unsubscribe());
   }
 
   hasUnsavedChanges(): boolean {
     return this.form.dirty;
   }
 
-  /** The activities of this student. What was chosen for another one goes; the title and the message stay. */
-  private read(studentId: string | undefined): void {
-    this.request?.unsubscribe();
-    this.error.set(null);
-    this.choiceError.set(null);
-    this.offer.set(null);
-    this.form.controls.activities.clear();
-    this.loading.set(!!studentId);
-    if (!studentId) return;
-    this.request = this.api.activityOffer(studentId).subscribe({
-      next: (offer) => {
-        this.loading.set(false);
-        this.show(offer);
-      },
-      error: (e: ApiError) => {
-        this.loading.set(false);
-        this.error.set(silentErrorKey(e));
-      },
-    });
-  }
-
-  /** Those that were there before keep what was typed in. */
-  private show(offer: ActivityOffer): void {
+  /** The activities of the student. Those that were there before keep what was typed in. For another student they all go; the title
+   * and the message stay. */
+  private show(offer: ActivityOffer | null): void {
     const { activities } = this.form.controls;
+    if (!offer) {
+      this.offer.set(null);
+      activities.clear({ emitEvent: false });
+      this.choiceError.set(null);
+      return;
+    }
     const before = new Map(
       (this.offer()?.activities ?? []).map((a, i) => [a.sourceId, activities.at(i)]),
     );
@@ -401,7 +369,7 @@ export class NewActivityRequest implements HasUnsavedChanges {
     if (isInvalid || this.choiceError() || this.busy()) return;
 
     this.busy.set(true);
-    this.error.set(null);
+    this.choice.error.set(null);
     this.api
       .requestActivities({
         studentId: offer.student.id,
@@ -422,13 +390,14 @@ export class NewActivityRequest implements HasUnsavedChanges {
           this.form.markAsPristine();
           // They may have gone to another page while it was being sent.
           if (!this.destroyRef.destroyed) {
-            void this.router.navigate(['/conversations', conversation.id]);
+            // Back leads to where they came from, and not to an empty form.
+            void this.router.navigate(['/conversations', conversation.id], { replaceUrl: true });
           }
         },
         error: (e: ApiError) => {
           if (this.destroyRef.destroyed) return;
           this.busy.set(false);
-          this.error.set(
+          this.choice.error.set(
             applyFormErrors(
               this.form,
               onTheirFields(
@@ -438,25 +407,10 @@ export class NewActivityRequest implements HasUnsavedChanges {
               silentErrorKey,
             ),
           );
-          if (e.code === 'conversations.activity_requests.not_offered') this.readAgain(offer);
+          // The IEP changed while the form was open.
+          if (e.code === 'conversations.activity_requests.not_offered') this.choice.readAgain();
         },
       });
-  }
-
-  /** The IEP changed while the form was open. */
-  private readAgain({ student }: ActivityOffer): void {
-    this.request?.unsubscribe();
-    this.request = this.api.activityOffer(student.id).subscribe({
-      next: (offer) => this.show(offer),
-      error: (e: ApiError) => {
-        this.offer.set(null);
-        this.error.set(silentErrorKey(e));
-      },
-    });
-  }
-
-  protected cancel(): void {
-    void this.router.navigate(['/conversations/inbox']);
   }
 }
 

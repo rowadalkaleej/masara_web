@@ -8,6 +8,7 @@ import {
   StudentAction,
   StudentLink,
   StudentMark,
+  supervisesBranch,
 } from '@core';
 import { map, of, switchMap } from 'rxjs';
 import { DiagnosisApi } from './data-access/diagnosis.api';
@@ -39,20 +40,15 @@ const BRANCH_READERS = ['branch_manager', 'academic_coordinator'];
 function readsDiagnosesOfBranch(): (branchId: string) => boolean {
   const branches = inject(BranchContextService).branches;
   const { scope } = inject(SpecialEducationScopeService);
-  return (branchId) => {
-    const { isHeadSupervisor, supervisorBranches } = scope();
-    return (
-      isHeadSupervisor ||
-      supervisorBranches.some((b) => b.id === branchId) ||
-      branches().some((b) =>
-        b.roles.some(
-          ({ systemKey }) =>
-            systemKey === ORGANIZATION_ADMINISTRATOR ||
-            (b.id === branchId && !!systemKey && BRANCH_READERS.includes(systemKey)),
-        ),
-      )
+  return (branchId) =>
+    supervisesBranch(scope(), branchId) ||
+    branches().some((b) =>
+      b.roles.some(
+        ({ systemKey }) =>
+          systemKey === ORGANIZATION_ADMINISTRATOR ||
+          (b.id === branchId && !!systemKey && BRANCH_READERS.includes(systemKey)),
+      ),
     );
-  };
 }
 
 /**
@@ -114,13 +110,16 @@ export const DIAGNOSIS_STUDENT_MARKS: StudentMark[] = [
  */
 export const DIAGNOSIS_MY_CHILD_CARDS: MyChildCard[] = [
   {
+    scope: 'diagnosis',
     load: () => import('./feature-my-questions/my-questions-card').then((c) => c.MyQuestionsCard),
   },
   {
+    scope: 'diagnosis',
     load: () =>
       import('./feature-my-diagnosis/my-diagnosis-link-card').then((c) => c.MyDiagnosisLinkCard),
   },
   {
+    scope: 'diagnosis',
     load: () => import('./feature-my-uploads/my-uploads-card').then((c) => c.MyUploadsCard),
   },
 ];

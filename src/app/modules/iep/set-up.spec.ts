@@ -54,6 +54,21 @@ describe('the first screen of a new Draft IEP', () => {
     expect(question(page)).toBeNull();
   });
 
+  it('says on each card for which ages the template is', async () => {
+    const page = await openSetUp(inPrimary, primaryOptions);
+    const ages = (c: HTMLElement) => c.querySelector('.ages')!.textContent!.trim();
+    expect(names(cards(page))).toEqual([
+      'Primary template',
+      'Early years template',
+      'Standard template',
+    ]);
+    expect(cards(page).map(ages)).toEqual([
+      'Early years and Primary',
+      'Early years',
+      'iep.offer.allAges',
+    ]);
+  });
+
   it('starts the IEP and then shows the plan itself', async () => {
     const page = await openSetUp(draft, options);
     await page.click(start(page));
@@ -232,6 +247,15 @@ describe('the page of a template', () => {
     expect(el.querySelectorAll('input, mat-select, textarea')).toHaveLength(0);
     expect(page.button('iep.setUp.use')).toBeDefined();
     expect(page.el.querySelectorAll('button')).toHaveLength(1);
+  });
+
+  it.each([
+    ['t0', 'iep.offer.allAges'],
+    ['t1', 'Early years'],
+  ])('says for which ages the template %s is', async (id, ages) => {
+    const page = await openSetUp(draft, options, `/iep/ieps/i1?template=${id}`);
+    const shown = page.el.querySelector('app-template-page .ages')!;
+    expect(shown.textContent!.trim()).toBe(ages);
   });
 
   it('has no button for the template that the IEP has', async () => {

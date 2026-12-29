@@ -32,12 +32,13 @@ describe('BranchInbox', () => {
       false,
     ],
     ['who only reads it', { isHeadSupervisor: false, supervisorBranches: [] }, false],
-  ])('leads %s to a new activity request: %#', async (_, scope, isThere) => {
+  ])('leads %s to a new conversation and a new activity request: %#', async (_, scope, isThere) => {
     const { el, settle } = await render(BranchInbox, {
       permissions: [CP.studentsView],
       api: { branchInbox: () => of(pageOf(item)), mySpecialEducationScope: () => of(scope) },
     });
     await settle();
+    expect(!!el.querySelector('a[href="/conversations/new"]')).toBe(isThere);
     expect(!!el.querySelector('a[href="/conversations/activity-request"]')).toBe(isThere);
   });
 

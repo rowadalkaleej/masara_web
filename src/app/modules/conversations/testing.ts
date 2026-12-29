@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
-import { provideRouter } from '@angular/router';
+import { Navigation, Router, provideRouter } from '@angular/router';
 import { Translation, TranslocoTestingModule } from '@jsverse/transloco';
 import {
   AuthService,
@@ -491,6 +491,12 @@ export async function render<T>(
       await settle();
     },
   };
+}
+
+/** From now on the page has one of the app before it. */
+export function openedFromAnotherPage(): void {
+  const value = signal({ previousNavigation: {} } as Navigation);
+  Object.defineProperty(TestBed.inject(Router), 'lastSuccessfulNavigation', { value });
 }
 
 /** The text an element is described by (`aria-describedby`). */

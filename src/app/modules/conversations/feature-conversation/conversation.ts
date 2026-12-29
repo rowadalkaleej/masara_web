@@ -518,10 +518,13 @@ export class ConversationPage {
   protected readonly linkedReportIds = computed(() =>
     (this.conversation()?.lines ?? []).flatMap((l) => ('report' in l ? [l.report.reportId] : [])),
   );
-  /** Whether its kind can go to another student: a report request only while no report is in it. */
+  /** Whether it can go to another student: a question unless a Supervisor started it, which its first message says, and a
+   * report request only while no report is in it. */
   protected readonly canMove = computed(() => {
-    const kind = this.conversation()?.kind;
-    return kind === 'Question' || (kind === 'ReportRequest' && !this.linkedReportIds().length);
+    const c = this.conversation();
+    return c?.kind === 'Question'
+      ? c.messages[0]?.authorRole !== 'Supervisor'
+      : c?.kind === 'ReportRequest' && !this.linkedReportIds().length;
   });
 
   /** The messages, with the lines about members, activities and reports among them. */

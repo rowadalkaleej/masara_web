@@ -74,6 +74,19 @@ export const conversationsRoutes: Routes = [
         ],
       },
       {
+        path: 'new',
+        canMatch: [portalGuard('staff')],
+        children: [
+          {
+            path: '',
+            canMatch: [permissionGuard(CP.studentsView)],
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () =>
+              import('./feature-new-conversation/new-conversation').then((c) => c.NewConversation),
+          },
+        ],
+      },
+      {
         // Both sides write about a report, each from its page of the portal they are in.
         path: 'report-discussion',
         canDeactivate: [unsavedChangesGuard],

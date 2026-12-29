@@ -570,6 +570,7 @@ export const template = (of: IepEntry, extra: Partial<OfferedTemplate> = {}): Of
   ...of,
   isStandard: false,
   whenToUse: null,
+  ageRanges: [],
   fitsAgeRange: true,
   settings,
   ...extra,
@@ -583,9 +584,10 @@ export const options: SetUpOptions = {
   templates: [
     template(standard, { isStandard: true }),
     template(earlyTemplate, {
+      ageRanges: [early],
       whenToUse: { ar: 'لمعظم الأطفال قبل المدرسة', en: 'For most children before school' },
     }),
-    template(primaryTemplate, { fitsAgeRange: false }),
+    template(primaryTemplate, { ageRanges: [primary], fitsAgeRange: false }),
   ],
   ageRangeTemplateId: 't1',
 };
@@ -596,8 +598,8 @@ export const primaryOptions: SetUpOptions = {
   ...options,
   templates: [
     template(standard, { isStandard: true }),
-    template(earlyTemplate, { fitsAgeRange: false }),
-    template(primaryTemplate),
+    template(earlyTemplate, { ageRanges: [early], fitsAgeRange: false }),
+    template(primaryTemplate, { ageRanges: [early, primary] }),
   ],
   ageRangeTemplateId: 't2',
 };

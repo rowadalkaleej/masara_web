@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AppDatePipe,
   FILE_OPENINGS_DIALOG,
+  FileAccess,
   FileOpeningsData,
   FileOpeningsDialog,
+  StoredFile,
   Tag,
 } from '@shared';
 import { iepErrorKey } from '../data-access/iep.store';
@@ -67,6 +69,7 @@ export class RemovalText {
     IepPersonPipe,
     MatButton,
     RemovalText,
+    StoredFile,
     Tag,
     TranslocoPipe,
   ],
@@ -74,7 +77,7 @@ export class RemovalText {
     <details>
       <summary>{{ 'iep.record.files.past' | transloco: { n: removals().length } }}</summary>
       <ol>
-        @for (r of removals(); track r.id) {
+        @for (r of past(); track r.id) {
           <li>
             <app-tag [tone]="r.status === 'Rejected' ? 'neutral' : 'primary'">{{
               'iep.record.files.outcomes.' + r.status | transloco
@@ -107,7 +110,9 @@ export class RemovalText {
                 }
               </p>
             }
-            @if (r.status !== 'Rejected' && session().canSetGuardianView) {
+            @if (r.access; as file) {
+              <app-stored-file [file]="file" />
+            } @else if (r.status !== 'Rejected' && session().canSetGuardianView) {
               <button matButton type="button" (click)="showOpenings(r)">
                 {{ 'common.files.openings.show' | transloco }}
               </button>
@@ -152,7 +157,25 @@ export class PastRemovals {
   readonly removals = input.required<readonly SessionFileRemoval[]>();
   readonly session = input.required<IepSessionRecord>();
 
-  /** The log stays when the file is gone. Its name does not. */
+  /** With the way to the file, for who still opens it. */
+  protected readonly past = computed(() => {
+    const { id } = this.session();
+    return this.removals().map((r) => ({
+      ...r,
+      access:
+        r.fileName === null
+          ? null
+          : ({
+              id: r.fileId,
+              fileName: r.fileName,
+              read: () => this.api.file(id, r.fileId),
+              openings: () => this.api.openings(id, r.fileId),
+              errorKey: iepErrorKey,
+            } satisfies FileAccess),
+    }));
+  });
+
+  /** Of a file whose content is gone: the log stays, and its name does not. */
   protected showOpenings({ fileId }: SessionFileRemoval): void {
     const { id } = this.session();
     this.dialog.open<FileOpeningsDialog, FileOpeningsData>(FileOpeningsDialog, {

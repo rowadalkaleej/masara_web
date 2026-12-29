@@ -93,6 +93,7 @@ test('a Supervisor opens a new Draft IEP, changes the age range, opens a templat
   const start = page.getByRole('button', { name: 'Start the IEP' });
   await expect(age).toContainText('No age range for this age');
   await expect(chosen).toContainText('Standard template');
+  await expect(chosen).toContainText('All ages');
   await expect(start).toBeEnabled();
   await expectNoViolations(page, 'first screen of a Draft IEP');
 
@@ -110,6 +111,7 @@ test('a Supervisor opens a new Draft IEP, changes the age range, opens a templat
   await expect(question).toContainText(byDefault.nameEn);
   await expect(chosen).toContainText('Standard template');
   await expect(card(byDefault.nameEn)).toContainText('Default for this age range');
+  await expect(card(byDefault.nameEn)).toContainText(other.nameEn);
   await expect(start).toBeDisabled();
   await expectNoViolations(page, 'question about the template');
 
@@ -117,6 +119,7 @@ test('a Supervisor opens a new Draft IEP, changes the age range, opens a templat
   await card(used.nameEn).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: used.nameEn })).toBeVisible();
   await expect(page.locator('app-template-page')).toContainText('9 months');
+  await expect(page.locator('app-template-page')).toContainText(other.nameEn);
   await expect(page.locator('app-template-page')).toContainText('Required before activation');
   await expectNoViolations(page, 'page of a template');
   await page.goBack();

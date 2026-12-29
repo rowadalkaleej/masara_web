@@ -422,8 +422,8 @@ describe('the IEP screens, with the real translations', () => {
   });
 
   it.each([
-    { ...arabic, rule: '3 جلسات (متتالية)' },
-    { ...english, rule: '3 sessions in a row' },
+    { ...arabic, rule: '3 جلسات (متتالية)', ages: 'كل الأعمار' },
+    { ...english, rule: '3 sessions in a row', ages: 'All ages' },
   ])('have every text on the page of a template ($language)', async (given) => {
     const page = await open('/iep/ieps/i1?template=t0', given);
     page.http.expectOne(IEP).flush(draft);
@@ -432,6 +432,7 @@ describe('the IEP screens, with the real translations', () => {
     await page.tick();
     const template = page.el.querySelector('app-template-page')!;
     expect(words(template)).toContain(given.rule);
+    expect(words(template.querySelector('.ages')!)).toBe(given.ages);
     expect(template.textContent).not.toMatch(RAW);
   });
 

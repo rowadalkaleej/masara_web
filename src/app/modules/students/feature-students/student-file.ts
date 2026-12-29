@@ -131,7 +131,11 @@ import {
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber">
         <div actions class="actions">
           @for (l of extraLinks(); track l.key) {
-            <a matButton="outlined" [routerLink]="l.route(s.id)">
+            <a
+              matButton="outlined"
+              [routerLink]="l.route(s.id)"
+              [queryParams]="l.queryParams?.(s.id)"
+            >
               <mat-icon [svgIcon]="l.icon" /> {{ l.labelKey | transloco }}
             </a>
           }
@@ -325,7 +329,9 @@ import {
         @for (t of extraTabs(); track t.labelKey) {
           <mat-tab [label]="t.labelKey | transloco">
             <ng-template matTabContent>
-              <div class="tab"><app-extension-outlet [load]="t.load" [studentId]="s.id" /></div>
+              <div class="tab">
+                <app-extension-outlet [load]="t.load" [scope]="t.scope" [studentId]="s.id" />
+              </div>
             </ng-template>
           </mat-tab>
         }

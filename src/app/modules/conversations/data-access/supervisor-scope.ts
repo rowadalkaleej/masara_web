@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { AuthService, BranchContextService } from '@core';
+import { AuthService, BranchContextService, isSupervisorScope, supervisesBranch } from '@core';
 import { catchError, of, switchMap } from 'rxjs';
 import { ConversationsApi } from './conversations.api';
 import { CP } from './permissions';
@@ -30,14 +30,11 @@ export class SupervisorScope {
   /** The Head Supervisor, or a Supervisor of any branch. */
   readonly isSupervisor = computed(() => {
     const scope = this.scope();
-    return !!scope && (scope.isHeadSupervisor || scope.supervisorBranches.length > 0);
+    return !!scope && isSupervisorScope(scope);
   });
 
   readonly supervisesActiveBranch = computed(() => {
     const scope = this.scope();
-    const active = this.context.activeBranchId();
-    return (
-      !!scope && (scope.isHeadSupervisor || scope.supervisorBranches.some((b) => b.id === active))
-    );
+    return !!scope && supervisesBranch(scope, this.context.activeBranchId());
   });
 }

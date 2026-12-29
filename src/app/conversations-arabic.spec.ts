@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { BranchInbox } from '@modules/conversations/feature-branch-inbox/branch-inbox';
 import { ResponseTimeDialog } from '@modules/conversations/feature-branch-inbox/response-time-dialog';
@@ -6,6 +7,7 @@ import { AddMemberDialog } from '@modules/conversations/feature-conversation/add
 import { AddedConversations } from '@modules/conversations/feature-added-conversations/added-conversations';
 import { AskQuestion } from '@modules/conversations/feature-my-conversations/ask-question';
 import { NewActivityRequest } from '@modules/conversations/feature-activity-request/new-activity-request';
+import { NewConversation } from '@modules/conversations/feature-new-conversation/new-conversation';
 import { ConversationAudit } from '@modules/conversations/feature-audit/conversation-audit';
 import {
   activityOffer,
@@ -24,11 +26,14 @@ import {
   photo,
   render,
   report,
+  student,
   stubObjectUrls,
 } from '@modules/conversations/testing';
 import { of, throwError } from 'rxjs';
 import root from '../../public/i18n/ar.json';
 import conversations from '../../public/i18n/conversations/ar.json';
+
+const NO_GUARDIAN = 'conversations.questions.no_guardian';
 
 // Here and not beside the screens, because files in a module may not reach the real translations outside it.
 describe('conversations screens in Arabic, with the real translations', () => {
@@ -503,6 +508,36 @@ describe('conversations screens in Arabic, with the real translations', () => {
     el.querySelectorAll<HTMLElement>('mat-checkbox input')[1].click();
     await settle();
     expectArabic(el);
+  });
+
+  it('shows a Supervisor the form of a new conversation, and why it cannot be started', async () => {
+    const { el, submit } = await render(NewConversation, {
+      ...arabic,
+      inputs: { studentId: 's1' },
+      api: {
+        studentToWriteAbout: () => of(student),
+        start: () => throwError(() => ({ status: 409, code: NO_GUARDIAN })),
+      },
+    });
+    await submit();
+    expectArabic(el);
+    expect(el.querySelector('h1')!.textContent).toBe('محادثة جديدة');
+
+    TestBed.resetTestingModule();
+    for (const { code, text } of [
+      { code: NO_GUARDIAN, text: 'لا يستطيع أي ولي أمر لهذا الطالب تسجيل الدخول' },
+      { code: 'conversations.questions.portal_closed', text: 'بوابة ولي الأمر مغلقة' },
+      { code: 'conversations.questions.student_left', text: 'لم يعد الطالب في المدرسة' },
+      { code: 'conversations.conversations.student_suspended', text: 'الطالب موقوف' },
+    ]) {
+      const refused = await render(NewConversation, {
+        ...arabic,
+        inputs: { studentId: 's1' },
+        api: { studentToWriteAbout: () => throwError(() => ({ status: 409, code })) },
+      });
+      expect(refused.el.querySelector('[role=alert]')!.textContent).toContain(text);
+      TestBed.resetTestingModule();
+    }
   });
 
   it('shows a care team member the conversations they were added to', async () => {

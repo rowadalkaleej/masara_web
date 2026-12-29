@@ -316,6 +316,7 @@ export const sessionFile = (id: string, extra: Partial<SessionFile> = {}): Sessi
 export const removal: SessionFileRemoval = {
   id: 'm1',
   fileId: 'f1',
+  fileName: null,
   kind: 'Photo',
   status: 'Waiting',
   by: sara,

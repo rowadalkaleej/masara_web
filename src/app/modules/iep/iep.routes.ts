@@ -61,6 +61,8 @@ export const iepRoutes: Routes = [
       },
       {
         path: 'class-schedule',
+        // The dialog for an absence or a day off is a screen of Education.
+        ...moduleTexts('iep', 'education'),
         canMatch: [linkedBranchGuard],
         children: [
           {

@@ -57,6 +57,15 @@
     "sent": "Your question was sent.",
     "noChildren": "No children are linked to your account"
   },
+  "start": {
+    "title": "New conversation",
+    "subtitle": "Every guardian with access reads your message and can answer it",
+    "conversationTitle": "Short title",
+    "message": "Your message",
+    "send": "Send",
+    "sent": "Your message was sent.",
+    "studentSuspended": "The student is suspended. You can write to the guardians once the suspension is lifted."
+  },
   "activityRequest": {
     "title": "New activity request",
     "subtitle": "Ask the guardians to do activities at home. They are told once and get no reminders",
@@ -283,7 +292,11 @@
   "errors": {
     "questions": {
       "student_not_found": "This student is no longer linked to your account.",
-      "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then try again."
+      "branch_inactive": "This student's branch is no longer active. Please ask the school to move the student to another branch, then try again.",
+      "starting_not_allowed": "Only a Supervisor can start a conversation with the guardians.",
+      "student_left": "The student is no longer at the school.",
+      "portal_closed": "The Guardian portal is closed, so no guardian can read a message now.",
+      "no_guardian": "No guardian of this student can sign in, so nobody could read your message."
     },
     "conversations": {
       "read_only": "You can read this conversation but not change it.",

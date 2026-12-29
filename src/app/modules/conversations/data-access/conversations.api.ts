@@ -39,12 +39,30 @@ export class ConversationsApi {
     );
   }
 
-  /** The students of the branch by name or number, for whoever opens an activity request. */
+  /** The students of the branch by name or number, for whoever starts a conversation as a Supervisor. */
   students(branchId: string, search: string, pageSize: number): Observable<Page<StudentFound>> {
     return this.http.get<Page<StudentFound>>(`${this.root}/students`, {
       params: toParams({ branchId, search, page: 1, pageSize }),
       context: silentErrors(),
     });
+  }
+
+  // The page of a new conversation shows why one of these two failed.
+  /** The student, when a Supervisor can write to the guardians now. */
+  studentToWriteAbout(studentId: string): Observable<ConversationStudent> {
+    return this.http.get<ConversationStudent>(`${this.base}/questions/to-guardians`, {
+      params: { studentId },
+      context: silentErrors(),
+    });
+  }
+
+  /** A Supervisor asks or tells the guardians something. */
+  start(question: QuestionInput, files: readonly File[] = []): Observable<ConversationDetails> {
+    return this.http.post<ConversationDetails>(
+      `${this.base}/questions/to-guardians`,
+      files.length ? toForm({ ...question }, files) : question,
+      { context: silentErrors() },
+    );
   }
 
   // The form of an activity request shows why one of these two failed.

@@ -147,6 +147,72 @@ test('a Supervisor sees what a Draft lacks, puts it right and activates it; a sp
   await theirs.context().close();
 });
 
+test('a weak point that needs an objective gets one in own words, and the IEP is activated with it', async ({
+  page,
+  request,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  // The catalog has no objective for the only weak point of the diagnosis.
+  const { ahmed, head, theirs, iepId, service, specialistId } = await startedDraft(
+    { page, request, browser },
+    { about: 'IepPoint', email: 'iep-point', discipline: 'IT', service: 'E2EIEPO' },
+  );
+  await theirs.context().close();
+  const iep = `/api/v1/iep/ieps/${iepId}`;
+  await head.send('put', `${iep}/placement`, { kind: 'ResourceRoom' });
+  await head.post(`${iep}/session-services`, {
+    serviceId: service.id,
+    providerId: specialistId,
+    mode: 'Individual',
+  });
+  // Its terms are offered as the end of the IEP, beside another day.
+  await openYear(ahmed);
+
+  await page.goto(`/iep/ieps/${iepId}`);
+  const plan = page.locator('app-iep-plan');
+  const needs = plan.locator('app-activation-card');
+  const dialog = page.getByRole('dialog');
+  const point = plan.locator('.uncovered li').filter({ hasText: `Rating IT ${run}` });
+  await expect(point).toContainText('Needs an objective');
+  await expect(point.getByRole('button', { name: 'See the objectives' })).toHaveCount(0);
+  await expect(needs.getByRole('listitem')).toHaveCount(1);
+  await expect(needs).toContainText('No approved objective');
+
+  const words = `Says what he sees ${run}`;
+  await point.getByRole('button', { name: 'Write in own words' }).click();
+  await expect(dialog).toContainText(`Rating IT ${run}`);
+  await dialog.locator('#performance-en-new').fill(words);
+  await dialog.locator('#condition-en-new').fill('With a picture book');
+  await dialog.locator('#criterion-en-new').fill('8 of 10');
+  await dialog.getByRole('button', { name: 'Send to the Supervisors' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  // The point waits no longer, and the objective waits for a Supervisor.
+  const objective = plan.locator('app-objective-item').filter({ hasText: words });
+  await expect(objective).toContainText('Own words, waiting for a Supervisor');
+  await expect(objective).toContainText(`Rating IT ${run}`);
+  await expect(point).toHaveCount(0);
+  await expect(needs).toContainText('No approved objective');
+
+  await objective.getByRole('button', { name: 'Approve' }).click();
+  await dialog.getByRole('button', { name: 'Approve' }).click();
+  await expect(objective).toContainText('Own words, approved for this IEP');
+  await objective.getByRole('button', { name: 'Change the responsible person' }).click();
+  await choose(objective.getByRole('combobox', { name: 'Responsible' }), /Mohamed/);
+  await objective.getByRole('button', { name: 'Save' }).click();
+  await expect(needs).toContainText('Nothing is missing');
+
+  await needs.getByRole('button', { name: 'Activate' }).click();
+  await dialog.getByRole('radio', { name: 'Another day' }).check();
+  await dialog.locator('#iep-end-date').fill(dayFromNow(100));
+  await dialog.getByRole('button', { name: 'Activate the IEP' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(plan.locator('.facts app-iep-status')).toHaveText('Active');
+  await expect(objective).toContainText(`Rating IT ${run}`);
+  await expect(plan.locator('.uncovered')).toHaveCount(0);
+});
+
 test('a Supervisor changes what the guardian sees of an Active IEP, and records the team meeting with a signed copy, which a specialist opens', async ({
   page,
   request,

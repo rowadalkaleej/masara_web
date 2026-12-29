@@ -3,6 +3,7 @@ import {
   ApiAs,
   HESSA,
   MOHAMED,
+  MOHAMED_NAME,
   choose,
   expect,
   expectNoViolations,
@@ -286,6 +287,20 @@ test('a Supervisor plans a week, orders the day of a teacher and approves it, an
   await expect(hessa.locator('.next-step')).toHaveCount(0);
   expect((await daysOnTheIep(next.start)).sort()).toEqual([suggested, another]);
   expect((await daysOnTheIep()).sort()).toEqual([week.day, week.other]);
+
+  // The specialist will be absent on one of these days. What that breaks is there at once.
+  const waiting = hessa.locator('app-rescheduling-card li').filter({ hasText: `${ABOUT} ${run}` });
+  await expect(waiting).toHaveCount(0);
+  await hessa.getByRole('button', { name: 'Absence or day off' }).click();
+  await dialog.getByRole('radio', { name: 'A teacher or specialist (absence)' }).check();
+  await dialog.getByRole('combobox', { name: 'Teacher or specialist' }).fill(MOHAMED_NAME);
+  await hessa.getByRole('option', { name: MOHAMED_NAME, exact: true }).click();
+  await dialog.getByLabel('First day').fill(another);
+  await expectNoViolations(hessa, 'an absence from the Class Schedule');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(waiting).toHaveCount(1);
+  await expect(waiting).toContainText('absent');
 
   // In Arabic, on a phone. The table scrolls, and the page does not.
   const phone = await newPhone(browser, 'ar');

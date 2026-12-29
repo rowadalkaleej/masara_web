@@ -29,6 +29,25 @@ describe('ConversationsApi', () => {
     expect(reply.body).toEqual({ text: 'Hello' });
   });
 
+  it('asks whether a Supervisor can write to the guardians, and posts what they write', () => {
+    const { api, http } = setUp();
+    const url = '/api/v1/conversations/questions/to-guardians';
+    const question = { studentId: 's1', title: 'T', message: 'M' };
+    api.studentToWriteAbout('s1').subscribe();
+    const asked = http.expectOne(`${url}?studentId=s1`).request;
+    expect(asked.method).toBe('GET');
+
+    api.start(question).subscribe();
+    const sent = http.expectOne(url).request;
+    expect([sent.method, sent.body]).toEqual(['POST', question]);
+    for (const request of [asked, sent]) expect(request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+
+    const photo = new File(['a'], 'photo.png', { type: 'image/png' });
+    api.start(question, [photo]).subscribe();
+    const form = http.expectOne(url).request.body as FormData;
+    expect([form.get('studentId'), (form.get('files') as File).name]).toEqual(['s1', 'photo.png']);
+  });
+
   it('reads the lists by page, a conversation, and who the user is', () => {
     const { api, http } = setUp();
     api.mine({ page: 2, pageSize: 20 }).subscribe();

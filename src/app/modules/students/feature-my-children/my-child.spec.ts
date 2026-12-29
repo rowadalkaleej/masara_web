@@ -88,8 +88,8 @@ describe("a child's page in the parent area", () => {
           provide: MY_CHILD_CARDS,
           multi: true,
           useValue: [
-            { load: () => Promise.resolve(PlainCard) },
-            { load: () => Promise.resolve(FormCard) },
+            { scope: 'other', load: () => Promise.resolve(PlainCard) },
+            { scope: 'other', load: () => Promise.resolve(FormCard) },
           ],
         },
       ],

@@ -12,7 +12,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LocalNamePipe, PageHeader, Tag } from '@shared';
 import { IepStudent, OfferedTemplate } from '../data-access/models';
-import { IEP_STYLES, IepStudentLinePipe, IepTextPipe } from '../ui/iep-ui';
+import { IEP_STYLES, IepNamesPipe, IepStudentLinePipe, IepTextPipe } from '../ui/iep-ui';
 import { SettingGroup } from '../ui/setting-group';
 import { SETTING_GROUPS } from '../ui/setting-text';
 
@@ -25,6 +25,7 @@ import { SETTING_GROUPS } from '../ui/setting-text';
     TranslocoPipe,
     PageHeader,
     LocalNamePipe,
+    IepNamesPipe,
     IepStudentLinePipe,
     IepTextPipe,
     SettingGroup,
@@ -56,6 +57,10 @@ import { SETTING_GROUPS } from '../ui/setting-text';
           </p>
         }
         <dl class="fields">
+          <dt>{{ 'iep.setUp.ages' | transloco }}</dt>
+          <dd class="ages">
+            <bdi>{{ (o.ageRanges | iepNames) || ('iep.offer.allAges' | transloco) }}</bdi>
+          </dd>
           <dt>{{ 'iep.setUp.whenToUse' | transloco }}</dt>
           <dd>
             <bdi>{{ (o.whenToUse | iepText) || ('iep.setUp.noNote' | transloco) }}</bdi>

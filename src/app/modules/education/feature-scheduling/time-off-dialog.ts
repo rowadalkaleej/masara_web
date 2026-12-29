@@ -34,8 +34,8 @@ import { FormField, Loaded, applyDefinitionErrors, localName } from '@shared';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 import { AbsencePerson, TimeOffInput } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
+import { TimeOffKind } from '../data-access/time-off';
 import { messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-forms';
-import { TimeOffKind } from './time-off-card';
 
 /** How long typing must pause before the server is asked. */
 const SEARCH_DEBOUNCE_MS = 250;
