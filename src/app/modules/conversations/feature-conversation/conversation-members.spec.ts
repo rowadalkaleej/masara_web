@@ -203,7 +203,7 @@ describe('care team members of a conversation', () => {
         myChildren: () => of([{ studentId: 's1', fullNameAr: '', fullNameEn: null }]),
       },
     });
-    const entries = [...el.querySelectorAll('ol > li')].map((li) => li.textContent!);
+    const entries = [...el.querySelectorAll('.messages > li')].map((li) => li.textContent!);
     expect(entries).toHaveLength(4);
     expect(entries[0]).toContain('How can I help at home?');
     expect(entries[1]).toContain('conversations.members.lines.MemberAdded');
@@ -225,7 +225,7 @@ describe('care team members of a conversation', () => {
     live.send(membersChanged);
     await vi.advanceTimersByTimeAsync(300);
     fixture.detectChanges();
-    expect(el.querySelectorAll('ol > li')).toHaveLength(3);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(3);
     expect(list(el).textContent).toContain('Omar Ali');
     await vi.advanceTimersByTimeAsync(200);
     expect(document.querySelector('.cdk-live-announcer-element')!.textContent).toBe(
@@ -237,11 +237,13 @@ describe('care team members of a conversation', () => {
     const [question, reply] = conversation.messages;
     const { el } = await render(ConversationPage, {
       userId: 'u5',
+      roles: ['teacher'],
       inputs: { id: 'c1' },
       api: {
         conversation: () =>
           of({
             ...conversation,
+            canClose: undefined,
             canWrite: false,
             canManageMembers: false,
             members: null,
@@ -255,11 +257,12 @@ describe('care team members of a conversation', () => {
       },
     });
     expect([...el.querySelectorAll('button, a')].map((b) => b.textContent!.trim())).toEqual([
+      'nav.addedConversations',
       'conversations.conversation.refresh',
     ]);
     expect(el.querySelector('form, app-member-list, app-presence-list, .read')).toBeNull();
     expect(el.textContent).toContain('conversations.errors.conversations.read_only');
-    expect([...el.querySelectorAll('ol > li')].at(-1)!.textContent).toContain(
+    expect([...el.querySelectorAll('.messages > li')].at(-1)!.textContent).toContain(
       'conversations.roles.CareTeamMember',
     );
   });
@@ -279,7 +282,9 @@ describe('care team members of a conversation', () => {
       },
     });
     expect(el.querySelector('#reply')).not.toBeNull();
-    const canEdit = [...el.querySelectorAll('ol > li')].map((li) => !!li.querySelector('.edit'));
+    const canEdit = [...el.querySelectorAll('.messages > li')].map(
+      (li) => !!li.querySelector('.edit'),
+    );
     expect(canEdit).toEqual([false, false, true]);
   });
 

@@ -61,7 +61,10 @@ type AssignmentRow = FormGroup<{
     ListSelect,
   ],
   template: `
-    <app-page-header [title]="'identity.users.createTitle' | transloco" />
+    <app-page-header
+      [title]="'identity.users.createTitle' | transloco"
+      [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
+    />
 
     @if (created(); as c) {
       <div class="card">

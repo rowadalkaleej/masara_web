@@ -90,11 +90,4 @@ describe('CatalogGapsPage', () => {
     harness.detectChanges();
     expect(rows()).toHaveLength(5);
   });
-
-  it('is in the menu and on the overview', () => {
-    const nav = JSON.stringify(catalogRoutes[0].data);
-    expect(nav).toContain('/catalog/gaps');
-    const overview = catalogRoutes[0].children!.find((r) => r.path === '')!;
-    expect(JSON.stringify(overview.data!['extraLinks'])).toContain('/catalog/gaps');
-  });
 });

@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { MatButton } from '@angular/material/button';
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
@@ -31,7 +30,6 @@ import { ChecklistSections } from './checklist-sections';
     LoadFailed,
     Tag,
     ChecklistSections,
-    MatButton,
     MatProgressBar,
   ],
   template: `
@@ -39,10 +37,12 @@ import { ChecklistSections } from './checklist-sections';
       <app-page-header
         [title]="v | localName"
         [subtitle]="'catalog.checklists.version' | transloco: { n: v.number }"
+        [above]="[
+          { labelKey: 'nav.catalog', link: '/catalog' },
+          { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+          { labelKey: 'catalog.checklists.singular', link: ['/catalog/checklists', id()] },
+        ]"
       >
-        <a actions matButton="outlined" [routerLink]="['/catalog/checklists', id()]">{{
-          'catalog.checklists.toChecklist' | transloco
-        }}</a>
       </app-page-header>
       <div class="alert alert-info">
         {{

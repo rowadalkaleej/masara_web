@@ -250,7 +250,7 @@ describe('an educational diagnosis, for a reader who may not change it', () => {
 
   it("leads from the student's name to their diagnosis page", async () => {
     const { el } = await open();
-    expect(el.querySelector('a[href="/diagnosis/students/s1"]')!.textContent).toContain('طالب');
+    expect(el.querySelector('dl a[href="/diagnosis/students/s1"]')!.textContent).toContain('طالب');
   });
 
   it.each([

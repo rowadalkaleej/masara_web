@@ -14,6 +14,7 @@
   },
   "layout": {
     "switchLanguage": "العربية",
+    "pagesAbove": "Pages above this one",
     "mainNavigation": "Main navigation",
     "openNavigation": "Menu",
     "skipToContent": "Skip to content",

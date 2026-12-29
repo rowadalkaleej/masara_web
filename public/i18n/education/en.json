@@ -441,7 +441,6 @@
   },
   "scale": {
     "title": "Subject scale",
-    "back": "Back to grade subjects",
     "listTitle": "Scales of this subject",
     "none": "No grade teaches this subject in this term.",
     "notFound": "This grade subject was not found.",

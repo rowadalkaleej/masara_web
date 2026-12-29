@@ -28,6 +28,7 @@ import {
   listText,
   localName,
   todayIn,
+  StudentAbovePipe,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
@@ -61,6 +62,7 @@ const ITEMS_CHANGED = [
     RouterLink,
     TranslocoPipe,
     PageHeader,
+    StudentAbovePipe,
     DxNamePipe,
     DxStudentLinePipe,
     DefinitionPicker,
@@ -78,6 +80,23 @@ const ITEMS_CHANGED = [
     <app-page-header
       [title]="'diagnosis.approval.title' | transloco"
       [subtitle]="review()?.student | dxStudentLine"
+      [above]="
+        review()
+          ? (review()!.student.id
+            | studentAbove
+              : (review()!.student | dxName)
+              : [
+                  {
+                    labelKey: 'diagnosis.studentPage.title',
+                    link: ['/diagnosis/students', review()!.student.id],
+                  },
+                  {
+                    labelKey: 'diagnosis.educational.title',
+                    link: ['/diagnosis/educational-diagnoses', id()],
+                  },
+                ])
+          : []
+      "
     />
     @if (review(); as r) {
       <p class="alert alert-info note">{{ 'diagnosis.approval.nothingSaved' | transloco }}</p>

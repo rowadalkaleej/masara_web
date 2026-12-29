@@ -70,7 +70,11 @@ import { UserAccessTab } from './user-access';
   ],
   template: `
     @if (user(); as u) {
-      <app-page-header [title]="u.fullName" [subtitle]="u.email">
+      <app-page-header
+        [title]="u.fullName"
+        [subtitle]="u.email"
+        [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
+      >
         <div actions>
           @if (u.isActive) {
             <button

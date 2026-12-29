@@ -58,6 +58,7 @@ const GOAL = 'catalog.goal';
     <app-page-header
       [title]="'catalog.ageRanges.title' | transloco"
       [subtitle]="'catalog.ageRanges.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
     >
       <div actions>
         @if (canManage()) {

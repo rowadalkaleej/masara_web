@@ -1,14 +1,5 @@
 import { IepEntry, OfferedObjective } from '../data-access/models';
 
-/** Without the marks and the letter forms that people leave out when they type Arabic. */
-const plain = (text: string): string =>
-  text
-    .toLowerCase()
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .replace(/ة/g, 'ه');
-
 type Words = readonly (string | null | undefined)[];
 
 const names = (entry: IepEntry | null) => [entry?.nameAr, entry?.nameEn];
@@ -24,11 +15,3 @@ export const objectiveWords = (o: OfferedObjective): Words => [
 
 /** The texts of any other entry that are searched. */
 export const entryWords = (entry: IepEntry): Words => [...names(entry), entry.code];
-
-/** Whether every word that was typed is in the texts. */
-export function hasWords(texts: Words, term: string): boolean {
-  const text = plain(texts.filter(Boolean).join('\n'));
-  return plain(term)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
-}

@@ -67,11 +67,15 @@ const AUDIT_VIEW = 'audit.view';
         }}</a>
       </app-empty-state>
     } @else if (branch(); as b) {
-      <app-page-header [title]="b | localName" [subtitle]="b.code + ' · ' + b.city">
+      <app-page-header
+        [title]="b | localName"
+        [subtitle]="b.code + ' · ' + b.city"
+        [above]="[
+          { labelKey: 'nav.organization', link: '/organization' },
+          { labelKey: 'organization.branches.title', link: '/organization/branches' },
+        ]"
+      >
         <div actions>
-          <a matButton="outlined" routerLink="/organization/branches">{{
-            'organization.details.back' | transloco
-          }}</a>
           <a matButton="outlined" routerLink="edit" *appHasPermission="P.branchesUpdate">
             <mat-icon svgIcon="edit" />
             {{ 'organization.details.edit' | transloco }}

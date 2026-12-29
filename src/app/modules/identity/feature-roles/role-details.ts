@@ -54,7 +54,11 @@ import { PermissionMatrix } from '../ui/permission-matrix';
   ],
   template: `
     @if (role(); as r) {
-      <app-page-header [title]="r | localName" [subtitle]="r.description ?? ''">
+      <app-page-header
+        [title]="r | localName"
+        [subtitle]="r.description ?? ''"
+        [above]="[{ labelKey: 'nav.roles', link: '/identity/roles' }]"
+      >
         <div actions *appHasPermission="P.rolesManage">
           @if (r.isEditable) {
             <a matButton="outlined" routerLink="edit">

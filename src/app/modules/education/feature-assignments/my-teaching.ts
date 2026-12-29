@@ -29,6 +29,7 @@ import { defaultYearAndTerm } from './assignments';
     <app-page-header
       [title]="'education.myTeaching.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     />
     <div class="toolbar">
       <div class="filter">

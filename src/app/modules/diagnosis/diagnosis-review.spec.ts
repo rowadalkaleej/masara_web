@@ -53,7 +53,7 @@ describe('the review of a Submitted educational diagnosis', () => {
 
   it("leads from the student's name to their diagnosis page, in a new tab so that the choices stay", async () => {
     const { el } = await open();
-    const link = el.querySelector('a[href="/diagnosis/students/s1"]')!;
+    const link = el.querySelector('dl a[href="/diagnosis/students/s1"]')!;
     expect(link.textContent).toContain('طالب');
     expect(link.getAttribute('target')).toBe('_blank');
   });

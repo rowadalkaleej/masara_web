@@ -27,7 +27,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ApiError, NotificationService } from '@core';
+import { ApiError, NotificationService, LanguageService } from '@core';
 import { map, startWith } from 'rxjs';
 import { DefinitionApis } from '../../definitions/definition.api';
 import {
@@ -51,8 +51,10 @@ import { DefinitionDetails, DefinitionInput } from '../../definitions/definition
 import { DefinitionTypes } from '../../definitions/definition-types';
 import { HasUnsavedChanges } from '../../guards/unsaved-changes.guard';
 import { FormField } from '../form-field/form-field';
-import { PageHeader } from '../page-header/page-header';
+import { localName } from '../../pipes/local-name';
+import { PageHeader, PageAbove } from '../page-header/page-header';
 import { DefinitionPicker } from '../fields/definition-picker';
+import { listAbove } from '../../definitions/pages-above';
 
 /**
  * Create or edit a definition of any config-driven type: code, names in both languages, parent, descriptions,
@@ -87,6 +89,7 @@ import { DefinitionPicker } from '../fields/definition-picker';
         ' · ' +
         (config().i18n + '.singular' | transloco)
       "
+      [above]="above()"
     />
     @if (config().noteKey; as note) {
       <div class="alert alert-info">{{ note | transloco }}</div>
@@ -449,6 +452,7 @@ export class DefinitionFormPage implements OnInit, HasUnsavedChanges {
   private readonly apis = inject(DefinitionApis);
   private readonly types = inject(DefinitionTypes);
   private readonly router = inject(Router);
+  private readonly language = inject(LanguageService);
   private readonly route = inject(ActivatedRoute);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
@@ -469,6 +473,13 @@ export class DefinitionFormPage implements OnInit, HasUnsavedChanges {
   private version = 0;
   /** The entry being edited, once it is loaded. */
   private readonly entry = signal<DefinitionDetails | null>(null);
+  protected readonly above = computed<PageAbove[]>(() => {
+    const entry = this.entry();
+    const list = listAbove(this.config(), this.types);
+    const label =
+      entry && (localName(this.language.code(), entry.nameAr, entry.nameEn) || entry.code);
+    return label ? [...list, { label, link: [list[1].link, entry.id] }] : list;
+  });
 
   protected readonly form = new FormGroup({
     code: codeControl(),

@@ -207,6 +207,7 @@ export class TeacherSpecializationFields {
     <app-page-header
       [title]="'education.teachers.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     >
       <div actions>
         @if (canManage() && branch()) {
@@ -393,7 +394,13 @@ export class TeachersList {
     MatButton,
   ],
   template: `
-    <app-page-header [title]="'education.teachers.new' | transloco" />
+    <app-page-header
+      [title]="'education.teachers.new' | transloco"
+      [above]="[
+        { labelKey: 'nav.education', link: '/education' },
+        { labelKey: 'education.teachers.title', link: '/education/teachers' },
+      ]"
+    />
     @if (created(); as c) {
       <section class="card" role="status">
         <h2 class="card-title">{{ 'education.teachers.created' | transloco }}</h2>
@@ -584,7 +591,14 @@ export class TeacherForm {
   ],
   template: `
     @if (teacher(); as t) {
-      <app-page-header [title]="personName(t)" [subtitle]="t.email">
+      <app-page-header
+        [title]="personName(t)"
+        [subtitle]="t.email"
+        [above]="[
+          { labelKey: 'nav.education', link: '/education' },
+          { labelKey: 'education.teachers.title', link: '/education/teachers' },
+        ]"
+      >
         <div actions class="actions">
           @if (canEditUser()) {
             <a matButton="outlined" [routerLink]="['/identity/users', t.userId]">

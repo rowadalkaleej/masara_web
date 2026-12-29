@@ -46,6 +46,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
     <app-page-header
       [title]="'diagnosis.referrals.title' | transloco"
       [subtitle]="referral() ? (referral()!.student | dxName) : ''"
+      [above]="[{ labelKey: 'nav.diagnosis', link: '/diagnosis' }]"
     >
       <div actions>
         @if (referral()?.canDecide) {

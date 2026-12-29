@@ -34,6 +34,7 @@ import { StaffWithoutSpecialization } from '../data-access/models';
     <app-page-header
       [title]="'education.withoutSpecialization.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     />
     @if (failed()) {
       <app-load-failed (retry)="reload()" />

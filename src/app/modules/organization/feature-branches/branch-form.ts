@@ -47,6 +47,10 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
         (branchId() ? 'organization.branches.editTitle' : 'organization.branches.createTitle')
           | transloco
       "
+      [above]="[
+        { labelKey: 'nav.organization', link: '/organization' },
+        { labelKey: 'organization.branches.title', link: '/organization/branches' },
+      ]"
     />
 
     @if (branchId()) {

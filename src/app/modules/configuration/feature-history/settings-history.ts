@@ -54,6 +54,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
     <app-page-header
       [title]="'configuration.history.title' | transloco"
       [subtitle]="'configuration.history.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.configuration', link: '/configuration' }]"
     />
 
     <div class="toolbar">

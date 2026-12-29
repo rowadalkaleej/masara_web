@@ -128,7 +128,11 @@ import {
       </div>
     }
     @if (student(); as s) {
-      <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber">
+      <app-page-header
+        [title]="s | studentName"
+        [subtitle]="s.studentNumber"
+        [above]="[{ labelKey: 'nav.students', link: '/students' }]"
+      >
         <div actions class="actions">
           @for (l of extraLinks(); track l.key) {
             <a

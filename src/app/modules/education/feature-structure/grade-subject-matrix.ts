@@ -61,6 +61,7 @@ type Mode = 'grade' | 'subject';
     <app-page-header
       [title]="'education.gradeSubjects.title' | transloco"
       [subtitle]="'education.gradeSubjects.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     />
     <div class="toolbar">
       <mat-button-toggle-group

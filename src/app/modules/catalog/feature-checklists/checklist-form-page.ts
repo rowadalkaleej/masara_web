@@ -64,6 +64,10 @@ import { ChecklistItemsEditor } from './checklist-items-editor';
         ' · ' +
         ('catalog.checklists.singular' | transloco)
       "
+      [above]="[
+        { labelKey: 'nav.catalog', link: '/catalog' },
+        { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+      ]"
     />
     @switch (state()) {
       @case ('loading') {

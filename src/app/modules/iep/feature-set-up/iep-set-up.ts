@@ -23,6 +23,7 @@ import {
   localName,
   ageInWords,
   translationChanges,
+  StudentAbovePipe,
 } from '@shared';
 import { map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -38,7 +39,7 @@ import { NewDrafts } from '../data-access/new-drafts';
 import { EndMenu } from '../feature-iep/end-menu';
 import { PrepareNext } from '../feature-iep/prepare-next';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
-import { IepStudentLinePipe } from '../ui/iep-ui';
+import { IepStudentLinePipe, IepStudentNamePipe } from '../ui/iep-ui';
 import { TemplateCard } from '../ui/template-card';
 import { TemplatePage } from './template-page';
 
@@ -62,6 +63,8 @@ interface Card {
     RouterLink,
     TranslocoPipe,
     PageHeader,
+    StudentAbovePipe,
+    IepStudentNamePipe,
     DraftRefusalAlert,
     EndMenu,
     LoadFailed,
@@ -88,6 +91,15 @@ interface Card {
       <app-page-header
         [title]="(isNew() ? 'iep.setUp.title' : 'iep.setUp.changeTitle') | transloco"
         [subtitle]="i.student | iepStudentLine"
+        [above]="
+          i.student.id
+            | studentAbove
+              : (i.student | iepStudentName)
+              : [
+                  { labelKey: 'iep.list.title', link: ['/iep/students', i.student.id] },
+                  { labelKey: 'iep.title', link: ['/iep/ieps', i.id] },
+                ]
+        "
       >
         <div actions>
           @if (!isNew()) {

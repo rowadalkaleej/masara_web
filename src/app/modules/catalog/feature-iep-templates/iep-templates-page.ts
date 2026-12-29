@@ -87,6 +87,7 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
     <app-page-header
       [title]="'catalog.iepTemplates.title' | transloco"
       [subtitle]="'catalog.iepTemplates.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
     >
       <div actions>
         @if (canManage()) {

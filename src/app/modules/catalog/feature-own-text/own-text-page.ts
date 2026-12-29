@@ -56,6 +56,7 @@ import { OwnTextWording, canJoinAsIs } from './own-text-wording';
     <app-page-header
       [title]="'catalog.ownText.title' | transloco"
       [subtitle]="'catalog.ownText.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
     />
     <div class="alert alert-info">{{ 'catalog.ownText.note' | transloco }}</div>
     @if (failed()) {

@@ -73,7 +73,8 @@ describe('the activities of an activity request', () => {
     expect(words(items()[0])).not.toContain('conversations.activities.by ');
     const list = el.querySelector('app-activity-list')!;
     expect(
-      list.compareDocumentPosition(el.querySelector('ol')!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      list.compareDocumentPosition(el.querySelector('.messages')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(list.querySelector('input[type="number"], mat-slider, mat-select')).toBeNull();
   });

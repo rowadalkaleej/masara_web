@@ -2,13 +2,17 @@
   "title": "Special Education Catalog",
   "subtitle": "Shared lists for development, measurement and services.",
   "nav": {
-    "overview": "Overview",
-    "specialEducation": "Special education catalog",
-    "support": "Support levels",
-    "development": "Development",
+    "student": "Student and diagnosis",
+    "skills": "Skills and goals",
+    "plan": "Plan and sessions",
     "measurement": "Measurement",
-    "services": "Assessments and plans",
-    "branch": "Branch"
+    "review": "Review and follow-up"
+  },
+  "start": {
+    "search": "Find a list",
+    "example": "Such as: goals",
+    "found": "Lists: {{n}}",
+    "none": "No list has this name."
   },
   "medicalCategories": {
     "title": "Medical categories",
@@ -274,7 +278,6 @@
     "earlier": "Earlier",
     "used": "Used in a diagnosis",
     "createdBy": "Created by",
-    "toChecklist": "To the checklist",
     "currentNote": "This is the current version. New diagnoses start with it.",
     "earlierNote": "This is an earlier version, to read only, with the texts it had.",
     "savesNewVersion": "A diagnosis started with version {{n}}, so it stays as it is. Saving a change creates version {{next}}.",
@@ -396,7 +399,6 @@
     "note": "Ranges never overlap. Moving the end of a range moves the start of the next one when they touch. An entry linked to no range fits every age.",
     "allAges": "All ages",
     "linkHint": "Leave it empty when it fits every age.",
-    "all": "All age ranges",
     "birth": "birth",
     "span": "{{from}} to {{to}}",
     "gap": "No range for the ages {{ages}}.",
@@ -427,7 +429,6 @@
     "new": "New IEP template",
     "subtitle": "The length, periods, sections and settings a new IEP starts with.",
     "note": "A template carries no goals, objectives or services. Editing it changes new IEPs only.",
-    "all": "All templates",
     "extraSections": "Extra sections",
     "noSections": "No extra sections",
     "withEveryAge": "With the templates that fit every age.",

@@ -27,6 +27,8 @@ import {
   LanguageService,
   NavBadgesService,
   NotificationService,
+  BranchContextService,
+  CARE_TEAM_ROLES,
 } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
@@ -38,6 +40,7 @@ import {
   PageHeader,
   Tag,
   guardianNames,
+  PageAbove,
 } from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -126,7 +129,11 @@ const SHOWN_PART = 0.5;
   ],
   template: `
     @if (conversation(); as c) {
-      <app-page-header [title]="c | conversationTitle" [subtitle]="c.student | studentName">
+      <app-page-header
+        [title]="c | conversationTitle"
+        [subtitle]="c.student | studentName"
+        [above]="above()"
+      >
         <div actions>
           @if (c.canReadAudit) {
             <a matButton="outlined" [routerLink]="['/conversations', c.id, 'audit']">{{
@@ -248,7 +255,7 @@ const SHOWN_PART = 0.5;
         @if (reader() === 'staff' && c.presence?.length) {
           <app-presence-list [people]="c.presence!" />
         }
-        <ol>
+        <ol class="messages">
           @for (entry of timeline(); track entry.id) {
             @if (entry.message; as m) {
               <li #item #entryItem [attr.data-id]="m.id">
@@ -429,6 +436,7 @@ export class ConversationPage {
   private readonly api = inject(ConversationsApi);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly branches = inject(BranchContextService);
   private readonly language = inject(LanguageService);
   private readonly guardianName = guardianNames();
   private readonly transloco = inject(TranslocoService);
@@ -503,6 +511,18 @@ export class ConversationPage {
     return this.isOnlyGuardian() || children.some((c) => c.studentId === studentId)
       ? 'guardian'
       : 'staff';
+  });
+
+  /** The list it stands in for this reader: their own, the inbox of the branch, or those they were added to. */
+  protected readonly above = computed<PageAbove[]>(() => {
+    const reader = this.reader();
+    if (!reader) return [];
+    if (reader === 'guardian') return [{ labelKey: 'nav.myConversations', link: '/conversations' }];
+    const isAdded =
+      this.conversation()?.canClose === undefined && this.branches.holdsRole(CARE_TEAM_ROLES);
+    return isAdded
+      ? [{ labelKey: 'nav.addedConversations', link: '/conversations/added' }]
+      : [{ labelKey: 'nav.branchInbox', link: '/conversations/inbox' }];
   });
 
   /** Its report was withdrawn. It is only read then, and nothing opens it again. */

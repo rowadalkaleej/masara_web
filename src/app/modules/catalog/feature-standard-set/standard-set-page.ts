@@ -70,6 +70,7 @@ const SKILL_ITEM = 'catalog.skill_item';
     <app-page-header
       [title]="'catalog.standardSet.title' | transloco"
       [subtitle]="'catalog.standardSet.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
     />
     @if (!canManage()) {
       <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>

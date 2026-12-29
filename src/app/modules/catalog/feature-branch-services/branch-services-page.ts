@@ -46,6 +46,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
     <app-page-header
       [title]="'catalog.branchServices.title' | transloco"
       [subtitle]="'catalog.branchServices.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
     />
     <div class="alert alert-info">{{ 'catalog.branchServices.note' | transloco }}</div>
     <div class="scope">

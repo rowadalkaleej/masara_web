@@ -231,6 +231,7 @@ export class CopyGroupsDialog {
     <app-page-header
       [title]="'education.groups.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     >
       <div actions class="actions">
         @if (canManage() && branch()) {
@@ -492,6 +493,10 @@ export class GroupsList {
   template: `
     <app-page-header
       [title]="(id() ? 'education.groups.edit' : 'education.groups.new') | transloco"
+      [above]="[
+        { labelKey: 'nav.education', link: '/education' },
+        { labelKey: 'education.groups.title', link: '/education/groups' },
+      ]"
     />
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @if (error(); as e) {
@@ -815,7 +820,14 @@ export class GroupForm implements OnInit {
   ],
   template: `
     @if (group(); as g) {
-      <app-page-header [title]="g | localName" [subtitle]="g.code">
+      <app-page-header
+        [title]="g | localName"
+        [subtitle]="g.code"
+        [above]="[
+          { labelKey: 'nav.education', link: '/education' },
+          { labelKey: 'education.groups.title', link: '/education/groups' },
+        ]"
+      >
         <div actions class="actions">
           @if (canManage()) {
             @if (g.status !== 'Closed') {

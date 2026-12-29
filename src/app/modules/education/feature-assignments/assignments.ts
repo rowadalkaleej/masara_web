@@ -388,6 +388,7 @@ export class CopyAssignmentsDialog {
     <app-page-header
       [title]="'education.assignments.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
     >
       <div actions>
         @if (canManage() && branch() && yearId()) {

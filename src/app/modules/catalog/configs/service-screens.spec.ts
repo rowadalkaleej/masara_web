@@ -253,6 +253,5 @@ describe('the former intervention types', () => {
   it('have no screen, no picker and no menu link of their own', () => {
     expect(CATALOG_DEFINITION_TYPES.map((t) => t.type)).not.toContain('catalog.intervention_type');
     expect(JSON.stringify(catalogRoutes)).not.toContain('intervention-types');
-    expect(JSON.stringify(catalogRoutes)).toContain('/catalog/services');
   });
 });

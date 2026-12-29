@@ -259,7 +259,7 @@ describe('a conversation about a suspended student', () => {
     ]) {
       expect(el.querySelector(action)).toBeNull();
     }
-    expect(el.querySelectorAll('ol > li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
     expect(el.querySelector('form')).toBeNull();
     expect(el.textContent).toContain('conversations.errors.conversations.student_suspended');
     expect(el.textContent).not.toContain('read_only');
@@ -278,14 +278,14 @@ describe('a conversation about a student who left', () => {
       ...asGuardian,
       api: { conversation: () => of(left), myChildren, read },
     });
-    expect(el.querySelectorAll('ol > li')).toHaveLength(2);
+    expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
     expect(el.querySelector('form')).toBeNull();
     expect(el.textContent).toContain('conversations.conversation.studentLeft');
     expect(el.textContent).not.toContain('read_only');
     // Their side is still that of a guardian.
     expect(el.textContent).toContain('conversations.status.guardian.');
     // For their own notifications: the API records no read mark of someone who only reads.
-    intersect(el.querySelectorAll('ol > li')[1], 1);
+    intersect(el.querySelectorAll('.messages > li')[1], 1);
     await settle();
     expect(read).toHaveBeenCalledExactlyOnceWith('c1', 'm2');
   });
