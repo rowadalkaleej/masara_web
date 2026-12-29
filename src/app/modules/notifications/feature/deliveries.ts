@@ -63,7 +63,6 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
             [ngModel]="channel()"
             (ngModelChange)="channel.set($event)"
             [aria-label]="'notifications.channel' | transloco"
-            [placeholder]="'notifications.channel' | transloco"
           >
             <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
             @for (c of channels; track c) {
@@ -81,7 +80,6 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
             [ngModel]="status()"
             (ngModelChange)="status.set($event)"
             [aria-label]="'notifications.deliveries.status' | transloco"
-            [placeholder]="'notifications.deliveries.status' | transloco"
           >
             <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
             @for (s of statuses; track s) {

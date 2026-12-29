@@ -119,7 +119,6 @@ const SKILL_ITEM = 'catalog.skill_item';
                         [ngModel]="discipline()"
                         (ngModelChange)="discipline.set($event)"
                         [aria-label]="'catalog.fields.discipline' | transloco"
-                        [placeholder]="'catalog.fields.discipline' | transloco"
                       >
                         <mat-option [value]="null">{{
                           'definitions.list.any' | transloco

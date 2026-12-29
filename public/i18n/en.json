@@ -87,6 +87,7 @@
     "remove": "Remove",
     "clear": "Clear",
     "loadFailed": "This could not be loaded.",
+    "choose": "Choose",
     "nothingToChoose": "There is nothing to choose yet.",
     "chooseEarlierFirst": "Choose the fields before this one first.",
     "retry": "Try again",
@@ -143,6 +144,7 @@
     "range": "{{first}} – {{last}} of {{total}}",
     "rangeEmpty": "0 of 0",
     "rowsPerPage": "Rows per page:",
+    "sortBy": "Sort by:",
     "nextPage": "Next page",
     "previousPage": "Previous page",
     "firstPage": "First page",
@@ -609,7 +611,7 @@
     "list": {
       "search": "Search by code or name",
       "allStatuses": "All statuses",
-      "any": "Any",
+      "any": "All",
       "none": "None",
       "empty": "Nothing here yet.",
       "parentInactive": "Parent inactive"

@@ -80,8 +80,8 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
             }}</mat-checkbox>
           }
         </div>
-        <div class="scroll">
-          <table>
+        <div class="grid-frame">
+          <table class="grid-table">
             <caption class="cdk-visually-hidden">
               {{
                 'catalog.checklists.load.preview' | transloco: { n: rows().length }
@@ -169,14 +169,8 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
       justify-content: space-between;
       gap: 8px;
     }
-    .scroll {
-      overflow-x: auto;
-      border-block-end: 1px solid var(--color-border);
-    }
     table {
-      inline-size: 100%;
       min-inline-size: 64rem;
-      border-collapse: collapse;
     }
     th,
     td {
@@ -186,13 +180,6 @@ import { TABLE_COLUMNS, noticesOf, problemsOf, rowsOf } from './checklist-file';
     }
     td {
       min-inline-size: 9rem;
-    }
-    thead th {
-      background: var(--color-primary);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 500;
-      white-space: nowrap;
     }
     tbody tr {
       border-block-start: 1px solid var(--color-border);

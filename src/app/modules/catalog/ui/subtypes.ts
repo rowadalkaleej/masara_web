@@ -65,8 +65,8 @@ export function errorRow(path: string | undefined): number | null {
   imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon],
   template: `
     @if (rows().length) {
-      <div class="scroll">
-        <table>
+      <div class="grid-frame">
+        <table class="grid-table">
           <thead>
             <tr>
               <th>{{ 'definitions.fields.code' | transloco }}</th>
@@ -150,13 +150,8 @@ export function errorRow(path: string | undefined): number | null {
     </button>
   `,
   styles: `
-    .scroll {
-      overflow-x: auto;
-    }
     table {
-      inline-size: 100%;
       min-inline-size: 36rem;
-      border-collapse: collapse;
     }
     th,
     td {

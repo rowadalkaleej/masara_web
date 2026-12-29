@@ -264,7 +264,6 @@ function addMonths(month: string, months: number): string {
               }}</span>
               <mat-form-field>
                 <mat-select
-                  canSelectNullableOptions
                   id="schedule-program"
                   [ngModel]="filters().programId"
                   (ngModelChange)="go({ program: $event })"
@@ -287,7 +286,6 @@ function addMonths(month: string, months: number): string {
                 }}</span>
                 <mat-form-field>
                   <mat-select
-                    canSelectNullableOptions
                     id="schedule-grade"
                     [ngModel]="filters().grade"
                     (ngModelChange)="go({ grade: $event })"
@@ -314,7 +312,6 @@ function addMonths(month: string, months: number): string {
               }}</span>
               <mat-form-field>
                 <mat-select
-                  canSelectNullableOptions
                   id="schedule-teacher"
                   [ngModel]="filters().teacherId"
                   (ngModelChange)="go({ teacher: $event })"

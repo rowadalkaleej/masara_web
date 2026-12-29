@@ -13,8 +13,16 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError, AuthService, BranchContextService, NotificationService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, LocalPhonePipe, Tag } from '@shared';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  ConfirmService,
+  DataTable,
+  DataTableColumn,
+  EmptyState,
+  LocalPhonePipe,
+  Tag,
+  translationChanges,
+} from '@shared';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -421,39 +429,42 @@ export class FileFamily {
     MatIcon,
     MatFormField,
     MatInput,
+    DataTable,
   ],
   template: `
     <section class="card">
       <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
-      <table class="simple">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'students.fields.name' | transloco }}</th>
-            <th scope="col">{{ 'students.guardians.relation' | transloco }}</th>
-            <th scope="col">{{ 'students.guardians.kinshipDegree' | transloco }}</th>
-            <th scope="col">{{ 'students.guardians.hasAccess' | transloco }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (g of relations()?.guardians ?? []; track g.userId) {
-            <tr>
-              <td>{{ g.parent.fullName }}</td>
-              <td>{{ 'students.relations.' + g.relation | transloco }}</td>
-              <td>{{ g.kinshipDegree }}</td>
-              <td>
-                {{
-                  (!g.hasAccess
-                    ? 'students.no'
-                    : isSuspended()
-                      ? 'students.guardians.noAccessWhileSuspended'
-                      : 'students.yes'
-                  ) | transloco
-                }}
-              </td>
-            </tr>
+      <app-data-table
+        dataKey="userId"
+        [columns]="columns()"
+        [items]="relations()?.guardians ?? []"
+        [loading]="!relations()"
+        [paginated]="false"
+      >
+        <ng-template #cell let-row let-column="column">
+          @switch (column.field) {
+            @case ('name') {
+              {{ row.parent.fullName }}
+            }
+            @case ('relation') {
+              {{ 'students.relations.' + row.relation | transloco }}
+            }
+            @case ('hasAccess') {
+              {{
+                (!row.hasAccess
+                  ? 'students.no'
+                  : isSuspended()
+                    ? 'students.guardians.noAccessWhileSuspended'
+                    : 'students.yes'
+                ) | transloco
+              }}
+            }
+            @default {
+              {{ row[column.field] }}
+            }
           }
-        </tbody>
-      </table>
+        </ng-template>
+      </app-data-table>
     </section>
     <section class="card">
       <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
@@ -526,22 +537,14 @@ export class FileFamily {
       align-items: center;
       flex-wrap: wrap;
     }
-    .simple {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .simple th,
-    .simple td {
-      text-align: start;
-      padding: 6px 8px;
-      border-block-end: 1px solid var(--color-border-strong);
-    }
   `,
 })
 export class FileRelations {
   private readonly api = inject(StudentsApi);
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
   readonly isSuspended = input(false);
   private readonly reload = signal(0);
@@ -554,6 +557,17 @@ export class FileRelations {
     ),
     { initialValue: null },
   );
+
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { field: 'name', header: t('students.fields.name') },
+      { field: 'relation', header: t('students.guardians.relation') },
+      { field: 'kinshipDegree', header: t('students.guardians.kinshipDegree') },
+      { field: 'hasAccess', header: t('students.guardians.hasAccess') },
+    ];
+  });
 
   /** Finds the other student by number in the branch, then links them. */
   protected link(): void {
@@ -717,7 +731,7 @@ export class FileEnrolment {
 @Component({
   selector: 'app-file-previous-schools',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon],
+  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, DataTable, EmptyState],
   template: `
     <section class="card">
       <header class="head">
@@ -728,57 +742,37 @@ export class FileEnrolment {
           </button>
         }
       </header>
-      <table class="simple">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'students.previousSchools.schoolName' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.year' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.lastGrade' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.average' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.curriculumType' | transloco }}</th>
-            @if (canManage()) {
-              <th scope="col">
-                <span class="cdk-visually-hidden">{{ 'common.actions' | transloco }}</span>
-              </th>
+      <app-data-table [columns]="columns()" [items]="student().previousSchools" [paginated]="false">
+        <ng-template #cell let-row let-column="column">
+          @switch (column.field) {
+            @case ('year') {
+              <bdi dir="ltr">{{ row.year ?? '—' }}</bdi>
             }
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of student().previousSchools; track p.id) {
-            <tr>
-              <td>{{ p.schoolName }}</td>
-              <td dir="ltr">{{ p.year ?? '—' }}</td>
-              <td>{{ p.lastGrade ?? '—' }}</td>
-              <td>{{ p.average ?? '—' }}</td>
-              <td>{{ p.curriculumType ?? '—' }}</td>
-              @if (canManage()) {
-                <td>
-                  <button
-                    matIconButton
-                    type="button"
-                    (click)="edit(p)"
-                    [attr.aria-label]="'students.previousSchools.edit' | transloco"
-                  >
-                    <mat-icon svgIcon="edit" />
-                  </button>
-                  <button
-                    matIconButton
-                    type="button"
-                    (click)="remove(p)"
-                    [attr.aria-label]="'common.remove' | transloco"
-                  >
-                    <mat-icon svgIcon="delete" />
-                  </button>
-                </td>
-              }
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="6" class="muted">{{ 'students.previousSchools.none' | transloco }}</td>
-            </tr>
+            @case ('actions') {
+              <button
+                matIconButton
+                type="button"
+                (click)="edit(row)"
+                [attr.aria-label]="'students.previousSchools.edit' | transloco"
+              >
+                <mat-icon svgIcon="edit" />
+              </button>
+              <button
+                matIconButton
+                type="button"
+                (click)="remove(row)"
+                [attr.aria-label]="'common.remove' | transloco"
+              >
+                <mat-icon svgIcon="delete" />
+              </button>
+            }
+            @default {
+              {{ row[column.field] ?? '—' }}
+            }
           }
-        </tbody>
-      </table>
+        </ng-template>
+        <app-empty-state empty [title]="'students.previousSchools.none' | transloco" />
+      </app-data-table>
     </section>
   `,
   styles: `
@@ -787,16 +781,6 @@ export class FileEnrolment {
       align-items: center;
       justify-content: space-between;
     }
-    .simple {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .simple th,
-    .simple td {
-      text-align: start;
-      padding: 6px 8px;
-      border-block-end: 1px solid var(--color-border-strong);
-    }
   `,
 })
 export class FilePreviousSchools {
@@ -804,9 +788,26 @@ export class FilePreviousSchools {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
   readonly changed = output<void>();
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { field: 'schoolName', header: t('students.previousSchools.schoolName') },
+      { field: 'year', header: t('students.previousSchools.year') },
+      { field: 'lastGrade', header: t('students.previousSchools.lastGrade') },
+      { field: 'average', header: t('students.previousSchools.average'), numeric: true },
+      { field: 'curriculumType', header: t('students.previousSchools.curriculumType') },
+      ...(this.canManage()
+        ? [{ field: 'actions', header: t('common.actions'), numeric: true }]
+        : []),
+    ];
+  });
 
   protected edit(item?: PreviousSchoolItem): void {
     const id = this.student().id;

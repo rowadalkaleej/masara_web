@@ -112,7 +112,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
           [matAutocomplete]="auto"
           [value]="singleText()"
           [disabled]="disabled()"
-          [placeholder]="'definitions.picker.search' | transloco"
+          [placeholder]="placeholder() || ('definitions.picker.search' | transloco)"
           [attr.aria-label]="label()"
           (input)="term.set(search.value)"
           (blur)="touched()"
@@ -184,6 +184,8 @@ export class DefinitionPicker implements ControlValueAccessor {
   readonly multiple = input(false);
   readonly label = input('');
   readonly inputId = input<string>('');
+  /** What stands in the field while nothing is chosen: a filter says "All" there. */
+  readonly placeholder = input('');
   /** Limit the options to children of this parent (grades of a stage). */
   readonly parentId = input<string | null>(null);
   /** Limit the options to descendants of this definition (skills of a domain). */

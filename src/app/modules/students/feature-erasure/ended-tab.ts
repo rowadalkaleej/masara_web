@@ -317,7 +317,7 @@ export class EndedTab {
     const t = (key: string) => this.transloco.translate<string>(key);
     return [
       { field: 'select', header: t('students.erasure.ended.select'), width: '4rem' },
-      { field: 'name', header: t('students.erasure.list.student') },
+      { field: 'name', header: t('students.erasure.list.student'), isTitle: true },
       { field: 'branch', header: t('students.erasure.ended.branch') },
       { field: 'status', header: t('students.fields.status'), width: '8rem' },
       { field: 'left', header: t('students.erasure.ended.left') },

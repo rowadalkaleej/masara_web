@@ -227,20 +227,32 @@ export class TeacherSpecializationFields {
           [placeholder]="'education.teachers.search' | transloco"
         />
       </mat-form-field>
-      <app-definition-picker
-        type="education.subject"
-        inputId="filter-subject"
-        [label]="'education.fields.subject' | transloco"
-        [ngModel]="subjectId()"
-        (ngModelChange)="subjectId.set($event)"
-      />
-      <app-definition-picker
-        type="education.grade"
-        inputId="filter-grade"
-        [label]="'education.fields.grade' | transloco"
-        [ngModel]="gradeId()"
-        (ngModelChange)="gradeId.set($event)"
-      />
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.subject' | transloco
+        }}</span>
+        <app-definition-picker
+          type="education.subject"
+          inputId="filter-subject"
+          [label]="'education.fields.subject' | transloco"
+          [placeholder]="'definitions.list.any' | transloco"
+          [ngModel]="subjectId()"
+          (ngModelChange)="subjectId.set($event)"
+        />
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.grade' | transloco
+        }}</span>
+        <app-definition-picker
+          type="education.grade"
+          inputId="filter-grade"
+          [label]="'education.fields.grade' | transloco"
+          [placeholder]="'definitions.list.any' | transloco"
+          [ngModel]="gradeId()"
+          (ngModelChange)="gradeId.set($event)"
+        />
+      </div>
     </div>
     @if (failed()) {
       <app-load-failed (retry)="reload()" />

@@ -134,6 +134,14 @@ html {
     )
   );
 
+  /* Material makes this text smaller with the density, down to 10.5 px. */
+  @include mat.paginator-overrides(
+    (
+      container-text-size: 13px,
+      select-trigger-text-size: 13px,
+    )
+  );
+
   @include mat.dialog-overrides(
     (
       container-shape: 8px,
@@ -257,6 +265,57 @@ a {
   .mat-mdc-row:nth-child(even) {
     background: var(--color-surface-muted);
   }
+}
+
+/* A table that has to stay a grid on a phone too, such as the entry of scores. It scrolls in its own frame, and its header is
+   the one of the lists. */
+.grid-frame {
+  position: relative;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.grid-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  > thead th {
+    block-size: 42px;
+    padding: 4px 12px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    .muted {
+      color: inherit;
+    }
+  }
+
+  /* Paper often has no backgrounds, and white text would be gone with them. */
+  @media print {
+    > thead th {
+      background: none;
+      color: #000;
+      border-block-end: 1px solid #000;
+    }
+  }
+}
+
+/* A list in a card with other things has no frame of its own. */
+.card app-data-table {
+  --data-table-border: 0;
+  --data-table-radius: 0;
+}
+
+/* A date with its time, a phone or a code stays on one line. */
+:is(.mat-mdc-cell, .grid-table td) :is(a, span, bdi)[dir='ltr'] {
+  white-space: nowrap;
 }
 
 /* Toasts (ToastHost): a colored start edge per severity on a white card. */

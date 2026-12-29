@@ -24,6 +24,8 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, AuthService, BranchContextService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
+  DataTable,
+  DataTableColumn,
   DefinitionApis,
   DefinitionSummary,
   EmptyState,
@@ -383,6 +385,7 @@ export class CopyAssignmentsDialog {
     MatSelect,
     MatOption,
     ListSelect,
+    DataTable,
   ],
   template: `
     <app-page-header
@@ -408,6 +411,7 @@ export class CopyAssignmentsDialog {
           (ngModelChange)="pickYear($event)"
           [list]="yearsWithTerms"
           [label]="'education.fields.academicYear' | transloco"
+          [placeholder]="'common.choose' | transloco"
           emptyKey="education.assignments.noYear"
         />
       </div>
@@ -421,6 +425,7 @@ export class CopyAssignmentsDialog {
           (ngModelChange)="termId.set($event)"
           [list]="yearTerms"
           [label]="'education.assignments.term' | transloco"
+          [placeholder]="'common.choose' | transloco"
           emptyKey="education.gradeSubjects.noTerms"
         />
       </div>
@@ -433,7 +438,6 @@ export class CopyAssignmentsDialog {
             [ngModel]="teacherFilter.value()"
             (ngModelChange)="teacherFilter.set($event)"
             [aria-label]="'education.assignments.teacher' | transloco"
-            [placeholder]="'education.assignments.allTeachers' | transloco"
           >
             <mat-option [value]="null">{{
               'education.assignments.allTeachers' | transloco
@@ -452,84 +456,59 @@ export class CopyAssignmentsDialog {
         </div>
       }
       @if (rows().length) {
-        <div class="card table-wrap">
-          <table class="coverage">
-            <thead>
-              <tr>
-                <th scope="col">{{ 'education.fields.grade' | transloco }}</th>
-                <th scope="col">{{ 'education.fields.subject' | transloco }}</th>
-                <th scope="col">{{ 'education.assignments.group' | transloco }}</th>
-                <th scope="col">{{ 'education.assignments.roles.Lead' | transloco }}</th>
-                <th scope="col">{{ 'education.assignments.roles.CoTeacher' | transloco }}</th>
-                @if (canManage()) {
-                  <th scope="col">
-                    <span class="visually-hidden">{{ 'common.actions' | transloco }}</span>
-                  </th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (r of rows(); track $index) {
-                <tr [class.empty]="!r.lead">
-                  <td>{{ name(grades(), r.gradeId) }}</td>
-                  <td>
-                    @if (r.kind === 'ClassTeacher') {
-                      <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
-                    } @else {
-                      {{ name(subjects(), r.subjectId) }}
-                    }
-                  </td>
-                  <td>{{ groupName(r.groupId) }}</td>
-                  <td>
-                    @if (r.lead; as l) {
-                      <button
-                        type="button"
-                        class="link"
-                        [disabled]="!canManage()"
-                        (click)="edit(l)"
-                      >
-                        {{ personName(l) }}
-                      </button>
-                      @if (!l.stillTeacher) {
-                        <app-tag tone="warning">{{
-                          'education.assignments.needsTeacher' | transloco
-                        }}</app-tag>
-                      }
-                    } @else {
-                      <app-tag tone="danger">{{
-                        'education.assignments.none' | transloco
-                      }}</app-tag>
-                    }
-                  </td>
-                  <td>
-                    @for (t of r.coTeachers; track t.assignmentId) {
-                      <button
-                        type="button"
-                        class="link"
-                        [disabled]="!canManage()"
-                        (click)="edit(t)"
-                      >
-                        {{ personName(t) }}
-                      </button>
-                    }
-                  </td>
-                  @if (canManage()) {
-                    <td>
-                      <button
-                        matIconButton
-                        type="button"
-                        (click)="assign(r)"
-                        [attr.aria-label]="'education.assignments.assign' | transloco"
-                      >
-                        <mat-icon svgIcon="person_add" />
-                      </button>
-                    </td>
-                  }
-                </tr>
+        <app-data-table [columns]="columns()" [items]="rows()" [paginated]="false">
+          <ng-template #cell let-row let-column="column">
+            @let r = asRow(row);
+            @switch (column.field) {
+              @case ('grade') {
+                {{ name(grades(), r.gradeId) }}
               }
-            </tbody>
-          </table>
-        </div>
+              @case ('subject') {
+                @if (r.kind === 'ClassTeacher') {
+                  <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
+                } @else {
+                  {{ name(subjects(), r.subjectId) }}
+                }
+              }
+              @case ('group') {
+                {{ groupName(r.groupId) }}
+              }
+              @case ('lead') {
+                @if (r.lead; as l) {
+                  <button type="button" class="link" [disabled]="!canManage()" (click)="edit(l)">
+                    {{ personName(l) }}
+                  </button>
+                  @if (!l.stillTeacher) {
+                    <app-tag tone="warning">{{
+                      'education.assignments.needsTeacher' | transloco
+                    }}</app-tag>
+                  }
+                } @else {
+                  <app-tag tone="danger">{{ 'education.assignments.none' | transloco }}</app-tag>
+                }
+              }
+              @case ('coTeachers') {
+                @for (t of r.coTeachers; track t.assignmentId) {
+                  <button type="button" class="link" [disabled]="!canManage()" (click)="edit(t)">
+                    {{ personName(t) }}
+                  </button>
+                } @empty {
+                  —
+                }
+              }
+              @case ('actions') {
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="assign(r)"
+                  [attr.aria-label]="'education.assignments.assign' | transloco"
+                >
+                  <mat-icon svgIcon="person_add" />
+                </button>
+              }
+            }
+          </ng-template>
+        </app-data-table>
       } @else {
         <app-empty-state [title]="'education.assignments.empty' | transloco" />
       }
@@ -538,24 +517,6 @@ export class CopyAssignmentsDialog {
     }
   `,
   styles: `
-    .table-wrap {
-      overflow-x: auto;
-      padding: 0;
-    }
-    .coverage {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .coverage th,
-    .coverage td {
-      padding: 8px 12px;
-      text-align: start;
-      border-block-end: 1px solid var(--mat-sys-outline-variant);
-      vertical-align: middle;
-    }
-    .coverage tr.empty td:first-child {
-      border-inline-start: 3px solid var(--mat-sys-error);
-    }
     .link {
       background: none;
       border: 0;
@@ -570,13 +531,6 @@ export class CopyAssignmentsDialog {
       cursor: default;
       text-decoration: none;
     }
-    .visually-hidden {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-    }
   `,
 })
 export class TeachingAssignmentsPage {
@@ -587,6 +541,7 @@ export class TeachingAssignmentsPage {
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
 
   /** Query param: show only the rows of this teacher. */
   readonly teacher = input<string>();
@@ -691,6 +646,24 @@ export class TeachingAssignmentsPage {
       ? rows.filter((r) => r.lead?.userId === only || r.coTeachers.some((t) => t.userId === only))
       : rows;
   });
+
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { field: 'grade', header: t('education.fields.grade') },
+      { field: 'subject', header: t('education.fields.subject') },
+      { field: 'group', header: t('education.assignments.group') },
+      { field: 'lead', header: t('education.assignments.roles.Lead') },
+      { field: 'coTeachers', header: t('education.assignments.roles.CoTeacher') },
+      ...(this.canManage()
+        ? [{ field: 'actions', header: t('common.actions'), numeric: true }]
+        : []),
+    ];
+  });
+
+  /** The template of a cell does not know the type of its row. */
+  protected readonly asRow = (row: CoverageRow) => row;
 
   protected pickYear(id: string): void {
     this.pickedYear.set(id);

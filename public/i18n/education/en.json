@@ -114,6 +114,7 @@
     "title": "Grade subjects",
     "subtitle": "Which subjects each grade studies.",
     "program": "Program",
+    "everyProgram": "Every program",
     "programHint": "Leave empty to edit the default for every program.",
     "legend": "Click a cell to cycle: mandatory, elective, none.",
     "pending": "{{n}} unsaved changes",

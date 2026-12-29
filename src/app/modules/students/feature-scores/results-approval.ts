@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -6,8 +13,17 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError, AuthService, BranchContextService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { ListSelect, Loaded, LocalNamePipe, PageHeader } from '@shared';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  DataTable,
+  DataTableColumn,
+  EmptyState,
+  ListSelect,
+  Loaded,
+  LocalNamePipe,
+  PageHeader,
+  translationChanges,
+} from '@shared';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { YearResults } from '../data-access/models';
 import { SP } from '../data-access/permissions';
@@ -40,6 +56,8 @@ interface Row {
     MatButton,
     MatIcon,
     ListSelect,
+    DataTable,
+    EmptyState,
   ],
   template: `
     <app-page-header
@@ -57,6 +75,7 @@ interface Row {
           (ngModelChange)="yearId.set($event)"
           [list]="years"
           [label]="'students.fields.year' | transloco"
+          [placeholder]="'common.choose' | transloco"
         />
       </div>
       <div class="filter">
@@ -69,6 +88,7 @@ interface Row {
           (ngModelChange)="groupId.set($event)"
           [list]="groups"
           [label]="'students.fields.group' | transloco"
+          [placeholder]="'common.choose' | transloco"
         />
       </div>
       <a matButton routerLink="/students/scores"
@@ -78,87 +98,53 @@ interface Row {
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
-    <section class="card">
-      <table class="simple">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'students.fields.name' | transloco }}</th>
-            <th scope="col" class="num">{{ 'students.results.average' | transloco }}</th>
-            <th scope="col">{{ 'students.results.generalGrade' | transloco }}</th>
-            <th scope="col">{{ 'students.results.outcome' | transloco }}</th>
-            <th scope="col">{{ 'students.fields.status' | transloco }}</th>
-            <th scope="col">
-              <span class="cdk-visually-hidden">{{ 'common.actions' | transloco }}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of rows(); track r.student.id) {
-            <tr>
-              <th scope="row">
-                <a [routerLink]="['/students', r.student.id]">{{ r.student | studentName }}</a>
-              </th>
-              <td class="num">{{ num(r.year?.result?.average ?? r.year?.calculated?.average) }}</td>
-              <td>
-                @if (r.year?.result?.generalGrade ?? r.year?.calculated?.generalGrade; as g) {
-                  {{ g | localName }}
-                } @else {
-                  —
-                }
-              </td>
-              <td>
-                {{
-                  r.year?.result?.result
-                    ? ('students.outcomes.' + r.year!.result!.result | transloco)
-                    : '—'
-                }}
-              </td>
-              <td>
-                @if (r.year?.result; as y) {
-                  <app-status-tag [status]="y.publishedAt ? 'Published' : y.status" />
-                } @else if (r.year && !r.year.calculated.complete) {
-                  <span class="muted">{{ 'students.results.incompleteShort' | transloco }}</span>
-                } @else {
-                  —
-                }
-              </td>
-              <td>
-                @if (r.year; as y) {
-                  <button matButton type="button" (click)="open(y)">
-                    {{ 'students.approval.open' | transloco }}
-                  </button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="6" class="muted">
-                {{
-                  (groupId() ? 'students.scores.noStudents' : 'students.approval.pick') | transloco
-                }}
-              </td>
-            </tr>
+    <app-data-table [columns]="columns()" [items]="rows()" [paginated]="false">
+      <ng-template #cell let-row let-column="column">
+        @let r = asRow(row);
+        @switch (column.field) {
+          @case ('name') {
+            <a [routerLink]="['/students', r.student.id]">{{ r.student | studentName }}</a>
           }
-        </tbody>
-      </table>
-    </section>
-  `,
-  styles: `
-    .simple {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .simple th,
-    .simple td {
-      text-align: start;
-      padding: 6px 8px;
-      border-block-end: 1px solid var(--color-border-strong);
-      white-space: nowrap;
-    }
-    .simple .num {
-      text-align: end;
-      font-variant-numeric: tabular-nums;
-    }
+          @case ('average') {
+            {{ num(r.year?.result?.average ?? r.year?.calculated?.average) }}
+          }
+          @case ('generalGrade') {
+            @if (r.year?.result?.generalGrade ?? r.year?.calculated?.generalGrade; as g) {
+              {{ g | localName }}
+            } @else {
+              —
+            }
+          }
+          @case ('outcome') {
+            {{
+              r.year?.result?.result
+                ? ('students.outcomes.' + r.year!.result!.result | transloco)
+                : '—'
+            }}
+          }
+          @case ('status') {
+            @if (r.year?.result; as y) {
+              <app-status-tag [status]="y.publishedAt ? 'Published' : y.status" />
+            } @else if (r.year && !r.year.calculated.complete) {
+              <span class="muted">{{ 'students.results.incompleteShort' | transloco }}</span>
+            } @else {
+              —
+            }
+          }
+          @case ('actions') {
+            @if (r.year; as y) {
+              <button matButton type="button" (click)="open(y)">
+                {{ 'students.approval.open' | transloco }}
+              </button>
+            }
+          }
+        }
+      </ng-template>
+      <app-empty-state
+        empty
+        [title]="(groupId() ? 'students.scores.noStudents' : 'students.approval.pick') | transloco"
+      />
+    </app-data-table>
   `,
 })
 export class ResultsApproval {
@@ -166,6 +152,8 @@ export class ResultsApproval {
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly dialog = inject(MatDialog);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   protected readonly branch = this.context.activeBranch;
   protected readonly yearId = signal('');
   protected readonly groupId = signal('');
@@ -203,6 +191,21 @@ export class ResultsApproval {
     ),
     { initialValue: [] as Row[] },
   );
+
+  /** The template of a cell does not know the type of its row. */
+  protected readonly asRow = (row: Row) => row;
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { field: 'name', header: t('students.fields.name') },
+      { field: 'average', header: t('students.results.average'), numeric: true },
+      { field: 'generalGrade', header: t('students.results.generalGrade') },
+      { field: 'outcome', header: t('students.results.outcome') },
+      { field: 'status', header: t('students.fields.status'), width: '8rem' },
+      { field: 'actions', header: t('common.actions'), numeric: true },
+    ];
+  });
 
   constructor() {
     effect(() => {

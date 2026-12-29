@@ -26,6 +26,8 @@ export interface DataTableColumn {
   minWidth?: string;
   /** Counts, amounts and scores: the header and cells align to the end (design rules §3). */
   numeric?: boolean;
+  /** The title of the card that a row is on a phone. Without it, that is the first column. */
+  isTitle?: boolean;
 }
 
 /** A server-side page request, in the API's terms (1-based page, `-field` for descending). */
@@ -40,6 +42,10 @@ export interface PageQuery {
  * it reacts to `pageChange` by calling the API and passes back `items` and `totalCount`. Custom cells:
  * `<ng-template #cell let-row let-column="column">…</ng-template>`; without it the field's value is shown.
  * Empty state: project an element with the `empty` attribute.
+ *
+ * Below 640 px a row is a card: its title, then each column with its header as a label, then the buttons of the column
+ * `actions`. The elements stay those of a table, with the roles written out, because a browser takes them away from a table
+ * that is not drawn as one.
  */
 @Component({
   selector: 'app-data-table',
@@ -66,6 +72,7 @@ export interface PageQuery {
       <div class="scroll">
         <table
           mat-table
+          role="table"
           [dataSource]="$any(items())"
           [trackBy]="trackBy"
           matSort
@@ -97,16 +104,33 @@ export interface PageQuery {
                   {{ col.header }}
                 </th>
               }
-              <td mat-cell *matCellDef="let row" [class.num]="col.numeric">
-                @if (cell(); as tpl) {
-                  <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }" />
-                } @else {
-                  {{ row[col.field] }}
-                }
+              <td
+                mat-cell
+                *matCellDef="let row"
+                role="cell"
+                [class.num]="col.numeric"
+                [class.title]="col.field === titleField()"
+                [class.actions]="col.field === 'actions'"
+                [attr.data-label]="col.header"
+              >
+                <div class="value">
+                  @if (cell(); as tpl) {
+                    <ng-container
+                      *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }"
+                    />
+                  } @else {
+                    {{ row[col.field] }}
+                  }
+                </div>
               </td>
             </ng-container>
           }
-          <tr mat-header-row *matHeaderRowDef="fields()"></tr>
+          <tr
+            mat-header-row
+            *matHeaderRowDef="fields()"
+            [class.sorts]="isSortable()"
+            [attr.data-label]="'table.sortBy' | transloco"
+          ></tr>
           <tr mat-row *matRowDef="let row; columns: fields()"></tr>
           <tr class="mat-row" *matNoDataRow>
             <td class="empty" [attr.colspan]="fields().length">
@@ -154,8 +178,100 @@ export interface PageQuery {
     .empty {
       padding: 0;
     }
+    .value {
+      display: contents;
+    }
     mat-paginator {
       border-block-start: 1px solid var(--color-border);
+      padding-block: 4px;
+    }
+
+    @media (max-width: 639.98px) {
+      table {
+        min-inline-size: 0;
+      }
+      table,
+      :host ::ng-deep :is(thead, tbody),
+      .mat-mdc-row,
+      .mat-row,
+      .empty {
+        display: block;
+      }
+      .mat-mdc-row {
+        block-size: auto;
+        padding: 12px 16px;
+      }
+      .mat-mdc-row:not(:last-of-type) {
+        border-block-end: 1px solid var(--color-border);
+      }
+      .mat-mdc-cell:not(.empty) {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 12px;
+        block-size: auto;
+        padding: 4px 0;
+        border: 0;
+        text-align: start;
+        overflow-wrap: anywhere;
+      }
+      /* The column header says the same to a screen reader. */
+      .mat-mdc-cell:not(.empty)::before {
+        content: attr(data-label);
+        content: attr(data-label) / '';
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--color-text-secondary);
+      }
+      .value {
+        display: block;
+        min-inline-size: 0;
+      }
+      .mat-mdc-cell:is(.title, .actions) {
+        display: block;
+      }
+      .title {
+        font-weight: 700;
+      }
+      .mat-mdc-cell:is(.title, .actions)::before {
+        content: none;
+      }
+      .mat-mdc-cell.actions {
+        text-align: end;
+      }
+      .mat-mdc-cell.actions:not(:has(a, button)) {
+        display: none;
+      }
+
+      /* Of the headers, only those that sort are of use to the eye. */
+      .mat-mdc-header-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 16px;
+        block-size: auto;
+        line-height: 20px;
+        color: #fff;
+        font-size: 13px;
+      }
+      .sorts {
+        padding-inline: 16px;
+      }
+      .sorts::before {
+        content: attr(data-label);
+      }
+      .mat-mdc-header-cell {
+        inline-size: auto !important;
+        min-inline-size: 0 !important;
+        padding: 12px 0;
+        border: 0;
+      }
+      .mat-mdc-header-cell:not(.mat-sort-header) {
+        position: absolute;
+        inline-size: 1px !important;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
     }
   `,
 })
@@ -175,6 +291,10 @@ export class DataTable<T> {
   readonly pageChange = output<PageQuery>();
 
   protected readonly cell = contentChild<TemplateRef<unknown>>('cell');
+  protected readonly isSortable = computed(() => this.columns().some((c) => c.sortable));
+  protected readonly titleField = computed(
+    () => (this.columns().find((c) => c.isTitle) ?? this.columns()[0])?.field,
+  );
   protected readonly fields = computed(() => this.columns().map((c) => c.field));
   protected readonly sortField = computed(() => this.sort()?.replace(/^-/, '') ?? '');
   protected readonly sortDirection = computed(() =>

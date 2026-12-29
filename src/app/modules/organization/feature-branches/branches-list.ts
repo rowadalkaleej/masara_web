@@ -85,7 +85,6 @@ import { BranchStatusService } from '../ui/branch-status.service';
           <mat-select
             [ngModel]="city()"
             (ngModelChange)="setFilter(city, $event)"
-            [placeholder]="'organization.fields.city' | transloco"
             [aria-label]="'organization.fields.city' | transloco"
           >
             <mat-option [value]="null">{{
@@ -105,7 +104,6 @@ import { BranchStatusService } from '../ui/branch-status.service';
           <mat-select
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
-            [placeholder]="'organization.fields.status' | transloco"
             [aria-label]="'organization.fields.status' | transloco"
           >
             <mat-option [value]="null">{{

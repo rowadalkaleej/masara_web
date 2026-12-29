@@ -268,7 +268,6 @@ export class CopyGroupsDialog {
             [ngModel]="year()"
             (ngModelChange)="year.set($event)"
             [aria-label]="'education.fields.academicYear' | transloco"
-            [placeholder]="'education.fields.academicYear' | transloco"
           >
             <mat-option [value]="null">{{ 'education.groups.allYears' | transloco }}</mat-option>
             @for (y of years(); track y.id) {
@@ -286,7 +285,6 @@ export class CopyGroupsDialog {
             [ngModel]="status()"
             (ngModelChange)="status.set($event)"
             [aria-label]="'definitions.fields.status' | transloco"
-            [placeholder]="'definitions.fields.status' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
             @for (s of statuses; track s) {

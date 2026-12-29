@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
@@ -53,7 +53,6 @@ import { SourceBadge } from '../ui/source-badge';
     MatTabGroup,
     MatTab,
     MatFormField,
-    MatLabel,
     MatSelect,
     MatOption,
   ],
@@ -77,16 +76,27 @@ import { SourceBadge } from '../ui/source-badge';
     </app-page-header>
 
     @if (level() === 'branch') {
-      <mat-form-field class="branch">
-        <mat-label>{{ 'configuration.screens.branch.choose' | transloco }}</mat-label>
-        <mat-select [value]="branchId()" (valueChange)="chooseBranch($event)" id="settings-branch">
-          @for (b of branches(); track b.id) {
-            <mat-option [value]="b.id"
-              ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
+      <div class="toolbar">
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'configuration.screens.branch.choose' | transloco
+          }}</span>
+          <mat-form-field class="branch">
+            <mat-select
+              [aria-label]="'configuration.screens.branch.choose' | transloco"
+              [value]="branchId()"
+              (valueChange)="chooseBranch($event)"
+              id="settings-branch"
             >
-          }
-        </mat-select>
-      </mat-form-field>
+              @for (b of branches(); track b.id) {
+                <mat-option [value]="b.id"
+                  ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
+                >
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
     }
 
     @if (problem(); as p) {
@@ -160,8 +170,8 @@ import { SourceBadge } from '../ui/source-badge';
     }
   `,
   styles: `
-    .branch {
-      min-width: min(22rem, 100%);
+    .toolbar .branch {
+      inline-size: min(22rem, 100%);
     }
     .tabs {
       margin-block-start: 8px;
