@@ -1,7 +1,17 @@
 import type { GuardianObjectiveStatus, GuardianProvider } from './guardian-models';
-import type { Direction, IepPerson, IepStudent, IepText, MeasurementType } from './models';
+import type {
+  Direction,
+  IepEntry,
+  IepPerson,
+  IepStudent,
+  IepText,
+  MeasurementType,
+  ReviewFlag,
+} from './models';
+import type { SessionFileKind } from './session-file-models';
+import type { KeptRecord } from './session-models';
 
-/** DTOs of the progress reports (`GuardianReportMessages.cs` and `ReportMessages.cs` of the API). */
+/** DTOs of the progress reports (`GuardianReportMessages.cs`, `ReportMessages.cs` and `StaffViewMessages.cs` of the API). */
 
 export interface ReportStudent {
   fullNameAr: string;
@@ -175,6 +185,62 @@ export interface ReportObjective {
   canNote: boolean;
 }
 
+export interface ReportSession {
+  id: string;
+  service: IepEntry;
+  number: number;
+  plannedDate: string | null;
+  /** Null also of a Draft that the caller may not read. */
+  heldDate: string | null;
+  status: 'Draft' | 'Incomplete' | 'Complete';
+  isEnteredLate: boolean;
+  /** Sent back as `If-Match`. */
+  version: number;
+}
+
+/** An objective whose mastery rule is met. */
+export interface ReportMastery {
+  objectiveId: string;
+  performance: IepText;
+}
+
+/** A proposed change of a session. */
+export interface ReportSessionChange {
+  changeId: string;
+  session: ReportSession;
+  by: IepPerson;
+  at: string;
+  reason: string;
+  before: KeptRecord;
+  after: KeptRecord;
+}
+
+/** A proposal to remove a file of a session. */
+export interface ReportFileRemoval {
+  removalId: string;
+  session: ReportSession;
+  fileName: string;
+  kind: SessionFileKind;
+  by: IepPerson;
+  at: string;
+  reason: string;
+}
+
+/** What waits for a Supervisor. The changed data of a published report is not in it: `waitsForVersion` tells. */
+export interface ReportDecisions {
+  mastery: ReportMastery[];
+  sessionChanges: ReportSessionChange[];
+  fileRemovals: ReportFileRemoval[];
+  /** Sent back as `If-Match` with what is decided on an objective. */
+  iepVersion: number;
+}
+
+/** What nobody has to decide about. */
+export interface ReportInformation {
+  flags: { objectiveId: string; performance: IepText; kind: ReviewFlag['kind']; since: string }[];
+  sessions: ReportSession[];
+}
+
 /** A report, for the staff. */
 export interface ProgressReport extends ReportAbout {
   id: string;
@@ -213,10 +279,26 @@ export interface ProgressReport extends ReportAbout {
   reportRequestId: string | null;
   /** The caller writes the comments, publishes and discards. */
   canEdit: boolean;
+  /** The report can get a next version, whoever makes it. Also while the Draft of one waits. */
+  allowsNewVersion: boolean;
+  /** The caller can make it now. */
   canMakeNewVersion: boolean;
   canWithdraw: boolean;
+  /** The caller decides on what waits. The others only see it. */
+  canDecide: boolean;
+  /** Null, like `information`, of a report that is out of use. */
+  decisions: ReportDecisions | null;
+  information: ReportInformation | null;
   version: number;
 }
+
+/** The Draft that is to take the place of this published report. */
+export const nextDraftOf = ({ status, versions }: ProgressReport): string | null =>
+  (status === 'Published' && versions.find((v) => v.status === 'Draft')?.id) || null;
+
+/** Whether an updated version is a decision that waits. It is the same for every reader. */
+export const waitsForVersion = ({ dataChanged, allowsNewVersion }: ProgressReport): boolean =>
+  dataChanged && allowsNewVersion;
 
 export interface ProgressReportSummary extends ReportAbout {
   id: string;

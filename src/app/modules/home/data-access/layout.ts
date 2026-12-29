@@ -2,7 +2,8 @@ import { AuthService, Portal } from '@core';
 import { HP } from './permissions';
 
 /** Which home a user gets (role dashboards, lotfi's pick): D1 for those who approve (managers, coordinators),
- * the D3 work queue for everyone else, and the queue's parent version in the Guardian portal. */
+ * the D3 work queue for everyone else, and the queue's parent version in the Guardian portal. The two Supervisor roles have a page of their
+ * own on top of it, whichever it is: of the queue they keep only the tasks. */
 export type HomeLayout = 'dashboard' | 'queue' | 'parent';
 
 export function homeLayout(

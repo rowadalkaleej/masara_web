@@ -1,25 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ViewContainerRef,
   afterNextRender,
-  inject,
   input,
   inputBinding,
   output,
   outputBinding,
   viewChild,
 } from '@angular/core';
-import { loadTexts } from '@core';
-import { TranslocoService, provideTranslocoScope } from '@jsverse/transloco';
+import { provideTranslocoScope } from '@jsverse/transloco';
 import { loadToday } from '@modules/iep';
-import { firstValueFrom } from 'rxjs';
+import { iepPart } from './iep-part';
 
-/**
- * The Today list of the IEP module, or the session that runs, once its code and its texts have loaded: only who holds sessions needs them. The
- * rest of the page does not wait for it, and stands when it cannot be loaded.
- */
+/** The Today list of the IEP module, or the session that runs, for who holds sessions. The rest of the page stands when it cannot be loaded. */
 @Component({
   selector: 'app-today-outlet',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,8 +22,7 @@ import { firstValueFrom } from 'rxjs';
   template: `<ng-container #place />`,
 })
 export class TodayOutlet {
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly transloco = inject(TranslocoService);
+  private readonly show = iepPart();
 
   /** Without it only the session that runs is shown. */
   readonly hasList = input.required<boolean>();
@@ -43,22 +36,13 @@ export class TodayOutlet {
   private readonly place = viewChild.required('place', { read: ViewContainerRef });
 
   constructor() {
-    afterNextRender(() => void this.load().catch(() => undefined));
-  }
-
-  private async load(): Promise<void> {
-    const [today] = await Promise.all([
-      loadToday(),
-      firstValueFrom(loadTexts(this.transloco, 'iep')),
-    ]);
-    if (this.destroyRef.destroyed) return;
-    this.place().createComponent(today, {
-      bindings: [
+    afterNextRender(() => {
+      void this.show(this.place(), loadToday, [
         inputBinding('hasList', this.hasList),
         outputBinding<boolean>('filled', (is) => this.filled.emit(is)),
         outputBinding<number>('left', (n) => this.left.emit(n)),
         outputBinding('changed', () => this.changed.emit()),
-      ],
+      ]).catch(() => undefined);
     });
   }
 }

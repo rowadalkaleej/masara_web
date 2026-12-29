@@ -22,7 +22,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
 /**
  * Option D3 (role dashboards): "what needs me" first, grouped late / today / this week / later, each row with the one
  * button that opens the right screen; on the side a student search, the user's students and a few plain numbers.
- * Guardians get the same list below a card for each of their children.
+ * Guardians get the same list below a card for each of their children, and Supervisors the list alone, below the overview.
  */
 @Component({
   selector: 'app-home-queue',
@@ -40,11 +40,11 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
     ChildCards,
   ],
   template: `
-    @if (parent()) {
+    @if (mode() === 'parent') {
       <app-child-cards [data]="data()" />
     }
     <div class="grid">
-      <section class="card flush" [class]="parent() ? 's12' : 's8'">
+      <section class="card flush" [class]="mode() === 'staff' ? 's8' : 's12'">
         <header class="hd">
           <h2>
             {{ 'home.whatNeedsMe' | transloco }}
@@ -66,7 +66,7 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
         }
       </section>
 
-      @if (!parent()) {
+      @if (mode() === 'staff') {
         <div class="s4 side">
           @if (data().careTeamStudents.items.length) {
             <app-care-team-students [students]="data().careTeamStudents" />
@@ -130,7 +130,8 @@ export class HomeQueue {
 
   readonly data = input.required<HomeData>();
   readonly tasks = input.required<HomeTask[]>();
-  readonly parent = input(false);
+  /** `parent` has the cards of the children on top, and `tasks` nothing but what needs the user. */
+  readonly mode = input<'staff' | 'parent' | 'tasks'>('staff');
 
   protected query = '';
   private readonly today = signal(new Date());

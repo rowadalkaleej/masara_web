@@ -1,4 +1,4 @@
-import { Translate, listText, unitText } from '@shared';
+import { Translate, countText, listText, unitText } from '@shared';
 import { IEP_STATUSES, IepSettingsValues, MasteryRule } from '../data-access/models';
 
 /** A setting as the API names it in `changedByHand`. The length and its months are one, and so is the mastery rule. */
@@ -20,10 +20,7 @@ export const SETTING_GROUPS: readonly { key: string; settings: readonly SettingK
   { key: 'sections', settings: ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation'] },
 ];
 
-/** A text with a number `n` in it, in the plural form of the language. `textKey` has a text for each form. */
-export function countText(textKey: string, n: number, lang: string, t: Translate): string {
-  return t(`${textKey}.${new Intl.PluralRules(lang).select(n)}`, { n });
-}
+export { countText };
 
 /** A number of sessions in words. */
 export const sessionsText = (n: number, lang: string, t: Translate): string =>

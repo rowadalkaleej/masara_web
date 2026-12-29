@@ -42,7 +42,7 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
   test.setTimeout(420_000);
   const { ahmed, head, theirs, studentId, iepId, service, specialistId } = await startedDraft(
     { page, request, browser },
-    { about: 'ProgressReport', email: 'iep-report', discipline: 'IR', service: 'E2EIERA' },
+    { about: 'ProgressReport', email: 'iep-report', discipline: 'PR', service: 'E2EIEPT' },
   );
   const father = await guardianOf(request, ahmed, studentId, 'iep-report-father', 101);
   const iep = `/api/v1/iep/ieps/${iepId}`;
@@ -100,17 +100,15 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
       objective(page, ASKS).getByRole('img', { name: '3 of 5, progressing' }),
     ).toBeVisible();
 
-    // It waits on the home page, and the guardian knows nothing of it.
+    // It waits on the overview of the branch, and the guardian knows nothing of it.
     await page.goto('/home');
-    const task = page
-      .locator('app-task-row')
-      .filter({ hasText: 'Report to publish' })
-      .filter({ hasText: `ProgressReport ${run}` });
-    await expect(task).toHaveCount(1);
+    await page.locator('app-head-supervisor .branches a').filter({ hasText: 'Riyadh' }).click();
+    const row = page.locator('app-overview-row').filter({ hasText: `ProgressReport ${run}` });
+    await expect(row).toContainText('A progress report to publish');
     await guardian.goto('/home');
     await expect(child).toContainText(`ProgressReport ${run}`);
     await expect(main).not.toContainText('تقرير تقدم');
-    await task.getByRole('link').click();
+    await row.getByRole('link', { name: /^Open the report/ }).click();
     await expect(page).toHaveURL(report);
   });
 

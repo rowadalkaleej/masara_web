@@ -17,11 +17,15 @@ import { drawnAt } from '@modules/iep/testing/drawing-width';
 import { openForGuardian } from '@modules/iep/testing/open-my-iep';
 import {
   draftReport,
+  fileRemoval,
   firstVersion,
   guardianReport,
+  information,
   ofFirstTerm,
+  publishedForSupervisor,
   publishedReport,
   reportContent,
+  waiting,
 } from '@modules/iep/testing/report-data';
 import { words } from '@modules/iep/testing/words';
 import { of, throwError } from 'rxjs';
@@ -203,6 +207,33 @@ describe('progress reports, with the real translations', () => {
     expect(words(page.el)).not.toMatch(/\bskill|مهارة/i);
   });
 
+  it.each([
+    [
+      arabic,
+      ['بانتظار قرارك', 'تأكيد الإتقان', 'النطق · الجلسة 2', 'قبول التعديل', 'نشر نسخة محدّثة'],
+      ['للعلم (4)', 'لا تحسّن', 'مخططة ليوم 02/06/2026', 'غير مكتملة', 'سُجّلت متأخرة'],
+      'بانتظار قرار مشرف',
+    ],
+    [
+      english,
+      ['Waits for your decision', 'Confirm mastery', 'Speech · Session 2', 'Accept the change'],
+      ['For information (4)', 'no improvement', 'Planned for 02/06/2026', 'Entered late'],
+      'Waits for a Supervisor',
+    ],
+  ] as const)('the staff view has its texts: %#', async (given, decisions, known, forReaders) => {
+    const withFile = { ...waiting, fileRemovals: [fileRemoval] };
+    const all = { dataChanged: true, decisions: withFile, information };
+    const page = await openStaff(given, { ...publishedForSupervisor, ...all });
+    const text = words(page.el);
+    for (const part of [...decisions, ...known]) expect(text).toContain(part);
+    expect(text).not.toMatch(RAW);
+    expect(text).not.toMatch(/\bskill|مهارة/i);
+    TestBed.resetTestingModule();
+    const reader = await openStaff(given, { ...publishedReport, ...all });
+    expect(words(reader.el.querySelector('app-report-decisions h2'))).toBe(forReaders);
+    expect(words(reader.el)).not.toMatch(RAW);
+  });
+
   async function openStaff({ language, translations }: Language, report: ProgressReport) {
     TestBed.overrideProvider(AuthService, {
       useValue: {
@@ -232,35 +263,26 @@ describe('progress reports, with the real translations', () => {
   it.each([
     [
       arabic,
-      ['جديد لكم تقرير تقدم ·', 'قراءة تقرير تقدم جديد', 'تقرير بانتظار النشر'],
-      ['تقرير تقدم محدّث ·', 'قراءة تقرير تقدم محدّث', 'تقرير ختامي بانتظار النشر'],
-      'تقرير فصلي بانتظار النشر',
+      ['جديد لكم تقرير تقدم ·', 'قراءة تقرير تقدم جديد'],
+      ['تقرير تقدم محدّث ·', 'قراءة تقرير تقدم محدّث'],
     ],
     [
       english,
-      ['New for you A progress report ·', 'Read a new progress report', 'Report to publish'],
-      ['An updated progress report ·', 'Read an updated', 'Final report to publish'],
-      'Term report to publish',
+      ['New for you A progress report ·', 'Read a new progress report'],
+      ['An updated progress report ·', 'Read an updated'],
     ],
-  ] as const)('the home page has its lines: %#', async (given, first, updated, ofTerm) => {
+  ] as const)('the home page has its lines: %#', async (given, first, updated) => {
     // Only for the languages and the settings around it.
     await openForGuardian('/my-children/s1/iep', given);
     const child = { studentId: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
     const sibling = { studentId: 's2', fullNameAr: 'علي', fullNameEn: 'Ali' };
     const days = { reportId: 'r1', firstDay: '2026-03-15', lastDay: '2026-06-15' };
-    const student = { id: 's1', fullNameAr: 'هدى', fullNameEn: 'Huda' };
     const unopened = { ...days, studentId: 's1' };
-    const toPublish = { ...days, student, term: null };
     const data = {
       children: [child, sibling],
       unopenedReports: [
         { ...unopened, isUpdated: false },
         { ...unopened, studentId: 's2', reportId: 'r2', isUpdated: true },
-      ],
-      reportsToPublish: [
-        { ...toPublish, kind: 'OnDemand', versionNumber: 1 },
-        { ...toPublish, kind: 'Final', versionNumber: 2 },
-        { ...toPublish, ...ofFirstTerm, versionNumber: 1 },
       ],
       ...{ parentItemsToAnswer: [], activitiesToDo: [], myStudents: [], uncoveredCareTeams: [] },
       ...{ mySections: [], myPendingObjectives: [], classAccommodations: [], sessionStudents: 0 },
@@ -268,16 +290,17 @@ describe('progress reports, with the real translations', () => {
       worthALook: [],
       unopenedConversations: [],
       nextSessions: [],
+      reportsOfWhoLeft: [],
       careTeamStudents: { items: [], totalCount: 0 },
       ...{ students: null, education: null, overview: null },
     } as unknown as HomeData;
     const fixture = TestBed.createComponent(HomeQueue);
     fixture.componentRef.setInput('data', data);
     fixture.componentRef.setInput('tasks', buildTasks(data, new Map()));
-    fixture.componentRef.setInput('parent', true);
+    fixture.componentRef.setInput('mode', 'parent');
     await fixture.whenStable();
     const text = words(fixture.nativeElement);
-    for (const part of [...first, ...updated, ofTerm]) expect(text).toContain(part);
+    for (const part of [...first, ...updated]) expect(text).toContain(part);
     expect(text).not.toMatch(/home\.\w/);
   });
 
@@ -537,7 +560,6 @@ describe('progress reports, with the real translations', () => {
     has(iep.report.discardCodes, ['IepReopened', 'ReportWithdrawn', 'other']);
     has(iep.report.preview, ['Replaced', 'Withdrawn']);
     has(iep.reports.titles, ['OnDemand', 'Term', 'Final']);
-    has(given.translations.home.reports.toPublish, ['Term', 'Final']);
   });
 
   it.each([

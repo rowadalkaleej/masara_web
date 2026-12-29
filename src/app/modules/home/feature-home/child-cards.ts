@@ -5,8 +5,8 @@ import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IepDayPipe } from '@modules/iep';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, EmptyState, localText } from '@shared';
-import { ChildLine, childCards } from '../data-access/child-cards';
+import { AppDatePipe, CountTextPipe, EmptyState, localText } from '@shared';
+import { childCards } from '../data-access/child-cards';
 import { HomeData, MyChild, NextSession } from '../data-access/models';
 
 /** For a guardian: a card for each child, with what is new, what the school asks and what comes this week. */
@@ -18,6 +18,7 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
     TranslocoPipe,
     MatIcon,
     AppDatePipe,
+    CountTextPipe,
     EmptyState,
     IepDayPipe,
     StudentNamePipe,
@@ -50,8 +51,8 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
                   @if (line.session; as s) {
                     {{ s.day | iepDay: 'dayAndMonth' }} · <bdi>{{ serviceOf(s) }}</bdi>
                   }
-                  @if (textKey(line); as key) {
-                    {{ key | transloco: { n: line.n } }}
+                  @if (line.textKey; as key) {
+                    {{ line.isPlural ? (line.n ?? 0 | countText: key) : (key | transloco) }}
                   }
                   @if (line.period; as p) {
                     · <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
@@ -170,9 +171,5 @@ export class ChildCards {
 
   protected serviceOf({ service }: NextSession): string {
     return localText(this.lang(), service);
-  }
-
-  protected textKey({ textKey, isPlural, n }: ChildLine): string | undefined {
-    return isPlural ? `${textKey}.${new Intl.PluralRules(this.lang()).select(n ?? 0)}` : textKey;
   }
 }

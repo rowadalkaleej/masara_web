@@ -25,6 +25,7 @@ export * from './pipes/local-phone';
 export * from './pipes/guardian-name';
 export * from './pipes/app-date';
 export * from './i18n/translation-changes';
+export * from './i18n/count-text';
 export * from './i18n/list-text';
 export * from './i18n/unit-text';
 export * from './ui/audit-table/audit-table';

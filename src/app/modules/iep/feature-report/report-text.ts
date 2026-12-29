@@ -14,7 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, Tag } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { ProgressReport, ReportDecision } from '../data-access/report-models';
 import { ReportStore, TypedText } from '../data-access/report.store';
@@ -27,7 +27,7 @@ import { IepPersonPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-report-text',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, IepPersonPipe, MatButton, TranslocoPipe, WrittenField],
+  imports: [AppDatePipe, IepPersonPipe, MatButton, Tag, TranslocoPipe, WrittenField],
   template: `
     @let title = 'iep.report.' + kind() + '.title' | transloco;
     @if (edits()) {
@@ -69,7 +69,9 @@ import { IepPersonPipe } from '../ui/iep-ui';
       </form>
     } @else if (text(); as written) {
       <!-- The message has the title of its card. -->
-      @if (kind() !== 'message') {
+      @if (kind() === 'note') {
+        <app-tag>{{ title }}</app-tag>
+      } @else if (kind() === 'comment') {
         <p class="label">{{ title }}</p>
       }
       <p #place class="text" tabindex="-1">

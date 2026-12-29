@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -8,12 +8,14 @@ import { TranslocoPipe } from '@jsverse/transloco';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButton, TranslocoPipe],
   template: `
-    <div class="alert alert-danger" role="alert">{{ 'common.loadFailed' | transloco }}</div>
+    <div class="alert alert-danger" role="alert">{{ textKey() | transloco }}</div>
     <button matButton="outlined" type="button" (click)="retry.emit()">
       {{ 'common.retry' | transloco }}
     </button>
   `,
 })
 export class LoadFailed {
+  /** When the place does not say what is missing. */
+  readonly textKey = input('common.loadFailed');
   readonly retry = output<void>();
 }

@@ -114,24 +114,21 @@ export interface NextSession {
 export interface UnopenedReport {
   studentId: string;
   reportId: string;
-  kind: ReportKind;
+  kind: 'OnDemand' | 'Term' | 'Final';
   /** It took the place of one that was published before. */
   isUpdated: boolean;
   firstDay: string;
   lastDay: string;
 }
 
-export type ReportKind = 'OnDemand' | 'Term' | 'Final';
-
-/** `GET iep/reports/to-publish`: a Draft of a progress report that waits for a Supervisor. */
-export interface ReportToPublish {
+/** `GET iep/overview/reports-of-who-left`: a Draft of a progress report about a student who left the school. No overview has it. */
+export interface ReportOfWhoLeft {
   reportId: string;
-  kind: ReportKind;
   /** Only of a Term report. */
   term: { name: { ar: string | null; en: string | null } } | null;
   /** From 2 on it is to take the place of a published one. */
   versionNumber: number;
-  student: Pick<DiagnosisStudent, 'id' | 'fullNameAr' | 'fullNameEn'>;
+  student: Pick<DiagnosisStudent, 'fullNameAr' | 'fullNameEn'>;
   firstDay: string;
   lastDay: string;
 }
@@ -231,6 +228,31 @@ export interface AttentionItem {
   /** What it says that the student does, in one language at least. */
   objective: { ar: string | null; en: string | null };
   iepId: string;
+  /** The branch that the student is in. */
+  branchId: string;
+}
+
+/** `GET iep/overview/branches`: a branch whose overview the caller opens, in numbers. The one with the most students waiting comes first. */
+export interface OverviewBranch {
+  branchId: string;
+  nameAr: string;
+  nameEn: string;
+  /** False for whoever only reads the overview. */
+  canDecide: boolean;
+  /** Its special education students. */
+  students: number;
+  /** How many of them wait for a decision. */
+  waitingForDecision: number;
+  /** 0 since today. Null when nobody waits. */
+  longestWaitDays: number | null;
+  overdueConversations: number;
+}
+
+/** What waits in the catalog for the Head Supervisor. A number is null when it could not be read. */
+export interface CatalogWork {
+  /** Objectives in own words that wait to join it. */
+  ownText: number | null;
+  notReviewed: number | null;
 }
 
 /** Everything the home page shows, each part null when the user has no permission for it or it failed. */
@@ -245,9 +267,11 @@ export interface HomeData {
   unopenedConversations: UnopenedConversation[];
   /** One for a child at most. */
   nextSessions: NextSession[];
-  /** How many conversations of the active branch wait for a Supervisor. Zero for whoever is no Supervisor there. */
-  waitingConversations: number;
-  reportsToPublish: ReportToPublish[];
+  /** How many conversations wait for a Supervisor, in the branch of `supervisedBranch`. Zero for whoever is the Supervisor of none, and null when it could not be read. */
+  waitingConversations: number | null;
+  reportsOfWhoLeft: ReportOfWhoLeft[];
+  /** Null when they could not be read. Empty for whoever opens no overview. */
+  overviewBranches: OverviewBranch[] | null;
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
   mySections: MySection[];
@@ -257,6 +281,6 @@ export interface HomeData {
   /** `GET iep/sessions/mine`: with how many students the caller has sessions on an Active IEP. */
   sessionStudents: number;
   sessionsNeedingAction: SessionsNeedingAction;
-  /** The one that waits longest comes first. Empty for a Supervisor: their page keeps the work queue that it has. */
+  /** The one that waits longest comes first. Without those of a branch that the caller supervises: the overview has them. */
   worthALook: AttentionItem[];
 }

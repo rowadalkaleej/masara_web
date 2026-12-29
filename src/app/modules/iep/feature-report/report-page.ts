@@ -24,7 +24,12 @@ import {
 } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { IepText } from '../data-access/models';
-import { OpenReportAbout, ProgressReport, ReportSkill } from '../data-access/report-models';
+import {
+  OpenReportAbout,
+  ProgressReport,
+  ReportSkill,
+  waitsForVersion,
+} from '../data-access/report-models';
 import { ReportStore } from '../data-access/report.store';
 import { ReportsApi } from '../data-access/reports.api';
 import { PartDialog } from '../feature-iep/iep-dialog';
@@ -40,6 +45,8 @@ import { SkillSteps } from '../ui/skill-steps';
 import { IepTermPipe, discardCodeKey } from '../ui/report-title';
 import { NotSavedTexts } from './not-saved-texts';
 import { ReopenedNote } from './reopened-note';
+import { ReportDecisions } from './report-decisions';
+import { ReportInformationCard } from './report-information';
 import { ReportReader } from './report-reader';
 import { ReasonedAct, ReportReasonDialog } from './report-reason-dialog';
 import { ReportText } from './report-text';
@@ -61,8 +68,9 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
 }
 
 /**
- * A progress report for the staff. While it is a Draft, the Supervisors write to the guardians and decide whether it goes out, and
- * who is responsible for an objective writes an internal note. `?view=guardian` shows the letter as the guardians read it.
+ * A progress report for the staff: what waits for a Supervisor first, then what there is to know, and then the report. While it is a
+ * Draft, the Supervisors write to the guardians and decide whether it goes out, and who is responsible for an objective writes an
+ * internal note. `?view=guardian` shows the letter as the guardians read it.
  */
 @Component({
   selector: 'app-report-page',
@@ -79,6 +87,8 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
     PageHeader,
     IepTermPipe,
     ReopenedNote,
+    ReportDecisions,
+    ReportInformationCard,
     ReportReader,
     ReportText,
     ReportVersions,
@@ -133,8 +143,8 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
                 {{ 'iep.report.withdraw.open' | transloco }}
               </button>
             }
-            <!-- With changed data it stands in the notice about that. -->
-            @if (r.canMakeNewVersion && !r.dataChanged && !nextDraftId()) {
+            <!-- With changed data it stands among the decisions. -->
+            @if (r.canMakeNewVersion && !r.dataChanged) {
               <button
                 matButton="outlined"
                 type="button"
@@ -168,26 +178,12 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             [reason]="r.iepReopeningReason"
           />
         }
-        @if (r.dataChanged) {
+        @if (r.dataChanged && !waitsForVersion(r)) {
           <div class="alert alert-info data-changed">
             <div>
               <strong>{{ 'iep.report.dataChanged.title' | transloco }}</strong>
               <p>{{ 'iep.report.dataChanged.message' | transloco }}</p>
             </div>
-            @if (nextDraftId(); as draftId) {
-              <a matButton="outlined" [routerLink]="['/iep/reports', draftId]">{{
-                'iep.report.newVersion.toDraft' | transloco
-              }}</a>
-            } @else if (r.canMakeNewVersion) {
-              <button
-                matButton="filled"
-                type="button"
-                [disabled]="store.busy()"
-                (click)="makeNewVersion()"
-              >
-                {{ 'iep.report.newVersion.open' | transloco }}
-              </button>
-            }
           </div>
         }
       }
@@ -208,7 +204,81 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
       }
       <!-- What is typed stays while the letter is shown. -->
       <div [hidden]="isPreview()">
+        <p class="standing">
+          <app-tag [tone]="tones[r.status]">{{
+            'iep.report.statuses.' + r.status | transloco
+          }}</app-tag>
+          <span>
+            <bdi>{{ r.content.firstDay | appDate }}</bdi> –
+            <bdi>{{ r.content.lastDay | appDate }}</bdi>
+          </span>
+        </p>
+        <app-report-decisions [report]="r" (updated)="makeNewVersion()" />
+        @if (r.information; as information) {
+          <app-report-information [information]="information" [iepId]="r.iepId" />
+        }
+
+        <section class="card">
+          <h2 class="card-title">{{ 'iep.report.message.title' | transloco }}</h2>
+          <app-report-text kind="message" [text]="r.content.message" [canEdit]="r.canEdit" />
+        </section>
+
+        <section class="card objectives">
+          <h2 class="card-title">{{ 'iep.report.objectives' | transloco }}</h2>
+          @for (o of objectives(); track o.item.objectiveId) {
+            @let name = o.item.performance | iepText;
+            <div class="objective">
+              <h3>
+                <bdi>{{ name }}</bdi>
+              </h3>
+              @if (o.progress; as progress) {
+                <app-skill-steps [progress]="progress" />
+              } @else {
+                <p class="muted">{{ 'iep.objectives.statuses.' + o.item.status | transloco }}</p>
+              }
+              <app-report-text
+                kind="comment"
+                [objectiveId]="o.item.objectiveId"
+                [about]="name"
+                [text]="o.item.comment"
+                [canEdit]="r.canEdit"
+              />
+              <app-report-text
+                kind="note"
+                [objectiveId]="o.item.objectiveId"
+                [about]="name"
+                [text]="o.item.note?.text ?? null"
+                [by]="o.item.note"
+                [canEdit]="o.item.canNote"
+              />
+            </div>
+          } @empty {
+            <p class="muted">{{ 'iep.report.noObjectives' | transloco }}</p>
+          }
+        </section>
+
+        @if (r.discussionId; as id) {
+          <section class="card discussion">
+            <h2 class="card-title">{{ 'iep.report.discussion.title' | transloco }}</h2>
+            <a matButton="outlined" [routerLink]="['/conversations', id]">{{
+              'iep.report.discussion.open' | transloco
+            }}</a>
+          </section>
+        } @else if (r.status === 'Published' && isSupervisor()) {
+          <section class="card discussion">
+            <h2 class="card-title">{{ 'iep.report.discussion.title' | transloco }}</h2>
+            <p class="muted">{{ 'iep.report.discussion.none' | transloco }}</p>
+            <a
+              matButton="outlined"
+              routerLink="/conversations/report-discussion"
+              [queryParams]="{ reportId: r.id }"
+              >{{ 'iep.report.discussion.write' | transloco }}</a
+            >
+          </section>
+        }
+
         <section class="card facts">
+          <h2 class="card-title">{{ 'iep.report.facts' | transloco }}</h2>
           <dl class="fields">
             <dt>{{ 'iep.report.status' | transloco }}</dt>
             <dd>
@@ -302,65 +372,6 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
             'iep.report.toIep' | transloco
           }}</a>
         </section>
-
-        <section class="card">
-          <h2 class="card-title">{{ 'iep.report.message.title' | transloco }}</h2>
-          <app-report-text kind="message" [text]="r.content.message" [canEdit]="r.canEdit" />
-        </section>
-
-        <section class="card objectives">
-          <h2 class="card-title">{{ 'iep.report.objectives' | transloco }}</h2>
-          @for (o of objectives(); track o.item.objectiveId) {
-            @let name = o.item.performance | iepText;
-            <div class="objective">
-              <h3>
-                <bdi>{{ name }}</bdi>
-              </h3>
-              @if (o.progress; as progress) {
-                <app-skill-steps [progress]="progress" />
-              } @else {
-                <p class="muted">{{ 'iep.objectives.statuses.' + o.item.status | transloco }}</p>
-              }
-              <app-report-text
-                kind="comment"
-                [objectiveId]="o.item.objectiveId"
-                [about]="name"
-                [text]="o.item.comment"
-                [canEdit]="r.canEdit"
-              />
-              <app-report-text
-                kind="note"
-                [objectiveId]="o.item.objectiveId"
-                [about]="name"
-                [text]="o.item.note?.text ?? null"
-                [by]="o.item.note"
-                [canEdit]="o.item.canNote"
-              />
-            </div>
-          } @empty {
-            <p class="muted">{{ 'iep.report.noObjectives' | transloco }}</p>
-          }
-        </section>
-
-        @if (r.discussionId; as id) {
-          <section class="card discussion">
-            <h2 class="card-title">{{ 'iep.report.discussion.title' | transloco }}</h2>
-            <a matButton="outlined" [routerLink]="['/conversations', id]">{{
-              'iep.report.discussion.open' | transloco
-            }}</a>
-          </section>
-        } @else if (r.status === 'Published' && isSupervisor()) {
-          <section class="card discussion">
-            <h2 class="card-title">{{ 'iep.report.discussion.title' | transloco }}</h2>
-            <p class="muted">{{ 'iep.report.discussion.none' | transloco }}</p>
-            <a
-              matButton="outlined"
-              routerLink="/conversations/report-discussion"
-              [queryParams]="{ reportId: r.id }"
-              >{{ 'iep.report.discussion.write' | transloco }}</a
-            >
-          </section>
-        }
       </div>
     } @else {
       <app-page-header [title]="'iep.report.title' | transloco" />
@@ -383,6 +394,21 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
       p {
         margin: 0;
       }
+      .standing {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        margin-block-end: 16px;
+      }
+      app-report-decisions,
+      app-report-information {
+        margin-block-end: 16px;
+      }
+      app-report-decisions:empty,
+      app-report-information:empty {
+        display: none;
+      }
       .to-iep,
       app-report-versions {
         display: block;
@@ -390,11 +416,6 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
       }
       .note {
         margin-block-end: 16px;
-      }
-      .data-changed {
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
       }
       .data-changed p {
         font-weight: 400;
@@ -447,6 +468,7 @@ export class ReportPage implements HasUnsavedChanges {
   );
   protected readonly tones = REPORT_TONES;
   protected readonly discardCodeKey = discardCodeKey;
+  protected readonly waitsForVersion = waitsForVersion;
   /** Why it was not published. */
   protected readonly error = signal<string | null>(null);
   protected readonly isPreview = computed(() => this.view() === 'guardian');
@@ -473,12 +495,6 @@ export class ReportPage implements HasUnsavedChanges {
       iepReopenedOn: status === 'Published' ? iepReopenedOn : null,
       updatedOn: versionNumber > 1 ? (published?.at ?? null) : null,
     };
-  });
-  /** The Draft that is to take the place of this published report. */
-  protected readonly nextDraftId = computed(() => {
-    const report = this.store.report();
-    if (report?.status !== 'Published') return null;
-    return report.versions.find(({ status }) => status === 'Draft')?.id ?? null;
   });
 
   /** The name under the letter: who published it, or who would do so now. */

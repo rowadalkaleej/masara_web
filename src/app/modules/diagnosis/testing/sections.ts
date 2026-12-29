@@ -109,6 +109,7 @@ const item: SectionItem = {
   proposal: null,
   decision: null,
   earlier: null,
+  sessionResults: null,
 };
 export const ratingItem: SectionItem = { ...item, rating: 7 };
 export const quantityItem: SectionItem = {

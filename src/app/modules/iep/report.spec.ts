@@ -664,6 +664,7 @@ describe('a Final report whose IEP was reopened', () => {
   const older: ProgressReport = {
     ...publishedForSupervisor,
     kind: 'Final',
+    allowsNewVersion: false,
     canMakeNewVersion: false,
     iepReopenedOn: '2026-06-21',
     iepReopeningReason: 'Completed by mistake',
@@ -671,7 +672,8 @@ describe('a Final report whose IEP was reopened', () => {
   };
 
   it('can be updated again once the IEP ended without a new one, and says of none to come', async () => {
-    const over = { ...older, newFinalReportComes: false, canMakeNewVersion: true };
+    const may = { allowsNewVersion: true, canMakeNewVersion: true };
+    const over = { ...older, ...may, newFinalReportComes: false };
     const { el, button } = await open(over);
     expect(words(el.querySelector('app-reopened-note'))).toBe(
       'iep.report.reopened.note 21/06/2026 iep.report.reopened.reason Completed by mistake',

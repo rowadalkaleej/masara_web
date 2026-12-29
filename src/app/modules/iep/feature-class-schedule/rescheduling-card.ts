@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  booleanAttribute,
   computed,
   effect,
   inject,
@@ -128,8 +127,8 @@ export class ReschedulingCard {
   private readonly api = inject(ReschedulingApi);
 
   readonly branchId = input.required<string>();
-  /** A message led here: the first session opens by itself, once. */
-  readonly opensAtOnce = input(false, { transform: booleanAttribute });
+  /** Something led here: this session opens by itself, once, or with `true` the first one. */
+  readonly opensAt = input<string>();
   /** The session to begin with; null for the first one. */
   readonly opened = output<string | null>();
 
@@ -144,9 +143,12 @@ export class ReschedulingCard {
 
   constructor() {
     effect(() => {
-      if (!this.opensAtOnce() || this.wasOpened || !this.list.value()?.length) return;
+      const [at, items] = [this.opensAt(), this.list.value()];
+      if (!at || this.wasOpened || !items?.length) return;
       this.wasOpened = true;
-      this.opened.emit(null);
+      if (at === 'true') this.opened.emit(null);
+      // Without it somebody decided on it meanwhile, and the first one would be of another student.
+      else if (items.some((i) => i.sessionId === at)) this.opened.emit(at);
     });
   }
 

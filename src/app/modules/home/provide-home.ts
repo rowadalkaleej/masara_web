@@ -1,6 +1,6 @@
 import { EnvironmentProviders, inject, provideEnvironmentInitializer } from '@angular/core';
 import { map } from 'rxjs';
-import { AuthService, NavBadgesService } from '@core';
+import { AuthService, BranchContextService, NavBadgesService } from '@core';
 import { HomeApi } from './data-access/home.api';
 import { homeLayout } from './data-access/layout';
 import { badgeCounts } from './data-access/view';
@@ -13,9 +13,12 @@ export function provideHomeBadges(): EnvironmentProviders {
   return provideEnvironmentInitializer(() => {
     const api = inject(HomeApi);
     const auth = inject(AuthService);
+    const context = inject(BranchContextService);
     inject(NavBadgesService).register(() => {
       const layout = homeLayout(auth);
-      return (layout === 'parent' ? api.parent() : api.staff()).pipe(map(badgeCounts));
+      return (layout === 'parent' ? api.parent() : api.staff()).pipe(
+        map((data) => badgeCounts(data, context)),
+      );
     });
   });
 }

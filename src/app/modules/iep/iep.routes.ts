@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Router, Routes } from '@angular/router';
-import { moduleTexts, permissionGuard } from '@core';
+import { linkedBranchGuard, moduleTexts, permissionGuard } from '@core';
 import { unsavedChangesGuard } from '@shared';
 import { IP } from './data-access/permissions';
 import { leaveGroupGuard, leaveSessionGuard } from './feature-session/leave-session.guard';
@@ -61,9 +61,22 @@ export const iepRoutes: Routes = [
       },
       {
         path: 'class-schedule',
-        canMatch: [permissionGuard(IP.classSchedulesManage)],
-        loadComponent: () =>
-          import('./feature-class-schedule/class-schedule-page').then((c) => c.ClassSchedulePage),
+        canMatch: [linkedBranchGuard],
+        children: [
+          {
+            path: '',
+            canMatch: [permissionGuard(IP.classSchedulesManage)],
+            loadComponent: () =>
+              import('./feature-class-schedule/class-schedule-page').then(
+                (c) => c.ClassSchedulePage,
+              ),
+          },
+        ],
+      },
+      {
+        // No guard: the staff role says who may open it, and the API refuses everyone else.
+        path: 'overview/:branchId',
+        loadComponent: () => import('./feature-overview/overview-page').then((c) => c.OverviewPage),
       },
       {
         // Notification links.

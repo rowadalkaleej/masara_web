@@ -963,6 +963,9 @@
       "not_found": "This objective no longer has this \"Needs review\".",
       "closed": "This objective no longer needs review for this reason: the situation is over, or somebody dismissed it.",
       "answer_changes_nothing": "Change the target or the mastery rule. Or cancel, and write what you will try."
+    },
+    "overview": {
+      "not_for_role": "The branch overview is for the Supervisors, and for those who manage or coordinate the branch."
     }
   },
   "measurementTypes": {
@@ -2910,6 +2913,34 @@
       "label": "Made for",
       "open": "A report request of the guardian"
     },
+    "facts": "About this report",
+    "decisions": {
+      "title": "Waits for your decision",
+      "waiting": "Waits for a Supervisor",
+      "none": "Nothing waits for your decision.",
+      "ruleMet": "The mastery rule is met, and no Supervisor has confirmed the mastery yet.",
+      "masteryDone": "The mastery is confirmed.",
+      "accept": "Accept the change",
+      "toSession": "Open the session, where you can reject the change",
+      "openSession": "Open the session",
+      "fileRemoval": "It was proposed to remove this file:",
+      "toFile": "Open the session, where you can see the file, or reject this and keep it",
+      "notRead": "Your decision is saved, but this report could not be read again. Reload the page to see it as it is now.",
+      "conflict": "Something changed meanwhile, so your decision was not saved. You see what waits now. Check it, then decide again.",
+      "ruleNotMet": "The mastery rule is no longer met, so the mastery was not confirmed."
+    },
+    "information": {
+      "title": "For information ({{n}})",
+      "planned": "Planned for {{date}}",
+      "flags": {
+        "NoImprovement": "Needs review since {{date}}: no improvement in the last sessions",
+        "NoSession": "Needs review since {{date}}: not worked on for some time"
+      },
+      "sessions": {
+        "Draft": "Draft, not signed yet",
+        "Incomplete": "Incomplete, something is missing"
+      }
+    },
     "objectiveLeftOut": "This report no longer has this objective, so nothing was saved. What you typed is below, to copy.",
     "notSaved": "What you typed and is not saved",
     "backToChild": "Your child's page",
@@ -2949,5 +2980,153 @@
     },
     "new": "New",
     "updated": "Updated"
+  },
+  "overview": {
+    "title": "Branch overview",
+    "back": "To the home page",
+    "decisions": {
+      "zero": "{{n}} students wait for your decision",
+      "one": "{{n}} student waits for your decision",
+      "two": "{{n}} students wait for your decision",
+      "few": "{{n}} students wait for your decision",
+      "many": "{{n}} students wait for your decision",
+      "other": "{{n}} students wait for your decision"
+    },
+    "decisionsOfSupervisor": {
+      "zero": "{{n}} students wait for a Supervisor",
+      "one": "{{n}} student waits for a Supervisor",
+      "two": "{{n}} students wait for a Supervisor",
+      "few": "{{n}} students wait for a Supervisor",
+      "many": "{{n}} students wait for a Supervisor",
+      "other": "{{n}} students wait for a Supervisor"
+    },
+    "numbers": "{{decisions}}, {{looks}}",
+    "looks": {
+      "zero": "{{n}} are worth a look",
+      "one": "{{n}} is worth a look",
+      "two": "{{n}} are worth a look",
+      "few": "{{n}} are worth a look",
+      "many": "{{n}} are worth a look",
+      "other": "{{n}} are worth a look"
+    },
+    "nothing": "Nothing waits now",
+    "nothingWaits": {
+      "zero": "Nothing waits for {{n}} students",
+      "one": "Nothing waits for {{n}} student",
+      "two": "Nothing waits for {{n}} students",
+      "few": "Nothing waits for {{n}} students",
+      "many": "Nothing waits for {{n}} students",
+      "other": "Nothing waits for {{n}} students"
+    },
+    "showMore": "Show more",
+    "kind": "Show one kind only",
+    "kinds": {
+      "ToApprove": "To approve",
+      "Mastery": "Mastery",
+      "Reports": "Reports",
+      "Sessions": "Sessions",
+      "Conversations": "Conversations",
+      "Dates": "Dates"
+    },
+    "groups": {
+      "decisions": "Waits for your decision",
+      "decisionsOfSupervisor": "Waits for a Supervisor",
+      "looks": "Worth a look"
+    },
+    "waiting": {
+      "zero": "Waiting {{n}} days",
+      "one": "Waiting {{n}} day",
+      "two": "Waiting {{n}} days",
+      "few": "Waiting {{n}} days",
+      "many": "Waiting {{n}} days",
+      "other": "Waiting {{n}} days"
+    },
+    "sinceToday": "Since today",
+    "reasons": {
+      "Referral": "A referral to accept or decline",
+      "DiagnosisToApprove": "An educational diagnosis to approve",
+      "GuardianUpload": "A report that a guardian uploaded, to accept",
+      "DraftIep": "A Draft IEP to finish and activate",
+      "PendingObjective": "An objective in own words to approve:",
+      "Suggestion": "A suggestion for the IEP to decide on",
+      "ToReassign": "Objectives or sessions to reassign",
+      "SessionChange": "A proposed change of a session to decide on",
+      "NeedsRescheduling": "A session that needs rescheduling",
+      "RuleMet": "The mastery rule is met:",
+      "ReportToPublish": "A progress report to publish",
+      "OverdueConversation": "An overdue conversation that waits for an answer",
+      "NoImprovement": "No improvement in the last sessions:",
+      "NoSession": "An objective without a session for some time:",
+      "CheckDue": "A follow-up check is due:",
+      "SessionLeftOpen": "A session was left open too long",
+      "IepEnding": "The IEP is near its end or past it",
+      "ReDiagnosisDue": "A re-diagnosis is due",
+      "ReviewDate": "The review date of a student under observation has come"
+    },
+    "actions": {
+      "Referral": "Open the referral",
+      "DiagnosisToApprove": "Review the diagnosis",
+      "GuardianUpload": "Open the report",
+      "DraftIep": "Open the Draft",
+      "PendingObjective": "Open the objective",
+      "Suggestion": "Open the IEP",
+      "ToReassign": "Reassign",
+      "SessionChange": "Open the session",
+      "NeedsRescheduling": "Reschedule",
+      "ReportToPublish": "Open the report",
+      "OverdueConversation": "Open the conversation",
+      "NoImprovement": "Open the objective",
+      "NoSession": "Open the objective",
+      "CheckDue": "Open the objective",
+      "SessionLeftOpen": "Open the session",
+      "IepEnding": "Open the IEP",
+      "ReDiagnosisDue": "Open the diagnosis",
+      "ReviewDate": "Open the diagnosis"
+    },
+    "facts": {
+      "objectives": "Objectives mastered",
+      "sessions": "Sessions held",
+      "flags": "Needs review",
+      "report": "Progress report",
+      "of": "{{n}} of {{total}}"
+    },
+    "report": {
+      "None": "None yet",
+      "ToPublish": "Waits to be published",
+      "Published": "Published on {{on}}",
+      "DataChanged": "Published on {{on}}, and the data changed after publishing"
+    },
+    "ended": {
+      "ByItself": "These are the numbers of the last IEP. It ended by itself on {{on}}.",
+      "ByHand": "These are the numbers of the last IEP. A Supervisor ended it on {{on}}.",
+      "Cancelled": "These are the numbers of the last IEP. It was cancelled on {{on}}.",
+      "NextActivated": "These are the numbers of the last IEP. It ended on {{on}}, because the next one was activated."
+    },
+    "noIep": "No IEP of this student was active yet.",
+    "openIeps": "The student's IEPs",
+    "weekToApprove": "Next week's Class Schedule is not approved",
+    "search": {
+      "label": "Find a special education student",
+      "hint": "Name or student number",
+      "none": "No special education student in your branches has this name or number.",
+      "found": {
+        "zero": "{{n}} students found.",
+        "one": "{{n}} student found.",
+        "two": "{{n}} students found.",
+        "few": "{{n}} students found.",
+        "many": "{{n}} students found.",
+        "other": "{{n}} students found."
+      },
+      "more": {
+        "zero": "More than {{n}} students found. Write more of the name.",
+        "one": "More than {{n}} student found. Write more of the name.",
+        "two": "More than {{n}} students found. Write more of the name.",
+        "few": "More than {{n}} students found. Write more of the name.",
+        "many": "More than {{n}} students found. Write more of the name.",
+        "other": "More than {{n}} students found. Write more of the name."
+      }
+    },
+    "changedMeanwhile": "Someone else changed this IEP meanwhile, so nothing was saved. Try again.",
+    "ruleNotMet": "The mastery rule is no longer met, so nothing was saved."
   }
 }

@@ -4,7 +4,7 @@ import { EMPTY, Observable, Subject, catchError, map, of, switchMap } from 'rxjs
 
 /** What a screen shows of something read from the API: the whole of it, or a part that `Loaded.map` takes from it. */
 export interface LoadedView<T> {
-  /** The last value read, kept while it is read again; null before the first and after a failure. */
+  /** The last value read, kept while it is read again; null before the first and, unless it `keepsLast`, after a failure. */
   readonly value: Signal<T | null>;
   readonly loading: Signal<boolean>;
   readonly failed: Signal<boolean>;
@@ -25,9 +25,11 @@ export class Loaded<T> implements LoadedView<T> {
   readonly failed = signal(false);
   readonly waiting = signal(false);
 
+  /** @param keepsLast After a failure the last value stays, beside `failed`: for a screen that shows both. */
   constructor(
     private readonly read: () => Observable<T> | null,
     next?: (value: T) => void,
+    keepsLast = false,
   ) {
     this.requests
       .pipe(
@@ -42,7 +44,8 @@ export class Loaded<T> implements LoadedView<T> {
       .subscribe((answer) => {
         this.loading.set(false);
         this.failed.set(!answer);
-        this.value.set(answer ? answer.value : null);
+        if (answer) this.value.set(answer.value);
+        else if (!keepsLast) this.value.set(null);
         if (answer) next?.(answer.value);
       });
   }

@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AuthService,
@@ -15,16 +16,27 @@ import {
   LanguageService,
   NavBadgesService,
 } from '@core';
-import { PageHeader, translationChanges } from '@shared';
-import { HomeApi, SUPERVISOR_ROLES } from '../data-access/home.api';
+import { CountTextPipe, LoadFailed, PageHeader, translationChanges } from '@shared';
+import { Subject, switchMap } from 'rxjs';
+import {
+  HEAD_SUPERVISOR,
+  HomeApi,
+  SUPERVISOR_ROLES,
+  readsOverview,
+  supervisedBranch,
+} from '../data-access/home.api';
 import { HomeData } from '../data-access/models';
 import { HomeLayout, homeLayout } from '../data-access/layout';
-import { badgeCounts, shownBranches } from '../data-access/view';
+import { badgeCounts, hasSpecialEducation, shownBranches } from '../data-access/view';
 import { Bilingual, HomeTask, buildTasks, isoDay } from '../data-access/tasks';
+import { CareTeamStudentsCard } from './care-team-students';
 import { ClassAccommodationsLine } from './class-accommodations-line';
+import { HeadSupervisor } from './head-supervisor';
 import { HomeDashboard } from './home-dashboard';
 import { HomeLine } from './home-line';
 import { HomeQueue } from './home-queue';
+import { OtherBranches } from './other-branches';
+import { OverviewOutlet, OverviewRead } from './overview-outlet';
 import { TodayOutlet } from './today-outlet';
 
 export { homeLayout };
@@ -38,12 +50,18 @@ export type { HomeLayout };
   selector: 'app-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CountTextPipe,
+    LoadFailed,
     PageHeader,
     TranslocoPipe,
+    CareTeamStudentsCard,
     ClassAccommodationsLine,
+    HeadSupervisor,
     HomeDashboard,
     HomeLine,
     HomeQueue,
+    OtherBranches,
+    OverviewOutlet,
     TodayOutlet,
   ],
   template: `
@@ -53,58 +71,119 @@ export type { HomeLayout };
     @if (canHoldSessions()) {
       <app-today-outlet
         [hasList]="!isSupervisor()"
-        (filled)="isFilled.set($event)"
+        (filled)="fill($event)"
         (left)="sessionsLeft.set($event)"
         (changed)="load()"
       />
     }
     @if (isFilled()) {
       <!-- The session that runs is all there is. -->
-    } @else if (data(); as d) {
-      @if (isSupervisor() && sessionsLeft()) {
-        <app-home-line
-          link="/iep/today"
-          icon="today"
-          textKey="home.sessionsLeft"
-          [count]="sessionsLeft()"
-        />
-      }
-      @if (d.classAccommodations.length) {
-        <app-class-accommodations-line [students]="d.classAccommodations" />
-      }
-      @if (d.sessionStudents) {
-        <app-home-line
-          class="my-sessions"
-          link="/iep/sessions"
-          icon="event_note"
-          textKey="home.mySessions"
-          [count]="d.sessionStudents"
-        />
-      }
-      @for (b of d.education?.withoutSpecialization; track b.branchId) {
-        <app-home-line
-          class="without-specialization"
-          link="/education/staff-without-specialization"
-          [queryParams]="{ inBranch: b.branchId }"
-          icon="psychology"
-          textKey="home.withoutSpecialization"
-          [count]="b.count"
-        >
-          @if (context.branches().length > 1) {
-            <bdi class="branch">{{ nameOf(b.branchId) }}</bdi>
-          }
-        </app-home-line>
-      }
-      @switch (layout) {
-        @case ('dashboard') {
-          <app-home-dashboard [data]="d" [tasks]="tasks()" [branchNames]="branchNames()" />
-        }
-        @default {
-          <app-home-queue [data]="d" [tasks]="tasks()" [parent]="layout === 'parent'" />
-        }
-      }
     } @else {
-      <p class="loading" role="status">{{ 'common.loading' | transloco }}</p>
+      @if (data(); as d) {
+        @if (isSupervisor() && sessionsLeft()) {
+          <app-home-line
+            link="/iep/today"
+            icon="today"
+            [text]="sessionsLeft() | countText: 'home.sessionsLeft'"
+          />
+        }
+        @if (d.waitingConversations === null) {
+          <app-load-failed class="block" textKey="home.failed.conversations" (retry)="load()" />
+        } @else if (d.waitingConversations) {
+          <app-home-line
+            class="conversations"
+            link="/conversations/inbox"
+            [queryParams]="{ inBranch: supervised()!.id }"
+            icon="inbox"
+            [text]="d.waitingConversations | countText: 'home.conversationsWaiting'"
+          >
+            @if (isHead()) {
+              <bdi class="branch">{{ nameOf(supervised()!.id) }}</bdi>
+            }
+          </app-home-line>
+        }
+        @if (d.classAccommodations.length) {
+          <app-class-accommodations-line [students]="d.classAccommodations" />
+        }
+        @if (d.sessionStudents) {
+          <app-home-line
+            class="my-sessions"
+            link="/iep/sessions"
+            icon="event_note"
+            [text]="d.sessionStudents | countText: 'home.mySessions'"
+          />
+        }
+        @for (b of d.education?.withoutSpecialization; track b.branchId) {
+          <app-home-line
+            class="without-specialization"
+            link="/education/staff-without-specialization"
+            [queryParams]="{ inBranch: b.branchId }"
+            icon="psychology"
+            [text]="b.count | countText: 'home.withoutSpecialization'"
+          >
+            @if (context.branches().length > 1) {
+              <bdi class="branch">{{ nameOf(b.branchId) }}</bdi>
+            }
+          </app-home-line>
+        }
+      }
+      <!-- The overview does not wait for the rest of the page. -->
+      @if (overviewOf(); as branchId) {
+        <app-overview-outlet
+          [branchId]="branchId"
+          (opened)="overview.set($event)"
+          (changed)="load()"
+        />
+      }
+      @if (data(); as d) {
+        @if (isHead()) {
+          <app-head-supervisor [branches]="d.overviewBranches" (retry)="load()" />
+        } @else if (!d.overviewBranches) {
+          <app-load-failed class="block" textKey="home.failed.branches" (retry)="load()" />
+        }
+        @if (otherBranches().length) {
+          <app-other-branches class="block" [branches]="otherBranches()" />
+        }
+        @for (b of readBranches(); track b.branchId) {
+          <app-home-line
+            class="special-education"
+            [link]="'/iep/overview/' + b.branchId"
+            icon="diversity_3"
+            [text]="
+              'home.specialEducation.sentence'
+                | transloco
+                  : {
+                      students: (b.students | countText: 'home.specialEducation.students'),
+                      waiting: (b.waitingForDecision | countText: 'home.specialEducation.waiting'),
+                      overdue:
+                        (b.overdueConversations | countText: 'home.specialEducation.overdue'),
+                    }
+            "
+          >
+            @if (context.branches().length > 1) {
+              <bdi class="branch">{{ nameOf(b.branchId) }}</bdi>
+            }
+          </app-home-line>
+        }
+        @if (layout === 'dashboard') {
+          <app-home-dashboard [data]="d" [tasks]="tasks()" [branchNames]="branchNames()" />
+        } @else if (!isSupervisor()) {
+          <app-home-queue
+            [data]="d"
+            [tasks]="tasks()"
+            [mode]="layout === 'parent' ? 'parent' : 'staff'"
+          />
+        } @else {
+          @if (tasks().length) {
+            <app-home-queue class="block" [data]="d" [tasks]="tasks()" mode="tasks" />
+          }
+          @if (d.careTeamStudents.items.length) {
+            <app-care-team-students [students]="d.careTeamStudents" />
+          }
+        }
+      } @else {
+        <p class="loading" role="status">{{ 'common.loading' | transloco }}</p>
+      }
     }
   `,
   styles: `
@@ -114,6 +193,10 @@ export type { HomeLayout };
     }
     .branch {
       font-weight: 400;
+    }
+    .block {
+      display: block;
+      margin-block-end: 16px;
     }
   `,
 })
@@ -132,8 +215,38 @@ export class HomePage implements OnInit {
   protected readonly canHoldSessions = computed(
     () => this.layout !== 'parent' && this.context.holdsRole(CARE_TEAM_ROLES),
   );
-  /** Their own sessions are one line. For everybody else the Today list is on top. */
+  /** Their page is the overview, and their own sessions are one line. For everybody else the Today list is on top. */
   protected readonly isSupervisor = computed(() => this.context.holdsRole(SUPERVISOR_ROLES));
+  /** Their page has the branches, also when they are the Supervisor of one too. */
+  protected readonly isHead = computed(() => this.context.holdsRole(HEAD_SUPERVISOR));
+  protected readonly supervised = computed(() => supervisedBranch(this.context));
+  /** The branch whose overview is on the page. */
+  protected readonly overviewOf = computed(() =>
+    this.isHead() ? null : (this.supervised()?.id ?? null),
+  );
+  /** As it was read last. */
+  protected readonly overview = signal<OverviewRead | null>(null);
+  /** Those that a Supervisor can turn to. */
+  protected readonly otherBranches = computed(() =>
+    this.isHead()
+      ? []
+      : (this.data()?.overviewBranches ?? []).filter(
+          (b) => b.canDecide && b.branchId !== this.overviewOf(),
+        ),
+  );
+  /** Those that the user manages, coordinates or administers have a sentence each, unless the table of branches has their numbers, or the overview itself is here. */
+  protected readonly readBranches = computed(() => {
+    const d = this.data();
+    if (!d || hasSpecialEducation(d, this.context)) return [];
+    const read = this.context.branches().filter(readsOverview);
+    return (d.overviewBranches ?? []).filter(
+      (b) =>
+        b.students &&
+        b.branchId !== this.overviewOf() &&
+        !this.otherBranches().includes(b) &&
+        read.some(({ id }) => id === b.branchId),
+    );
+  });
   /** A session that they run takes the whole page. */
   protected readonly isFilled = signal(false);
   protected readonly sessionsLeft = signal(0);
@@ -175,6 +288,11 @@ export class HomePage implements OnInit {
     // The local (Riyadh) date, not UTC: between midnight and 3 AM UTC is still yesterday (review finding 7).
     const today = isoDay(new Date());
     const late = this.tasks().filter((t) => t.due !== null && t.due < today).length;
+    if (this.isSupervisor()) {
+      // What waits stands on the page. Who has several branches reads here which one it shows.
+      const shown = this.context.branches().length > 1 ? this.overviewOf() : null;
+      return [shown && this.nameOf(shown), date].filter(Boolean).join(' · ');
+    }
     const scope = this.layout === 'dashboard' ? this.scope() : null;
     const parts = [scope, date];
     if (this.data()) {
@@ -203,12 +321,28 @@ export class HomePage implements OnInit {
     return this.branchNames().get(branchId)?.[this.lang()];
   }
 
+  private readonly asked = new Subject<void>();
+
   constructor() {
+    this.asked
+      .pipe(
+        // An answer from before the last change is dropped.
+        switchMap(() => (this.layout === 'parent' ? this.api.parent() : this.api.staff())),
+        takeUntilDestroyed(),
+      )
+      .subscribe((d) => this.data.set(d));
     effect(() => {
       const d = this.data();
-      if (d) {
-        this.badges.set(badgeCounts(d));
-      }
+      if (!d) return;
+      // The count at Home is the number that stands on the page.
+      const shown = this.overview();
+      const overviewBranches =
+        d.overviewBranches?.map((b) =>
+          b.branchId === shown?.branchId
+            ? { ...b, waitingForDecision: shown.waitingForDecision }
+            : b,
+        ) ?? null;
+      this.badges.set(badgeCounts({ ...d, overviewBranches }, this.context));
     });
   }
 
@@ -217,8 +351,12 @@ export class HomePage implements OnInit {
   }
 
   protected load(): void {
-    (this.layout === 'parent' ? this.api.parent() : this.api.staff()).subscribe((d) =>
-      this.data.set(d),
-    );
+    this.asked.next();
+  }
+
+  protected fill(isFilled: boolean): void {
+    this.isFilled.set(isFilled);
+    // It leaves the page, and is read anew when it comes back.
+    if (isFilled) this.overview.set(null);
   }
 }

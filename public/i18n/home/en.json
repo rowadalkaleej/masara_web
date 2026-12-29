@@ -111,7 +111,10 @@
     "staff": "Staff",
     "groups": "Groups",
     "toApprove": "To approve",
-    "grade": "Grade"
+    "grade": "Grade",
+    "specialEducation": "Special education",
+    "waitingForSupervisor": "For a Supervisor",
+    "overdueConversations": "Overdue conversations"
   },
   "groups": {
     "late": "Late",
@@ -136,12 +139,12 @@
     "moreSessions": "More sessions that wait for you",
     "recordSession": "Record a session whose day has passed",
     "readReport": "Read a new progress report",
-    "publishReport": "Report to publish",
     "noHeadSupervisor": "No Head Supervisor appointed",
     "branchWithoutSupervisor": "Branch without a Supervisor",
     "reviewObjective": "Objective needs review",
     "objectiveWithoutSession": "Objective without a session for some time",
-    "checkObjective": "Follow-up check of an objective due"
+    "checkObjective": "Follow-up check of an objective due",
+    "publishReport": "Report to publish, about a student who left"
   },
   "actions": {
     "enterMarks": "Enter",
@@ -158,13 +161,13 @@
     "completeSession": "Complete",
     "moreSessions": "Show all",
     "readReport": "Open",
-    "publishReport": "Open",
     "noHeadSupervisor": "Appoint",
     "branchWithoutSupervisor": "Appoint",
     "reviewObjective": "Open",
     "objectiveWithoutSession": "Open",
     "checkObjective": "Open",
-    "recordSession": "Record"
+    "recordSession": "Record",
+    "publishReport": "Open"
   },
   "rejectCodes": {
     "IepEnded": "The IEP ended"
@@ -179,8 +182,8 @@
     "session": "Session {{number}} of {{total}}",
     "sessionAlone": "Session {{number}}",
     "moreSessions": "Sessions: {{n}}",
-    "updatedVersion": "Updated version",
-    "since": "Since"
+    "since": "Since",
+    "updatedVersion": "Updated version"
   },
   "numbers": {
     "myStudents": "My students",
@@ -195,10 +198,96 @@
     "children": "No children registered"
   },
   "reports": {
-    "toPublish": {
-      "Term": "Term report to publish",
-      "Final": "Final report to publish"
-    },
     "readUpdated": "Read an updated progress report"
+  },
+  "conversationsWaiting": {
+    "zero": "{{n}} conversations wait for an answer",
+    "one": "{{n}} conversation waits for an answer",
+    "two": "{{n}} conversations wait for an answer",
+    "few": "{{n}} conversations wait for an answer",
+    "many": "{{n}} conversations wait for an answer",
+    "other": "{{n}} conversations wait for an answer"
+  },
+  "otherBranches": {
+    "title": "Your other branches",
+    "line": "{{branch}}: {{waiting}}",
+    "zero": "{{n}} students wait for your decision",
+    "one": "{{n}} student waits for your decision",
+    "two": "{{n}} students wait for your decision",
+    "few": "{{n}} students wait for your decision",
+    "many": "{{n}} students wait for your decision",
+    "other": "{{n}} students wait for your decision"
+  },
+  "branchLines": {
+    "line": "{{branch}}: {{waiting}}",
+    "withOldest": "{{branch}}: {{waiting}}, {{oldest}}",
+    "withOldestToday": "{{branch}}: {{waiting}}, oldest waiting since today",
+    "waiting": {
+      "zero": "{{n}} students wait for a Supervisor",
+      "one": "{{n}} student waits for a Supervisor",
+      "two": "{{n}} students wait for a Supervisor",
+      "few": "{{n}} students wait for a Supervisor",
+      "many": "{{n}} students wait for a Supervisor",
+      "other": "{{n}} students wait for a Supervisor"
+    },
+    "oldest": {
+      "zero": "oldest waiting {{n}} days",
+      "one": "oldest waiting {{n}} day",
+      "two": "oldest waiting {{n}} days",
+      "few": "oldest waiting {{n}} days",
+      "many": "oldest waiting {{n}} days",
+      "other": "oldest waiting {{n}} days"
+    }
+  },
+  "catalogWork": {
+    "title": "Special education catalog",
+    "ownText": {
+      "zero": "{{n}} objectives wait to join the catalog",
+      "one": "{{n}} objective waits to join the catalog",
+      "two": "{{n}} objectives wait to join the catalog",
+      "few": "{{n}} objectives wait to join the catalog",
+      "many": "{{n}} objectives wait to join the catalog",
+      "other": "{{n}} objectives wait to join the catalog"
+    },
+    "notReviewed": {
+      "zero": "{{n}} catalog entries are not reviewed",
+      "one": "{{n}} catalog entry is not reviewed",
+      "two": "{{n}} catalog entries are not reviewed",
+      "few": "{{n}} catalog entries are not reviewed",
+      "many": "{{n}} catalog entries are not reviewed",
+      "other": "{{n}} catalog entries are not reviewed"
+    }
+  },
+  "specialEducation": {
+    "sentence": "{{students}}, {{waiting}}, {{overdue}}",
+    "students": {
+      "zero": "{{n}} special education students",
+      "one": "{{n}} special education student",
+      "two": "{{n}} special education students",
+      "few": "{{n}} special education students",
+      "many": "{{n}} special education students",
+      "other": "{{n}} special education students"
+    },
+    "waiting": {
+      "zero": "{{n}} waiting for a Supervisor",
+      "one": "{{n}} waiting for a Supervisor",
+      "two": "{{n}} waiting for a Supervisor",
+      "few": "{{n}} waiting for a Supervisor",
+      "many": "{{n}} waiting for a Supervisor",
+      "other": "{{n}} waiting for a Supervisor"
+    },
+    "overdue": {
+      "zero": "{{n}} overdue conversations",
+      "one": "{{n}} overdue conversation",
+      "two": "{{n}} overdue conversations",
+      "few": "{{n}} overdue conversations",
+      "many": "{{n}} overdue conversations",
+      "other": "{{n}} overdue conversations"
+    }
+  },
+  "failed": {
+    "branches": "The numbers of the branches could not be loaded.",
+    "conversations": "Could not load how many conversations wait for an answer.",
+    "catalog": "Not everything that waits in the catalog could be loaded."
   }
 }

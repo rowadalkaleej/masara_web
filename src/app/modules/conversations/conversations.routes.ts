@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { moduleTexts, permissionGuard, portalGuard } from '@core';
+import { linkedBranchGuard, moduleTexts, permissionGuard, portalGuard } from '@core';
 import { unsavedChangesGuard } from '@shared';
 import { CP } from './data-access/permissions';
 
@@ -46,9 +46,15 @@ export const conversationsRoutes: Routes = [
         children: [
           {
             path: '',
-            canMatch: [permissionGuard(CP.studentsView)],
-            loadComponent: () =>
-              import('./feature-branch-inbox/branch-inbox').then((c) => c.BranchInbox),
+            canMatch: [linkedBranchGuard],
+            children: [
+              {
+                path: '',
+                canMatch: [permissionGuard(CP.studentsView)],
+                loadComponent: () =>
+                  import('./feature-branch-inbox/branch-inbox').then((c) => c.BranchInbox),
+              },
+            ],
           },
         ],
       },

@@ -12,7 +12,8 @@ const empty = (): HomeData => ({
   unopenedConversations: [],
   nextSessions: [],
   waitingConversations: 0,
-  reportsToPublish: [],
+  overviewBranches: [],
+  reportsOfWhoLeft: [],
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],
@@ -41,19 +42,22 @@ describe('home tasks', () => {
     expect(buildTasks(empty(), names)).toEqual([]);
   });
 
-  it('has a task for each report that a Supervisor has to publish, also in the summary', () => {
-    const report = (reportId: string) => ({
-      ...{ reportId, kind: 'OnDemand' as const, term: null, versionNumber: 1 },
-      student: { id: 's1', fullNameAr: 'ريم', fullNameEn: 'Reem' },
-      firstDay: '2026-03-15',
-      lastDay: '2026-06-15',
+  it('has a task for each report to publish about a student who left', () => {
+    const report = {
+      reportId: 'r1',
+      term: null,
+      versionNumber: 2,
+      student: { fullNameAr: 'ريم', fullNameEn: 'Reem' },
+    };
+    const period = { firstDay: '2026-03-15', lastDay: '2026-06-15' };
+    const [task] = buildTasks({ ...empty(), reportsOfWhoLeft: [{ ...report, ...period }] }, names);
+    expect(task).toMatchObject({
+      ...{ kind: 'publishReport', about: { en: 'Reem' }, link: ['/iep/reports', 'r1'] },
+      ...{
+        period: { from: '2026-03-15', to: '2026-06-15' },
+        note: { key: 'home.notes.updatedVersion' },
+      },
     });
-    const reportsToPublish = [report('r1'), report('r2')];
-    const tasks = summarizeTasks(buildTasks({ ...empty(), reportsToPublish }, names));
-    expect(tasks.map((t) => [t.kind, t.about.en, t.period, t.link])).toEqual([
-      ['publishReport', 'Reem', { from: '2026-03-15', to: '2026-06-15' }, ['/iep/reports', 'r1']],
-      ['publishReport', 'Reem', { from: '2026-03-15', to: '2026-06-15' }, ['/iep/reports', 'r2']],
-    ]);
   });
 
   it('has a task for each session to finish, and one line for those that are left', () => {
@@ -101,7 +105,7 @@ describe('home tasks', () => {
 
   it('has a task for each objective that waits, by the kinds that it knows, also in the summary', () => {
     const waits = (kind: string, subjectId: string) => ({
-      ...{ kind, subjectId, iepId: 'i1', since: '2026-04-06' },
+      ...{ kind, subjectId, iepId: 'i1', branchId: 'b1', since: '2026-04-06' },
       student: { fullNameAr: 'ريم', fullNameEn: null },
       objective: { ar: null, en: 'Looks up' },
     });
