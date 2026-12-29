@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -12,6 +11,7 @@ import {
   PageHeader,
   Tag,
   translationChanges,
+  Skeleton,
 } from '@shared';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { ChecklistsApi } from '../data-access/checklists.api';
@@ -32,7 +32,7 @@ import { ChecklistSections } from './checklist-sections';
     Tag,
     ChecklistSections,
     MatButton,
-    MatProgressBar,
+    Skeleton,
   ],
   template: `
     @if (version(); as v) {
@@ -53,7 +53,7 @@ import { ChecklistSections } from './checklist-sections';
       <dl class="card">
         <dt>{{ 'definitions.fields.status' | transloco }}</dt>
         <dd class="tags">
-          <app-tag [tone]="v.isCurrent ? 'primary' : 'neutral'">{{
+          <app-tag [tone]="v.isCurrent ? 'information' : 'neutral'">{{
             (v.isCurrent ? 'catalog.checklists.current' : 'catalog.checklists.earlier') | transloco
           }}</app-tag>
           @if (v.isUsed) {
@@ -88,7 +88,7 @@ import { ChecklistSections } from './checklist-sections';
     } @else if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="form" />
     }
   `,
   styles: `

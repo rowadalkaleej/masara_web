@@ -100,7 +100,7 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
                     }
                   </app-tag>
                 } @empty {
-                  <app-tag tone="warning">{{
+                  <app-tag tone="waiting">{{
                     'education.specialists.noSpecialization' | transloco
                   }}</app-tag>
                 }

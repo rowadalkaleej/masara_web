@@ -61,9 +61,9 @@ export class DxStudentLinePipe implements PipeTransform {
 }
 
 const TONES: Record<ReferralState, TagTone> = {
-  Submitted: 'warning',
+  Submitted: 'waiting',
   Accepted: 'success',
-  Declined: 'danger',
+  Declined: 'problem',
 };
 
 /** The state of a referral as a coloured tag. */
@@ -81,9 +81,9 @@ export class ReferralStateTag {
 }
 
 const STUDENT_TONES: Record<string, TagTone> = {
-  Applicant: 'warning',
+  Applicant: 'waiting',
   Active: 'success',
-  Graduated: 'primary',
+  Graduated: 'information',
 };
 
 /** A student's status as a coloured tag, in the colours of the student screens. */

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed } from '@shared';
+import { LoadFailed, Skeleton } from '@shared';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { LostRecordText } from './lost-record';
 
@@ -8,7 +8,7 @@ import { LostRecordText } from './lost-record';
 @Component({
   selector: 'app-session-not-shown',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LoadFailed, LostRecordText, TranslocoPipe],
+  imports: [LoadFailed, LostRecordText, TranslocoPipe, Skeleton],
   template: `
     @if (store.error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -18,7 +18,7 @@ import { LostRecordText } from './lost-record';
         </section>
       }
     } @else if (store.loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     } @else {
       <app-load-failed (retry)="store.retry()" />
     }

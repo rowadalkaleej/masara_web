@@ -21,7 +21,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
         'diagnosis.medical.states.' + r.state | transloco
       }}</app-tag>
       @if (r.report !== 'OnFile') {
-        <app-tag [tone]="r.report === 'Missing' ? 'warning' : 'neutral'">{{
+        <app-tag [tone]="r.report === 'Missing' ? 'waiting' : 'neutral'">{{
           'diagnosis.report.states.' + r.report | transloco
         }}</app-tag>
       }

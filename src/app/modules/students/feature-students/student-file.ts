@@ -38,6 +38,7 @@ import {
   PageHeader,
   Tag,
   applyDefinitionErrors,
+  Skeleton,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import {
@@ -119,6 +120,7 @@ import {
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    Skeleton,
   ],
   template: `
     @if (notFound()) {
@@ -209,7 +211,7 @@ import {
               >
             }
             @for (m of extraMarks(); track m.key) {
-              <app-tag tone="warning">{{ m.labelKey | transloco }}</app-tag>
+              <app-tag tone="waiting">{{ m.labelKey | transloco }}</app-tag>
             }
             <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
             @if (current(); as e) {
@@ -228,11 +230,7 @@ import {
         <app-suspensions [suspensions]="standing()" [isNotice]="true" />
       }
 
-      <mat-tab-group
-        mat-stretch-tabs="false"
-        [selectedIndex]="tab()"
-        (selectedIndexChange)="tab.set($event)"
-      >
+      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
         <mat-tab [label]="'students.tabs.overview' | transloco">
           <div class="tab has-gap">
             <div class="cards has-gap">
@@ -350,6 +348,8 @@ import {
           </mat-tab>
         }
       </mat-tab-group>
+    } @else if (!notFound()) {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -389,7 +389,7 @@ import {
       flex-wrap: wrap;
     }
     .tab {
-      padding-block: 16px;
+      padding-block-end: 16px;
       display: grid;
       gap: 16px;
     }

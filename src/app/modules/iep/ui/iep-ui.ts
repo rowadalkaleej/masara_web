@@ -119,8 +119,8 @@ export class IepGoalPipe implements PipeTransform {
 const TONES: Record<IepStatus, TagTone> = {
   Draft: 'neutral',
   Active: 'success',
-  Completed: 'primary',
-  Cancelled: 'danger',
+  Completed: 'information',
+  Cancelled: 'problem',
 };
 
 /** The status of an IEP as a coloured tag. */

@@ -41,7 +41,7 @@ import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '..
               </a>
               <span class="state">
                 @if (n.session.needsRecording) {
-                  <app-tag tone="gold">{{
+                  <app-tag tone="waiting">{{
                     'iep.sessions.marks.needsRecording' | transloco
                   }}</app-tag>
                   <span class="muted"
@@ -52,11 +52,11 @@ import { IepGapsPipe, IepSessionNamePipe, InPlaceOf, SessionStatusTag } from '..
                   <app-session-status [status]="n.session.status" />
                 }
                 @if (n.isLeftOpenTooLong) {
-                  <app-tag tone="gold">{{
+                  <app-tag tone="waiting">{{
                     'iep.record.leftOpenTooLong.title' | transloco
                   }}</app-tag>
                 } @else if (n.runningSince) {
-                  <app-tag tone="primary">{{ 'iep.record.running' | transloco }}</app-tag>
+                  <app-tag tone="information">{{ 'iep.record.running' | transloco }}</app-tag>
                 }
                 @if (n.session.heldDate; as day) {
                   <span class="muted"

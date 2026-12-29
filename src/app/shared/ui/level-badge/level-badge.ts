@@ -1,33 +1,17 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Tag } from '../tag/tag';
 
 export type ScopeLevel = 'platform' | 'branch';
 
-/** Organizational level tag for roles and assignments: Platform (purple), Branch (amber). */
+/** The level of a role or an assignment: the whole organization, or a branch. */
 @Component({
   selector: 'app-level-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
-  template: `<span [class]="'lvl lvl-' + level()">{{ 'level.' + level() | transloco }}</span>`,
-  styles: `
-    .lvl {
-      display: inline-flex;
-      align-items: center;
-      block-size: 24px;
-      padding-inline: 8px;
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .lvl-platform {
-      background: #efe8fb;
-      color: #58379f;
-    }
-    .lvl-branch {
-      background: var(--color-warning-soft);
-      color: #874005;
-    }
-  `,
+  imports: [Tag, TranslocoPipe],
+  template: `<app-tag [tone]="level() === 'platform' ? 'information' : 'neutral'">{{
+    'level.' + level() | transloco
+  }}</app-tag>`,
 })
 export class LevelBadge {
   readonly level = input.required<ScopeLevel>();

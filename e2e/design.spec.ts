@@ -27,6 +27,7 @@ const PAGES = [
   '/students/scores',
   '/students/results',
   '/catalog/skill-items',
+  '/catalog/branch-services',
   '/notifications/templates',
   '/notifications/deliveries',
   '/me/profile',
@@ -104,6 +105,21 @@ function faults(page: Page): Promise<string[]> {
         ? input.type === 'date' || input.value || input.placeholder
         : field.querySelector('.mat-mdc-select-value')?.textContent?.trim();
       if (!said || said === text) found.push(`«${text}» does not say what it shows`);
+    }
+
+    // The open tab has a line under it, and a tab is as wide as its text. The steps of a form are something else.
+    for (const tab of document.querySelectorAll<HTMLElement>(
+      'main [role=tab]:not(mat-step-header)',
+    )) {
+      const text = document.createRange();
+      text.selectNodeContents(tab.querySelector('.mdc-tab__text-label') ?? tab);
+      const spare = tab.offsetWidth - text.getBoundingClientRect().width;
+      if (spare > 34) found.push(`${Math.round(spare)} px to spare in ${name(tab)}`);
+      if (tab.getAttribute('aria-selected') !== 'true') continue;
+      const line = getComputedStyle(tab.querySelector('.mdc-tab-indicator__content') ?? tab);
+      if (line.borderTopWidth !== '3px' || line.borderTopColor !== 'rgb(38, 64, 137)') {
+        found.push(`no navy line of 3 px under ${name(tab)}`);
+      }
     }
 
     for (const part of document.querySelectorAll('mat-paginator *')) {

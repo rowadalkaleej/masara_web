@@ -24,9 +24,9 @@ import { DeliveryItem, NotificationsApi, Page } from '../data-access/notificatio
 const EMPTY: Page<DeliveryItem> = { items: [], page: 1, pageSize: 50, totalCount: 0 };
 
 const TONES: Record<DeliveryItem['status'], TagTone> = {
-  Pending: 'warning',
+  Pending: 'information',
   Sent: 'success',
-  Failed: 'danger',
+  Failed: 'problem',
   PortalClosed: 'neutral',
 };
 

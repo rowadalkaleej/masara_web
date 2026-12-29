@@ -34,6 +34,20 @@ describe('DataTable', () => {
     expect(texts('cell')).toEqual(['RUH', 'Riyadh']);
     expect(el.querySelectorAll('[role=table] > [role=rowgroup] > [role=row]')).toHaveLength(2);
   });
+
+  it('draws the lines of a list while the first page loads, and says so', () => {
+    const el = open({ columns, items: [], loading: true });
+    expect(el.querySelector('[role=status]')!.textContent).toContain('common.loading');
+    expect(el.querySelectorAll('app-skeleton .line').length).toBeGreaterThan(2);
+    expect(el.querySelector('mat-progress-bar')).toBeNull();
+  });
+
+  it('keeps the rows while it reads them again, under a progress bar', () => {
+    const el = open({ columns, items: [{ id: '1', code: 'RUH', name: 'Riyadh' }], loading: true });
+    expect(el.textContent).toContain('Riyadh');
+    expect(el.querySelector('mat-progress-bar')!.getAttribute('aria-label')).toBe('common.loading');
+    expect(el.querySelector('app-skeleton')).toBeNull();
+  });
 });
 
 describe('toPageQuery', () => {

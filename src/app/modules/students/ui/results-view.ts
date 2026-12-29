@@ -148,7 +148,9 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
                             'students.results.pass' | transloco
                           }}</app-tag>
                         } @else if (s.passed === false) {
-                          <app-tag tone="danger">{{ 'students.results.fail' | transloco }}</app-tag>
+                          <app-tag tone="problem">{{
+                            'students.results.fail' | transloco
+                          }}</app-tag>
                         } @else {
                           —
                         }

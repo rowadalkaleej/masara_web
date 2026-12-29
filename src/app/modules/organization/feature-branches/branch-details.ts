@@ -23,6 +23,8 @@ import {
   PageHeader,
   StatusBadge,
   AppDatePipe,
+  Skeleton,
+  LoadFailed,
 } from '@shared';
 import { BranchDetails as Branch } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -58,6 +60,8 @@ const AUDIT_VIEW = 'audit.view';
     MatTab,
     MatTabContent,
     BranchUsers,
+    Skeleton,
+    LoadFailed,
   ],
   template: `
     @if (notFound()) {
@@ -90,7 +94,7 @@ const AUDIT_VIEW = 'audit.view';
         </div>
       </app-page-header>
 
-      <mat-tab-group class="tabs" animationDuration="0ms">
+      <mat-tab-group>
         <mat-tab [label]="'organization.details.profile' | transloco">
           <div class="card profile">
             @if (logoUrl(); as src) {
@@ -166,7 +170,7 @@ const AUDIT_VIEW = 'audit.view';
         @if (canViewUsers()) {
           <mat-tab [label]="'organization.details.users' | transloco">
             <ng-template matTabContent>
-              <div class="tab-body"><app-branch-users [branchId]="b.id" /></div>
+              <app-branch-users [branchId]="b.id" />
             </ng-template>
           </mat-tab>
         }
@@ -183,18 +187,18 @@ const AUDIT_VIEW = 'audit.view';
         @if (canViewHistory()) {
           <mat-tab [label]="'audit.history' | transloco">
             <ng-template matTabContent>
-              <div class="tab-body"><app-audit-table [load]="history" /></div>
+              <app-audit-table [load]="history" />
             </ng-template>
           </mat-tab>
         }
       </mat-tab-group>
+    } @else if (failed()) {
+      <app-load-failed (retry)="load()" />
+    } @else {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
-    .tabs .card,
-    .tab-body {
-      margin-block-start: 12px;
-    }
     .profile {
       display: flex;
       gap: 24px;
@@ -250,6 +254,8 @@ export class BranchDetails implements OnInit {
 
   protected readonly branch = signal<Branch | null>(null);
   protected readonly notFound = signal(false);
+  /** The branch could not be read. */
+  protected readonly failed = signal(false);
   protected readonly logoUrl = signal<string | null>(null);
 
   protected readonly canViewUsers = computed(() => this.auth.permissions().has(USERS_VIEW));
@@ -286,10 +292,14 @@ export class BranchDetails implements OnInit {
       });
   }
 
-  private load(): void {
+  protected load(): void {
+    this.failed.set(false);
     this.api.branch(this.branchId()).subscribe({
       next: (b) => this.show(b),
-      error: (error: ApiError) => this.notFound.set(error.status === 404),
+      error: (error: ApiError) => {
+        this.notFound.set(error.status === 404);
+        this.failed.set(true);
+      },
     });
   }
 

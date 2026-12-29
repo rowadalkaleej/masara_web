@@ -40,7 +40,7 @@ export type FlagAction = 'answer' | 'change' | 'dismiss';
   template: `
     @let f = flag();
     <p>
-      <app-tag tone="gold">{{ 'iep.review.title' | transloco }}</app-tag>
+      <app-tag tone="waiting">{{ 'iep.review.title' | transloco }}</app-tag>
       {{ why() }}
       <span class="muted">{{
         'iep.review.since' | transloco: { date: (f.since | appDate | iepIsolated) }

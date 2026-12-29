@@ -6,7 +6,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Tag, saveAs } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Tag, saveAs, Skeleton } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosisPage, GuardianFile } from '../data-access/guardian-models';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
@@ -33,6 +33,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
     MedicalDiagnosisDetails,
     PageHeader,
     Tag,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -136,7 +137,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
         }
       </section>
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     } @else if (!error()) {
       <app-load-failed (retry)="again.next(null)" />
     }

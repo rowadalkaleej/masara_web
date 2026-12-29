@@ -345,16 +345,12 @@ function addMonths(month: string, months: number): string {
             <nav
               mat-tab-nav-bar
               class="tabs"
-              animationDuration="0ms"
-              mat-stretch-tabs="false"
               [tabPanel]="panel"
               [attr.aria-label]="'iep.classSchedule.grades' | transloco"
             >
               @for (t of tabs(); track t.id) {
                 <a
                   mat-tab-link
-                  class="tab"
-                  [class.chosen]="t.id === chosen.id"
                   [active]="t.id === chosen.id"
                   [routerLink]="[]"
                   [queryParams]="t.link"
@@ -431,14 +427,7 @@ function addMonths(month: string, months: number): string {
       background: var(--color-surface);
     }
     .tabs {
-      --mat-tab-container-height: 46px;
-      --mat-tab-active-label-text-color: #fff;
-      --mat-tab-active-focus-label-text-color: #fff;
-      --mat-tab-active-hover-label-text-color: #fff;
       margin-block-end: 8px;
-    }
-    .tab.chosen {
-      background: var(--color-primary);
     }
     .count {
       margin-inline-start: 8px;

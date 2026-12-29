@@ -7,6 +7,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { Skeleton } from '../skeleton/skeleton';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
 import { MatProgressBar } from '@angular/material/progress-bar';
@@ -41,7 +42,7 @@ export interface PageQuery {
  * Server-paged, server-sorted table in the prototype's compact zebra style. The parent owns the data:
  * it reacts to `pageChange` by calling the API and passes back `items` and `totalCount`. Custom cells:
  * `<ng-template #cell let-row let-column="column">…</ng-template>`; without it the field's value is shown.
- * Empty state: project an element with the `empty` attribute.
+ * Empty state: project an element with the `empty` attribute. The first load shows a skeleton, a later one a progress bar over the rows.
  *
  * Below 640 px a row is a card: its title, then each column with its header as a label, then the buttons of the column
  * `actions`. The elements stay those of a table, with the roles written out, because a browser takes them away from a table
@@ -57,12 +58,13 @@ export interface PageQuery {
     MatPaginator,
     MatProgressBar,
     NgTemplateOutlet,
+    Skeleton,
     TranslocoPipe,
   ],
   providers: [{ provide: MatPaginatorIntl, useClass: DataTablePaginatorIntl }],
   template: `
     <div class="wrap">
-      @if (loading()) {
+      @if (loading() && items().length) {
         <mat-progress-bar
           class="loading"
           mode="indeterminate"
@@ -134,7 +136,9 @@ export interface PageQuery {
           <tr mat-row *matRowDef="let row; columns: fields()"></tr>
           <tr class="mat-row" *matNoDataRow>
             <td class="empty" [attr.colspan]="fields().length">
-              @if (!loading()) {
+              @if (loading()) {
+                <app-skeleton kind="list" />
+              } @else {
                 <ng-content select="[empty]" />
               }
             </td>

@@ -16,7 +16,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded } from '@shared';
+import { LoadFailed, Loaded, Skeleton } from '@shared';
 import { catchError, throwError } from 'rxjs';
 import { iepErrorKey } from '../data-access/iep.store';
 import { BranchOverview, OverviewKind } from '../data-access/overview-models';
@@ -46,6 +46,7 @@ const GROUPS = ['decisions', 'looks'] as const;
     OverviewSearch,
     RouterLink,
     TranslocoPipe,
+    Skeleton,
   ],
   providers: [MasteryConfirming],
   template: `
@@ -126,7 +127,7 @@ const GROUPS = ['decisions', 'looks'] as const;
     } @else if (read.failed()) {
       <app-load-failed (retry)="read.reload()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
   styles: `

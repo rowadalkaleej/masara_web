@@ -3,19 +3,19 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone } from '@shared';
 
 const TONES: Record<string, TagTone> = {
-  Applicant: 'warning',
+  Applicant: 'waiting',
   Active: 'success',
-  Suspended: 'warning',
+  Suspended: 'problem',
   Withdrawn: 'neutral',
   Transferred: 'neutral',
-  Graduated: 'primary',
+  Graduated: 'information',
   Enrolled: 'success',
   Moved: 'neutral',
-  Completed: 'primary',
+  Completed: 'information',
   Draft: 'neutral',
-  Submitted: 'warning',
+  Submitted: 'waiting',
   Approved: 'success',
-  Published: 'primary',
+  Published: 'information',
 };
 
 /** A student, enrolment or score status as a coloured tag, in the active language. */

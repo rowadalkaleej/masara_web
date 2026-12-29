@@ -277,7 +277,7 @@ export class TeacherSpecializationFields {
             @case ('subjects') {
               <span class="chips">
                 @for (s of row.subjects; track s.id) {
-                  <app-tag [tone]="s.id === row.primarySubjectId ? 'primary' : 'neutral'">{{
+                  <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
                     s | localName
                   }}</app-tag>
                 }
@@ -790,8 +790,8 @@ export class TeacherDetailsPage {
     return b ? (this.lang() === 'ar' ? b.nameAr : b.nameEn) : '…';
   }
 
-  protected refTone(r: TeacherRef, primary: boolean): 'primary' | 'neutral' | 'warning' {
-    return !r.isActive ? 'warning' : primary ? 'primary' : 'neutral';
+  protected refTone(r: TeacherRef, primary: boolean): 'information' | 'neutral' {
+    return r.isActive && primary ? 'information' : 'neutral';
   }
 
   protected edit(t: TeacherDetails): void {

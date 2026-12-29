@@ -4,8 +4,8 @@ import { Tag, TagTone } from '@shared';
 import { EducationalDiagnosisState, SectionState } from '../data-access/section-models';
 
 const DIAGNOSIS_TONES: Record<EducationalDiagnosisState, TagTone> = {
-  InProgress: 'primary',
-  Submitted: 'gold',
+  InProgress: 'information',
+  Submitted: 'waiting',
   Approved: 'success',
   Cancelled: 'neutral',
 };
@@ -25,8 +25,8 @@ export class EducationalStateTag {
 }
 
 const SECTION_TONES: Record<SectionState, TagTone> = {
-  Open: 'primary',
-  Returned: 'warning',
+  Open: 'information',
+  Returned: 'waiting',
   Signed: 'success',
 };
 

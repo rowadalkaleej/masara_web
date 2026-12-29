@@ -23,7 +23,7 @@ import {
   EffectiveSettingsService,
   NotificationService,
 } from '@core';
-import { ConfirmService, EmptyState, LocalNamePipe, PageHeader } from '@shared';
+import { ConfirmService, EmptyState, LocalNamePipe, PageHeader, Skeleton } from '@shared';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { SettingCategory, SettingLevel, SettingRow, SettingsTarget } from '../data-access/models';
 import { P } from '../data-access/permissions';
@@ -55,6 +55,7 @@ import { SourceBadge } from '../ui/source-badge';
     MatFormField,
     MatSelect,
     MatOption,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -106,7 +107,7 @@ import { SourceBadge } from '../ui/source-badge';
         }}</a>
       </app-empty-state>
     } @else if (rows(); as list) {
-      <mat-tab-group animationDuration="0ms" class="tabs">
+      <mat-tab-group>
         @for (category of categories(); track category) {
           <mat-tab [label]="'configuration.categories.' + category | transloco">
             <ul class="rows has-gap" role="list">
@@ -167,18 +168,17 @@ import { SourceBadge } from '../ui/source-badge';
           </mat-tab>
         }
       </mat-tab-group>
+    } @else if (level() !== 'branch' || branchId()) {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
     .toolbar .branch {
       inline-size: min(22rem, 100%);
     }
-    .tabs {
-      margin-block-start: 8px;
-    }
     .rows {
       list-style: none;
-      margin: 12px 0 0;
+      margin: 0;
       padding: 0;
       display: grid;
       gap: 12px;

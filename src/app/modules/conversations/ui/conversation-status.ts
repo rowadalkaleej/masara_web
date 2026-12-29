@@ -16,7 +16,7 @@ import { AddressedPipe } from './address';
   selector: 'app-conversation-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AddressedPipe, Tag, TranslocoPipe],
-  template: `<app-tag [tone]="waitsForReader() ? 'warning' : 'neutral'">{{
+  template: `<app-tag [tone]="waitsForReader() ? 'waiting' : 'neutral'">{{
     'conversations.status.' + reader() + '.' + status() | addressed | transloco
   }}</app-tag>`,
   // A long label wraps inside the 8rem status column (design rules §3); the shared tag keeps to one line by itself.

@@ -63,7 +63,7 @@ const IN_DAYS: readonly string[] = [
     <app-entry-frame [page]="this">
       @if (alwaysActive()) {
         <span summary class="standard">
-          <app-tag tone="primary">{{ 'catalog.iepTemplates.standard' | transloco }}</app-tag>
+          <app-tag tone="information">{{ 'catalog.iepTemplates.standard' | transloco }}</app-tag>
           {{ 'catalog.iepTemplates.standardNote' | transloco }}
         </span>
       }
@@ -193,7 +193,7 @@ const IN_DAYS: readonly string[] = [
                                   <app-tag>{{ 'status.inactive' | transloco }}</app-tag>
                                 }
                                 @if (defaultOf()?.includes(r.id)) {
-                                  <app-tag tone="primary">{{
+                                  <app-tag tone="information">{{
                                     'catalog.ageRanges.defaultTemplate' | transloco
                                   }}</app-tag>
                                 } @else if (canBeDefault()) {

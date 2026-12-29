@@ -155,7 +155,9 @@ import { SubstitutePart } from './substitute-part';
           </div>
           @if (s.needsRecording) {
             <p class="needs">
-              <app-tag tone="gold">{{ 'iep.sessions.marks.needsRecording' | transloco }}</app-tag>
+              <app-tag tone="waiting">{{
+                'iep.sessions.marks.needsRecording' | transloco
+              }}</app-tag>
               {{
                 (s.canStart
                   ? 'iep.record.needsRecording.yours'

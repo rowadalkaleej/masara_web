@@ -64,7 +64,7 @@ import { defaultYearAndTerm } from './assignments';
         <h2 class="card-title">{{ 'education.teachers.specialization' | transloco }}</h2>
         <div class="chips">
           @for (s of m.subjects; track s.id) {
-            <app-tag tone="primary">{{ s | localName }}</app-tag>
+            <app-tag tone="information">{{ s | localName }}</app-tag>
           }
           @for (g of m.grades; track g.id) {
             <app-tag tone="neutral">{{ g | localName }}</app-tag>

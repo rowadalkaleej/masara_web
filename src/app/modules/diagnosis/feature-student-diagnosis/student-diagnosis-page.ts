@@ -4,7 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, PageHeader } from '@shared';
+import { LoadFailed, PageHeader, Skeleton } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import {
@@ -45,6 +45,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
     NewlyLinkedNote,
     ReDiagnosisCard,
     EducationalDiagnosesCard,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -119,7 +120,7 @@ import { WaitingUploadsCard } from './waiting-uploads-card';
         [latestApprovedId]="p.current?.educationalDiagnosisId ?? null"
       />
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     } @else if (!error()) {
       <app-load-failed (retry)="reload()" />
     }

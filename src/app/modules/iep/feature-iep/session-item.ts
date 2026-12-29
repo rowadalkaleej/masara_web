@@ -69,7 +69,7 @@ export const setDayId = (sessionId: string): string => `set-day-${sessionId}`;
       >
     }
     @if (s.isMine) {
-      <app-tag tone="primary">{{ 'iep.sessions.mine' | transloco }}</app-tag>
+      <app-tag tone="information">{{ 'iep.sessions.mine' | transloco }}</app-tag>
     }
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">

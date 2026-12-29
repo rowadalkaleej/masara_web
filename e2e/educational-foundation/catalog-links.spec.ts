@@ -67,6 +67,6 @@ test('a catalog gap is closed from the entry it opens', async ({ page, request }
 
   await page.goto('/catalog/gaps?gap=NoDiscipline');
   await expect(page.getByRole('heading', { name: 'Catalog gaps' })).toBeVisible();
-  await expect(page.locator('mat-progress-bar')).toHaveCount(0);
+  await expect(page.locator('mat-progress-bar, app-skeleton')).toHaveCount(0);
   await expect(page.getByRole('link', { name: diagnosis })).toHaveCount(0);
 });

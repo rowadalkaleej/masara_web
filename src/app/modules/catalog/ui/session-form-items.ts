@@ -376,7 +376,7 @@ export class SessionAttachmentsField extends ItemsField<SessionAttachment> {
           <p lang="en" dir="ltr">{{ q.text.en }}</p>
           <app-tag>{{ 'catalog.values.questionTimings.' + q.timing | transloco }}</app-tag>
           @if (q.required) {
-            <app-tag tone="primary">{{ 'catalog.sessionForms.required' | transloco }}</app-tag>
+            <app-tag tone="information">{{ 'catalog.sessionForms.required' | transloco }}</app-tag>
           }
         </li>
       }

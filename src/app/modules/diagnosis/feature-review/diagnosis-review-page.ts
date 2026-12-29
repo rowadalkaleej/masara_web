@@ -28,6 +28,7 @@ import {
   listText,
   localName,
   todayIn,
+  Skeleton,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
@@ -72,6 +73,7 @@ const ITEMS_CHANGED = [
     MatSelect,
     MatOption,
     MatButton,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -229,7 +231,7 @@ const ITEMS_CHANGED = [
         </div>
       </form>
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     } @else {
       @for (e of errors(); track e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>

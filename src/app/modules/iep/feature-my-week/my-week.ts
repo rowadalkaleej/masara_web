@@ -15,7 +15,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Skeleton } from '@shared';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { addDays, dayFrom } from '../data-access/days';
 import { IepApi } from '../data-access/iep.api';
@@ -45,6 +45,7 @@ import { SessionStatusTag } from '../ui/session-text';
     RouterLink,
     SessionStatusTag,
     TranslocoPipe,
+    Skeleton,
   ],
   template: `
     <app-page-header [title]="'iep.myWeek.title' | transloco" />
@@ -135,7 +136,7 @@ import { SessionStatusTag } from '../ui/session-text';
         }
       </section>
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
   styles: [

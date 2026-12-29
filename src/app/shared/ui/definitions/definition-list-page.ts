@@ -227,7 +227,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
               row | localName
             }}</span>
             @if (marks().get(row.id); as mark) {
-              <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+              <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
             }
           }
           @case ('parent') {

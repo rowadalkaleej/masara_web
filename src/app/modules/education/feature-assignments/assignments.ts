@@ -479,12 +479,12 @@ export class CopyAssignmentsDialog {
                     {{ personName(l) }}
                   </button>
                   @if (!l.stillTeacher) {
-                    <app-tag tone="warning">{{
+                    <app-tag tone="waiting">{{
                       'education.assignments.needsTeacher' | transloco
                     }}</app-tag>
                   }
                 } @else {
-                  <app-tag tone="danger">{{ 'education.assignments.none' | transloco }}</app-tag>
+                  <app-tag tone="problem">{{ 'education.assignments.none' | transloco }}</app-tag>
                 }
               }
               @case ('coTeachers') {

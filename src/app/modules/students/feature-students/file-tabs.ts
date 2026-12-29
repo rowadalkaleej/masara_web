@@ -22,6 +22,7 @@ import {
   LocalPhonePipe,
   Tag,
   translationChanges,
+  Skeleton,
 } from '@shared';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
@@ -63,17 +64,19 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
       <strong>{{ g().parent.fullName }}</strong>
       <app-tag tone="neutral">{{ 'students.relations.' + g().relation | transloco }}</app-tag>
       @if (g().isPrimary) {
-        <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
+        <app-tag tone="information">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
       }
       @if (g().hasAccess && isSuspended()) {
-        <app-tag tone="warning">{{
+        <app-tag tone="problem">{{
           'students.guardians.noAccessWhileSuspended' | transloco
         }}</app-tag>
       } @else if (g().hasAccess) {
         <app-tag tone="success">{{ 'students.guardians.hasAccess' | transloco }}</app-tag>
       }
       @if (g().isEmergencyContact) {
-        <app-tag tone="warning">{{ 'students.guardians.isEmergencyContact' | transloco }}</app-tag>
+        <app-tag tone="information">{{
+          'students.guardians.isEmergencyContact' | transloco
+        }}</app-tag>
       }
       @if (!g().isAlive) {
         <app-tag tone="neutral">{{ 'students.guardians.deceased' | transloco }}</app-tag>
@@ -481,7 +484,7 @@ export class FileFamily {
               <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
             }
             <app-tag tone="neutral">{{ 'students.relations.' + s.relation | transloco }}</app-tag>
-            <app-tag [tone]="s.source === 'SameFamily' ? 'primary' : 'gold'">{{
+            <app-tag [tone]="s.source === 'SameFamily' ? 'information' : 'neutral'">{{
               'students.siblings.' + s.source | transloco
             }}</app-tag>
             <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
@@ -845,12 +848,12 @@ export class FilePreviousSchools {
 @Component({
   selector: 'app-file-grades',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, ResultsView],
+  imports: [ResultsView, Skeleton],
   template: `
     @if (results(); as r) {
       <app-results-view [results]="r" [showActions]="canEditYear()" (editYear)="editYear($event)" />
     } @else {
-      <p class="muted">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
 })

@@ -27,15 +27,15 @@ import { masteryRuleText } from './setting-text';
 
 const STATUS_TONES: Record<ObjectiveStatus, TagTone> = {
   NotStarted: 'neutral',
-  InProgress: 'primary',
+  InProgress: 'information',
   // It waits for a Supervisor.
-  RuleMet: 'gold',
+  RuleMet: 'waiting',
   Mastered: 'success',
   Stopped: 'neutral',
 };
 const OWN_TEXT_TONES: Record<OwnTextState, TagTone> = {
-  Waiting: 'gold',
-  Rejected: 'danger',
+  Waiting: 'waiting',
+  Rejected: 'problem',
   Approved: 'success',
 };
 

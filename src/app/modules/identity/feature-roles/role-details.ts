@@ -20,6 +20,8 @@ import {
   LevelBadge,
   PageHeader,
   StatusBadge,
+  Skeleton,
+  LoadFailed,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { PermissionModule, RoleDetails } from '../data-access/models';
@@ -51,6 +53,8 @@ import { PermissionMatrix } from '../ui/permission-matrix';
     MatIcon,
     MatTabGroup,
     MatTab,
+    Skeleton,
+    LoadFailed,
   ],
   template: `
     @if (role(); as r) {
@@ -83,7 +87,7 @@ import { PermissionMatrix } from '../ui/permission-matrix';
         }
       </div>
 
-      <mat-tab-group class="tabs" animationDuration="0ms">
+      <mat-tab-group>
         <mat-tab [label]="'identity.roles.permissions' | transloco">
           <div class="card">
             @if (error(); as e) {
@@ -120,11 +124,13 @@ import { PermissionMatrix } from '../ui/permission-matrix';
           </div>
         </mat-tab>
         <mat-tab [label]="'audit.history' | transloco">
-          <div class="tab-body">
-            <app-audit-table [load]="history" />
-          </div>
+          <app-audit-table [load]="history" />
         </mat-tab>
       </mat-tab-group>
+    } @else if (failed()) {
+      <app-load-failed (retry)="load()" />
+    } @else {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -134,10 +140,6 @@ import { PermissionMatrix } from '../ui/permission-matrix';
       gap: 12px;
       flex-wrap: wrap;
       margin-block-end: 12px;
-    }
-    .tabs .card,
-    .tab-body {
-      margin-block-start: 12px;
     }
     .dirty {
       margin-inline-end: auto;
@@ -160,6 +162,8 @@ export class RoleDetailsPage implements OnInit {
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** The role could not be read. */
+  protected readonly failed = signal(false);
 
   protected readonly canEdit = computed(
     () => (this.role()?.isEditable ?? false) && this.auth.hasPermission(P.rolesManage),
@@ -174,12 +178,20 @@ export class RoleDetailsPage implements OnInit {
     this.api.roleHistory(this.roleId(), page, pageSize);
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  protected load(): void {
+    this.failed.set(false);
     forkJoin([this.api.role(this.roleId()), this.api.permissionCatalog()]).subscribe({
       next: ([role, catalog]) => {
         this.catalog.set(catalog);
         this.apply(role);
       },
-      error: (error: ApiError) => showNotFoundOn404(this.router, error),
+      error: (error: ApiError) => {
+        this.failed.set(true);
+        showNotFoundOn404(this.router, error);
+      },
     });
   }
 

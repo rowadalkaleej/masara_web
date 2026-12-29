@@ -12,7 +12,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader } from '@shared';
+import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader, Skeleton } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -57,6 +57,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     SectionsCard,
     WeakPointLineCard,
     MatButton,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -216,7 +217,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
         }
       </section>
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [

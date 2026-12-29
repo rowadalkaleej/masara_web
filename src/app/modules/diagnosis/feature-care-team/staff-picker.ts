@@ -118,7 +118,9 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
               <span class="name">{{ c.user | dxName }}</span>
               <app-specialization-names [specializations]="c.specializations" />
               @if (c.isMember) {
-                <app-tag tone="primary">{{ 'diagnosis.sections.give.member' | transloco }}</app-tag>
+                <app-tag tone="information">{{
+                  'diagnosis.sections.give.member' | transloco
+                }}</app-tag>
               }
             </div>
             <button matButton="outlined" type="button" [disabled]="busy()" (click)="chosen.emit(c)">

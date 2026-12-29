@@ -1,3 +1,4 @@
+import { Skeleton } from '../skeleton/skeleton';
 import { JsonPipe, NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -81,6 +82,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     MatTab,
     MatTabContent,
     MatExpansionModule,
+    Skeleton,
   ],
   template: `
     @if (details(); as d) {
@@ -132,7 +134,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
           }
         }
         @if (config().revisioned) {
-          <app-tag tone="primary">{{
+          <app-tag tone="information">{{
             'definitions.revisions.current' | transloco: { n: d.revision }
           }}</app-tag>
         }
@@ -165,7 +167,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         <ng-container *ngComponentOutlet="own.source.header ?? null; injector: own.injector" />
       }
 
-      <mat-tab-group animationDuration="0ms" class="tabs" [selectedIndex]="startTab()">
+      <mat-tab-group class="tabs" [selectedIndex]="startTab()">
         <mat-tab [label]="'definitions.tabs.overview' | transloco">
           <ng-template matTabContent>
             <dl class="card fields">
@@ -404,7 +406,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     } @else if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="form" />
     }
   `,
   styles: `

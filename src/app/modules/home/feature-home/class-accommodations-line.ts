@@ -16,7 +16,7 @@ import { HomeLine } from './home-line';
       [text]="students().length | countText: 'home.classAccommodations'"
     >
       @if (hasNews()) {
-        <app-tag tone="gold">{{ 'home.classAccommodations.news' | transloco }}</app-tag>
+        <app-tag tone="information">{{ 'home.classAccommodations.news' | transloco }}</app-tag>
       }
     </app-home-line>
   `,

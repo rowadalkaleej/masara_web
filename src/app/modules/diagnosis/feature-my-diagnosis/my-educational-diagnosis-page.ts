@@ -4,7 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Skeleton } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosis } from '../data-access/guardian-models';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
@@ -24,6 +24,7 @@ import { MySectionCard } from './my-section-card';
     MatButton,
     MySectionCard,
     PageHeader,
+    Skeleton,
   ],
   template: `
     <app-page-header [title]="'diagnosis.educational.title' | transloco">
@@ -76,7 +77,7 @@ import { MySectionCard } from './my-section-card';
     } @else if (failed()) {
       <app-load-failed (retry)="again.next()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [

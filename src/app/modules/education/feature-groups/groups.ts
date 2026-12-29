@@ -78,7 +78,7 @@ import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
 
 export const GROUP_TONE: Record<GroupStatus, TagTone> = {
-  Planned: 'primary',
+  Planned: 'information',
   Active: 'success',
   Closed: 'neutral',
 };
@@ -857,7 +857,7 @@ export class GroupForm implements OnInit {
         <dt>{{ 'education.fields.domains' | transloco }}</dt>
         <dd>
           @for (d of g.domainIds; track d) {
-            <app-tag tone="primary">{{ name(domains(), d) }}</app-tag>
+            <app-tag tone="information">{{ name(domains(), d) }}</app-tag>
           } @empty {
             —
           }

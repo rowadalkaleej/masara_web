@@ -16,7 +16,14 @@ import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, BranchContextService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ListSelect, Loaded, LocalNamePipe, PageHeader, translationChanges } from '@shared';
+import {
+  ListSelect,
+  Loaded,
+  LocalNamePipe,
+  PageHeader,
+  translationChanges,
+  Skeleton,
+} from '@shared';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import {
   MasteryLevelItem,
@@ -57,6 +64,7 @@ const MAX_PERIODS = 4;
     MatButton,
     MatIcon,
     ListSelect,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -281,7 +289,7 @@ const MAX_PERIODS = 4;
         </div>
       </section>
     } @else if (subjectId()) {
-      <p class="muted">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     } @else {
       <p class="muted">{{ 'students.scores.pick' | transloco }}</p>
     }

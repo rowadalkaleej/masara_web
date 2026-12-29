@@ -14,7 +14,6 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { ApiError, AuthService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -25,6 +24,7 @@ import {
   LoadFailed,
   Tag,
   inlineApiErrorKey,
+  Skeleton,
 } from '@shared';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { P } from '../data-access/permissions';
@@ -191,7 +191,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
           @if (form.latest(); as latest) {
             <p>
               @if (page.hasUnpublishedChanges) {
-                <app-tag tone="warning">{{
+                <app-tag tone="waiting">{{
                   'catalog.sessionForms.marks.changed' | transloco
                 }}</app-tag>
               }
@@ -208,7 +208,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
             }
           } @else {
             <p>
-              <app-tag tone="warning">{{
+              <app-tag tone="waiting">{{
                 'catalog.sessionForms.marks.neverPublished' | transloco
               }}</app-tag>
               {{ 'catalog.sessionForms.state.neverPublished' | transloco }}
@@ -322,7 +322,7 @@ export class SessionFormAsks {
 @Component({
   selector: 'app-session-form-content-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, Tag, MatExpansionModule, MatProgressBar, SessionFormAsks],
+  imports: [TranslocoPipe, AppDatePipe, Tag, MatExpansionModule, SessionFormAsks, Skeleton],
   template: `
     @if (form.page(); as page) {
       <div class="columns">
@@ -382,7 +382,7 @@ export class SessionFormAsks {
       <!-- The way to try again is above the tabs. -->
       <p class="muted">{{ 'common.loadFailed' | transloco }}</p>
     } @else {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="list" />
     }
   `,
   styles: `

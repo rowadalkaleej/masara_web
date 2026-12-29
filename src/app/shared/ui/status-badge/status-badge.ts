@@ -1,42 +1,24 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { Tag, TagTone } from '../tag/tag';
 
 export type Status = 'active' | 'inactive' | 'failed' | 'current';
 
-/** Solid label (redesign option A): Active (green), Inactive (grey), Failed (red), Current (navy). */
+const TONES: Record<Status, TagTone> = {
+  active: 'success',
+  inactive: 'neutral',
+  failed: 'problem',
+  current: 'information',
+};
+
+/** Whether something is in use. */
 @Component({
   selector: 'app-status-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
-  template: `<span class="badge" [class]="'badge badge-' + status()">{{
-    'status.' + status() | transloco
-  }}</span>`,
-  styles: `
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      block-size: 24px;
-      padding-inline: 10px;
-      border-radius: 4px;
-      font-size: 13px;
-      font-weight: 500;
-      white-space: nowrap;
-      color: #fff;
-    }
-    .badge-active {
-      background: var(--color-success);
-    }
-    .badge-inactive {
-      background: #6b7785;
-    }
-    .badge-failed {
-      background: var(--color-danger);
-    }
-    .badge-current {
-      background: var(--color-primary);
-    }
-  `,
+  imports: [Tag, TranslocoPipe],
+  template: `<app-tag [tone]="tone()">{{ 'status.' + status() | transloco }}</app-tag>`,
 })
 export class StatusBadge {
   readonly status = input.required<Status>();
+  protected readonly tone = computed(() => TONES[this.status()]);
 }

@@ -26,6 +26,7 @@ import {
   apiErrorKey,
   clearApiErrors,
   refuseDefinition,
+  Skeleton,
 } from '@shared';
 import { Subscription } from 'rxjs';
 import {
@@ -60,6 +61,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
     MatButton,
     MatIcon,
     MatProgressBar,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -72,7 +74,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
     />
     @switch (state()) {
       @case ('loading') {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+        <app-skeleton kind="form" />
       }
       @case ('failed') {
         <app-load-failed (retry)="read()" />

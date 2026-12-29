@@ -142,6 +142,23 @@ html {
     )
   );
 
+  @include mat.tabs-overrides(
+    (
+      container-height: 46px,
+      active-indicator-height: 3px,
+      active-indicator-color: #264089,
+      active-hover-indicator-color: #264089,
+      active-focus-indicator-color: #264089,
+      active-label-text-color: #16202a,
+      active-hover-label-text-color: #16202a,
+      active-focus-label-text-color: #16202a,
+      inactive-label-text-color: #3f4a57,
+      divider-color: #d5dce4,
+      label-text-size: 14px,
+      label-text-weight: 500,
+    )
+  );
+
   @include mat.dialog-overrides(
     (
       container-shape: 8px,
@@ -466,6 +483,22 @@ a {
 .alert-warning {
   background: var(--color-warning-soft);
   color: var(--color-warning);
+}
+
+/* Design rules §7: a tab is as wide as its text, and the content starts at one distance below the tabs. Whether tabs stretch and
+   move is in `provideTheme`. */
+.mat-mdc-tab.mdc-tab,
+.mat-mdc-tab-link.mdc-tab {
+  min-inline-size: 0;
+  padding-inline: 16px;
+}
+
+.mdc-tab--active .mdc-tab__text-label {
+  font-weight: 700;
+}
+
+.mat-mdc-tab-body-wrapper {
+  margin-block-start: 16px;
 }
 
 .link-button {

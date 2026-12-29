@@ -317,7 +317,7 @@ import { TeamMeetingCard } from './team-meeting-card';
                 <bdi>{{ m.responsibleFor }}</bdi>
               </span>
               @if (!i.ended && !m.hasAccess) {
-                <app-tag tone="warning">{{ 'iep.careTeam.noAccess' | transloco }}</app-tag>
+                <app-tag tone="waiting">{{ 'iep.careTeam.noAccess' | transloco }}</app-tag>
               }
             </li>
           }

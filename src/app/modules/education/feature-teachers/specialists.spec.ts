@@ -41,8 +41,8 @@ describe('the specialists of the active branch', () => {
   it('marks who has no specialization, and only them', async () => {
     const { answer, rows } = await open('/education/specialists', VIEW);
     await answer(pageOf(mona, omar));
-    expect(rows()[0].querySelector('.tag-warning')).toBeNull();
-    expect(rows()[1].querySelector('.tag-warning')!.textContent).toContain(
+    expect(rows()[0].querySelector('.tag-waiting')).toBeNull();
+    expect(rows()[1].querySelector('.tag-waiting')!.textContent).toContain(
       'education.specialists.noSpecialization',
     );
   });

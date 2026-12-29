@@ -11,6 +11,7 @@ import {
   Loaded,
   LocalNamePipe,
   PageHeader,
+  Skeleton,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -38,6 +39,7 @@ import { IEP_STYLES, IepIsolatedPipe, IepStatusTag, IepStudentLinePipe } from '.
     IepStatusTag,
     IepStudentLinePipe,
     MatButton,
+    Skeleton,
   ],
   providers: [IepStore, NewDrafts],
   template: `
@@ -146,7 +148,7 @@ import { IEP_STYLES, IepIsolatedPipe, IepStatusTag, IepStudentLinePipe } from '.
     } @else if (failed()) {
       <app-load-failed (retry)="again.next()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
   styles: [
