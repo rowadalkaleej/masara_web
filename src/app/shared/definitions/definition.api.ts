@@ -26,8 +26,11 @@ const EDUCATION_ENTITIES: Readonly<Record<string, string>> = {
   'education.program': 'Program',
 };
 
+/** The audit entity of a definition that has no table of its own. */
+export const GENERIC_ENTITY = 'ReferenceDefinition';
+
 export function auditEntityOf(type: string): string {
-  return EDUCATION_ENTITIES[type] ?? 'ReferenceDefinition';
+  return EDUCATION_ENTITIES[type] ?? GENERIC_ENTITY;
 }
 
 /** HTTP for one definition type: the common resource shape every definition type shares. */
@@ -103,8 +106,7 @@ export class DefinitionApi {
     const entity = auditEntityOf(this.type);
     // A generic definition is read by its id alone, so that what its module keeps about it in another table
     // (its place in the standard set) is part of its history.
-    const source =
-      entity === 'ReferenceDefinition' ? { module: this.type.split('.')[0] } : { entity };
+    const source = entity === GENERIC_ENTITY ? { module: this.type.split('.')[0] } : { entity };
     return this.http.get<AuditPage>(`${this.root}/audit`, {
       params: toParams({ ...source, entityId: id, page, pageSize }),
     });

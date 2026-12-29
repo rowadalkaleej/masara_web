@@ -31,6 +31,7 @@ import {
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AppDatePipe,
+  AuditReferences,
   AuditTable,
   LoadFailed,
   Loaded,
@@ -38,6 +39,8 @@ import {
   PageHeader,
   Tag,
   applyDefinitionErrors,
+  namesOfBranches,
+  namesOfList,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import {
@@ -348,7 +351,7 @@ import {
             <ng-template matTabContent>
               <div class="tab has-gap">
                 <app-suspensions [suspensions]="suspensions.value() ?? []" />
-                <app-audit-table [load]="history" />
+                <app-audit-table [load]="history" [references]="references" />
               </div>
             </ng-template>
           </mat-tab>
@@ -580,6 +583,14 @@ export class StudentFile {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Student', this.id(), page, pageSize);
+  private readonly nationalityNames = namesOfList(() => nationalityList(this.api), {
+    leavesOutInactive: true,
+  });
+  protected readonly references: AuditReferences = {
+    BranchId: namesOfBranches(),
+    NationalityId: this.nationalityNames,
+    BirthCountryId: this.nationalityNames,
+  };
 
   constructor() {
     requireArabicName(this.form);

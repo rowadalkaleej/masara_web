@@ -434,6 +434,10 @@
     "subject": "Entry",
     "changes": "Details",
     "empty": "No changes recorded.",
+    "gone": "No longer exists",
+    "nameUnavailable": "Name not available",
+    "notShown": "Changed (value not shown)",
+    "noDetails": "No details to show",
     "actions": {
       "Create": "Created",
       "Update": "Updated",
@@ -472,31 +476,20 @@
       "Email": "Email",
       "PhoneNumber": "Phone",
       "Address": "Address",
-      "LogoKey": "Logo",
       "IsActive": "Active",
       "ManagerUserId": "Manager",
-      "DeactivatedAt": "Deactivated at",
-      "DeactivatedBy": "Deactivated by",
-      "CreatedAt": "Created at",
-      "CreatedBy": "Created by",
       "FullName": "Full name",
       "MustChangePassword": "Must change password",
       "PreferredLanguage": "Language",
-      "ProfileImageKey": "Profile picture",
       "Description": "Description",
-      "IsSystem": "System role",
       "Level": "Level",
       "OwnerScopeId": "Owner",
       "OwnerScopeType": "Owner level",
-      "PermissionsUpdatedAt": "Permissions changed at",
-      "SystemKey": "System key",
       "PermissionCode": "Permission",
       "RoleId": "Role",
       "UserId": "User",
       "ScopeId": "Branch",
       "ScopeType": "Level",
-      "AssignedAt": "Assigned at",
-      "AssignedBy": "Assigned by",
       "Type": "Type",
       "ParentId": "Parent",
       "Sequence": "Order",
@@ -550,7 +543,99 @@
       "CriterionAr": "Criterion (Arabic)",
       "CriterionEn": "Criterion (English)",
       "Domains": "Domains",
-      "TemplateId": "Default template"
+      "TemplateId": "Default template",
+      "GroupId": "Group",
+      "Name": "Name",
+      "StartTermId": "From term",
+      "EndTermId": "Ends before term",
+      "Role": "Role",
+      "Note": "Note",
+      "IsPrimary": "Primary subject",
+      "SpecializationId": "Specialization",
+      "SchoolDays": "School days",
+      "SchoolDayMinutes": "School day (minutes)",
+      "ResultLayout": "Result layout",
+      "MaxMark": "Maximum mark",
+      "PassMark": "Pass mark",
+      "CreditHours": "Credit hours",
+      "Weight": "Weight",
+      "TermSequence": "Term order",
+      "FullNameAr": "Full name (Arabic)",
+      "FullNameEn": "Full name (English)",
+      "Gender": "Gender",
+      "EmployeeCode": "Employee number",
+      "NationalId": "National ID",
+      "JobTitle": "Job title",
+      "Qualification": "Qualification",
+      "HireDate": "Hire date",
+      "NationalityId": "Nationality",
+      "IdType": "ID type",
+      "IdNumber": "ID number",
+      "IdIssueDate": "ID issue date",
+      "IdExpiryDate": "ID expiry date",
+      "Employer": "Employer",
+      "EducationLevelId": "Education level",
+      "AlternatePhone": "Alternate phone",
+      "HomePhone": "Home phone",
+      "WorkPhone": "Work phone",
+      "StudentNumber": "Student number",
+      "DateOfBirth": "Date of birth",
+      "BirthCity": "City of birth",
+      "BirthRegion": "Region of birth",
+      "BirthCountryId": "Country of birth",
+      "PrimaryLanguage": "Primary language",
+      "PrimaryLanguageOther": "Other language",
+      "Race": "Race",
+      "Mobile": "Mobile",
+      "PoBox": "P.O. box",
+      "PriorSchooling": "Prior schooling",
+      "Notes": "Notes",
+      "Passport_Number": "Passport number",
+      "Passport_IssuePlace": "Passport issue place",
+      "Passport_IssueDate": "Passport issue date",
+      "Passport_ExpiryDate": "Passport expiry date",
+      "Social_LivesWith": "Lives with",
+      "Social_SiblingOrder": "Order among siblings",
+      "Social_PreviousEnvironment": "Previous environment",
+      "Social_CurrentEnvironment": "Current environment",
+      "Social_HasFriendsOfSameAge": "Has friends of the same age",
+      "Social_LeisureActivities": "Leisure activities",
+      "Social_InterestsAndHobbies": "Interests and hobbies",
+      "Social_GuardianObservations": "Guardian's observations",
+      "Social_SocialWorkerObservations": "Social worker's observations",
+      "Social_ResearcherName": "Researcher",
+      "Social_ResearchDate": "Research date",
+      "Noor_Username": "Noor username",
+      "Noor_EducationOffice": "Education office",
+      "Noor_StudySystem": "Study system",
+      "Noor_FileStatus": "File status",
+      "Noor_RecordStatus": "Record status",
+      "Address_BuildingNumber": "Building number",
+      "Address_Street": "Street",
+      "Address_District": "District",
+      "Address_City": "City",
+      "Address_PostalCode": "Postal code",
+      "Address_AdditionalNumber": "Additional number",
+      "Address_ShortCode": "Short address",
+      "Address_UnitNumber": "Unit number",
+      "NameAr_First": "First name (Arabic)",
+      "FirstNameAr": "First name (Arabic)",
+      "NameEn_First": "First name (English)",
+      "FirstNameEn": "First name (English)",
+      "NameAr_Father": "Father's name (Arabic)",
+      "FatherNameAr": "Father's name (Arabic)",
+      "NameEn_Father": "Father's name (English)",
+      "FatherNameEn": "Father's name (English)",
+      "NameAr_Grandfather": "Grandfather's name (Arabic)",
+      "GrandfatherNameAr": "Grandfather's name (Arabic)",
+      "NameEn_Grandfather": "Grandfather's name (English)",
+      "GrandfatherNameEn": "Grandfather's name (English)",
+      "NameAr_Family": "Family name (Arabic)",
+      "FamilyNameAr": "Family name (Arabic)",
+      "NameEn_Family": "Family name (English)",
+      "FamilyNameEn": "Family name (English)",
+      "NoteAr": "Note (Arabic)",
+      "NoteEn": "Note (English)"
     },
     "values": {
       "OwnTextObjective": {
@@ -558,6 +643,177 @@
           "0": "Add as is",
           "1": "Edit and add",
           "2": "Keep on this IEP only"
+        }
+      },
+      "AcademicYear": {
+        "Status": {
+          "0": "Planned",
+          "1": "Active",
+          "2": "Completed",
+          "3": "Archived"
+        }
+      },
+      "AcademicTerm": {
+        "Status": {
+          "0": "Planned",
+          "1": "Active",
+          "2": "Completed"
+        },
+        "Kind": {
+          "0": "Regular",
+          "1": "Supplementary"
+        }
+      },
+      "Group": {
+        "Status": {
+          "0": "Planned",
+          "1": "Active",
+          "2": "Closed"
+        }
+      },
+      "Stage": {
+        "Status": {
+          "0": "Active",
+          "1": "Inactive"
+        }
+      },
+      "Grade": {
+        "Status": {
+          "0": "Active",
+          "1": "Inactive"
+        },
+        "ResultLayout": {
+          "1": "Term averages and credit hours",
+          "2": "Weighted marks",
+          "3": "Mastery levels"
+        }
+      },
+      "Subject": {
+        "Status": {
+          "0": "Active",
+          "1": "Inactive"
+        }
+      },
+      "Program": {
+        "Status": {
+          "0": "Active",
+          "1": "Inactive"
+        },
+        "ResultLayout": {
+          "1": "Term averages and credit hours",
+          "2": "Weighted marks",
+          "3": "Mastery levels"
+        },
+        "DurationUnit": {
+          "0": "Weeks",
+          "1": "Months",
+          "2": "Years"
+        }
+      },
+      "GradeSubject": {
+        "Requirement": {
+          "0": "Mandatory",
+          "1": "Elective"
+        },
+        "ResultLayout": {
+          "1": "Term averages and credit hours",
+          "2": "Weighted marks",
+          "3": "Mastery levels"
+        }
+      },
+      "GradeSubjectPeriod": {
+        "Requirement": {
+          "0": "Mandatory",
+          "1": "Elective"
+        }
+      },
+      "TeachingAssignment": {
+        "Kind": {
+          "1": "Subject",
+          "2": "Class teacher"
+        },
+        "Role": {
+          "1": "Lead teacher",
+          "2": "Co-teacher"
+        }
+      },
+      "BranchCalendarSettings": {
+        "SchoolDays": {
+          "0": "Sunday",
+          "1": "Monday",
+          "2": "Tuesday",
+          "3": "Wednesday",
+          "4": "Thursday",
+          "5": "Friday",
+          "6": "Saturday"
+        }
+      },
+      "Student": {
+        "Status": {
+          "1": "Applicant",
+          "2": "Active",
+          "3": "Withdrawn",
+          "4": "Transferred",
+          "5": "Graduated",
+          "6": "Suspended"
+        },
+        "Gender": {
+          "1": "Male",
+          "2": "Female"
+        },
+        "IdType": {
+          "1": "National ID",
+          "2": "Iqama",
+          "3": "Passport",
+          "4": "Other"
+        },
+        "PrimaryLanguage": {
+          "Arabic": "Arabic",
+          "English": "English",
+          "Other": "Other"
+        }
+      },
+      "ApplicationUser": {
+        "Gender": {
+          "1": "Male",
+          "2": "Female"
+        },
+        "IdType": {
+          "1": "National ID",
+          "2": "Iqama",
+          "3": "Passport",
+          "4": "Other"
+        },
+        "PreferredLanguage": {
+          "ar": "Arabic",
+          "en": "English"
+        }
+      },
+      "Role": {
+        "Level": {
+          "0": "Platform",
+          "1": "Branch"
+        }
+      },
+      "UserRoleAssignment": {
+        "ScopeType": {
+          "0": "Platform",
+          "1": "Branch"
+        }
+      },
+      "BranchService": {
+        "Kind": {
+          "0": "Assessment type",
+          "1": "Plan type",
+          "2": "Service",
+          "3": "Specialization",
+          "4": "Assistive tool category",
+          "5": "Assistive tool"
+        },
+        "Status": {
+          "0": "Available",
+          "1": "Temporarily unavailable",
+          "2": "Discontinued"
         }
       }
     },
@@ -580,7 +836,16 @@
       "Stage": "Stage",
       "Grade": "Grade",
       "Subject": "Subject",
-      "Program": "Program"
+      "Program": "Program",
+      "Student": "Student",
+      "BranchCalendarSettings": "School days of the branch",
+      "DayOff": "Day off",
+      "TeacherSubject": "Subject of a teacher",
+      "TeacherGrade": "Grade of a teacher",
+      "TeacherSpecialization": "Specialization of a teacher",
+      "TeachingAssignment": "Teaching assignment",
+      "GradeSubjectComponent": "Part of the mark of a grade subject",
+      "GradeSubjectPeriod": "Terms of a grade subject"
     }
   },
   "definitions": {

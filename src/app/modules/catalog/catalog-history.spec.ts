@@ -75,6 +75,53 @@ describe('the change history of the catalog', () => {
     expect(rows[1].querySelector('.changes')!.textContent!.trim()).toBe('');
   });
 
+  it('names the branch and the entry of a branch service, and what an entry points at when it is gone', async () => {
+    const page = await openCatalog(
+      '/catalog/history',
+      [{ path: 'catalog', children: catalogRoutes }],
+      [...READER, 'audit.view'],
+    );
+    const id = (n: number) => `01a2c38a-2db8-7823-a8f7-00000000000${n}`;
+    page.http
+      .expectOne((r) => r.url === '/api/v1/audit')
+      .flush({
+        items: [
+          change('b1', {
+            action: 'Create',
+            entityName: 'BranchService',
+            oldValues: null,
+            newValues: { BranchId: id(1), DefinitionId: id(2), UpdatedBy: 'u1' },
+            changedColumns: [],
+          }),
+          change('d1', {
+            oldValues: { Type: 'catalog.medical_diagnosis', ParentId: id(3) },
+            newValues: { Type: 'catalog.medical_diagnosis', ParentId: null },
+            changedColumns: ['ParentId'],
+          }),
+        ],
+        page: 1,
+        pageSize: 10,
+        totalCount: 2,
+      });
+    page.http
+      .expectOne(`/api/v1/organization/branches/${id(1)}`)
+      .flush({ nameAr: 'الدمام', nameEn: 'Dammam' });
+    for (let i = 0; i < 3; i++) {
+      for (const lookup of page.http.match((r) => r.url.endsWith('/lookup'))) {
+        lookup.flush([summary(id(2), 'service'), summary('d1', 'medical_diagnosis')]);
+      }
+      await page.tick();
+    }
+    const values = [...page.el.querySelectorAll('.changes li')].map((li) =>
+      [...li.querySelectorAll('bdi')].map((v) => v.textContent),
+    );
+    expect(values).toEqual([
+      ['—', 'الدمام'],
+      ['—', `${id(2)} ar`],
+      ['audit.gone', '—'],
+    ]);
+  });
+
   /** A module's history over two configs, with this route data. */
   async function openHistory(data: object) {
     const page = await openCatalog(

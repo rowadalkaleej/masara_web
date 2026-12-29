@@ -1,6 +1,13 @@
 import { Routes } from '@angular/router';
 import { moduleTexts, permissionGuard } from '@core';
-import { definitionRoutes, loadModuleHistory, unsavedChangesGuard } from '@shared';
+import {
+  AuditReferences,
+  definitionRoutes,
+  loadModuleHistory,
+  namesOfAnyType,
+  namesOfBranches,
+  unsavedChangesGuard,
+} from '@shared';
 import * as C from './configs/catalog-configs';
 import { P } from './data-access/permissions';
 
@@ -137,6 +144,15 @@ export const catalogRoutes: Routes = [
           module: 'catalog',
           configs: [...CONFIGS, C.RATING_MEANINGS],
           sharedLookup: true,
+          references: (): AuditReferences => {
+            const entry = namesOfAnyType('catalog');
+            return {
+              BranchId: namesOfBranches(),
+              DefinitionId: entry,
+              SkillItemId: entry,
+              ObjectiveId: entry,
+            };
+          },
         },
       },
     ],

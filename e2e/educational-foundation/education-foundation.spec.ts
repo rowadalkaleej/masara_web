@@ -2,6 +2,7 @@ import { Page } from '@playwright/test';
 import {
   AHMED,
   ApiAs,
+  RAW,
   SARA,
   asHeadSupervisor,
   choose,
@@ -161,6 +162,13 @@ test('a group is created for the active branch', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Group saved.')).toBeVisible();
   await expect(page.locator('#defaultFacilityId')).toHaveCount(0);
+
+  await page.goto('/education/groups');
+  await page.getByRole('link', { name: group }).click();
+  const history = page.locator('app-audit-table');
+  await expect(history).toContainText(`Groups year ${run}`);
+  await expect(history).toContainText('Planned');
+  await expect(history).not.toContainText(RAW);
 });
 
 // One organization: a subject made once is listed in every branch.

@@ -33,6 +33,9 @@ export function demoPassword(): string {
 /** A suffix that keeps records from one run apart from the next against the same database. */
 export const run = Date.now().toString(36);
 
+/** What a history must not show: an id, a time stamp, an empty list as code. */
+export const RAW = /[0-9a-f]{8}-[0-9a-f]{4}-|\d{4}-\d\d-\d\dT|\[\]/;
+
 const used = new Set<string>();
 
 /** The specs of a run share its suffix, so two that choose the same prefix would make the same value. */

@@ -71,7 +71,6 @@ export function lockReason(
                     (change)="toggle(item.code, $event.checked)"
                   >
                     {{ item.labelKey | transloco }}
-                    <span class="code" dir="ltr">{{ item.code }}</span>
                   </mat-checkbox>
                 </div>
               }
@@ -110,12 +109,6 @@ export function lockReason(
     .item {
       display: block;
       min-width: 0;
-    }
-    .code {
-      display: block;
-      overflow-wrap: anywhere;
-      font-size: 12px;
-      color: var(--color-text-muted);
     }
   `,
 })

@@ -31,6 +31,7 @@ export * from './i18n/list-text';
 export * from './i18n/search-text';
 export * from './i18n/unit-text';
 export * from './ui/audit-table/audit-table';
+export * from './ui/audit-table/record-names';
 export * from './definitions';
 export * from './ui/tag/tag';
 export * from './ui/review-badge/review-badge';

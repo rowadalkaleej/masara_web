@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService } from '@core';
 import {
+  AuditReferences,
   AuditTable,
   EmptyState,
   HasPermissionDirective,
@@ -23,6 +24,7 @@ import {
   PageHeader,
   StatusBadge,
   AppDatePipe,
+  namesOfUsers,
 } from '@shared';
 import { BranchDetails as Branch } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
@@ -187,7 +189,9 @@ const AUDIT_VIEW = 'audit.view';
         @if (canViewHistory()) {
           <mat-tab [label]="'audit.history' | transloco">
             <ng-template matTabContent>
-              <div class="tab-body"><app-audit-table [load]="history" /></div>
+              <div class="tab-body">
+                <app-audit-table [load]="history" [references]="references" />
+              </div>
             </ng-template>
           </mat-tab>
         }
@@ -261,6 +265,7 @@ export class BranchDetails implements OnInit {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.branchHistory(this.branchId(), page, pageSize);
+  protected readonly references: AuditReferences = { ManagerUserId: namesOfUsers() };
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.setLogoUrl(null));

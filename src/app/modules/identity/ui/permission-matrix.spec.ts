@@ -1,5 +1,8 @@
+import { TestBed } from '@angular/core/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { provideTheme } from '@core';
 import { PermissionItem } from '../data-access/models';
-import { lockReason } from './permission-matrix';
+import { PermissionMatrix, lockReason } from './permission-matrix';
 
 const item = (code: string, minimumLevel: PermissionItem['minimumLevel']): PermissionItem => ({
   code,
@@ -42,4 +45,47 @@ describe('lockReason', () => {
       'identity.matrix.readOnly',
     );
   });
+});
+
+it('shows the name of a permission, without its code', () => {
+  TestBed.configureTestingModule({
+    imports: [
+      TranslocoTestingModule.forRoot({
+        langs: { en: { permissions: { users: { view: 'View users' } } } },
+        translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+      }),
+    ],
+    providers: [provideTheme()],
+  });
+  const fixture = TestBed.createComponent(PermissionMatrix);
+  const inputs = {
+    catalog: [
+      {
+        module: 'identity',
+        labelKey: 'm',
+        groups: [
+          {
+            group: 'users',
+            labelKey: 'g',
+            permissions: [
+              {
+                code: 'identity.users.view',
+                minimumLevel: 'branch',
+                labelKey: 'permissions.users.view',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    level: 'branch',
+    selected: new Set(),
+    editable: true,
+    editorPermissions: new Set(['identity.users.view']),
+  };
+  for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
+  fixture.detectChanges();
+  const el = fixture.nativeElement as HTMLElement;
+  expect(el.querySelector('.item label')!.textContent!.trim()).toBe('View users');
+  expect(el.textContent).not.toContain('identity.users.view');
 });

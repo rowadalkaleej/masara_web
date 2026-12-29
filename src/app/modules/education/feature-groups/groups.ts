@@ -76,6 +76,7 @@ import {
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
+import { educationReferences } from '../ui/history-references';
 
 export const GROUP_TONE: Record<GroupStatus, TagTone> = {
   Planned: 'primary',
@@ -897,7 +898,7 @@ export class GroupForm implements OnInit {
       @if (canViewHistory()) {
         <section class="card">
           <h2 class="card-title">{{ 'audit.history' | transloco }}</h2>
-          <app-audit-table [load]="history" />
+          <app-audit-table [load]="history" [references]="references" />
         </section>
       }
     }
@@ -978,6 +979,7 @@ export class GroupDetailsPage {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Group', this.id(), page, pageSize);
+  protected readonly references = educationReferences();
 
   protected name(names: Map<string, DefinitionSummary>, id: string | null): string {
     return id ? localName(names.get(id), this.lang()) : '—';

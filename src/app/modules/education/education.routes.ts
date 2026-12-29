@@ -9,6 +9,7 @@ import {
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import { EDUCATION_CONFIGS } from './configs/education-configs';
 import { P, SCHEDULING_PERMISSIONS } from './data-access/permissions';
+import { educationReferences } from './ui/history-references';
 
 const AUDIT_VIEW = 'audit.view';
 
@@ -289,7 +290,11 @@ export const educationRoutes: Routes = [
         path: 'history',
         canMatch: [permissionGuard(AUDIT_VIEW)],
         loadComponent: loadModuleHistory,
-        data: { module: 'education' },
+        data: {
+          module: 'education',
+          configs: EDUCATION_CONFIGS,
+          references: educationReferences,
+        },
       },
     ],
   },
