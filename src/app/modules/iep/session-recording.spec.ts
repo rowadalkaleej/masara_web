@@ -524,7 +524,7 @@ describe('"Finish session"', () => {
       [...li.children].map(words).join(': '),
     );
     expect(lines).toEqual([`${ASKS}: 7 / 10`, `${NAMES}: iep.record.ofAttempts 1 1 · 100%`]);
-    expect(field('held-date').value).toBe('2026-04-06');
+    expect(field('held-date').value).toBe('06/04/2026');
     expect(field('held-date').max).toBe('2026-04-07');
     expect(field('actual-minutes').value).toBe('45');
     expect(words(sheet)).not.toContain('iep.record.plannedWas');

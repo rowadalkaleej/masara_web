@@ -11,7 +11,7 @@ import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { MY_CHILD_CARDS } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, HasUnsavedChanges, PageHeader } from '@shared';
+import { AppDatePipe, EmptyState, HasUnsavedChanges, HijriPipe, PageHeader } from '@shared';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { FamilyDetails, MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -20,7 +20,7 @@ import { ExtensionOutlet } from '../ui/extension-outlet';
 import { ResultsView } from '../ui/results-view';
 import { StatusTag } from '../ui/status-tag';
 import { StudentPhoto } from '../ui/student-photo';
-import { HijriPipe, LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
+import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
 
 /** The Parent's home: a card per child (photo, name, grade, group, branch). Only their own children (S7). */
 @Component({

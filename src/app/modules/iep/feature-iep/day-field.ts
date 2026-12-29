@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { EffectiveSettingsService } from '@core';
-import { FormField, formatAppDate, todayIn } from '@shared';
+import { DateField, FormField, formatAppDate, todayIn } from '@shared';
 
 /** Today where the school is, which can be a day away from the computer. Call it in an injection context. */
 export function schoolToday(): () => string {
@@ -26,23 +24,12 @@ export function schoolDay(): (moment: string) => string {
 @Component({
   selector: 'app-day-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, FormField, MatFormField, MatInput],
+  imports: [ReactiveFormsModule, DateField, FormField],
   template: `
     <app-form-field [label]="label()" [for]="inputId()" [required]="true" [control]="control()">
-      <mat-form-field>
-        <input
-          matInput
-          type="date"
-          aria-required="true"
-          [id]="inputId()"
-          [attr.min]="min()"
-          [attr.max]="max()"
-          [formControl]="control()"
-        />
-      </mat-form-field>
+      <app-date-field [inputId]="inputId()" [min]="min()" [max]="max()" [formControl]="control()" />
     </app-form-field>
   `,
-  styles: 'mat-form-field { inline-size: 100%; }',
 })
 export class DayField {
   readonly label = input.required<string>();

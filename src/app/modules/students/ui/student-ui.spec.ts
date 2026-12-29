@@ -2,24 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { Validators } from '@angular/forms';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
-import {
-  NameFields,
-  addressLine,
-  hijriDate,
-  nameForm,
-  personName,
-  studentsErrorKey,
-} from './student-ui';
+import { NameFields, addressLine, nameForm, personName, studentsErrorKey } from './student-ui';
 
 describe('student ui helpers', () => {
-  it('shows the Umm al-Qura date of a Gregorian date', () => {
-    // 1 March 2026 falls in Ramadan 1447 AH (Umm al-Qura).
-    const ar = hijriDate('2026-03-01', 'ar');
-    expect(ar).toContain('رمضان');
-    expect(hijriDate('2026-03-01', 'en')).toContain('1447');
-    expect(hijriDate(null, 'ar')).toBe('');
-  });
-
   it('picks the English name only in English and only when there is one', () => {
     expect(personName('en', 'سالم', 'Salem')).toBe('Salem');
     expect(personName('en', 'سالم', null)).toBe('سالم');

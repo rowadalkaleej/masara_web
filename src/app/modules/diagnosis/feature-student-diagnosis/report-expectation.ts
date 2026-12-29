@@ -9,11 +9,9 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, applyDefinitionErrors, todayIn } from '@shared';
+import { AppDatePipe, DateField, FormField, applyDefinitionErrors, todayIn } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, ReportExpectation } from '../data-access/models';
 import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/diagnosis-ui';
@@ -26,15 +24,7 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
 @Component({
   selector: 'app-report-expectation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    ReactiveFormsModule,
-    TranslocoPipe,
-    AppDatePipe,
-    FormField,
-    MatFormField,
-    MatInput,
-    MatButton,
-  ],
+  imports: [ReactiveFormsModule, TranslocoPipe, AppDatePipe, DateField, FormField, MatButton],
   template: `
     @let r = record();
     @if (r.state === 'Current' && r.report !== 'OnFile') {
@@ -55,15 +45,11 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
             [required]="true"
             [control]="form.controls.expectedOn"
           >
-            <mat-form-field>
-              <input
-                matInput
-                type="date"
-                [id]="'report-expected-' + r.id"
-                [attr.min]="today()"
-                formControlName="expectedOn"
-              />
-            </mat-form-field>
+            <app-date-field
+              [inputId]="'report-expected-' + r.id"
+              [min]="today()"
+              formControlName="expectedOn"
+            />
           </app-form-field>
           <div class="form-actions">
             <button matButton type="button" [disabled]="busy()" (click)="editing.set(false)">

@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, todayIn } from '@shared';
+import { DateField, FormField, HasUnsavedChanges, todayIn } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -42,6 +42,7 @@ export const ACTION_RIGHTS = {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     MemberSelect,
     MatButton,
@@ -93,16 +94,11 @@ export const ACTION_RIGHTS = {
               [required]="true"
               [control]="form.controls.baselineOn"
             >
-              <mat-form-field>
-                <input
-                  matInput
-                  type="date"
-                  aria-required="true"
-                  [id]="'baseline-on-' + id"
-                  [max]="today"
-                  formControlName="baselineOn"
-                />
-              </mat-form-field>
+              <app-date-field
+                [inputId]="'baseline-on-' + id"
+                [max]="today"
+                formControlName="baselineOn"
+              />
             </app-form-field>
           </div>
         }

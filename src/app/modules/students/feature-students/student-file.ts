@@ -32,6 +32,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AppDatePipe,
   AuditTable,
+  HijriPipe,
   LoadFailed,
   Loaded,
   LocalNamePipe,
@@ -63,13 +64,7 @@ import {
   studentValue,
 } from '../ui/student-form';
 import { StudentPhoto } from '../ui/student-photo';
-import {
-  HijriPipe,
-  LocalPairPipe,
-  StudentNamePipe,
-  addressLine,
-  studentsErrorKey,
-} from '../ui/student-ui';
+import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import {
   FileEnrolment,
   FileFamily,

@@ -189,7 +189,11 @@ export class RecordFields {
   isFilledIn(): boolean {
     this.form.markAllAsTouched();
     if (this.form.valid) return true;
-    this.host.nativeElement.querySelector<HTMLElement>(':is(input, textarea).ng-invalid')?.focus();
+    this.host.nativeElement
+      .querySelector<HTMLElement>(
+        ':is(input, textarea).ng-invalid, app-date-field.ng-invalid input',
+      )
+      ?.focus();
     return false;
   }
 

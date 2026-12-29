@@ -4,6 +4,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { DateField } from '../date-field/date-field';
 import { FormField } from '../form-field/form-field';
 
 /** The profile fields every person shares, whatever their role (teachers plan T1). */
@@ -83,6 +84,7 @@ export function resetPersonProfile(
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     MatFormField,
     MatInput,
@@ -176,9 +178,7 @@ export function resetPersonProfile(
         for="profile-hireDate"
         [control]="group().controls.hireDate"
       >
-        <mat-form-field
-          ><input matInput id="profile-hireDate" type="date" formControlName="hireDate"
-        /></mat-form-field>
+        <app-date-field inputId="profile-hireDate" formControlName="hireDate" />
       </app-form-field>
     </div>
   `,

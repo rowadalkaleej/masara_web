@@ -11,7 +11,6 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -19,7 +18,9 @@ import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import {
   DataTable,
   DataTableColumn,
+  DateField,
   EmptyState,
+  FormField,
   LevelBadge,
   PageQuery,
   translationChanges,
@@ -45,11 +46,12 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
     AppDatePipe,
     TranslocoPipe,
     DataTable,
+    DateField,
+    FormField,
     EmptyState,
     LevelBadge,
     LocalNamePipe,
     MatFormField,
-    MatInput,
     MatSelect,
     MatOption,
     MatButton,
@@ -83,24 +85,16 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
             }
           </mat-select>
         </mat-form-field>
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
+        <app-form-field [label]="'identity.events.from' | transloco" for="events-from">
+          <app-date-field
+            inputId="events-from"
             [ngModel]="from()"
             (ngModelChange)="set(from, $event)"
-            [attr.aria-label]="'identity.events.from' | transloco"
           />
-        </mat-form-field>
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            [ngModel]="to()"
-            (ngModelChange)="set(to, $event)"
-            [attr.aria-label]="'identity.events.to' | transloco"
-          />
-        </mat-form-field>
+        </app-form-field>
+        <app-form-field [label]="'identity.events.to' | transloco" for="events-to">
+          <app-date-field inputId="events-to" [ngModel]="to()" (ngModelChange)="set(to, $event)" />
+        </app-form-field>
         @if (type() || branchId() || from() || to()) {
           <button matButton type="button" (click)="clear()">
             {{ 'identity.events.clear' | transloco }}

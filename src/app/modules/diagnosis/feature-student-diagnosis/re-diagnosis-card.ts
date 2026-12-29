@@ -9,11 +9,9 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, applyDefinitionErrors, todayIn } from '@shared';
+import { AppDatePipe, DateField, FormField, applyDefinitionErrors, todayIn } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosis, StudentRef } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, mustReload, notBefore } from '../ui/diagnosis-ui';
@@ -31,9 +29,8 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
     TranslocoPipe,
     AppDatePipe,
     DxNamePipe,
+    DateField,
     FormField,
-    MatFormField,
-    MatInput,
     MatButton,
   ],
   template: `
@@ -65,15 +62,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
               [hint]="'diagnosis.reDiagnosis.dueHint' | transloco"
               [control]="form.controls.dueOn"
             >
-              <mat-form-field>
-                <input
-                  matInput
-                  type="date"
-                  id="re-diagnosis-due"
-                  [attr.min]="today()"
-                  formControlName="dueOn"
-                />
-              </mat-form-field>
+              <app-date-field inputId="re-diagnosis-due" [min]="today()" formControlName="dueOn" />
             </app-form-field>
             <div class="form-actions">
               <button matButton type="button" [disabled]="busy()" (click)="stop()">

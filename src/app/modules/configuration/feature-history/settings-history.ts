@@ -3,7 +3,6 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -12,7 +11,9 @@ import {
   AppDatePipe,
   DataTable,
   DataTableColumn,
+  DateField,
   EmptyState,
+  FormField,
   LocalNamePipe,
   PageHeader,
   PageQuery,
@@ -39,6 +40,8 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
     TranslocoPipe,
     PageHeader,
     DataTable,
+    DateField,
+    FormField,
     EmptyState,
     AppDatePipe,
     LocalNamePipe,
@@ -46,7 +49,6 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
     MatButton,
     MatFormField,
     MatLabel,
-    MatInput,
     MatSelect,
     MatOption,
   ],
@@ -86,24 +88,20 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'configuration.history.from' | transloco }}</mat-label>
-        <input
-          matInput
-          type="date"
+      <app-form-field [label]="'configuration.history.from' | transloco" for="history-from">
+        <app-date-field
+          inputId="history-from"
           [ngModel]="from() ?? ''"
           (ngModelChange)="filter({ from: $event })"
         />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'configuration.history.to' | transloco }}</mat-label>
-        <input
-          matInput
-          type="date"
+      </app-form-field>
+      <app-form-field [label]="'configuration.history.to' | transloco" for="history-to">
+        <app-date-field
+          inputId="history-to"
           [ngModel]="to() ?? ''"
           (ngModelChange)="filter({ to: $event })"
         />
-      </mat-form-field>
+      </app-form-field>
       @if (key()) {
         <button matButton type="button" class="key" (click)="filter({ key: null })">
           {{ 'configuration.settings.' + key() + '.label' | transloco }} ✕

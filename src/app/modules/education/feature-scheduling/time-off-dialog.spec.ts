@@ -149,15 +149,15 @@ describe('TimeOffDialog', () => {
     expect(addTimeOff).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses an end date that is typed in part, which reads as empty', async () => {
+  it('refuses an end date that is typed in part, and does not add one day instead', async () => {
     const addTimeOff = vi.fn();
     const { el, who, type, submit } = await open({ addTimeOff });
     await who('daysOff');
     type(NAME, 'Day');
     type(START, '2027-01-10');
-    Object.defineProperty(el.querySelector(END), 'validity', { value: { badInput: true } });
+    type(END, '12/01');
     await submit();
-    expect(alertsIn(el)).toEqual(['validation.invalid']);
+    expect(alertsIn(el)).toEqual(['validation.date']);
     expect(addTimeOff).not.toHaveBeenCalled();
   });
 

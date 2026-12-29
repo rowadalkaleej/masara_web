@@ -15,7 +15,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, LoadFailed, LocalNamePipe } from '@shared';
+import { AppDatePipe, DateField, FormField, LoadFailed, LocalNamePipe } from '@shared';
 import { CatalogName } from '../data-access/models';
 import { SCORES_MAX, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
@@ -30,6 +30,7 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
     TranslocoPipe,
     AppDatePipe,
     LocalNamePipe,
+    DateField,
     FormField,
     LoadFailed,
     MatFormField,
@@ -73,9 +74,7 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
                 [required]="true"
                 [control]="tool.controls.appliedOn"
               >
-                <mat-form-field>
-                  <input matInput type="date" formControlName="appliedOn" [id]="'tool-date-' + t" />
-                </mat-form-field>
+                <app-date-field formControlName="appliedOn" [inputId]="'tool-date-' + t" />
               </app-form-field>
             </div>
             @for (score of tool.controls.scores.controls; track score; let s = $index) {

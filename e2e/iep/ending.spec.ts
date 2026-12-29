@@ -1,5 +1,14 @@
 import { Page } from '@playwright/test';
-import { ApiAs, MOHAMED, dayFromNow, expect, expectNoViolations, run, test } from '../support';
+import {
+  ApiAs,
+  MOHAMED,
+  dayFromNow,
+  expect,
+  expectNoViolations,
+  fillDate,
+  run,
+  test,
+} from '../support';
 import {
   activate,
   cancelIep,
@@ -205,19 +214,19 @@ test('everyone who reads an IEP sees how many days are left and what is unfinish
   await fromMenu(page, 'End or extend', 'Change the end date');
   const dialog = page.locator('app-extend-dialog');
   await expect(dialog).toContainText(shown(endDate));
-  await dialog.locator('#new-end-date').fill(dayFromNow(-1));
+  await fillDate(dialog.locator('#new-end-date'), dayFromNow(-1));
   const send = dialog.getByRole('button', { name: 'Save', exact: true });
   await send.click();
   await expect(dialog).toContainText('Choose today or a later day');
   await expectNoViolations(page, 'form to change the end date');
 
   // An earlier day is asked about first.
-  await dialog.locator('#new-end-date').fill(dayFromNow(4));
+  await fillDate(dialog.locator('#new-end-date'), dayFromNow(4));
   await send.click();
   await page.getByRole('button', { name: 'Keep the end date' }).click();
   await expect(plan.locator('.facts')).toContainText(shown(endDate));
   const later = dayFromNow(60);
-  await dialog.locator('#new-end-date').fill(later);
+  await fillDate(dialog.locator('#new-end-date'), later);
   await send.click();
   await expect(dialog).toHaveCount(0);
   await expect(plan.locator('.facts')).toContainText(shown(later));

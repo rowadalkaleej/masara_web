@@ -6,7 +6,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, applyDefinitionErrors } from '@shared';
+import { AppDatePipe, DateField, FormField, applyDefinitionErrors } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { DISABILITY_CARD_NUMBER_MAX, NOOR_CATEGORY_MAX, StudentFacts } from '../data-access/models';
 import {
@@ -31,6 +31,7 @@ import {
     TranslocoPipe,
     AppDatePipe,
     DxNamePipe,
+    DateField,
     FormField,
     MatFormField,
     MatInput,
@@ -86,14 +87,7 @@ import {
               for="facts-card-expiry"
               [control]="form.controls.disabilityCardExpiry"
             >
-              <mat-form-field>
-                <input
-                  matInput
-                  id="facts-card-expiry"
-                  type="date"
-                  formControlName="disabilityCardExpiry"
-                />
-              </mat-form-field>
+              <app-date-field inputId="facts-card-expiry" formControlName="disabilityCardExpiry" />
             </app-form-field>
           </div>
           <div class="form-actions">

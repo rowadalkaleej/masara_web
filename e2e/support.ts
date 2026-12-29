@@ -183,6 +183,14 @@ export async function choose(
   await select.page().getByRole('option', { name: option, exact }).click();
 }
 
+/**
+ * Types a day like `2026-03-01` into a date field. The field reads that form whatever date format the school has, which another spec
+ * may have changed, and then shows the day in that format.
+ */
+export async function fillDate(field: Locator, day: string): Promise<void> {
+  await field.fill(day);
+}
+
 /** Opens the row's editor, picks `option` from its list and saves. */
 export async function chooseSetting(
   page: Page,

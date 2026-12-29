@@ -77,7 +77,7 @@ export function focusFirstInvalid(host: HTMLElement, injector: Injector): void {
   afterNextRender(
     () => {
       const field = host.querySelector<HTMLElement>(
-        'input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid, app-definition-picker.ng-invalid input',
+        'input.ng-invalid, textarea.ng-invalid, mat-select.ng-invalid, app-definition-picker.ng-invalid input, app-date-field.ng-invalid input',
       );
       field?.focus();
       field?.scrollIntoView?.({ block: 'center' });

@@ -6,6 +6,7 @@ import {
   dayFromNow,
   expect,
   expectNoViolations,
+  fillDate,
   openYear,
   run,
   signIn,
@@ -185,7 +186,7 @@ test('a student is registered with a new father through the screens', async ({ p
   await choose(page.locator('#gender'), /^Male$/);
   await choose(page.locator('#nationalityId'), /Saudi/);
   await page.locator('#idNumber').fill(idNumber);
-  await page.locator('#dateOfBirth').fill('2017-05-01');
+  await fillDate(page.locator('#dateOfBirth'), '2017-05-01');
   await expectNoViolations(page, 'register: student');
   await page.getByRole('button', { name: 'Next' }).first().click();
 

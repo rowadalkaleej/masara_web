@@ -21,6 +21,7 @@ import { catchError, combineLatest, firstValueFrom, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { AcademicYearDetails, AcademicYearItem, TermItem, YearStatus } from '../data-access/models';
 import { P } from '../data-access/permissions';
+import { DayRangePipe } from '../ui/day';
 import { TermDialog, TermDialogData, YearDialog, YearDialogData } from '../ui/calendar-dialogs';
 import { TermTimeline } from '../ui/term-timeline';
 
@@ -44,6 +45,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
     EmptyState,
     Tag,
     LocalNamePipe,
+    DayRangePipe,
     MatButton,
     MatIcon,
     MatSlideToggle,
@@ -70,7 +72,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
       @for (y of years(); track y.id) {
         <a class="row" [routerLink]="y.id">
           <strong>{{ y | localName }}</strong>
-          <span class="muted" dir="ltr">{{ y.startDate }} → {{ y.endDate }}</span>
+          <span class="muted">{{ y.startDate | dayRange: y.endDate }}</span>
           <app-tag [tone]="tone[y.status]">{{
             'education.status.' + y.status | transloco
           }}</app-tag>
@@ -144,6 +146,7 @@ export class AcademicYears {
     PageHeader,
     Tag,
     LocalNamePipe,
+    DayRangePipe,
     TermTimeline,
     AuditTable,
     MatButton,
@@ -152,7 +155,7 @@ export class AcademicYears {
   ],
   template: `
     @if (year(); as y) {
-      <app-page-header [title]="y | localName" [subtitle]="y.startDate + ' → ' + y.endDate">
+      <app-page-header [title]="y | localName" [subtitle]="y.startDate | dayRange: y.endDate">
         <div actions class="actions">
           @if (canManage()) {
             @if (y.status !== 'Archived') {
@@ -214,7 +217,7 @@ export class AcademicYears {
                 <td>{{ t.sequence }}</td>
                 <td>{{ t | localName }}</td>
                 <td>{{ 'education.terms.kinds.' + t.kind | transloco }}</td>
-                <td dir="ltr">{{ t.startDate }} → {{ t.endDate }}</td>
+                <td>{{ t.startDate | dayRange: t.endDate }}</td>
                 <td>
                   <app-tag [tone]="tone[t.status] ?? 'neutral'">{{
                     'education.status.' + t.status | transloco

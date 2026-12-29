@@ -5,6 +5,7 @@ import {
   dayFromNow,
   expect,
   expectNoViolations,
+  fillDate,
   newSession,
   run,
   signIn,
@@ -96,7 +97,7 @@ test('a Supervisor gives sessions a day, adds one and confirms which go with a l
   // One after the other, with the keyboard: the list stays open, and the next one has the focus.
   await turnTo(page, turns);
   await list.first().getByRole('button', { name: 'Set the day' }).click();
-  await list.first().getByLabel('Planned date').fill(first);
+  await fillDate(list.first().getByLabel('Planned date'), first);
   await expectNoViolations(page, 'form of the day of a session', 'app-sessions-card');
   await page.keyboard.press('Enter');
   await expect(dayOf(page, first)).toContainText('Session 1 of 18');
@@ -104,7 +105,7 @@ test('a Supervisor gives sessions a day, adds one and confirms which go with a l
   await expect(list.first()).toContainText('Session 2 of 18');
   await expect(list.first().getByRole('button', { name: 'Set the day' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await list.first().getByLabel('Planned date').fill(second);
+  await fillDate(list.first().getByLabel('Planned date'), second);
   await page.keyboard.press('Enter');
   await expect(dayOf(page, second)).toContainText('Session 2 of 18');
   await expect(undated.getByRole('button', { name: '16 of 18 without a day' })).toBeVisible();
@@ -112,7 +113,7 @@ test('a Supervisor gives sessions a day, adds one and confirms which go with a l
   // A day without school is refused at the field, with the reason, and nothing changes.
   await expect(list.first()).toContainText('Session 3 of 18');
   await list.first().getByRole('button', { name: 'Set the day' }).click();
-  await list.first().getByLabel('Planned date').fill(noSchool);
+  await fillDate(list.first().getByLabel('Planned date'), noSchool);
   await list.first().getByRole('button', { name: 'Save' }).click();
   await expect(list.first().getByRole('alert')).toContainText(
     'The branch has no school on this day of the week',

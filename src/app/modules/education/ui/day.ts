@@ -18,3 +18,17 @@ export class DayPipe implements PipeTransform {
     });
   }
 }
+
+/**
+ * `{{ year.startDate | dayRange: year.endDate }}`: the first and the last day of something, as `day` shows them. Each is isolated, so
+ * that the first one stands at the start of the line in both languages, and its own parts keep their order.
+ */
+@Pipe({ name: 'dayRange', pure: false })
+export class DayRangePipe implements PipeTransform {
+  private readonly day = new DayPipe();
+
+  transform(first: string, last: string): string {
+    const isolated = (day: string) => `\u2066${this.day.transform(day)}\u2069`;
+    return `${isolated(first)} – ${isolated(last)}`;
+  }
+}

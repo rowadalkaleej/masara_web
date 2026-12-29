@@ -120,6 +120,24 @@
     "unavailable": "The service is unavailable. Try again in a moment.",
     "concurrencyConflict": "Someone else changed this record. Reload to see the latest version."
   },
+  "calendar": {
+    "calendar": "Calendar",
+    "open": "Open calendar",
+    "close": "Close calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "previousYears": "Previous 24 years",
+    "nextYears": "Next 24 years",
+    "chooseDay": "Choose the day",
+    "chooseMonthAndYear": "Choose month and year",
+    "formats": {
+      "dd_MM_yyyy": "dd/mm/yyyy",
+      "yyyy_MM_dd": "yyyy-mm-dd",
+      "MM_dd_yyyy": "mm/dd/yyyy"
+    }
+  },
   "validation": {
     "required": "This field is required.",
     "email": "Enter a valid email address.",
@@ -128,6 +146,9 @@
     "length": "The length is not allowed.",
     "range": "The value is out of range.",
     "invalid": "The value is not valid.",
+    "date": "Enter a valid date, like {{day}}.",
+    "date_min": "Choose {{day}} or a later date.",
+    "date_max": "Choose {{day}} or an earlier date.",
     "failed": "Some fields need attention.",
     "both_languages": "Write it in Arabic and in English.",
     "integer": "Enter a whole number.",

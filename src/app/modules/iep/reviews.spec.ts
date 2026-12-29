@@ -106,7 +106,7 @@ describe('recording a review', () => {
   it('asks for a decision for each goal, with none chosen beforehand, and starts on today', async () => {
     const page = await record();
     const day = card(page).querySelector<HTMLInputElement>('#reviewed-on-new')!;
-    expect(day.value).toBe(day.max);
+    expect(day.value).toBe(day.max.split('-').reverse().join('/'));
     expect(document.activeElement).toBe(day);
     expect(chosen(card(page))).toEqual([null, null]);
     expect(card(page).textContent).toContain('iep.reviews.decisionHint');

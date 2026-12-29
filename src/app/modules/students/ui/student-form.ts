@@ -6,7 +6,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, ListSelect, Loaded, LocalNamePipe } from '@shared';
+import { DateField, FormField, ListSelect, Loaded, LocalNamePipe } from '@shared';
 import { shareReplay } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -19,7 +19,6 @@ import {
 } from '../data-access/models';
 import {
   AddressFields,
-  HijriPipe,
   NameFields,
   addressForm,
   addressValue,
@@ -245,11 +244,11 @@ type TextKey =
     NgTemplateOutlet,
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     LocalNamePipe,
     NameFields,
     AddressFields,
-    HijriPipe,
     MatFormField,
     MatInput,
     MatSelect,
@@ -321,25 +320,18 @@ type TextKey =
           </mat-form-field>
         </app-form-field>
         <app-form-field [label]="'students.fields.idIssueDate' | transloco" for="idIssueDate">
-          <mat-form-field>
-            <input matInput id="idIssueDate" type="date" formControlName="idIssueDate" />
-          </mat-form-field>
+          <app-date-field inputId="idIssueDate" formControlName="idIssueDate" />
         </app-form-field>
         <app-form-field [label]="'students.fields.idExpiryDate' | transloco" for="idExpiryDate">
-          <mat-form-field>
-            <input matInput id="idExpiryDate" type="date" formControlName="idExpiryDate" />
-          </mat-form-field>
+          <app-date-field inputId="idExpiryDate" formControlName="idExpiryDate" />
         </app-form-field>
         <app-form-field
           [label]="'students.fields.dateOfBirth' | transloco"
           for="dateOfBirth"
           [required]="true"
-          [hint]="form().controls.dateOfBirth.value | hijri"
           [control]="form().controls.dateOfBirth"
         >
-          <mat-form-field>
-            <input matInput id="dateOfBirth" type="date" formControlName="dateOfBirth" />
-          </mat-form-field>
+          <app-date-field inputId="dateOfBirth" formControlName="dateOfBirth" [showHijri]="true" />
         </app-form-field>
         <app-form-field [label]="'students.fields.birthCountry' | transloco" for="birthCountryId">
           <mat-form-field>
@@ -394,27 +386,13 @@ type TextKey =
           [label]="'students.fields.passportIssueDate' | transloco"
           for="passportIssueDate"
         >
-          <mat-form-field>
-            <input
-              matInput
-              id="passportIssueDate"
-              type="date"
-              formControlName="passportIssueDate"
-            />
-          </mat-form-field>
+          <app-date-field inputId="passportIssueDate" formControlName="passportIssueDate" />
         </app-form-field>
         <app-form-field
           [label]="'students.fields.passportExpiryDate' | transloco"
           for="passportExpiryDate"
         >
-          <mat-form-field>
-            <input
-              matInput
-              id="passportExpiryDate"
-              type="date"
-              formControlName="passportExpiryDate"
-            />
-          </mat-form-field>
+          <app-date-field inputId="passportExpiryDate" formControlName="passportExpiryDate" />
         </app-form-field>
       </div>
 
@@ -477,9 +455,7 @@ type TextKey =
           /></mat-form-field>
         </app-form-field>
         <app-form-field [label]="'students.fields.researchDate' | transloco" for="researchDate">
-          <mat-form-field
-            ><input matInput id="researchDate" type="date" formControlName="researchDate"
-          /></mat-form-field>
+          <app-date-field inputId="researchDate" formControlName="researchDate" />
         </app-form-field>
       </div>
       <mat-checkbox

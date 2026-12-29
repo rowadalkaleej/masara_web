@@ -20,6 +20,7 @@ import { ApiError, EffectiveSettingsService, LanguageService, NotificationServic
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   ConfirmService,
+  DateField,
   FormField,
   HasUnsavedChanges,
   LoadFailed,
@@ -64,6 +65,7 @@ const ITEMS_CHANGED = [
     DxNamePipe,
     DxStudentLinePipe,
     DefinitionPicker,
+    DateField,
     FormField,
     LoadFailed,
     ReviewSectionCard,
@@ -198,15 +200,11 @@ const ITEMS_CHANGED = [
                 [hint]="'diagnosis.approval.optional' | transloco"
                 [control]="form.controls.reviewDate"
               >
-                <mat-form-field>
-                  <input
-                    matInput
-                    id="approval-review-date"
-                    type="date"
-                    [attr.min]="today()"
-                    formControlName="reviewDate"
-                  />
-                </mat-form-field>
+                <app-date-field
+                  inputId="approval-review-date"
+                  [min]="today()"
+                  formControlName="reviewDate"
+                />
               </app-form-field>
             }
           </div>

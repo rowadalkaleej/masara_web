@@ -8,6 +8,7 @@ import {
   choose,
   expect,
   expectNoViolations,
+  fillDate,
   newSession,
   signIn,
   switchBranch,
@@ -104,7 +105,7 @@ test('a Supervisor adds a behaviour plan linked to a Quantity objective, a trans
   const transition = sections.locator('app-transition-plan-card');
   await transition.getByRole('button', { name: 'Start the plan' }).click();
   await choose(transition.locator('#transition-type'), 'Next stage');
-  await transition.locator('#transition-date').fill('2099-09-01');
+  await fillDate(transition.locator('#transition-date'), '2099-09-01');
   await transition.getByRole('button', { name: 'Save' }).click();
   await expect(transition).toContainText('Next stage');
   await transition.getByRole('button', { name: 'Add an action' }).click();
@@ -114,7 +115,7 @@ test('a Supervisor adds a behaviour plan linked to a Quantity objective, a trans
     .getByRole('option', { name: /Mohamed/ })
     .first()
     .click();
-  await transition.locator('#due-date-new').fill('2020-01-01');
+  await fillDate(transition.locator('#due-date-new'), '2020-01-01');
   await expectNoViolations(page, 'form of a transition action');
   await transition.getByRole('button', { name: 'Save' }).click();
   const action = transition.locator('app-section-entry.action');

@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors, inlineApiErrorKey } from '@shared';
+import { DateField, FormField, applyDefinitionErrors, inlineApiErrorKey } from '@shared';
 import { Observable } from 'rxjs';
 import {
   AcademicYearDetails,
@@ -37,6 +37,7 @@ export interface YearDialogData {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     MatDialogTitle,
     MatDialogContent,
@@ -82,9 +83,7 @@ export interface YearDialogData {
             [required]="true"
             [control]="form.controls.startDate"
           >
-            <mat-form-field>
-              <input matInput id="yearStart" type="date" formControlName="startDate" />
-            </mat-form-field>
+            <app-date-field inputId="yearStart" formControlName="startDate" />
           </app-form-field>
           <app-form-field
             [label]="'education.fields.endDate' | transloco"
@@ -92,9 +91,7 @@ export interface YearDialogData {
             [required]="true"
             [control]="form.controls.endDate"
           >
-            <mat-form-field>
-              <input matInput id="yearEnd" type="date" formControlName="endDate" />
-            </mat-form-field>
+            <app-date-field inputId="yearEnd" formControlName="endDate" />
           </app-form-field>
           <app-form-field
             [label]="'definitions.fields.descriptionAr' | transloco"
@@ -205,6 +202,7 @@ export interface TermDialogData {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     MatDialogTitle,
     MatDialogContent,
@@ -252,16 +250,12 @@ export interface TermDialogData {
             [required]="true"
             [control]="form.controls.startDate"
           >
-            <mat-form-field>
-              <input
-                matInput
-                id="termStart"
-                type="date"
-                formControlName="startDate"
-                [min]="data.yearStart"
-                [max]="data.yearEnd"
-              />
-            </mat-form-field>
+            <app-date-field
+              inputId="termStart"
+              formControlName="startDate"
+              [min]="data.yearStart"
+              [max]="data.yearEnd"
+            />
           </app-form-field>
           <app-form-field
             [label]="'education.fields.endDate' | transloco"
@@ -269,16 +263,12 @@ export interface TermDialogData {
             [required]="true"
             [control]="form.controls.endDate"
           >
-            <mat-form-field>
-              <input
-                matInput
-                id="termEnd"
-                type="date"
-                formControlName="endDate"
-                [min]="data.yearStart"
-                [max]="data.yearEnd"
-              />
-            </mat-form-field>
+            <app-date-field
+              inputId="termEnd"
+              formControlName="endDate"
+              [min]="data.yearStart"
+              [max]="data.yearEnd"
+            />
           </app-form-field>
           <app-form-field
             [label]="'education.fields.kind' | transloco"

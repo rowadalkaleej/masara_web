@@ -23,7 +23,7 @@ import { Router } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { FormField, HasUnsavedChanges, PageHeader, Tag } from '@shared';
+import { DateField, FormField, HasUnsavedChanges, PageHeader, Tag } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import {
   ActivityOffer,
@@ -74,6 +74,7 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
     ReactiveFormsModule,
     TranslocoPipe,
     PageHeader,
+    DateField,
     FormField,
     MatButton,
     MatCheckbox,
@@ -172,15 +173,11 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
                     [for]="'due-on-' + i"
                     [control]="group.controls.dueOn"
                   >
-                    <mat-form-field>
-                      <input
-                        matInput
-                        type="date"
-                        formControlName="dueOn"
-                        [id]="'due-on-' + i"
-                        [attr.min]="o.today"
-                      />
-                    </mat-form-field>
+                    <app-date-field
+                      formControlName="dueOn"
+                      [inputId]="'due-on-' + i"
+                      [min]="o.today"
+                    />
                   </app-form-field>
                 } @else {
                   <p class="offered muted" dir="auto">{{ a.instruction | sentText }}</p>
