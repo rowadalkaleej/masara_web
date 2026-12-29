@@ -186,7 +186,7 @@ describe('how a session form stands, on its page', () => {
     expect(tab.querySelector('button, [role="alert"]')).toBeNull();
 
     await page.press('common.retry');
-    expect(tab.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(tab.querySelector('app-skeleton')).not.toBeNull();
     page.http
       .expectOne(`${FORM}/versions`)
       .flush({ hasUnpublishedChanges: true, activeIeps: 0, versions: [] });

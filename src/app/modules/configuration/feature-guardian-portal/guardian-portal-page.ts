@@ -51,7 +51,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
       <form class="card" [formGroup]="form" (ngSubmit)="submit(p)" novalidate>
         <p class="state">
           <span role="status">
-            <app-tag [tone]="p.isClosed ? 'danger' : 'success'">{{
+            <app-tag [tone]="p.isClosed ? 'problem' : 'success'">{{
               (p.isClosed
                 ? 'configuration.guardianPortal.closed'
                 : 'configuration.guardianPortal.open'

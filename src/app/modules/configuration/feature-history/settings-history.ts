@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -13,7 +13,6 @@ import {
   DataTableColumn,
   DateField,
   EmptyState,
-  FormField,
   LocalNamePipe,
   PageHeader,
   PageQuery,
@@ -41,14 +40,12 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
     PageHeader,
     DataTable,
     DateField,
-    FormField,
     EmptyState,
     AppDatePipe,
     LocalNamePipe,
     SettingValueText,
     MatButton,
     MatFormField,
-    MatLabel,
     MatSelect,
     MatOption,
   ],
@@ -60,49 +57,81 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
     />
 
     <div class="toolbar">
-      <mat-form-field>
-        <mat-label>{{ 'configuration.history.category' | transloco }}</mat-label>
-        <mat-select [ngModel]="category() ?? null" (ngModelChange)="filter({ category: $event })">
-          <mat-option [value]="null">{{ 'configuration.history.all' | transloco }}</mat-option>
-          @for (c of categoryOptions; track c) {
-            <mat-option [value]="c">{{ 'configuration.categories.' + c | transloco }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'configuration.history.level' | transloco }}</mat-label>
-        <mat-select [ngModel]="level() ?? null" (ngModelChange)="filter({ level: $event })">
-          <mat-option [value]="null">{{ 'configuration.history.all' | transloco }}</mat-option>
-          @for (l of levelOptions; track l) {
-            <mat-option [value]="l">{{ 'configuration.levels.' + l | transloco }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>{{ 'configuration.history.branch' | transloco }}</mat-label>
-        <mat-select [ngModel]="branchId() ?? null" (ngModelChange)="filter({ branchId: $event })">
-          <mat-option [value]="null">{{ 'configuration.history.all' | transloco }}</mat-option>
-          @for (b of branches(); track b.id) {
-            <mat-option [value]="b.id"
-              ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
-            >
-          }
-        </mat-select>
-      </mat-form-field>
-      <app-form-field [label]="'configuration.history.from' | transloco" for="history-from">
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'configuration.history.category' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [aria-label]="'configuration.history.category' | transloco"
+            [ngModel]="category() ?? null"
+            (ngModelChange)="filter({ category: $event })"
+          >
+            <mat-option [value]="null">{{ 'configuration.history.all' | transloco }}</mat-option>
+            @for (c of categoryOptions; track c) {
+              <mat-option [value]="c">{{ 'configuration.categories.' + c | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'configuration.history.level' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [aria-label]="'configuration.history.level' | transloco"
+            [ngModel]="level() ?? null"
+            (ngModelChange)="filter({ level: $event })"
+          >
+            <mat-option [value]="null">{{ 'configuration.history.all' | transloco }}</mat-option>
+            @for (l of levelOptions; track l) {
+              <mat-option [value]="l">{{ 'configuration.levels.' + l | transloco }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'configuration.history.branch' | transloco
+        }}</span>
+        <mat-form-field>
+          <mat-select
+            [aria-label]="'configuration.history.branch' | transloco"
+            [ngModel]="branchId() ?? null"
+            (ngModelChange)="filter({ branchId: $event })"
+          >
+            <mat-option [value]="null">{{ 'configuration.history.all' | transloco }}</mat-option>
+            @for (b of branches(); track b.id) {
+              <mat-option [value]="b.id"
+                ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
+              >
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'configuration.history.from' | transloco
+        }}</span>
         <app-date-field
           inputId="history-from"
+          [label]="'configuration.history.from' | transloco"
           [ngModel]="from() ?? ''"
           (ngModelChange)="filter({ from: $event })"
         />
-      </app-form-field>
-      <app-form-field [label]="'configuration.history.to' | transloco" for="history-to">
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'configuration.history.to' | transloco
+        }}</span>
         <app-date-field
           inputId="history-to"
+          [label]="'configuration.history.to' | transloco"
           [ngModel]="to() ?? ''"
           (ngModelChange)="filter({ to: $event })"
         />
-      </app-form-field>
+      </div>
       @if (key()) {
         <button matButton type="button" class="key" (click)="filter({ key: null })">
           {{ 'configuration.settings.' + key() + '.label' | transloco }} ✕
@@ -162,17 +191,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
       <app-empty-state empty [title]="'configuration.history.empty' | transloco" />
     </app-data-table>
   `,
-  styles: `
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 12px;
-      align-items: center;
-    }
-    .toolbar mat-form-field {
-      min-width: 10rem;
-    }
-  `,
+  styles: ``,
 })
 export class SettingsHistory {
   private readonly api = inject(ConfigurationApi);

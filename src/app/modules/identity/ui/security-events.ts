@@ -20,7 +20,6 @@ import {
   DataTableColumn,
   DateField,
   EmptyState,
-  FormField,
   LevelBadge,
   PageQuery,
   translationChanges,
@@ -47,7 +46,6 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
     TranslocoPipe,
     DataTable,
     DateField,
-    FormField,
     EmptyState,
     LevelBadge,
     LocalNamePipe,
@@ -59,42 +57,62 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
   template: `
     @if (filters()) {
       <div class="toolbar">
-        <mat-form-field>
-          <mat-select
-            [ngModel]="type()"
-            (ngModelChange)="set(type, $event)"
-            [placeholder]="'identity.events.type' | transloco"
-            [aria-label]="'identity.events.type' | transloco"
-          >
-            <mat-option [value]="null">{{ 'identity.events.allTypes' | transloco }}</mat-option>
-            @for (t of types(); track t) {
-              <mat-option [value]="t">{{ 'identity.events.types.' + t | transloco }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="branchId()"
-            (ngModelChange)="set(branchId, $event)"
-            [placeholder]="'identity.users.branch' | transloco"
-            [aria-label]="'identity.users.branch' | transloco"
-          >
-            <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
-            @for (b of branches(); track b.id) {
-              <mat-option [value]="b.id">{{ b | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <app-form-field [label]="'identity.events.from' | transloco" for="events-from">
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.events.type' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="type()"
+              (ngModelChange)="set(type, $event)"
+              [aria-label]="'identity.events.type' | transloco"
+            >
+              <mat-option [value]="null">{{ 'identity.events.allTypes' | transloco }}</mat-option>
+              @for (t of types(); track t) {
+                <mat-option [value]="t">{{ 'identity.events.types.' + t | transloco }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.users.branch' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="branchId()"
+              (ngModelChange)="set(branchId, $event)"
+              [aria-label]="'identity.users.branch' | transloco"
+            >
+              <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
+              @for (b of branches(); track b.id) {
+                <mat-option [value]="b.id">{{ b | localName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.events.from' | transloco
+          }}</span>
           <app-date-field
             inputId="events-from"
+            [label]="'identity.events.from' | transloco"
             [ngModel]="from()"
             (ngModelChange)="set(from, $event)"
           />
-        </app-form-field>
-        <app-form-field [label]="'identity.events.to' | transloco" for="events-to">
-          <app-date-field inputId="events-to" [ngModel]="to()" (ngModelChange)="set(to, $event)" />
-        </app-form-field>
+        </div>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.events.to' | transloco
+          }}</span>
+          <app-date-field
+            inputId="events-to"
+            [label]="'identity.events.to' | transloco"
+            [ngModel]="to()"
+            (ngModelChange)="set(to, $event)"
+          />
+        </div>
         @if (type() || branchId() || from() || to()) {
           <button matButton type="button" (click)="clear()">
             {{ 'identity.events.clear' | transloco }}

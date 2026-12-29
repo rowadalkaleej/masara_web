@@ -29,9 +29,9 @@ export type DefaultOf = 'this range' | { ranges: string };
       @if (!t.isActive) {
         <app-status-badge status="inactive" />
       } @else if (isStandard()) {
-        <app-tag tone="primary">{{ 'catalog.iepTemplates.standard' | transloco }}</app-tag>
+        <app-tag tone="information">{{ 'catalog.iepTemplates.standard' | transloco }}</app-tag>
       } @else if (defaultOf(); as d) {
-        <app-tag tone="primary">{{ 'catalog.ageRanges.defaultTemplate' | transloco }}</app-tag>
+        <app-tag tone="information">{{ 'catalog.ageRanges.defaultTemplate' | transloco }}</app-tag>
         @if (d !== 'this range') {
           &ngsp;<bdi>{{ d.ranges }}</bdi>
         }

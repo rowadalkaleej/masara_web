@@ -15,11 +15,11 @@ import { MeasureText } from './measure-text';
     @let p = point();
     <div class="line">
       <span>{{ p | localName }}</span>
-      <app-tag [tone]="p.isStrength ? 'success' : 'warning'">{{
+      <app-tag [tone]="p.isStrength ? 'success' : 'information'">{{
         (p.isStrength ? 'iep.points.strength' : 'iep.points.weakPoint') | transloco
       }}</app-tag>
       @if (waitsFor(); as wait) {
-        <app-tag [tone]="wait === 'Pick' ? 'primary' : 'gold'">{{
+        <app-tag [tone]="wait === 'Pick' ? 'information' : 'waiting'">{{
           'iep.points.waitsFor.' + wait | transloco
         }}</app-tag>
       }

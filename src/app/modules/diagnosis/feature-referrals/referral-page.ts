@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, PageHeader } from '@shared';
+import { AppDatePipe, ConfirmService, PageHeader, Skeleton } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { Referral } from '../data-access/models';
@@ -41,6 +41,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
     ReferralStateTag,
     DxStudentStatusTag,
     MatButton,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -104,7 +105,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
         </section>
       }
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [DX_STYLES],

@@ -28,6 +28,8 @@ import {
   namesOfBranches,
   namesOfList,
   namesOneByOne,
+  Skeleton,
+  LoadFailed,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -72,6 +74,8 @@ import { UserAccessTab } from './user-access';
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    Skeleton,
+    LoadFailed,
   ],
   template: `
     @if (user(); as u) {
@@ -172,7 +176,7 @@ import { UserAccessTab } from './user-access';
         <div class="alert alert-danger" role="alert">{{ m | transloco }}</div>
       }
 
-      <mat-tab-group animationDuration="0ms" (selectedIndexChange)="onTab($event)">
+      <mat-tab-group (selectedIndexChange)="onTab($event)">
         <mat-tab [label]="'identity.users.profile' | transloco">
           <form class="card tab" [formGroup]="form" (ngSubmit)="save(u)" novalidate>
             <div class="form-grid">
@@ -235,7 +239,7 @@ import { UserAccessTab } from './user-access';
         </mat-tab>
         <mat-tab [label]="'identity.users.access' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-user-access [userId]="u.id" /></div>
+            <app-user-access [userId]="u.id" />
           </ng-template>
         </mat-tab>
         <mat-tab
@@ -263,6 +267,10 @@ import { UserAccessTab } from './user-access';
           </ng-template>
         </mat-tab>
       </mat-tab-group>
+    } @else if (failed()) {
+      <app-load-failed (retry)="load()" />
+    } @else {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -280,9 +288,6 @@ import { UserAccessTab } from './user-access';
       font-size: 12px;
       font-weight: 600;
       color: var(--color-warning);
-    }
-    .tab {
-      margin-block-start: 12px;
     }
     .history {
       margin-block-start: 16px;
@@ -318,6 +323,8 @@ export class UserDetailsPage implements OnInit {
     profile: personProfileForm(),
   });
 
+  /** The user could not be read. */
+  protected readonly failed = signal(false);
   protected readonly history = (page: number, pageSize: number) =>
     this.api.userHistory(this.userId(), page, pageSize);
   protected readonly references: AuditReferences = {
@@ -459,10 +466,14 @@ export class UserDetailsPage implements OnInit {
     });
   }
 
-  private load(): void {
+  protected load(): void {
+    this.failed.set(false);
     this.api.user(this.userId()).subscribe({
       next: (user) => this.apply(user),
-      error: (error: ApiError) => showNotFoundOn404(this.router, error),
+      error: (error: ApiError) => {
+        this.failed.set(true);
+        showNotFoundOn404(this.router, error);
+      },
     });
   }
 

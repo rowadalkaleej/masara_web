@@ -283,7 +283,7 @@ export class TransitionActionForm extends SectionForm {
             @if (a.isDone) {
               <app-tag mark tone="success">{{ 'iep.transition.done' | transloco }}</app-tag>
             } @else if (!i.ended && a.dueDate < today()) {
-              <app-tag mark tone="danger">{{ 'iep.transition.overdue' | transloco }}</app-tag>
+              <app-tag mark tone="problem">{{ 'iep.transition.overdue' | transloco }}</app-tag>
             }
             <ng-template #editor>
               <app-transition-action-form [action]="a" (closed)="item.close()" />

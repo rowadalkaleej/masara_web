@@ -20,9 +20,7 @@ import { SessionsTable } from '../ui/sessions-table';
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
-    <div class="card">
-      <app-sessions-table [sessions]="sessions()" (end)="end($event)" />
-    </div>
+    <app-sessions-table [sessions]="sessions()" (end)="end($event)" />
   `,
 })
 export class MySessions implements OnInit {

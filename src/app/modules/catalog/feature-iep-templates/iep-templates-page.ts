@@ -122,7 +122,6 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
             [ngModel]="status() ?? null"
             (ngModelChange)="filter({ status: $event })"
             [aria-label]="'definitions.fields.status' | transloco"
-            [placeholder]="'definitions.list.allStatuses' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
             <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
@@ -139,7 +138,6 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
             [ngModel]="review() ?? null"
             (ngModelChange)="filter({ review: $event })"
             [aria-label]="'definitions.review.label' | transloco"
-            [placeholder]="'definitions.review.all' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
             <mat-option value="needed">{{ unreviewedKey(config()) | transloco }}</mat-option>
@@ -156,7 +154,6 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
             [ngModel]="chosen()"
             (ngModelChange)="filter({ ageRange: $event })"
             [aria-label]="'catalog.ageRanges.singular' | transloco"
-            [placeholder]="'definitions.list.any' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>
             @for (r of ranges(); track r.id) {

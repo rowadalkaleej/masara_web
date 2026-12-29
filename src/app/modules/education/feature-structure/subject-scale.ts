@@ -168,85 +168,89 @@ type ComponentForm = FormGroup<{
         <p class="muted">
           {{ 'education.scale.componentsHint' | transloco: { total: componentsTotal() } }}
         </p>
-        <table class="components">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'education.scale.term' | transloco }}</th>
-              <th scope="col">{{ 'education.scale.nameAr' | transloco }}</th>
-              <th scope="col">{{ 'education.scale.nameEn' | transloco }}</th>
-              <th scope="col">{{ 'education.scale.componentMax' | transloco }}</th>
-              <th scope="col">
-                <span class="sr-only">{{ 'common.actions' | transloco }}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody formArrayName="components">
-            @for (c of form.controls.components.controls; track c; let i = $index) {
-              <tr [formGroupName]="i">
-                <td>
-                  <mat-form-field subscriptSizing="dynamic">
-                    <input
-                      matInput
-                      type="number"
-                      min="1"
-                      max="6"
-                      formControlName="termSequence"
-                      dir="ltr"
-                      [attr.aria-label]="'education.scale.term' | transloco"
-                    />
-                  </mat-form-field>
-                </td>
-                <td>
-                  <mat-form-field subscriptSizing="dynamic">
-                    <input
-                      matInput
-                      formControlName="nameAr"
-                      [attr.aria-label]="'education.scale.nameAr' | transloco"
-                    />
-                  </mat-form-field>
-                </td>
-                <td>
-                  <mat-form-field subscriptSizing="dynamic">
-                    <input
-                      matInput
-                      formControlName="nameEn"
-                      dir="ltr"
-                      [attr.aria-label]="'education.scale.nameEn' | transloco"
-                    />
-                  </mat-form-field>
-                </td>
-                <td>
-                  <mat-form-field subscriptSizing="dynamic">
-                    <input
-                      matInput
-                      type="number"
-                      min="0"
-                      formControlName="maxMark"
-                      dir="ltr"
-                      [attr.aria-label]="'education.scale.componentMax' | transloco"
-                    />
-                  </mat-form-field>
-                </td>
-                <td>
-                  @if (canManage()) {
-                    <button
-                      matIconButton
-                      type="button"
-                      (click)="removeComponent(i)"
-                      [attr.aria-label]="'education.scale.removeComponent' | transloco"
-                    >
-                      <mat-icon svgIcon="delete" />
-                    </button>
-                  }
-                </td>
-              </tr>
-            } @empty {
+        <div class="grid-frame">
+          <table class="components grid-table">
+            <thead>
               <tr>
-                <td colspan="5" class="muted">{{ 'education.scale.noComponents' | transloco }}</td>
+                <th scope="col">{{ 'education.scale.term' | transloco }}</th>
+                <th scope="col">{{ 'education.scale.nameAr' | transloco }}</th>
+                <th scope="col">{{ 'education.scale.nameEn' | transloco }}</th>
+                <th scope="col">{{ 'education.scale.componentMax' | transloco }}</th>
+                <th scope="col">
+                  <span class="sr-only">{{ 'common.actions' | transloco }}</span>
+                </th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody formArrayName="components">
+              @for (c of form.controls.components.controls; track c; let i = $index) {
+                <tr [formGroupName]="i">
+                  <td>
+                    <mat-form-field subscriptSizing="dynamic">
+                      <input
+                        matInput
+                        type="number"
+                        min="1"
+                        max="6"
+                        formControlName="termSequence"
+                        dir="ltr"
+                        [attr.aria-label]="'education.scale.term' | transloco"
+                      />
+                    </mat-form-field>
+                  </td>
+                  <td>
+                    <mat-form-field subscriptSizing="dynamic">
+                      <input
+                        matInput
+                        formControlName="nameAr"
+                        [attr.aria-label]="'education.scale.nameAr' | transloco"
+                      />
+                    </mat-form-field>
+                  </td>
+                  <td>
+                    <mat-form-field subscriptSizing="dynamic">
+                      <input
+                        matInput
+                        formControlName="nameEn"
+                        dir="ltr"
+                        [attr.aria-label]="'education.scale.nameEn' | transloco"
+                      />
+                    </mat-form-field>
+                  </td>
+                  <td>
+                    <mat-form-field subscriptSizing="dynamic">
+                      <input
+                        matInput
+                        type="number"
+                        min="0"
+                        formControlName="maxMark"
+                        dir="ltr"
+                        [attr.aria-label]="'education.scale.componentMax' | transloco"
+                      />
+                    </mat-form-field>
+                  </td>
+                  <td>
+                    @if (canManage()) {
+                      <button
+                        matIconButton
+                        type="button"
+                        (click)="removeComponent(i)"
+                        [attr.aria-label]="'education.scale.removeComponent' | transloco"
+                      >
+                        <mat-icon svgIcon="delete" />
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="muted">
+                    {{ 'education.scale.noComponents' | transloco }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
         @if (canManage()) {
           <div class="actions">
@@ -270,21 +274,13 @@ type ComponentForm = FormGroup<{
       margin: 24px 0 4px;
       font-size: 15px;
     }
-    .components {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .components th {
-      text-align: start;
-      font-weight: 600;
-      padding: 4px;
-    }
     .components td {
       padding: 4px;
       vertical-align: top;
     }
     .components mat-form-field {
       inline-size: 100%;
+      min-inline-size: 7rem;
     }
     .actions {
       display: flex;

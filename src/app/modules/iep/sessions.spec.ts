@@ -139,7 +139,7 @@ describe('the week of the sessions on the page of an IEP', () => {
     ]);
     const labels = (tone: string) =>
       [...card(page).querySelectorAll(`app-session-mark > app-tag .tag-${tone}`)].map(words);
-    expect(labels('gold')).toEqual([
+    expect(labels('waiting')).toEqual([
       'iep.sessions.marks.needsRecording',
       'iep.sessions.marks.waitingChange',
     ]);

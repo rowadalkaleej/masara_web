@@ -17,6 +17,7 @@ import {
   ConfirmService,
   HasUnsavedChanges,
   PageHeader,
+  Skeleton,
   StudentAbovePipe,
 } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
@@ -64,6 +65,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     SectionsCard,
     WeakPointLineCard,
     MatButton,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -236,7 +238,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
         }
       </section>
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [

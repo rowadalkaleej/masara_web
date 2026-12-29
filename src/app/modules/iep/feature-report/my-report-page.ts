@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, PageHeader } from '@shared';
+import { LoadFailed, PageHeader, Skeleton } from '@shared';
 import { openedReport } from '../data-access/opened-report';
 import { IepStudentNamePipe } from '../ui/iep-ui';
 import { ReportReader } from './report-reader';
@@ -19,6 +19,7 @@ import { ReportReader } from './report-reader';
     ReportReader,
     RouterLink,
     TranslocoPipe,
+    Skeleton,
   ],
   template: `
     @let r = opened.report();
@@ -65,7 +66,7 @@ import { ReportReader } from './report-reader';
     } @else if (opened.failed()) {
       <app-load-failed (retry)="opened.retry()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: `

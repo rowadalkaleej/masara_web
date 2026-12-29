@@ -38,7 +38,7 @@ export interface PickedOffer {
           </h3>
           <div class="marks">
             @for (r of o.ageRanges; track r.id) {
-              <app-tag tone="primary"
+              <app-tag tone="information"
                 ><bdi>{{ r | localName }}</bdi></app-tag
               >
             } @empty {

@@ -206,7 +206,7 @@ describe('StandardSetPage', () => {
       [{ path: 'catalog/standard-set', component: StandardSetPage }],
       READER,
     );
-    expect(el.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
   });
 
   it('says that the set could not be loaded instead of showing an empty one, and tries again', async () => {

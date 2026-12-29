@@ -46,7 +46,9 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
               <h3>
                 {{ a.accommodation | localName }}
                 @if (a.mark) {
-                  <app-tag tone="gold">{{ 'iep.classView.marks.' + a.mark | transloco }}</app-tag>
+                  <app-tag tone="information">{{
+                    'iep.classView.marks.' + a.mark | transloco
+                  }}</app-tag>
                 }
               </h3>
               <dl class="fields">

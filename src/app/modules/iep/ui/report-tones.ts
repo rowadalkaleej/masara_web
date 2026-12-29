@@ -7,5 +7,5 @@ export const REPORT_TONES: Record<ReportStatus, TagTone> = {
   Published: 'success',
   Discarded: 'neutral',
   Replaced: 'neutral',
-  Withdrawn: 'danger',
+  Withdrawn: 'problem',
 };

@@ -120,7 +120,7 @@ interface ListedReport extends ProgressReportSummary {
                   <app-tag>{{ 'iep.reports.olderVersion' | transloco }}</app-tag>
                 }
                 @if (r.dataChanged) {
-                  <app-tag tone="gold">{{ 'iep.report.dataChanged.title' | transloco }}</app-tag>
+                  <app-tag tone="waiting">{{ 'iep.report.dataChanged.title' | transloco }}</app-tag>
                 }
               </div>
               <div class="muted">

@@ -65,7 +65,7 @@ import { SpecializationNames } from './specialization-names';
           @for (r of t.requiredSpecializations; track r.specialization.id) {
             <li>
               {{ r.specialization | localName }}
-              <app-tag [tone]="r.isCovered ? 'success' : 'warning'">{{
+              <app-tag [tone]="r.isCovered ? 'success' : 'waiting'">{{
                 'diagnosis.careTeam.' + (r.isCovered ? 'covered' : 'notCovered') | transloco
               }}</app-tag>
             </li>
@@ -80,7 +80,9 @@ import { SpecializationNames } from './specialization-names';
               <div class="who">
                 <span class="name">{{ m.user | dxName }}</span>
                 @if (m.isOutsideSpecialization) {
-                  <app-tag tone="warning">{{ 'diagnosis.careTeam.outside' | transloco }}</app-tag>
+                  <app-tag tone="information">{{
+                    'diagnosis.careTeam.outside' | transloco
+                  }}</app-tag>
                 }
                 <app-specialization-names class="line" [specializations]="m.specializations" />
                 <span class="muted line">

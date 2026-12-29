@@ -27,7 +27,7 @@ import { MeasureText } from './measure-text';
         <span class="muted">{{ 'iep.objectives.check.tooFew' | transloco }}</span>
       }
     } @else if (c.isDue) {
-      <app-tag tone="gold">{{ 'iep.objectives.check.due' | transloco }}</app-tag>
+      <app-tag tone="waiting">{{ 'iep.objectives.check.due' | transloco }}</app-tag>
     } @else if (store.asksForWork()) {
       {{ 'iep.objectives.check.again' | transloco: { date: (c.checkOn | appDate | iepIsolated) } }}
     }
@@ -60,7 +60,7 @@ export class FollowUpCheckView {
     if (isHolding) return { key: 'holding', tone: 'success' };
     // A Supervisor decides what follows.
     const isAbove = this.objective().direction === 'LowerIsBetter';
-    return { key: isAbove ? 'above' : 'below', tone: 'gold' };
+    return { key: isAbove ? 'above' : 'below', tone: 'waiting' };
   });
 }
 

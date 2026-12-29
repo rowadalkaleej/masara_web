@@ -28,10 +28,10 @@ const dialog = () => document.querySelector('mat-dialog-container');
 describe('the page of a definition', () => {
   it('shows that it is loading, then that it could not be loaded, and tries again', async () => {
     const page = await open('/catalog/goals/g1');
-    expect(page.el.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(page.el.querySelector('app-skeleton')).not.toBeNull();
     page.http.expectOne(`${API}/goals/g1`).flush(null, { status: 503, statusText: 'Unavailable' });
     await page.tick();
-    expect(page.el.querySelector('mat-progress-bar')).toBeNull();
+    expect(page.el.querySelector('app-skeleton')).toBeNull();
     page.el.querySelector<HTMLElement>('app-load-failed button')!.click();
     await page.tick();
     page.http.expectOne(`${API}/goals/g1`).flush(detailsOf('g1', 'goal'));

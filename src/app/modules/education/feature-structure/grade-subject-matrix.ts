@@ -76,8 +76,10 @@ type Mode = 'grade' | 'subject';
           'education.gradeSubjects.bySubject' | transloco
         }}</mat-button-toggle>
       </mat-button-toggle-group>
-      <div class="field">
-        <span id="gs-term-label">{{ 'education.gradeSubjects.term' | transloco }}</span>
+      <div class="filter">
+        <span class="filter-label" id="gs-term-label">{{
+          'education.gradeSubjects.term' | transloco
+        }}</span>
         <app-list-select
           inputId="gs-term"
           [ngModel]="termId()"
@@ -88,8 +90,10 @@ type Mode = 'grade' | 'subject';
         />
       </div>
       @if (mode() === 'subject') {
-        <div class="field">
-          <span id="gs-subject-label">{{ 'education.gradeSubjects.subject' | transloco }}</span>
+        <div class="filter">
+          <span class="filter-label" id="gs-subject-label">{{
+            'education.gradeSubjects.subject' | transloco
+          }}</span>
           <app-list-select
             inputId="gs-subject"
             [ngModel]="subjectId()"
@@ -99,14 +103,17 @@ type Mode = 'grade' | 'subject';
           />
         </div>
       }
-      <div class="field program">
-        <label for="gsProgram">{{ 'education.gradeSubjects.program' | transloco }}</label>
+      <div class="filter program">
+        <label class="filter-label" for="gsProgram">{{
+          'education.gradeSubjects.program' | transloco
+        }}</label>
         <app-definition-picker
           inputId="gsProgram"
           type="education.program"
           [ngModel]="programId()"
           (ngModelChange)="selectProgram($event)"
           [label]="'education.gradeSubjects.program' | transloco"
+          [placeholder]="'education.gradeSubjects.everyProgram' | transloco"
         />
       </div>
     </div>
@@ -117,9 +124,9 @@ type Mode = 'grade' | 'subject';
       }
     </p>
     @if (data(); as d) {
-      <div class="scroll">
+      <div class="grid-frame">
         <table
-          class="matrix"
+          class="matrix grid-table"
           role="grid"
           [attr.aria-label]="'education.gradeSubjects.title' | transloco"
         >
@@ -223,15 +230,11 @@ type Mode = 'grade' | 'subject';
       align-items: flex-end;
       flex-wrap: wrap;
     }
-    .field {
-      display: grid;
-      gap: 4px;
-      min-inline-size: 20rem;
-      font-weight: 600;
-      font-size: 13px;
+    .filter {
+      min-inline-size: min(20rem, 100%);
     }
     .program {
-      min-inline-size: 18rem;
+      min-inline-size: min(18rem, 100%);
     }
     .hint {
       margin-block: 8px 12px;
@@ -242,12 +245,6 @@ type Mode = 'grade' | 'subject';
         var(--color-gold) 0 3px,
         transparent 3.5px
       );
-    }
-    .scroll {
-      overflow-x: auto;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md, 8px);
-      background: var(--color-surface);
     }
     .matrix {
       border-collapse: separate;
@@ -261,13 +258,9 @@ type Mode = 'grade' | 'subject';
       text-align: center;
       font-size: 13px;
     }
-    thead th {
-      background: var(--color-surface-muted);
-    }
     .sub {
       font-weight: 400;
       font-size: 12px;
-      color: var(--color-text-muted);
     }
     .sticky {
       position: sticky;
@@ -275,6 +268,9 @@ type Mode = 'grade' | 'subject';
       background: var(--color-surface);
       text-align: start;
       min-inline-size: 12rem;
+    }
+    thead .sticky {
+      background: var(--color-primary);
     }
     .stage th {
       background: var(--color-primary-soft);

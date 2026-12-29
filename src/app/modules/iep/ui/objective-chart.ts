@@ -201,7 +201,7 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
       {{ (showsTable() ? 'iep.chart.hideTable' : 'iep.chart.showTable') | transloco }}
     </button>
     <div class="table" [class.cdk-visually-hidden]="!showsTable()">
-      <table>
+      <table class="grid-table">
         <caption class="cdk-visually-hidden">
           {{
             'iep.chart.title' | transloco
@@ -329,21 +329,11 @@ const KEYS: Record<string, (at: number, last: number) => number> = {
     .table {
       margin-block-start: 12px;
     }
-    table {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
     th,
     td {
       padding: 8px;
       border-block-end: 1px solid var(--color-border);
       text-align: start;
-    }
-    th {
-      font-size: 13px;
-      font-weight: 500;
-      color: #fff;
-      background: var(--color-primary);
     }
     /* A result is a number, so it stands at the end. */
     th:nth-child(2),

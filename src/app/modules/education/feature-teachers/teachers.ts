@@ -228,20 +228,32 @@ export class TeacherSpecializationFields {
           [placeholder]="'education.teachers.search' | transloco"
         />
       </mat-form-field>
-      <app-definition-picker
-        type="education.subject"
-        inputId="filter-subject"
-        [label]="'education.fields.subject' | transloco"
-        [ngModel]="subjectId()"
-        (ngModelChange)="subjectId.set($event)"
-      />
-      <app-definition-picker
-        type="education.grade"
-        inputId="filter-grade"
-        [label]="'education.fields.grade' | transloco"
-        [ngModel]="gradeId()"
-        (ngModelChange)="gradeId.set($event)"
-      />
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.subject' | transloco
+        }}</span>
+        <app-definition-picker
+          type="education.subject"
+          inputId="filter-subject"
+          [label]="'education.fields.subject' | transloco"
+          [placeholder]="'definitions.list.any' | transloco"
+          [ngModel]="subjectId()"
+          (ngModelChange)="subjectId.set($event)"
+        />
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.grade' | transloco
+        }}</span>
+        <app-definition-picker
+          type="education.grade"
+          inputId="filter-grade"
+          [label]="'education.fields.grade' | transloco"
+          [placeholder]="'definitions.list.any' | transloco"
+          [ngModel]="gradeId()"
+          (ngModelChange)="gradeId.set($event)"
+        />
+      </div>
     </div>
     @if (failed()) {
       <app-load-failed (retry)="reload()" />
@@ -266,7 +278,7 @@ export class TeacherSpecializationFields {
             @case ('subjects') {
               <span class="chips">
                 @for (s of row.subjects; track s.id) {
-                  <app-tag [tone]="s.id === row.primarySubjectId ? 'primary' : 'neutral'">{{
+                  <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
                     s | localName
                   }}</app-tag>
                 }
@@ -792,8 +804,8 @@ export class TeacherDetailsPage {
     return b ? (this.lang() === 'ar' ? b.nameAr : b.nameEn) : '…';
   }
 
-  protected refTone(r: TeacherRef, primary: boolean): 'primary' | 'neutral' | 'warning' {
-    return !r.isActive ? 'warning' : primary ? 'primary' : 'neutral';
+  protected refTone(r: TeacherRef, primary: boolean): 'information' | 'neutral' {
+    return r.isActive && primary ? 'information' : 'neutral';
   }
 
   protected edit(t: TeacherDetails): void {

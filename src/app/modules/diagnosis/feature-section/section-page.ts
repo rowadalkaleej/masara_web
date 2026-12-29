@@ -29,6 +29,7 @@ import {
   clearApiErrors,
   todayIn,
   StudentAbovePipe,
+  Skeleton,
 } from '@shared';
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
 import { ParentAnswer } from '../data-access/parent-item-models';
@@ -88,6 +89,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     MatFormField,
     MatInput,
     MatButton,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -193,7 +195,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
             @if (s.assignee) {
               {{ s.assignee | dxName }}
               @if (s.needsReassign) {
-                <app-tag tone="warning">{{
+                <app-tag tone="waiting">{{
                   'diagnosis.sections.needsReassign' | transloco
                 }}</app-tag>
               }
@@ -306,7 +308,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
         </section>
       }
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     } @else if (!error()) {
       <app-load-failed (retry)="again.next(null)" />
     }

@@ -1,3 +1,4 @@
+import { StatusBadge } from '../status-badge/status-badge';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -63,6 +64,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
     MatInput,
     TranslocoPipe,
     LocalNamePipe,
+    StatusBadge,
   ],
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DefinitionPicker), multi: true },
@@ -83,7 +85,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
             >
               {{ item | localName }}
               @if (!item.isEffectivelyActive) {
-                <span class="badge">{{ 'status.inactive' | transloco }}</span>
+                <app-status-badge status="inactive" />
               }
               <span dir="ltr" class="code">{{ item.code }}</span>
               <button matChipRemove type="button" [attr.aria-label]="'common.remove' | transloco">
@@ -112,7 +114,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
           [matAutocomplete]="auto"
           [value]="singleText()"
           [disabled]="disabled()"
-          [placeholder]="'definitions.picker.search' | transloco"
+          [placeholder]="placeholder() || ('definitions.picker.search' | transloco)"
           [attr.aria-label]="label()"
           (input)="term.set(search.value)"
           (blur)="touched()"
@@ -146,7 +148,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
     </mat-form-field>
     @if (!multiple() && selected()[0]; as one) {
       @if (!one.isEffectivelyActive) {
-        <span class="badge">{{ 'status.inactive' | transloco }}</span>
+        <app-status-badge status="inactive" />
       }
     }
   `,
@@ -166,13 +168,8 @@ import { LocalNamePipe } from '../../pipes/local-name';
     .inactive {
       opacity: 0.6;
     }
-    .badge {
-      font-size: 12px;
+    app-status-badge {
       margin-inline-start: 8px;
-      padding: 0 6px;
-      border-radius: 8px;
-      background: var(--color-surface-muted, #eee);
-      color: var(--color-text-muted);
     }
   `,
 })
@@ -184,6 +181,8 @@ export class DefinitionPicker implements ControlValueAccessor {
   readonly multiple = input(false);
   readonly label = input('');
   readonly inputId = input<string>('');
+  /** What stands in the field while nothing is chosen: a filter says "All" there. */
+  readonly placeholder = input('');
   /** Limit the options to children of this parent (grades of a stage). */
   readonly parentId = input<string | null>(null);
   /** Limit the options to descendants of this definition (skills of a domain). */

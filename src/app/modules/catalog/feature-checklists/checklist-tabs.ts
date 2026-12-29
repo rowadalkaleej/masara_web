@@ -110,7 +110,9 @@ export class ChecklistTabs implements DefinitionEntryTabs {
             @case ('state') {
               <span class="tags">
                 @if (row.isCurrent) {
-                  <app-tag tone="primary">{{ 'catalog.checklists.current' | transloco }}</app-tag>
+                  <app-tag tone="information">{{
+                    'catalog.checklists.current' | transloco
+                  }}</app-tag>
                 }
                 @if (row.isUsed) {
                   <app-tag>{{ 'catalog.checklists.used' | transloco }}</app-tag>

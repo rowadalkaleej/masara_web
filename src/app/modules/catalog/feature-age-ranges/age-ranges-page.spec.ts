@@ -115,7 +115,7 @@ describe('the list of Age ranges', () => {
 
   it('says that it loads, and what could not be loaded, and tries again', async () => {
     const page = await openCatalog('/catalog/age-ranges', ROUTES, READER);
-    expect(page.el.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(page.el.querySelector('app-skeleton')).not.toBeNull();
     const down = { status: 503, statusText: 'Unavailable' };
     page.http.expectOne((r) => r.url === API).flush(null, down);
     await page.tick();

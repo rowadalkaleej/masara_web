@@ -26,7 +26,7 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
       </h3>
       <p class="marks">
         @if (chosen()) {
-          <app-tag class="chosen" tone="primary">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
+          <app-tag class="chosen" tone="information">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
         }
         @if (isDefault()) {
           <app-tag>{{ 'iep.setUp.default' | transloco }}</app-tag>

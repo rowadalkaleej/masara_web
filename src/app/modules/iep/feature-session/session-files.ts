@@ -61,7 +61,7 @@ import { FileUploads } from './file-uploads';
           @for (r of s.requiredFiles; track $index) {
             <li>
               {{ 'iep.record.files.kinds.' + r.kind | transloco }}
-              <app-tag [tone]="r.isMissing ? 'gold' : 'success'">{{
+              <app-tag [tone]="r.isMissing ? 'waiting' : 'success'">{{
                 (r.isMissing ? 'iep.record.files.missing' : 'iep.record.files.there') | transloco
               }}</app-tag>
               @if (r.canRemove) {
@@ -101,7 +101,7 @@ import { FileUploads } from './file-uploads';
                 <app-tag>{{ 'iep.record.files.afterSigning' | transloco }}</app-tag>
               }
               @if (f.isShownToGuardian) {
-                <app-tag tone="primary">{{ 'iep.record.files.shown' | transloco }}</app-tag>
+                <app-tag tone="information">{{ 'iep.record.files.shown' | transloco }}</app-tag>
               }
               @if (f.waiting; as r) {
                 <div class="waiting">

@@ -59,7 +59,7 @@ describe('DeliveriesPage', () => {
   it('says that a message was not sent because the portal was closed, and offers no retry', async () => {
     const { el, retry } = await open(delivery('PortalClosed'));
     expect(el.textContent).toContain('notifications.deliveries.statuses.PortalClosed');
-    expect(el.querySelector('.tag-danger')).toBeNull();
+    expect(el.querySelector('.tag-problem')).toBeNull();
     expect(retry()).toBeUndefined();
   });
 

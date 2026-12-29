@@ -11,7 +11,6 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -25,6 +24,7 @@ import {
   clearApiErrors,
   localName,
   refuseDefinition,
+  Skeleton,
 } from '@shared';
 import { DefinitionActions, DefinitionHistory } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -55,7 +55,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
     MatIcon,
     MatFormField,
     MatInput,
-    MatProgressBar,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -69,7 +69,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
     @if (retry(); as again) {
       <app-load-failed (retry)="again()" />
     } @else if (!meanings().length) {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="form" />
     } @else if (canManage()) {
       <div class="alert alert-info">{{ 'catalog.ratingMeanings.note' | transloco }}</div>
       <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>

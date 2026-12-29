@@ -204,10 +204,10 @@ export class WaitingChange implements HasUnsavedChanges {
 }
 
 const TONES: Record<SessionChange['status'], TagTone> = {
-  Waiting: 'gold',
+  Waiting: 'waiting',
   Accepted: 'success',
-  Applied: 'primary',
-  Rejected: 'danger',
+  Applied: 'information',
+  Rejected: 'problem',
 };
 
 /** What became of the changes that nobody has to decide on any more. Closed at first. */

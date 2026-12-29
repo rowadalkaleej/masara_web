@@ -68,7 +68,7 @@ import { Ticklist } from './ticklist';
             <ng-template #about let-objective>
               @if (objective.status === 'Stopped') {
                 <div>
-                  <app-tag tone="warning">{{
+                  <app-tag tone="neutral">{{
                     'iep.carriedOver.objectives.stopped' | transloco
                   }}</app-tag>
                 </div>

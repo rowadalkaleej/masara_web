@@ -208,7 +208,9 @@ export class ParentsList {
               }
               <app-tag tone="neutral">{{ 'students.relations.' + c.relation | transloco }}</app-tag>
               @if (c.isPrimary) {
-                <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
+                <app-tag tone="information">{{
+                  'students.guardians.isPrimary' | transloco
+                }}</app-tag>
               }
               <span>{{ c.branchName }} · {{ c | localPair: 'grade' }}</span>
             </li>

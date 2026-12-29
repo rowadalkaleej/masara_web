@@ -79,7 +79,7 @@ import { definitionNames } from '../ui/branch-scope';
 import { educationReferences } from '../ui/history-references';
 
 export const GROUP_TONE: Record<GroupStatus, TagTone> = {
-  Planned: 'primary',
+  Planned: 'information',
   Active: 'success',
   Closed: 'neutral',
 };
@@ -270,7 +270,6 @@ export class CopyGroupsDialog {
             [ngModel]="year()"
             (ngModelChange)="year.set($event)"
             [aria-label]="'education.fields.academicYear' | transloco"
-            [placeholder]="'education.fields.academicYear' | transloco"
           >
             <mat-option [value]="null">{{ 'education.groups.allYears' | transloco }}</mat-option>
             @for (y of years(); track y.id) {
@@ -288,7 +287,6 @@ export class CopyGroupsDialog {
             [ngModel]="status()"
             (ngModelChange)="status.set($event)"
             [aria-label]="'definitions.fields.status' | transloco"
-            [placeholder]="'definitions.fields.status' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
             @for (s of statuses; track s) {
@@ -872,7 +870,7 @@ export class GroupForm implements OnInit {
         <dt>{{ 'education.fields.domains' | transloco }}</dt>
         <dd>
           @for (d of g.domainIds; track d) {
-            <app-tag tone="primary">{{ name(domains(), d) }}</app-tag>
+            <app-tag tone="information">{{ name(domains(), d) }}</app-tag>
           } @empty {
             —
           }

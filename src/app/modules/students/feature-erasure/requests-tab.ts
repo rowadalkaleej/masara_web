@@ -152,11 +152,11 @@ function queryOf(params: ParamMap) {
                 <bdi class="day">{{ r.dueOn | day }}</bdi>
                 @if (r.daysLeft !== null) {
                   @if (r.daysLeft < 0) {
-                    <app-tag tone="danger">{{
+                    <app-tag tone="problem">{{
                       'students.erasure.list.daysLate' | transloco: { days: -r.daysLeft }
                     }}</app-tag>
                   } @else if (r.daysLeft === 0) {
-                    <app-tag tone="danger">{{
+                    <app-tag tone="problem">{{
                       'students.erasure.list.lastDay' | transloco
                     }}</app-tag>
                   } @else {

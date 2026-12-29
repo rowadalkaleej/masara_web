@@ -16,7 +16,14 @@ import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, BranchContextService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ListSelect, Loaded, LocalNamePipe, PageHeader, translationChanges } from '@shared';
+import {
+  ListSelect,
+  Loaded,
+  LocalNamePipe,
+  PageHeader,
+  translationChanges,
+  Skeleton,
+} from '@shared';
 import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import {
   MasteryLevelItem,
@@ -57,6 +64,7 @@ const MAX_PERIODS = 4;
     MatButton,
     MatIcon,
     ListSelect,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -74,6 +82,7 @@ const MAX_PERIODS = 4;
           (ngModelChange)="yearId.set($event)"
           [list]="years"
           [label]="'students.fields.year' | transloco"
+          [placeholder]="'common.choose' | transloco"
         />
       </div>
       <div class="filter">
@@ -86,6 +95,7 @@ const MAX_PERIODS = 4;
           (ngModelChange)="termId.set($event)"
           [list]="terms"
           [label]="'students.scores.term' | transloco"
+          [placeholder]="'common.choose' | transloco"
         />
       </div>
       <div class="filter">
@@ -98,6 +108,7 @@ const MAX_PERIODS = 4;
           (ngModelChange)="groupId.set($event)"
           [list]="groups"
           [label]="'students.fields.group' | transloco"
+          [placeholder]="'common.choose' | transloco"
         />
       </div>
       <div class="filter">
@@ -112,6 +123,7 @@ const MAX_PERIODS = 4;
           [idOf]="subjectOf"
           [textOf]="subjectText"
           [label]="'students.results.subject' | transloco"
+          [placeholder]="'common.choose' | transloco"
         />
       </div>
       @if (isLevels()) {
@@ -167,8 +179,8 @@ const MAX_PERIODS = 4;
           <p class="muted">{{ 'students.scores.noComponents' | transloco }}</p>
         }
         <p class="muted">{{ 'students.scores.keyboardHint' | transloco }}</p>
-        <div class="table-wrap">
-          <table class="grid" #grid>
+        <div class="grid-frame">
+          <table class="grid grid-table" #grid>
             <thead>
               <tr>
                 <th scope="col">{{ 'students.fields.studentNumber' | transloco }}</th>
@@ -277,7 +289,7 @@ const MAX_PERIODS = 4;
         </div>
       </section>
     } @else if (subjectId()) {
-      <p class="muted">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     } @else {
       <p class="muted">{{ 'students.scores.pick' | transloco }}</p>
     }
@@ -289,17 +301,10 @@ const MAX_PERIODS = 4;
       align-items: flex-start;
       gap: 8px;
     }
-    .table-wrap {
-      overflow-x: auto;
-    }
-    .grid {
-      border-collapse: collapse;
-      inline-size: 100%;
-    }
     .grid th,
     .grid td {
-      border: 1px solid var(--color-border-strong);
-      padding: 4px 6px;
+      border: 1px solid var(--color-border);
+      padding: 4px 8px;
       text-align: start;
     }
     .cell {

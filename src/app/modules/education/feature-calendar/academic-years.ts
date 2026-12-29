@@ -28,10 +28,10 @@ import { TermTimeline } from '../ui/term-timeline';
 export const YEAR_TONE: Record<string, TagTone> = {
   Planned: 'neutral',
   Active: 'success',
-  Completed: 'primary',
+  Completed: 'information',
   Archived: 'neutral',
   Current: 'success',
-  Closed: 'primary',
+  Closed: 'information',
 };
 
 /** The academic years of the one calendar (FR-EDU-001), with their lifecycle states; one is Active at a time. */

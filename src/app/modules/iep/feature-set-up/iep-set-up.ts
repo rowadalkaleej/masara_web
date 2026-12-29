@@ -24,6 +24,7 @@ import {
   ageInWords,
   translationChanges,
   StudentAbovePipe,
+  Skeleton,
 } from '@shared';
 import { map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -75,6 +76,7 @@ interface Card {
     TemplatePage,
     Tag,
     MatButton,
+    Skeleton,
   ],
   template: `
     @let i = iep();
@@ -204,7 +206,7 @@ interface Card {
       @if (offered.failed()) {
         <app-load-failed (retry)="offered.reload()" />
       } @else if (offered.loading()) {
-        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="form" />
       } @else if (i.canSwitchTemplate) {
         <p class="muted hint">
           {{ (isNew() ? 'iep.setUp.templateHint' : 'iep.setUp.switchHint') | transloco }}

@@ -43,12 +43,14 @@ import { localName } from '../../pipes/local-name';
         [disabled]="disabled()"
         [errorStateMatcher]="errors"
         [value]="value()"
+        [canSelectNullableOptions]="false"
         (selectionChange)="choose($event.value)"
         (openedChange)="open.set($event)"
         (closed)="touched()"
         (blur)="open() || touched()"
       >
-        <!-- By index, so that the first entry takes over the option of the notice: when the active option of an open list
+        <!-- The notice has no value, and must not be chosen.
+             By index, so that the first entry takes over the option of the notice: when the active option of an open list
              goes away, the arrow keys skip the first entry. -->
         @for (item of options(); track $index) {
           <mat-option [value]="item && idOf()(item)" [disabled]="!item">{{

@@ -4,7 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Skeleton } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { GuardianIepPage } from '../data-access/guardian-models';
 import { MyChildIepApi } from '../data-access/my-child-iep.api';
@@ -32,6 +32,7 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     MyIepView,
     MyReports,
     PageHeader,
+    Skeleton,
   ],
   template: `
     @let p = page();
@@ -74,7 +75,7 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     <!-- Always there, so that a screen reader says what another term brought. -->
     <div role="status">
       @if (loading()) {
-        <p class="muted">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="form" />
       } @else if (p) {
         @if (!p.ieps.length) {
           <p class="card empty">

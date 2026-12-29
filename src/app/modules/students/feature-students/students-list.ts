@@ -98,7 +98,6 @@ const EMPTY: Page<StudentListItem> = { items: [], page: 1, pageSize: 20, totalCo
               [ngModel]="status()"
               (ngModelChange)="status.set($event)"
               [aria-label]="'students.fields.status' | transloco"
-              [placeholder]="'students.fields.status' | transloco"
             >
               <mat-option [value]="null">{{ 'students.list.allStatuses' | transloco }}</mat-option>
               @for (s of statuses; track s) {
@@ -116,7 +115,6 @@ const EMPTY: Page<StudentListItem> = { items: [], page: 1, pageSize: 20, totalCo
               [ngModel]="yearId()"
               (ngModelChange)="yearId.set($event)"
               [aria-label]="'students.fields.year' | transloco"
-              [placeholder]="'students.fields.year' | transloco"
             >
               <mat-option [value]="null">{{ 'students.list.anyYear' | transloco }}</mat-option>
               @for (y of years(); track y.id) {
@@ -133,6 +131,7 @@ const EMPTY: Page<StudentListItem> = { items: [], page: 1, pageSize: 20, totalCo
             type="education.grade"
             inputId="filter-grade"
             [label]="'students.fields.grade' | transloco"
+            [placeholder]="'definitions.list.any' | transloco"
             [ngModel]="gradeId()"
             (ngModelChange)="gradeId.set($event)"
           />

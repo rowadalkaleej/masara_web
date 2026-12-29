@@ -10,7 +10,6 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -25,6 +24,7 @@ import {
   Translate,
   localName,
   translationChanges,
+  Skeleton,
 } from '@shared';
 import { listAll } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
@@ -52,7 +52,7 @@ const GOAL = 'catalog.goal';
     StatusBadge,
     MatButton,
     MatIcon,
-    MatProgressBar,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -76,7 +76,7 @@ const GOAL = 'catalog.goal';
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else if (!read()) {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="list" />
     } @else if (rows().length === 0) {
       <div class="card">
         <app-empty-state

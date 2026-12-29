@@ -14,15 +14,22 @@ const PAGES = [
   '/identity/roles',
   '/identity/security-activity',
   '/configuration',
+  '/configuration/settings/branch',
   '/configuration/history',
   '/education/academic-years',
   '/education/groups',
+  '/education/teachers',
+  '/education/assignments',
+  '/education/grade-subjects',
   '/students',
   '/students/new',
+  '/students/parents',
   '/students/scores',
+  '/students/results',
   '/catalog',
   '/catalog/skill-items',
   '/catalog/skill-items/new',
+  '/catalog/branch-services',
   '/notifications/templates',
   '/notifications/deliveries',
   '/me',
@@ -74,6 +81,64 @@ function faults(page: Page): Promise<string[]> {
       }
     }
     if (document.querySelectorAll('app-sidebar a.on').length > 1) found.push('two active entries');
+
+    for (const table of document.querySelectorAll('table')) {
+      const head = table.querySelector('thead th');
+      const navy = 'rgb(38, 64, 137)';
+      const drawn = (el: Element) => getComputedStyle(el).backgroundColor;
+      if (head && drawn(head) !== navy && drawn(head.parentElement!) !== navy) {
+        found.push(`another header on ${name(table)}`);
+      }
+      if (table.offsetWidth > root.clientWidth && !table.matches('.grid-table')) {
+        found.push(`cut off: ${name(table)}`);
+      }
+      const cells = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+      while (cells.nextNode()) {
+        if (!/^\D{0,3}\d+\D.*\d\d:\d\d/.test(cells.currentNode.textContent!.trim())) continue;
+        const range = document.createRange();
+        range.selectNodeContents(cells.currentNode);
+        if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) {
+          found.push(`a time on two lines: ${name(cells.currentNode.parentElement!)}`);
+        }
+      }
+    }
+
+    // A search box says with its icon what it is. Every other field of a filter bar has its name above it.
+    for (const field of document.querySelectorAll('.toolbar mat-form-field')) {
+      if (field.querySelector('mat-icon[svgicon=search]')) continue;
+      const label = field.closest('.filter')?.querySelector<HTMLElement>('.filter-label');
+      const text = label?.innerText.trim() ?? '';
+      if (!text || label!.getBoundingClientRect().bottom > field.getBoundingClientRect().top) {
+        found.push(`no label above ${name(field)}`);
+        continue;
+      }
+      const input = field.querySelector('input');
+      const said = input
+        ? input.type === 'date' || input.value || input.placeholder
+        : field.querySelector('.mat-mdc-select-value')?.textContent?.trim();
+      if (!said || said === text) found.push(`«${text}» does not say what it shows`);
+    }
+
+    // The open tab has a line under it, and a tab is as wide as its text. The steps of a form are something else.
+    for (const tab of document.querySelectorAll<HTMLElement>(
+      'main [role=tab]:not(mat-step-header)',
+    )) {
+      const text = document.createRange();
+      text.selectNodeContents(tab.querySelector('.mdc-tab__text-label') ?? tab);
+      const spare = tab.offsetWidth - text.getBoundingClientRect().width;
+      if (spare > 34) found.push(`${Math.round(spare)} px to spare in ${name(tab)}`);
+      if (tab.getAttribute('aria-selected') !== 'true') continue;
+      const line = getComputedStyle(tab.querySelector('.mdc-tab-indicator__content') ?? tab);
+      if (line.borderTopWidth !== '3px' || line.borderTopColor !== 'rgb(38, 64, 137)') {
+        found.push(`no navy line of 3 px under ${name(tab)}`);
+      }
+    }
+
+    for (const part of document.querySelectorAll('mat-paginator *')) {
+      const isText = [...part.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+      const size = parseFloat(getComputedStyle(part).fontSize);
+      if (isText && size < 12) found.push(`${size} px in the paging bar: ${name(part)}`);
+    }
     return found;
   });
 }
@@ -106,6 +171,37 @@ test.describe('in Arabic', () => {
     for (const part of ['first', 'father', 'grandfather', 'family']) {
       expect(Math.abs((await x(`#nameEn-${part}`)) - (await x(`#nameAr-${part}`)))).toBeLessThan(2);
     }
+  });
+
+  test('on a phone, a row of a list is a card with its labels', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await signIn(page, AHMED);
+    await page.goto('/organization/branches');
+    const row = page.getByRole('row').filter({ hasText: 'RUH' });
+    const cells = row.getByRole('cell');
+    await expect(cells.first()).toContainText('RUH');
+    const box = async (cell: number) => (await cells.nth(cell).boundingBox())!;
+    for (const cell of [0, 1, 2, 3, 4]) {
+      expect((await box(cell)).y + (await box(cell)).height).toBeLessThanOrEqual(
+        (await box(cell + 1)).y + 1,
+      );
+    }
+    // The label is drawn by the style sheet: the heading of the column says it to a screen reader.
+    const label = await cells.nth(2).evaluate((cell) => getComputedStyle(cell, '::before').content);
+    expect(label).toContain('المدينة');
+    await expect(page.getByRole('columnheader', { name: 'المدينة' })).toBeAttached();
+    await row.getByRole('button', { name: 'إجراءات' }).click();
+    await expect(page.getByRole('menuitem')).toBeVisible();
+  });
+
+  test('a list can be sorted on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await signIn(page, AHMED);
+    await page.goto('/organization/branches');
+    await expect(page.getByRole('row').filter({ hasText: 'RUH' })).toBeVisible();
+    const sorted = page.waitForRequest((request) => request.url().includes('sort=city'));
+    await page.getByRole('columnheader', { name: 'المدينة' }).click();
+    await sorted;
   });
 
   test('the count stands beside the bell', async ({ page }) => {

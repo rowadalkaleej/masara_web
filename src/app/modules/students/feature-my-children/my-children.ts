@@ -152,7 +152,7 @@ export class MyChildren {
           }
         </div>
       </section>
-      <mat-tab-group mat-stretch-tabs="false">
+      <mat-tab-group>
         <mat-tab [label]="'students.tabs.personal' | transloco">
           <dl class="card fields">
             <dt>{{ 'students.fields.dateOfBirth' | transloco }}</dt>
@@ -252,7 +252,7 @@ export class MyChildren {
       margin-block-start: 16px;
     }
     .tab {
-      padding-block: 16px;
+      padding-block-end: 16px;
       display: grid;
       gap: 12px;
     }
@@ -260,7 +260,7 @@ export class MyChildren {
       display: grid;
       grid-template-columns: minmax(8rem, 12rem) 1fr;
       gap: 8px 12px;
-      margin-block: 16px;
+      margin-block: 0 16px;
     }
     dt {
       font-weight: 600;
@@ -273,7 +273,7 @@ export class MyChildren {
       padding: 0;
       display: grid;
       gap: 8px;
-      margin-block: 16px;
+      margin-block: 0 16px;
     }
     .plain li {
       display: flex;

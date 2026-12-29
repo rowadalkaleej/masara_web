@@ -140,6 +140,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             [ngModel]="parentFilter()"
             (ngModelChange)="setParent($event)"
             [label]="parent.labelKey | transloco"
+            [placeholder]="'definitions.list.any' | transloco"
           />
         </div>
       }
@@ -152,7 +153,6 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
             [aria-label]="'definitions.fields.status' | transloco"
-            [placeholder]="'definitions.fields.status' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
             <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
@@ -170,7 +170,6 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
               [ngModel]="review()"
               (ngModelChange)="setFilter(review, $event)"
               [aria-label]="'definitions.review.label' | transloco"
-              [placeholder]="'definitions.review.label' | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
               <mat-option value="needed">{{ unreviewedKey(config()) | transloco }}</mat-option>
@@ -187,7 +186,6 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
               [ngModel]="attributeFilters()[f.key] ?? null"
               (ngModelChange)="setAttributeFilter(f.key, $event)"
               [aria-label]="f.labelKey | transloco"
-              [placeholder]="f.labelKey | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>
               @for (o of f.options ?? []; track o) {
@@ -205,6 +203,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             [ngModel]="attributeFilters()[f.key] ?? null"
             (ngModelChange)="setAttributeFilter(f.key, $event)"
             [label]="f.labelKey | transloco"
+            [placeholder]="'definitions.list.any' | transloco"
           />
         </div>
       }
@@ -230,7 +229,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
               row | localName
             }}</span>
             @if (marks().get(row.id); as mark) {
-              <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+              <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
             }
           }
           @case ('parent') {

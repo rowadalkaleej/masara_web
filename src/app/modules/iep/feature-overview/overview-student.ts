@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, Loaded } from '@shared';
+import { AppDatePipe, LoadFailed, Loaded, Skeleton } from '@shared';
 import { OverviewReason } from '../data-access/overview-models';
 import { OverviewApi } from '../data-access/overview.api';
 import { IEP_STYLES, IepIsolatedPipe } from '../ui/iep-ui';
@@ -26,6 +26,7 @@ const isSame = (a: OverviewReason, b: OverviewReason) =>
     OverviewReasonLine,
     RouterLink,
     TranslocoPipe,
+    Skeleton,
   ],
   template: `
     @if (read.value(); as s) {
@@ -76,7 +77,7 @@ const isSame = (a: OverviewReason, b: OverviewReason) =>
     } @else if (read.failed()) {
       <app-load-failed (retry)="read.reload()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [

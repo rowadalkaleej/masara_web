@@ -87,13 +87,17 @@ import { studentsErrorKey } from '../ui/student-ui';
                 'students.relations.' + g.link.relation | transloco
               }}</app-tag>
               @if (g.link.isPrimary) {
-                <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
+                <app-tag tone="information">{{
+                  'students.guardians.isPrimary' | transloco
+                }}</app-tag>
               }
               @if (g.link.hasAccess) {
                 <app-tag tone="success">{{ 'students.guardians.hasAccess' | transloco }}</app-tag>
               }
               @if (g.userId) {
-                <app-tag tone="gold">{{ 'students.guardians.existing' | transloco }}</app-tag>
+                <app-tag tone="information">{{
+                  'students.guardians.existing' | transloco
+                }}</app-tag>
               }
               <button
                 matIconButton

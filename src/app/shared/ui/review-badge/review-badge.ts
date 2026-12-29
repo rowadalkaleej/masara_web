@@ -13,7 +13,7 @@ import { Tag } from '../tag/tag';
       @if (reviewed()) {
         <app-tag tone="success">{{ 'definitions.review.reviewed' | transloco }}</app-tag>
       } @else {
-        <app-tag tone="warning">{{ unreviewedKey() | transloco }}</app-tag>
+        <app-tag tone="waiting">{{ unreviewedKey() | transloco }}</app-tag>
       }
     }
   `,

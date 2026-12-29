@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -13,6 +12,7 @@ import {
   StatusBadge,
   usageLabel,
   listAbove,
+  Skeleton,
 } from '@shared';
 import { DefinitionHistory } from '@shared/definitions-ui';
 import { P } from '../data-access/permissions';
@@ -79,7 +79,7 @@ export const ENTRY_STYLES = `
     DefinitionHistory,
     MatButton,
     MatIcon,
-    MatProgressBar,
+    Skeleton,
   ],
   template: `
     @let p = page();
@@ -87,7 +87,7 @@ export const ENTRY_STYLES = `
     @if (p.failed()) {
       <app-load-failed (retry)="p.load()" />
     } @else if (!p.ready()) {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="form" />
     } @else {
       <app-page-header [title]="p.title()" [subtitle]="subtitle()" [above]="above()">
         <div actions class="actions">

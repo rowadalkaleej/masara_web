@@ -47,7 +47,7 @@ describe('the review of a Submitted educational diagnosis', () => {
     expect(hint).toContain('اضطراب طيف التوحد');
     expect(hint).toContain('حسي');
     expect(field('#approval-category').value).toBe('');
-    expect(field('#approval-degree').textContent!.trim()).toBe('');
+    expect(field('#approval-degree').textContent!.trim()).toBe('—');
     expect(el.querySelectorAll('#approval-outcome input:checked')).toHaveLength(0);
   });
 

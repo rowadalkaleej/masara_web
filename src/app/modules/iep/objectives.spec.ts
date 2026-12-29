@@ -90,7 +90,7 @@ describe('a point that waits for an objective', () => {
     expect(pointRow(page, 'Asks for things').textContent).toContain('iep.points.waitsFor.Pick');
     expect(pointRow(page, 'Nods').textContent).toContain('iep.points.waitsFor.Objective');
     // It waits, which is no failure.
-    expect(pointRow(page, 'Nods').querySelector('.tag-danger')).toBeNull();
+    expect(pointRow(page, 'Nods').querySelector('.tag-problem')).toBeNull();
     // The catalog links none to it, so there is no offer to open.
     expect(page.button('iep.offer.open', pointRow(page, 'Asks for things'))).toBeDefined();
     expect(page.button('iep.offer.open', pointRow(page, 'Nods'))).toBeUndefined();

@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type TagTone = 'success' | 'neutral' | 'danger' | 'primary' | 'warning' | 'gold';
+export type TagTone = 'neutral' | 'information' | 'success' | 'waiting' | 'problem';
 
-/** A small solid label for states the status badge does not cover (Planned, Closed, Needs review…). */
+/**
+ * The one small label of the app. The other badges have their own words and draw them with it. Its tone says what kind of thing
+ * it is: `waiting` (gold) only for what waits for somebody to act, `problem` (red) for what failed, was refused or stops.
+ */
 @Component({
   selector: 'app-tag',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -12,29 +15,28 @@ export type TagTone = 'success' | 'neutral' | 'danger' | 'primary' | 'warning' |
       display: inline-flex;
       align-items: center;
       block-size: 24px;
-      padding-inline: 10px;
+      padding-inline: 8px;
       border-radius: 4px;
       font-size: 13px;
       font-weight: 500;
       white-space: nowrap;
       color: #fff;
     }
-    .tag-success {
-      background: var(--color-success);
-    }
     .tag-neutral {
       background: #6b7785;
     }
-    .tag-danger {
-      background: var(--color-danger);
-    }
-    .tag-primary {
+    .tag-information {
       background: var(--color-primary);
     }
-    .tag-warning,
-    .tag-gold {
+    .tag-success {
+      background: var(--color-success);
+    }
+    .tag-waiting {
       background: var(--color-gold);
       color: var(--color-primary-ink);
+    }
+    .tag-problem {
+      background: var(--color-danger);
     }
     /* Paper often has no backgrounds, and white text would be gone with them. */
     @media print {

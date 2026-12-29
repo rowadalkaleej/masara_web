@@ -79,7 +79,7 @@ export class RemovalText {
       <ol>
         @for (r of past(); track r.id) {
           <li>
-            <app-tag [tone]="r.status === 'Rejected' ? 'neutral' : 'primary'">{{
+            <app-tag [tone]="r.status === 'Rejected' ? 'neutral' : 'information'">{{
               'iep.record.files.outcomes.' + r.status | transloco
             }}</app-tag>
             <app-removal-text [removal]="r" />

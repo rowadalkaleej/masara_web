@@ -67,6 +67,22 @@ describe('BranchDetails', () => {
   const tabs = (el: HTMLElement) =>
     [...el.querySelectorAll('[role="tab"]')].map((t) => t.textContent!.trim());
 
+  it('says that the branch loads, then that it failed, and reads it again when asked', () => {
+    const { fixture, http, el } = setUp([]);
+    expect(el.querySelector('[role=status]')!.textContent).toContain('common.loading');
+
+    const failure = { status: 500, statusText: 'Server Error' };
+    http.expectOne('/api/v1/organization/branches/b1').flush(null, failure);
+    fixture.detectChanges();
+    expect(el.querySelector('app-skeleton')).toBeNull();
+    expect(el.querySelector('[role=alert]')!.textContent).toContain('common.loadFailed');
+
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    http.expectOne('/api/v1/organization/branches/b1').flush(branch);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Riyadh');
+  });
+
   it('shows only the tabs the user may open', () => {
     const { fixture, http, el } = setUp(['organization.branches.view']);
     http.expectOne('/api/v1/organization/branches/b1').flush(branch);

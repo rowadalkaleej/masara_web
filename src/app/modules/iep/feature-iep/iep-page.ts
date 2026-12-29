@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed, PageHeader } from '@shared';
+import { HasUnsavedChanges, LoadFailed, PageHeader, Skeleton } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { NewDrafts } from '../data-access/new-drafts';
 import { IepSetUp } from '../feature-set-up/iep-set-up';
@@ -22,7 +22,7 @@ import { IepPlan } from './iep-plan';
 @Component({
   selector: 'app-iep-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, PageHeader, LoadFailed, IepSetUp, IepPlan],
+  imports: [TranslocoPipe, PageHeader, LoadFailed, IepSetUp, IepPlan, Skeleton],
   providers: [IepStore, NewDrafts],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -37,7 +37,7 @@ import { IepPlan } from './iep-plan';
       @if (store.error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       } @else if (store.loading()) {
-        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="form" />
       } @else {
         <app-load-failed (retry)="store.retry()" />
       }

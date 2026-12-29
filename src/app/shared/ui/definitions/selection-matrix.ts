@@ -51,8 +51,8 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslocoPipe, LocalNamePipe, MatButton],
   template: `
-    <div class="scroll">
-      <table class="matrix" role="grid" [attr.aria-label]="label()">
+    <div class="grid-frame">
+      <table class="matrix grid-table" role="grid" [attr.aria-label]="label()">
         <thead>
           <tr>
             <th scope="col" class="sticky">{{ 'definitions.matrix.definition' | transloco }}</th>
@@ -136,12 +136,6 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
     }
   `,
   styles: `
-    .scroll {
-      overflow-x: auto;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md, 8px);
-      background: var(--color-surface);
-    }
     .matrix {
       border-collapse: separate;
       border-spacing: 0;
@@ -157,7 +151,6 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
     thead th {
       position: sticky;
       inset-block-start: 0;
-      background: var(--color-surface-muted);
       z-index: 1;
     }
     .sticky {
@@ -170,12 +163,11 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
       font-weight: 500;
     }
     thead .sticky {
-      background: var(--color-surface-muted);
+      background: var(--color-primary);
     }
     .branch-name {
       font-weight: 400;
       font-size: 12px;
-      color: var(--color-text-muted);
     }
     .cell {
       min-inline-size: 2.5rem;

@@ -15,7 +15,7 @@ import { IepCareTeamMember, IepPerson } from '../data-access/models';
   imports: [Tag, TranslocoPipe],
   template: `
     @if (key(); as k) {
-      <app-tag tone="warning">{{ k | transloco }}</app-tag>
+      <app-tag tone="waiting">{{ k | transloco }}</app-tag>
     }
   `,
 })

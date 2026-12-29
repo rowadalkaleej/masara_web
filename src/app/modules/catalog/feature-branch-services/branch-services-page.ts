@@ -67,11 +67,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
         }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
-    <mat-tab-group
-      animationDuration="0ms"
-      [selectedIndex]="kindIndex()"
-      (selectedIndexChange)="kindIndex.set($event)"
-    >
+    <mat-tab-group [selectedIndex]="kindIndex()" (selectedIndexChange)="kindIndex.set($event)">
       @for (k of kinds; track k.kind) {
         <mat-tab [label]="'catalog.branchServices.kinds.' + k.kind | transloco" />
       }
