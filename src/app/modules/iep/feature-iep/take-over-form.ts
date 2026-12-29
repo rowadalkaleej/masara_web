@@ -19,7 +19,6 @@ import { IepSessionService, ProviderChanged } from '../data-access/service-model
 import { objectiveOf } from '../ui/free-points';
 import { IepPersonPipe, IepTextPipe } from '../ui/iep-ui';
 import { MemberSelect } from './member-select';
-import { SessionsRemoval } from './sessions-removal';
 
 /** The objectives that the question is still about: somebody else can have given one away, or stopped it, meanwhile. */
 export function leftToTakeOver(
@@ -102,7 +101,6 @@ export function leftToTakeOver(
 })
 export class TakeOverForm implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
-  private readonly removal = new SessionsRemoval();
   protected readonly store = inject(IepStore);
 
   /** With its new provider. */
@@ -144,9 +142,8 @@ export class TakeOverForm implements HasUnsavedChanges {
     this.error.set(null);
     const { id, provider } = this.service();
     const changed = this.changed();
-    this.removal.save(
-      (iep, confirmed) =>
-        this.api.changeProvider(iep, id, provider.id, takenOver, confirmed).pipe(map((a) => a.iep)),
+    this.store.save(
+      (iep) => this.api.changeProvider(iep, id, provider.id, takenOver).pipe(map((a) => a.iep)),
       {
         done: () => this.closed.emit(),
         refused: (key) => this.error.set(key),

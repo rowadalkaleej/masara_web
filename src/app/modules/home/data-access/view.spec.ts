@@ -28,6 +28,7 @@ const data = (): HomeData => ({
   activitiesToDo: [],
   unopenedReports: [],
   unopenedConversations: [],
+  nextSessions: [],
   waitingConversations: 0,
   reportsToPublish: [],
   myStudents: [],

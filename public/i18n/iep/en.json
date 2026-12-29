@@ -518,7 +518,7 @@
       "GuardianViewChanged": "What the guardian sees changed",
       "TeamMeetingRecorded": "Team meeting recorded or corrected",
       "MeetingCopyAttached": "Signed copy of the team meeting attached",
-      "EndDateChanged": "End date extended",
+      "EndDateChanged": "End date changed",
       "Completed": "IEP completed",
       "Cancelled": "IEP cancelled",
       "ReviewRecorded": "Review recorded",
@@ -835,8 +835,8 @@
       "file_too_large": "The file is larger than 10 MB."
     },
     "end_date": {
-      "active_only": "The end date can be extended only while the IEP is active.",
-      "not_later": "Choose a day after the end date the IEP has now, and not a day that is past."
+      "active_only": "The end date can be changed only while the IEP is active.",
+      "too_early": "Choose today or a later day, and not a day before a session that is recorded."
     },
     "grace_period": {
       "over": "With so few days the grace period would be over already, and the IEP would be completed at once. Enter more days."
@@ -1634,13 +1634,20 @@
       "IncompleteSession": "Incomplete session: {{name}}, session {{number}}"
     },
     "extend": {
-      "open": "Extend the end date",
-      "title": "Extend the end date",
+      "open": "Change the end date",
+      "title": "Change the end date",
       "now": "End date now",
       "next": "New end date",
-      "whatItDoes": "Services without an end date of their own go along, and so do the totals worked out from it. The end date never moves to an earlier day.",
-      "send": "Extend",
-      "done": "The end date is extended."
+      "whatItDoes": "Services without an end date of their own go along, and so do the totals worked out from it. With an earlier day, sessions after it keep their day until you decide on each of them.",
+      "send": "Save",
+      "done": "The end date is changed.",
+      "earlier": {
+        "title": "Move the end date to an earlier day?",
+        "message": "With {{date}} as the end date, the day of these sessions no longer holds: {{sessions}}. They keep it, and wait under \"Sessions that need rescheduling\" for a decision. No session that has a day is removed.",
+        "none": "With {{date}} as the end date, every session that has a day keeps it. Sessions without a day can become fewer.",
+        "accept": "Move the end date",
+        "keep": "Keep the end date"
+      }
     },
     "complete": {
       "open": "End as completed",
@@ -1955,6 +1962,12 @@
         "Physical": "With a helping hand."
       }
     }
+  },
+  "myChildWeek": {
+    "title": "Sessions of the week",
+    "open": "Sessions of the week",
+    "empty": "There are no sessions to show for this week.",
+    "movedFrom": "{{service}}: moved from {{day}}"
   },
   "print": {
     "title": "Print the IEP",
@@ -2522,8 +2535,35 @@
       "grouped": "Joined a group on {{day}}.",
       "ungrouped": "Is in no group any more, on {{day}}.",
       "order": "Another order of the day of {{teacher}}, {{day}}.",
-      "teacher": "Teacher: {{name}}"
+      "teacher": "Teacher: {{name}}",
+      "teacherChanged": "Teacher changed from {{from}} to {{to}}."
     }
+  },
+  "rescheduling": {
+    "title": "Sessions that need rescheduling",
+    "intro": "Their day can no longer hold. Each session keeps its day until you decide.",
+    "decide": "Decide one by one",
+    "since": "Waiting since {{day}}",
+    "reasons": {
+      "DayOff": "Day off: {{name}}",
+      "StaffAbsent": "The teacher is absent",
+      "AfterEnd": "The IEP is over by then",
+      "StaffLeft": "The teacher no longer works with this student",
+      "DayFull": "The day of the new teacher or of the room is full"
+    },
+    "giveService": "The provider of this service no longer works with the student. To move all of its sessions, choose a new provider on the IEP.",
+    "toIep": "Open the IEP",
+    "sameDay": "Somebody else on the same day",
+    "provider": "Provider of the service",
+    "anotherDay": "Another day",
+    "whoHoldsIt": "Who holds it on that day?",
+    "firstWeek": "The weeks before are over",
+    "ownDay": "Its day now",
+    "roomFull": "Room is full",
+    "notHeld": "Mark as Not held",
+    "leave": "Decide later",
+    "noneLeft": "No session needs rescheduling any more.",
+    "someLeft": "You went through all of them. Those you left still need a decision."
   },
   "report": {
     "title": "Progress report",

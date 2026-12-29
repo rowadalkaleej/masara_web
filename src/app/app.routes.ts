@@ -95,6 +95,12 @@ export const routes: Routes = [
           import('@modules/iep/my-child-iep.routes').then((m) => m.myChildIepRoutes),
       },
       {
+        path: 'my-children/:studentId/week',
+        canMatch: [portalGuard('guardian')],
+        loadChildren: () =>
+          import('@modules/iep/my-child-week.routes').then((m) => m.myChildWeekRoutes),
+      },
+      {
         path: 'my-children/:studentId/reports/:reportId',
         canMatch: [portalGuard('guardian')],
         loadChildren: () =>

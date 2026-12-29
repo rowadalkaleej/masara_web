@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, silentErrors } from '@core';
 import { Observable } from 'rxjs';
-import { GuardianIepPage, GuardianSession } from './guardian-models';
+import { GuardianIepPage, GuardianSession, GuardianWeek } from './guardian-models';
 import { Page } from './models';
 
 /** What a guardian reads of the IEPs of their child. The API answers 404 to anyone who is not the child's guardian. */
@@ -27,6 +27,14 @@ export class MyChildIepApi {
     const url = `${this.base}/${of.studentId}/ieps/${of.iepId}/sessions`;
     return this.http.get<Page<GuardianSession>>(url, {
       params: { ...(of.termId && { termId: of.termId }), page, pageSize },
+      context: silentErrors(),
+    });
+  }
+
+  /** The approved week of a child. @param day Any day of it; null for the week of today. */
+  week(studentId: string, day: string | null): Observable<GuardianWeek> {
+    return this.http.get<GuardianWeek>(`${this.base}/${studentId}/week`, {
+      params: day ? { week: day } : {},
       context: silentErrors(),
     });
   }

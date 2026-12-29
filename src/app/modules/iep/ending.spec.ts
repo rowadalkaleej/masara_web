@@ -194,20 +194,18 @@ describe('the menu to end or extend an IEP', () => {
   });
 });
 
-describe('extending the end date', () => {
-  it('shows the one it has, says what goes along, and takes a later day', async () => {
+describe('changing the end date', () => {
+  it('shows the one it has, says what goes along, and takes today or a later day', async () => {
     const page = await openPlan(activated);
     await choose(page, 'extend');
     expect(valueOf(dialog()!, 'iep.ending.extend.now')).toBe('25/06/2026');
     expect(dialog()!.textContent).toContain('iep.ending.extend.whatItDoes');
     await page.click(send(page, 'extend'));
     expect(dialog()!.textContent).toContain('validation.required');
-    // Earlier, the same day, and one that is past.
-    for (const day of ['2026-06-24', '2026-06-25', '2026-06-26']) {
-      await typeIn(page, 'new-end-date', day);
-      await page.click(send(page, 'extend'));
-      expect(dialog()!.textContent).toContain('iep.errors.end_date.not_later');
-    }
+    // One that is past.
+    await typeIn(page, 'new-end-date', '2026-06-26');
+    await page.click(send(page, 'extend'));
+    expect(dialog()!.textContent).toContain('iep.errors.end_date.too_early');
     page.http.expectNone(`${IEP}/end-date`);
 
     await typeIn(page, 'new-end-date', '2999-01-31');
@@ -221,6 +219,54 @@ describe('extending the end date', () => {
     await dialogGone(page);
     expect(valueOf(page.el.querySelector('.facts')!, 'iep.endDate')).toBe('31/01/2999');
     expect(document.activeElement!.id).toBe('about-title');
+  });
+
+  const later = { ...activated, endDate: '2999-06-30' };
+  const movesEarlier = (count: number) =>
+    [{ code: 'iep.end_date.moves_earlier', count }, CONFLICT[1]] as const;
+
+  it('asks before it moves to an earlier day, with how many sessions lose their day', async () => {
+    const page = await openPlan(later);
+    await choose(page, 'extend');
+    await typeIn(page, 'new-end-date', '2999-01-31');
+    await page.click(send(page, 'extend'));
+    const first = page.http.expectOne(`${IEP}/end-date`);
+    expect(first.request.body).toEqual({ endDate: '2999-01-31' });
+    first.flush(...movesEarlier(3));
+    await page.render();
+    expect(page.asked[0].messageKey).toBe('iep.ending.extend.earlier.message');
+    expect(page.asked[0].params).toEqual({
+      date: '\u206831/01/2999\u2069',
+      sessions: 'iep.sessionCount.other',
+    });
+    // It is a question, and the page is not out of date.
+    page.http.expectNone(IEP);
+    const second = page.http.expectOne(`${IEP}/end-date`);
+    expect(second.request.body).toEqual({ endDate: '2999-01-31', confirmedSessions: 3 });
+
+    // Another session got a day meanwhile, so it asks again.
+    second.flush(...movesEarlier(4));
+    await page.render();
+    expect(page.asked).toHaveLength(2);
+    const third = page.http.expectOne(`${IEP}/end-date`);
+    expect(third.request.body).toEqual({ endDate: '2999-01-31', confirmedSessions: 4 });
+    third.flush({ ...later, endDate: '2999-01-31', version: 8 });
+    await page.render();
+    await dialogGone(page);
+  });
+
+  it('asks also when no session loses its day, and changes nothing after a no', async () => {
+    const page = await openPlan(later);
+    page.confirms.answer = false;
+    await choose(page, 'extend');
+    await typeIn(page, 'new-end-date', '2999-01-31');
+    await page.click(send(page, 'extend'));
+    page.http.expectOne(`${IEP}/end-date`).flush(...movesEarlier(0));
+    await page.render();
+    expect(page.asked[0].messageKey).toBe('iep.ending.extend.earlier.none');
+    page.http.expectNone(`${IEP}/end-date`);
+    expect(document.querySelector<HTMLInputElement>('#new-end-date')!.value).toBe('2999-01-31');
+    expect(dialog()!.querySelector('[role=alert]')).toBeNull();
   });
 
   it('keeps what was typed after a conflict, and sends it with the newest version', async () => {

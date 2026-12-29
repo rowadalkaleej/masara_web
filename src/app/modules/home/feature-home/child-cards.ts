@@ -3,16 +3,25 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { IepDayPipe } from '@modules/iep';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, EmptyState } from '@shared';
+import { AppDatePipe, EmptyState, localText } from '@shared';
 import { ChildLine, childCards } from '../data-access/child-cards';
-import { HomeData, MyChild } from '../data-access/models';
+import { HomeData, MyChild, NextSession } from '../data-access/models';
 
 /** For a guardian: a card for each child, with what is new, what the school asks and what comes this week. */
 @Component({
   selector: 'app-child-cards',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, MatIcon, AppDatePipe, EmptyState, StudentNamePipe],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    MatIcon,
+    AppDatePipe,
+    EmptyState,
+    IepDayPipe,
+    StudentNamePipe,
+  ],
   template: `
     <h2>{{ 'home.myChildren' | transloco }}</h2>
     <div class="cards">
@@ -38,7 +47,12 @@ import { HomeData, MyChild } from '../data-access/models';
               }}</span>
               <a [routerLink]="line.link" [fragment]="line.fragment">
                 <span>
-                  {{ textKey(line) | transloco: { n: line.n } }}
+                  @if (line.session; as s) {
+                    {{ s.day | iepDay: 'dayAndMonth' }} · <bdi>{{ serviceOf(s) }}</bdi>
+                  }
+                  @if (textKey(line); as key) {
+                    {{ key | transloco: { n: line.n } }}
+                  }
                   @if (line.period; as p) {
                     · <bdi>{{ p.from | appDate }}</bdi> – <bdi>{{ p.to | appDate }}</bdi>
                   }
@@ -154,7 +168,11 @@ export class ChildCards {
     return [grade, child.branchName].filter(Boolean).join(' · ');
   }
 
-  protected textKey({ textKey, isPlural, n }: ChildLine): string {
+  protected serviceOf({ service }: NextSession): string {
+    return localText(this.lang(), service);
+  }
+
+  protected textKey({ textKey, isPlural, n }: ChildLine): string | undefined {
     return isPlural ? `${textKey}.${new Intl.PluralRules(this.lang()).select(n ?? 0)}` : textKey;
   }
 }

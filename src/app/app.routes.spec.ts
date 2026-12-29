@@ -21,6 +21,7 @@ const DECIDED: Record<string, Portal | 'shared' | 'by page'> = {
   // It only leads to the one below, which has the guard.
   'my-children/:studentId/iep/reports/:reportId': 'shared',
   'my-children/:studentId/iep': 'guardian',
+  'my-children/:studentId/week': 'guardian',
   'my-children/:studentId/reports/:reportId': 'guardian',
   'my-children': 'guardian',
   identity: 'staff',
@@ -113,6 +114,7 @@ describe('the portal of each route', () => {
       ['guardian', '/my-children/s1/diagnosis/e1'],
       ['guardian', '/my-children/s1/iep'],
       ['guardian', '/my-children/s1/iep?term=t1'],
+      ['guardian', '/my-children/s1/week?week=2026-04-05'],
       ['guardian', '/my-children/s1/reports/r1'],
       ['guardian', '/my-children/s1/reports/r1?skill=2'],
       ['guardian', '/my-children/s1/reports/r1/print'],

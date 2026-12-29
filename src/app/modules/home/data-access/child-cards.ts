@@ -1,12 +1,14 @@
 import { QUESTIONS_FRAGMENT } from '@core';
-import { HomeData, MyChild } from './models';
+import { HomeData, MyChild, NextSession } from './models';
 
 /** What is new to the guardian, what the school asks of them, and what comes this week. In this order on the card. */
 export type ChildLineKey = 'new' | 'asked' | 'week';
 
 /** What a line says. It opens the one thing it is about, or a list when there are several. */
 interface LineContent {
-  textKey: string;
+  /** Left out of a session: its day and its service are all there is to say. */
+  textKey?: string;
+  session?: NextSession;
   /** The number in the text. */
   n?: number;
   /** The text has a key for each plural form of the language. */
@@ -33,8 +35,7 @@ export function childCards(data: HomeData): ChildCard[] {
     const contents: [ChildLineKey, LineContent | null][] = [
       ['new', whatIsNew(data, child.studentId)],
       ['asked', whatIsAsked(data, child.studentId)],
-      // The next session comes here (ticket 97).
-      ['week', null],
+      ['week', whatComes(data, child.studentId)],
     ];
     return {
       child,
@@ -92,6 +93,12 @@ function whatIsAsked(data: HomeData, studentId: string): LineContent | null {
     link:
       requests.length === 1 ? ['/conversations', requests[0].conversationId] : ['/conversations'],
   };
+}
+
+function whatComes(data: HomeData, studentId: string): LineContent | null {
+  const session = data.nextSessions.find((s) => s.studentId === studentId);
+  // It is in the week of today, which that page opens on.
+  return session ? { session, link: ['/my-children', studentId, 'week'] } : null;
 }
 
 const several = (textKey: string, n: number) => ({ textKey, n, isPlural: true });

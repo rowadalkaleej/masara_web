@@ -17,6 +17,7 @@ import {
   MyChild,
   MyPendingObjective,
   MySection,
+  NextSession,
   OrganizationOverview,
   ParentItemsToAnswer,
   ReportToPublish,
@@ -176,11 +177,12 @@ export class HomeApi {
         activitiesToDo: [],
         unopenedReports: [],
         unopenedConversations: [],
+        nextSessions: [],
       })),
     );
   }
 
-  /** Parent home: the children, what the school asked about them, and what is new to read. */
+  /** Parent home: the children, what the school asked about them, what is new to read, and their next sessions. */
   parent(): Observable<HomeData> {
     return forkJoin({
       children: this.get<MyChild[]>('/students/my-children', []),
@@ -191,6 +193,7 @@ export class HomeApi {
       activitiesToDo: this.get<ActivitiesToDo[]>('/conversations/activity-requests/to-do', []),
       unopenedReports: this.get<UnopenedReport[]>('/iep/my-children/reports/unopened', []),
       unopenedConversations: this.get<UnopenedConversation[]>('/conversations/mine/unopened', []),
+      nextSessions: this.get<NextSession[]>('/iep/my-children/next-sessions', []),
     }).pipe(
       map((parts) => ({
         ...parts,

@@ -159,6 +159,7 @@ describe('the Class Schedule, with the real translations', () => {
         'ترتيب جديد ليوم منى، الثلاثاء، 7 أبريل.',
         'انضمت إلى مجموعة في الخميس، 9 أبريل.',
         'لم تعد في مجموعة، في الخميس، 9 أبريل.',
+        'تغيّر المعلم من هدى إلى منى.',
       ],
     },
     {
@@ -171,6 +172,7 @@ describe('the Class Schedule, with the real translations', () => {
         'Another order of the day of Mona, Tuesday 7 April.',
         'Joined a group on Thursday 9 April.',
         'Is in no group any more, on Thursday 9 April.',
+        'Teacher changed from Huda to Mona.',
       ],
     },
   ])('has every text of the log ($language)', async ({ by, texts, ...given }) => {
@@ -190,6 +192,7 @@ describe('the Class Schedule, with the real translations', () => {
       number: 1,
       before: { day: MONDAY, room: null, priority: 'Normal' },
       after: { day: THURSDAY, room: 'Red', priority: 'High' },
+      teacherBefore: huda,
     };
     const order: ScheduleChange = {
       ...change,

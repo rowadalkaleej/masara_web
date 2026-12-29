@@ -1945,7 +1945,7 @@ describe('the IEP screens, with the real translations', () => {
     'iep.reviews.file_type',
     'iep.reviews.file_too_large',
     'iep.end_date.active_only',
-    'iep.end_date.not_later',
+    'iep.end_date.too_early',
     'iep.grace_period.over',
     'iep.completion.active_only',
     'iep.completion.waiting',

@@ -192,19 +192,30 @@ describe('the home pages, with the real translations', () => {
     it.each([
       {
         ...arabic,
-        lines: ['جديد لكم محادثة فيها رسالة جديدة · هدى', 'مطلوب منكم 5 أشياء: أسئلة وأنشطة · هدى'],
+        lines: [
+          'جديد لكم محادثة فيها رسالة جديدة · هدى',
+          'مطلوب منكم 5 أشياء: أسئلة وأنشطة · هدى',
+          'هذا الأسبوع الثلاثاء، 7 أبريل · علاج النطق · هدى',
+        ],
       },
       {
         ...english,
         lines: [
           'New for you A conversation with a new message · Huda',
           'Asked of you 5 things: questions and activities · Huda',
+          'This week Tuesday 7 April · Speech therapy · Huda',
         ],
       },
-    ])('has its lines, and none for this week yet ($language)', async ({ lines, ...given }) => {
+    ])('has its three lines ($language)', async ({ lines, ...given }) => {
       const el = await open('/home', given, 'guardian', {
         '/students/my-children': [child],
         '/conversations/mine/unopened': conversations(1),
+        '/iep/my-children/next-sessions': [
+          {
+            ...{ studentId: 's1', day: '2026-04-07' },
+            service: { ar: 'علاج النطق', en: 'Speech therapy' },
+          },
+        ],
         '/diagnosis/my-children/parent-items-to-answer': [{ studentId: 's1', itemCount: 3 }],
         '/conversations/activity-requests/to-do': [
           { conversationId: 'c9', studentId: 's1', title: 'هذا الأسبوع', count: 2 },

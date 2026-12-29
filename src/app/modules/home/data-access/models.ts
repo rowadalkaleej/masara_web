@@ -98,6 +98,16 @@ export interface UnopenedConversation {
   studentId: string;
 }
 
+/**
+ * `GET iep/my-children/next-sessions`: the next session of a child in the approved week of today. Only of an IEP that shows the
+ * guardian its sessions, so a child without one says nothing about why.
+ */
+export interface NextSession {
+  studentId: string;
+  day: string;
+  service: { ar: string | null; en: string | null };
+}
+
 /** `GET iep/my-children/reports/unopened`: a published progress report that the guardian has not opened. */
 export interface UnopenedReport {
   studentId: string;
@@ -231,6 +241,8 @@ export interface HomeData {
   activitiesToDo: ActivitiesToDo[];
   unopenedReports: UnopenedReport[];
   unopenedConversations: UnopenedConversation[];
+  /** One for a child at most. */
+  nextSessions: NextSession[];
   /** How many conversations of the active branch wait for a Supervisor. Zero for whoever is no Supervisor there. */
   waitingConversations: number;
   reportsToPublish: ReportToPublish[];

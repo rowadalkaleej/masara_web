@@ -267,6 +267,7 @@ describe('progress reports, with the real translations', () => {
       sessionsNeedingAction: { items: [], totalCount: 0 },
       worthALook: [],
       unopenedConversations: [],
+      nextSessions: [],
       careTeamStudents: { items: [], totalCount: 0 },
       ...{ students: null, education: null, overview: null },
     } as unknown as HomeData;

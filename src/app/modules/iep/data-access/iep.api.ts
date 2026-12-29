@@ -337,11 +337,9 @@ export class IepApi {
     id: string,
     providerId: string,
     takenOver: readonly ObjectiveTakenOver[] = [],
-    confirmedDays?: ConfirmedDays,
   ): Observable<ProviderChanged> {
     const url = `${this.service(iep, 'session-services', id)}/provider`;
-    const body = { providerId, takenOver, ...confirming(confirmedDays) };
-    return this.http.put<ProviderChanged>(url, body, ifMatch(iep));
+    return this.http.put<ProviderChanged>(url, { providerId, takenOver }, ifMatch(iep));
   }
 
   /** `endDate` is its last day. */
@@ -481,9 +479,9 @@ export class IepApi {
     return this.http.post<Iep>(`${this.url(iep.id)}/activate`, confirmed, ifMatch(iep));
   }
 
-  /** It moves to a later day only. */
-  changeEndDate(iep: Versioned, endDate: string, confirmedDays?: ConfirmedDays): Observable<Iep> {
-    const body = { endDate, ...confirming(confirmedDays) };
+  /** @param confirmedSessions For an earlier day: how many sessions the user was told lose their day. */
+  changeEndDate(iep: Versioned, endDate: string, confirmedSessions?: number): Observable<Iep> {
+    const body = { endDate, ...(confirmedSessions !== undefined && { confirmedSessions }) };
     return this.http.put<Iep>(`${this.url(iep.id)}/end-date`, body, ifMatch(iep));
   }
 
@@ -524,13 +522,8 @@ export class IepApi {
   }
 
   /** Makes an IEP that ended the Active one again. */
-  reopen(
-    iep: Versioned,
-    reopened: { reason: string; endDate: string },
-    confirmedDays?: ConfirmedDays,
-  ): Observable<Iep> {
-    const body = { ...reopened, ...confirming(confirmedDays) };
-    return this.http.post<Iep>(`${this.url(iep.id)}/reopen`, body, ifMatch(iep));
+  reopen(iep: Versioned, reopened: { reason: string; endDate: string }): Observable<Iep> {
+    return this.http.post<Iep>(`${this.url(iep.id)}/reopen`, reopened, ifMatch(iep));
   }
 
   /**
@@ -555,10 +548,23 @@ export class IepApi {
     return this.http.get<Page<IepSession>>(url, { params: { page, pageSize } });
   }
 
-  /** Null takes the day away. It goes by the version of the session, and that of the IEP stays. */
-  setPlannedDate(session: Versioned, plannedDate: string | null): Observable<IepSession> {
+  /**
+   * Null takes the day away. It goes by the version of the session, and that of the IEP stays.
+   * @param silent The caller says itself why it was refused.
+   * @param holderId Who holds it on that day, when who holds it now cannot. Left out, that stays as it is.
+   */
+  setPlannedDate(
+    session: Versioned,
+    plannedDate: string | null,
+    silent = false,
+    holderId: string | null = null,
+  ): Observable<IepSession> {
     const url = `${this.base}/sessions/${session.id}/planned-date`;
-    return this.http.put<IepSession>(url, { plannedDate }, ifMatch(session));
+    return this.http.put<IepSession>(
+      url,
+      { plannedDate, ...(holderId && { holderId }) },
+      { ...ifMatch(session), ...(silent && { context: silentErrors() }) },
+    );
   }
 
   /** The students with whom the caller has sessions on an Active IEP. */
