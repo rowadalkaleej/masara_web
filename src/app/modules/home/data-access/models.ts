@@ -96,6 +96,8 @@ export interface ActivitiesToDo {
 export interface UnopenedConversation {
   conversationId: string;
   studentId: string;
+  /** False when only a report is new. */
+  hasNewMessage: boolean;
 }
 
 /**

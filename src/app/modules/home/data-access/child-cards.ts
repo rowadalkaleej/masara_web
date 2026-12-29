@@ -45,7 +45,10 @@ export function childCards(data: HomeData): ChildCard[] {
 }
 
 function whatIsNew(data: HomeData, studentId: string): LineContent | null {
-  const conversations = data.unopenedConversations.filter((c) => c.studentId === studentId);
+  // A report that answers a request is among the reports, or was opened before it was linked and has no line.
+  const conversations = data.unopenedConversations.filter(
+    (c) => c.studentId === studentId && c.hasNewMessage,
+  );
   const reports = data.unopenedReports.filter((r) => r.studentId === studentId);
   if (conversations.length && reports.length) {
     return {
