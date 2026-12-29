@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, viewChildren } from 
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, SectionTitle, Tag } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember, IepGoal, IepPoint } from '../data-access/models';
 import { IEP_STYLES } from '../ui/iep-ui';
@@ -28,10 +28,13 @@ import { ObjectiveItem } from './objective-item';
     PointView,
     ProgressAverageText,
     Tag,
+    SectionTitle,
   ],
   template: `
     <section class="card">
-      <h2 class="card-title">{{ 'iep.goals.' + kind() + '.title' | transloco }}</h2>
+      <h2 class="card-title" [appSectionTitle]="'iep.goals.' + kind() + '.title' | transloco">
+        {{ 'iep.goals.' + kind() + '.title' | transloco }}
+      </h2>
       @for (g of goals(); track g.id) {
         <section class="goal">
           <h3>

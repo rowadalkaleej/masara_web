@@ -57,6 +57,8 @@ export interface Place {
       overflow-wrap: anywhere;
     }
     .link-button {
+      /* The bullet stands beside the first line of a long text. */
+      vertical-align: top;
       text-align: start;
       overflow-wrap: anywhere;
     }

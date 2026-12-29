@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { SectionTitle } from '@shared';
 import { IEP_STYLES } from '../ui/iep-ui';
 import { FormInPlace } from './form-in-place';
 
@@ -21,12 +22,12 @@ import { FormInPlace } from './form-in-place';
 @Component({
   selector: 'app-edit-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, MatButton],
+  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, SectionTitle],
   template: `
     @let title = titleKey() | transloco;
     <section class="card">
       <div class="title">
-        <h2 #heading class="card-title" tabindex="-1">{{ title }}</h2>
+        <h2 #heading class="card-title" tabindex="-1" [appSectionTitle]="title">{{ title }}</h2>
         @if (canEdit() && !edits()) {
           <button matButton="outlined" type="button" (click)="place.open('edit')">
             {{ editKey() | transloco }}

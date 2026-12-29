@@ -99,7 +99,9 @@ export const hasStudentLeft = ({ missing }: IepActivation): boolean =>
       <p class="alert alert-warning">{{ 'iep.activation.studentLeft' | transloco }}</p>
     }
     @if (places().length) {
-      <p>{{ 'iep.activation.stillNeeded' | transloco }}</p>
+      @if (hasIntro()) {
+        <p>{{ 'iep.activation.stillNeeded' | transloco }}</p>
+      }
       <app-place-list [places]="places()" (lead)="lead.emit($event)" />
     }
   `,
@@ -108,6 +110,8 @@ export const hasStudentLeft = ({ missing }: IepActivation): boolean =>
 export class ActivationObstacles {
   private readonly store = inject(IepStore);
   readonly standing = input.required<IepActivation>();
+  /** Off below a title that says the same. */
+  readonly hasIntro = input(true);
   /** The id of the place to go to. */
   readonly lead = output<string>();
 

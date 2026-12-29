@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed } from '@shared';
+import { HasUnsavedChanges, LoadFailed, SectionTitle } from '@shared';
 import { Iep } from '../data-access/models';
 import { IepLink } from '../ui/iep-link';
 import { IEP_STYLES } from '../ui/iep-ui';
@@ -14,13 +14,14 @@ import { placeLeader } from './place-list';
 @Component({
   selector: 'app-activation-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, ActivationObstacles, IepLink, LoadFailed, MatButton],
-  providers: [ActivationStanding],
+  imports: [TranslocoPipe, ActivationObstacles, IepLink, LoadFailed, MatButton, SectionTitle],
   template: `
     @if (iep().canActivate) {
       <section class="card">
         <div class="title">
-          <h2 class="card-title">{{ 'iep.activation.title' | transloco }}</h2>
+          <h2 class="card-title" [appSectionTitle]="'iep.activation.title' | transloco">
+            {{ 'iep.activation.title' | transloco }}
+          </h2>
           <button matButton="filled" type="button" (click)="open()">
             {{ 'iep.activation.open' | transloco }}
           </button>

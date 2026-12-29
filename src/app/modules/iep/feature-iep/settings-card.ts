@@ -17,7 +17,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { FormField, HasUnsavedChanges, SectionTitle } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepSettings } from '../data-access/models';
@@ -47,11 +47,17 @@ import {
     MatInput,
     MatOption,
     MatSelect,
+    SectionTitle,
   ],
   template: `
     <section class="card">
       <div class="title">
-        <h2 #heading class="card-title" tabindex="-1">
+        <h2
+          #heading
+          class="card-title"
+          tabindex="-1"
+          [appSectionTitle]="'iep.settingsCard.title' | transloco"
+        >
           {{ 'iep.settingsCard.title' | transloco }}
         </h2>
         @if (canEdit() && !edits()) {

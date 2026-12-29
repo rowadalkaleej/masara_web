@@ -29,7 +29,7 @@ async function expectReadOnly(page: Page, { canReopen }: { canReopen: boolean })
   const plan = page.locator('app-iep-plan');
   await expect(plan.locator('app-history-card li').first()).toBeVisible();
   const rest = page.locator(
-    'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button):not(app-sessions-card button)',
+    'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button):not(app-sessions-card button):not(app-section-list nav button)',
   );
   await expect(rest).toHaveText(canReopen ? ['Reopen this IEP', 'Create a report'] : []);
   const log = plan.locator('app-history-card').getByRole('button');

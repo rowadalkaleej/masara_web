@@ -15,7 +15,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { FormField, HasUnsavedChanges, SectionTitle } from '@shared';
 import { IepApi, NoteKind } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
@@ -35,12 +35,13 @@ import { FormInPlace } from './form-in-place';
     MatButton,
     MatFormField,
     MatInput,
+    SectionTitle,
   ],
   template: `
     @let title = 'iep.notes.' + kind() + '.title' | transloco;
     <section class="card">
       <div class="title">
-        <h2 #heading class="card-title" tabindex="-1">{{ title }}</h2>
+        <h2 #heading class="card-title" tabindex="-1" [appSectionTitle]="title">{{ title }}</h2>
         @if (canEdit() && !edits()) {
           <button matButton="outlined" type="button" (click)="place.open('edit')">
             {{ 'iep.edit' | transloco }} <span class="cdk-visually-hidden">{{ title }}</span>

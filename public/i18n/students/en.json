@@ -44,7 +44,7 @@
     "photoAlt": "Photo of {{name}}",
     "status": "Change status",
     "leftOn": "Left on",
-    "readOnly": "You can view this file but not change it."
+    "edit": "Edit"
   },
   "suspension": {
     "action": "Suspend",
@@ -81,6 +81,8 @@
     "emergency": "Emergency contact"
   },
   "sections": {
+    "name": "Name",
+    "identity": "Identity and birth",
     "contact": "Contact",
     "address": "National address",
     "passport": "Passport",

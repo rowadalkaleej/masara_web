@@ -98,6 +98,40 @@ describe('the student file', () => {
     expect(el.querySelector('h1')!.textContent.trim()).toBe('طالب');
   });
 
+  it('says the name of the student once', async () => {
+    const { el } = await openFile({ ...student, fullNameAr: 'سالم الحربي', fullNameEn: 'Salem' });
+    expect(el.textContent.split('سالم الحربي')).toHaveLength(2);
+    expect(el.textContent).not.toContain('Salem');
+  });
+
+  it('has something unsaved while the personal data is being changed', async () => {
+    const { fixture, el } = await open({
+      provide: AuthService,
+      useValue: {
+        isAuthenticated: () => true,
+        permissions: () => new Set(),
+        hasPermission: (code: string) => code === 'students.students.manage',
+        hasPermissionAny: () => false,
+      },
+    });
+    const press = async (selector: string, text: string) => {
+      [...el.querySelectorAll<HTMLElement>(selector)]
+        .find((e) => e.textContent!.includes(text))!
+        .click();
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(el.querySelector('app-file-personal')).not.toBeNull();
+      });
+    };
+    await press('[role=tab]', 'students.tabs.personal');
+    await press('button', 'students.file.edit');
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+    const city = el.querySelector<HTMLInputElement>('#birthCity')!;
+    city.value = 'جدة';
+    city.dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+  });
+
   describe('what the guardian can do', () => {
     async function tagsWhile(...suspensions: Partial<SuspensionItem>[]) {
       const guardian = {
