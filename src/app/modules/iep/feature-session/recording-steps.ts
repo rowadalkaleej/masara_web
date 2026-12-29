@@ -15,6 +15,7 @@ export interface PlacesOfRecord {
   top(): void;
   /** To the first objective. */
   board(): void;
+  files(): void;
   /** To the choice between two records. */
   choice(): void;
 }
@@ -73,6 +74,7 @@ export class RecordingSteps implements HasUnsavedChanges {
     this.sheet.open(this.student(), (result) => {
       if (this.store.conflict()) this.to.choice();
       else if (result === 'board') this.to.board();
+      else if (result === 'files') this.to.files();
       else if (result === 'done') this.to.top();
     });
   }

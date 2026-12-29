@@ -397,7 +397,6 @@
     "TransitionPlan": "Transition plan",
     "FamilyRole": "Family role",
     "SessionDetailsAndNotes": "Session details and notes",
-    "PhotosVideosAndFiles": "Photos, videos and files",
     "BehaviourPlan": "Behaviour plan",
     "MedicalInformation": "Medical information",
     "PresentLevel": "Present level",
@@ -549,6 +548,12 @@
       "ReportNewVersion": "Draft of an updated version of a progress report made",
       "ReportWithdrawn": "Progress report withdrawn",
       "ReportDiscardedBySystem": "Draft of a progress report discarded",
+      "SessionFileRequired": "File required in a session",
+      "SessionFileNoLongerRequired": "File of a session no longer required",
+      "SessionFileRemovalProposed": "Removing a file of a session proposed",
+      "SessionFileRemoved": "File of a session removed",
+      "SessionFileRemovalRejected": "Removing a file of a session rejected",
+      "SessionFileGuardianViewChanged": "File of a session shown to the guardian or hidden",
       "ReviewFlagAnswered": "Answer to an objective that needs review",
       "ReviewFlagDismissed": "\"Needs review\" of an objective dismissed"
     },
@@ -666,6 +671,8 @@
       "sessionsNotHeld": "Planned sessions that became \"Not held\"",
       "reportPeriod": "Period of the report",
       "comment": "Comment to the guardian",
+      "fileKind": "Kind of file",
+      "fileShown": "The file, for the guardian",
       "reviewFlag": "Needs review"
     },
     "noObjectiveChosen": "None was chosen."
@@ -737,7 +744,7 @@
       "not_planned": "This session is no longer planned, so nothing was changed. You see it as it is now.",
       "at_limit": "This service has as many sessions as it can have.",
       "removes_days": "This change would remove sessions that have a day. Confirm it first.",
-      "total_below_recorded": "The total cannot be less than the sessions that are already recorded: these always stay. Enter a higher number.",
+      "total_below_recorded": "The total cannot be less than the sessions that always stay: those that are recorded, and those of a group whose day has come. Enter a higher number.",
       "day_past": "Choose today or a later day.",
       "day_after_end": "The IEP is over by then. Choose {{lastDay}} or an earlier day.",
       "no_school_day": "The branch has no school on this day of the week. Choose a school day.",
@@ -749,7 +756,7 @@
       "teacher_busy": "Who holds this session is in another running session now. Once that one is saved, this one can start.",
       "room_busy": "The Room {{room}} is in use in another running session now. Once that one is saved, this one can start.",
       "not_draft": "This session is no longer a draft, so its start cannot be undone.",
-      "has_record": "Something is recorded in this session already, so its start cannot be undone.",
+      "has_record": "Something is recorded in this session already, such as an answer or a file, so its start cannot be undone.",
       "not_started": "This session is not started, so nothing can be recorded in it.",
       "already_signed": "This session is signed already.",
       "not_signed": "This session is not signed yet. Sign it first.",
@@ -935,6 +942,22 @@
       "same_student": "The group has a session of this student already.",
       "approve_first": "One of these sessions counts already, and the other one only once the week is approved. Approve the week first.",
       "not_found": "This group is no longer there, or you cannot record it."
+    },
+    "session_answers": {
+      "question_not_found": "A session form was changed meanwhile, so a question of it is no longer asked. Look at the session once more, and try again.",
+      "complete": "This session is complete, so the answers to its session forms stay as they are."
+    },
+    "session_files": {
+      "not_found": "This file is no longer there, or you cannot see it.",
+      "not_yours": "Only who added this file or a Supervisor removes it.",
+      "file_type": "The file is not of the kind you chose, or its format is not accepted. A report file is a PDF, a Word file (.docx) or an Excel file (.xlsx) without macros.",
+      "file_too_large": "It is larger than {{maxMb}} MB.",
+      "held_in_group": "This session was held in a group, so its files are never shown to a guardian.",
+      "reason_needed": "This session is signed meanwhile, so removing a file needs a reason. Open the page again.",
+      "removal_waiting": "It was already proposed to remove this file. A Supervisor decides on that first.",
+      "removal_not_found": "This proposal is no longer there.",
+      "removal_not_waiting": "Somebody has decided on this already. Open the page again to see what became of it.",
+      "required_not_found": "This file is no longer required."
     },
     "review_flags": {
       "not_found": "This objective no longer has this \"Needs review\".",
@@ -1347,7 +1370,9 @@
     "held": "Held {{held}} of {{total}}",
     "toDecide": {
       "title": "Changes that wait for your decision",
-      "by": "held on {{day}}, proposed by {{name}}"
+      "by": "held on {{day}}, proposed by {{name}}",
+      "file": "Removing a file",
+      "byNoDay": "proposed by {{name}}"
     },
     "marks": {
       "needsRecording": "Needs recording",
@@ -1448,7 +1473,7 @@
   },
   "sessionForms": {
     "title": "Session forms",
-    "hint": "The sessions of this IEP will ask the questions of these forms.",
+    "hint": "The sessions of this IEP ask the questions of these forms.",
     "empty": "No session form.",
     "bySystem": "Attached by the system when the draft was made",
     "addedBy": "Added by",
@@ -1631,7 +1656,8 @@
       "ObjectiveWithoutResponsible": "Objective without a responsible person: {{name}}",
       "SessionChange": "Proposed change of a session: {{name}}, session {{number}}",
       "DraftSession": "Draft session: {{name}}, session {{number}}",
-      "IncompleteSession": "Incomplete session: {{name}}, session {{number}}"
+      "IncompleteSession": "Incomplete session: {{name}}, session {{number}}",
+      "SessionFileRemoval": "Proposal to remove a file of a session: {{name}}, session {{number}}"
     },
     "extend": {
       "open": "Change the end date",
@@ -1759,11 +1785,9 @@
       "fromSettings": "Selected by the settings",
       "offByDefault": "Shown only if you select it"
     },
-    "nothingYet": "Photos, videos and files have nothing to show yet.",
     "never": "A guardian is never shown consultations, internal notes or media from group sessions.",
     "willBeTold": "The guardians are told once you show them a part.",
     "confirmedBy": "Confirmed by",
-    "nothingToShow": "Photos, videos and files have nothing to show.",
     "isCancelledShown": {
       "true": "Shown",
       "false": "Hidden"
@@ -1795,7 +1819,7 @@
     },
     "readPresentLevel": "Read the present level before you show it: the guardian reads it as it was written.",
     "progress": "Progress: the guardian reads the status of each objective, how far it is, its latest result, and the averages. They never read that a mastery rule is met or that a session had too few attempts. Progress reports follow these parts too, and show the results of a skill as a chart.",
-    "sessionDetails": "Session details and notes: the guardian reads each session that is complete or was not held, with its day, who held it, the minutes, the results and the session note. They never read internal notes, notes on a result, or files. A single session can be hidden on its own page."
+    "sessionDetails": "Session details and notes: the guardian reads each session that is complete or was not held, with its day, who held it, the minutes, the results and the session note. They see a file only when a Supervisor shows it. They never read internal notes or notes on a result. A single session can be hidden on its own page."
   },
   "teamMeeting": {
     "title": "Team meeting",
@@ -1960,7 +1984,8 @@
         "Visual": "With something to look at as help.",
         "Modelling": "After somebody showed how.",
         "Physical": "With a helping hand."
-      }
+      },
+      "files": "Files from this session:"
     }
   },
   "myChildWeek": {
@@ -2134,7 +2159,9 @@
     "gaps": {
       "Result": "a result for at least one objective",
       "HeldDate": "the held date",
-      "ActualMinutes": "the actual minutes"
+      "ActualMinutes": "the actual minutes",
+      "Answer": "an answer to a required question",
+      "File": "a required file"
     },
     "heldDate": "Held date",
     "heldAfter": "Held {{days}} after the planned date.",
@@ -2262,7 +2289,7 @@
       "ended": "The guardian does not see sessions that were still planned when the IEP ended.",
       "unfinished": "The guardian never sees a session that was not finished.",
       "noEffect": "Hiding this session has no effect until that changes. A Supervisor decides it on the IEP, under \"What the guardian sees\".",
-      "what": "They read the day, who held it, the minutes, the results and the session note, or why it was not held. They never read the internal note, a note on a result, or that something was changed.",
+      "what": "They read the day, who held it, the minutes, the results and the session note, or why it was not held, and see the files that a Supervisor shows. They never read the internal note, a note on a result, or that something was changed.",
       "hide": "Hide it from the guardian",
       "show": "Show it to the guardian"
     },
@@ -2324,7 +2351,78 @@
       },
       "wasChanged": "What is recorded was changed after the signature. The changes stand below."
     },
-    "onlyWithReason": "What is recorded changes only with a reason."
+    "onlyWithReason": "What is recorded changes only with a reason.",
+    "questions": {
+      "title": "Session forms",
+      "BeforeSession": "Questions before the session",
+      "DuringOrAfterSession": "Questions during or after the session",
+      "topHint": "The session needs these answers before it is complete. You can start recording first.",
+      "noAnswer": "No answer yet.",
+      "gone": {
+        "title": "A question is no longer asked",
+        "message": "A session form was changed meanwhile. What you wrote here is not saved. Everything else is kept:"
+      }
+    },
+    "files": {
+      "title": "Files of the session",
+      "kinds": {
+        "Photo": "Photo",
+        "Video": "Video",
+        "Audio": "Audio",
+        "ReportFile": "Report file"
+      },
+      "needed": "Files that this session needs",
+      "missing": "Missing",
+      "there": "Added",
+      "stopRequiring": "No longer require it",
+      "none": "This session has no files.",
+      "afterSigning": "Added after signing",
+      "shown": "Shown to the guardian",
+      "show": "Show to the guardian",
+      "hide": "Hide from the guardian",
+      "guardianHint": "The guardian sees no file by itself. A file that you show is seen only while the guardian reads this session.",
+      "ofGroup": "This session was held in a group, so its files are never shown to a guardian: other students can be in them.",
+      "add": "Add a file",
+      "limits": "Photos up to {{Photo}} MB, videos {{Video}} MB, audio {{Audio}} MB, and report files (PDF, Word .docx or Excel .xlsx) {{ReportFile}} MB. Record audio and video with the apps of your phone, and choose the file here.",
+      "waits": "Waits for the file before it",
+      "sending": "Uploading {{name}}",
+      "percent": "{{percent}}% uploaded",
+      "arrived": "{{name}} was added to the session.",
+      "notAdded": "{{name}} was not added.",
+      "notArrived": "The connection was lost, so the file is not on the session. Try again.",
+      "notKnown": "The connection was lost, so it is not clear whether the file arrived. \"Try again\" looks first, and sends it only when it is not there.",
+      "remove": "Remove",
+      "propose": "Propose to remove it",
+      "removeReason": "Why should this file go?",
+      "staysUntil": "The file stays until a Supervisor decides.",
+      "removalWaits": "It was proposed to remove this file. It stays until a Supervisor decides.",
+      "decide": "Removing this file waits for your decision",
+      "accept": "Accept and remove the file",
+      "keep": "Reject and keep the file",
+      "removalBy": "proposed by {{name}}, {{at}}",
+      "removedBy": "removed by {{name}}, {{at}}",
+      "past": "Earlier removals: {{n}}",
+      "outcomes": {
+        "Accepted": "Removed",
+        "Applied": "Removed by a Supervisor",
+        "Rejected": "Kept"
+      },
+      "confirm": {
+        "title": "Remove this file?",
+        "message": "{{name}} is deleted and cannot be brought back."
+      },
+      "said": {
+        "removed": "The file is removed.",
+        "proposed": "The proposal is sent to a Supervisor. The file stays until then.",
+        "kept": "The file stays."
+      },
+      "require": "Require a file",
+      "requireHint": "For this session only. Once a file of this kind is there, the session can be saved and completed.",
+      "confirmAccept": {
+        "title": "Remove this file for good?",
+        "message": "{{name}} is deleted and cannot be brought back. The history keeps that there was a file, and who asked for this."
+      }
+    }
   },
   "classSchedule": {
     "title": "Class Schedule",

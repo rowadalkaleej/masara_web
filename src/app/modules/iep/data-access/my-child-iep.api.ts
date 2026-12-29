@@ -31,6 +31,12 @@ export class MyChildIepApi {
     });
   }
 
+  /** A file of a session that a Supervisor shows. The API logs each opening, so ask only when the guardian does. */
+  sessionFile(studentId: string, iepId: string, fileId: string): Observable<Blob> {
+    const url = `${this.base}/${studentId}/ieps/${iepId}/session-files/${fileId}`;
+    return this.http.get(url, { responseType: 'blob' });
+  }
+
   /** The approved week of a child. @param day Any day of it; null for the week of today. */
   week(studentId: string, day: string | null): Observable<GuardianWeek> {
     return this.http.get<GuardianWeek>(`${this.base}/${studentId}/week`, {

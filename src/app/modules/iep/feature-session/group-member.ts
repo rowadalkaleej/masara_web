@@ -18,6 +18,7 @@ import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HasUnsavedChanges, listText, localText } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
+import { SessionFilesStore } from '../data-access/session-files.store';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { differences, looksSame } from '../data-access/session-values';
 import { SessionOfGroup } from '../data-access/today-models';
@@ -49,7 +50,11 @@ import { SessionNotShown } from './session-not-shown';
     SessionStatusTag,
     TranslocoPipe,
   ],
-  providers: [SessionRecordStore, { provide: RecordEditing, useExisting: SessionRecordStore }],
+  providers: [
+    SessionRecordStore,
+    { provide: RecordEditing, useExisting: SessionRecordStore },
+    SessionFilesStore,
+  ],
   template: `
     @if (store.session(); as s) {
       <app-session-changed />
@@ -141,6 +146,7 @@ export class GroupMember implements HasUnsavedChanges, OnInit {
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   readonly store = inject(SessionRecordStore);
+  private readonly uploads = inject(SessionFilesStore);
 
   readonly member = input.required<SessionOfGroup>();
   /** Its tab is the open one. */
@@ -160,6 +166,7 @@ export class GroupMember implements HasUnsavedChanges, OnInit {
     {
       top: () => this.focus(),
       board: () => this.recording()?.toBoard(),
+      files: () => this.recording()?.toFiles(),
       choice: () => this.changed()?.focus(),
     },
     () => this.member().student,
@@ -170,7 +177,10 @@ export class GroupMember implements HasUnsavedChanges, OnInit {
   );
   /** All that was recorded here and not taken. The same loss is the same object. */
   private readonly notTaken = computed(() => {
-    const lost = [this.store.lost(), this.store.movedOn()?.lost, ...this.store.refused().values()];
+    const lost = [
+      ...[this.store.lost(), this.store.movedOn()?.lost],
+      ...[...this.store.refused().values(), ...this.store.gone()],
+    ];
     return lost.filter((one) => !!one);
   });
   private readonly seen = signal<readonly unknown[]>([]);
@@ -207,7 +217,12 @@ export class GroupMember implements HasUnsavedChanges, OnInit {
   }
 
   hasUnsavedChanges(): boolean {
-    return this.store.isUnsaved() || this.steps.hasUnsavedChanges();
+    return (
+      this.store.isUnsaved() ||
+      this.uploads.isUnsent() ||
+      this.steps.hasUnsavedChanges() ||
+      !!this.recording()?.hasUnsavedChanges()
+    );
   }
 
   /** On the title, which says where the session is now. */
@@ -233,13 +248,18 @@ export class GroupMember implements HasUnsavedChanges, OnInit {
   /** The names of the objectives, and of what else of the record is lost. */
   private workNotTaken(): string {
     const lang = this.language.code();
-    const names = this.refused().map((o) => localText(lang, o.performance));
+    const names = [
+      ...this.refused().map((o) => localText(lang, o.performance)),
+      ...this.store.gone().map((a) => localText(lang, a.question)),
+    ];
     for (const lost of [this.store.lost(), this.store.movedOn()?.lost]) {
       if (!lost) continue;
-      const { objectives, details } = differences(lost.page, lost.saved, looksSame);
+      const { objectives, questions, details } = differences(lost.page, lost.saved, looksSame);
       const ofBoard = lost.board.filter((o) => objectives.includes(o.objectiveId));
+      const { answers } = lost.page;
       names.push(
         ...ofBoard.map((o) => localText(lang, o.performance)),
+        ...questions.flatMap((id) => (answers[id] ? [localText(lang, answers[id].question)] : [])),
         ...details.map((key) => this.transloco.translate<string>(`iep.record.${key}`)),
       );
     }

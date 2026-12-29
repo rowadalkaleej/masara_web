@@ -311,15 +311,8 @@ export const INSTRUCTION_MAX_LENGTH = 2000;
 /** Of an action on the history of a conversation. */
 export const REASON_MAX_LENGTH = 500;
 
-export const MB = 1024 * 1024;
+export { MB } from '@shared';
 export const MAX_FILES_PER_MESSAGE = 5;
-/** The API's limits (`AttachmentLimits`), checked here first so a file too large never leaves the browser. */
-export const ATTACHMENT_MAX_BYTES: Record<AttachmentKind, number> = {
-  Image: 5 * MB,
-  Pdf: 10 * MB,
-  Audio: 20 * MB,
-  Video: 50 * MB,
-};
 
 /** A student in a list to choose from (`GET students`). */
 export interface StudentFound extends ConversationStudent {

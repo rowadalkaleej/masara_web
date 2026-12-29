@@ -18,6 +18,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
 import { NotSent, SessionChangeStore } from '../data-access/session-change.store';
+import { SessionFilesStore } from '../data-access/session-files.store';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { FormInPlace } from '../feature-iep/form-in-place';
 import { SESSIONS_TITLE } from '../feature-iep/iep-titles';
@@ -41,9 +42,11 @@ import { RefusedDay } from './refused-day';
 import { SessionChanged } from './session-changed';
 import { PastChanges, WaitingChange } from './session-changes';
 import { SessionFacts } from './session-facts';
+import { SessionFiles } from './session-files';
 import { SessionGuardian } from './session-guardian';
 import { SESSION_LINE } from './session-line';
 import { SessionNotShown } from './session-not-shown';
+import { QuestionList } from './session-questions';
 import { SessionRecordView } from './session-record-view';
 import { SubstitutePart } from './substitute-part';
 
@@ -71,11 +74,13 @@ import { SubstitutePart } from './substitute-part';
     NotHeldForm,
     PageHeader,
     PastChanges,
+    QuestionList,
     RecordSession,
     RefusedDay,
     RouterLink,
     SessionChanged,
     SessionFacts,
+    SessionFiles,
     SessionGuardian,
     SessionNotShown,
     SessionRecordView,
@@ -91,6 +96,7 @@ import { SubstitutePart } from './substitute-part';
     { provide: RecordEditing, useExisting: SessionRecordStore },
     { provide: NotHeldStep, useExisting: SessionRecordStore },
     SessionChangeStore,
+    SessionFilesStore,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -237,6 +243,9 @@ import { SubstitutePart } from './substitute-part';
               }
             </ul>
           }
+          @if (s.status === 'Planned' && s.questions.length) {
+            <app-question-list class="part" [session]="s" />
+          }
           @if (place.opened() && s.canMarkNotHeld) {
             <app-not-held-form class="form" (closed)="place.close()" (marked)="toTop()" />
           } @else {
@@ -307,6 +316,9 @@ import { SubstitutePart } from './substitute-part';
         </section>
         @if (!s.isContentHidden && hasRecord()) {
           <app-session-record-view class="below" [session]="s" />
+        }
+        @if (hasFiles()) {
+          <app-session-files class="below" [session]="s" />
         }
         @if (past().length) {
           <app-past-changes class="below" [changes]="past()" />
@@ -406,6 +418,8 @@ export class SessionPage implements HasUnsavedChanges {
   private readonly notHeldForm = viewChild(NotHeldForm);
   private readonly substitute = viewChild(SubstitutePart);
   private readonly decision = viewChild(WaitingChange);
+  private readonly files = viewChild(SessionFiles);
+  private readonly uploads = inject(SessionFilesStore);
   protected readonly changed = viewChild(SessionChanged);
   protected readonly place = new FormInPlace<'notHeld'>(() =>
     this.notHeldButton()?.nativeElement.focus(),
@@ -414,12 +428,19 @@ export class SessionPage implements HasUnsavedChanges {
   protected readonly steps = new RecordingSteps({
     top: () => this.toTop(),
     board: () => this.recording()?.toBoard(),
+    files: () => this.recording()?.toFiles(),
     choice: () => this.changed()?.focus(),
   });
 
   protected readonly hasRecord = computed(() => {
     const status = this.store.session()?.status;
     return status === 'Draft' || status === 'Incomplete' || status === 'Complete';
+  });
+  /** Before the start there are none, but a Supervisor can require some. */
+  protected readonly hasFiles = computed(() => {
+    const s = this.store.session();
+    if (!s || s.isContentHidden) return false;
+    return this.hasRecord() || s.canRequireFile || s.requiredFiles.length > 0;
   });
   /** On a Planned session the board says what can be recorded once it is started. */
   protected readonly toRecord = computed(() =>
@@ -452,6 +473,7 @@ export class SessionPage implements HasUnsavedChanges {
       const id = this.id();
       untracked(() => {
         this.change.leave();
+        this.uploads.leave();
         this.place.close();
         void this.store.open(id).then(() => {
           if (isStarted) this.toTop();
@@ -478,9 +500,13 @@ export class SessionPage implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    const parts = [this.changing(), this.notHeldForm(), this.substitute(), this.decision()];
+    const parts = [
+      ...[this.changing(), this.notHeldForm(), this.substitute(), this.decision()],
+      ...[this.recording(), this.files()],
+    ];
     return (
       this.store.isUnsaved() ||
+      this.uploads.isUnsent() ||
       this.steps.hasUnsavedChanges() ||
       parts.some((part) => part?.hasUnsavedChanges())
     );

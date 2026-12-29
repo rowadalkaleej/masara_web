@@ -7,6 +7,7 @@ import { ResultText } from '../ui/result-text';
 import { IepMinutesPipe } from '../ui/service-text';
 import { IepHeldApartPipe } from '../ui/session-text';
 import { ObjectiveWording } from './objective-wording';
+import { QuestionList } from './session-questions';
 
 /** What was recorded in a session, to read. */
 @Component({
@@ -19,6 +20,7 @@ import { ObjectiveWording } from './objective-wording';
     IepMinutesPipe,
     IepPersonPipe,
     ObjectiveWording,
+    QuestionList,
     ResultText,
     Tag,
     TranslocoPipe,
@@ -39,6 +41,12 @@ import { ObjectiveWording } from './objective-wording';
         <p class="muted">{{ 'iep.record.noResults' | transloco }}</p>
       }
     </section>
+    @if (s.questions.length) {
+      <section class="card">
+        <h2 class="card-title">{{ 'iep.record.questions.title' | transloco }}</h2>
+        <app-question-list [session]="s" />
+      </section>
+    }
     <section class="card">
       <h2 class="card-title">{{ 'iep.record.about' | transloco }}</h2>
       <dl class="fields">

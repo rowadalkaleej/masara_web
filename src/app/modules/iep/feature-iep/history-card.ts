@@ -135,6 +135,12 @@ const OF_SESSION = new Set<HistoryKind>([
   'SessionChangeAccepted',
   'SessionChangeApplied',
   'SessionChangeRejected',
+  'SessionFileRequired',
+  'SessionFileNoLongerRequired',
+  'SessionFileRemovalProposed',
+  'SessionFileRemoved',
+  'SessionFileRemovalRejected',
+  'SessionFileGuardianViewChanged',
 ]);
 /** They belong to a review, which the API names by its day alone. */
 const OF_REVIEW = new Set(['reviewedOn', 'recommendations', 'reviewFile']);
@@ -356,7 +362,8 @@ export class HistoryCard {
       ONE_SIDED.test(kind) ||
       WHOLE.has(field) ||
       (field === 'subjects' && kind !== 'AccommodationChanged');
-    const only = isWhole && !(before && after) ? (after ?? before) : null;
+    // The kind of a file never changes. It says which file a line is about.
+    const only = field === 'fileKind' || (isWhole && !(before && after)) ? (after ?? before) : null;
     const isOfSession = OF_SESSION.has(kind) || field === 'plannedDate';
     const ownerName = owner && this.ownerText(field, owner);
     const inWords = (value: HistoryValue | null) => {

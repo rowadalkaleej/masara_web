@@ -10,8 +10,13 @@ import {
   changeable,
   complete,
   iepOfSession,
+  mood,
   planned,
   proposed,
+  recording,
+  removal,
+  sessionFile,
+  slept,
 } from '@modules/iep/testing/session-data';
 import arDiagnosis from '../../public/i18n/diagnosis/ar.json';
 import enDiagnosis from '../../public/i18n/diagnosis/en.json';
@@ -177,6 +182,63 @@ describe('what happens around a recorded session, with the real translations', (
     },
   );
 
+  it.each([
+    { ...arabic, limit: 'والفيديو 50' },
+    { ...english, limit: 'videos 50 MB' },
+  ])(
+    'has every text of the questions and the files of a session ($language)',
+    async ({ limit, ...given }) => {
+      const t = given.translations.iep.record;
+      const asked = {
+        questions: [slept, mood],
+        requiredFiles: [
+          { id: 'r1', kind: 'Audio' as const, isMissing: true, canRemove: true },
+          { id: null, kind: 'Photo' as const, isMissing: false, canRemove: false },
+        ],
+        ...{ canAddFile: true, canRequireFile: true, canSetGuardianView: true },
+      };
+      const file = { canRemove: true, canShow: true, isAddedAfterSigning: true };
+      const page = await openSession(
+        { ...recording, ...asked, files: [sessionFile('f1', file)] },
+        given as Language,
+      );
+      for (const text of [
+        ...[limit, t.questions.topHint, t.files.needed, t.files.missing, t.files.there],
+        ...[t.files.stopRequiring, t.files.requireHint, t.files.afterSigning, t.files.guardianHint],
+      ])
+        expect(words(page.el)).toContain(text);
+      page.el.querySelector<HTMLElement>('.finish')!.click();
+      await page.tick();
+      const sheet = document.querySelector('mat-dialog-container')!;
+      for (const text of [t.questions.DuringOrAfterSession, t.gaps.Answer, t.gaps.File])
+        expect(words(sheet)).toContain(text);
+      expect(words(sheet)).not.toMatch(RAW);
+
+      TestBed.resetTestingModule();
+      const deciding = await openSession(
+        {
+          ...{ ...complete, canSetGuardianView: true, areFilesOfGroup: true },
+          files: [sessionFile('f1', { isShownToGuardian: true })],
+          fileRemovals: [
+            { ...removal, canDecide: true },
+            {
+              ...{ ...removal, id: 'm0', status: 'Rejected', rejectReason: 'No' },
+              ...{ decidedBy: mona, decidedAt: '2026-04-07T09:00:00Z' },
+            },
+            { ...removal, id: 'm9', fileId: 'f9', status: 'Applied' },
+          ],
+        },
+        given as Language,
+      );
+      for (const text of [
+        ...[t.files.decide, t.files.accept, t.files.shown, t.files.ofGroup],
+        ...[t.files.outcomes.Rejected, t.files.outcomes.Applied],
+      ])
+        expect(words(deciding.el)).toContain(text);
+      await deciding.press(t.files.keep);
+    },
+  );
+
   it('has a text for each mark, reason and state of the two languages', () => {
     for (const { sessions, record, myIep } of [arIep, enIep]) {
       for (const reason of ['StudentAbsent', 'StaffAbsent', 'SchoolClosed', 'Other']) {
@@ -196,6 +258,7 @@ describe('what happens around a recorded session, with the real translations', (
         '7 من 10',
         'الإجابات الصحيحة: 7 من 10 (70%).',
         'غاب من كان سيعقدها',
+        'ملفات من هذه الجلسة:',
       ],
     },
     {
@@ -205,6 +268,7 @@ describe('what happens around a recorded session, with the real translations', (
         '7 out of 10',
         'Correct answers: 7 of 10 (70%).',
         'It was not held: the staff member was absent.',
+        'Files from this session:',
       ],
     },
   ])('tells the guardian of a session in plain words ($language)', async ({ texts, ...given }) => {
@@ -217,6 +281,12 @@ describe('what happens around a recorded session, with the real translations', (
       {
         ...{ service, status: 'Complete', heldDate: '2026-04-06', actualMinutes: 45 },
         ...{ heldBy: { fullName: 'منى', fullNameEn: 'Mona' }, sessionNote: 'Went well' },
+        files: [
+          {
+            ...{ id: 'f1', kind: 'Video', fileName: 'swing.mov' },
+            ...{ contentType: 'video/quicktime', sizeBytes: 2048 },
+          },
+        ],
         results: [
           { ...result, measurementType: 'Rating', score: 7 },
           { ...result, measurementType: 'PercentCorrect', correct: 7, attempts: 10 },

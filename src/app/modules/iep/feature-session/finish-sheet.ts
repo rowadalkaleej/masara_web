@@ -6,8 +6,11 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
+  untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import {
@@ -22,8 +25,9 @@ import { AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { HasUnsavedChanges } from '@shared';
 import { IepStudent } from '../data-access/models';
+import type { SessionQuestion } from '../data-access/session-file-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
-import { hasResult } from '../data-access/session-values';
+import { hasResult, isUnanswered } from '../data-access/session-values';
 import {
   IEP_STYLES,
   IepIsolatedPipe,
@@ -35,13 +39,15 @@ import { IepResultPipe } from '../ui/result-text';
 import { countText } from '../ui/setting-text';
 import { RecordFields } from './record-fields';
 import { LooseNotes, MissingParts } from './record-gaps';
+import { QuestionFields } from './session-questions';
 
-/** What the sheet leads to: the end, or the board for a result that is missing. */
-export type SheetResult = 'done' | 'board';
+/** What the sheet leads to: the end, or the board for a result that is missing, or the files for one of these. */
+export type SheetResult = 'done' | 'board' | 'files';
 
 /**
- * The end of a session in one sheet: what was recorded, when it was held and how long, the notes, what is missing, and the signature. What
- * is typed goes into the record at once and is saved with it, so nothing is lost when the sheet is closed.
+ * The end of a session in one sheet: what was recorded, the questions for during or after the session, when it was held and how long, the
+ * notes, what is missing, and the signature. What is typed goes into the record at once and is saved with it, so nothing is lost when the
+ * sheet is closed.
  */
 @Component({
   selector: 'app-finish-sheet',
@@ -59,6 +65,7 @@ export type SheetResult = 'done' | 'board';
     MatDialogContent,
     MatDialogTitle,
     MissingParts,
+    QuestionFields,
     RecordFields,
   ],
   template: `
@@ -86,6 +93,12 @@ export type SheetResult = 'done' | 'board';
           </ul>
           <app-loose-notes />
         </section>
+        @for (part of questions(); track part.timing) {
+          <section class="questions">
+            <h3>{{ 'iep.record.questions.' + part.timing | transloco }}</h3>
+            <app-question-fields place="sheet" [questions]="part.questions" />
+          </section>
+        }
         <app-record-fields />
       </div>
       <app-missing-parts
@@ -151,6 +164,9 @@ export type SheetResult = 'done' | 'board';
         padding-block: 8px;
         border-block-end: 1px solid var(--color-border);
       }
+      .questions {
+        margin-block-start: 16px;
+      }
       .name {
         flex: 1 1 12rem;
         overflow-wrap: anywhere;
@@ -179,7 +195,30 @@ export class FinishSheet implements HasUnsavedChanges {
   protected readonly student = inject<IepStudent | null>(MAT_DIALOG_DATA);
 
   private readonly fields = viewChild(RecordFields);
+  private readonly questionFields = viewChildren(QuestionFields);
   private readonly missing = viewChild(MissingParts);
+  /** Those for before the session that had no answer when they came into the sheet. They stay while they are answered. */
+  private readonly unansweredBefore = linkedSignal<readonly SessionQuestion[], Set<string>>({
+    source: () => this.store.session()?.questions ?? [],
+    computation: (questions, previous) => {
+      const record = untracked(this.store.record);
+      const now = questions.filter((q) => q.timing === 'BeforeSession' && isUnanswered(record, q));
+      return new Set([...(previous?.value ?? []), ...now.map((q) => q.id)]);
+    },
+  });
+  protected readonly questions = computed(() => {
+    const questions = this.store.session()?.questions ?? [];
+    return [
+      {
+        timing: 'BeforeSession',
+        questions: questions.filter((q) => this.unansweredBefore().has(q.id)),
+      },
+      {
+        timing: 'DuringOrAfterSession',
+        questions: questions.filter((q) => q.timing === 'DuringOrAfterSession'),
+      },
+    ].filter((part) => part.questions.length > 0);
+  });
   /** "Sign" was pressed while something is missing. */
   private readonly isAsked = signal(false);
   protected readonly asks = computed(
@@ -241,11 +280,17 @@ export class FinishSheet implements HasUnsavedChanges {
   protected completeNow(): void {
     this.isAsked.set(false);
     const [first] = this.store.missing();
-    if (first === 'Result') {
-      this.ref.close('board');
-      return;
+    switch (first) {
+      case 'Result':
+        return this.ref.close('board');
+      case 'File':
+        return this.ref.close('files');
+      case 'Answer':
+        this.questionFields().some((part) => part.focusUnanswered());
+        return;
+      default:
+        this.fields()?.focus(first);
     }
-    this.fields()?.focus(first);
   }
 
   private ask(): void {

@@ -84,7 +84,6 @@ export const V = {
     'TransitionPlan',
     'FamilyRole',
     'SessionDetailsAndNotes',
-    'PhotosVideosAndFiles',
     'BehaviourPlan',
     'MedicalInformation',
     'PresentLevel',

@@ -119,7 +119,7 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
     ...[...LEFT_OUT, 'other'].map((k) => `carriedOver.leftOut.${k}`),
     ...[...WAITING_KINDS, 'ObjectiveWithoutResponsible'].map((k) => `ending.unfinished.${k}`),
   ].map((key) => [key, 'name'] as const),
-  ...['SessionChange', ...SESSION_KINDS].map(
+  ...['SessionChange', 'SessionFileRemoval', ...SESSION_KINDS].map(
     (k) => [`ending.unfinished.${k}`, 'name', 'number'] as const,
   ),
 ];

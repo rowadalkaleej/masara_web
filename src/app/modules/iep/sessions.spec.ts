@@ -155,7 +155,7 @@ describe('the week of the sessions on the page of an IEP', () => {
     const waitingChanges = [
       {
         ...{ sessionId: 'x9', changeId: 'c1', service: counts.service, number: 9 },
-        ...{ heldDate: '2026-03-20', by: sara, at: '2026-04-07T08:00:00Z' },
+        ...{ heldDate: '2026-03-20', by: sara, at: '2026-04-07T08:00:00Z', isOfFile: false },
       },
     ];
     const page = await open({ ...week, waitingChanges });
@@ -171,6 +171,18 @@ describe('the week of the sessions on the page of an IEP', () => {
     TestBed.resetTestingModule();
     const none = await open();
     expect(card(none).querySelector('.to-decide')).toBeNull();
+  });
+
+  it('leads there also to a file that is to go, of a session that can have no held date', async () => {
+    const waiting = {
+      ...{ sessionId: 'x9', changeId: 'm1', service: counts.service, number: 9 },
+      ...{ heldDate: null, by: sara, at: '2026-04-07T08:00:00Z', isOfFile: true },
+    };
+    const page = await open({ ...week, waitingChanges: [waiting] });
+    const list = card(page).querySelector('.to-decide')!;
+    expect(list.querySelector('a')!.getAttribute('href')).toBe('/iep/sessions/x9');
+    expect(words(list)).toContain('iep.sessions.toDecide.file');
+    expect(words(list)).toContain('iep.sessions.toDecide.byNoDay');
   });
 
   it('is not there on a Draft, nor on one that was cancelled as a Draft', async () => {
@@ -837,5 +849,34 @@ describe('the history of the sessions', () => {
     for (const i of [4, 5, 6]) expect(lines[i]).toEqual([`iep.history.fields.session: ${name}`]);
     expect(lines[7]).toEqual([`iep.history.fields.reasonCode · ${name}: iep.rejectCodes.IepEnded`]);
     expect(lines[8]).toEqual(['iep.history.fields.sessionsNotHeld: 12']);
+  });
+
+  it('says of a file of a session which kind it is, who may see it and why it went', async () => {
+    const of = { value: null, ar: 'علاج النطق (منى), 3', en: 'Speech therapy (Mona), 3' };
+    const plain = (text: string | null) => text && { value: text, ar: null, en: null };
+    const change = (field: string, before: string | null, after: string | null) => ({
+      ...{ field, of, before: plain(before), after: plain(after) },
+    });
+    const line = (kind: string, ...changes: object[]) => ({
+      ...{ id: kind, kind, by: sara, at: '2026-04-07T08:00:00Z', changes },
+    });
+    const page = await openPlan(activated, [
+      line('SessionFileRequired', change('fileKind', null, 'Video')),
+      line('SessionFileRemovalProposed', change('fileKind', 'Photo', 'Photo')),
+      line('SessionFileRemoved', change('fileKind', 'Photo', null), change('reason', null, 'Old')),
+      line('SessionFileGuardianViewChanged', change('fileShown', 'false', 'true')),
+    ] as never[]);
+    const lines = [...page.el.querySelectorAll('app-history-card ol > li')].map((li) =>
+      [...li.querySelectorAll('div:not(.muted)')].map(words),
+    );
+    const name = 'Speech therapy (Mona) · iep.sessions.numberAlone 3';
+    const kind = (key: string) =>
+      `iep.history.fields.fileKind · ${name}: iep.record.files.kinds.${key}`;
+    expect(lines.slice(0, 3)).toEqual([
+      [kind('Video')],
+      [kind('Photo')],
+      [kind('Photo'), `iep.history.fields.reason · ${name}: Old`],
+    ]);
+    expect(lines[3][0]).toContain(`iep.history.fields.fileShown · ${name}`);
   });
 });

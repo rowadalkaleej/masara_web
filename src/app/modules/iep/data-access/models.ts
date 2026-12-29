@@ -70,7 +70,6 @@ export const GUARDIAN_PARTS = [
   'TransitionPlan',
   'FamilyRole',
   'SessionDetailsAndNotes',
-  'PhotosVideosAndFiles',
   'BehaviourPlan',
   'MedicalInformation',
   'PresentLevel',
@@ -535,6 +534,12 @@ export type HistoryKind =
   | 'SessionChangeAccepted'
   | 'SessionChangeApplied'
   | 'SessionChangeRejected'
+  | 'SessionFileRequired'
+  | 'SessionFileNoLongerRequired'
+  | 'SessionFileRemovalProposed'
+  | 'SessionFileRemoved'
+  | 'SessionFileRemovalRejected'
+  | 'SessionFileGuardianViewChanged'
   | 'ReportCreated'
   | 'ReportCommentChanged'
   | 'ReportNoteChanged'

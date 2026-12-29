@@ -125,6 +125,9 @@ export function fieldText(
       return value === null ? '—' : t(`iep.sessions.notHeld.${value}`);
     case 'substitute':
       return value === null ? t('iep.sessions.noSubstitute') : String(value);
+    case 'fileKind':
+      return value === null ? '—' : t(`iep.record.files.kinds.${value}`);
+    case 'fileShown':
     case 'sessionShown':
     case 'cancelledShown':
       return value === null ? '—' : t(`iep.guardianView.isCancelledShown.${value}`);

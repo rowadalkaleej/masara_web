@@ -61,11 +61,6 @@ export class GuardianPartsChoice {
     <p>{{ 'iep.guardianView.readPresentLevel' | transloco }}</p>
     <p>{{ 'iep.guardianView.progress' | transloco }}</p>
     <p>{{ 'iep.guardianView.sessionDetails' | transloco }}</p>
-    <p class="muted">
-      {{
-        (hasEnded() ? 'iep.guardianView.nothingToShow' : 'iep.guardianView.nothingYet') | transloco
-      }}
-    </p>
     <p class="muted">{{ 'iep.guardianView.never' | transloco }}</p>
   `,
   styles: `
@@ -91,9 +86,6 @@ export class GuardianPartsField {
   readonly choice = input.required<GuardianPartsChoice>();
   /** The parts that the settings select. Those that are off by default then stand apart. */
   readonly fromSettings = input<readonly GuardianPart[] | null>(null);
-
-  /** The IEP ended, so nothing is still to come. */
-  readonly hasEnded = input(false);
 
   protected readonly chosen = toSignal(
     toObservable(this.choice).pipe(

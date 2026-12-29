@@ -10,9 +10,13 @@ import { suggestionTitleId } from './suggestion';
 export const waitsForSupervisor = ({ kind }: IepUnfinished): boolean =>
   WAITING_KINDS.some((k) => k === kind);
 
+/** It waits on the page of a session. */
+export const isOfSession = ({ kind }: IepUnfinished): boolean =>
+  kind === 'SessionChange' || kind === 'SessionFileRemoval';
+
 /**
- * What waits for a Supervisor, as far as the IEP says it: the proposed changes of its sessions are not in it. The API lists all only from
- * the notice period on, and an IEP can be completed before.
+ * What waits for a Supervisor, as far as the IEP says it: what waits in its sessions is not in it. The API lists all only from the notice
+ * period on, and an IEP can be completed before.
  */
 export function waitingOf(iep: Iep): IepUnfinished[] {
   const suggested = (
@@ -63,6 +67,7 @@ export function placeOfUnfinished(unfinished: IepUnfinished): Place {
   const { kind, id, name, section } = unfinished;
   switch (kind) {
     case 'SessionChange':
+    case 'SessionFileRemoval':
     case 'DraftSession':
     case 'IncompleteSession': {
       const { sessionId, sessionNumber: number } = unfinished;

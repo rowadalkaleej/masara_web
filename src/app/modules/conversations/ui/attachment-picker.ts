@@ -5,42 +5,15 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiFieldError } from '@core';
-import { ErrorKey } from '@shared';
+import { ErrorKey, FILE_FORMATS, FILE_MAX_BYTES, MB } from '@shared';
 import { filter, switchMap } from 'rxjs';
-import {
-  ATTACHMENT_MAX_BYTES,
-  AttachmentKind,
-  MAX_FILES_PER_MESSAGE,
-  MB,
-} from '../data-access/models';
+import { AttachmentKind, MAX_FILES_PER_MESSAGE } from '../data-access/models';
 import { ownErrorKey } from './error-key';
 import { FileSize } from './file-size';
 import { focusMover } from './focus';
 import { isolated } from './isolated';
 
-/** The formats the API takes, by the names browsers give their types (and their aliases) and by extension. */
-const FORMATS: Record<AttachmentKind, { types: string[]; extensions: string[] }> = {
-  Image: {
-    types: ['image/png', 'image/jpeg', 'image/webp'],
-    extensions: ['.png', '.jpg', '.jpeg', '.webp'],
-  },
-  Pdf: { types: ['application/pdf', 'application/x-pdf'], extensions: ['.pdf'] },
-  Audio: {
-    types: [
-      ...['audio/mpeg', 'audio/mp3', 'audio/x-mp3', 'audio/x-mpeg'],
-      ...['audio/mp4', 'audio/m4a', 'audio/x-m4a'],
-      ...['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
-      ...['audio/ogg', 'application/ogg', 'audio/opus'],
-      'audio/webm',
-    ],
-    extensions: ['.mp3', '.m4a', '.wav', '.ogg', '.oga', '.opus', '.weba'],
-  },
-  Video: {
-    types: ['video/mp4', 'video/quicktime', 'video/webm'],
-    extensions: ['.mp4', '.mov', '.webm'],
-  },
-};
-const KINDS = Object.keys(FORMATS) as AttachmentKind[];
+const KINDS = Object.keys(FILE_FORMATS) as AttachmentKind[];
 
 /** What kind of file it looks like: by its type when that is a known one, otherwise by its extension. The API decides
  * from the content. */
@@ -48,8 +21,8 @@ function kindOf(file: File): AttachmentKind | null {
   const type = file.type.toLowerCase();
   const extension = /\.[^.]+$/.exec(file.name.toLowerCase())?.[0] ?? '';
   return (
-    KINDS.find((kind) => FORMATS[kind].types.includes(type)) ??
-    KINDS.find((kind) => FORMATS[kind].extensions.includes(extension)) ??
+    KINDS.find((kind) => FILE_FORMATS[kind].includes(type)) ??
+    KINDS.find((kind) => FILE_FORMATS[kind].includes(extension)) ??
     null
   );
 }
@@ -160,15 +133,15 @@ export class AttachmentPicker {
   );
   protected readonly accept = computed(() =>
     KINDS.filter((kind) => kind === 'Image' || !this.photo())
-      .flatMap((kind) => [...FORMATS[kind].types, ...FORMATS[kind].extensions])
+      .flatMap((kind) => FILE_FORMATS[kind])
       .join(','),
   );
   protected readonly limits = {
     count: MAX_FILES_PER_MESSAGE,
-    image: ATTACHMENT_MAX_BYTES.Image / MB,
-    pdf: ATTACHMENT_MAX_BYTES.Pdf / MB,
-    audio: ATTACHMENT_MAX_BYTES.Audio / MB,
-    video: ATTACHMENT_MAX_BYTES.Video / MB,
+    image: FILE_MAX_BYTES.Image / MB,
+    pdf: FILE_MAX_BYTES.Pdf / MB,
+    audio: FILE_MAX_BYTES.Audio / MB,
+    video: FILE_MAX_BYTES.Video / MB,
   };
 
   private readonly events$ = toObservable(this.control).pipe(switchMap((c) => c.events));
@@ -216,10 +189,10 @@ export class AttachmentPicker {
       if (!kind || (photo && kind !== 'Image')) {
         const key = photo ? 'conversations.files.photo.type' : 'conversations.files.refused.type';
         refused.push({ key, params });
-      } else if (file.size > ATTACHMENT_MAX_BYTES[kind]) {
+      } else if (file.size > FILE_MAX_BYTES[kind]) {
         refused.push({
           key: 'conversations.files.refused.too_large',
-          params: { ...params, maxMb: ATTACHMENT_MAX_BYTES[kind] / MB },
+          params: { ...params, maxMb: FILE_MAX_BYTES[kind] / MB },
         });
       } else if (files.length === most) {
         tooMany = true;

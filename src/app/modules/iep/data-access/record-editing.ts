@@ -1,6 +1,7 @@
 import { Signal, computed, signal } from '@angular/core';
 import { ApiError } from '@core';
 import { iepErrorKey } from './iep.store';
+import type { SessionQuestion } from './session-file-models';
 import { IepSessionRecord, ResultValues, SessionGap, SessionObjective } from './session-models';
 import {
   NO_RECORD,
@@ -20,6 +21,7 @@ const OF_THE_HELD_DATE = new Set([
   'iep.session_results.before_check',
 ]);
 export const MISSING = 'iep.sessions.missing';
+export const QUESTION_GONE = 'iep.session_answers.question_not_found';
 
 /** What somebody did on a card, to take it back. */
 interface Tap {
@@ -70,7 +72,7 @@ export abstract class RecordEditing {
   protected readonly taps = signal<readonly Tap[]>([]);
 
   readonly canUndo = computed(() => this.taps().length > 0);
-  readonly missing = computed(() => this.refusedFor() ?? missingOf(this.record()));
+  readonly missing = computed(() => this.refusedFor() ?? missingOf(this.record(), this.session()));
   /** The objectives with a help given or a note whose result was taken back. */
   readonly loose = computed(() =>
     this.board().filter((o) => isLoose(this.record().results[o.objectiveId])),
@@ -125,6 +127,16 @@ export abstract class RecordEditing {
     if (this.record()[key] === value) return;
     if (key === 'heldDate') this.refusedDay.set(null);
     this.record.update((record) => ({ ...record, [key]: value }));
+    this.changed();
+  }
+
+  /** Typing an answer is no tap. */
+  setAnswer({ id, text: question }: Pick<SessionQuestion, 'id' | 'text'>, text: string): void {
+    if (this.isHeld()) return;
+    this.record.update((record) => ({
+      ...record,
+      answers: { ...record.answers, [id]: { question, text: text || null } },
+    }));
     this.changed();
   }
 
