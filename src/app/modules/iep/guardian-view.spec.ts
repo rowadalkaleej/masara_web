@@ -29,8 +29,8 @@ describe('what the guardian sees of an IEP that ended', () => {
     const page = await openPlan(completed);
     expect(words(card(page))).toContain(`${T}.about.Completed`);
     await page.click(page.button('iep.edit', card(page)));
-    expect(card(page).textContent).toContain(`${T}.nothingToShow`);
-    expect(card(page).textContent).not.toContain(`${T}.nothingYet`);
+    expect(card(page).textContent).toContain(`${T}.sessionDetails`);
+    expect(card(page).textContent).not.toContain('PhotosVideosAndFiles');
     await page.click(checkboxOf(card(page), 'iep.guardianParts.Services'));
     await page.click(page.button('common.save', card(page)));
     expect(page.asked).toEqual([]);

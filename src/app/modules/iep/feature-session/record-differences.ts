@@ -35,7 +35,7 @@ export const beforeAndAfter = (before: RecordOnPage, after: RecordOnPage): Recor
       @for (row of rows(); track row.id) {
         <li>
           <span class="name">
-            @if (row.objective) {
+            @if (row.isWritten) {
               <bdi>{{ row.name }}</bdi>
             } @else {
               {{ row.name | transloco }}
@@ -99,7 +99,7 @@ export class RecordDifferences {
 
   protected readonly rows = computed(() => {
     const lang = this.language.code();
-    const { details, objectives } = differences(
+    const { details, objectives, questions } = differences(
       this.page(),
       this.other(),
       this.withLoose() ? looksSame : sameResult,
@@ -111,11 +111,20 @@ export class RecordDifferences {
         const objective = byId.get(id);
         if (!objective) return [];
         const sides = records.map((r) => ({ ...r, text: '' }));
-        return [{ id, name: localText(lang, objective.performance), objective, sides }];
+        const name = localText(lang, objective.performance);
+        return [{ id, name, isWritten: true, objective, sides }];
       }),
+      ...questions.map((id) => ({
+        id,
+        name: localText(lang, (this.page().answers[id] ?? this.other().answers[id]).question),
+        isWritten: true,
+        objective: null,
+        sides: records.map((r) => ({ ...r, text: r.record.answers[id]?.text || '—' })),
+      })),
       ...details.map((key) => ({
         id: key,
         name: `iep.record.${key}`,
+        isWritten: false,
         objective: null,
         sides: records.map((r) => ({ ...r, text: this.detailText(key, r.record, lang) })),
       })),

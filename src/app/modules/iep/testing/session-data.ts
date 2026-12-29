@@ -10,6 +10,11 @@ import {
   SessionObjective,
   SessionRecordValues,
 } from '../data-access/session-models';
+import {
+  SessionFile,
+  SessionFileRemoval,
+  SessionQuestion,
+} from '../data-access/session-file-models';
 import { MyToday, TodayRow, TodaySession } from '../data-access/today-models';
 import { activated, draft, mona, sara, speech } from './iep-data';
 
@@ -234,6 +239,13 @@ export const recording: IepSessionRecord = {
   completedAt: null,
   board: [asks, greets, names],
   changes: [],
+  questions: [],
+  requiredFiles: [],
+  files: [],
+  fileRemovals: [],
+  areFilesOfGroup: false,
+  canAddFile: false,
+  canRequireFile: false,
 };
 export const planned: IepSessionRecord = {
   ...recording,
@@ -267,6 +279,55 @@ export const changeable: IepSessionRecord = {
   ...complete,
   board: [{ ...complete.board[0], canRecord: true }, greets, names],
 };
+const question = (id: string, en: string, extra: Partial<SessionQuestion>): SessionQuestion => ({
+  id,
+  text: { ar: null, en },
+  timing: 'BeforeSession',
+  isRequired: true,
+  answer: null,
+  isMissing: extra.isRequired !== false,
+  ...extra,
+});
+/** What a session form asks: one required question and one other for each time. */
+export const slept = question('q1', 'Slept well?', {});
+export const brought = question('q2', 'What did the child bring?', { isRequired: false });
+export const mood = question('q3', 'How was the mood?', { timing: 'DuringOrAfterSession' });
+export const other = question('q4', 'Anything else?', {
+  timing: 'DuringOrAfterSession',
+  isRequired: false,
+});
+
+export const sessionFile = (id: string, extra: Partial<SessionFile> = {}): SessionFile => ({
+  id,
+  kind: 'Photo',
+  fileName: `${id}.png`,
+  contentType: 'image/png',
+  sizeBytes: 2048,
+  addedBy: sara,
+  addedAt: '2026-04-07T07:40:00Z',
+  isAddedAfterSigning: false,
+  isShownToGuardian: false,
+  canRemove: false,
+  removalNeeds: null,
+  canShow: false,
+  ...extra,
+});
+/** Sara proposes to remove the file f1. */
+export const removal: SessionFileRemoval = {
+  id: 'm1',
+  fileId: 'f1',
+  kind: 'Photo',
+  status: 'Waiting',
+  by: sara,
+  at: '2026-04-07T08:00:00Z',
+  reason: 'The wrong child is in it',
+  decidedBy: null,
+  decidedAt: null,
+  rejectReason: null,
+  rejectCode: null,
+  canDecide: false,
+};
+
 /** The IEP of these sessions, with its care team. */
 export const iepOfSession: Iep = {
   ...withSessions,
@@ -300,16 +361,21 @@ function kept(score: number): SessionChange['before'] {
   };
 }
 
-/** The next version of a session, after somebody sent this record. A result that was left out stays. */
+/** The next version of a session, after somebody sent this record. A result or an answer that was left out stays. */
 export function withRecord(
   before: IepSessionRecord,
-  { results, ...details }: SessionRecordValues,
+  { results, answers, ...details }: SessionRecordValues,
   extra: Partial<IepSessionRecord> = {},
 ): IepSessionRecord {
   return {
     ...before,
     ...details,
     version: before.version + 1,
+    questions: before.questions.map((q) => {
+      const sent = answers?.find((a) => a.questionId === q.id);
+      const answer = sent ? sent.answer : q.answer;
+      return { ...q, answer, isMissing: q.isRequired && !answer };
+    }),
     board: before.board.map((o) => {
       const sent = results.find((r) => r.objectiveId === o.objectiveId);
       if (!sent) return o;

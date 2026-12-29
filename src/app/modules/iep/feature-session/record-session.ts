@@ -2,13 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { HasUnsavedChanges } from '@shared';
 import { SessionRecordStore } from '../data-access/session-record.store';
 import { IEP_STYLES, IepIsolatedPipe } from '../ui/iep-ui';
 import { IepGapsPipe, SessionStatusTag, sinceText } from '../ui/session-text';
@@ -17,7 +20,9 @@ import { RecordingSteps } from './recording-steps';
 import { SaveState } from './save-state';
 import { SessionBoard } from './session-board';
 import { SessionFacts } from './session-facts';
+import { SessionFiles } from './session-files';
 import { ObjectivesOf, SESSION_LINE } from './session-line';
+import { QuestionsBefore, WrittenIn } from './session-questions';
 
 /**
  * A session while it is recorded: one line, and then the board, because that is what the student is waiting for. Below it stands what there is to
@@ -32,10 +37,12 @@ import { ObjectivesOf, SESSION_LINE } from './session-line';
     IepIsolatedPipe,
     MatButton,
     ObjectivesOf,
+    QuestionsBefore,
     RecordBar,
     SaveState,
     SessionBoard,
     SessionFacts,
+    SessionFiles,
     SessionStatusTag,
     TranslocoPipe,
   ],
@@ -77,7 +84,25 @@ import { ObjectivesOf, SESSION_LINE } from './session-line';
           }
         </p>
       }
-      <app-session-board [attr.inert]="store.isHeld() ? '' : null" />
+      @let inert = store.isHeld() ? '' : null;
+      @if (asksBefore()) {
+        <app-questions-before
+          class="top"
+          place="top"
+          [attr.inert]="inert"
+          [(writtenIn)]="writtenIn"
+        />
+      }
+      <app-session-board [attr.inert]="inert" />
+      @if (asksBefore()) {
+        <app-questions-before
+          class="below"
+          place="below"
+          [attr.inert]="inert"
+          [(writtenIn)]="writtenIn"
+        />
+      }
+      <app-session-files class="below" [session]="s" />
       <section class="card below">
         <h2 class="card-title">{{ 'iep.record.about' | transloco }}</h2>
         <app-session-facts [session]="s" />
@@ -143,8 +168,11 @@ import { ObjectivesOf, SESSION_LINE } from './session-line';
       .too-long p {
         margin: 0;
       }
-      .below {
+      .below:not(:empty) {
         margin-block-start: 16px;
+      }
+      .top:not(:empty) {
+        margin-block-end: 12px;
       }
       .actions {
         display: flex;
@@ -158,11 +186,16 @@ import { ObjectivesOf, SESSION_LINE } from './session-line';
     `,
   ],
 })
-export class RecordSession {
+export class RecordSession implements HasUnsavedChanges {
   protected readonly store = inject(SessionRecordStore);
   protected readonly since = sinceText();
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
   private readonly board = viewChild(SessionBoard);
+  private readonly files = viewChild(SessionFiles);
+  protected readonly asksBefore = computed(() =>
+    this.store.session()?.questions.some((q) => q.timing === 'BeforeSession'),
+  );
+  protected readonly writtenIn = signal<WrittenIn | null>(null);
 
   readonly steps = input.required<RecordingSteps>();
   /** Whose board it is, for a page with more than one. It stays in sight with the bar. */
@@ -178,5 +211,13 @@ export class RecordSession {
 
   toBoard(): void {
     this.board()?.focus();
+  }
+
+  toFiles(): void {
+    this.files()?.focus();
+  }
+
+  hasUnsavedChanges(): boolean {
+    return !!this.files()?.hasUnsavedChanges();
   }
 }

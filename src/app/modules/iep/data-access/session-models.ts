@@ -8,6 +8,12 @@ import type {
   MeasurementType,
   ObjectiveStatus,
 } from './models';
+import type {
+  RequiredSessionFile,
+  SessionFile,
+  SessionFileRemoval,
+  SessionQuestion,
+} from './session-file-models';
 
 /**
  * DTOs of the sessions of an IEP (`IepSessionMessages.cs`, `IepSessionRecordMessages.cs` and `IepSessionChangeMessages.cs` of the
@@ -110,15 +116,17 @@ export interface IepServiceSessions {
   hasEnded: boolean;
 }
 
-/** A change of a session that a Supervisor still has to decide on. */
+/** A change of a session, or the removal of one of its files, that a Supervisor still has to decide on. */
 export interface WaitingSessionChange {
   sessionId: string;
   changeId: string;
   service: IepEntry;
   number: number;
-  heldDate: string;
+  /** Null when an Incomplete session has none. */
+  heldDate: string | null;
   by: IepPerson;
   at: string;
+  isOfFile: boolean;
 }
 
 /** One school week. */
@@ -162,8 +170,8 @@ export interface MyStudentSessions {
   nextWithoutDay: IepSession[];
 }
 
-/** What a session needs before it is Complete. `Result`: no objective has one. */
-export type SessionGap = 'Result' | 'HeldDate' | 'ActualMinutes';
+/** What a session needs before it is Complete. `Result`: no objective has one. `Answer` and `File`: at least one that is required. */
+export type SessionGap = 'Result' | 'HeldDate' | 'ActualMinutes' | 'Answer' | 'File';
 
 export const HELP_GIVEN = [
   'NoHelp',
@@ -274,11 +282,25 @@ export interface IepSessionRecord extends IepSession {
   board: SessionObjective[];
   /** The newest first, the rejected ones too. */
   changes: SessionChange[];
+  /** In the order in which they are asked. Of a Complete one those that were answered. */
+  questions: SessionQuestion[];
+  /** Until it is Complete. */
+  requiredFiles: RequiredSessionFile[];
+  /** The oldest first. */
+  files: SessionFile[];
+  /** Since it was signed, the newest first. */
+  fileRemovals: SessionFileRemoval[];
+  /** It was held in a group, so no guardian is ever shown a file of it. Said only to who could show one. */
+  areFilesOfGroup: boolean;
+  canAddFile: boolean;
+  canRequireFile: boolean;
 }
 
 /** The whole record of a session, as it is sent. */
 export interface SessionRecordValues extends SessionDetails {
   results: (ResultValues & { objectiveId: string })[];
+  /** One that is left out stays, and a blank one is cleared. */
+  answers?: { questionId: string; answer: string | null }[];
 }
 
 /** A session that the caller holds and that needs recording, is a Draft or is Incomplete. */

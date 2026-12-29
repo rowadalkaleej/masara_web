@@ -2,12 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  computed,
   inject,
   input,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RecordEditing } from '../data-access/record-editing';
+import { isUnanswered } from '../data-access/session-values';
 import { IEP_STYLES, IepTextPipe } from '../ui/iep-ui';
 
 /** In a sheet: the objectives whose help given or note is not kept, because they have no result. */
@@ -47,14 +49,31 @@ export class LooseNotes {
 @Component({
   selector: 'app-missing-parts',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe],
+  imports: [IepTextPipe, TranslocoPipe],
   template: `
     <div class="missing" role="status">
       @if (store.missing().length) {
         <h3 #title tabindex="-1">{{ 'iep.record.missing' | transloco }}</h3>
         <ul>
           @for (gap of store.missing(); track gap) {
-            <li>{{ 'iep.record.gaps.' + gap | transloco }}</li>
+            <li>
+              {{ 'iep.record.gaps.' + gap | transloco }}
+              @if (gap === 'Answer') {
+                <ul>
+                  @for (q of unanswered(); track q.id) {
+                    <li>
+                      <bdi>{{ q.text | iepText }}</bdi>
+                    </li>
+                  }
+                </ul>
+              } @else if (gap === 'File') {
+                <ul>
+                  @for (kind of files(); track $index) {
+                    <li>{{ 'iep.record.files.kinds.' + kind | transloco }}</li>
+                  }
+                </ul>
+              }
+            </li>
           }
         </ul>
         <p>{{ hintKey() | transloco }}</p>
@@ -84,6 +103,13 @@ export class LooseNotes {
 export class MissingParts {
   protected readonly store = inject(RecordEditing);
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+  protected readonly unanswered = computed(() =>
+    (this.store.session()?.questions ?? []).filter((q) => isUnanswered(this.store.record(), q)),
+  );
+  /** The kinds of those that are not there. */
+  protected readonly files = computed(() =>
+    (this.store.session()?.requiredFiles ?? []).filter((f) => f.isMissing).map((f) => f.kind),
+  );
 
   /** What it means that something is missing. */
   readonly hintKey = input.required<string>();

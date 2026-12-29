@@ -92,8 +92,11 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
                 <app-session-link
                   [session]="{ id: c.sessionId, service: c.service, number: c.number, total: null }"
                 />
+                @if (c.isOfFile) {
+                  <app-tag>{{ 'iep.sessions.toDecide.file' | transloco }}</app-tag>
+                }
                 <span class="muted">{{
-                  'iep.sessions.toDecide.by'
+                  (c.heldDate ? 'iep.sessions.toDecide.by' : 'iep.sessions.toDecide.byNoDay')
                     | transloco
                       : {
                           day: (c.heldDate | appDate | iepIsolated),

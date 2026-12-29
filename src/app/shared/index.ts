@@ -8,6 +8,7 @@ export * from './ui/confirm-dialog/confirm.service';
 export * from './ui/status-badge/status-badge';
 export * from './ui/level-badge/level-badge';
 export * from './ui/form-field/form-field';
+export * from './ui/files/file-formats';
 export * from './ui/files/file-openings-dialog';
 export * from './ui/files/file-picker';
 export * from './ui/files/scan-file';

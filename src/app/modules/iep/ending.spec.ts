@@ -393,7 +393,10 @@ describe('completing an IEP by hand', () => {
     expect(dialog()!.querySelectorAll('li')).toHaveLength(3);
   });
 
-  const ofSession = (kind: 'DraftSession' | 'IncompleteSession' | 'SessionChange', n: number) => ({
+  const ofSession = (
+    kind: 'DraftSession' | 'IncompleteSession' | 'SessionChange' | 'SessionFileRemoval',
+    n: number,
+  ) => ({
     ...{ kind, id: `${kind}-${n}`, name: { ar: 'نطق', en: 'Speech therapy' } },
     ...{ section: null, sessionId: `x${n}`, sessionNumber: n },
   });
@@ -436,20 +439,20 @@ describe('completing an IEP by hand', () => {
     expect(words(card(page).querySelector('h2'))).toBe('iep.ended.title.Completed');
   });
 
-  it('leads to a change of a session that waits, and can be tried again once the IEP was read again', async () => {
-    const page = await openPlan(activated);
-    await choose(page, 'complete');
-    await page.click(send(page, 'complete'));
-    await refuse(page, {
-      code: 'iep.completion.waiting',
-      waiting: [ofSession('SessionChange', 4)],
-    });
-    const link = dialog()!.querySelector('li a')!;
-    expect(words(link)).toBe('iep.ending.unfinished.SessionChange Speech therapy 4');
-    expect(link.getAttribute('href')).toBe('/iep/sessions/x4');
-    // Somebody can have decided since, which the IEP does not say.
-    expect(send(page, 'complete').disabled).toBe(false);
-  });
+  it.each(['SessionChange', 'SessionFileRemoval'] as const)(
+    'leads to a %s that waits, and can be tried again once the IEP was read again',
+    async (kind) => {
+      const page = await openPlan(activated);
+      await choose(page, 'complete');
+      await page.click(send(page, 'complete'));
+      await refuse(page, { code: 'iep.completion.waiting', waiting: [ofSession(kind, 4)] });
+      const link = dialog()!.querySelector('li a')!;
+      expect(words(link)).toBe(`iep.ending.unfinished.${kind} Speech therapy 4`);
+      expect(link.getAttribute('href')).toBe('/iep/sessions/x4');
+      // Somebody can have decided since, which the IEP does not say.
+      expect(send(page, 'complete').disabled).toBe(false);
+    },
+  );
 
   it('gives way when somebody else ended the IEP first, and the page says so', async () => {
     const page = await openPlan(activated);

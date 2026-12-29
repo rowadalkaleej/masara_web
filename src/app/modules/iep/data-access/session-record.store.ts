@@ -6,7 +6,7 @@ import { Observable, firstValueFrom, fromEvent } from 'rxjs';
 import { IepApi } from './iep.api';
 import { CONFLICT, iepErrorKey } from './iep.store';
 import { untilLeftOpen } from './longest-run';
-import { MISSING, RecordEditing, isAway } from './record-editing';
+import { MISSING, QUESTION_GONE, RecordEditing, isAway } from './record-editing';
 import {
   IepSessionRecord,
   NotHeldReason,
@@ -15,14 +15,18 @@ import {
   SessionObjective,
   SessionStatus,
 } from './session-models';
+import type { SessionFile } from './session-file-models';
 import {
+  AnswerOnPage,
   NOT_RECORDED,
   RecordOnPage,
   follow,
+  goneAnswers,
   hasResult,
   isLoose,
   lastActor,
   looksSame,
+  missingOf,
   recordOf,
   sameRecord,
   sameResult,
@@ -130,6 +134,8 @@ export class SessionRecordStore extends RecordEditing {
   readonly movedOn = signal<MovedOn | null>(null);
   /** What was not saved when the session itself was lost: it is gone, or no longer for this person. */
   readonly lost = signal<LostRecord | null>(null);
+  /** What was typed for questions that are asked no longer, until the person has read it. It is not saved, and the rest is. */
+  readonly gone = signal<readonly AnswerOnPage[]>([]);
   /** The cards: those of the API, and those that went from the board with a result that is not saved. */
   readonly board = computed(() => {
     const board = this.session()?.board ?? [];
@@ -161,11 +167,13 @@ export class SessionRecordStore extends RecordEditing {
   );
   /** Nothing is recorded yet but what the start filled in. A note that waits for a result is something too. */
   readonly canUndoStart = computed(() => {
-    const { sessionNote, internalNote, results } = this.record();
+    const { sessionNote, internalNote, results, answers } = this.record();
     const session = this.session();
     return (
       session?.status === 'Draft' &&
       session.canRecord &&
+      !session.files.length &&
+      !Object.values(answers).some((a) => a.text?.trim()) &&
       !sessionNote?.trim() &&
       !internalNote?.trim() &&
       !Object.values(results).some((v) => hasResult(v) || isLoose(v))
@@ -210,6 +218,7 @@ export class SessionRecordStore extends RecordEditing {
   async open(id: string): Promise<void> {
     this.id = id;
     this.forget();
+    this.gone.set([]);
     this.session.set(null);
     this.error.set(null);
     this.loading.set(true);
@@ -437,6 +446,8 @@ export class SessionRecordStore extends RecordEditing {
       return;
     }
     const next = follow(before, known, theirs);
+    const gone = goneAnswers(before, known, theirs);
+    if (gone.length) this.gone.update((all) => [...all, ...gone]);
     const results: Record<string, ResultValues> = { ...next.results };
     for (const id of new Set([...Object.keys(results), ...Object.keys(theirs.results)])) {
       const objective = now.board.find((o) => o.objectiveId === id);
@@ -579,6 +590,45 @@ export class SessionRecordStore extends RecordEditing {
       );
   }
 
+  /**
+   * Takes what an answer about the files says of them, and nothing of the record: a file is on its way for minutes, and the page saves the
+   * record meanwhile. A save that was on its way too can answer with the files as they were before, so they are taken once more after it.
+   */
+  async takeFiles(answer: IepSessionRecord): Promise<void> {
+    const take = () => {
+      const { files, requiredFiles, fileRemovals } = answer;
+      this.session.update((s) => s && { ...s, files, requiredFiles, fileRemovals });
+      this.refusedFor.set(null);
+    };
+    if (this.isLeft(answer.id)) return;
+    take();
+    if (!this.running) return;
+    while (this.running) await this.running;
+    if (this.isLeft(answer.id) || !this.session()) return;
+    if (this.session()!.status === answer.status) return take();
+    // It was signed or completed meanwhile, which changes what is asked and who removes a file.
+    try {
+      this.show(await firstValueFrom(this.api.session(answer.id)));
+    } catch {
+      // The files are right, and only what can be done with them is as before. The API refuses what no longer can.
+    }
+  }
+
+  /**
+   * After something about the files whose outcome is not known.
+   *
+   * @returns The files as they are now. Null when nobody can tell: the next answer of the API has them.
+   */
+  async readFiles(): Promise<readonly SessionFile[] | null> {
+    try {
+      const now = await firstValueFrom(this.api.session(this.id));
+      void this.takeFiles(now);
+      return now.files;
+    } catch {
+      return null;
+    }
+  }
+
   /** Takes an answer that another part of the page got. */
   show(now: IepSessionRecord): void {
     if (now.id === this.id) this.adopt(now, this.saved());
@@ -654,7 +704,9 @@ export class SessionRecordStore extends RecordEditing {
         return 'refused';
       }
       if (error.code === MISSING) {
-        this.refusedFor.set((error.args?.['missing'] ?? []) as SessionGap[]);
+        const missing = (error.args?.['missing'] ?? []) as SessionGap[];
+        await this.readAsked(session.id, missing);
+        this.refusedFor.set(missing);
         return 'refused';
       }
       // Nothing is signed without a value that the person has not seen refused.
@@ -677,12 +729,28 @@ export class SessionRecordStore extends RecordEditing {
       }
       // The page knew its own record again. Another day of a Planned session is for the person to see first.
       if (error.code === CONFLICT && (hasRecord || step === 'undoStart')) return 'again';
+      // The page has dropped the answer. Nothing is signed before the person has seen that.
+      if (error.code === QUESTION_GONE && step === 'later') return 'again';
       const refusal = startRefusalOf(error);
       this.stepError.set(refusal.key);
       if (refusal.key && isBusyCode(error.code)) {
         this.startRefusal.set({ ...refusal, key: refusal.key });
       }
       return 'refused';
+    }
+  }
+
+  /** A session form or a required file came since the session was read. The page shows it, so that it can be answered or added. */
+  private async readAsked(id: string, missing: readonly SessionGap[]): Promise<void> {
+    const known = missingOf(this.record(), this.session());
+    if (!missing.some((gap) => (gap === 'Answer' || gap === 'File') && !known.includes(gap)))
+      return;
+    try {
+      const { questions, requiredFiles, files } = await firstValueFrom(this.api.session(id));
+      if (this.isLeft(id)) return;
+      this.session.update((s) => s && { ...s, questions, requiredFiles, files });
+    } catch {
+      // The refusal still says that something is missing.
     }
   }
 

@@ -1,27 +1,40 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
   OnInit,
+  computed,
   effect,
   inject,
   input,
   output,
   runInInjectionContext,
+  viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
+import { Router } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LoadFailed, appDateText, localText, translationChanges, unitText } from '@shared';
+import {
+  FileAccess,
+  LoadFailed,
+  StoredFile,
+  appDateText,
+  localText,
+  translationChanges,
+  unitText,
+} from '@shared';
 import {
   GuardianProvider,
   GuardianSession,
   GuardianSessionResult,
 } from '../data-access/guardian-models';
+import { iepErrorKey } from '../data-access/iep.store';
 import { MyChildIepApi } from '../data-access/my-child-iep.api';
 import { PagesShown } from '../data-access/pages-shown';
 import { percentOf } from '../data-access/session-values';
-import { IepTextPipe, isolated, personName } from '../ui/iep-ui';
+import { IepTextPipe, isolated, leadTo, personName } from '../ui/iep-ui';
 
 /**
  * The sessions of an IEP for the guardian, the newest first, a page at a time. Without any there is nothing at all: the page never says
@@ -30,11 +43,13 @@ import { IepTextPipe, isolated, personName } from '../ui/iep-ui';
 @Component({
   selector: 'app-my-iep-sessions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepTextPipe, LoadFailed, MatButton, TranslocoPipe],
+  imports: [IepTextPipe, LoadFailed, MatButton, StoredFile, TranslocoPipe],
   template: `
     @if (pages.items()?.length) {
       <section class="card sessions">
-        <h2 class="card-title">{{ 'iep.myIep.sessions.title' | transloco }}</h2>
+        <h2 #heading class="card-title" tabindex="-1">
+          {{ 'iep.myIep.sessions.title' | transloco }}
+        </h2>
         <ul>
           @for (s of pages.items(); track $index) {
             <li>
@@ -65,6 +80,17 @@ import { IepTextPipe, isolated, personName } from '../ui/iep-ui';
                   <p class="written">
                     {{ 'iep.myIep.sessions.note' | transloco }} <bdi>{{ s.sessionNote }}</bdi>
                   </p>
+                }
+                @if (s.files.length) {
+                  <p>{{ 'iep.myIep.sessions.files' | transloco }}</p>
+                  <ul class="results">
+                    @for (f of s.files; track f.id) {
+                      <li>
+                        <p>{{ 'iep.record.files.kinds.' + f.kind | transloco }}</p>
+                        <app-stored-file [file]="access().get(f.id)!" />
+                      </li>
+                    }
+                  </ul>
                 }
               } @else {
                 <p>{{ 'iep.myIep.sessions.notHeld.' + s.notHeldReason | transloco }}</p>
@@ -128,6 +154,7 @@ export class MyIepSessions implements OnInit {
   private readonly api = inject(MyChildIepApi);
   private readonly injector = inject(Injector);
   private readonly language = inject(LanguageService);
+  private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   private readonly dateText = appDateText();
@@ -139,6 +166,32 @@ export class MyIepSessions implements OnInit {
   readonly found = output<boolean>();
 
   protected pages!: PagesShown<GuardianSession>;
+  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  protected readonly access = computed(() => {
+    const files = (this.pages.items() ?? []).flatMap((s) =>
+      s.status === 'Complete' ? s.files : [],
+    );
+    return new Map(
+      files.map(({ id, fileName }): [string, FileAccess] => [
+        id,
+        {
+          id,
+          fileName,
+          read: () => this.api.sessionFile(this.studentId(), this.iepId(), id),
+          openings: null,
+          errorKey: iepErrorKey,
+        },
+      ]),
+    );
+  });
+
+  constructor() {
+    // `#sessions`, from the message about a new file. The list comes after the page, too late for the browser to go there.
+    effect(() => {
+      const heading = this.heading()?.nativeElement;
+      if (heading && this.router.parseUrl(this.router.url).fragment === 'sessions') leadTo(heading);
+    });
+  }
 
   ngOnInit(): void {
     const of = { studentId: this.studentId(), iepId: this.iepId(), termId: this.termId() };

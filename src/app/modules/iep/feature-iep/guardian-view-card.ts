@@ -32,7 +32,7 @@ import { FormFrame, SectionForm } from './section-form';
   imports: [TranslocoPipe, FormFrame, GuardianPartsField],
   template: `
     <app-form-frame [error]="error()" (sent)="save()" (closed)="closed.emit()">
-      <app-guardian-parts-field [choice]="choice" [hasEnded]="hasEnded()" />
+      <app-guardian-parts-field [choice]="choice" />
       @if (view().isCancelledShown === false) {
         <p class="muted">{{ 'iep.guardianView.cancelled.partsLater' | transloco }}</p>
       } @else if (!view().parts.length) {
@@ -46,7 +46,6 @@ export class GuardianViewForm extends SectionForm {
   private readonly confirm = inject(ConfirmService);
 
   readonly view = input.required<IepGuardianView>();
-  readonly hasEnded = input.required<boolean>();
 
   protected readonly choice = new GuardianPartsChoice();
   protected readonly form = new FormGroup({ parts: this.choice.control });
@@ -108,11 +107,7 @@ export class GuardianViewForm extends SectionForm {
     @let v = view();
     <app-edit-card #card titleKey="iep.guardianView.title" [canEdit]="v.canChange">
       <ng-template #editor>
-        <app-guardian-view-form
-          [view]="v"
-          [hasEnded]="status() !== 'Active'"
-          (closed)="card.close()"
-        />
+        <app-guardian-view-form [view]="v" (closed)="card.close()" />
       </ng-template>
       @if (status() === 'Cancelled') {
         <p class="whole">

@@ -3,6 +3,7 @@ import type { Direction, IepStudent, IepText, MeasurementType, ObjectiveWording 
 import type { LatestResult, ProgressAverage } from './progress-models';
 import type { FamilyContact, LikelyReason, TransitionType } from './section-models';
 import type { SessionMode } from './service-models';
+import type { GuardianSessionFile } from './session-file-models';
 import type { NotHeldReason, ResultValues } from './session-models';
 
 /** DTOs of what a guardian reads of the IEPs of their child (`IepGuardianMessages.cs` of the API). */
@@ -166,6 +167,8 @@ export type GuardianSession =
       actualMinutes: number;
       results: GuardianSessionResult[];
       sessionNote: string | null;
+      /** Those that a Supervisor shows. */
+      files: GuardianSessionFile[];
     }
   | {
       service: IepText;

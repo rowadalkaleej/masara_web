@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { GuardianSession } from './data-access/guardian-models';
+import { GuardianSessionFile } from './data-access/session-file-models';
 import { IEP_MY_CHILD_CARDS } from './iep.extensions';
 import {
   MY_IEPS,
@@ -285,6 +286,7 @@ describe("a guardian's page of their child's IEP", () => {
       ...{ service, status: 'Complete', heldDate: '2026-04-06', actualMinutes: 45 },
       heldBy: { fullName: 'منى', fullNameEn: 'Mona' },
       sessionNote: 'Went well',
+      files: [],
       results: [
         { ...NONE, objective, measurementType: 'Rating', unit: null, score: 7 },
         {
@@ -323,6 +325,37 @@ describe("a guardian's page of their child's IEP", () => {
       expect(new Set(inBlocks.map((block) => block.tagName))).toEqual(new Set(['P']));
       expect(second).toContain('01/04/2026');
       expect(second).toContain(`${T}.sessions.notHeld.StaffAbsent`);
+    });
+
+    it('have the files that the school shows, each downloaded only when the guardian asks', async () => {
+      const page = await openMyIep();
+      await page.answer(childIeps);
+      const file: GuardianSessionFile = {
+        ...{ id: 'f1', kind: 'Video', fileName: 'swing.mov' },
+        ...{ contentType: 'video/quicktime', sizeBytes: 2048 },
+      };
+      await page.answerSessions([{ ...held, files: [file] }, held]);
+      const [first, second] = rows(page.el);
+      expect(words(first)).toContain(`${T}.sessions.files`);
+      expect(words(first)).toContain('iep.record.files.kinds.Video');
+      expect(words(second)).not.toContain(`${T}.sessions.files`);
+      const url = `${MY_IEPS}/i1/session-files/f1`;
+      page.http.expectNone(url);
+
+      first.querySelector<HTMLElement>('app-stored-file button')!.click();
+      page.http.expectOne(url).flush(new Blob(), { status: 404, statusText: 'Gone' });
+      await page.render();
+
+      expect(first.querySelector('[role=alert]')).not.toBeNull();
+      // Who opened it is for Supervisors.
+      expect(first.querySelectorAll('app-stored-file button')).toHaveLength(1);
+    });
+
+    it('take the focus when the message about a new file leads to them', async () => {
+      const page = await openMyIep('#sessions');
+      await page.answer(childIeps);
+      await page.answerSessions([held]);
+      expect(document.activeElement).toBe(card(page.el).querySelector('h2'));
     });
 
     it('are not on the page at all when there is none, and nothing says so', async () => {

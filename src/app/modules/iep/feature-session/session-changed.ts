@@ -12,7 +12,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { MovedOn, SessionRecordStore } from '../data-access/session-record.store';
 import { IepSessionRecord, SessionObjective } from '../data-access/session-models';
 import { lastActor, recordOf } from '../data-access/session-values';
-import { IepPersonPipe, leadTo } from '../ui/iep-ui';
+import { IepPersonPipe, IepTextPipe, leadTo } from '../ui/iep-ui';
 import { LostRecordText } from './lost-record';
 import { RecordDifferences } from './record-differences';
 
@@ -23,7 +23,14 @@ import { RecordDifferences } from './record-differences';
 @Component({
   selector: 'app-session-changed',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepPersonPipe, LostRecordText, MatButton, RecordDifferences, TranslocoPipe],
+  imports: [
+    IepPersonPipe,
+    IepTextPipe,
+    LostRecordText,
+    MatButton,
+    RecordDifferences,
+    TranslocoPipe,
+  ],
   template: `
     @if (store.conflict(); as now) {
       <section class="card" role="alert">
@@ -59,6 +66,25 @@ import { RecordDifferences } from './record-differences';
         </div>
       </section>
     }
+    @if (store.gone().length) {
+      <section class="card gone" role="alert">
+        <strong>{{ 'iep.record.questions.gone.title' | transloco }}</strong>
+        <p>{{ 'iep.record.questions.gone.message' | transloco }}</p>
+        <dl>
+          @for (a of store.gone(); track $index) {
+            <dt>
+              <bdi>{{ a.question | iepText }}</bdi>
+            </dt>
+            <dd>
+              <bdi>{{ a.text }}</bdi>
+            </dd>
+          }
+        </dl>
+        <button matButton="outlined" type="button" (click)="store.gone.set([])">
+          {{ 'common.close' | transloco }}
+        </button>
+      </section>
+    }
     @if (store.movedOn(); as moved) {
       @let s = moved.session;
       <section class="card" role="alert">
@@ -81,8 +107,19 @@ import { RecordDifferences } from './record-differences';
     .card {
       margin-block-end: 16px;
     }
-    p {
+    p,
+    dl {
       margin: 0 0 8px;
+    }
+    dt {
+      font-weight: 500;
+    }
+    dd {
+      margin: 0 0 8px;
+      white-space: pre-wrap;
+    }
+    dl {
+      overflow-wrap: anywhere;
     }
     .actions {
       display: flex;

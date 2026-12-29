@@ -1,4 +1,4 @@
-import { IepPerson, MeasurementType } from './models';
+import { IepPerson, IepText, MeasurementType } from './models';
 import {
   IepSessionRecord,
   KeptRecord,
@@ -7,10 +7,18 @@ import {
   SessionObjective,
   SessionRecordValues,
 } from './session-models';
+import type { SessionQuestion } from './session-file-models';
 
-/** The record of a session as its page holds it, with the results by the id of their objective. */
-export interface RecordOnPage extends Omit<SessionRecordValues, 'results'> {
+/** An answer to a question of a session form, with the question to name it. */
+export interface AnswerOnPage {
+  question: IepText;
+  text: string | null;
+}
+
+/** The record of a session as its page holds it, with the results by the id of their objective and the answers by that of their question. */
+export interface RecordOnPage extends Omit<SessionRecordValues, 'results' | 'answers'> {
   results: Readonly<Record<string, ResultValues>>;
+  answers: Readonly<Record<string, AnswerOnPage>>;
 }
 
 /** What the record says beside its results. */
@@ -31,6 +39,7 @@ export const NO_RECORD: RecordOnPage = {
   sessionNote: null,
   internalNote: null,
   results: {},
+  answers: {},
 };
 
 /** Whether it says how the student did. 0 does. The help given and a note alone do not, and the API keeps neither without a result. */
@@ -76,7 +85,7 @@ const ofResult = (v: ResultValues): ResultValues => ({
 
 /** What the API says is recorded, by everybody. */
 export function recordOf(session: IepSessionRecord): RecordOnPage {
-  const { heldDate, actualMinutes, sessionNote, internalNote, board } = session;
+  const { heldDate, actualMinutes, sessionNote, internalNote, board, questions } = session;
   return {
     heldDate,
     actualMinutes,
@@ -85,23 +94,29 @@ export function recordOf(session: IepSessionRecord): RecordOnPage {
     results: Object.fromEntries(
       board.flatMap((o) => (o.result ? [[o.objectiveId, ofResult(o.result)]] : [])),
     ),
+    answers: Object.fromEntries(
+      questions.map((q) => [q.id, { question: q.text, text: written(q.answer) }]),
+    ),
   };
 }
 
-/** What a change kept of the record. */
+/** What a change kept of the record. No change is about an answer. */
 export const recordKept = ({ results, ...details }: KeptRecord): RecordOnPage => ({
   ...details,
   results: Object.fromEntries(results.map((r) => [r.objectiveId, ofResult(r.result)])),
+  answers: {},
 });
 
 /**
  * What is sent: each objective that the person records, blank when it has no result, because only that clears one. What they do not
- * record is left out, and stays as it is. A help given or a note without a result is refused, so it waits on the page.
+ * record is left out, and stays as it is. A help given or a note without a result is refused, so it waits on the page. The answers go
+ * in the same way, and not at all when nothing is asked.
  */
 export function toSend(
   record: RecordOnPage,
   board: readonly SessionObjective[],
 ): SessionRecordValues {
+  const answers = Object.entries(record.answers);
   return {
     heldDate: record.heldDate,
     actualMinutes: record.actualMinutes,
@@ -113,6 +128,9 @@ export function toSend(
         const value = record.results[objectiveId];
         return { objectiveId, ...(hasResult(value) ? ofResult(value) : NO_RESULT) };
       }),
+    ...(answers.length && {
+      answers: answers.map(([questionId, { text }]) => ({ questionId, answer: written(text) })),
+    }),
   };
 }
 
@@ -135,18 +153,23 @@ export const looksSame: typeof sameResult = (a, b) =>
   (hasResult(a) ||
     JSON.stringify(ofResult(a ?? NO_RESULT)) === JSON.stringify(ofResult(b ?? NO_RESULT)));
 
-/** The details, and the ids of the objectives, in which two records say something else. */
+const sameAnswer = (a: RecordOnPage, b: RecordOnPage, id: string): boolean =>
+  written(a.answers[id]?.text ?? null) === written(b.answers[id]?.text ?? null);
+
+/** The details, and the ids of the objectives and of the questions, in which two records say something else. */
 export function differences(a: RecordOnPage, b: RecordOnPage, isSame = sameResult) {
   const ids = [...new Set([...Object.keys(a.results), ...Object.keys(b.results)])];
+  const questions = [...new Set([...Object.keys(a.answers), ...Object.keys(b.answers)])];
   return {
     details: DETAILS.filter((key) => !sameDetail(a, b, key)),
     objectives: ids.filter((id) => !isSame(a.results[id], b.results[id])),
+    questions: questions.filter((id) => !sameAnswer(a, b, id)),
   };
 }
 
 export function sameRecord(a: RecordOnPage, b: RecordOnPage, isSame = sameResult): boolean {
-  const { details, objectives } = differences(a, b, isSame);
-  return !details.length && !objectives.length;
+  const { details, objectives, questions } = differences(a, b, isSame);
+  return !details.length && !objectives.length && !questions.length;
 }
 
 /**
@@ -170,20 +193,50 @@ export function follow(
     if (answer.results[id]) results[id] = answer.results[id];
     else delete results[id];
   }
-  return { ...next, results };
+  // What is asked is what the answer says. What was typed since `known` stays, but not when its question is asked no longer: nobody can save that.
+  const answers: Record<string, AnswerOnPage> = { ...answer.answers };
+  for (const [id, { text }] of Object.entries(page.answers)) {
+    if (answers[id] && !sameAnswer(page, known, id)) answers[id] = { ...answers[id], text };
+  }
+  return { ...next, results, answers };
 }
+
+/** What was typed since `known` for questions that `answer` does not ask any more. */
+export const goneAnswers = (
+  page: RecordOnPage,
+  known: RecordOnPage,
+  answer: RecordOnPage,
+): AnswerOnPage[] =>
+  Object.entries(page.answers)
+    .filter(
+      ([id, { text }]) => written(text) && !answer.answers[id] && !sameAnswer(page, known, id),
+    )
+    .map(([, typed]) => typed);
 
 /**
  * What the session needs before it is Complete, with the codes of the API (`Session.Missing` there). The page works it out by itself,
  * because the list follows each tap and what is typed, also without a connection. Whether a session becomes Complete is up to the API.
+ *
+ * @param asked What the session forms and a Supervisor ask.
  */
-export function missingOf(record: RecordOnPage): SessionGap[] {
+export function missingOf(
+  record: RecordOnPage,
+  asked: Pick<IepSessionRecord, 'questions' | 'requiredFiles'> | null,
+): SessionGap[] {
   const missing: SessionGap[] = [];
   if (!Object.values(record.results).some(hasResult)) missing.push('Result');
   if (!record.heldDate) missing.push('HeldDate');
   if (record.actualMinutes === null) missing.push('ActualMinutes');
+  if (asked?.questions.some((q) => isUnanswered(record, q))) missing.push('Answer');
+  if (asked?.requiredFiles.some((f) => f.isMissing)) missing.push('File');
   return missing;
 }
+
+/** It is required, and the record has no answer. */
+export const isUnanswered = (
+  record: RecordOnPage,
+  { id, isRequired }: Pick<SessionQuestion, 'id' | 'isRequired'>,
+): boolean => isRequired && !written(record.answers[id]?.text ?? null);
 
 /** Why an objective cannot be recorded, with the texts of the refusals of the API. */
 export const NOT_RECORDED: Record<

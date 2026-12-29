@@ -9,7 +9,10 @@ export const WAITING_KINDS = [
   'SupportServiceSuggestion',
   'AccommodationSuggestion',
   'SessionChange',
+  'SessionFileRemoval',
 ] as const;
+/** Of these the page of the session says more, and the IEP does not say whether they still wait. */
+type WaitingInSession = 'SessionChange' | 'SessionFileRemoval';
 /** Sessions that nobody finished. */
 export const SESSION_KINDS = ['DraftSession', 'IncompleteSession'] as const;
 
@@ -17,15 +20,15 @@ export const SESSION_KINDS = ['DraftSession', 'IncompleteSession'] as const;
 export type IepUnfinished =
   | {
       kind:
-        Exclude<(typeof WAITING_KINDS)[number], 'SessionChange'> | 'ObjectiveWithoutResponsible';
+        Exclude<(typeof WAITING_KINDS)[number], WaitingInSession> | 'ObjectiveWithoutResponsible';
       /** Of the objective or of the suggestion. */
       id: string;
       name: IepText;
       section: null;
     }
   | {
-      kind: 'SessionChange' | (typeof SESSION_KINDS)[number];
-      /** Of the change or of the session. */
+      kind: WaitingInSession | (typeof SESSION_KINDS)[number];
+      /** Of the change, of the proposal to remove a file, or of the session. */
       id: string;
       /** Of the service. */
       name: IepText;

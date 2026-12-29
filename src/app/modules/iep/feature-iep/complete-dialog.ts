@@ -18,7 +18,7 @@ import { IEP_STYLES } from '../ui/iep-ui';
 import { DialogFrame } from './dialog-frame';
 import { END_TITLE } from './iep-titles';
 import { Place, PlaceList } from './place-list';
-import { placeOfUnfinished, waitingOf } from './unfinished';
+import { isOfSession, placeOfUnfinished, waitingOf } from './unfinished';
 
 export interface CompleteResult {
   /** The id of the place on the page to go to. */
@@ -86,12 +86,13 @@ export class CompleteDialog implements HasUnsavedChanges {
     return named?.iep === iep ? named.waiting : waitingOf(iep);
   });
   protected readonly isBlocked = computed(() => this.known().length > 0);
-  /** The IEP does not say whether a change of a session still waits. So one that was named stays to be read, and holds nothing back. */
+  /**
+   * The IEP does not say whether a change of a session, or the removal of a file, still waits. So one that was named stays to be read,
+   * and holds nothing back.
+   */
   protected readonly waiting = computed(() => {
-    const changes = this.named()?.waiting.filter((w) => w.kind === 'SessionChange') ?? [];
-    return [...this.known().filter((w) => w.kind !== 'SessionChange'), ...changes].map(
-      placeOfUnfinished,
-    );
+    const ofSessions = this.named()?.waiting.filter(isOfSession) ?? [];
+    return [...this.known().filter((w) => !isOfSession(w)), ...ofSessions].map(placeOfUnfinished);
   });
   /** The Draft and Incomplete sessions that refused it. */
   protected readonly unfinished = signal<Place[]>([]);
