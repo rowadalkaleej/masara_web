@@ -239,12 +239,9 @@ export class StandardSetPage {
   );
 
   /** Of the session forms, beside their names. */
-  protected readonly marks = toSignal(
-    inject(SessionFormsApi)
-      .marks()
-      .pipe(catchError(() => of(new Map<string, string>()))),
-    { initialValue: new Map<string, string>() },
-  );
+  protected readonly marks = toSignal(inject(SessionFormsApi).marks(), {
+    initialValue: new Map<string, string>(),
+  });
 
   protected readonly kinds = computed(() => {
     const discipline = this.discipline();

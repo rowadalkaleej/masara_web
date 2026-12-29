@@ -145,13 +145,13 @@ async function details(attributes: Record<string, unknown>, permissions = READER
   await render(page);
   page.http.expectOne(`${FORMS}/f1/versions`).flush({
     hasUnpublishedChanges: false,
-    runningIeps: 0,
+    activeIeps: 0,
     versions: [
       {
         number: 1,
         publishedAt: '2026-12-01T10:00:00Z',
         publishedByName: null,
-        reachesRunningIeps: true,
+        reachesActiveIeps: true,
         appliedAt: null,
         appliedByName: null,
         questions: attributes['questions'],

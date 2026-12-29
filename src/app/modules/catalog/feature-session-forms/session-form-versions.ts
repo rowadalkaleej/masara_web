@@ -14,6 +14,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { ApiError, AuthService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -28,16 +29,13 @@ import {
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { P } from '../data-access/permissions';
 import {
+  SessionAttachment,
   SessionFormVersion,
   SessionFormVersionsPage,
   SessionFormsApi,
-} from '../data-access/session-forms.api';
-import {
-  SessionAttachment,
-  SessionAttachmentsView,
   SessionQuestion,
-  SessionQuestionsView,
-} from '../ui/session-form-items';
+} from '../data-access/session-forms.api';
+import { SessionAttachmentsView, SessionQuestionsView } from '../ui/session-form-items';
 import { PublishDialog, PublishDialogData } from './publish-dialog';
 
 /** The Draft and the published versions of the session form whose page is open, and what is done with them. */
@@ -113,12 +111,12 @@ export class SessionFormVersions implements DefinitionEntryTabs {
       autoFocus: 'dialog',
       data: {
         number: (this.latest()?.number ?? 0) + 1,
-        runningIeps: this.page()!.runningIeps,
+        activeIeps: this.page()!.activeIeps,
       },
     });
-    const reachesRunningIeps = await firstValueFrom(ref.afterClosed());
-    if (reachesRunningIeps === undefined) return;
-    this.send(seen, this.api.publish(seen, reachesRunningIeps), 'publish.done');
+    const reachesActiveIeps = await firstValueFrom(ref.afterClosed());
+    if (reachesActiveIeps === undefined) return;
+    this.send(seen, this.api.publish(seen, reachesActiveIeps), 'publish.done');
   }
 
   async discard(): Promise<void> {
@@ -136,14 +134,14 @@ export class SessionFormVersions implements DefinitionEntryTabs {
   async apply(): Promise<void> {
     const seen = this.entry()!;
     const { number } = this.latest()!;
-    const { runningIeps } = this.page()!;
+    const { activeIeps } = this.page()!;
     const ok = await this.confirm.ask({
       titleKey: 'catalog.sessionForms.apply.title',
-      messageKey: `catalog.sessionForms.apply.${runningIeps ? 'message' : 'noneRunning'}`,
+      messageKey: `catalog.sessionForms.apply.${activeIeps ? 'message' : 'noneActive'}`,
       acceptKey: 'catalog.sessionForms.apply.action',
-      params: { n: runningIeps, version: number },
+      params: { n: activeIeps, version: number },
     });
-    if (ok) this.send(seen, this.api.applyToRunning(seen, number), 'apply.done');
+    if (ok) this.send(seen, this.api.applyToActive(seen, number), 'apply.done');
   }
 
   private send(seen: DefinitionDetails, request: Observable<unknown>, done: string): void {
@@ -205,7 +203,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
             @if (page.hasUnpublishedChanges) {
               <p>{{ 'catalog.sessionForms.state.changed' | transloco }}</p>
             }
-            @if (!latest.reachesRunningIeps) {
+            @if (!latest.reachesActiveIeps) {
               <p>{{ 'catalog.sessionForms.state.newOnly' | transloco: { n: latest.number } }}</p>
             }
           } @else {
@@ -239,7 +237,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
                 {{ 'catalog.sessionForms.discard.action' | transloco }}
               </button>
             }
-            @if (form.latest() && !form.latest()!.reachesRunningIeps) {
+            @if (form.latest() && !form.latest()!.reachesActiveIeps) {
               <button
                 matButton="outlined"
                 type="button"
@@ -320,17 +318,17 @@ export class SessionFormAsks {
   readonly attachments = input.required<SessionAttachment[]>();
 }
 
-/** What the form asks: the published version, the Draft beside it for whoever changes it, and the earlier versions. */
+/** What the form asks: the published version with the Draft beside it, and the earlier versions. */
 @Component({
   selector: 'app-session-form-content-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, Tag, MatExpansionModule, SessionFormAsks],
+  imports: [TranslocoPipe, AppDatePipe, Tag, MatExpansionModule, MatProgressBar, SessionFormAsks],
   template: `
     @if (form.page(); as page) {
       <div class="columns">
         <section class="card published">
           @if (form.latest(); as latest) {
-            <h2>
+            <h2 class="card-title">
               {{ 'catalog.sessionForms.publishedVersion' | transloco: { n: latest.number } }}
             </h2>
             <app-session-form-asks
@@ -338,19 +336,21 @@ export class SessionFormAsks {
               [attachments]="latest.requiredAttachments"
             />
           } @else {
-            <h2>{{ 'catalog.sessionForms.marks.neverPublished' | transloco }}</h2>
+            <h2 class="card-title">
+              {{ 'catalog.sessionForms.marks.neverPublished' | transloco }}
+            </h2>
             <p class="muted">{{ 'catalog.sessionForms.state.neverPublished' | transloco }}</p>
           }
         </section>
-        @if (canManage() && page.hasUnpublishedChanges) {
+        @if (page.hasUnpublishedChanges) {
           <section class="card draft">
-            <h2>{{ 'catalog.sessionForms.draft' | transloco }}</h2>
+            <h2 class="card-title">{{ 'catalog.sessionForms.draft' | transloco }}</h2>
             <app-session-form-asks [questions]="questions()" [attachments]="attachments()" />
           </section>
         }
       </div>
       @if (page.versions.length > 1) {
-        <h2>{{ 'catalog.sessionForms.earlier' | transloco }}</h2>
+        <h2 class="card-title">{{ 'catalog.sessionForms.earlier' | transloco }}</h2>
         <mat-accordion>
           @for (v of page.versions.slice(1); track v.number) {
             <mat-expansion-panel>
@@ -359,13 +359,14 @@ export class SessionFormAsks {
                   'catalog.sessionForms.version' | transloco: { n: v.number }
                 }}</mat-panel-title>
                 <mat-panel-description
-                  >{{ v.publishedAt | appDate }} · {{ v.publishedByName ?? '—' }}
+                  >{{ v.publishedAt | appDate }} ·
+                  <bdi>{{ v.publishedByName ?? '—' }}</bdi>
                 </mat-panel-description>
               </mat-expansion-panel-header>
               <ng-template matExpansionPanelContent>
                 <app-tag>{{
                   'catalog.sessionForms.publish.' +
-                    (v.reachesRunningIeps ? 'alsoRunning' : 'newOnly') +
+                    (v.reachesActiveIeps ? 'alsoActive' : 'newOnly') +
                     '.label' | transloco
                 }}</app-tag>
                 <app-session-form-asks
@@ -377,6 +378,11 @@ export class SessionFormAsks {
           }
         </mat-accordion>
       }
+    } @else if (form.failed()) {
+      <!-- The way to try again is above the tabs. -->
+      <p class="muted">{{ 'common.loadFailed' | transloco }}</p>
+    } @else {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
     }
   `,
   styles: `
@@ -390,19 +396,13 @@ export class SessionFormAsks {
       gap: 16px;
       margin-block-end: 24px;
     }
-    h2 {
-      margin: 0 0 8px;
-      font-size: 16px;
-    }
   `,
 })
 export class SessionFormContentTab {
-  private readonly auth = inject(AuthService);
   protected readonly form = inject(SessionFormVersions);
   /** The one tab there is. */
   readonly tab = input.required<string>();
 
-  protected readonly canManage = computed(() => this.auth.hasPermission(P.specialEducationManage));
   protected readonly questions = computed(
     () => (this.form.entry()?.attributes['questions'] ?? []) as SessionQuestion[],
   );

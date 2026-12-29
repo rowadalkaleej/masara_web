@@ -16,12 +16,12 @@ import { FormField } from '@shared';
 export interface PublishDialogData {
   /** The version that this makes. */
   number: number;
-  runningIeps: number;
+  activeIeps: number;
 }
 
 /**
  * Asks who gets the new version of a session form. Nothing is chosen at first: whoever publishes has to say it each
- * time. Closes with whether it reaches the running IEPs.
+ * time. Closes with whether it reaches the Active IEPs.
  */
 @Component({
   selector: 'app-publish-dialog',
@@ -46,8 +46,8 @@ export interface PublishDialogData {
       <mat-dialog-content>
         <p>
           {{
-            'catalog.sessionForms.publish.' + (data.runningIeps ? 'running' : 'noneRunning')
-              | transloco: { n: data.runningIeps }
+            'catalog.sessionForms.publish.' + (data.activeIeps ? 'active' : 'noneActive')
+              | transloco: { n: data.activeIeps }
           }}
         </p>
         <app-form-field
@@ -76,7 +76,7 @@ export interface PublishDialogData {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button matButton="filled" type="submit" [disabled]="choice.invalid">
+        <button matButton="filled" type="submit">
           {{ 'catalog.sessionForms.publish.action' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -102,11 +102,12 @@ export class PublishDialog {
   protected readonly choice = new FormControl<boolean | null>(null, Validators.required);
   protected readonly options = [
     { key: 'newOnly', value: false },
-    { key: 'alsoRunning', value: true },
+    { key: 'alsoActive', value: true },
   ];
 
   protected submit(event: Event): void {
     event.preventDefault();
+    this.choice.markAsTouched();
     const { value } = this.choice;
     if (value !== null) this.ref.close(value);
   }

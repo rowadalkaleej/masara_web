@@ -449,17 +449,10 @@ export class DefinitionListPage {
   );
 
   private readonly injector = inject(Injector);
-  /** Beside the names, by the id of the row. Without them the list is still of use. */
+  /** Beside the names, by the id of the row. */
   protected readonly marks = toSignal(
     toObservable(computed(() => this.config().marks)).pipe(
-      switchMap((type) =>
-        type
-          ? this.injector
-              .get(type)
-              .marks()
-              .pipe(catchError(() => of(NO_MARKS)))
-          : of(NO_MARKS),
-      ),
+      switchMap((type) => (type ? this.injector.get(type).marks() : of(NO_MARKS))),
     ),
     { initialValue: NO_MARKS },
   );

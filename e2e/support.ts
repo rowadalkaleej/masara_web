@@ -241,8 +241,11 @@ export class ApiAs {
     return (await response.json()) as T;
   }
 
-  async post<T>(path: string, data: unknown): Promise<T> {
-    const response = await this.request.post(path, { headers: this.headers(), data });
+  /** With `seen`, only over that version of what it changes. */
+  async post<T>(path: string, data: unknown, seen?: number): Promise<T> {
+    const headers = this.headers();
+    if (seen !== undefined) headers['If-Match'] = `"${seen}"`;
+    const response = await this.request.post(path, { headers, data });
     expect(response.ok(), await response.text()).toBeTruthy();
     return (await response.json()) as T;
   }

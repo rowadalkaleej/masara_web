@@ -66,12 +66,9 @@ export class MedicalLinks implements DefinitionEntryTabs {
   readonly inherits = signal(false);
 
   /** Of the session forms, beside their names. */
-  readonly marks = toSignal(
-    inject(SessionFormsApi)
-      .marks()
-      .pipe(catchError(() => of(new Map<string, string>()))),
-    { initialValue: new Map<string, string>() },
-  );
+  readonly marks = toSignal(inject(SessionFormsApi).marks(), {
+    initialValue: new Map<string, string>(),
+  });
 
   private readonly page = signal<MedicalLinksPage | null>(null);
   /** The route of the category or diagnosis under the catalog. */

@@ -454,7 +454,7 @@
       },
       "SessionFormVersion": {
         "Create": "Version of the session form published",
-        "Update": "Version applied to the running IEPs",
+        "Update": "Version applied to the Active IEPs",
         "Delete": "Version of the session form deleted"
       }
     },

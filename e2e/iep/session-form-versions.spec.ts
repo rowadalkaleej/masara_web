@@ -13,7 +13,7 @@ const ASKED = 'Slept well?';
 const ADDED = 'Is it loud?';
 
 /**
- * A change of a session form that a running IEP has. A new Head Supervisor changes and publishes it, and Mohamed, a Specialist in
+ * A change of a session form that an Active IEP has. A new Head Supervisor changes and publishes it, and Mohamed, a Specialist in
  * Riyadh, is asked its questions on a phone.
  */
 test('a question that is published for new IEPs only reaches a running session once the version is applied', async ({
@@ -73,9 +73,10 @@ test('a question that is published for new IEPs only reaches a running session o
 
   await test.step('published for new IEPs only, it does not reach the running session', async () => {
     await state.getByRole('button', { name: 'Publish', exact: true }).click();
-    await expect(dialog).toContainText('Running IEPs that have this form: 1');
+    await expect(dialog).toContainText('Active IEPs that have this form: 1');
     const publish = dialog.getByRole('button', { name: 'Publish', exact: true });
-    await expect(publish).toBeDisabled();
+    await publish.click();
+    await expect(dialog).toContainText('This field is required.');
     await expectNoViolations(page, 'who gets a new version of a session form');
     await dialog.getByRole('radio', { name: /^New IEPs only/ }).check();
     await publish.click();
@@ -86,10 +87,10 @@ test('a question that is published for new IEPs only reaches a running session o
     await expect(teacher.getByText(ADDED)).toHaveCount(0);
   });
 
-  await test.step('applied to the running IEPs, the teacher is asked', async () => {
-    await state.getByRole('button', { name: 'Apply to running IEPs' }).click();
+  await test.step('applied to the Active IEPs, the teacher is asked', async () => {
+    await state.getByRole('button', { name: 'Apply to Active IEPs' }).click();
     await expect(dialog).toContainText('This goes one way only');
-    await dialog.getByRole('button', { name: 'Apply to running IEPs' }).click();
+    await dialog.getByRole('button', { name: 'Apply to Active IEPs' }).click();
     await expect(state).not.toContainText('for new IEPs only');
     await expect(state.getByRole('button')).toHaveCount(0);
 

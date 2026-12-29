@@ -17,11 +17,11 @@ const asks = (...questions: string[]) => ({
   questions: questions.map((q) => question(q, q)),
   requiredAttachments: [{ id: 'a1', fileKind: 'Video' }],
 });
-const version = (number: number, reachesRunningIeps: boolean, ...questions: string[]) => ({
+const version = (number: number, reachesActiveIeps: boolean, ...questions: string[]) => ({
   number,
   publishedAt: `2026-12-0${number}T10:00:00Z`,
   publishedByName: 'Layla',
-  reachesRunningIeps,
+  reachesActiveIeps,
   appliedAt: null,
   appliedByName: null,
   ...asks(...questions),
@@ -32,7 +32,7 @@ interface Form {
   draft: string[];
   changed: boolean;
   versions: Version[];
-  runningIeps?: number;
+  activeIeps?: number;
   etag?: number;
 }
 
@@ -48,7 +48,7 @@ async function open(form: Form, permissions = MAINTAINER) {
     page.harness.detectChanges();
   };
   /** Answers what the page reads: the entry, and after it the versions. */
-  const answer = async ({ draft, changed, versions, runningIeps = 3, etag = 7 }: Form) => {
+  const answer = async ({ draft, changed, versions, activeIeps = 3, etag = 7 }: Form) => {
     await render();
     page.http
       .expectOne((r) => r.method === 'GET' && r.url === FORM)
@@ -62,7 +62,7 @@ async function open(form: Form, permissions = MAINTAINER) {
     await render();
     page.http
       .expectOne(`${FORM}/versions`)
-      .flush({ hasUnpublishedChanges: changed, runningIeps, versions });
+      .flush({ hasUnpublishedChanges: changed, activeIeps, versions });
     await render();
   };
   await answer(form);
@@ -107,7 +107,7 @@ async function open(form: Form, permissions = MAINTAINER) {
 const read = (within: Element) =>
   [...within.querySelectorAll('p[lang="en"]')].map((p) => p.textContent!.trim());
 
-const NEVER: Form = { draft: ['Calm?'], changed: true, versions: [], runningIeps: 0 };
+const NEVER: Form = { draft: ['Calm?'], changed: true, versions: [], activeIeps: 0 };
 const CHANGED: Form = {
   draft: ['Calm?', 'Hungry?'],
   changed: true,
@@ -146,16 +146,17 @@ describe('how a session form stands, on its page', () => {
     page.el.querySelector<HTMLElement>('mat-expansion-panel-header')!.click();
     await page.render();
     expect(read(page.el.querySelector('mat-expansion-panel')!)).toEqual(['Slept?']);
+    expect(page.el.querySelector('mat-expansion-panel bdi')!.textContent).toBe('Layla');
   });
 
-  it('shows a reader the state and the published version, and nothing to press', async () => {
+  it('shows a reader the same, the Draft included, and nothing to press', async () => {
     const page = await open({ ...CHANGED, versions: [version(2, false, 'Calm?')] }, READER);
     expect(page.state().textContent).toContain(`${T}.marks.changed`);
     expect(page.buttons()).toEqual([]);
     await page.openTab(`${T}.content`);
     expect(read(page.el.querySelector('.published')!)).toEqual(['Calm?']);
-    expect(page.el.querySelector('.draft')).toBeNull();
-    expect(page.el.textContent).not.toContain('Hungry?');
+    expect(read(page.el.querySelector('.draft')!)).toEqual(['Calm?', 'Hungry?']);
+    expect(page.el.querySelector('app-session-form-content-tab button')).toBeNull();
   });
 
   it('says when it could not be read, and reads it again', async () => {
@@ -172,15 +173,23 @@ describe('how a session form stands, on its page', () => {
       .expectOne((r) => r.method === 'GET' && r.url === FORM)
       .flush(detailsOf('f1', 'session_form'));
     await page.render();
+    await page.openTab(`${T}.content`);
     page.http
       .expectOne(`${FORM}/versions`)
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await page.render();
     expect(page.buttons()).toEqual(['common.retry']);
+
+    // The tab says so too, in one line: the way to try again is above it.
+    const tab = page.el.querySelector('app-session-form-content-tab')!;
+    expect(tab.textContent!.trim()).toBe('common.loadFailed');
+    expect(tab.querySelector('button, [role="alert"]')).toBeNull();
+
     await page.press('common.retry');
+    expect(tab.querySelector('mat-progress-bar')).not.toBeNull();
     page.http
       .expectOne(`${FORM}/versions`)
-      .flush({ hasUnpublishedChanges: true, runningIeps: 0, versions: [] });
+      .flush({ hasUnpublishedChanges: true, activeIeps: 0, versions: [] });
     await page.render();
     expect(page.buttons()).toEqual([`${T}.publish.action`]);
   });
@@ -189,35 +198,37 @@ describe('how a session form stands, on its page', () => {
 describe('publishing a session form', () => {
   it.each([
     ['newOnly', false],
-    ['alsoRunning', true],
-  ])('asks who gets it, and sends the choice: %s', async (option, reachesRunningIeps) => {
+    ['alsoActive', true],
+  ])('asks who gets it, and sends the choice: %s', async (option, reachesActiveIeps) => {
     const page = await open(CHANGED);
     await page.press(`${T}.publish.action`);
     const dialog = page.dialog()!;
-    expect(dialog.textContent).toContain(`${T}.publish.running`);
+    expect(dialog.textContent).toContain(`${T}.publish.active`);
     expect(dialog.querySelector('input:checked')).toBeNull();
-    const submit = dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    expect(submit.disabled).toBe(true);
+
+    // Without a choice it says what is missing, and nothing goes out.
+    await page.press(`${T}.publish.action`, dialog);
+    expect(dialog.querySelector('.error')!.textContent!.trim()).toBe('validation.required');
+    page.http.expectNone((r) => r.method === 'POST');
 
     await page.choose(`publish.${option}`);
-    expect(submit.disabled).toBe(false);
     const sent = await page.send(`${T}.publish.action`, 'publish');
-    expect(sent.request.body).toEqual({ reachesRunningIeps });
+    expect(sent.request.body).toEqual({ reachesActiveIeps });
     expect(sent.request.headers.get('If-Match')).toBe('"7"');
     sent.flush(detailsOf('f1', 'session_form'));
 
     await page.answer({
       ...PUBLISHED,
-      versions: [version(3, reachesRunningIeps, 'Calm?', 'Hungry?')],
+      versions: [version(3, reachesActiveIeps, 'Calm?', 'Hungry?')],
     });
-    expect(page.buttons()).toEqual(reachesRunningIeps ? [] : [`${T}.apply.action`]);
+    expect(page.buttons()).toEqual(reachesActiveIeps ? [] : [`${T}.apply.action`]);
     expect(document.activeElement).toBe(page.state().querySelector('.state'));
   });
 
-  it('still asks when no running IEP has the form, and says so', async () => {
+  it('still asks when no Active IEP has the form, and says so', async () => {
     const page = await open(NEVER);
     await page.press(`${T}.publish.action`);
-    expect(page.dialog()!.textContent).toContain(`${T}.publish.noneRunning`);
+    expect(page.dialog()!.textContent).toContain(`${T}.publish.noneActive`);
     expect(page.dialog()!.querySelectorAll('mat-radio-button')).toHaveLength(2);
     await page.press('common.cancel', page.dialog()!);
     page.http.expectNone((r) => r.method === 'POST');
@@ -261,8 +272,8 @@ describe('publishing a session form', () => {
 describe('the other two actions on a session form', () => {
   it.each([
     ['discard', CHANGED, 'discard.message', 'discard-draft'],
-    ['apply', NEW_ONLY, 'apply.message', 'versions/2/apply-to-running'],
-    ['apply', { ...NEW_ONLY, runningIeps: 0 }, 'apply.noneRunning', 'versions/2/apply-to-running'],
+    ['apply', NEW_ONLY, 'apply.message', 'versions/2/apply-to-active'],
+    ['apply', { ...NEW_ONLY, activeIeps: 0 }, 'apply.noneActive', 'versions/2/apply-to-active'],
   ])('ask first: %s', async (action, form, message, url) => {
     const page = await open(form);
     await page.press(`${T}.${action}.action`);
@@ -308,13 +319,13 @@ describe('the history of a session form', () => {
         items: [
           row(
             'Update',
-            { ReachesRunningIeps: false, AppliedAt: null, AppliedBy: null },
-            { ReachesRunningIeps: true, ...applied },
+            { ReachesActiveIeps: false, AppliedAt: null, AppliedBy: null },
+            { ReachesActiveIeps: true, ...applied },
           ),
           row('Create', null, {
             SessionFormId: 'f1',
             Number: 2,
-            ReachesRunningIeps: false,
+            ReachesActiveIeps: false,
             PublishedAt: '2026-12-24T10:00:00Z',
             PublishedBy: 'u1',
           }),
@@ -328,7 +339,7 @@ describe('the history of a session form', () => {
       [...c.querySelectorAll('strong, bdi')].map((part) => part.textContent!.trim()),
     );
     expect(changes).toEqual([
-      [`${T}.changes.reaches`, `${T}.publish.newOnly.label`, `${T}.publish.alsoRunning.label`],
+      [`${T}.changes.reaches`, `${T}.publish.newOnly.label`, `${T}.publish.alsoActive.label`],
       ['catalog.checklists.versionLabel', '2'],
       [`${T}.changes.reaches`, `${T}.publish.newOnly.label`],
     ]);

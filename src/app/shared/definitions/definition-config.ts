@@ -100,7 +100,7 @@ export interface DefinitionEntryTabs {
 
 /** What a list says beside the names of some entries, where the entries themselves do not tell it. */
 export interface DefinitionMarks {
-  /** The translation keys of the marks, by the id of the entry. */
+  /** The translation keys of the marks, by the id of the entry. None when they cannot be read: the list is still of use. */
   marks(): Observable<ReadonlyMap<string, string>>;
 }
 

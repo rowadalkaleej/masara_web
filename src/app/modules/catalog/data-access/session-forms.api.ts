@@ -2,17 +2,34 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG } from '@core';
 import { DefinitionDetails, DefinitionMarks } from '@shared';
-import { Observable, map } from 'rxjs';
-import { SessionAttachment, SessionQuestion } from '../ui/session-form-items';
+import { Observable, catchError, map, of } from 'rxjs';
 
-/** What was published. It never changes, but for reaching the running IEPs later. */
+/** When a question is shown, as the API names it. */
+export const QUESTION_TIMINGS = ['BeforeSession', 'DuringOrAfterSession'] as const;
+/** The kinds of file a required attachment can ask for. */
+export const FILE_KINDS = ['Audio', 'Video', 'Photo', 'ReportFile'] as const;
+
+/** The API gives an item its id. Without one it is new, so an item that has one must be sent back with it. */
+export interface SessionQuestion {
+  id?: string;
+  text: { ar: string; en: string };
+  timing: (typeof QUESTION_TIMINGS)[number] | null;
+  required: boolean;
+}
+
+export interface SessionAttachment {
+  id?: string;
+  fileKind: (typeof FILE_KINDS)[number];
+}
+
+/** What was published. It never changes, but for reaching the Active IEPs later. */
 export interface SessionFormVersion {
   number: number;
   publishedAt: string;
   /** Null when the system published it. */
   publishedByName: string | null;
-  reachesRunningIeps: boolean;
-  /** When it was applied to the running IEPs. Null when it reached them at once, or does not. */
+  reachesActiveIeps: boolean;
+  /** When it was applied to the Active IEPs. Null when it reached them at once, or does not. */
   appliedAt: string | null;
   appliedByName: string | null;
   questions: SessionQuestion[];
@@ -23,7 +40,7 @@ export interface SessionFormVersionsPage {
   /** The Draft, which is the entry itself, is not what the latest version has. Also when there is no version. */
   hasUnpublishedChanges: boolean;
   /** How many Active IEPs have the form. */
-  runningIeps: number;
+  activeIeps: number;
   /** The newest first. None: the form was never published. */
   versions: SessionFormVersion[];
 }
@@ -36,37 +53,36 @@ export class SessionFormsApi implements DefinitionMarks {
   private readonly http = inject(HttpClient);
   private readonly base = `${inject(APP_CONFIG).apiBaseUrl}/v1/catalog/session-forms`;
 
-  /** The forms that are not published as they are, by id, each with the translation key of its mark. */
+  /** The forms that are not published as they are, by id, each with the translation key of its mark. None when they cannot be read. */
   marks(): Observable<ReadonlyMap<string, string>> {
-    return this.http
-      .get<{ id: string; isPublished: boolean }[]>(`${this.base}/drafts`)
-      .pipe(
-        map(
-          (drafts) =>
-            new Map(
-              drafts.map((d) => [
-                d.id,
-                `catalog.sessionForms.marks.${d.isPublished ? 'changed' : 'neverPublished'}`,
-              ]),
-            ),
-        ),
-      );
+    return this.http.get<{ id: string; isPublished: boolean }[]>(`${this.base}/drafts`).pipe(
+      map(
+        (drafts) =>
+          new Map(
+            drafts.map((d) => [
+              d.id,
+              `catalog.sessionForms.marks.${d.isPublished ? 'changed' : 'neverPublished'}`,
+            ]),
+          ),
+      ),
+      catchError(() => of(new Map<string, string>())),
+    );
   }
 
   versions(id: string): Observable<SessionFormVersionsPage> {
     return this.http.get<SessionFormVersionsPage>(`${this.base}/${id}/versions`);
   }
 
-  publish(seen: Seen, reachesRunningIeps: boolean): Observable<unknown> {
-    return this.post(seen, 'publish', { reachesRunningIeps });
+  publish(seen: Seen, reachesActiveIeps: boolean): Observable<unknown> {
+    return this.post(seen, 'publish', { reachesActiveIeps });
   }
 
   discardDraft(seen: Seen): Observable<unknown> {
     return this.post(seen, 'discard-draft', null);
   }
 
-  applyToRunning(seen: Seen, number: number): Observable<unknown> {
-    return this.post(seen, `versions/${number}/apply-to-running`, null);
+  applyToActive(seen: Seen, number: number): Observable<unknown> {
+    return this.post(seen, `versions/${number}/apply-to-active`, null);
   }
 
   private post({ id, version }: Seen, action: string, body: unknown): Observable<unknown> {
