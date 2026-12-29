@@ -108,6 +108,7 @@ test('an administrator sees a branch without a Supervisor, until an appointment 
   const platform = await newSession(browser);
   await signIn(platform, admin().email, admin().password);
   await expect(line(platform)).toHaveCount(1);
+  await expect(line(platform)).not.toContainText('waits');
   await expect(platform.getByRole('main')).not.toContainText('special education');
 
   await signIn(page, SARA);
@@ -130,9 +131,9 @@ test('an administrator sees a branch without a Supervisor, until an appointment 
   await expect(appointment).toContainText('Waiting for the Branch Manager');
   await expect(appointment).toContainText('This branch has no Branch Manager yet');
 
-  // Nobody is Supervisor there yet, and the line does not say that nobody was appointed.
+  // Nobody is Supervisor there yet, and the line says that somebody is appointed.
   await platform.goto('/home');
-  await expect(line(platform)).toContainText('An appointment may already wait');
+  await expect(line(platform)).toContainText('Appointment waits for the Branch Manager');
 
   await ahmed.approveAppointments(id);
   await theirs.reload();

@@ -163,7 +163,8 @@
     "moreSessions": "Show all",
     "readReport": "Open",
     "noHeadSupervisor": "Appoint",
-    "branchWithoutSupervisor": "Open the users",
+    "branchWithoutSupervisor": "Appoint",
+    "openUsers": "Open the users",
     "decideAppointment": "Open",
     "reviewObjective": "Open",
     "objectiveWithoutSession": "Open",
@@ -186,7 +187,7 @@
     "moreSessions": "Sessions: {{n}}",
     "since": "Since",
     "updatedVersion": "Updated version",
-    "mayWait": "An appointment may already wait for the Branch Manager"
+    "appointmentWaits": "Appointment waits for the Branch Manager"
   },
   "numbers": {
     "myStudents": "My students",

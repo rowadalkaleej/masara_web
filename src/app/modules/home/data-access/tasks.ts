@@ -36,6 +36,8 @@ export interface HomeTask {
   kind: TaskKind;
   /** Its title, when that of the kind (`home.tasks.*`) does not say enough. */
   titleKey?: string;
+  /** The words of its button, when those of the kind (`home.actions.*`) do not fit. */
+  actionKey?: string;
   /** What it is about: subject, branch (shown as the title's second half). */
   about: Bilingual;
   /** The line under the title: group, branch code (data, both languages). */
@@ -268,12 +270,13 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
   }
   for (const b of data.overview?.branches ?? []) {
     if (!supervision?.branchIdsWithoutSupervisor.includes(b.id)) continue;
+    const waits = supervision.branchIdsWithWaitingAppointment.includes(b.id);
     tasks.push({
       kind: 'branchWithoutSupervisor',
       about: both(b.nameAr, b.nameEn),
       detail: both(b.code, b.code),
-      // The API does not say here whether somebody is appointed already and waits for the Branch Manager.
-      note: { key: 'home.notes.mayWait', params: {} },
+      note: waits ? { key: 'home.notes.appointmentWaits', params: {} } : undefined,
+      actionKey: waits ? 'home.actions.openUsers' : undefined,
       due: null,
       count: 1,
       tone: 'red',

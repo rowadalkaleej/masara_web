@@ -44,7 +44,7 @@ test('a Supervisor works in the branch once its Branch Manager approves the appo
   const appoint = async () => {
     await page.goto(`/identity/users/${id}`);
     await choose(page.getByRole('combobox', { name: 'Role' }), /^Special Education Supervisor/);
-    await choose(page.getByRole('combobox', { name: 'Branch' }), /Riyadh/);
+    await choose(page.getByRole('combobox', { name: 'Branch' }), /^Riyadh Branch/);
     await page.getByRole('button', { name: 'Assign', exact: true }).click();
     await expect(page.getByText('The appointment now waits for the Branch Manager.')).toBeVisible();
     await expect(waiting).toContainText('Waiting for the Branch Manager');
@@ -72,6 +72,7 @@ test('a Supervisor works in the branch once its Branch Manager approves the appo
     await expectNoViolations(sara, 'the waiting appointments');
     await row.getByRole('button', { name: `Decline the appointment of ${name}` }).click();
     const dialog = sara.getByRole('dialog');
+    await expect(dialog).toContainText(name);
     await dialog.getByRole('button', { name: 'Decline', exact: true }).click();
     await expect(dialog.getByText('This field is required')).toBeVisible();
     await expectNoViolations(sara, 'the reason of a decline');
@@ -106,7 +107,7 @@ test('a Supervisor works in the branch once its Branch Manager approves the appo
     await expect(row).toHaveCount(0);
 
     await theirs.reload();
-    await switchBranch(theirs, /Riyadh/);
+    await switchBranch(theirs, /Riyadh Branch/);
     await theirs.goto('/home');
     await expect(theirs.locator('app-overview')).toBeVisible();
     await page.goto(`/identity/users/${id}`);

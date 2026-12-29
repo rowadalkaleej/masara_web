@@ -31,6 +31,8 @@ export interface ReasonDialogData<T> {
   introKey: string;
   labelKey: string;
   actionKey: string;
+  /** What the title and the intro name. */
+  params?: Record<string, string>;
   required: boolean;
   /** The action cannot be undone. */
   danger?: boolean;
@@ -60,10 +62,10 @@ export function reasonDialog<T>(data: ReasonDialogData<T>): MatDialogConfig<Reas
     MatButton,
   ],
   template: `
-    <h2 mat-dialog-title>{{ data.titleKey | transloco }}</h2>
+    <h2 mat-dialog-title>{{ data.titleKey | transloco: data.params }}</h2>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <mat-dialog-content>
-        <p class="muted">{{ data.introKey | transloco }}</p>
+        <p class="muted">{{ data.introKey | transloco: data.params }}</p>
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }

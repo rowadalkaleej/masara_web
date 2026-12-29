@@ -46,9 +46,10 @@ const waiting = {
   id: 'w1',
   user: { id: 'u1', fullName: 'هدى', fullNameEn: 'Huda' },
   branch: { id: 'jed', code: 'JED', nameAr: 'جدة', nameEn: 'Jeddah', isActive: true },
-  askedBy: { id: 'u9', fullName: 'ليلى', fullNameEn: 'Layla' },
-  askedAt: '2026-04-07T09:00:00Z',
+  appointedBy: { id: 'u9', fullName: 'ليلى', fullNameEn: 'Layla' },
+  appointedAt: '2026-04-07T09:00:00Z',
   branchHasManager: true,
+  userIsActive: true,
 };
 
 describe('UserAccessPage', () => {
@@ -147,6 +148,46 @@ describe('UserAccessPage', () => {
   it('says when the branch has no Branch Manager who could approve it', async () => {
     const { el } = await open(undefined, [{ ...waiting, branchHasManager: false }]);
     expect(el.querySelector('.waiting')!.textContent).toContain('identity.access.noManager');
+  });
+
+  it('says that the branch is deactivated, and then not that it has no Branch Manager', async () => {
+    const branch = { ...waiting.branch, isActive: false };
+    const { el } = await open(undefined, [{ ...waiting, branch, branchHasManager: false }]);
+    const card = cards(el).at(-1)!;
+    expect(card.querySelector('.card-title')!.textContent).toContain('status.inactive');
+    expect(card.textContent).not.toContain('identity.access.noManager');
+  });
+
+  it('says that the account is deactivated, and still offers to withdraw', async () => {
+    const { el } = await open(undefined, [{ ...waiting, userIsActive: false }]);
+    const line = el.querySelector('.waiting')!;
+    expect(line.textContent).toContain('identity.access.userInactive');
+    expect(line.querySelector('button')!.textContent).toContain('identity.access.withdraw');
+  });
+
+  it.each(['withdraw', 'remove'])('takes no second click while it works: %s', async (what) => {
+    const { http, el, settle, press, withdraw } = await open(undefined, [waiting]);
+    const button = () =>
+      el.querySelector<HTMLButtonElement>(
+        what === 'withdraw' ? '.waiting button' : '.assignments button',
+      )!;
+    expect(button().disabled).toBe(false);
+    let sent;
+    if (what === 'withdraw') sent = await withdraw();
+    else {
+      button().click();
+      await settle();
+      await press(document.querySelector('app-confirm-dialog')!, 'common.confirm');
+      sent = await vi.waitFor(() => http.expectOne((r) => r.method === 'DELETE'));
+    }
+    await settle();
+    expect(button().disabled).toBe(true);
+    sent.flush(
+      { code: 'identity.delegation.exceeds_scope' },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await settle();
+    expect(button().disabled).toBe(false);
   });
 
   it('withdraws it, once that is confirmed', async () => {

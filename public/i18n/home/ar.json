@@ -163,7 +163,8 @@
     "moreSessions": "عرض الكل",
     "readReport": "فتح",
     "noHeadSupervisor": "تعيين مشرف",
-    "branchWithoutSupervisor": "عرض المستخدمين",
+    "branchWithoutSupervisor": "تعيين مشرف",
+    "openUsers": "عرض المستخدمين",
     "decideAppointment": "فتح",
     "reviewObjective": "فتح",
     "objectiveWithoutSession": "فتح",
@@ -186,7 +187,7 @@
     "moreSessions": "عدد الجلسات: {{n}}",
     "since": "منذ",
     "updatedVersion": "نسخة محدّثة",
-    "mayWait": "قد يكون هناك تعيين بانتظار موافقة مدير الفرع"
+    "appointmentWaits": "تعيين بانتظار موافقة مدير الفرع"
   },
   "numbers": {
     "myStudents": "طلابي",

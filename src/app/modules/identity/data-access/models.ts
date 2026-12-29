@@ -160,10 +160,12 @@ export interface AppointmentPerson {
 export interface WaitingAppointment {
   id: string;
   user: AppointmentPerson;
+  /** It is not approved while the account of the user is deactivated. */
+  userIsActive: boolean;
   branch: BranchOption;
-  askedBy: AppointmentPerson;
-  askedAt: string;
   branchHasManager: boolean;
+  appointedBy: AppointmentPerson;
+  appointedAt: string;
 }
 
 export interface SecurityEventItem {

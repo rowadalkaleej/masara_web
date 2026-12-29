@@ -100,7 +100,7 @@ const ICONS: Record<TaskKind, string> = {
         [routerLink]="t.link"
         [fragment]="t.fragment"
         [queryParams]="t.queryParams"
-        >{{ 'home.actions.' + t.kind | transloco }}</a
+        >{{ t.actionKey ?? 'home.actions.' + t.kind | transloco }}</a
       >
     }
   `,

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { ApiError, NotificationService } from '@core';
+import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { loadReasonDialog } from '@modules/diagnosis';
+import { personName } from '@modules/students';
 import {
   AppDatePipe,
   DataTable,
@@ -12,14 +13,20 @@ import {
   Loaded,
   LoadFailed,
   PageHeader,
+  Tag,
   translationChanges,
 } from '@shared';
 import { catchError, firstValueFrom, map, of, throwError } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
 import { WaitingAppointment } from '../data-access/models';
 import { inlineErrorKey } from '../ui/errors';
-import { LocalNamePipe } from '../ui/local-name';
+import { LocalNamePipe, localName } from '../ui/local-name';
 import { PersonNamePipe } from '../ui/person-name';
+
+const USER_INACTIVE = 'identity.supervisor_appointments.user_inactive';
+
+/** Keeps the direction of a name inside a sentence, as `<bdi>` does in a template. */
+const isolate = (text: string) => `\u2068${text}\u2069`;
 
 /** The appointments of Supervisors that wait in the branches of a Branch Manager, who approves or declines each. */
 @Component({
@@ -35,6 +42,7 @@ import { PersonNamePipe } from '../ui/person-name';
     AppDatePipe,
     LocalNamePipe,
     PersonNamePipe,
+    Tag,
   ],
   template: `
     <app-page-header
@@ -58,15 +66,18 @@ import { PersonNamePipe } from '../ui/person-name';
           @switch (column.field) {
             @case ('user') {
               <bdi>{{ row.user | personName }}</bdi>
+              @if (!row.userIsActive) {
+                <app-tag>{{ 'identity.appointments.userInactive' | transloco }}</app-tag>
+              }
             }
             @case ('branch') {
               <bdi>{{ row.branch | localName }}</bdi>
             }
-            @case ('askedBy') {
-              <bdi>{{ row.askedBy | personName }}</bdi>
+            @case ('appointedBy') {
+              <bdi>{{ row.appointedBy | personName }}</bdi>
             }
-            @case ('askedAt') {
-              <bdi>{{ row.askedAt | appDate }}</bdi>
+            @case ('appointedAt') {
+              <bdi>{{ row.appointedAt | appDate }}</bdi>
             }
             @case ('actions') {
               <span class="actions">
@@ -112,6 +123,7 @@ export class WaitingAppointments {
   private readonly api = inject(IdentityApi);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
+  private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
@@ -125,8 +137,8 @@ export class WaitingAppointments {
     return [
       { field: 'user', header: t('identity.appointments.user') },
       { field: 'branch', header: t('identity.users.branch') },
-      { field: 'askedBy', header: t('identity.access.appointedBy') },
-      { field: 'askedAt', header: t('identity.appointments.askedAt') },
+      { field: 'appointedBy', header: t('identity.access.appointedBy') },
+      { field: 'appointedAt', header: t('identity.appointments.appointedAt') },
       { field: 'actions', header: t('identity.appointments.actions'), numeric: true },
     ];
   });
@@ -139,14 +151,15 @@ export class WaitingAppointments {
       error: (error: ApiError) => {
         this.busy.set(false);
         this.error.set(inlineErrorKey(error));
-        // Somebody else decided or withdrew it.
-        if (error.status === 404) this.appointments.reload();
+        // Somebody else decided or withdrew it, or deactivated the account: what stands here is out of date.
+        if (error.status === 404 || error.code === USER_INACTIVE) this.appointments.reload();
       },
     });
   }
 
-  protected async decline({ id }: WaitingAppointment): Promise<void> {
+  protected async decline({ id, user, branch }: WaitingAppointment): Promise<void> {
     this.error.set(null);
+    const language = this.language.code();
     const { ReasonDialog, reasonDialog } = await loadReasonDialog();
     const ref = this.dialog.open(
       ReasonDialog<ApiError | null>,
@@ -155,6 +168,10 @@ export class WaitingAppointments {
         introKey: 'identity.appointments.declineIntro',
         labelKey: 'identity.appointments.reason',
         actionKey: 'identity.appointments.decline',
+        params: {
+          name: isolate(personName(language, user.fullName, user.fullNameEn)),
+          branch: isolate(localName(language, branch.nameAr, branch.nameEn)),
+        },
         required: true,
         // One that somebody else decided or withdrew closes the dialog too: the page says so.
         send: (reason) =>

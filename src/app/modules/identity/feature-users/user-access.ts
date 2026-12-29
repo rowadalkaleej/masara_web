@@ -101,15 +101,19 @@ import { PersonNamePipe } from '../ui/person-name';
               <app-tag tone="warning">{{ 'identity.access.waits' | transloco }}</app-tag>
               <span class="muted">
                 {{ 'identity.access.appointedBy' | transloco }}
-                <bdi>{{ w.askedBy | personName }}</bdi> · <bdi>{{ w.askedAt | appDate }}</bdi>
+                <bdi>{{ w.appointedBy | personName }}</bdi> ·
+                <bdi>{{ w.appointedAt | appDate }}</bdi>
               </span>
               @if (canAppoint()) {
-                <button matButton type="button" (click)="withdraw(w)">
+                <button matButton type="button" [disabled]="busy()" (click)="withdraw(w)">
                   {{ 'identity.access.withdraw' | transloco }}
                 </button>
               }
-              @if (!w.branchHasManager) {
-                <p class="no-manager">{{ 'identity.access.noManager' | transloco }}</p>
+              @if (!w.userIsActive) {
+                <p class="why">{{ 'identity.access.userInactive' | transloco }}</p>
+              }
+              @if (branch.isActive && !w.branchHasManager) {
+                <p class="why">{{ 'identity.access.noManager' | transloco }}</p>
               }
             </div>
           }
@@ -137,6 +141,7 @@ import { PersonNamePipe } from '../ui/person-name';
                 <button
                   matIconButton
                   type="button"
+                  [disabled]="busy()"
                   (click)="remove(item)"
                   [attr.aria-label]="'identity.access.remove' | transloco"
                 >
@@ -193,7 +198,7 @@ import { PersonNamePipe } from '../ui/person-name';
     .assignments + .waiting {
       margin-block-start: 12px;
     }
-    .no-manager {
+    .why {
       flex-basis: 100%;
       margin: 0;
     }
@@ -284,9 +289,17 @@ export class UserAccessTab implements OnInit {
     if (!ok) {
       return;
     }
+    this.busy.set(true);
+    this.error.set(null);
     this.api.unassignRole(this.userId(), item.id).subscribe({
-      next: () => this.reload(),
-      error: (error: ApiError) => this.error.set(inlineErrorKey(error)),
+      next: () => {
+        this.busy.set(false);
+        this.reload();
+      },
+      error: (error: ApiError) => {
+        this.busy.set(false);
+        this.error.set(inlineErrorKey(error));
+      },
     });
   }
 
@@ -301,13 +314,16 @@ export class UserAccessTab implements OnInit {
     if (!ok) {
       return;
     }
+    this.busy.set(true);
     this.error.set(null);
     this.api.withdrawAppointment(this.userId(), id).subscribe({
       next: () => {
+        this.busy.set(false);
         this.notifications.success('identity.access.withdrawn');
         this.reload();
       },
       error: (error: ApiError) => {
+        this.busy.set(false);
         this.error.set(inlineErrorKey(error));
         // Decided or withdrawn meanwhile: what stands here is out of date.
         if (error.status === 404) this.reload();

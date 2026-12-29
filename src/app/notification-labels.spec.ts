@@ -25,12 +25,12 @@ const template: TemplateItem = {
 describe('notification template labels, with the real translations', () => {
   it.each([
     {
-      key: 'identity.supervisor_appointment_asked',
+      key: 'identity.supervisor_appointment_made',
       language: 'en',
       label: 'Appointment of a Supervisor waiting for the Branch Manager',
     },
     {
-      key: 'identity.supervisor_appointment_asked',
+      key: 'identity.supervisor_appointment_made',
       language: 'ar',
       label: 'تعيين مشرف بانتظار موافقة مدير الفرع',
     },

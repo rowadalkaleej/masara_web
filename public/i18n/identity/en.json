@@ -152,6 +152,7 @@
     "waits": "Waiting for the Branch Manager",
     "appointedBy": "Appointed by",
     "noManager": "This branch has no Branch Manager yet. The appointment waits until there is one.",
+    "userInactive": "The account of this user is deactivated. The appointment can be approved once it is activated.",
     "withdraw": "Withdraw",
     "withdrawConfirm": "Withdraw the appointment as Supervisor in {{branch}}? The Branch Manager can no longer approve it then.",
     "withdrawn": "The appointment was withdrawn."
@@ -160,7 +161,7 @@
     "title": "Waiting appointments",
     "subtitle": "Supervisors appointed in the branches you manage.",
     "user": "Appointed Supervisor",
-    "askedAt": "Appointed on",
+    "appointedAt": "Appointed on",
     "actions": "Decision",
     "approve": "Approve",
     "approveOf": "Approve the appointment of {{name}}",
@@ -168,9 +169,10 @@
     "decline": "Decline",
     "declineOf": "Decline the appointment of {{name}}",
     "declineTitle": "Decline the appointment",
-    "declineIntro": "The appointment is removed. Whoever made it is told the reason.",
+    "declineIntro": "The appointment of {{name}} as Supervisor in {{branch}} is removed. Whoever made it is told the reason.",
     "declined": "The appointment was declined.",
     "reason": "Reason",
+    "userInactive": "Account deactivated",
     "empty": "No appointment waits for you"
   },
   "sessions": {
@@ -223,7 +225,7 @@
       "accessRevokedByAdmin": "Access revoked by administrator",
       "roleActivated": "Role activated",
       "roleUpdated": "Role updated",
-      "supervisorAppointmentAsked": "Supervisor appointed",
+      "supervisorAppointmentMade": "Supervisor appointed",
       "supervisorAppointmentApproved": "Appointment of a Supervisor approved",
       "supervisorAppointmentDeclined": "Appointment of a Supervisor declined",
       "supervisorAppointmentWithdrawn": "Appointment of a Supervisor withdrawn"
@@ -332,7 +334,8 @@
         "last_platform_admin": "At least one active platform administrator must remain."
       },
       "supervisor_appointments": {
-        "not_found": "This appointment no longer waits. Somebody else approved, declined or withdrew it."
+        "not_found": "This appointment no longer waits. Somebody else approved, declined or withdrew it.",
+        "user_inactive": "The account of this user is deactivated. The appointment can be approved once an administrator activates it."
       },
       "delegation": {
         "exceeds_scope": "You cannot grant more access than you hold."

@@ -24,9 +24,10 @@ const huda = {
   id: 'w1',
   user: { id: 'u1', fullName: 'هدى', fullNameEn: 'Huda' },
   branch: riyadh,
-  askedBy: { id: 'u9', fullName: 'ليلى', fullNameEn: null },
-  askedAt: '2026-04-07T09:00:00Z',
+  appointedBy: { id: 'u9', fullName: 'ليلى', fullNameEn: null },
+  appointedAt: '2026-04-07T09:00:00Z',
   branchHasManager: true,
+  userIsActive: true,
 };
 const omar = { ...huda, id: 'w2', user: { id: 'u2', fullName: 'عمر', fullNameEn: 'Omar' } };
 
@@ -191,6 +192,27 @@ describe('the waiting appointments of a Branch Manager', () => {
       'identity.errors.identity.access.role_inactive',
     );
     expect(rows()).toHaveLength(1);
+  });
+
+  it('say whose account is deactivated, also when that is learnt from the approval', async () => {
+    const { http, el, answer, rows, press, settle } = await open();
+    await answer([huda, omar]);
+    expect(el.textContent).not.toContain('identity.appointments.userInactive');
+    await press(rows()[0], 'identity.appointments.approve');
+    http
+      .expectOne((r) => r.method === 'POST')
+      .flush(
+        { code: 'identity.supervisor_appointments.user_inactive' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await settle();
+    await answer([{ ...huda, userIsActive: false }, omar]);
+    expect(el.querySelector('[role=alert]')!.textContent).toContain(
+      'identity.errors.identity.supervisor_appointments.user_inactive',
+    );
+    const inactive = rows().map((r) => r.textContent!.includes('appointments.userInactive'));
+    expect(inactive).toEqual([true, false]);
+    expect(said()).toEqual([]);
   });
 
   it('say when there is none, and can be tried again when they could not be read', async () => {

@@ -5,6 +5,7 @@ import { AuthService, BranchContextService } from '@core';
 import { openCatalog } from '@modules/catalog/testing/open-catalog';
 import { educationRoutes } from '@modules/education/education.routes';
 import { homeRoutes } from '@modules/home/home.routes';
+import { TaskRow } from '@modules/home/ui/task-row';
 import arRoot from '../../public/i18n/ar.json';
 import arEducation from '../../public/i18n/education/ar.json';
 import enEducation from '../../public/i18n/education/en.json';
@@ -102,6 +103,7 @@ describe('the home pages, with the real translations', () => {
         '/organization/overview': overview({
           hasHeadSupervisor: false,
           branchIdsWithoutSupervisor: ['jed'],
+          branchIdsWithWaitingAppointment: [],
         }),
       });
       const rows = [...el.querySelectorAll('app-task-row')];
@@ -113,6 +115,44 @@ describe('the home pages, with the real translations', () => {
       expect(el.textContent).not.toMatch(RAW);
       expect(document.documentElement.dir).toBe(given.dir);
     });
+
+    it.each([
+      {
+        ...arabic,
+        details: ['JED', 'RUH · تعيين بانتظار موافقة مدير الفرع'],
+        buttons: ['تعيين مشرف', 'عرض المستخدمين'],
+      },
+      {
+        ...english,
+        details: ['JED', 'RUH · Appointment waits for the Branch Manager'],
+        buttons: ['Appoint', 'Open the users'],
+      },
+    ])(
+      'says where an appointment waits already ($language)',
+      async ({ details, buttons, ...given }) => {
+        const el = await open('/home', given, 'staff', {
+          '/organization/overview': overview({
+            hasHeadSupervisor: true,
+            branchIdsWithoutSupervisor: ['ruh', 'jed'],
+            branchIdsWithWaitingAppointment: ['ruh'],
+          }),
+        });
+        expect([...el.querySelectorAll('app-task-row .detail')].map(words).sort()).toEqual(details);
+        expect(el.textContent).not.toMatch(RAW);
+
+        // Its button has words in the list of tasks, which who is Head Supervisor too gets.
+        const list = [undefined, 'home.actions.openUsers'].map(async (actionKey) => {
+          const row = TestBed.createComponent(TaskRow);
+          row.componentRef.setInput('task', {
+            ...{ kind: 'branchWithoutSupervisor', actionKey, due: null, count: 1, tone: 'red' },
+            ...{ about: { ar: '', en: '' }, detail: { ar: '', en: '' }, link: ['/identity/users'] },
+          });
+          await row.whenStable();
+          return words(row.nativeElement.querySelector('a'));
+        });
+        expect(await Promise.all(list)).toEqual(buttons);
+      },
+    );
 
     it('says nothing of it to who is not told', async () => {
       const el = await open('/home', english, 'staff', {

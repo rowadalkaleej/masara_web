@@ -3,7 +3,7 @@ import { LanguageService } from '@core';
 import { personName } from '@modules/students';
 import { AppointmentPerson } from '../data-access/models';
 
-/** `{{ appointment.askedBy | personName }}`. Follows the language. */
+/** `{{ appointment.appointedBy | personName }}`. Follows the language. */
 @Pipe({ name: 'personName', pure: false })
 export class PersonNamePipe implements PipeTransform {
   private readonly language = inject(LanguageService);

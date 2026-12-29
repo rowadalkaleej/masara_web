@@ -1,3 +1,4 @@
+import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
@@ -32,9 +33,10 @@ const waiting = {
   id: 'w1',
   user: { id: 'u1', fullName: 'هدى', fullNameEn: 'Huda' },
   branch: riyadh,
-  askedBy: { id: 'u9', fullName: 'ليلى', fullNameEn: 'Layla' },
-  askedAt: '2026-04-07T09:00:00Z',
+  appointedBy: { id: 'u9', fullName: 'ليلى', fullNameEn: 'Layla' },
+  appointedAt: '2026-04-07T09:00:00Z',
   branchHasManager: false,
+  userIsActive: true,
 };
 const words = (el: Element) => el.textContent!.replace(/\s+/g, ' ').trim();
 
@@ -75,14 +77,19 @@ async function open(
     { language, translations },
   );
   // The security events wait for the filters to rest.
-  await new Promise((resolve) => setTimeout(resolve, 200));
-  await page.tick();
+  const requests: TestRequest[] = [];
+  await vi.waitFor(async () => {
+    await page.tick();
+    requests.push(...page.http.match(() => true));
+    const asked = requests.map((r) => r.request.url.replace('/api/v1', ''));
+    expect(asked).toEqual(expect.arrayContaining(Object.keys(answers)));
+  });
   const paged = { items: [], page: 1, pageSize: 20, totalCount: 0 };
   const none: Record<string, unknown> = {
     '/identity/roles': paged,
     '/organization/branches': paged,
   };
-  for (const request of page.http.match(() => true)) {
+  for (const request of requests) {
     const path = request.request.url.replace('/api/v1', '');
     request.flush((answers[path] ?? none[path] ?? (path.endsWith('/home') ? null : [])) as object);
   }
@@ -121,6 +128,38 @@ describe('the waiting appointment of a Supervisor, with the real translations', 
     // Several rows have the same words on their buttons.
     const names = [...el.querySelectorAll('td button')].map((b) => b.getAttribute('aria-label'));
     for (const name of names) expect(name).toContain(texts[1]);
+  });
+
+  it.each([
+    {
+      ...arabic,
+      texts: ['حساب معطّل', 'رفض التعيين', 'يُحذف تعيين هدى مشرفًا للتربية الخاصة في الرياض'],
+    },
+    {
+      ...english,
+      texts: [
+        'Account deactivated',
+        'Decline the appointment',
+        'The appointment of Huda as Supervisor in Riyadh is removed.',
+      ],
+    },
+  ])('is declined in a dialog that names it ($language)', async ({ texts, ...given }) => {
+    const { el, tick } = await open('/identity/supervisor-appointments', given, {
+      '/identity/supervisor-appointments': [{ ...waiting, userIsActive: false }],
+    });
+    const [inactive, title, intro] = texts;
+    expect(words(el.querySelector('td app-tag')!)).toBe(inactive);
+    el.querySelector<HTMLElement>('td button')!.click();
+    await vi.waitFor(async () => {
+      await tick();
+      expect(document.querySelector('app-reason-dialog')).toBeTruthy();
+    });
+    const dialog = document.querySelector('app-reason-dialog')!;
+    expect(words(dialog.querySelector('h2')!)).toBe(title);
+    // Each name keeps the direction of its own words.
+    expect(words(dialog).replace(/[\u2068\u2069]/g, '')).toContain(intro);
+    expect(dialog.textContent!.match(/\u2068[^\u2069]+\u2069/g)).toHaveLength(2);
+    expect(dialog.textContent).not.toMatch(RAW);
   });
 
   it.each([
@@ -175,7 +214,7 @@ describe('the waiting appointment of a Supervisor, with the real translations', 
       },
     });
     const items = [
-      event('supervisorAppointmentAsked'),
+      event('supervisorAppointmentMade'),
       event('supervisorAppointmentApproved'),
       event('supervisorAppointmentDeclined', { reason: REASON }),
       event('supervisorAppointmentWithdrawn'),

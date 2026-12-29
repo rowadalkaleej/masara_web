@@ -291,7 +291,11 @@ describe('the parts of the staff home', () => {
 
 describe('the parts of the staff home that depend on who may fix or answer something', () => {
   const OVERVIEW = '/api/v1/organization/overview';
-  const supervision = { hasHeadSupervisor: false, branchIdsWithoutSupervisor: ['b1'] };
+  const supervision = {
+    hasHeadSupervisor: false,
+    branchIdsWithoutSupervisor: ['b1'],
+    branchIdsWithWaitingAppointment: [],
+  };
 
   /** Works in b1 and holds these roles there; b2 is another branch of theirs. */
   function setUp(systemKeys: string[], permissions: string[] = []) {

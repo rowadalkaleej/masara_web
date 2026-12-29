@@ -61,7 +61,12 @@ export interface OrganizationOverview {
     userCount: number;
   }[];
   /** Null for everyone but the two administrators. A deactivated branch is not in it. */
-  supervision: { hasHeadSupervisor: boolean; branchIdsWithoutSupervisor: string[] } | null;
+  supervision: {
+    hasHeadSupervisor: boolean;
+    branchIdsWithoutSupervisor: string[];
+    /** Where the appointment of a Supervisor waits for the Branch Manager. The branch can be among those without one too. */
+    branchIdsWithWaitingAppointment: string[];
+  } | null;
 }
 
 /** `GET students/my-children`. */

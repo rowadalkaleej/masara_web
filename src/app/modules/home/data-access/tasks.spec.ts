@@ -247,28 +247,45 @@ describe('home tasks', () => {
       const lines = withSupervision({
         hasHeadSupervisor: true,
         branchIdsWithoutSupervisor: ['jed', 'ruh'],
+        branchIdsWithWaitingAppointment: ['jed'],
       });
       expect(lines.map((t) => [t.kind, t.about.en, t.link, t.queryParams])).toEqual([
         ['branchWithoutSupervisor', 'Riyadh', ['/identity/users'], { inBranch: 'ruh' }],
         ['branchWithoutSupervisor', 'Jeddah', ['/identity/users'], { inBranch: 'jed' }],
       ]);
-      // Nobody tells this page whether somebody is appointed there already and waits.
-      expect(lines.map((t) => t.note?.key)).toEqual([
-        ...['home.notes.mayWait', 'home.notes.mayWait'],
+    });
+
+    it('says where an appointment waits, and offers to appoint where none does', () => {
+      const [riyadh, jeddah] = withSupervision({
+        hasHeadSupervisor: true,
+        branchIdsWithoutSupervisor: ['jed', 'ruh'],
+        branchIdsWithWaitingAppointment: ['jed'],
+      });
+      expect([riyadh.note, riyadh.actionKey]).toEqual([undefined, undefined]);
+      expect([jeddah.note?.key, jeddah.actionKey]).toEqual([
+        ...['home.notes.appointmentWaits', 'home.actions.openUsers'],
       ]);
     });
 
     it('says once that there is no Head Supervisor', () => {
-      const lines = withSupervision({ hasHeadSupervisor: false, branchIdsWithoutSupervisor: [] });
+      const lines = withSupervision({
+        hasHeadSupervisor: false,
+        branchIdsWithoutSupervisor: [],
+        branchIdsWithWaitingAppointment: [],
+      });
       expect(lines.map((t) => [t.kind, t.link])).toEqual([
         ['noHeadSupervisor', ['/identity/users']],
       ]);
     });
 
     it('says nothing when all are appointed, or to whom the API does not tell it', () => {
-      expect(withSupervision({ hasHeadSupervisor: true, branchIdsWithoutSupervisor: [] })).toEqual(
-        [],
-      );
+      expect(
+        withSupervision({
+          hasHeadSupervisor: true,
+          branchIdsWithoutSupervisor: [],
+          branchIdsWithWaitingAppointment: [],
+        }),
+      ).toEqual([]);
       expect(withSupervision(null)).toEqual([]);
     });
   });

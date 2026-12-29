@@ -152,6 +152,7 @@
     "waits": "بانتظار موافقة مدير الفرع",
     "appointedBy": "عُيّن من قِبل",
     "noManager": "ليس لهذا الفرع مدير بعد. يبقى التعيين بانتظار الموافقة إلى أن يكون له مدير.",
+    "userInactive": "حساب هذا المستخدم معطّل. يمكن الموافقة على التعيين بعد تفعيله.",
     "withdraw": "سحب التعيين",
     "withdrawConfirm": "سحب تعيين المشرف في {{branch}}؟ لن يستطيع مدير الفرع الموافقة عليه بعد ذلك.",
     "withdrawn": "سُحب التعيين."
@@ -160,7 +161,7 @@
     "title": "تعيينات بانتظار موافقتك",
     "subtitle": "تعيين مشرفي التربية الخاصة في الفروع التي تديرها.",
     "user": "المشرف المعيَّن",
-    "askedAt": "تاريخ التعيين",
+    "appointedAt": "تاريخ التعيين",
     "actions": "القرار",
     "approve": "موافقة",
     "approveOf": "موافقة على تعيين {{name}}",
@@ -168,9 +169,10 @@
     "decline": "رفض",
     "declineOf": "رفض تعيين {{name}}",
     "declineTitle": "رفض التعيين",
-    "declineIntro": "يُحذف التعيين، ويصل السبب إلى من قام به.",
+    "declineIntro": "يُحذف تعيين {{name}} مشرفًا للتربية الخاصة في {{branch}}، ويصل السبب إلى من قام به.",
     "declined": "رُفض التعيين.",
     "reason": "سبب الرفض",
+    "userInactive": "حساب معطّل",
     "empty": "لا توجد تعيينات بانتظار موافقتك"
   },
   "sessions": {
@@ -223,7 +225,7 @@
       "accessRevokedByAdmin": "إلغاء الوصول من المسؤول",
       "roleActivated": "تفعيل دور",
       "roleUpdated": "تعديل دور",
-      "supervisorAppointmentAsked": "تعيين مشرف",
+      "supervisorAppointmentMade": "تعيين مشرف",
       "supervisorAppointmentApproved": "الموافقة على تعيين مشرف",
       "supervisorAppointmentDeclined": "رفض تعيين مشرف",
       "supervisorAppointmentWithdrawn": "سحب تعيين مشرف"
@@ -332,7 +334,8 @@
         "last_platform_admin": "يجب أن يبقى مدير منصة نشط واحد على الأقل."
       },
       "supervisor_appointments": {
-        "not_found": "لم يعد هذا التعيين بانتظار الموافقة: بتّ فيه شخص آخر أو سُحب."
+        "not_found": "لم يعد هذا التعيين بانتظار الموافقة: بتّ فيه شخص آخر أو سُحب.",
+        "user_inactive": "حساب هذا المستخدم معطّل. يمكن الموافقة على التعيين بعد أن يفعّله أحد المسؤولين."
       },
       "delegation": {
         "exceeds_scope": "لا يمكنك منح صلاحيات تتجاوز صلاحياتك."
