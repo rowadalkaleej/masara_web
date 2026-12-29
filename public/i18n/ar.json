@@ -16,7 +16,6 @@
     "switchLanguage": "English",
     "mainNavigation": "القائمة الرئيسية",
     "openNavigation": "القائمة",
-    "administration": "الإدارة",
     "skipToContent": "انتقل إلى المحتوى",
     "signOut": "تسجيل الخروج",
     "switchBranch": "تبديل الفرع",
@@ -38,6 +37,12 @@
     "waiting": "{{count}} بانتظار إجراء"
   },
   "nav": {
+    "groups": {
+      "learning": "الطلاب والتعليم",
+      "specialEducation": "التربية الخاصة",
+      "organization": "المؤسسة",
+      "system": "النظام"
+    },
     "home": "الرئيسية",
     "identity": "الهوية والصلاحيات",
     "organization": "المؤسسة",

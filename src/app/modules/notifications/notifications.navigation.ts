@@ -5,6 +5,7 @@ export const NOTIFICATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.notificationTemplates',
     route: '/notifications/templates',
+    group: 'system',
     portal: 'staff',
     icon: 'sms',
     permissions: ['notifications.templates.manage'],
@@ -12,6 +13,7 @@ export const NOTIFICATIONS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.deliveries',
     route: '/notifications/deliveries',
+    group: 'system',
     portal: 'staff',
     icon: 'outgoing_mail',
     permissions: ['notifications.deliveries.view'],

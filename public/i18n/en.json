@@ -16,7 +16,6 @@
     "switchLanguage": "العربية",
     "mainNavigation": "Main navigation",
     "openNavigation": "Menu",
-    "administration": "Administration",
     "skipToContent": "Skip to content",
     "signOut": "Sign out",
     "switchBranch": "Switch branch",
@@ -38,6 +37,12 @@
     "waiting": "{{count}} waiting"
   },
   "nav": {
+    "groups": {
+      "learning": "Students and education",
+      "specialEducation": "Special education",
+      "organization": "Organization",
+      "system": "System"
+    },
     "home": "Home",
     "identity": "Identity & Access",
     "organization": "Organization",

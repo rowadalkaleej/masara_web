@@ -20,7 +20,18 @@ describe('Sidebar', () => {
       imports: [
         Sidebar,
         TranslocoTestingModule.forRoot({
-          langs: { en: {} },
+          langs: {
+            en: {
+              nav: {
+                groups: {
+                  learning: 'Students and education',
+                  specialEducation: 'Special education',
+                  organization: 'Organization',
+                  system: 'System',
+                },
+              },
+            },
+          },
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
         }),
       ],
@@ -54,6 +65,12 @@ describe('Sidebar', () => {
     return {
       fixture,
       portal,
+      /** Every list of the menu: the text that names it, and its links. */
+      lists: () =>
+        [...el.querySelectorAll('nav ul')].map((list) => [
+          el.querySelector(`#${list.getAttribute('aria-labelledby')}`)?.textContent?.trim() ?? null,
+          [...list.querySelectorAll('li a')].map((a) => a.getAttribute('href')),
+        ]),
       links: () => [...el.querySelectorAll('a')].map((a) => a.getAttribute('href')),
     };
   }
@@ -141,5 +158,38 @@ describe('Sidebar', () => {
     expect(await current('/students/5')).toEqual(['/students']);
     expect(await current('/iep/ieps/5')).toEqual(['/students']);
     expect(await current('/me/profile')).toEqual([]);
+  });
+
+  const grouped: NavItem[] = [
+    { labelKey: 'settings', route: '/settings', group: 'system' },
+    { labelKey: 'users', route: '/users', group: 'organization', permissions: ['users'] },
+    { labelKey: 'home', route: '/home' },
+    { labelKey: 'students', route: '/students', group: 'learning' },
+    { labelKey: 'today', route: '/today', group: 'specialEducation' },
+    { labelKey: 'scores', route: '/scores', group: 'learning' },
+  ];
+
+  it('shows the entries under the heading of their group, below those without one', () => {
+    const { lists } = setUp(grouped, ['users']);
+    expect(lists()).toEqual([
+      [null, ['/home']],
+      ['Students and education', ['/students', '/scores']],
+      ['Special education', ['/today']],
+      ['Organization', ['/users']],
+      ['System', ['/settings']],
+    ]);
+  });
+
+  it('shows no heading for a group without an entry for this person', () => {
+    const { fixture, lists } = setUp(grouped, []);
+    expect(lists().map(([name]) => name)).not.toContain('Organization');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Organization');
+  });
+
+  it('shows no headings in the Guardian portal', () => {
+    const { lists } = setUp(grouped, ['users'], false, ['guardian']);
+    expect(lists()).toEqual([
+      [null, ['/home', '/students', '/scores', '/today', '/users', '/settings']],
+    ]);
   });
 });

@@ -1,10 +1,15 @@
-import { NavItem } from '@core';
+import { inject } from '@angular/core';
+import { AuthService, NavItem } from '@core';
+
+/** Administrators hold every permission, so the role decides. */
+const guardiansOnly = () => inject(AuthService).isGuardian;
 
 /** Menu entries this module contributes to the shell (students plan, frontend.md "Navigation"). */
 export const STUDENTS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.students',
     route: '/students',
+    group: 'learning',
     also: ['/iep/students', '/iep/ieps', '/iep/reports', '/iep/accommodations'],
     portal: 'staff',
     icon: 'backpack',
@@ -13,6 +18,7 @@ export const STUDENTS_NAV_ITEMS: NavItem[] = [
   {
     labelKey: 'nav.scores',
     route: '/students/scores',
+    group: 'learning',
     also: ['/students/results'],
     portal: 'staff',
     icon: 'edit_note',
@@ -29,6 +35,7 @@ export const STUDENTS_NAV_ITEMS: NavItem[] = [
     portal: 'guardian',
     icon: 'family_restroom',
     permissions: ['students.my_children.view'],
+    visible: guardiansOnly,
   },
   {
     labelKey: 'nav.myContact',
@@ -36,5 +43,6 @@ export const STUDENTS_NAV_ITEMS: NavItem[] = [
     portal: 'guardian',
     icon: 'contact_phone',
     permissions: ['identity.my_contact.update'],
+    visible: guardiansOnly,
   },
 ];

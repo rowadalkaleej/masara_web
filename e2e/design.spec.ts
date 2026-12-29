@@ -113,6 +113,35 @@ test.describe('in Arabic', () => {
   });
 });
 
+test('the main menu stands in groups, on a desktop and in the drawer of a phone', async ({
+  page,
+}) => {
+  await signIn(page, AHMED);
+  const menu = page.locator('app-sidebar').getByRole('navigation');
+  const inGroup = (name: string) => menu.getByRole('list', { name, exact: true }).getByRole('link');
+  const groups = async () => {
+    await expect(menu.getByRole('link').first()).toHaveText('Home');
+    await expect(inGroup('Students and education').first()).toHaveText('Students');
+    await expect(inGroup('Organization')).toHaveText([
+      'Organization',
+      'Users',
+      'Roles & permissions',
+      'Security activity',
+    ]);
+    await expect(inGroup('System').last()).toHaveText('Configuration');
+    // He holds every permission, but is no guardian.
+    await expect(menu.getByRole('link', { name: 'My children' })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: 'My contact details' })).toHaveCount(0);
+  };
+  await groups();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.locator('#nav-toggle').click();
+  await groups();
+  await page.keyboard.press('Tab');
+  await expect(inGroup('Students and education').first()).toBeFocused();
+});
+
 test('the address of the IEP module leads to a page with a title', async ({ page }) => {
   await signIn(page, MOHAMED);
   await page.goto('/iep');
