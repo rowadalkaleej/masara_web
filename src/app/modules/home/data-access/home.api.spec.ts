@@ -7,7 +7,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { APP_CONFIG, AuthService, BranchContextService } from '@core';
 import { HomeApi } from './home.api';
-import { HomeData } from './models';
+import { CatalogWork, HomeData } from './models';
 
 const UNCOVERED = '/api/v1/diagnosis/care-team/uncovered';
 const SECTIONS = '/api/v1/diagnosis/sections/mine';
@@ -18,6 +18,8 @@ const SESSIONS = '/api/v1/iep/sessions/mine?page=1&pageSize=1';
 const NEEDING_ACTION = '/api/v1/iep/sessions/mine/needing-action?page=1&pageSize=5';
 const ATTENTION = '/api/v1/iep/attention-list/mine';
 const WAITING = '/api/v1/conversations/branches/b1/inbox/waiting';
+const BRANCHES = '/api/v1/iep/overview/branches';
+const OF_WHO_LEFT = '/api/v1/iep/overview/reports-of-who-left';
 const line = {
   student: {
     id: 's1',
@@ -85,6 +87,11 @@ describe('the parts of the staff home', () => {
       http.expectNone(ATTENTION);
       http.expectNone(SESSIONS);
       http.expectNone(NEEDING_ACTION);
+    }
+    if (systemKeys.some((key) => /supervisor|branch_manager/.test(key))) {
+      http.expectOne(BRANCHES).flush([]);
+    } else {
+      http.expectNone(BRANCHES);
     }
     return { http, data: () => data };
   }
@@ -233,7 +240,7 @@ describe('the parts of the staff home', () => {
   });
 
   it.each(['branch_special_education_supervisor', 'special_education_supervisor'])(
-    'have the rejected objectives that a %s wrote, and the reports to publish',
+    'have the rejected objectives that a %s wrote, and of the reports to publish only those of who left',
     (role) => {
       const { http, data } = setUp(role);
       const rejected = {
@@ -247,14 +254,14 @@ describe('the parts of the staff home', () => {
         since: '2026-03-05T08:00:00Z',
       };
       http.expectOne(PENDING).flush([rejected]);
-      const toPublish = { reportId: 'r1', student: line.student };
-      http.expectOne('/api/v1/iep/reports/to-publish').flush([toPublish]);
+      http.expectNone('/api/v1/iep/reports/to-publish');
+      http.expectOne(OF_WHO_LEFT).flush([{ reportId: 'r1' }]);
       if (role === 'branch_special_education_supervisor') {
         http.expectOne(WAITING).flush({ count: 0 });
       }
       http.expectNone(SECTIONS);
       expect(data()!.myPendingObjectives).toEqual([rejected]);
-      expect(data()!.reportsToPublish).toEqual([toPublish]);
+      expect(data()!.reportsOfWhoLeft).toEqual([{ reportId: 'r1' }]);
     },
   );
 });
@@ -300,7 +307,9 @@ describe('the parts of the staff home that depend on who may fix or answer somet
       data: () => {
         for (const request of http.match(() => true)) {
           const { url } = request.request;
-          request.flush(url.endsWith('/home') ? null : { items: [], totalCount: 0 });
+          request.flush(
+            url.endsWith('/home') ? null : { items: [], totalCount: 0, worthALook: [] },
+          );
         }
         return data!;
       },
@@ -313,22 +322,75 @@ describe('the parts of the staff home that depend on who may fix or answer somet
     expect(data().waitingConversations).toBe(3);
   });
 
-  it('count none that wait when that could not be read', () => {
+  it('say so when that could not be read', () => {
     const { http, data } = setUp(['branch_special_education_supervisor']);
-    http.expectOne(WAITING).flush(null, { status: 404, statusText: 'Not Found' });
-    expect(data().waitingConversations).toBe(0);
+    http.expectOne(WAITING).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data().waitingConversations).toBeNull();
   });
 
   it.each([
-    'special_education_supervisor',
     'branch_manager',
     'academic_coordinator',
     'company_admin',
     'teacher',
-  ])('do not ask for it as %s, also when they supervise another branch', (role) => {
+    'special_education_supervisor',
+  ])('ask for it in the branch that %s supervises, when the active one is another', (role) => {
     const { http, data } = setUp([role]);
-    http.expectNone((r) => r.url.endsWith('/inbox/waiting'));
-    expect(data().waitingConversations).toBe(0);
+    http.expectOne(WAITING.replace('b1', 'b2')).flush({ count: 3 });
+    expect(data().waitingConversations).toBe(3);
+  });
+
+  it('have the numbers of the branches, and say when these could not be read', () => {
+    const numbers = [{ branchId: 'b1', students: 4 }];
+    const read = (answer: object | null) => {
+      const { http, data } = setUp(['company_admin']);
+      http
+        .expectOne('/api/v1/iep/overview/branches')
+        .flush(answer, answer ? {} : { status: 503, statusText: 'Unavailable' });
+      const { overviewBranches } = data();
+      TestBed.resetTestingModule();
+      return overviewBranches;
+    };
+    expect(read(numbers)).toEqual(numbers);
+    expect(read(null)).toBeNull();
+  });
+
+  it('have the objectives that wait for a teacher, without those of the branch that they supervise', () => {
+    const { http, data } = setUp(['teacher']);
+    const item = (branchId: string) => ({ kind: 'NoSession', subjectId: branchId, branchId });
+    http.expectOne(ATTENTION).flush({ waitsForDecision: [], worthALook: [item('b1'), item('b2')] });
+    expect(data().worthALook.map((i) => i.branchId)).toEqual(['b1']);
+  });
+
+  it('count in the catalog what waits for the Head Supervisor', () => {
+    setUp(['special_education_supervisor']);
+    const http = TestBed.inject(HttpTestingController);
+    let work: CatalogWork | undefined;
+    TestBed.inject(HomeApi)
+      .catalogWork()
+      .subscribe((w) => (work = w));
+    http.expectOne((r) => r.url === '/api/v1/catalog/own-text').flush({ totalCount: 2 });
+    for (const list of http.match((r) => r.params.get('review') === 'needed')) {
+      const n = /\/(goals|tools)$/.test(list.request.url) ? 3 : 0;
+      list.flush({ totalCount: n });
+    }
+    expect(work).toEqual({ ownText: 2, notReviewed: 6 });
+  });
+
+  it('have no number of what is not reviewed when one of the lists could not be read', () => {
+    setUp(['special_education_supervisor']);
+    const http = TestBed.inject(HttpTestingController);
+    let work: CatalogWork | undefined;
+    TestBed.inject(HomeApi)
+      .catalogWork()
+      .subscribe((w) => (work = w));
+    http.expectOne((r) => r.url === '/api/v1/catalog/own-text').flush({ totalCount: 2 });
+    for (const list of http.match((r) => r.params.get('review') === 'needed')) {
+      if (list.request.url.endsWith('/goals'))
+        list.flush(null, { status: 503, statusText: 'Unavailable' });
+      else list.flush({ totalCount: 3 });
+    }
+    expect(work).toEqual({ ownText: 2, notReviewed: null });
   });
 
   it.each([

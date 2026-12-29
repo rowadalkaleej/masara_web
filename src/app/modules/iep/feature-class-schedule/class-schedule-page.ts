@@ -7,7 +7,6 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
-  booleanAttribute,
   computed,
   effect,
   inject,
@@ -177,7 +176,7 @@ function addMonths(month: string, months: number): string {
       } @else {
         <app-rescheduling-card
           [branchId]="branchId()!"
-          [opensAtOnce]="reschedule()"
+          [opensAt]="reschedule()"
           (opened)="decide($event)"
         />
         @if (store.notice(); as notice) {
@@ -468,8 +467,8 @@ export class ClassSchedulePage {
   readonly grade = input<string>();
   readonly program = input<string>();
   readonly teacher = input<string>();
-  /** `?reschedule=true`: a message led to the sessions that need rescheduling. */
-  readonly reschedule = input(false, { transform: booleanAttribute });
+  /** `?reschedule=`: something led to the sessions that need rescheduling. The id of one of them, or `true` for the first. */
+  readonly reschedule = input<string>();
 
   private readonly rescheduling = viewChild(ReschedulingCard);
 

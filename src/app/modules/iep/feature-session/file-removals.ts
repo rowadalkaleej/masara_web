@@ -51,7 +51,10 @@ import { IEP_STYLES, IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
   ],
 })
 export class RemovalText {
-  readonly removal = input.required<SessionFileRemoval>();
+  readonly removal = input.required<
+    Pick<SessionFileRemoval, 'kind' | 'by' | 'at' | 'reason'> &
+      Partial<Pick<SessionFileRemoval, 'status'>>
+  >();
 }
 
 /** What became of the removals that nobody has to decide on any more. Closed at first. */

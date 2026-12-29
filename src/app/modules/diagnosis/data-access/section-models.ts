@@ -84,6 +84,20 @@ export interface SectionItem {
   decision: ConfirmedDecision | null;
   /** In a re-diagnosis, the result in the diagnosis it was copied from. It never changes. */
   earlier: EarlierResult | null;
+  /** In an open re-diagnosis, of the objective that is linked to it on the IEP. Null when there is none. */
+  sessionResults: LinkedSessionResults | null;
+}
+
+/** For information: they never fill an answer in, and no percentage counts them. */
+export interface LinkedSessionResults {
+  /** What the student does, in the words of the objective. */
+  performanceAr: string | null;
+  performanceEn: string | null;
+  measurementType: 'Rating' | 'Quantity' | 'PercentCorrect';
+  /** Only of a quantity. */
+  unit: UnitName | null;
+  /** Three at most, the latest one last. `date` is `yyyy-MM-dd`. */
+  results: { date: string; value: number }[];
 }
 
 /** With what the item was at that time: it may have been measured differently. */

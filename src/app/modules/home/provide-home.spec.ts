@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthService, NavBadgesService, Portal } from '@core';
+import { AuthService, BranchContextService, NavBadgesService, Portal } from '@core';
 import { EMPTY } from 'rxjs';
 import { HomeApi } from './data-access/home.api';
 import { HP } from './data-access/permissions';
@@ -15,6 +15,7 @@ describe('provideHomeBadges', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: HomeApi, useValue: api },
+        { provide: BranchContextService, useValue: {} },
         {
           provide: AuthService,
           useValue: { portal: () => portal, hasPermission: (p: string) => p === HP.myChildren },

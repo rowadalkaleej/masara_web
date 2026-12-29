@@ -21,6 +21,7 @@ import { EarlierResultText } from '../ui/earlier-result';
 import { ItemAnswer, ItemTarget, meaningOf } from '../ui/item-answer';
 import { NoteFields, NoteText } from '../ui/note-fields';
 import { ParentAnswerText } from '../ui/parent-answer';
+import { SessionResultsText } from '../ui/session-results';
 import { AnswerForm } from './section-form';
 
 const ANSWERS: readonly YesNoAnswer[] = ['Yes', 'No', 'NotAssessed'];
@@ -33,7 +34,7 @@ const ANSWER_KEYS = [
 
 /**
  * One skill item with its answer and its note. Without a form it shows them. In a re-diagnosis the earlier result stands
- * above the new one, and never fills it in. The content is the item's own actions.
+ * above the new one, with the latest session results, and neither fills it in. The content is the item's own actions.
  */
 @Component({
   selector: 'app-section-item-row',
@@ -48,6 +49,7 @@ const ANSWER_KEYS = [
     NoteFields,
     NoteText,
     ParentAnswerText,
+    SessionResultsText,
     Tag,
     MatButton,
   ],
@@ -74,6 +76,9 @@ const ANSWER_KEYS = [
         <app-earlier-result [item]="i" [meanings]="earlierMeanings()" />
       </p>
     }
+    @if (i.sessionResults; as linked) {
+      <app-session-results class="session-results" [id]="'results-' + i.id" [linked]="linked" />
+    }
     @if (form(); as f) {
       <div [class.one-line]="i.type === 'YesNo'">
         <app-answer-fields
@@ -82,7 +87,7 @@ const ANSWER_KEYS = [
           [answers]="answers"
           [fieldId]="i.id"
           [labelledBy]="'item-' + i.id"
-          [describedBy]="earlierId()"
+          [describedBy]="describedBy()"
           (keydown)="answerByKey($event, f.controls.answer)"
         />
         @if (i.type === 'Rating') {
@@ -160,7 +165,11 @@ const ANSWER_KEYS = [
       p {
         margin: 4px 0;
       }
-      .earlier {
+      .session-results {
+        margin-block: 4px;
+      }
+      .earlier,
+      .session-results {
         color: var(--color-text-secondary);
       }
       /* A long checklist stays short: the answer and the way to a note share a line. */
@@ -199,9 +208,14 @@ export class SectionItemRow {
   readonly answered = output<void>();
 
   /** Read out with the field of the new answer. */
-  protected readonly earlierId = computed(() =>
-    this.item().earlier ? `earlier-${this.item().id}` : null,
-  );
+  protected readonly describedBy = computed(() => {
+    const { id, earlier, sessionResults } = this.item();
+    const ids = [
+      ...(earlier ? [`earlier-${id}`] : []),
+      ...(sessionResults ? [`results-${id}`] : []),
+    ];
+    return ids.join(' ') || null;
+  });
   protected readonly answers = ANSWERS;
   /** The user asked for the note's field. One with a note is open anyway. */
   protected readonly noteOpen = signal(false);

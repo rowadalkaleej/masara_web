@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag } from '@shared';
+import { CountTextPipe, Tag } from '@shared';
 import { StudentInClass } from '../data-access/models';
 import { HomeLine } from './home-line';
 
@@ -8,13 +8,12 @@ import { HomeLine } from './home-line';
 @Component({
   selector: 'app-class-accommodations-line',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, HomeLine, Tag],
+  imports: [CountTextPipe, TranslocoPipe, HomeLine, Tag],
   template: `
     <app-home-line
       link="/iep/accommodations"
       icon="school"
-      textKey="home.classAccommodations"
-      [count]="students().length"
+      [text]="students().length | countText: 'home.classAccommodations'"
     >
       @if (hasNews()) {
         <app-tag tone="gold">{{ 'home.classAccommodations.news' | transloco }}</app-tag>

@@ -4,7 +4,7 @@ import { AppDatePipe } from '@shared';
 import { RatingRange, SectionItem } from '../data-access/section-models';
 import { ItemAnswer } from './item-answer';
 
-const HIGHEST_RATING = 10;
+export const HIGHEST_RATING = 10;
 
 /** Whether an item was measured differently when it got its earlier result: a value of then does not compare by itself. */
 export function isMeasuredDifferently({ earlier: e, ...i }: SectionItem): boolean {

@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { TestRequest } from '@angular/common/http/testing';
 import {
   ReschedulingChoice,
@@ -348,5 +349,21 @@ describe('the sessions that need rescheduling', () => {
     await p.answer('GET', LIST, [FIRST]);
     // Only once.
     expect(p.dialog()).toBeNull();
+  });
+
+  it('open at the session of the address, and at none when somebody decided on that one', async () => {
+    const other = {
+      ...FIRST,
+      sessionId: 'x9',
+      student: { ...FIRST.student, id: 's9', fullNameAr: 'Nora', fullNameEn: 'Nora' },
+    };
+    const p = await open([FIRST, other], `${PAGE}?reschedule=x9`);
+    await p.answer('GET', LIST, [FIRST, other]);
+    await p.answer('GET', `${LIST}/x9`, choice('x9'));
+    expect(words(p.name())).toBe('Nora');
+
+    TestBed.resetTestingModule();
+    const gone = await open([FIRST], `${PAGE}?reschedule=x9`);
+    expect(gone.dialog()).toBeNull();
   });
 });

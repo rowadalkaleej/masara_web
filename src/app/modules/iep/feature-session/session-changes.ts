@@ -64,7 +64,10 @@ import { RecordDifferences, beforeAndAfter } from './record-differences';
   ],
 })
 export class ChangeText {
-  readonly change = input.required<SessionChange>();
+  readonly change = input.required<
+    Pick<SessionChange, 'by' | 'at' | 'reason' | 'before' | 'after'> &
+      Partial<Pick<SessionChange, 'status'>>
+  >();
 
   protected readonly before = computed(() => recordKept(this.change().before));
   protected readonly after = computed(() => recordKept(this.change().after));

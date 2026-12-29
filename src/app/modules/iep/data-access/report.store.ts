@@ -1,21 +1,29 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiError, NotificationService } from '@core';
-import { Observable, Subject, catchError, map, of, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, finalize, map, of, switchMap } from 'rxjs';
 import { CONFLICT, iepErrorKey } from './iep.store';
-import { ProgressReport, ReportContent } from './report-models';
+import { ProgressReport, ReportContent, ReportDecisions } from './report-models';
 import { ReportsApi } from './reports.api';
 
 /** An objective that the report leaves out by now. */
 const LEFT_OUT = 'iep.objectives.not_found';
 const CONTENT_CHANGED = 'iep.reports.content_changed';
 const NEW_VERSION_EXISTS = 'iep.reports.new_version_exists';
+const REASON_NEEDED = 'iep.objectives.mastery_reason_needed';
 
 /** The message key of an API error on the page of a report. Its calls raise no message by themselves, so there is always one. */
 function reportErrorKey(error: ApiError): string {
   if (error.code === CONFLICT) return 'iep.report.conflict';
   if (error.code === LEFT_OUT) return 'iep.report.objectiveLeftOut';
   return iepErrorKey(error) ?? (error.status === 403 ? 'errors.forbidden' : 'errors.unavailable');
+}
+
+/** The same of a decision on the IEP or a session. */
+function decisionErrorKey(error: ApiError): string {
+  if (error.code === CONFLICT) return 'iep.report.decisions.conflict';
+  if (error.code === REASON_NEEDED) return 'iep.report.decisions.ruleNotMet';
+  return iepErrorKey(error) ?? 'errors.unavailable';
 }
 
 /** What the system filled in, without what the Supervisors write. */
@@ -123,9 +131,9 @@ export class ReportStore {
         const key = reportErrorKey(e);
         // The notice about the new numbers says it all.
         then.refused(e.code === CONTENT_CHANGED ? null : key);
-        if (e.code === CONTENT_CHANGED) this.readAgain(null, then.stillShown, true);
+        if (e.code === CONTENT_CHANGED) this.readAgain({ isChanged: true });
         else if (e.code === CONFLICT || e.code.startsWith('iep.')) {
-          this.readAgain(key, then.stillShown);
+          this.readAgain({ messageUnless: { stillShown: then.stillShown, key } });
         }
       },
     });
@@ -156,32 +164,84 @@ export class ReportStore {
           made(draftId);
           return;
         }
-        this.error.set(reportErrorKey(e));
-        if (e.code.startsWith('iep.')) this.readAgain(reportErrorKey(e), () => false);
+        const key = reportErrorKey(e);
+        this.error.set(key);
+        if (e.code.startsWith('iep.')) {
+          this.readAgain({ messageUnless: { stillShown: () => false, key } });
+        }
       },
     });
   }
 
-  private readAgain(
-    message: string | null,
-    stillShown: (report: ProgressReport) => boolean,
-    isChanged = false,
+  /**
+   * Sends a decision on the IEP or on a session, and reads the report again: it is made of them. What is typed stays. Until then
+   * nothing else is sent, because the page has the versions from before. What is decided is off the page at once, so that nobody
+   * decides it a second time when the report cannot be read.
+   */
+  decide(
+    decision: Observable<unknown>,
+    then: {
+      saidKey: string;
+      /** What still waits after it. */
+      without: (decisions: ReportDecisions) => ReportDecisions;
+      refused: (messageKey: string) => void;
+      /** The report was read again, or could not be. */
+      settled: () => void;
+    },
   ): void {
     const id = this.id;
-    this.api.report(id).subscribe({
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    const settle = () => {
+      this.busy.set(false);
+      if (id === this.id) then.settled();
+    };
+    decision.subscribe({
+      next: () => {
+        this.notifications.success(then.saidKey);
+        if (id !== this.id) return settle();
+        this.report.update(
+          (r) => r && { ...r, decisions: r.decisions && then.without(r.decisions) },
+        );
+        this.readAgain({ unreadKey: 'iep.report.decisions.notRead', settled: settle });
+      },
+      error: (e: ApiError) => {
+        if (id !== this.id) return settle();
+        then.refused(decisionErrorKey(e));
+        this.readAgain({ settled: settle });
+      },
+    });
+  }
+
+  private readAgain(how: {
+    /** What stands on top of the page, unless the form that has it is still there. */
+    messageUnless?: { stillShown: (report: ProgressReport) => boolean; key: string };
+    /** The API said that a Draft says something else by now. */
+    isChanged?: boolean;
+    /** What the page says when the service does not answer. */
+    unreadKey?: string;
+    /** Called at the end, also when the report could not be read. */
+    settled?: () => void;
+  }): void {
+    const id = this.id;
+    const read = this.api.report(id).pipe(finalize(() => how.settled?.()));
+    read.subscribe({
       next: (report) => {
         if (id !== this.id) return;
         this.take(report);
-        if (isChanged && report.status === 'Draft') this.numbersChanged.set(true);
-        if (message && !stillShown(report)) this.error.set(message);
+        if (how.isChanged && report.status === 'Draft') this.numbersChanged.set(true);
+        const message = how.messageUnless;
+        if (message && !message.stillShown(report)) this.error.set(message.key);
       },
       error: (e: ApiError) => {
         if (id !== this.id) return;
-        if (e.status === 404 || e.status === 403) {
+        const isGone = e.status === 404 || e.status === 403;
+        if (isGone) {
           this.keep(this.typed());
           this.report.set(null);
         }
-        this.error.set(reportErrorKey(e));
+        this.error.set((!isGone && how.unreadKey) || reportErrorKey(e));
       },
     });
   }

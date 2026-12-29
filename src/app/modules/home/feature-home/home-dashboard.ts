@@ -5,6 +5,7 @@ import { BranchContextService, LanguageService } from '@core';
 import { DataTable, DataTableColumn, EmptyState, translationChanges } from '@shared';
 import { HomeData } from '../data-access/models';
 import { BranchNames, HomeTask, summarizeTasks } from '../data-access/tasks';
+import { hasSpecialEducation } from '../data-access/view';
 import { KpiTile } from '../ui/kpi-tile';
 import { TaskRow } from '../ui/task-row';
 import { CareTeamStudentsCard } from './care-team-students';
@@ -25,7 +26,14 @@ interface BranchRow {
   staff: number | null;
   groups: number | null;
   toApprove: number | null;
+  /** Null without an overview, as of a deactivated branch. The same for the two after it. */
+  specialEducation: number | null;
+  waitingForSupervisor: number | null;
+  overdueConversations: number | null;
 }
+
+/** The columns for whoever reads the overview of every branch. */
+const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueConversations'];
 
 /**
  * Option D1 (role dashboards): number tiles, a main table and "needs my action", for those who approve
@@ -64,7 +72,8 @@ interface BranchRow {
         [action]="tasks().length > 0"
       />
 
-      <section class="card s8 flush">
+      <!-- The branches have too many columns to stand beside something. -->
+      <section class="card flush" [class]="mode() === 'branches' ? 's12' : 's8'">
         <header class="hd">
           <h2>{{ mainTitle() | transloco }}</h2>
           @if (mode() === 'branches') {
@@ -90,7 +99,11 @@ interface BranchRow {
                     }}</a>
                   }
                   @case ('name') {
-                    {{ row.name }}
+                    @if (row.specialEducation === null) {
+                      {{ row.name }}
+                    } @else {
+                      <a [routerLink]="['/iep/overview', row.id]">{{ row.name }}</a>
+                    }
                   }
                   @case ('manager') {
                     {{ row.manager }}
@@ -125,7 +138,7 @@ interface BranchRow {
         }
       </section>
 
-      <div class="s4 side">
+      <div class="side" [class]="mode() === 'branches' ? 's12' : 's4'">
         <section class="card flush">
           <header class="hd">
             <h2>{{ 'home.needsAction' | transloco }}</h2>
@@ -225,6 +238,9 @@ export class HomeDashboard {
     const overview = new Map((d.overview?.branches ?? []).map((b) => [b.id, b]));
     const mine = new Map(this.context.branches().map((b) => [b.id, b]));
     const education = new Map((d.education?.branches ?? []).map((b) => [b.branchId, b]));
+    const special = new Map(
+      (hasSpecialEducation(d, this.context) ? d.overviewBranches! : []).map((b) => [b.branchId, b]),
+    );
     return (d.students?.branches ?? [])
       .map((b) => {
         const o = overview.get(b.branchId);
@@ -241,6 +257,9 @@ export class HomeDashboard {
           staff: o?.userCount ?? null,
           groups: education.get(b.branchId)?.groups ?? null,
           toApprove: approve,
+          specialEducation: special.get(b.branchId)?.students ?? null,
+          waitingForSupervisor: special.get(b.branchId)?.waitingForDecision ?? null,
+          overdueConversations: special.get(b.branchId)?.overdueConversations ?? null,
         };
       })
       .sort((a, b) => a.code.localeCompare(b.code));
@@ -256,6 +275,11 @@ export class HomeDashboard {
     { field: 'staff', header: this.t('home.columns.staff'), numeric: true },
     { field: 'groups', header: this.t('home.columns.groups'), numeric: true },
     { field: 'toApprove', header: this.t('home.columns.toApprove'), numeric: true },
+    ...(hasSpecialEducation(this.data(), this.context) ? SPECIAL_EDUCATION : []).map((field) => ({
+      field,
+      header: this.t(`home.columns.${field}`),
+      numeric: true,
+    })),
   ]);
 
   protected readonly gradeColumns = computed<DataTableColumn[]>(() => [

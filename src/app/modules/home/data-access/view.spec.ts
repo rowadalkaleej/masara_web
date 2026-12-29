@@ -1,6 +1,27 @@
 import { HomeData } from './models';
 import { badgeCounts, shownBranches } from './view';
 
+/** Someone who works in these branches, the first of which is active, with these roles there. */
+const working = (roles: Record<string, string[]> = {}) => {
+  const branches = Object.entries(roles).map(([id, keys]) => ({
+    ...{ id, code: id, nameAr: '', nameEn: '', isActive: true },
+    roles: keys.map((systemKey) => ({ id: systemKey, nameAr: '', nameEn: '', systemKey })),
+  }));
+  return {
+    branches: () => branches,
+    activeBranch: () => branches[0] ?? null,
+    holdsRole: (wanted: readonly string[]) =>
+      branches.some((b) => b.roles.some((r) => wanted.includes(r.systemKey))),
+  };
+};
+const nobody = working();
+const SUPERVISOR = 'branch_special_education_supervisor';
+const HEAD = 'special_education_supervisor';
+const waitsIn = (branchId: string, waitingForDecision: number) => ({
+  ...{ branchId, nameAr: '', nameEn: '', canDecide: true, students: 9, waitingForDecision },
+  ...{ longestWaitDays: 1, overdueConversations: 0 },
+});
+
 const data = (): HomeData => ({
   students: {
     branches: [
@@ -30,7 +51,8 @@ const data = (): HomeData => ({
   unopenedConversations: [],
   nextSessions: [],
   waitingConversations: 0,
-  reportsToPublish: [],
+  overviewBranches: [],
+  reportsOfWhoLeft: [],
   myStudents: [],
   uncoveredCareTeams: [],
   mySections: [],
@@ -53,7 +75,7 @@ describe('home branch view', () => {
   });
 
   it('counts the menu badges', () => {
-    const counts = badgeCounts(data());
+    const counts = badgeCounts(data(), nobody);
     expect(counts['/students/scores']).toBe(5);
     expect(counts['/students/results']).toBe(1);
     expect(counts['/diagnosis']).toBe(0);
@@ -61,7 +83,7 @@ describe('home branch view', () => {
 
   it('counts all sessions to finish at "My sessions", also those that the page does not name', () => {
     const d = { ...data(), sessionsNeedingAction: { items: [], totalCount: 12 } };
-    expect(badgeCounts(d)['/iep/sessions']).toBe(12);
+    expect(badgeCounts(d, nobody)['/iep/sessions']).toBe(12);
   });
 
   it('counts the reports that a guardian has not opened at "My children"', () => {
@@ -70,7 +92,7 @@ describe('home branch view', () => {
       ...{ firstDay: '2026-03-15', lastDay: '2026-06-15' },
     });
     const d = { ...data(), unopenedReports: [report('r1'), report('r2')] };
-    expect(badgeCounts(d)['/my-children']).toBe(2);
+    expect(badgeCounts(d, nobody)['/my-children']).toBe(2);
   });
 
   it('counts the conversations a guardian has not opened, also with a report alone, and those that wait for a Supervisor', () => {
@@ -79,9 +101,38 @@ describe('home branch view', () => {
       studentId: 's1',
       hasNewMessage: conversationId === 'c1',
     }));
-    const counts = badgeCounts({ ...data(), unopenedConversations, waitingConversations: 4 });
+    const counts = badgeCounts(
+      { ...data(), unopenedConversations, waitingConversations: 4 },
+      working({ b1: [SUPERVISOR] }),
+    );
     expect(counts['/conversations']).toBe(2);
     expect(counts['/conversations/inbox']).toBe(4);
+  });
+
+  it.each([
+    ['the active branch of a Supervisor', working({ b1: [SUPERVISOR], b2: [SUPERVISOR] }), 7, 4],
+    // The page shows b2, and the inbox is that of b1.
+    ['the one that they supervise', working({ b1: ['teacher'], b2: [SUPERVISOR] }), 2, 0],
+    ['no branch of the Head Supervisor', working({ b1: [HEAD, SUPERVISOR] }), 0, 4],
+    ['no branch of a Branch Manager', working({ b1: ['branch_manager'] }), 0, 0],
+  ])('counts at Home the students who wait for a decision in %s', (_, context, home, inbox) => {
+    const counts = badgeCounts(
+      {
+        ...data(),
+        overviewBranches: [waitsIn('b1', 7), waitsIn('b2', 2)],
+        waitingConversations: 4,
+      },
+      context,
+    );
+    expect([counts['/home'], counts['/conversations/inbox']]).toEqual([home, inbox]);
+  });
+
+  it('counts nothing at Home or the inbox when the numbers could not be read', () => {
+    const counts = badgeCounts(
+      { ...data(), overviewBranches: null, waitingConversations: null },
+      working({ b1: [SUPERVISOR] }),
+    );
+    expect([counts['/home'], counts['/conversations/inbox']]).toEqual([0, 0]);
   });
 
   it('counts the sections assigned or returned to the user at Diagnosis', () => {
@@ -102,6 +153,6 @@ describe('home branch view', () => {
       since: '2026-03-05T08:00:00Z',
     });
     const d = { ...data(), mySections: [waiting('sec1', 'Returned'), waiting('sec2', 'Open')] };
-    expect(badgeCounts(d)['/diagnosis']).toBe(2);
+    expect(badgeCounts(d, nobody)['/diagnosis']).toBe(2);
   });
 });

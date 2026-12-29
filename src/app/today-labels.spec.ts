@@ -379,9 +379,9 @@ describe('the home page of who holds sessions', () => {
       expect(words(el)).toContain('Welcome, Mona');
     });
 
-    it('does not ask for them for a Supervisor, who keeps the work queue as it is', async () => {
-      const page = await open('/home', english, SUPERVISOR);
-      page.http.expectNone((r) => r.url.includes('/attention-list'));
+    it('has them for a Supervisor too, when they supervise another branch', async () => {
+      const { el } = await openHome(noDay, english, SUPERVISOR, { [ATTENTION]: list });
+      expect(rowsOf(el)).toHaveLength(3);
     });
   });
 

@@ -173,11 +173,16 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
     });
   }
 
-  for (const report of data.reportsToPublish) {
-    const { reportId, kind, term, versionNumber, student, firstDay, lastDay } = report;
+  for (const {
+    reportId,
+    term,
+    versionNumber,
+    student,
+    firstDay,
+    lastDay,
+  } of data.reportsOfWhoLeft) {
     tasks.push({
       kind: 'publishReport',
-      ...(kind !== 'OnDemand' && { titleKey: `home.reports.toPublish.${kind}` }),
       about: both(student.fullNameAr, student.fullNameEn),
       detail: term ? both(term.name.ar, term.name.en) : both('', ''),
       ...(versionNumber > 1 && { note: { key: 'home.notes.updatedVersion', params: {} } }),

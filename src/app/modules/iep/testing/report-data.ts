@@ -4,10 +4,15 @@ import {
   ProgressReport,
   ReportAbout,
   ReportContent,
+  ReportDecisions,
+  ReportFileRemoval,
+  ReportInformation,
   ReportObjective,
+  ReportSession,
   ReportSkill,
   SkillProgress,
 } from '../data-access/report-models';
+import { KeptRecord } from '../data-access/session-models';
 import { mona, sara } from './iep-data';
 
 /** What the specs of the progress reports show. Every name and number is made up. */
@@ -145,6 +150,71 @@ const objectives: ReportObjective[] = reportContent.skills!.map((skill, i) => ({
   canNote: true,
 }));
 
+const speech = { id: 'v1', code: 'SPEECH', nameAr: 'النطق', nameEn: 'Speech' };
+/** A Complete one, but for what is given. */
+const session = (number: number, over: Partial<ReportSession>): ReportSession => ({
+  id: `x${number}`,
+  service: speech,
+  number,
+  plannedDate: null,
+  heldDate: null,
+  status: 'Complete',
+  isEnteredLate: false,
+  version: 10 + number,
+  ...over,
+});
+const rated = { quantity: null, correct: null, attempts: null, helpGiven: null, note: null };
+const recorded = (score: number): KeptRecord => ({
+  heldDate: '2026-05-12',
+  actualMinutes: 45,
+  sessionNote: null,
+  internalNote: null,
+  results: [
+    { objectiveId: 'o1', performance: names.name, unit: null, result: { ...rated, score } },
+  ],
+});
+
+/** A proposal to remove a file. It is in no other data here. */
+export const fileRemoval: ReportFileRemoval = {
+  removalId: 'm1',
+  session: session(3, { status: 'Incomplete', plannedDate: '2026-05-13' }),
+  fileName: 'park.jpg',
+  kind: 'Photo',
+  by: mona,
+  at: '2026-06-14T10:00:00Z',
+  reason: 'Another child is in it',
+};
+
+/** One objective to confirm and one change of a session. */
+export const waiting: ReportDecisions = {
+  fileRemovals: [],
+  mastery: [{ objectiveId: 'o4', performance: starts.name }],
+  sessionChanges: [
+    {
+      changeId: 'c1',
+      session: session(2, { heldDate: '2026-05-12' }),
+      by: mona,
+      at: '2026-06-14T09:00:00Z',
+      reason: 'Typed the wrong number',
+      before: recorded(5),
+      after: recorded(8),
+    },
+  ],
+  iepVersion: 31,
+};
+
+/** A flag, a Draft that the reader may not read, and two sessions that were entered late, one of them with something missing. */
+export const information: ReportInformation = {
+  flags: [
+    { objectiveId: 'o1', performance: names.name, kind: 'NoImprovement', since: '2026-06-10' },
+  ],
+  sessions: [
+    session(5, { status: 'Draft', plannedDate: '2026-06-02' }),
+    session(6, { status: 'Incomplete', heldDate: '2026-06-03', isEnteredLate: true }),
+    session(7, { heldDate: '2026-06-04', isEnteredLate: true }),
+  ],
+};
+
 /** As a Supervisor gets it. */
 export const draftReport: ProgressReport = {
   ...onDemand,
@@ -172,8 +242,12 @@ export const draftReport: ProgressReport = {
   discussionId: null,
   reportRequestId: null,
   canEdit: true,
+  allowsNewVersion: false,
   canMakeNewVersion: false,
   canWithdraw: false,
+  canDecide: true,
+  decisions: { mastery: [], sessionChanges: [], fileRemovals: [], iepVersion: 31 },
+  information: { flags: [], sessions: [] },
   version: 7,
 };
 
@@ -181,6 +255,7 @@ export const draftReport: ProgressReport = {
 export const draftForMona: ProgressReport = {
   ...draftReport,
   canEdit: false,
+  canDecide: false,
   objectives: objectives.map((o, i) => ({ ...o, canNote: i === 0 })),
 };
 
@@ -206,6 +281,8 @@ export const publishedReport: ProgressReport = {
   ],
   objectives: objectives.map((o) => ({ ...o, canNote: false })),
   canEdit: false,
+  canDecide: false,
+  allowsNewVersion: true,
   version: 8,
 };
 
@@ -214,6 +291,7 @@ export const publishedForSupervisor: ProgressReport = {
   ...publishedReport,
   canMakeNewVersion: true,
   canWithdraw: true,
+  canDecide: true,
 };
 
 /** The Draft of an updated version of it. */

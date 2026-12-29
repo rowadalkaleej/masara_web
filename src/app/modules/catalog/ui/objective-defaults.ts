@@ -20,7 +20,7 @@ import { MatFormField, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Translate } from '@shared';
+import { Translate, countText } from '@shared';
 
 /** The highest rating, and so the target of a rated objective until the maintainer sets another. */
 export const HIGHEST_RATING = 10;
@@ -86,7 +86,7 @@ export function masteryRuleText(rule: MasteryRule, t: Translate, language: strin
 
 /** A number of sessions in words, in the plural form of the language. */
 export function sessionsText(n: number, t: Translate, language: string): string {
-  return t(`catalog.objectives.sessionCount.${new Intl.PluralRules(language).select(n)}`, { n });
+  return countText('catalog.objectives.sessionCount', n, language, t);
 }
 
 /**

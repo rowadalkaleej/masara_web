@@ -1,17 +1,20 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { REVIEWED_LISTS } from '@modules/catalog';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import {
   APP_CONFIG,
   AuthService,
   BranchContextService,
   CARE_TEAM_ROLES,
+  MyBranch,
   silentErrors,
 } from '@core';
 import {
   ActivitiesToDo,
   AssignedStudent,
   CareTeamStudents,
+  CatalogWork,
   EducationHome,
   HomeData,
   MyChild,
@@ -19,8 +22,9 @@ import {
   MySection,
   NextSession,
   OrganizationOverview,
+  OverviewBranch,
   ParentItemsToAnswer,
-  ReportToPublish,
+  ReportOfWhoLeft,
   StudentInClass,
   StudentsHome,
   UncoveredCareTeam,
@@ -39,7 +43,39 @@ const TEACHER = ['teacher'];
 /** The Supervisor of a branch, and not the Head Supervisor. */
 const BRANCH_SUPERVISOR = 'branch_special_education_supervisor';
 
-export const SUPERVISOR_ROLES = [BRANCH_SUPERVISOR, 'special_education_supervisor'];
+/** They read the overview of every branch. */
+export const ORGANIZATION_ADMINISTRATOR = ['company_admin'];
+
+export const HEAD_SUPERVISOR = ['special_education_supervisor'];
+export const SUPERVISOR_ROLES = [BRANCH_SUPERVISOR, ...HEAD_SUPERVISOR];
+
+/** Who only reads the overview of a branch, unless they have a role above too. */
+const OVERVIEW_READERS = [...BRANCH_MANAGER, 'academic_coordinator', ...ORGANIZATION_ADMINISTRATOR];
+/** Who opens it, to decide or to read. */
+const OVERVIEW_ROLES = [...SUPERVISOR_ROLES, ...OVERVIEW_READERS];
+
+/** Whether somebody has a role in this branch by which they read its overview, whatever else they are. */
+export const readsOverview = (branch: MyBranch): boolean =>
+  branch.roles.some(({ systemKey }) => !!systemKey && OVERVIEW_READERS.includes(systemKey));
+
+const supervises = (branch: MyBranch) =>
+  branch.roles.some((r) => r.systemKey === BRANCH_SUPERVISOR);
+
+/** What is asked of the branches somebody works in (`BranchContextService`). */
+export type WorkBranches = Pick<BranchContextService, 'holdsRole'> & {
+  activeBranch: () => MyBranch | null;
+  branches: () => readonly MyBranch[];
+};
+
+/**
+ * The branch that a Supervisor works in: the active one when they supervise it, else the first one that they do. Null for everybody else,
+ * also for a Head Supervisor who is the Supervisor of no branch.
+ */
+export function supervisedBranch(context: WorkBranches): MyBranch | null {
+  const active = context.activeBranch();
+  if (active && supervises(active)) return active;
+  return context.branches().find((b) => b.isActive && supervises(b)) ?? null;
+}
 
 /** Who can write an objective in own words on an IEP: the care team, and the Supervisors. */
 const OBJECTIVE_AUTHORS = [...CARE_TEAM_ROLES, ...SUPERVISOR_ROLES];
@@ -97,15 +133,38 @@ export class HomeApi {
       ),
     );
 
-  /** Of the branch that the inbox shows. The API answers 404 to whoever is not its Supervisor. */
-  private readonly waitingConversations = (): Observable<number> => {
-    const active = this.branch.activeBranch();
-    return active?.roles.some((r) => r.systemKey === BRANCH_SUPERVISOR)
-      ? this.get(`/conversations/branches/${active.id}/inbox/waiting`, { count: 0 }).pipe(
-          map(({ count }) => count),
-        )
+  private readonly waitingConversations = (): Observable<number | null> => {
+    const branch = supervisedBranch(this.branch);
+    return branch
+      ? this.get<{ count: number } | null>(
+          `/conversations/branches/${branch.id}/inbox/waiting`,
+          null,
+        ).pipe(map((waiting) => waiting && waiting.count))
       : of(0);
   };
+
+  /** Null when it could not be read. */
+  private count(path: string, params: Record<string, string> = {}): Observable<number | null> {
+    const query = new HttpParams({ fromObject: { ...params, page: 1, pageSize: 1 } });
+    return this.get<{ totalCount: number } | null>(path, null, query).pipe(
+      map((page) => page && page.totalCount),
+    );
+  }
+
+  /** For the Head Supervisor. */
+  catalogWork(): Observable<CatalogWork> {
+    return forkJoin({
+      ownText: this.count('/catalog/own-text'),
+      notReviewed: forkJoin(
+        REVIEWED_LISTS.map((list) => this.count(list, { review: 'needed' })),
+      ).pipe(
+        // With one missing the sum would be too low.
+        map((counts) =>
+          counts.reduce((sum, n) => (sum === null || n === null ? null : sum + n), 0),
+        ),
+      ),
+    });
+  }
 
   /** Staff home: the module parts, the organization overview and the caller's students. */
   staff(): Observable<HomeData> {
@@ -158,17 +217,23 @@ export class HomeApi {
             new HttpParams().set('page', 1).set('pageSize', MOST_SESSIONS),
           )
         : of(NO_SESSIONS),
-      // Not for a Supervisor, also when they are on a care team: their page keeps the work queue that it has.
+      // The Head Supervisor has all of them on the overviews.
       worthALook:
-        onCareTeams && !this.branch.holdsRole(SUPERVISOR_ROLES)
+        onCareTeams && !this.branch.holdsRole(HEAD_SUPERVISOR)
           ? this.get('/iep/attention-list/mine', NOTHING_TO_LOOK_AT).pipe(
-              map(({ worthALook }) => worthALook),
+              map(({ worthALook }) => {
+                const supervised = this.branch.branches().filter(supervises);
+                return worthALook.filter((item) => !supervised.some((b) => b.id === item.branchId));
+              }),
             )
           : of([]),
-      reportsToPublish: this.branch.holdsRole(SUPERVISOR_ROLES)
-        ? this.get<ReportToPublish[]>('/iep/reports/to-publish', [])
+      overviewBranches: this.branch.holdsRole(OVERVIEW_ROLES)
+        ? this.get<OverviewBranch[] | null>('/iep/overview/branches', null)
         : of([]),
       waitingConversations: this.waitingConversations(),
+      reportsOfWhoLeft: this.branch.holdsRole(SUPERVISOR_ROLES)
+        ? this.get<ReportOfWhoLeft[]>('/iep/overview/reports-of-who-left', [])
+        : of([]),
     }).pipe(
       map((parts) => ({
         ...parts,
@@ -209,7 +274,8 @@ export class HomeApi {
         sessionStudents: 0,
         sessionsNeedingAction: NO_SESSIONS,
         worthALook: [],
-        reportsToPublish: [],
+        overviewBranches: [],
+        reportsOfWhoLeft: [],
         waitingConversations: 0,
       })),
     );

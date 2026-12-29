@@ -371,7 +371,8 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
         unopenedConversations: [],
         nextSessions: [],
         waitingConversations: 0,
-        reportsToPublish: [],
+        overviewBranches: [],
+        reportsOfWhoLeft: [],
         myStudents: [],
         uncoveredCareTeams: [],
         mySections: [],
@@ -385,7 +386,7 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
       const fixture = TestBed.createComponent(HomeQueue);
       fixture.componentRef.setInput('data', data);
       fixture.componentRef.setInput('tasks', buildTasks(data, new Map()));
-      fixture.componentRef.setInput('parent', true);
+      fixture.componentRef.setInput('mode', 'parent');
       await fixture.whenStable();
       const el = fixture.nativeElement as HTMLElement;
       expect(text(el)).toContain(asked);
