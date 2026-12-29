@@ -1,8 +1,16 @@
+import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ActivityOffer } from '../data-access/models';
-import { activityOffer, activityRequest, pageOf, render, student } from '../testing';
+import {
+  activityOffer,
+  activityRequest,
+  openedFromAnotherPage,
+  pageOf,
+  render,
+  student,
+} from '../testing';
 import { NewActivityRequest } from './new-activity-request';
 
 describe('NewActivityRequest', () => {
@@ -68,7 +76,20 @@ describe('NewActivityRequest', () => {
         },
       ],
     });
-    expect(navigate).toHaveBeenCalledWith(['/conversations', 'c1']);
+    expect(navigate).toHaveBeenCalledWith(['/conversations', 'c1'], { replaceUrl: true });
+  });
+
+  it('leads back to where it was opened from, and to the inbox when it was the first page', async () => {
+    const { press, navigate } = await setUp();
+    const back = vi.spyOn(TestBed.inject(Location), 'back');
+    await press('common.cancel');
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/conversations/inbox']);
+    expect(back).not.toHaveBeenCalled();
+
+    openedFromAnotherPage();
+    await press('common.cancel');
+    expect(back).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledOnce();
   });
 
   it('needs a title and one activity, an instruction, and a date from today', async () => {

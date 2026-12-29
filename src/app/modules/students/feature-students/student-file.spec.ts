@@ -1,5 +1,5 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { Component, Provider, computed, signal } from '@angular/core';
+import { Component, Provider, computed, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Translation, TranslocoTestingModule, provideTransloco } from '@jsverse/transloco';
@@ -8,9 +8,11 @@ import {
   AuthService,
   EffectiveSettingsService,
   STUDENT_ACTIONS,
+  STUDENT_FILE_TABS,
   STUDENT_LINKS,
   STUDENT_MARKS,
   StudentAction,
+  StudentFileTab,
   StudentLink,
   StudentMark,
   provideHttp,
@@ -249,6 +251,17 @@ describe('the student file', () => {
     expect(shown()!.textContent).toContain('studentLinks.page');
   });
 
+  it('gives the student to a page that takes them as a query parameter', async () => {
+    const link: StudentLink = {
+      ...{ key: 'page', labelKey: 'studentLinks.page', icon: 'forum' },
+      route: () => '/other',
+      queryParams: (studentId) => ({ studentId }),
+      visible: () => signal(true),
+    };
+    const { el } = await open({ provide: STUDENT_LINKS, multi: true, useValue: [link] });
+    expect(el.querySelector('a[href="/other?studentId=s1"]')).not.toBeNull();
+  });
+
   describe('a mark of another module', () => {
     const LABEL = 'studentMarks.missing';
 
@@ -319,16 +332,82 @@ describe('the student file', () => {
 @Component({ selector: 'app-refer-stub', template: '' })
 class ReferStub {}
 
+@Component({ selector: 'app-tab-stub', template: '{{ studentId() }}' })
+class TabStub {
+  readonly studentId = input.required<string>();
+}
+
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
+
+/** Opens the file while the texts of the module "other", which contributes to it, are held back. */
+async function openWithoutTexts(contributed: Provider) {
+  const texts = new Subject<Translation>();
+  class Loader {
+    getTranslation(path: string): Observable<Translation> {
+      return path === 'other/en' ? texts : of({});
+    }
+  }
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      provideHttp(),
+      provideHttpClientTesting(),
+      provideTheme(),
+      provideTransloco({
+        config: { availableLangs: ['en'], defaultLang: 'en', prodMode: true },
+        loader: Loader,
+      }),
+      { provide: APP_CONFIG, useValue: { apiBaseUrl: '/api' } },
+      {
+        provide: AuthService,
+        useValue: {
+          accessToken: signal(null),
+          hasPermission: () => false,
+          hasPermissionAny: (codes: readonly string[]) => codes.includes('other.send'),
+        },
+      },
+      {
+        provide: EffectiveSettingsService,
+        useValue: {
+          timeZone: signal('Asia/Riyadh'),
+          dateFormat: signal('dd/MM/yyyy'),
+          calendar: signal('gregorian'),
+        },
+      },
+      contributed,
+    ],
+  });
+  const fixture = TestBed.createComponent(StudentFile);
+  fixture.componentRef.setInput('id', 's1');
+  fixture.detectChanges();
+  TestBed.inject(HttpTestingController)
+    .match((r) => r.url.endsWith('/students/s1'))
+    .forEach((r) =>
+      r.flush({
+        id: 's1',
+        studentNumber: 'RA-1',
+        fullNameAr: 'طالب',
+        fullNameEn: null,
+        status: 'Active',
+        gender: 'Male',
+        idType: 'NationalId',
+        idNumber: '1000000000',
+        dateOfBirth: '2018-01-01',
+      }),
+    );
+  await settle();
+  fixture.detectChanges();
+  const arrive = async () => {
+    texts.next({});
+    texts.complete();
+    await settle();
+    fixture.detectChanges();
+  };
+  return { fixture, el: fixture.nativeElement as HTMLElement, arrive };
+}
 
 describe('an action of another module on the student file', () => {
   it('opens its dialog once the texts of that module are there', async () => {
-    const texts = new Subject<Translation>();
-    class Loader {
-      getTranslation(path: string): Observable<Translation> {
-        return path === 'other/en' ? texts : of({});
-      }
-    }
     const action: StudentAction = {
       key: 'refer',
       labelKey: 'studentActions.refer',
@@ -338,66 +417,49 @@ describe('an action of another module on the student file', () => {
       scope: 'other',
       load: () => Promise.resolve(ReferStub),
     };
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        provideHttp(),
-        provideHttpClientTesting(),
-        provideTheme(),
-        provideTransloco({
-          config: { availableLangs: ['en'], defaultLang: 'en', prodMode: true },
-          loader: Loader,
-        }),
-        { provide: APP_CONFIG, useValue: { apiBaseUrl: '/api' } },
-        {
-          provide: AuthService,
-          useValue: {
-            accessToken: signal(null),
-            hasPermission: () => false,
-            hasPermissionAny: (codes: readonly string[]) => codes.includes('other.send'),
-          },
-        },
-        {
-          provide: EffectiveSettingsService,
-          useValue: {
-            timeZone: signal('Asia/Riyadh'),
-            dateFormat: signal('dd/MM/yyyy'),
-            calendar: signal('gregorian'),
-          },
-        },
-        { provide: STUDENT_ACTIONS, multi: true, useValue: [action] },
-      ],
+    const { el, arrive } = await openWithoutTexts({
+      provide: STUDENT_ACTIONS,
+      multi: true,
+      useValue: [action],
     });
-    const fixture = TestBed.createComponent(StudentFile);
-    fixture.componentRef.setInput('id', 's1');
-    fixture.detectChanges();
-    TestBed.inject(HttpTestingController)
-      .match((r) => r.url.endsWith('/students/s1'))
-      .forEach((r) =>
-        r.flush({
-          id: 's1',
-          studentNumber: 'RA-1',
-          fullNameAr: 'طالب',
-          fullNameEn: null,
-          status: 'Active',
-          gender: 'Male',
-          idType: 'NationalId',
-          idNumber: '1000000000',
-          dateOfBirth: '2018-01-01',
-        }),
-      );
-    await settle();
-    fixture.detectChanges();
-    const button = [...fixture.nativeElement.querySelectorAll('button')].find((b: HTMLElement) =>
+    const button = [...el.querySelectorAll('button')].find((b) =>
       b.textContent!.includes('studentActions.refer'),
-    ) as HTMLButtonElement;
+    )!;
     button.click();
     await settle();
     expect(document.querySelector('app-refer-stub')).toBeNull();
 
-    texts.next({});
-    texts.complete();
-    await settle();
+    await arrive();
     expect(document.querySelector('app-refer-stub')).not.toBeNull();
+  });
+});
+
+describe('a tab of another module on the student file', () => {
+  it('shows what is in it once the texts of that module are there', async () => {
+    const tab: StudentFileTab = {
+      key: 'other',
+      labelKey: 'studentTabs.other',
+      anyOf: ['other.send'],
+      scope: 'other',
+      load: () => Promise.resolve(TabStub),
+    };
+    const { fixture, el, arrive } = await openWithoutTexts({
+      provide: STUDENT_FILE_TABS,
+      multi: true,
+      useValue: [tab],
+    });
+    [...el.querySelectorAll<HTMLElement>('[role=tab]')]
+      .find((t) => t.textContent!.includes('studentTabs.other'))!
+      .click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('app-extension-outlet')).not.toBeNull();
+    });
+    await settle();
+    fixture.detectChanges();
+    expect(el.querySelector('app-tab-stub')).toBeNull();
+
+    await arrive();
+    expect(el.querySelector('app-tab-stub')!.textContent).toBe('s1');
   });
 });

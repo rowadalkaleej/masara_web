@@ -5,6 +5,8 @@ import { APIRequestContext, Browser, Locator, Page, expect, test as base } from 
 export const AHMED = 'ahmed@demo.masara.local';
 export const SARA = 'sara@demo.masara.local';
 export const MOHAMED = 'mohamed@demo.masara.local';
+/** Mohamed as the pages show that name. */
+export const MOHAMED_NAME = 'Mohamed Al-Otaibi';
 /** Also seeded by the API, but not from the BRD: a Supervisor of the Riyadh branch only. */
 export const HESSA = 'hessa@demo.masara.local';
 
@@ -141,6 +143,16 @@ export async function expectNoViolations(
     );
     expect(found, found.join('\n')).toEqual([]);
   }).toPass({ timeout: 10_000 });
+}
+
+/**
+ * Opens an address whose page has to receive something live. What is told before its connection is open does not reach it, and the
+ * messages can be on the page earlier.
+ */
+export async function openLive(page: Page, path: string): Promise<void> {
+  const connected = page.waitForResponse((r) => r.url().endsWith('/conversations/live') && r.ok());
+  await page.goto(path);
+  await connected;
 }
 
 /** A setting's row on a settings screen, opening its category tab first. */

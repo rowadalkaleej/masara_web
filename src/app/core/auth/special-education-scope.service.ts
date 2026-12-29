@@ -30,6 +30,11 @@ export function isSupervisorScope(scope: SpecialEducationScope): boolean {
   return scope.isHeadSupervisor || scope.supervisorBranches.length > 0;
 }
 
+/** Of one branch: the Head Supervisor is a Supervisor of every one. */
+export function supervisesBranch(scope: SpecialEducationScope, branchId: string | null): boolean {
+  return scope.isHeadSupervisor || scope.supervisorBranches.some((b) => b.id === branchId);
+}
+
 /**
  * Whether the signed-in user is a special education Supervisor, and of which branches. Being a Supervisor is an
  * appointment, not a permission, so it is asked from its own endpoint. The sidebar keeps it fresh; `ensure()` is

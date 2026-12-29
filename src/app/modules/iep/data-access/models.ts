@@ -413,6 +413,8 @@ export interface OfferedAgeRange extends IepEntry {
 export interface OfferedTemplate extends IepEntry {
   isStandard: boolean;
   whenToUse: IepText | null;
+  /** From the youngest. None: it is for all ages. */
+  ageRanges: IepEntry[];
   /** It is for the Age range of the IEP, or for every age. */
   fitsAgeRange: boolean;
   settings: IepSettingsValues;

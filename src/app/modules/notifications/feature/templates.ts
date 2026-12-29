@@ -8,13 +8,12 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, PageHeader, Tag, inlineApiErrorKey } from '@shared';
+import { FormField, PageHeader, inlineApiErrorKey } from '@shared';
 import { catchError, of, switchMap } from 'rxjs';
 import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifications.api';
 
@@ -32,12 +31,10 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
     TranslocoPipe,
     PageHeader,
     FormField,
-    Tag,
     MatFormField,
     MatInput,
     MatSelect,
     MatOption,
-    MatCheckbox,
     MatButton,
   ],
   template: `
@@ -74,10 +71,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
               [class.on]="t.id === selected()?.id"
               (click)="pick(t)"
             >
-              <span>{{ 'notifications.keys.' + keyName(t.key) | transloco }}</span>
-              @if (!t.isActive) {
-                <app-tag tone="neutral">{{ 'notifications.templates.off' | transloco }}</app-tag>
-              }
+              {{ 'notifications.keys.' + keyName(t.key) | transloco }}
             </button>
           </li>
         }
@@ -144,9 +138,6 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
             </mat-form-field>
           </app-form-field>
           <p class="muted">{{ 'notifications.templates.placeholders' | transloco }}</p>
-          <mat-checkbox formControlName="isActive">{{
-            'notifications.templates.active' | transloco
-          }}</mat-checkbox>
           <div class="form-actions">
             <button matButton="filled" type="submit" [disabled]="busy() || form.pristine">
               {{ 'common.save' | transloco }}
@@ -177,9 +168,6 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
     }
     .key {
       inline-size: 100%;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
       padding: 8px 12px;
       border: 1px solid transparent;
       border-radius: var(--radius-sm);
@@ -215,7 +203,6 @@ export class TemplatesPage {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(1000)],
     }),
-    isActive: new FormControl(true, { nonNullable: true }),
   });
   private readonly templates = toSignal(
     toObservable(this.reload).pipe(
@@ -239,7 +226,6 @@ export class TemplatesPage {
       titleEn: t.titleEn,
       bodyAr: t.bodyAr,
       bodyEn: t.bodyEn,
-      isActive: t.isActive,
     });
   }
 

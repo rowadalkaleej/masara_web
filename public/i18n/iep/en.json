@@ -145,6 +145,7 @@
     "default": "Default for this age range",
     "standard": "The standard template",
     "otherAge": "Not for this age range",
+    "ages": "Ages",
     "sections": "Sections",
     "noSections": "No optional sections",
     "whenToUse": "When to use it",
@@ -2422,8 +2423,8 @@
       "require": "Require a file",
       "requireHint": "For this session only. Once a file of this kind is there, the session can be saved and completed.",
       "confirmAccept": {
-        "title": "Remove this file for good?",
-        "message": "{{name}} is deleted and cannot be brought back. The history keeps that there was a file, and who asked for this."
+        "title": "Remove this file from the session?",
+        "message": "{{name}} is hidden from the session and cannot be put back. Only the Supervisors can still open it, under \"Earlier removals\"."
       }
     }
   },

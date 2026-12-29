@@ -1,6 +1,6 @@
 import { Subject, of, throwError } from 'rxjs';
+import { TimeOffKind } from '../data-access/time-off';
 import { RenderOptions, alertsIn, noura, pageOf, refusal, render } from './testing';
-import { TimeOffKind } from './time-off-card';
 import { TimeOffDialog } from './time-off-dialog';
 
 const START = '#time-off-start';

@@ -1,8 +1,7 @@
 import { Page } from '@playwright/test';
-import { HESSA, expect, run, signIn, test } from './support';
+import { HESSA, MOHAMED_NAME, expect, run, signIn, test } from './support';
 
 // Branch scheduling settings (masara_docs#150), as the Supervisor of Riyadh. Mohamed is a specialist there.
-const PERSON = 'Mohamed Al-Otaibi';
 
 const TEXTS = {
   en: {
@@ -141,8 +140,8 @@ for (const language of ['en', 'ar'] as const) {
       const add = async () => {
         await page.getByRole('button', { name: t.addTimeOff }).click();
         await dialog.getByRole('radio', { name: t.onePerson }).check();
-        await dialog.getByRole('combobox', { name: t.person }).fill(PERSON);
-        await page.getByRole('option', { name: PERSON, exact: true }).click();
+        await dialog.getByRole('combobox', { name: t.person }).fill(MOHAMED_NAME);
+        await page.getByRole('option', { name: MOHAMED_NAME, exact: true }).click();
         await dialog.getByLabel(t.firstDay).fill(day);
         await dialog.getByRole('button', { name: t.save, exact: true }).click();
       };
@@ -150,7 +149,7 @@ for (const language of ['en', 'ar'] as const) {
       await add();
       await expectMessage(page, t.absenceAdded);
       // The first and the last day are the same.
-      await expect(row.getByRole('cell')).toContainText([PERSON, shown, shown, '']);
+      await expect(row.getByRole('cell')).toContainText([MOHAMED_NAME, shown, shown, '']);
 
       await add();
       await expect(dialog.getByRole('alert')).toHaveText(t.alreadyAbsent);
@@ -160,12 +159,12 @@ for (const language of ['en', 'ar'] as const) {
       // A refusal does not read the list again, so only a new page shows what was saved.
       await page.reload();
       await expect(row).toHaveCount(1);
-      await expect(row).toContainText(PERSON);
+      await expect(row).toContainText(MOHAMED_NAME);
 
       await row.getByRole('button').click();
       await expect(dialog.getByRole('heading')).toHaveText(t.removeAbsence);
       await expect(dialog).toContainText(
-        new RegExp(`${t.removeQuestion} .?${PERSON}.? .* .?${shown}`),
+        new RegExp(`${t.removeQuestion} .?${MOHAMED_NAME}.? .* .?${shown}`),
       );
       await dialog.getByRole('button', { name: t.remove, exact: true }).click();
       await expectMessage(page, t.absenceRemoved);

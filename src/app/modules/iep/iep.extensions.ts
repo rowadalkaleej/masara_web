@@ -14,6 +14,9 @@ export const IEP_STUDENT_LINKS: StudentLink[] = [
 
 /** On a child's page, for their guardian: the way to the page of the IEP, and the progress reports. */
 export const IEP_MY_CHILD_CARDS: MyChildCard[] = [
-  { load: () => import('./feature-my-iep/my-iep-link-card').then((c) => c.MyIepLinkCard) },
-  { load: () => import('./feature-my-iep/my-reports').then((c) => c.MyReports) },
+  {
+    scope: 'iep',
+    load: () => import('./feature-my-iep/my-iep-link-card').then((c) => c.MyIepLinkCard),
+  },
+  { scope: 'iep', load: () => import('./feature-my-iep/my-reports').then((c) => c.MyReports) },
 ];

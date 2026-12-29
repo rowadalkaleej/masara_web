@@ -138,6 +138,7 @@ describe('the portal of each route', () => {
       ['staff', '/catalog'],
       ['staff', '/conversations/inbox'],
       ['staff', '/conversations/added'],
+      ['staff', '/conversations/new'],
       ['staff', '/conversations/activity-request'],
       ['staff', '/conversations/c1/audit'],
       ['staff', '/notifications/templates'],

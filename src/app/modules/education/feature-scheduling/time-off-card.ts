@@ -15,12 +15,10 @@ import {
 } from '@shared';
 import { Observable, map } from 'rxjs';
 import { SchedulingApi } from '../data-access/scheduling.api';
+import { TimeOffKind } from '../data-access/time-off';
 import { DayPipe } from '../ui/day';
 import { isolate, schedulingErrorKey } from '../ui/scheduling-forms';
 import { SettingsCard } from '../ui/settings-card';
-
-/** Days off of the whole branch, or absences of one person each. Also the name of their translations. */
-export type TimeOffKind = 'daysOff' | 'absences';
 
 /** A Day off by its name, or an absence by the person's. */
 interface TimeOffRow {

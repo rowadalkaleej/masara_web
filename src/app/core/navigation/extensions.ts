@@ -12,6 +12,8 @@ export interface StudentFileTab {
   labelKey: string;
   /** Show the tab when the user holds at least one of these permissions. */
   anyOf: readonly string[];
+  /** The module whose texts the tab shows (`public/i18n/<scope>`). They are loaded before it shows. */
+  scope: string;
   /** Loads the tab's component, which takes a required `studentId` input. */
   load: () => Promise<Type<unknown>>;
 }
@@ -63,6 +65,8 @@ export interface StudentLink {
   icon: string;
   /** The address of the page. */
   route: (studentId: string) => string;
+  /** For a page that takes the student as a query parameter. */
+  queryParams?: (studentId: string) => Record<string, string>;
   /**
    * Who may open it for this student (null until known), when no permission says so. Called once, in an injection
    * context.
@@ -103,6 +107,8 @@ export const STUDENT_MARKS = new InjectionToken<readonly (readonly StudentMark[]
  * A card with a form has a method `hasUnsavedChanges(): boolean`: while it answers true, the page asks before it is left.
  */
 export interface MyChildCard {
+  /** The module whose texts the card shows (`public/i18n/<scope>`). They are loaded before it shows. */
+  scope: string;
   load: () => Promise<Type<unknown>>;
 }
 

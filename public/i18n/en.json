@@ -66,7 +66,8 @@
   },
   "studentLinks": {
     "diagnosis": "Diagnosis page",
-    "iep": "IEPs"
+    "iep": "IEPs",
+    "newConversation": "New conversation"
   },
   "studentMarks": {
     "medicalReportMissing": "Medical report missing"

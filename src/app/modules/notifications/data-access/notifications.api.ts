@@ -43,7 +43,6 @@ export interface TemplateItem {
   titleEn: string;
   bodyAr: string;
   bodyEn: string;
-  isActive: boolean;
   version: number;
 }
 
@@ -52,7 +51,6 @@ export interface TemplateInput {
   titleEn: string;
   bodyAr: string;
   bodyEn: string;
-  isActive: boolean;
 }
 
 export interface DeliveryItem {

@@ -24,8 +24,15 @@ import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTabLink, MatTabNav, MatTabNavPanel } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, BranchContextService, EffectiveSettingsService, LanguageService } from '@core';
+import {
+  ApiError,
+  BranchContextService,
+  EffectiveSettingsService,
+  LanguageService,
+  NotificationService,
+} from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { loadTimeOffAdder, timeOffKinds } from '@modules/education';
 import {
   AppDatePipe,
   EmptyState,
@@ -120,7 +127,16 @@ function addMonths(month: string, months: number): string {
     <app-page-header
       [title]="'iep.classSchedule.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('iep.classSchedule.noBranch' | transloco)"
-    />
+    >
+      <div actions>
+        @if (canAddTimeOff()) {
+          <button matButton="outlined" type="button" (click)="addTimeOff()">
+            <mat-icon svgIcon="event_busy" aria-hidden="true" />
+            {{ 'education.scheduling.addTimeOff' | transloco }}
+          </button>
+        }
+      </div>
+    </app-page-header>
     @if (!branchId()) {
       <app-empty-state [title]="'iep.classSchedule.noBranch' | transloco" />
     } @else {
@@ -450,6 +466,7 @@ export class ClassSchedulePage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly language = inject(LanguageService);
+  private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly settings = inject(EffectiveSettingsService);
   private readonly transloco = inject(TranslocoService);
@@ -474,6 +491,7 @@ export class ClassSchedulePage {
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   private opened?: MatDialogRef<unknown>;
+  private isAddingTimeOff = false;
   private isGone = false;
 
   protected readonly branch = this.context.activeBranch;
@@ -534,6 +552,16 @@ export class ClassSchedulePage {
     const week = this.shown();
     return week ? coloursOf(week) : new Map<string, string>();
   });
+  private readonly timeOffKinds = timeOffKinds();
+  /** Not in the month, which does not show what needs rescheduling afterwards. The dialog asks for a day of its own, so a week that is over
+   * has the button. */
+  protected readonly canAddTimeOff = computed(
+    () =>
+      !!this.branchId() &&
+      !this.isMonth() &&
+      !this.store.isBranchInactive() &&
+      this.timeOffKinds().length > 0,
+  );
   /** The week is being copied or filled. */
   protected readonly planning = signal(false);
   protected readonly nextStep = computed(() =>
@@ -629,10 +657,34 @@ export class ClassSchedulePage {
   protected decide(sessionId: string | null): void {
     this.open(RescheduleDialog, sessionId, () => {
       // What was decided can be in the week that is shown.
-      this.rescheduling()?.reload();
-      this.store.refresh();
+      this.readAgain();
       this.focus(null);
     });
+  }
+
+  protected async addTimeOff(): Promise<void> {
+    // Its code takes a moment the first time, and a second tap would open it twice.
+    if (this.isAddingTimeOff) return;
+    this.isAddingTimeOff = true;
+    const branchId = this.branchId()!;
+    const kinds = this.timeOffKinds();
+    this.store.notice.set(null);
+    try {
+      const adder = this.injector.get(await loadTimeOffAdder());
+      if (this.isGone || this.branchId() !== branchId) return;
+      const added = await adder.add(branchId, kinds);
+      if (added && !this.isGone) this.readAgain();
+    } catch {
+      this.notifications.error('errors.unavailable');
+    } finally {
+      this.isAddingTimeOff = false;
+    }
+  }
+
+  /** The week that is shown, and what needs rescheduling. */
+  private readAgain(): void {
+    this.rescheduling()?.reload();
+    this.store.refresh();
   }
 
   private plan(by: 'copy' | 'fill'): void {

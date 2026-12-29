@@ -72,6 +72,9 @@ import { ResponseTimeDialog } from './response-time-dialog';
           </button>
         }
         @if (branch && supervises()) {
+          <a matButton="outlined" routerLink="/conversations/new">{{
+            'conversations.start.title' | transloco
+          }}</a>
           <a matButton="filled" routerLink="/conversations/activity-request">{{
             'conversations.activityRequest.title' | transloco
           }}</a>

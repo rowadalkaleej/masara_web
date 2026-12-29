@@ -131,7 +131,7 @@ test('a teacher answers a session form and uploads a film from a phone, and a gu
     await expectNoViolations(guardian, "files on a guardian's page in Arabic");
   });
 
-  await test.step('a proposal to remove it waits, and it is gone once a Supervisor accepts', async () => {
+  await test.step('a proposal to remove it waits, and only a Supervisor still opens it once it is accepted', async () => {
     await teacher.reload();
     await press(files(teacher), /^Propose to remove it/);
     await files(teacher).getByLabel('Why should this file go?').fill(`Another child ${run}`);
@@ -141,9 +141,19 @@ test('a teacher answers a session form and uploads a film from a phone, and a gu
     await supervisor.reload();
     await expect(files(supervisor)).toContainText(`Another child ${run}`);
     await press(files(supervisor), 'Accept and remove the file');
-    await expect(sheet(supervisor)).toContainText('Remove this file for good?');
+    await expect(sheet(supervisor)).toContainText('Remove this file from the session?');
     await press(sheet(supervisor), 'Accept and remove the file');
     await expect(files(supervisor)).toContainText('This session has no files.');
+    const removed = (of: Page) => files(of).locator('app-past-removals');
+    await removed(supervisor).getByText('Earlier removals: 1').tap();
+    const kept = supervisor.waitForEvent('download');
+    await press(removed(supervisor), new RegExp(`^Download ${FILM.name}`));
+    expect((await kept).suggestedFilename()).toBe(FILM.name);
+    await expectNoViolations(supervisor, 'removed file of a session for a Supervisor');
+    await teacher.reload();
+    await removed(teacher).getByText('Earlier removals: 1').tap();
+    await expect(removed(teacher)).toContainText(`Another child ${run}`);
+    await expect(removed(teacher)).not.toContainText(FILM.name);
     await guardian.reload();
     await expect(seen).toBeVisible();
     await expect(seen).not.toContainText(FILM.name);

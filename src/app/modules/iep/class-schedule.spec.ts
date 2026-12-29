@@ -227,17 +227,29 @@ describe('the Class Schedule', () => {
     });
 
     it.each([
-      ['a week that is over', { week: withHeader({ isOver: true }) }, 'iep.classSchedule.isOver'],
-      ['an inactive branch', { isActive: false }, 'iep.classSchedule.branchInactive'],
-    ])('is only read in %s', async (_, options, says) => {
+      // An absence or a day off has a day of its own, so a week that is over does not stop it.
+      [
+        'a week that is over',
+        { week: withHeader({ isOver: true }) },
+        'iep.classSchedule.isOver',
+        true,
+      ],
+      ['an inactive branch', { isActive: false }, 'iep.classSchedule.branchInactive', false],
+    ])('is only read in %s', async (_, options, says, hasTimeOff) => {
       const { el, button, session } = await openClassSchedule({
         url: `${PAGE}?grade=g1`,
+        permissions: [
+          IP.classSchedulesManage,
+          'education.branch_calendar.manage',
+          'iep.absences.manage',
+        ],
         ...options,
       });
       expect(words(el)).toContain(says);
       expect(session('x-salem')).not.toBeNull();
       expect(el.querySelectorAll('.add')).toHaveLength(0);
       expect(button('iep.classSchedule.approve.open')).toBeUndefined();
+      expect(!!button('education.scheduling.addTimeOff')).toBe(hasTimeOff);
     });
 
     it('stays small with 150 students', async () => {

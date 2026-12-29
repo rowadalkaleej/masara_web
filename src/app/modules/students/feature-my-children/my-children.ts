@@ -229,7 +229,7 @@ export class MyChildren {
       </mat-tab-group>
       <div class="extra">
         @for (c of cards; track $index) {
-          <app-extension-outlet [load]="c.load" [studentId]="d.student.id" />
+          <app-extension-outlet [load]="c.load" [scope]="c.scope" [studentId]="d.student.id" />
         }
       </div>
     }

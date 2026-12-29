@@ -16,7 +16,7 @@ import {
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { CATALOG_NAV_ITEMS } from '@modules/catalog/catalog.navigation';
 import { CONFIGURATION_NAV_ITEMS } from '@modules/configuration/configuration.navigation';
-import { provideGuardianPresence } from '@modules/conversations';
+import { CONVERSATIONS_STUDENT_LINKS, provideGuardianPresence } from '@modules/conversations';
 import { CONVERSATIONS_NAV_ITEMS } from '@modules/conversations/conversations.navigation';
 import {
   DIAGNOSIS_MY_CHILD_CARDS,
@@ -61,6 +61,7 @@ export const appConfig: ApplicationConfig = {
     { provide: STUDENT_ACTIONS, multi: true, useValue: DIAGNOSIS_STUDENT_ACTIONS },
     { provide: STUDENT_LINKS, multi: true, useValue: DIAGNOSIS_STUDENT_LINKS },
     { provide: STUDENT_LINKS, multi: true, useValue: IEP_STUDENT_LINKS },
+    { provide: STUDENT_LINKS, multi: true, useValue: CONVERSATIONS_STUDENT_LINKS },
     { provide: STUDENT_MARKS, multi: true, useValue: DIAGNOSIS_STUDENT_MARKS },
     { provide: MY_CHILD_CARDS, multi: true, useValue: DIAGNOSIS_MY_CHILD_CARDS },
     { provide: MY_CHILD_CARDS, multi: true, useValue: IEP_MY_CHILD_CARDS },

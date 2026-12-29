@@ -79,6 +79,7 @@ describe('conversations routes', () => {
     '/conversations',
     '/conversations/ask',
     '/conversations/inbox',
+    '/conversations/new',
     '/conversations/activity-request',
   ])('refuses %s without its permission', async (url) => {
     setUp();

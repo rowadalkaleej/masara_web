@@ -7,6 +7,7 @@ import { Mock } from 'vitest';
 import { RoomItem } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { SchedulingApi } from '../data-access/scheduling.api';
+import { TimeOffKind } from '../data-access/time-off';
 import { SchedulingSettings } from './scheduling-settings';
 import {
   RenderOptions,
@@ -20,7 +21,6 @@ import {
   settings,
   speech,
 } from './testing';
-import { TimeOffKind } from './time-off-card';
 
 const ADD = 'education.scheduling.addTimeOff';
 const CALENDAR = 'app-school-calendar-card';

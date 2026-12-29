@@ -1,16 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, viewChildren } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { AuthService, BranchContextService, NotificationService } from '@core';
+import { AuthService, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { EmptyState, LocalNamePipe, PageHeader } from '@shared';
-import { firstValueFrom } from 'rxjs';
 import { P } from '../data-access/permissions';
+import { timeOffKinds } from '../data-access/time-off';
 import { RoomsCard } from './rooms-card';
 import { SchoolCalendarCard } from './school-calendar-card';
-import { TimeOffCard, TimeOffKind } from './time-off-card';
-import { TimeOffDialog, TimeOffDialogData } from './time-off-dialog';
+import { TimeOffAdder } from './time-off-adder';
+import { TimeOffCard } from './time-off-card';
 
 /**
  * What the active branch's schedule needs before a week is built (masara_docs#92): school days and their length, Rooms,
@@ -71,8 +70,7 @@ import { TimeOffDialog, TimeOffDialogData } from './time-off-dialog';
 export class SchedulingSettings {
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
-  private readonly dialog = inject(MatDialog);
-  private readonly notifications = inject(NotificationService);
+  private readonly adder = inject(TimeOffAdder);
   private readonly timeOffCards = viewChildren(TimeOffCard);
 
   protected readonly branch = this.context.activeBranch;
@@ -83,21 +81,11 @@ export class SchedulingSettings {
   });
   protected readonly canCalendar = computed(() => this.auth.hasPermission(P.branchCalendarManage));
   protected readonly canRooms = computed(() => this.auth.hasPermission(P.roomsManage));
-  protected readonly timeOffKinds = computed<TimeOffKind[]>(() => [
-    ...(this.canCalendar() ? (['daysOff'] as const) : []),
-    ...(this.auth.hasPermission(P.absencesManage) ? (['absences'] as const) : []),
-  ]);
+  protected readonly timeOffKinds = timeOffKinds();
 
   protected async addTimeOff(): Promise<void> {
     const [branchId] = this.branchIds();
-    const ref = this.dialog.open<TimeOffDialog, TimeOffDialogData, TimeOffKind>(TimeOffDialog, {
-      data: { branchId, kinds: this.timeOffKinds() },
-      width: '36rem',
-      maxWidth: 'calc(100vw - 32px)',
-    });
-    const added = await firstValueFrom(ref.afterClosed());
-    if (!added) return;
-    this.notifications.success(`education.scheduling.${added}.added`);
+    const added = await this.adder.add(branchId, this.timeOffKinds());
     this.timeOffCards()
       .find((card) => card.kind() === added)
       ?.reload();

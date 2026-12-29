@@ -5,7 +5,7 @@ import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { LocalNamePipe, Tag, listText, translationChanges } from '@shared';
 import { IepEntry, OfferedTemplate } from '../data-access/models';
-import { IepTextPipe } from './iep-ui';
+import { IepNamesPipe, IepTextPipe } from './iep-ui';
 import { settingText } from './setting-text';
 
 /** The sections that a template can show or require, in the order they are read. */
@@ -18,7 +18,7 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
 @Component({
   selector: 'app-template-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, MatIcon, LocalNamePipe, IepTextPipe, Tag],
+  imports: [RouterLink, TranslocoPipe, MatIcon, LocalNamePipe, IepNamesPipe, IepTextPipe, Tag],
   template: `
     <article class="card">
       <h3>
@@ -41,6 +41,10 @@ const SECTIONS = ['familyRole', 'behaviourPlan', 'transitionPlan', 'consultation
           <bdi>{{ (o.whenToUse | iepText) || ('iep.setUp.noNote' | transloco) }}</bdi>
         </p>
         <dl>
+          <dt>{{ 'iep.setUp.ages' | transloco }}</dt>
+          <dd class="ages">
+            <bdi>{{ (o.ageRanges | iepNames) || ('iep.offer.allAges' | transloco) }}</bdi>
+          </dd>
           <dt>{{ 'iep.settings.length' | transloco }}</dt>
           <dd>{{ facts().length }}</dd>
           <dt>{{ 'iep.setUp.sections' | transloco }}</dt>
