@@ -383,6 +383,35 @@ textarea {
   margin-block-start: 18px;
 }
 
+/* The buttons of a long form stay at the bottom of the window until the end of the form. It is in a card. */
+.form-actions.in-reach {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  margin-block: 16px -16px;
+  margin-inline: -16px;
+  padding: 12px 16px;
+  border-block-start: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* A field that takes the focus is not left behind them. */
+form:has(> .form-actions.in-reach) :is(input, textarea, button, [tabindex]) {
+  scroll-margin-block-end: 80px;
+}
+
+/* What is sticky in a tab with `bodyClass="sticks-to-page"` follows the page. Material makes each tab scroll by itself, which keeps
+   wide content inside the page, so only a tab without any has this class. */
+.mat-mdc-tab-body-wrapper:has(> .sticks-to-page.mat-mdc-tab-body-active) {
+  /* Cuts off the tab that slides in, and does not scroll. */
+  overflow: clip;
+}
+.sticks-to-page.mat-mdc-tab-body.mat-mdc-tab-body-active,
+.sticks-to-page > .mat-mdc-tab-body-content {
+  overflow: visible;
+}
+
 .muted {
   color: var(--color-text-muted);
 }

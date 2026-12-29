@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import {
   AHMED,
   ApiAs,
+  applicant,
   choose,
   dayFromNow,
   expect,
@@ -215,6 +216,37 @@ test('a student is registered with a new father through the screens', async ({ p
   await expect(page.getByText(`RA${idNumber}`).first()).toBeVisible();
   await page.getByRole('tab', { name: 'Family', exact: true }).click();
   await expect(page.getByText(parentEmail).first()).toBeVisible();
+});
+
+test('personal data opens as text, and a change is never lost without a word', async ({
+  page,
+  request,
+}) => {
+  const id = await applicant(await ApiAs.signIn(request, AHMED), 'FileText');
+  await signIn(page, AHMED);
+  await page.goto(`/students/${id}`);
+  await page.getByRole('tab', { name: 'Personal' }).click();
+  const personal = page.locator('app-file-personal');
+  const city = personal.locator('dl > div').filter({ hasText: 'City of birth' }).locator('dd');
+  await expect(city).toHaveText('—');
+
+  await personal.getByRole('button', { name: 'Edit' }).click();
+  await personal.getByLabel('City of birth').fill('Dammam');
+  await page.getByRole('link', { name: 'Diagnosis page' }).click();
+  const ask = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(personal.getByLabel('City of birth')).toHaveValue('Dammam');
+  await personal.getByRole('button', { name: 'Cancel' }).click();
+  await ask.getByRole('button', { name: 'Leave' }).click();
+  await expect(city).toHaveText('—');
+
+  await personal.getByRole('button', { name: 'Edit' }).click();
+  await personal.getByLabel('City of birth').fill('Jubail');
+  await personal.getByRole('button', { name: 'Save' }).click();
+  await expect(city).toHaveText('Jubail');
+  await page.reload();
+  await page.getByRole('tab', { name: 'Personal' }).click();
+  await expect(city).toHaveText('Jubail');
 });
 
 test.describe('the student file, scores and the parent area', () => {

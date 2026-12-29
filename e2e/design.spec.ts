@@ -1,5 +1,14 @@
 import { Page } from '@playwright/test';
-import { AHMED, MOHAMED, expect, signIn, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  MOHAMED,
+  applicant,
+  expect,
+  expectNoViolations,
+  signIn,
+  test,
+} from './support';
 
 /**
  * The design rules that only a browser can see, on the main pages in Arabic, at the width of a desktop and of a phone. Each fault that
@@ -137,4 +146,63 @@ test('the address of the IEP module leads to a page with a title', async ({ page
   await page.goto('/iep');
   await expect(page).not.toHaveURL(/\/iep$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+/** That the list of the sections works on this page: always in sight, with the current section marked and in sight in it. */
+async function keepsItsSections(page: Page): Promise<void> {
+  const list = page.locator('app-section-list nav');
+  const entries = list.getByRole('button');
+  const current = list.locator('[aria-current=true]');
+  await expect(current).toHaveText((await entries.first().textContent())!);
+
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(current).toHaveText((await entries.last().textContent())!);
+  await expect(current).toBeInViewport({ ratio: 1 });
+
+  const third = entries.nth(2);
+  await third.click();
+  await expect(third).toHaveAttribute('aria-current', 'true');
+  await expect(current).toHaveCount(1);
+  await expect(third).toBeInViewport({ ratio: 1 });
+  // The title has the focus, and nothing covers it.
+  const isFree = await page.evaluate(() => {
+    const title = document.activeElement!;
+    const { x, y, width, height } = title.getBoundingClientRect();
+    return title.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  expect(isFree).toBe(true);
+}
+
+test.describe('a page with a list of its sections', () => {
+  test.describe('in Arabic', () => {
+    test.use({ language: 'ar' });
+
+    test('the file of a student is read as text, and its form keeps Save in reach', async ({
+      page,
+      request,
+    }) => {
+      const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'DesignFile');
+      await signIn(page, AHMED);
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/students/${studentId}`);
+        await page.getByRole('tab', { name: 'البيانات الشخصية' }).click();
+        const personal = page.locator('app-file-personal');
+        await expect(personal.locator('dt').first()).toBeVisible();
+        await expect(personal.locator('input')).toHaveCount(0);
+        expect(await faults(page), `text at ${width} px`).toEqual([]);
+        await keepsItsSections(page);
+        await expectNoViolations(page, `the file as text at ${width} px`);
+
+        await personal.getByRole('button', { name: 'تعديل' }).click();
+        await expect(personal.locator('#nameAr-first')).toBeFocused();
+        for (const name of ['حفظ', 'إلغاء']) {
+          await expect(personal.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+        }
+        expect(await faults(page), `form at ${width} px`).toEqual([]);
+        await keepsItsSections(page);
+        await expectNoViolations(page, `the file as a form at ${width} px`);
+      }
+    });
+  });
 });

@@ -32,6 +32,7 @@ export * from './i18n/list-text';
 export * from './i18n/unit-text';
 export * from './ui/audit-table/audit-table';
 export * from './definitions';
+export * from './ui/section-list/section-list';
 export * from './ui/tag/tag';
 export * from './ui/review-badge/review-badge';
 export * from './ui/person-profile/person-profile-fields';

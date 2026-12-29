@@ -92,7 +92,7 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
 }
 
 /**
- * The four parts of a name as one group, with the full name shown beneath. `textDir` is the direction of the characters only.
+ * The four parts of a name as one group, with the full name shown beneath unless `hasPreview` is off. `textDir` is the direction of the characters only.
  * It must not be called `dir`: that would also land on this element, and Material's fields inside would be drawn for the
  * direction of the page while the browser lays them out in the other one.
  */
@@ -123,9 +123,11 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
           </app-form-field>
         }
       </div>
-      <p class="muted preview">
-        <bdi [attr.dir]="textDir()">{{ preview() }}</bdi>
-      </p>
+      @if (hasPreview()) {
+        <p class="muted preview">
+          <bdi [attr.dir]="textDir()">{{ preview() }}</bdi>
+        </p>
+      }
     </fieldset>
   `,
   styles: `
@@ -152,6 +154,8 @@ export class NameFields {
   readonly legend = input.required<string>();
   readonly prefix = input.required<string>();
   readonly textDir = input<'rtl' | 'ltr'>('rtl');
+  /** The whole name below its parts, for where it does not stand elsewhere on the page. */
+  readonly hasPreview = input(true);
   protected readonly parts = ['first', 'father', 'grandfather', 'family'] as const;
 
   /** The form decides, so the star and the check agree. */
@@ -239,6 +243,14 @@ export const ADDRESS_FIELDS = [
   'shortCode',
   'unitNumber',
 ] as const;
+/** Their characters run from left to right. */
+export const LTR_ADDRESS_FIELDS: readonly string[] = [
+  'buildingNumber',
+  'postalCode',
+  'additionalNumber',
+  'shortCode',
+  'unitNumber',
+];
 
 /** The Saudi national address fields with their format checks (building and additional numbers 4 digits, postal code 5). */
 @Component({
@@ -272,13 +284,7 @@ export class AddressFields {
   readonly group = input.required<AddressForm>();
   readonly prefix = input('address');
   protected readonly fields = ADDRESS_FIELDS;
-  protected readonly ltr: readonly string[] = [
-    'buildingNumber',
-    'postalCode',
-    'additionalNumber',
-    'shortCode',
-    'unitNumber',
-  ];
+  protected readonly ltr = LTR_ADDRESS_FIELDS;
   protected readonly hints: Record<string, boolean> = {
     buildingNumber: true,
     postalCode: true,
