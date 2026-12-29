@@ -107,11 +107,14 @@ describe('a history, in words', () => {
     const harness = await RouterTestingHarness.create();
     const el = harness.fixture.nativeElement as HTMLElement;
     const history = { items: rows, page: 1, pageSize: 10, totalCount: rows.length };
+    /** Answers what is asked, and says whether anything was. */
     const settle = async () => {
+      let answered = false;
       for (let i = 0; i < 8; i++) {
         await new Promise((resolve) => setTimeout(resolve, 5));
         harness.detectChanges();
         for (const request of http.match(() => true)) {
+          answered = true;
           const path = request.request.url.replace('/v1', '');
           if (path === '/audit' || path.endsWith('/history')) request.flush(history);
           else if (path in answers) request.flush(answers[path] as object);
@@ -119,6 +122,7 @@ describe('a history, in words', () => {
         }
       }
       harness.detectChanges();
+      return answered;
     };
     const opened = TestBed.inject(Router).navigateByUrl(url);
     await settle();
@@ -130,6 +134,12 @@ describe('a history, in words', () => {
     tab?.click();
     for (let i = 0; i < 10 && !el.querySelector('app-audit-table .changes li'); i++) await settle();
     const table = el.querySelector('app-audit-table')!;
+    // The names come after the rows, in their own requests: wait until nothing is asked and nothing changes any more.
+    for (let quiet = 0, last = '', i = 0; quiet < 2 && i < 40; i++) {
+      const answered = await settle();
+      quiet = !answered && table.textContent === last ? quiet + 1 : 0;
+      last = table.textContent!;
+    }
     expect(table.textContent).not.toMatch(RAW);
     return [...table.querySelectorAll('.changes li')].map((li) =>
       [...li.querySelectorAll('strong, bdi')].map((part) => part.textContent!.trim()).join(' | '),
