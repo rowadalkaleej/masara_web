@@ -14,7 +14,7 @@ import {
   test,
   uniqueEmail,
 } from '../support';
-import { approveEligible, draftOf, make, makeLinked } from './iep-support';
+import { approveEligible, draftOf, make, makeLinked, publishForm } from './iep-support';
 
 const PASSWORD = 'Placement#2026-pass';
 
@@ -48,6 +48,7 @@ test('a Supervisor picks accommodations, a placement and session forms, decides 
       questions: [{ text: { ar: 'هل هو هادئ؟', en: 'Calm?' }, timing: 'BeforeSession' }],
     },
   });
+  await publishForm(head, form.id);
 
   const theirs = await newSession(browser);
   await signIn(theirs, MOHAMED);

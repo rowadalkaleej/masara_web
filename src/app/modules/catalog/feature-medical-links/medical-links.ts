@@ -34,6 +34,7 @@ import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, Subscription, catchError, concatMap, from, map, of, tap, toArray } from 'rxjs';
 import { CatalogApi, EntryName, LinkedEntry, MedicalLinksPage } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
+import { SessionFormsApi } from '../data-access/session-forms.api';
 
 export const MEDICAL_CATEGORY = 'catalog.medical_category';
 export const MEDICAL_DIAGNOSIS = 'catalog.medical_diagnosis';
@@ -63,6 +64,14 @@ export class MedicalLinks implements DefinitionEntryTabs {
   readonly refusals = signal<readonly Refusal[]>([]);
   /** Only a diagnosis inherits. */
   readonly inherits = signal(false);
+
+  /** Of the session forms, beside their names. */
+  readonly marks = toSignal(
+    inject(SessionFormsApi)
+      .marks()
+      .pipe(catchError(() => of(new Map<string, string>()))),
+    { initialValue: new Map<string, string>() },
+  );
 
   private readonly page = signal<MedicalLinksPage | null>(null);
   /** The route of the category or diagnosis under the catalog. */
@@ -255,6 +264,9 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
             }
             @case ('name') {
               <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
+              @if (links.marks().get(row.id); as mark) {
+                <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+              }
             }
             @case ('source') {
               @if (row.isInherited) {
@@ -299,6 +311,9 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
     }
     p {
       margin: 0 0 16px;
+    }
+    .mark {
+      margin-inline-start: 8px;
     }
   `,
 })

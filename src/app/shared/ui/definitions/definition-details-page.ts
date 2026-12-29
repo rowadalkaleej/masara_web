@@ -161,6 +161,10 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         }
       </div>
 
+      @if (entryTabs(); as own) {
+        <ng-container *ngComponentOutlet="own.source.header ?? null; injector: own.injector" />
+      }
+
       <mat-tab-group animationDuration="0ms" class="tabs" [selectedIndex]="startTab()">
         <mat-tab [label]="'definitions.tabs.overview' | transloco">
           <ng-template matTabContent>
@@ -180,7 +184,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
                   }
                 </dd>
               }
-              @for (f of config().fields; track f.key) {
+              @for (f of overviewFields(); track f.key) {
                 @if (hasValue(d, f)) {
                   <dt>{{ f.labelKey | transloco }}</dt>
                   <dd>
@@ -618,6 +622,9 @@ export class DefinitionDetailsPage {
           )
           .map((child) => child.type),
       ),
+  );
+  protected readonly overviewFields = computed(() =>
+    this.config().fields.filter((f) => f.onOverview !== false),
   );
   protected readonly nameKeys = nameKeys;
   protected readonly showsReview = showsReview;

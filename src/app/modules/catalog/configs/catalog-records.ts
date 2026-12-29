@@ -27,6 +27,36 @@ export const DEFAULT_TEMPLATE: DefinitionRecord = {
   },
 };
 
+/** Who asks a version of a session form, in the words of the dialog that publishes it. */
+const reaches = (value: unknown) =>
+  `catalog.sessionForms.publish.${value ? 'alsoRunning' : 'newOnly'}.label`;
+
+/** The published versions of a session form. A new one is a publish, and a change is that it was applied. */
+export const SESSION_FORM_VERSION: DefinitionRecord = {
+  entity: 'SessionFormVersion',
+  hidden: ['SessionFormId', 'PublishedAt', 'PublishedBy', 'AppliedAt', 'AppliedBy'],
+  columns: {
+    Number: {
+      // A deleted version only has the number it had.
+      describe: (from, to, { t }) => [
+        { label: t('catalog.checklists.versionLabel'), from: null, to: String(to ?? from) },
+      ],
+    },
+    ReachesRunningIeps: {
+      describe: (from, to, { t }) =>
+        typeof to === 'boolean'
+          ? [
+              {
+                label: t('catalog.sessionForms.changes.reaches'),
+                from: typeof from === 'boolean' ? t(reaches(from)) : null,
+                to: t(reaches(to)),
+              },
+            ]
+          : [],
+    },
+  },
+};
+
 /** The items of a checklist, kept by version. A frozen version also holds a copy of its wording, which is no change. */
 export const CHECKLIST_VERSION: DefinitionRecord = {
   entity: 'ChecklistVersion',

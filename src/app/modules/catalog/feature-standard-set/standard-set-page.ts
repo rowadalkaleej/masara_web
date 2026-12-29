@@ -30,6 +30,7 @@ import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, StandardEntry } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
+import { SessionFormsApi } from '../data-access/session-forms.api';
 
 const DISCIPLINE = 'catalog.discipline';
 const SKILL_ITEM = 'catalog.skill_item';
@@ -139,6 +140,9 @@ const SKILL_ITEM = 'catalog.skill_item';
                     }
                     @case ('name') {
                       <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
+                      @if (marks().get(row.id); as mark) {
+                        <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+                      }
                     }
                     @case ('discipline') {
                       @if (disciplineOf(row); as d) {
@@ -181,6 +185,9 @@ const SKILL_ITEM = 'catalog.skill_item';
   styles: `
     .toolbar {
       margin-block-start: 16px;
+    }
+    .mark {
+      margin-inline-start: 8px;
     }
   `,
 })
@@ -229,6 +236,14 @@ export class StandardSetPage {
       ),
     ),
     { initialValue: null },
+  );
+
+  /** Of the session forms, beside their names. */
+  protected readonly marks = toSignal(
+    inject(SessionFormsApi)
+      .marks()
+      .pipe(catchError(() => of(new Map<string, string>()))),
+    { initialValue: new Map<string, string>() },
   );
 
   protected readonly kinds = computed(() => {

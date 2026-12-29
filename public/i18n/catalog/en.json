@@ -205,7 +205,56 @@
     "addAttachment": "Add a required attachment",
     "attachmentsHint": "Choose a kind of file to add. A form without required attachments can be saved.",
     "attachmentsFull": "A form can have at most 20 required attachments.",
-    "noAttachments": "No required attachments"
+    "noAttachments": "No required attachments",
+    "content": "Questions and attachments",
+    "draft": "Draft of the form",
+    "publishedVersion": "Published version {{n}}",
+    "version": "Version {{n}}",
+    "earlier": "Earlier versions",
+    "conflict": "Somebody else changed this form in the meantime, so nothing was published and nothing was changed. This is the form as it is now.",
+    "marks": {
+      "neverPublished": "Never published",
+      "changed": "Changes not published"
+    },
+    "state": {
+      "label": "Publishing",
+      "published": "Published since {{date}}, version {{n}}",
+      "changed": "What was saved since is a Draft of the form. No session asks it until it is published.",
+      "newOnly": "Version {{n}} is for new IEPs only. The IEPs that were running before it was published keep what they ask.",
+      "neverPublished": "This form is still a Draft. No IEP gets it until it is published."
+    },
+    "publish": {
+      "action": "Publish",
+      "title": "Publish version {{n}}",
+      "running": "Running IEPs that have this form: {{n}}",
+      "noneRunning": "No running IEP has this form now. The choice is still needed, because it also counts for an IEP that is reopened.",
+      "choice": "Who is this version for?",
+      "newOnly": {
+        "label": "New IEPs only",
+        "follows": "The running IEPs keep what they ask now. An IEP that is activated after this asks this version."
+      },
+      "alsoRunning": {
+        "label": "Also the running IEPs",
+        "follows": "Every session of the running IEPs that is not complete asks this version too. Saved answers and complete sessions stay as they are."
+      },
+      "done": "The new version is published."
+    },
+    "discard": {
+      "action": "Discard changes",
+      "title": "Discard the changes that are not published?",
+      "message": "The questions and the required attachments become those of version {{n}} again. This cannot be undone.",
+      "done": "The Draft is as the published version again."
+    },
+    "apply": {
+      "action": "Apply to running IEPs",
+      "title": "Apply version {{version}} to the running IEPs?",
+      "message": "Running IEPs that have this form: {{n}}. Their sessions that are not complete will ask version {{version}}. This goes one way only: they cannot go back to the version before.",
+      "noneRunning": "No running IEP has this form now. This also counts for an IEP that is reopened. It goes one way only and cannot be taken back.",
+      "done": "The version is applied to the running IEPs."
+    },
+    "changes": {
+      "reaches": "Who this version is for"
+    }
   },
   "checklists": {
     "title": "Checklists",
@@ -758,7 +807,12 @@
       "shared_default_not_deleted": "The shared default form cannot be deleted. Deactivate it instead.",
       "shared_default_exists": "Choose a discipline. Only the shared default form has none, and it already exists.",
       "question_incomplete": "Question {{n}} needs its text in Arabic and in English, and when it is shown.",
-      "question_too_long": "Question {{n}} can have at most 2000 characters in each language."
+      "question_too_long": "Question {{n}} can have at most 2000 characters in each language.",
+      "nothing_to_publish": "There are no changes to publish. Somebody else may have published them before you.",
+      "never_published": "This form was never published, so there is nothing to go back to.",
+      "version_not_found": "There is no version with this number.",
+      "not_latest_version": "Only the latest version can be applied to the running IEPs.",
+      "already_applied": "This version is applied to the running IEPs already."
     },
     "age_ranges": {
       "overlap": "These ages overlap the range \"{{overlaps.nameEn}}\".",
