@@ -226,7 +226,8 @@ test('a session is not held, held by a substitute, changed with a reason, hidden
     await expect(heading(teacher, 'Incomplete session')).toBeFocused();
 
     await supervisor.goto(iepPath);
-    await fromMenu(supervisor, 'End or extend', 'End as completed');
+    // On a phone the title bar has one menu, "More".
+    await fromMenu(supervisor, 'More', 'End as completed');
     const dialog = supervisor.locator('app-complete-dialog');
     await press(dialog, 'End as completed');
     const link = dialog.getByRole('link', { name: /^\s*Incomplete session: / });
