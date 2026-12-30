@@ -114,6 +114,8 @@ describe("a child's page in the parent area", () => {
       ask,
       router,
       el,
+      http,
+      settle,
       type: (text: string) => {
         el.querySelector<HTMLInputElement>('app-form-card input')!.value = text;
       },
@@ -132,6 +134,26 @@ describe("a child's page in the parent area", () => {
     expect(el.querySelector('h1')!.textContent.trim()).toBe('students.myChildren.title');
     expect(el.textContent).toContain('students.myChildren.notFound');
     expect(el.querySelector('a[href="/my-children"]')).not.toBeNull();
+  });
+
+  it('says that the grades could not be read, never that there are none, and tries again', async () => {
+    const { el, http, settle } = await open(false);
+    [...el.querySelectorAll<HTMLElement>('[role=tab]')]
+      .find((tab) => tab.textContent!.includes('students.tabs.grades'))!
+      .click();
+    await settle();
+    const grades = () => el.querySelector('.grades')!;
+    expect(grades().querySelector('app-skeleton')).not.toBeNull();
+    expect(grades().textContent).not.toContain('students.results.none');
+    const url = '/api/v1/students/my-children/s1/results';
+    http.expectOne(url).flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    expect(grades().textContent).not.toContain('students.results.none');
+    grades().querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await settle();
+    http.expectOne(url).flush([]);
+    await settle();
+    expect(grades().textContent).toContain('students.results.none');
   });
 
   it('is left at once while no card holds unsaved input', async () => {

@@ -128,7 +128,8 @@
   "errors": {
     "forbidden": "You don't have permission to do that.",
     "unavailable": "The service is unavailable. Try again in a moment.",
-    "concurrencyConflict": "Someone else changed this record. Reload to see the latest version."
+    "concurrencyConflict": "Someone else changed this record. Reload to see the latest version.",
+    "unexpected": "Something went wrong. Try again."
   },
   "calendar": {
     "calendar": "Calendar",

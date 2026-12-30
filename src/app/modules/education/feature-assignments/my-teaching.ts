@@ -10,16 +10,18 @@ import {
   DefinitionSummary,
   EmptyState,
   ListSelect,
+  LoadFailed,
   Loaded,
   LocalNamePipe,
   PageHeader,
+  Skeleton,
   Tag,
   localName,
   translationChanges,
 } from '@shared';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
-import { GradeSubjectTermItem, GroupItem, MyTeaching } from '../data-access/models';
+import { GradeSubjectTermItem, GroupItem } from '../data-access/models';
 import { definitionNames } from '../ui/branch-scope';
 import { defaultYearAndTerm } from './assignments';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
@@ -37,6 +39,8 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
     Tag,
     ListSelect,
     DataTable,
+    LoadFailed,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -61,7 +65,9 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
         />
       </div>
     </div>
-    @if (mine(); as m) {
+    @if (mine.failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else if (mine.value(); as m) {
       <section class="card">
         <h2 class="card-title">{{ 'education.teachers.specialization' | transloco }}</h2>
         <div class="chips">
@@ -105,6 +111,8 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
           <app-empty-state [title]="'education.myTeaching.empty' | transloco" />
         }
       </section>
+    } @else if (branch()) {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
@@ -144,18 +152,19 @@ export class MyTeachingPage {
     initialValue: new Map(),
   });
 
-  protected readonly mine = toSignal(
-    combineLatest([toObservable(this.context.activeBranchId), toObservable(this.term)]).pipe(
-      switchMap(([branchId, term]) =>
-        branchId
-          ? this.api
-              .myTeaching(branchId, term?.academicYearId ?? null, term?.id ?? null)
-              .pipe(catchError(() => of(null as MyTeaching | null)))
-          : of(null),
-      ),
-    ),
-    { initialValue: null },
-  );
+  protected readonly mine = Loaded.following(() => {
+    const branchId = this.context.activeBranchId();
+    const term = this.term();
+    // The term says of which year: it comes first, unless the terms could not be read.
+    return branchId && !this.terms.loading()
+      ? this.api.myTeaching(branchId, term?.academicYearId ?? null, term?.id ?? null)
+      : null;
+  });
+
+  /** The terms too when they failed: my teaching follows them. */
+  protected tryAgain(): void {
+    (this.terms.failed() ? this.terms : this.mine).reload();
+  }
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();

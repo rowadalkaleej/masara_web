@@ -18,7 +18,8 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { AuthService, EffectiveSettingsService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, debounceTime, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, of, tap, switchMap } from 'rxjs';
+import { Loaded } from '../../data/loaded';
 import { DefinitionApis } from '../../definitions/definition.api';
 import {
   DefinitionScreenConfig,
@@ -31,7 +32,6 @@ import { formatAttribute, linkedNames } from '../../definitions/definition-text'
 import {
   DefinitionListItem,
   DefinitionListQuery,
-  DefinitionPage,
   DefinitionSummary,
 } from '../../definitions/definition.models';
 import { DefinitionTypes } from '../../definitions/definition-types';
@@ -47,7 +47,6 @@ import { DefinitionActions } from './definition-actions.service';
 import { DefinitionPicker } from '../fields/definition-picker';
 import { moduleAbove } from '../../definitions/pages-above';
 
-const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 const NO_MARKS: ReadonlyMap<string, string> = new Map();
 
 /**
@@ -211,12 +210,14 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
 
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="paging().page"
       [pageSize]="paging().pageSize"
       [sort]="paging().sort"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       (pageChange)="paging.set($event)"
     >
       <ng-template #cell let-row let-column="column">
@@ -345,8 +346,6 @@ export class DefinitionListPage {
   );
   protected readonly attributeFilters = signal<Record<string, string | null>>({});
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(true);
-  private readonly reload = signal(0);
   private readonly parents = signal<Map<string, DefinitionSummary>>(new Map());
 
   private readonly translations = translationChanges();
@@ -413,7 +412,6 @@ export class DefinitionListPage {
   });
 
   private readonly query = computed<DefinitionListQuery>(() => {
-    this.reload();
     const paging = this.paging();
     const config = this.config();
     return {
@@ -431,26 +429,11 @@ export class DefinitionListPage {
     };
   });
 
-  protected readonly result = toSignal(
-    toObservable(this.query).pipe(
-      debounceTime(250),
-      switchMap((query) => {
-        this.loading.set(true);
-        return this.apis
-          .for(this.config().type)
-          .list(query)
-          .pipe(
-            catchError(() => of(EMPTY)),
-            map((page) => {
-              this.loading.set(false);
-              this.loadParents(page.items);
-              return page;
-            }),
-          );
-      }),
-      startWith(EMPTY),
-    ),
-    { requireSync: true },
+  protected readonly list = Loaded.paged(() =>
+    this.apis
+      .for(this.config().type)
+      .list(this.query())
+      .pipe(tap((page) => this.loadParents(page.items))),
   );
 
   protected readonly above = computed(() => [moduleAbove(this.config().type)]);
@@ -508,19 +491,19 @@ export class DefinitionListPage {
 
   protected async toggle(row: DefinitionListItem): Promise<void> {
     if (await this.actions.toggle(this.config().type, row)) {
-      this.reload.update((n) => n + 1);
+      this.list.reload();
     }
   }
 
   protected async markReviewed(row: DefinitionListItem): Promise<void> {
     if (await this.actions.review(this.config().type, row)) {
-      this.reload.update((n) => n + 1);
+      this.list.reload();
     }
   }
 
   protected async remove(row: DefinitionListItem): Promise<void> {
     if (await this.actions.delete(this.config().type, row)) {
-      this.reload.update((n) => n + 1);
+      this.list.reload();
     }
   }
 
@@ -533,7 +516,7 @@ export class DefinitionListPage {
         .list({ page: 1, pageSize: 100, sort: 'sequence', parentId, roots: !parentId }),
     );
     if (await this.actions.reorder(config.type, parentId, page.items)) {
-      this.reload.update((n) => n + 1);
+      this.list.reload();
     }
   }
 

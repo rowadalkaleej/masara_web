@@ -57,16 +57,7 @@ import {
   translationChanges,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import {
-  catchError,
-  combineLatest,
-  debounceTime,
-  firstValueFrom,
-  map,
-  of,
-  startWith,
-  switchMap,
-} from 'rxjs';
+import { catchError, combineLatest, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import {
   AcademicYearItem,
@@ -74,7 +65,6 @@ import {
   GroupInput,
   GroupItem,
   GroupStatus,
-  Page,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
@@ -86,8 +76,6 @@ export const GROUP_TONE: Record<GroupStatus, TagTone> = {
   Active: 'success',
   Closed: 'neutral',
 };
-
-const EMPTY: Page<GroupItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 function localName(row: { nameAr: string; nameEn: string } | undefined, lang: string): string {
   return row ? (lang === 'ar' ? row.nameAr : row.nameEn) : '—';
@@ -242,7 +230,7 @@ export class CopyGroupsDialog {
           <button
             matButton="outlined"
             type="button"
-            [disabled]="!result().items.length"
+            [disabled]="!list.value()?.items.length"
             (click)="copy()"
           >
             <mat-icon svgIcon="content_copy" /> {{ 'education.groups.copy' | transloco }}
@@ -301,11 +289,13 @@ export class CopyGroupsDialog {
     </div>
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="paging().page"
       [pageSize]="paging().pageSize"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       (pageChange)="paging.set($event)"
     >
       <ng-template #cell let-row let-column="column">
@@ -369,8 +359,6 @@ export class GroupsList {
   protected readonly year = signal<string | null>(null);
   protected readonly status = signal<GroupStatus | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(true);
-  private readonly reload = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.groupsManage));
   private readonly translations = translationChanges();
   protected readonly lang = toSignal(this.transloco.langChanges$, {
@@ -408,33 +396,18 @@ export class GroupsList {
     ];
   });
 
-  protected readonly result = toSignal(
-    combineLatest([
-      toObservable(this.context.activeBranchId),
-      toObservable(this.search),
-      toObservable(this.year),
-      toObservable(this.status),
-      toObservable(this.paging),
-      toObservable(this.reload),
-    ]).pipe(
-      debounceTime(250),
-      switchMap(([branchId, search, academicYearId, status, paging]) => {
-        this.loading.set(!!branchId);
-        if (!branchId) return of(EMPTY);
-        return this.api
-          .groups({ branchId, academicYearId, status, search: search.trim(), ...paging })
-          .pipe(
-            catchError(() => of(EMPTY)),
-            map((p) => {
-              this.loading.set(false);
-              return p;
-            }),
-          );
-      }),
-      startWith(EMPTY),
-    ),
-    { requireSync: true },
-  );
+  protected readonly list = Loaded.paged(() => {
+    const branchId = this.context.activeBranchId();
+    return branchId
+      ? this.api.groups({
+          branchId,
+          academicYearId: this.year(),
+          status: this.status(),
+          search: this.search().trim(),
+          ...this.paging(),
+        })
+      : null;
+  });
 
   protected name(names: Map<string, DefinitionSummary>, id: string): string {
     return localName(names.get(id), this.lang());
@@ -453,7 +426,11 @@ export class GroupsList {
     const ref = this.dialog.open<CopyGroupsDialog, CopyDialogData, CopyDialogResult>(
       CopyGroupsDialog,
       {
-        data: { years: this.years(), sourceYearId: this.year(), groups: this.result().items },
+        data: {
+          years: this.years(),
+          sourceYearId: this.year(),
+          groups: this.list.value()?.items ?? [],
+        },
         width: '36rem',
         maxWidth: 'calc(100vw - 32px)',
       },
@@ -467,7 +444,7 @@ export class GroupsList {
           skipped: r.skippedCodes.length,
         });
         this.year.set(input.targetAcademicYearId);
-        this.reload.update((n) => n + 1);
+        this.list.reload();
       },
       error: (e: ApiError) => {
         const key = inlineApiErrorKey(e);

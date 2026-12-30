@@ -50,7 +50,6 @@ import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMa
 import {
   FamilyName,
   EnrolmentItem,
-  GuardianItem,
   STUDENT_STATUSES,
   StudentDetails,
   StudentStatus,
@@ -238,22 +237,28 @@ const IN_BAR = 3;
         <mat-tab [label]="'students.tabs.overview' | transloco">
           <div class="tab has-gap">
             <div class="cards has-gap">
-              <section class="card">
-                <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
-                @if (primary(); as g) {
-                  <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
-                } @else {
-                  <p class="muted">{{ 'students.guardians.none' | transloco }}</p>
-                }
-              </section>
-              <section class="card">
-                <h2 class="card-title">{{ 'students.overview.emergency' | transloco }}</h2>
-                @for (g of emergency(); track g.userId) {
-                  <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
-                } @empty {
-                  <p class="muted">—</p>
-                }
-              </section>
+              @if (guardians.failed()) {
+                <app-load-failed (retry)="guardians.reload()" />
+              } @else if (!guardians.value()) {
+                <app-skeleton kind="list" />
+              } @else {
+                <section class="card">
+                  <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
+                  @if (primary(); as g) {
+                    <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
+                  } @else {
+                    <p class="muted">{{ 'students.guardians.none' | transloco }}</p>
+                  }
+                </section>
+                <section class="card">
+                  <h2 class="card-title">{{ 'students.overview.emergency' | transloco }}</h2>
+                  @for (g of emergency(); track g.userId) {
+                    <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
+                  } @empty {
+                    <p class="muted">—</p>
+                  }
+                </section>
+              }
               <section class="card">
                 <h2 class="card-title">{{ 'students.overview.basics' | transloco }}</h2>
                 <dl class="fields">
@@ -304,11 +309,13 @@ const IN_BAR = 3;
             </div>
           </ng-template>
         </mat-tab>
-        <mat-tab [label]="'students.tabs.grades' | transloco">
-          <ng-template matTabContent>
-            <div class="tab has-gap"><app-file-grades [student]="s" /></div>
-          </ng-template>
-        </mat-tab>
+        @if (canViewResults()) {
+          <mat-tab [label]="'students.tabs.grades' | transloco">
+            <ng-template matTabContent>
+              <div class="tab has-gap"><app-file-grades [student]="s" /></div>
+            </ng-template>
+          </mat-tab>
+        }
         <mat-tab [label]="'students.tabs.previousSchools' | transloco">
           <ng-template matTabContent>
             <div class="tab has-gap">
@@ -409,6 +416,10 @@ export class StudentFile implements HasUnsavedChanges {
   private readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
   private readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
   protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
+  /** Whom the API gives the results to. */
+  protected readonly canViewResults = computed(() =>
+    this.auth.hasPermissionAny([SP.scoresView, SP.resultsApprove]),
+  );
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */
   private readonly contributedTabs = (inject(STUDENT_FILE_TABS, { optional: true }) ?? []).flat();
@@ -563,15 +574,15 @@ export class StudentFile implements HasUnsavedChanges {
     ];
   });
 
-  private readonly guardians = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) => this.api.guardians(id).pipe(catchError(() => of([] as GuardianItem[])))),
-    ),
-    { initialValue: [] as GuardianItem[] },
+  protected readonly guardians = Loaded.following(() => {
+    this.reload();
+    return this.api.guardians(this.id());
+  }, this.id);
+  protected readonly primary = computed(
+    () => this.guardians.value()?.find((g) => g.isPrimary) ?? null,
   );
-  protected readonly primary = computed(() => this.guardians().find((g) => g.isPrimary) ?? null);
   protected readonly emergency = computed(() =>
-    this.guardians().filter((g) => g.isEmergencyContact),
+    (this.guardians.value() ?? []).filter((g) => g.isEmergencyContact),
   );
 
   private readonly enrolments = toSignal(
@@ -609,8 +620,9 @@ export class StudentFile implements HasUnsavedChanges {
       const key = this.openTab();
       const index = this.extraTabs().findIndex((t) => t.key === key);
       if (key && index >= 0 && this.loaded()) {
-        // Overview, personal, family, [relations], enrolment, grades, previous schools come first.
-        untracked(() => this.tab.set((this.canViewRelations() ? 7 : 6) + index));
+        // Overview, personal, family, [relations], enrolment, [grades], previous schools come first.
+        const own = 5 + Number(this.canViewRelations()) + Number(this.canViewResults());
+        untracked(() => this.tab.set(own + index));
       }
     });
   }

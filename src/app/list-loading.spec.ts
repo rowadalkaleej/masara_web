@@ -1,4 +1,8 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -22,11 +26,11 @@ import { identityMeRoutes } from '@modules/identity/identity-me.routes';
 import { identityRoutes } from '@modules/identity/identity.routes';
 import { notificationsRoutes } from '@modules/notifications/notifications.routes';
 import { organizationRoutes } from '@modules/organization/organization.routes';
-import { studentsRoutes } from '@modules/students/students.routes';
+import { myChildrenRoutes, studentsRoutes } from '@modules/students/students.routes';
 
 const page = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
-describe('a list, while it is read for the first time', () => {
+describe('a list that is read for the first time', () => {
   afterEach(() => vi.useRealTimers());
 
   async function open(url: string) {
@@ -45,6 +49,7 @@ describe('a list, while it is read for the first time', () => {
             { path: 'education', children: educationRoutes },
             { path: 'identity', children: identityRoutes },
             { path: 'me', children: identityMeRoutes },
+            { path: 'my-children', children: myChildrenRoutes },
             { path: 'notifications', children: notificationsRoutes },
             { path: 'organization', children: organizationRoutes },
             { path: 'students', children: studentsRoutes },
@@ -95,26 +100,42 @@ describe('a list, while it is read for the first time', () => {
     harness.detectChanges();
     const el = harness.fixture.nativeElement as HTMLElement;
     const http = TestBed.inject(HttpTestingController);
+    /** A few times, as an answer can lead to another request. The failure of one cancels those beside it. */
+    const settle = async (respond: (request: TestRequest) => void) => {
+      for (let i = 0; i < 4; i++) {
+        http.match(() => true).forEach((r) => !r.cancelled && respond(r));
+        await vi.advanceTimersByTimeAsync(300);
+        harness.detectChanges();
+      }
+    };
     return {
       el,
       wait: async () => {
         await vi.advanceTimersByTimeAsync(300);
         harness.detectChanges();
       },
-      /** Every request gets an empty answer: a page of a list, or a list. */
-      answer: async () => {
-        for (let i = 0; i < 4; i++) {
-          http.match(() => true).forEach((r) => r.flush(isPage(r.request.url) ? page : []));
-          await vi.advanceTimersByTimeAsync(300);
-          harness.detectChanges();
-        }
+      /** Every request gets an empty answer: a page of a list, a list, or what holds one. */
+      answer: () => settle((r) => r.flush(emptyAnswer(r.request.url))),
+      /** Every request fails as when the server cannot be reached for a moment. */
+      fail: () => settle((r) => r.flush(null, { status: 503, statusText: 'Service Unavailable' })),
+      retry: () => {
+        const buttons = [...el.querySelectorAll<HTMLButtonElement>('app-load-failed button')];
+        expect(buttons).toHaveLength(1);
+        buttons[0].click();
+        harness.detectChanges();
       },
     };
   }
-  /** These answer with the whole list. */
-  const isPage = (url: string) => !/lookup|types|years|cities|sessions$|options|lists\//.test(url);
+  const emptyAnswer = (url: string) => {
+    if (url.endsWith('/notifications/me')) return { unreadCount: 0, page };
+    if (url.endsWith('/me/teaching')) return { subjects: [], grades: [], assignments: [] };
+    // These answer with the whole list.
+    return /lookup|types|years|cities|sessions$|options|lists\/|terms$|my-children$/.test(url)
+      ? []
+      : page;
+  };
 
-  it.each([
+  const LISTS = [
     ['/identity/users', 'table.empty'],
     ['/identity/roles', 'table.empty'],
     ['/identity/security-activity', 'identity.events.empty'],
@@ -123,11 +144,18 @@ describe('a list, while it is read for the first time', () => {
     ['/configuration/history', 'configuration.history.empty'],
     ['/students', 'students.list.empty'],
     ['/students/parents', 'students.parents.empty'],
+    ['/education/academic-years', 'education.years.empty'],
     ['/education/groups', 'definitions.list.empty'],
     ['/education/teachers', 'education.teachers.empty'],
+    ['/education/assignments', 'education.assignments.noYear'],
+    ['/education/my-teaching', 'education.myTeaching.empty'],
     ['/education/subjects', 'definitions.list.empty'],
     ['/notifications/deliveries', 'notifications.deliveries.empty'],
-  ])('says that it loads, and only then that it is empty: %s', async (url, empty) => {
+    ['/notifications', 'notifications.empty'],
+    ['/my-children', 'students.myChildren.empty'],
+  ];
+
+  it.each(LISTS)('says that it loads, and only then that it is empty: %s', async (url, empty) => {
     const { el, wait, answer } = await open(url);
     const loads = () => {
       expect(el.textContent).not.toContain(empty);
@@ -140,4 +168,21 @@ describe('a list, while it is read for the first time', () => {
     expect(el.textContent).toContain(empty);
     expect(el.querySelector('app-skeleton')).toBeNull();
   });
+
+  it.each(LISTS)(
+    'says that it could not be read, never that it is empty, and tries again: %s',
+    async (url, empty) => {
+      const { el, wait, answer, fail, retry } = await open(url);
+      await wait();
+      await fail();
+      expect(el.textContent).toContain('common.loadFailed');
+      expect(el.textContent).not.toContain(empty);
+      expect(el.querySelector('app-skeleton')).toBeNull();
+      retry();
+      expect(el.querySelector('app-skeleton')).not.toBeNull();
+      await answer();
+      expect(el.textContent).toContain(empty);
+      expect(el.textContent).not.toContain('common.loadFailed');
+    },
+  );
 });

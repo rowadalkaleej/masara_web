@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -13,26 +13,19 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   PageQuery,
   translationChanges,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import { catchError, combineLatest, debounceTime, map, of, startWith, switchMap } from 'rxjs';
-import {
-  Page,
-  STUDENT_STATUSES,
-  StudentListItem,
-  StudentStatus,
-  YearOption,
-} from '../data-access/models';
+import { catchError, of } from 'rxjs';
+import { STUDENT_STATUSES, StudentStatus, YearOption } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
 import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
-
-const EMPTY: Page<StudentListItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 /**
  * Students of the active branch: search by name, number or ID; filters year, grade, group and status. A teacher who
@@ -140,11 +133,13 @@ const EMPTY: Page<StudentListItem> = { items: [], page: 1, pageSize: 20, totalCo
     </div>
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="paging().page"
       [pageSize]="paging().pageSize"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       (pageChange)="paging.set($event)"
     >
       <ng-template #cell let-row let-column="column">
@@ -189,7 +184,6 @@ export class StudentsList {
   protected readonly yearId = signal<string | null>(null);
   protected readonly gradeId = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(true);
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
   protected readonly assignedOnly = computed(
     () =>
@@ -218,33 +212,17 @@ export class StudentsList {
     ];
   });
 
-  protected readonly result = toSignal(
-    combineLatest([
-      toObservable(this.context.activeBranchId),
-      toObservable(this.search),
-      toObservable(this.status),
-      toObservable(this.yearId),
-      toObservable(this.gradeId),
-      toObservable(this.paging),
-    ]).pipe(
-      debounceTime(250),
-      switchMap(([branchId, search, status, academicYearId, gradeId, paging]) => {
-        this.loading.set(!!branchId);
-        if (!branchId) return of(EMPTY);
-        const query = { branchId, search: search.trim(), ...paging };
-        const request = this.assignedOnly()
-          ? this.api.assigned(query)
-          : this.api.students({ ...query, status, academicYearId, gradeId });
-        return request.pipe(
-          catchError(() => of(EMPTY)),
-          map((p) => {
-            this.loading.set(false);
-            return p;
-          }),
-        );
-      }),
-      startWith(EMPTY),
-    ),
-    { requireSync: true },
-  );
+  protected readonly list = Loaded.paged(() => {
+    const branchId = this.context.activeBranchId();
+    if (!branchId) return null;
+    const query = { branchId, search: this.search().trim(), ...this.paging() };
+    return this.assignedOnly()
+      ? this.api.assigned(query)
+      : this.api.students({
+          ...query,
+          status: this.status(),
+          academicYearId: this.yearId(),
+          gradeId: this.gradeId(),
+        });
+  });
 }
