@@ -538,7 +538,8 @@ test.describe('in Arabic', () => {
     const { answer, release } = heldOptions();
     await simulate(page, list, answer);
     await page.goto('/students/st1');
-    await page.getByRole('tab').nth(3).click();
+    // By its name: a tab that the API allows later would move it.
+    await page.getByRole('tab', { name: 'التسجيل الدراسي' }).click();
     await page.locator('app-file-enrolment').getByRole('button').first().click();
     await list.select(page).click();
     await expect(page.getByRole('option')).toHaveText(['جارٍ التحميل']);
