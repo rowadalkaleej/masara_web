@@ -105,7 +105,7 @@ export class ParentsList {
   protected readonly branch = this.context.activeBranch;
   protected readonly search = signal('');
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   private readonly translations = translationChanges();
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
@@ -137,8 +137,8 @@ export class ParentsList {
     ]).pipe(
       debounceTime(250),
       switchMap(([branchId, search, paging]) => {
+        this.loading.set(!!branchId);
         if (!branchId) return of(EMPTY);
-        this.loading.set(true);
         return this.api.parents(branchId, { search: search.trim(), ...paging }).pipe(
           catchError(() => of(EMPTY)),
           map((p) => {
@@ -172,11 +172,17 @@ export class ParentsList {
       <section class="card">
         <dl class="fields">
           <dt>{{ 'students.guardians.phone' | transloco }}</dt>
-          <dd dir="ltr">{{ d.parent.phone ?? '—' }}</dd>
+          <dd>
+            <bdi dir="ltr">{{ d.parent.phone ?? '—' }}</bdi>
+          </dd>
           <dt>{{ 'students.guardians.email' | transloco }}</dt>
-          <dd dir="ltr">{{ d.parent.email }}</dd>
+          <dd>
+            <bdi dir="ltr">{{ d.parent.email }}</bdi>
+          </dd>
           <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
-          <dd dir="ltr">{{ d.parent.nationalId ?? '—' }}</dd>
+          <dd>
+            <bdi dir="ltr">{{ d.parent.nationalId ?? '—' }}</bdi>
+          </dd>
           <dt>{{ 'students.guardians.occupation' | transloco }}</dt>
           <dd>{{ d.parent.occupation ?? '—' }}</dd>
           <dt>{{ 'students.guardians.employer' | transloco }}</dt>

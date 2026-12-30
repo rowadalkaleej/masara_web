@@ -1,0 +1,90 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { AuthService, BranchContextService, provideTheme } from '@core';
+import { Subject, of } from 'rxjs';
+import { GroupResultRow } from '../data-access/models';
+import { StudentsApi } from '../data-access/students.api';
+import { ResultsApproval } from './results-approval';
+
+const row = { studentId: 's1', fullNameAr: 'سالم', fullNameEn: 'Salem', year: null };
+
+describe('the approval of results', () => {
+  async function open() {
+    const answers: Subject<GroupResultRow[]>[] = [];
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideRouter([]),
+        provideTheme(),
+        { provide: AuthService, useValue: { hasPermission: () => true } },
+        {
+          provide: BranchContextService,
+          useValue: { activeBranch: signal(null), activeBranchId: signal('b1') },
+        },
+        {
+          provide: StudentsApi,
+          useValue: {
+            years: () => of([{ id: 'y1', nameAr: 'عام', nameEn: 'Year', status: 'Active' }]),
+            groups: () => of({ items: [{ id: 'g1', nameAr: 'فصل', nameEn: 'Class' }] }),
+            groupResults: () => {
+              const answer = new Subject<GroupResultRow[]>();
+              answers.push(answer);
+              return answer;
+            },
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ResultsApproval);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    return {
+      el,
+      answers,
+      settle: () => fixture.whenStable(),
+      choose: async (id: string, option: string) => {
+        el.querySelector<HTMLElement>(`#${id}`)!.click();
+        await fixture.whenStable();
+        [...document.querySelectorAll<HTMLElement>('mat-option')]
+          .find((o) => o.textContent!.includes(option))!
+          .click();
+        await fixture.whenStable();
+      },
+    };
+  }
+
+  it('asks for a group, says that its results load, and only then that it has no students', async () => {
+    const { el, answers, settle, choose } = await open();
+    expect(el.textContent).toContain('students.approval.pick');
+    expect(el.querySelector('app-skeleton')).toBeNull();
+
+    await choose('results-group', 'فصل');
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
+    expect(el.textContent).not.toContain('students.scores.noStudents');
+
+    answers[0].next([]);
+    await settle();
+    expect(el.querySelector('app-skeleton')).toBeNull();
+    expect(el.textContent).toContain('students.scores.noStudents');
+  });
+
+  it('says that the results could not be read, and tries again', async () => {
+    const { el, answers, settle, choose } = await open();
+    await choose('results-group', 'فصل');
+    answers[0].error({ status: 503, code: 'unexpected' });
+    await settle();
+    expect(el.textContent).not.toContain('students.scores.noStudents');
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await settle();
+    answers[1].next([row as GroupResultRow]);
+    await settle();
+    expect(el.querySelector('a[href="/students/s1"]')).not.toBeNull();
+  });
+});

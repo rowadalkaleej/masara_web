@@ -31,8 +31,8 @@ import { DateField } from './date-field';
     <app-date-field
       inputId="from"
       label="From"
-      [ngModel]="from()"
-      (ngModelChange)="from.set($event)"
+      [ngModel]="from() ?? ''"
+      (ngModelChange)="from.set($event || null)"
     />
   `,
 })
@@ -40,7 +40,8 @@ class Host {
   readonly control = new FormControl('', { nonNullable: true, validators: Validators.required });
   readonly min = signal<string | null>(null);
   readonly max = signal<string | null>(null);
-  readonly from = signal('');
+  /** Null for none, as a filter keeps it. */
+  readonly from = signal<string | null>(null);
 }
 
 describe('DateField', () => {
@@ -224,7 +225,7 @@ describe('DateField', () => {
     await type('01/03/2026', 'from');
     expect(host.from()).toBe('2026-03-01');
     await type('01/03/20', 'from');
-    expect(host.from()).toBe('');
+    expect(host.from()).toBeNull();
     expect(field('from').value).toBe('01/03/20');
     await leave('from');
     expect(alerts()).toEqual(['Enter a valid date, like 31/12/2026.']);

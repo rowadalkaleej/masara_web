@@ -162,7 +162,9 @@ export class MyChildren {
               {{ (d.student.gender === 'Male' ? 'profile.male' : 'profile.female') | transloco }}
             </dd>
             <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
-            <dd dir="ltr">{{ d.student.idNumber }}</dd>
+            <dd>
+              <bdi dir="ltr">{{ d.student.idNumber }}</bdi>
+            </dd>
             <dt>{{ 'students.fields.primaryLanguage' | transloco }}</dt>
             <dd>
               {{
@@ -180,7 +182,9 @@ export class MyChildren {
             @if (d.family; as f) {
               <dl class="card fields">
                 <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
-                <dd dir="ltr">{{ f.familyCardNumber ?? '—' }}</dd>
+                <dd>
+                  <bdi dir="ltr">{{ f.familyCardNumber ?? '—' }}</bdi>
+                </dd>
                 <dt>{{ 'students.family.membersCount' | transloco }}</dt>
                 <dd>{{ f.membersCount ?? '—' }}</dd>
                 <dt>{{ 'students.family.sonsCount' | transloco }}</dt>

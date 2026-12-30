@@ -365,7 +365,7 @@ export class GroupsList {
   protected readonly year = signal<string | null>(null);
   protected readonly status = signal<GroupStatus | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   private readonly reload = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.groupsManage));
   private readonly translations = translationChanges();
@@ -415,8 +415,8 @@ export class GroupsList {
     ]).pipe(
       debounceTime(250),
       switchMap(([branchId, search, academicYearId, status, paging]) => {
+        this.loading.set(!!branchId);
         if (!branchId) return of(EMPTY);
-        this.loading.set(true);
         return this.api
           .groups({ branchId, academicYearId, status, search: search.trim(), ...paging })
           .pipe(

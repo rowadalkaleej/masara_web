@@ -185,7 +185,7 @@ export class BranchesList {
   protected readonly city = signal<string | null>(null);
   protected readonly status = signal<'active' | 'inactive' | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20, sort: 'code' });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   private readonly reload = signal(0);
 
   protected readonly cities = toSignal(this.api.cities().pipe(catchError(() => of<string[]>([]))), {

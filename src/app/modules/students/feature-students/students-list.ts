@@ -189,7 +189,7 @@ export class StudentsList {
   protected readonly yearId = signal<string | null>(null);
   protected readonly gradeId = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
   protected readonly assignedOnly = computed(
     () =>
@@ -229,8 +229,8 @@ export class StudentsList {
     ]).pipe(
       debounceTime(250),
       switchMap(([branchId, search, status, academicYearId, gradeId, paging]) => {
+        this.loading.set(!!branchId);
         if (!branchId) return of(EMPTY);
-        this.loading.set(true);
         const query = { branchId, search: search.trim(), ...paging };
         const request = this.assignedOnly()
           ? this.api.assigned(query)

@@ -195,7 +195,9 @@ import { studentsErrorKey } from '../ui/student-ui';
           <dt>{{ 'students.fields.name' | transloco }}</dt>
           <dd>{{ previewName() }}</dd>
           <dt>{{ 'students.fields.studentNumber' | transloco }}</dt>
-          <dd dir="ltr" class="mono">{{ prefix }}{{ student.controls.idNumber.value }}</dd>
+          <dd class="mono">
+            <bdi dir="ltr">{{ prefix }}{{ student.controls.idNumber.value }}</bdi>
+          </dd>
           <dt>{{ 'students.register.steps.parents' | transloco }}</dt>
           <dd>{{ guardians().length }}</dd>
           <dt>{{ 'students.register.steps.previousSchools' | transloco }}</dt>

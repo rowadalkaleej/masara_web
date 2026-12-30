@@ -140,6 +140,7 @@ const RING = 4;
 })
 export class SectionList {
   private readonly window = inject(DOCUMENT).defaultView!;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   private readonly known = signal<readonly SectionTitle[]>([]);
   /** In the order of the page. */
@@ -177,6 +178,8 @@ export class SectionList {
   }
 
   private follow(): void {
+    // In a tab that is not open, every title seems to stand at the top.
+    if (!this.host.isConnected) return;
     if (this.isLed) {
       this.isLed = false;
       return;

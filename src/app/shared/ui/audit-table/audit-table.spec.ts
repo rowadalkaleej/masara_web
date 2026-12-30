@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { LanguageService, provideTheme } from '@core';
-import { AuditEntry, AuditTable } from './audit-table';
+import { AuditEntry, AuditPage, AuditTable } from './audit-table';
 import { AuditReferences } from './record-names';
 
 const created: AuditEntry = {
@@ -116,6 +116,30 @@ describe('AuditTable', () => {
     fixture.componentRef.setInput('load', second);
     await draw();
     expect(second.mock.calls).toEqual([[1, 10]]);
+  });
+
+  it('says that nothing changed only once the history has been read', async () => {
+    TestBed.configureTestingModule({
+      imports: [
+        AuditTable,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideTheme()],
+    });
+    const fixture = TestBed.createComponent(AuditTable);
+    const answer = new Subject<AuditPage>();
+    fixture.componentRef.setInput('load', () => answer);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
+    expect(el.textContent).not.toContain('audit.empty');
+    answer.next({ items: [], page: 1, pageSize: 10, totalCount: 0 });
+    await fixture.whenStable();
+    expect(el.querySelector('app-skeleton')).toBeNull();
+    expect(el.textContent).toContain('audit.empty');
   });
 
   it('says that the history could not be loaded instead of that nothing changed, and tries again', async () => {

@@ -1,19 +1,34 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, DataTable, DataTableColumn, StatusBadge, translationChanges } from '@shared';
+import {
+  AppDatePipe,
+  DataTable,
+  DataTableColumn,
+  LoadFailed,
+  LoadedView,
+  StatusBadge,
+  translationChanges,
+} from '@shared';
 import { SessionItem } from '../data-access/models';
 
 /** Live sessions: device, address, started, last seen, expiry; the current one marked; end one. */
 @Component({
   selector: 'app-sessions-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppDatePipe, TranslocoPipe, MatButton, StatusBadge, DataTable],
+  imports: [AppDatePipe, TranslocoPipe, MatButton, StatusBadge, DataTable, LoadFailed],
   template: `
-    @if (sessions().length === 0) {
+    @if (sessions().failed()) {
+      <app-load-failed (retry)="sessions().reload()" />
+    } @else if (sessions().value()?.length === 0) {
       <p class="muted">{{ 'identity.sessions.none' | transloco }}</p>
     } @else {
-      <app-data-table [columns]="columns()" [items]="sessions()" [paginated]="false">
+      <app-data-table
+        [columns]="columns()"
+        [items]="sessions().value() ?? []"
+        [loading]="sessions().loading()"
+        [paginated]="false"
+      >
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('device') {
@@ -54,7 +69,7 @@ export class SessionsTable {
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
-  readonly sessions = input.required<SessionItem[]>();
+  readonly sessions = input.required<LoadedView<SessionItem[]>>();
   readonly allowEndCurrent = input(false);
   readonly end = output<SessionItem>();
 

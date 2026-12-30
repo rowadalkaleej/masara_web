@@ -465,6 +465,14 @@ describe("a guardian's page of their child's IEP", () => {
     expect(page.el.querySelectorAll('.card')).toHaveLength(0);
   });
 
+  it('says once that it loads', async () => {
+    const page = await openMyIep();
+    const says = [...page.el.querySelectorAll('[role=status]')].filter((s) =>
+      words(s)!.includes('common.loading'),
+    );
+    expect(says).toHaveLength(1);
+  });
+
   it('can be tried again when it could not be loaded', async () => {
     const page = await openMyIep();
     page.http.expectOne(MY_IEPS).flush(null, { status: 503, statusText: 'Unavailable' });

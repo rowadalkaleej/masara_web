@@ -71,7 +71,7 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
         <tbody>
           <tr class="fixed">
             <td>—</td>
-            <td dir="ltr">NOT_ASSESSED</td>
+            <td><bdi dir="ltr">NOT_ASSESSED</bdi></td>
             <td colspan="2">{{ 'catalog.scales.notAssessed' | transloco }}</td>
             <td colspan="2" class="muted">{{ 'catalog.scales.fixedRow' | transloco }}</td>
           </tr>

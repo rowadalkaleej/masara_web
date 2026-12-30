@@ -345,7 +345,7 @@ export class DefinitionListPage {
   );
   protected readonly attributeFilters = signal<Record<string, string | null>>({});
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   private readonly reload = signal(0);
   private readonly parents = signal<Map<string, DefinitionSummary>>(new Map());
 

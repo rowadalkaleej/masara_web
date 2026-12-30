@@ -210,7 +210,7 @@ export class UsersList implements OnInit {
   readonly sort = input<string>();
 
   protected readonly P = P;
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly roles = signal<RoleListItem[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
   private readonly translations = translationChanges();

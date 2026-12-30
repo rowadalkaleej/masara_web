@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -18,13 +18,14 @@ import { ApiError, BranchContextService, LanguageService, NotificationService } 
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   ListSelect,
+  LoadFailed,
   Loaded,
   LocalNamePipe,
   PageHeader,
   translationChanges,
   Skeleton,
 } from '@shared';
-import { Observable, catchError, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import {
   MasteryLevelItem,
   ScoreEntry,
@@ -64,6 +65,7 @@ const MAX_PERIODS = 4;
     MatButton,
     MatIcon,
     ListSelect,
+    LoadFailed,
     Skeleton,
   ],
   template: `
@@ -199,7 +201,9 @@ const MAX_PERIODS = 4;
             <tbody>
               @for (r of s.rows; track r.enrolmentId; let ri = $index) {
                 <tr>
-                  <td dir="ltr" class="mono">{{ r.studentNumber }}</td>
+                  <td class="mono">
+                    <bdi dir="ltr">{{ r.studentNumber }}</bdi>
+                  </td>
                   <th scope="row">{{ r | studentName }}</th>
                   @if (isLevels()) {
                     <td>
@@ -288,7 +292,9 @@ const MAX_PERIODS = 4;
           }
         </div>
       </section>
-    } @else if (subjectId()) {
+    } @else if (reading.failed()) {
+      <app-load-failed (retry)="reading.reload()" />
+    } @else if (reading.loading() || subjects.loading()) {
       <app-skeleton kind="list" />
     } @else {
       <p class="muted">{{ 'students.scores.pick' | transloco }}</p>
@@ -344,7 +350,6 @@ export class ScoreSheetPage {
   protected readonly period = signal(1);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  private readonly reload = signal(0);
   /** Edits not yet saved: enrolment → component (or "level") → value. */
   private readonly edits = signal(new Map<string, CellValue | string | null>());
   protected readonly dirty = computed(() => this.edits().size > 0);
@@ -375,36 +380,17 @@ export class ScoreSheetPage {
   );
   protected readonly isLevels = computed(() => this.subject()?.scale.layout === 'MasteryLevels');
 
-  private readonly query = computed(() => ({
-    groupId: this.groupId(),
-    termId: this.termId(),
-    gradeSubjectId: this.subject()?.scale.gradeSubjectId ?? '',
-    period: this.isLevels() ? this.period() : null,
-    reload: this.reload(),
-  }));
-
-  protected readonly sheet = toSignal(
-    toObservable(this.query).pipe(
-      switchMap((q) => {
-        this.edits.set(new Map());
-        if (!q.groupId || !q.termId || !q.gradeSubjectId) return of(null);
-        return this.api
-          .sheet({
-            groupId: q.groupId,
-            termId: q.termId,
-            gradeSubjectId: q.gradeSubjectId,
-            period: q.period,
-          })
-          .pipe(
-            catchError((e: ApiError) => {
-              this.error.set(studentsErrorKey(e));
-              return of(null);
-            }),
-          );
-      }),
-    ),
-    { initialValue: null },
-  );
+  protected readonly reading = Loaded.following(() => {
+    const [groupId, termId] = [this.groupId(), this.termId()];
+    const gradeSubjectId = this.subject()?.scale.gradeSubjectId;
+    const period = this.isLevels() ? this.period() : null;
+    // What was typed belongs to the sheet that goes away, or was just saved.
+    this.edits.set(new Map());
+    return groupId && termId && gradeSubjectId
+      ? this.api.sheet({ groupId, termId, gradeSubjectId, period })
+      : null;
+  });
+  protected readonly sheet = this.reading.value;
 
   protected readonly editable = computed(() => {
     const s = this.sheet();
@@ -586,7 +572,7 @@ export class ScoreSheetPage {
       next: () => {
         this.busy.set(false);
         this.notifications.success(message);
-        this.reload.update((n) => n + 1);
+        this.reading.reload();
       },
       error: (e: ApiError) => {
         this.busy.set(false);

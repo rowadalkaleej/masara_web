@@ -173,9 +173,13 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
           <ng-template matTabContent>
             <dl class="card fields">
               <dt>{{ nameKeys(config()).ar | transloco }}</dt>
-              <dd lang="ar" dir="rtl">{{ d.nameAr }}</dd>
+              <dd lang="ar">
+                <bdi dir="rtl">{{ d.nameAr }}</bdi>
+              </dd>
               <dt>{{ nameKeys(config()).en | transloco }}</dt>
-              <dd lang="en" dir="ltr">{{ d.nameEn }}</dd>
+              <dd lang="en">
+                <bdi dir="ltr">{{ d.nameEn }}</bdi>
+              </dd>
               @if (d.descriptionAr || d.descriptionEn) {
                 <dt>{{ 'definitions.fields.description' | transloco }}</dt>
                 <dd>
