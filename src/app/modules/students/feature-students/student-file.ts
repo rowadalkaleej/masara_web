@@ -558,7 +558,7 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly hasGrades = this.tabOf(this.results);
   protected readonly relations = this.ifGiven((id) => this.api.relations(id));
   protected readonly hasRelations = this.tabOf(this.relations);
-  /** The least that tells whether the API gives the log: to who may read it in the whole organization, whatever they hold in a branch. */
+  /** The least that tells whether the API gives the history. Who may not read it in the branch of the student does not ask. */
   private readonly log = this.ifGiven((id) =>
     this.canViewHistory() ? this.api.history(id, 1, 1) : null,
   );

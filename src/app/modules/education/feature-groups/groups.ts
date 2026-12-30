@@ -931,7 +931,7 @@ export class GroupDetailsPage {
     initialValue: this.transloco.getActiveLang(),
   });
   protected readonly canManage = computed(() => this.auth.hasPermission(P.groupsManage));
-  /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
+  /** By the answer of the API, which looks at the branch of the group. */
   protected readonly historyRefused = signal(false);
   protected readonly canViewHistory = computed(
     () => this.auth.permissions().has('audit.view') && !this.historyRefused(),
@@ -977,7 +977,7 @@ export class GroupDetailsPage {
   );
 
   protected readonly history = (page: number, pageSize: number) =>
-    this.api.history('Group', this.id(), page, pageSize);
+    this.api.groupHistory(this.id(), page, pageSize);
   protected readonly references = educationReferences();
 
   protected tryAgain(): void {

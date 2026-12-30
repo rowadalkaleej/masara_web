@@ -377,10 +377,18 @@ export class EducationApi {
     });
   }
 
-  /** Raises no message of its own, as `AuditTable` says it. */
+  /** Of what belongs to no branch. Raises no message of its own, as `AuditTable` says it. */
   history(entity: string, id: string, page: number, pageSize: number): Observable<AuditPage> {
     return this.http.get<AuditPage>(`${this.root}/audit`, {
       params: toParams({ entity, entityId: id, page, pageSize }),
+      context: silentErrors(),
+    });
+  }
+
+  /** The API goes by the branch of the group, whichever one is active. Raises no message of its own either. */
+  groupHistory(id: string, page: number, pageSize: number): Observable<AuditPage> {
+    return this.http.get<AuditPage>(`${this.base}/groups/${id}/history`, {
+      params: toParams({ page, pageSize }),
       context: silentErrors(),
     });
   }
