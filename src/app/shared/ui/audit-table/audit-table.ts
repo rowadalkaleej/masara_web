@@ -91,7 +91,7 @@ export interface AuditEntry {
   module: string | null;
   userId: string | null;
   userEmail: string | null;
-  /** Somebody whose account the reader cannot open. Without it, a row that names nobody was made by the platform. */
+  /** Somebody whom the reader may not know. Without it, a row that names nobody was made by the platform. */
   isActorHidden?: boolean;
   oldValues: Record<string, unknown> | null;
   newValues: Record<string, unknown> | null;
