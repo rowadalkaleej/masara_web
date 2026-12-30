@@ -236,6 +236,45 @@ test.describe('in Arabic', () => {
     }
   });
 
+  test('the tabs of a group show who each student is, also with a long name', async ({ page }) => {
+    const student = (id: string, fullNameAr: string) => ({
+      student: { id, studentNumber: id, fullNameAr, fullNameEn: null },
+      ...{ session: { id: `x-${id}`, canRecord: true }, runningSince: null },
+      isLeftOpenTooLong: false,
+    });
+    await page.route('**/api/**/sessions/groups/g1', (route) =>
+      route.fulfill({
+        json: {
+          ...{ id: 'g1', room: null },
+          sessions: [
+            student('s1', 'عبدالرحمن خالد محمد العبداللطيف المبارك'),
+            student('s2', 'عبدالرحمن خالد بن عبدالعزيز بن محمد العبداللطيف'),
+            student('s3', 'عبدالرحمن سعد بن عبدالعزيز بن محمد العبداللطيف'),
+          ],
+        },
+      }),
+    );
+    await page.setViewportSize({ width: 390, height: 900 });
+    await signIn(page, MOHAMED);
+    await page.goto('/iep/groups/g1');
+    const tabs = page.getByRole('tab');
+    await expect(tabs).toHaveCount(3);
+    for (const tab of await tabs.all()) {
+      const { height, isCut } = await tab.evaluate((el: HTMLElement) => ({
+        height: el.offsetHeight,
+        isCut: [...el.children].some(
+          (part) =>
+            !part.matches('.cdk-visually-hidden') &&
+            (part.scrollWidth > part.clientWidth + 1 || part.scrollHeight > part.clientHeight + 4),
+        ),
+      }));
+      expect(height).toBe(52);
+      expect(isCut).toBe(false);
+    }
+    await expect(tabs.first()).toHaveAccessibleName(/^عبدالرحمن خالد محمد العبداللطيف المبارك/);
+    expect(await faults(page)).toEqual([]);
+  });
+
   test('the count stands beside the bell', async ({ page }) => {
     await page.route('**/v1/notifications/me?*', (route) =>
       route.fulfill({ json: { unreadCount: 120, page: { items: [] } } }),

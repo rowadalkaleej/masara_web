@@ -123,8 +123,13 @@ export function faults(page: Page): Promise<string[]> {
       const spare = tab.offsetWidth - text.getBoundingClientRect().width;
       if (spare > 34) found.push(`${Math.round(spare)} px to spare in ${name(tab)}`);
       if (tab.getAttribute('aria-selected') !== 'true') continue;
-      const line = getComputedStyle(tab.querySelector('.mdc-tab-indicator__content') ?? tab);
-      if (line.borderTopWidth !== '3px' || line.borderTopColor !== 'rgb(38, 64, 137)') {
+      // Material draws it with an element of its own, and the board of a group as the border of the tab.
+      const drawn = tab.querySelector('.mdc-tab-indicator__content');
+      const style = getComputedStyle(drawn ?? tab);
+      const [width, color] = drawn
+        ? [style.borderTopWidth, style.borderTopColor]
+        : [style.borderBottomWidth, style.borderBottomColor];
+      if (width !== '3px' || color !== 'rgb(38, 64, 137)') {
         found.push(`no navy line of 3 px under ${name(tab)}`);
       }
     }
