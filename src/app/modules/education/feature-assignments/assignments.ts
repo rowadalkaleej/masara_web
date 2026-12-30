@@ -33,6 +33,7 @@ import {
   ListSelect,
   LoadFailed,
   Loaded,
+  LoadedView,
   LocalNamePipe,
   PageHeader,
   Skeleton,
@@ -41,7 +42,7 @@ import {
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
-import { firstValueFrom, forkJoin, map, of } from 'rxjs';
+import { Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import {
   AcademicYearItem,
@@ -50,12 +51,11 @@ import {
   CoverageRow,
   CoverageTeacher,
   GradeSubjectTermItem,
-  GroupItem,
   TeacherOption,
   TeachingAssignmentItem,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { definitionNames } from '../ui/branch-scope';
+import { readDefinitionNames } from '../ui/branch-scope';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** The year whose term is current (else the first listed), and that term. */
@@ -66,6 +66,8 @@ export function defaultYearAndTerm(terms: GradeSubjectTermItem[]): {
   const current = terms.find((t) => t.isCurrent) ?? terms[0];
   return { yearId: current?.academicYearId ?? null, termId: current?.id ?? null };
 }
+
+type Names = LoadedView<Map<string, DefinitionSummary>>;
 
 export interface AssignmentDialogData {
   branchId: string;
@@ -384,9 +386,6 @@ export class CopyAssignmentsDialog {
     MatButton,
     MatIconButton,
     MatIcon,
-    MatFormField,
-    MatSelect,
-    MatOption,
     ListSelect,
     DataTable,
     LoadFailed,
@@ -439,27 +438,24 @@ export class CopyAssignmentsDialog {
         <span class="filter-label" aria-hidden="true">{{
           'education.assignments.teacher' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="teacherFilter.value()"
-            (ngModelChange)="teacherFilter.set($event)"
-            [aria-label]="'education.assignments.teacher' | transloco"
-          >
-            <mat-option [value]="null">{{
-              'education.assignments.allTeachers' | transloco
-            }}</mat-option>
-            @for (t of teacherOptions(); track t.userId) {
-              <mat-option [value]="t.userId">{{ t.name }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          [ngModel]="teacherFilter.value()"
+          (ngModelChange)="teacherFilter.set($event)"
+          [list]="teachers"
+          [textOf]="nameOf"
+          [label]="'education.assignments.teacher' | transloco"
+          [allText]="'education.assignments.allTeachers' | transloco"
+        />
       </div>
     </div>
     @if (calendar.failed()) {
       <app-load-failed (retry)="calendar.reload()" />
-    } @else if (data.failed()) {
-      <app-load-failed (retry)="data.reload()" />
-    } @else if (data.value()?.coverage; as c) {
+    } @else if (coverage.failed()) {
+      <app-load-failed (retry)="coverage.reload()" />
+    } @else if (coverage.value(); as c) {
+      @if (partFailed()) {
+        <app-load-failed textKey="education.assignments.partFailed" (retry)="retryParts()" />
+      }
       @if (c.unassigned) {
         <div class="alert alert-warning" role="status">
           {{ 'education.assignments.unassigned' | transloco: { count: c.unassigned } }}
@@ -471,13 +467,13 @@ export class CopyAssignmentsDialog {
             @let r = asRow(row);
             @switch (column.field) {
               @case ('grade') {
-                {{ name(grades(), r.gradeId) }}
+                {{ name(grades, r.gradeId) }}
               }
               @case ('subject') {
                 @if (r.kind === 'ClassTeacher') {
                   <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
                 } @else {
-                  {{ name(subjects(), r.subjectId) }}
+                  {{ name(subjects, r.subjectId) }}
                 }
               }
               @case ('group') {
@@ -485,7 +481,7 @@ export class CopyAssignmentsDialog {
               }
               @case ('lead') {
                 @if (r.lead; as l) {
-                  <button type="button" class="link" [disabled]="!canManage()" (click)="edit(l)">
+                  <button type="button" class="link" [disabled]="!mayEdit()" (click)="edit(l)">
                     {{ personName(l) }}
                   </button>
                   @if (!l.stillTeacher) {
@@ -499,7 +495,7 @@ export class CopyAssignmentsDialog {
               }
               @case ('coTeachers') {
                 @for (t of r.coTeachers; track t.assignmentId) {
-                  <button type="button" class="link" [disabled]="!canManage()" (click)="edit(t)">
+                  <button type="button" class="link" [disabled]="!mayEdit()" (click)="edit(t)">
                     {{ personName(t) }}
                   </button>
                 } @empty {
@@ -507,14 +503,16 @@ export class CopyAssignmentsDialog {
                 }
               }
               @case ('actions') {
-                <button
-                  matIconButton
-                  type="button"
-                  (click)="assign(r)"
-                  [attr.aria-label]="'education.assignments.assign' | transloco"
-                >
-                  <mat-icon svgIcon="person_add" />
-                </button>
+                @if (canTell(r)) {
+                  <button
+                    matIconButton
+                    type="button"
+                    (click)="assign(r)"
+                    [attr.aria-label]="'education.assignments.assign' | transloco"
+                  >
+                    <mat-icon svgIcon="person_add" />
+                  </button>
+                }
               }
             }
           </ng-template>
@@ -573,12 +571,10 @@ export class TeachingAssignmentsPage {
   );
   private readonly years = computed(() => this.calendar.value()?.years ?? []);
   private readonly terms = computed(() => this.calendar.value()?.terms ?? []);
-  protected readonly grades = toSignal(definitionNames(this.apis, 'education.grade'), {
-    initialValue: new Map(),
-  });
-  protected readonly subjects = toSignal(definitionNames(this.apis, 'education.subject'), {
-    initialValue: new Map(),
-  });
+  protected readonly grades = Loaded.now(() => readDefinitionNames(this.apis, 'education.grade'));
+  protected readonly subjects = Loaded.now(() =>
+    readDefinitionNames(this.apis, 'education.subject'),
+  );
 
   protected readonly yearsWithTerms = this.calendar.map(({ years, terms }) => {
     const ids = new Set(terms.map((t) => t.academicYearId));
@@ -606,43 +602,47 @@ export class TeachingAssignmentsPage {
     set: (id: string | null) => this.pickedTeacher.set(id),
   };
 
-  /** All three or nothing: a row is changed with what the other two say. */
-  protected readonly data = Loaded.following(() => {
-    const branchId = this.context.activeBranchId();
-    const yearId = this.yearId();
-    return branchId && yearId
-      ? forkJoin({
-          coverage: this.api.coverage(branchId, yearId, this.termId.value()),
-          assignments: this.api.assignments(branchId, { academicYearId: yearId }),
-          groups: this.auth.hasPermission(P.groupsView)
-            ? this.api
-                .groups({ branchId, academicYearId: yearId, page: 1, pageSize: 200 })
-                .pipe(map((page) => page.items))
-            : of<GroupItem[]>([]),
-        })
-      : null;
-  });
-  private readonly assignments = computed(
-    () => new Map((this.data.value()?.assignments ?? []).map((a) => [a.id, a])),
-  );
-  private readonly groups = computed(
-    () => new Map((this.data.value()?.groups ?? []).map((g) => [g.id, g])),
-  );
+  /** The branch and year that the page is about. */
+  private about<T>(read: (branchId: string, academicYearId: string) => Observable<T> | null) {
+    return Loaded.following(() => {
+      const branchId = this.context.activeBranchId();
+      const yearId = this.yearId();
+      return branchId && yearId ? read(branchId, yearId) : null;
+    });
+  }
 
-  protected readonly teacherOptions = computed(() => {
-    const seen = new Map<string, string>();
-    for (const a of this.assignments().values()) {
-      if (!seen.has(a.userId))
-        seen.set(
-          a.userId,
-          this.personName({ fullName: a.teacherName, fullNameEn: a.teacherNameEn }),
-        );
-    }
-    return [...seen].map(([userId, name]) => ({ userId, name }));
+  /** The rows. What is read beside them only adds to them. */
+  protected readonly coverage = this.about((branchId, yearId) =>
+    this.api.coverage(branchId, yearId, this.termId.value()),
+  );
+  /** What the dialog changes: the coverage has neither the note, the last term nor the version. */
+  protected readonly assignments = this.about((branchId, academicYearId) =>
+    this.api.assignments(branchId, { academicYearId }),
+  );
+  protected readonly groups = this.about((branchId, academicYearId) =>
+    this.auth.hasPermission(P.groupsView)
+      ? this.api
+          .groups({ branchId, academicYearId, page: 1, pageSize: 200 })
+          .pipe(map((page) => new Map(page.items.map((g) => [g.id, g]))))
+      : null,
+  );
+  private readonly parts = [this.assignments, this.groups, this.grades, this.subjects];
+  protected readonly partFailed = computed(() => this.parts.some((part) => part.failed()));
+
+  protected readonly teachers = this.assignments.map((assignments) => {
+    const seen = new Map(
+      assignments.map((a) => [
+        a.userId,
+        this.personName({ fullName: a.teacherName, fullNameEn: a.teacherNameEn }),
+      ]),
+    );
+    return [...seen].map(([id, name]) => ({ id, name }));
   });
+  protected readonly mayEdit = computed(() => this.canManage() && !!this.assignments.value());
+  protected readonly nameOf = (teacher: { name: string }) => teacher.name;
 
   protected readonly rows = computed(() => {
-    const rows = this.data.value()?.coverage.rows ?? [];
+    const rows = this.coverage.value()?.rows ?? [];
     const only = this.teacherFilter.value();
     return only
       ? rows.filter((r) => r.lead?.userId === only || r.coTeachers.some((t) => t.userId === only))
@@ -672,14 +672,31 @@ export class TeachingAssignmentsPage {
     this.pickedTerm.set(null);
   }
 
-  protected name(names: Map<string, DefinitionSummary>, id: string | null): string {
-    const row = id ? names.get(id) : undefined;
+  /** Whether the row says which slot it is: nobody is assigned to one that cannot be told apart. */
+  protected canTell(r: CoverageRow): boolean {
+    return !(
+      (r.groupId && this.groups.failed()) ||
+      this.grades.failed() ||
+      (r.subjectId && this.subjects.failed())
+    );
+  }
+
+  protected retryParts(): void {
+    for (const part of this.parts) if (part.failed()) part.reload();
+  }
+
+  /** A name that could not be read is not "none". */
+  protected name(names: Names, id: string | null): string {
+    if (id && names.failed()) return this.transloco.translate('audit.nameUnavailable');
+    if (id && names.loading()) return '…';
+    const row = id ? names.value()?.get(id) : undefined;
     return row ? (this.lang() === 'ar' ? row.nameAr : row.nameEn) : '—';
   }
 
   protected groupName(id: string | null): string {
     if (!id) return this.transloco.translate('education.assignments.wholeGrade');
-    const g = this.groups().get(id);
+    if (this.groups.failed()) return this.transloco.translate('audit.nameUnavailable');
+    const g = this.groups.value()?.get(id);
     return g ? `${g.code} · ${this.lang() === 'ar' ? g.nameAr : g.nameEn}` : '…';
   }
 
@@ -711,13 +728,13 @@ export class TeachingAssignmentsPage {
         maxWidth: 'calc(100vw - 32px)',
       },
     );
-    if (await firstValueFrom(ref.afterClosed())) this.data.reload();
+    if (await firstValueFrom(ref.afterClosed())) this.changed();
   }
 
   protected async edit(t: CoverageTeacher): Promise<void> {
     const branchId = this.context.activeBranchId();
     const yearId = this.yearId();
-    const assignment = this.assignments().get(t.assignmentId);
+    const assignment = this.assignments.value()?.find((a) => a.id === t.assignmentId);
     if (!branchId || !yearId || !assignment || !this.canManage()) return;
     const ref = this.dialog.open<AssignmentDialog, AssignmentDialogData, boolean>(
       AssignmentDialog,
@@ -732,7 +749,12 @@ export class TeachingAssignmentsPage {
         maxWidth: 'calc(100vw - 32px)',
       },
     );
-    if (await firstValueFrom(ref.afterClosed())) this.data.reload();
+    if (await firstValueFrom(ref.afterClosed())) this.changed();
+  }
+
+  private changed(): void {
+    this.coverage.reload();
+    this.assignments.reload();
   }
 
   protected async copy(): Promise<void> {

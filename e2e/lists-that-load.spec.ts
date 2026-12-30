@@ -182,6 +182,9 @@ const ANSWERS: Record<string, unknown> = {
   '/education/groups': paged(GROUP),
   '/subjects/lookup': [names('s1', 'Reading')],
   '/assignments/coverage': COVERAGE,
+  '/education/branches/b1/assignments': [
+    { id: 'a1', userId: 'u2', teacherName: 'نورة', teacherNameEn: 'Noura', version: 1 },
+  ],
   '/teachers/lookup': [TEACHER],
   '/me/teaching': { subjects: [], grades: [], assignments: [] },
   '/identity/users': paged(),
@@ -239,6 +242,14 @@ const LISTS: List[] = [
     select: labelled('Term'),
     source: '/grade-subjects/terms',
     option: 'Autumn',
+  },
+  {
+    name: 'teacher to list the assignments of',
+    open: goto('/education/assignments'),
+    select: labelled('Teacher'),
+    source: '/education/branches/b1/assignments',
+    option: 'Noura',
+    all: 'All teachers',
   },
   {
     name: 'teacher to assign',
