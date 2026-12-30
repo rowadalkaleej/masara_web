@@ -79,10 +79,14 @@ import { SESSION_LINE } from './session-line';
             >
               @let name = one.student | iepStudentName;
               @let short = shortNames()[$index];
+              <bdi>{{ short }}</bdi>
               @if (short !== name) {
-                <bdi aria-hidden="true">{{ short }}</bdi>
+                <!-- After what can be seen, so that who says that to their computer finds the tab too. -->
+                <span class="cdk-visually-hidden"
+                  >(<bdi>{{ name }}</bdi
+                  >)</span
+                >
               }
-              <bdi [class.cdk-visually-hidden]="short !== name">{{ name }}</bdi>
               @if (marks()[$index]; as key) {
                 <small>{{ key | transloco }}</small>
               }

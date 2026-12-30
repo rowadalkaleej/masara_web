@@ -271,7 +271,9 @@ test.describe('in Arabic', () => {
       expect(height).toBe(52);
       expect(isCut).toBe(false);
     }
-    await expect(tabs.first()).toHaveAccessibleName(/^عبدالرحمن خالد محمد العبداللطيف المبارك/);
+    await expect(tabs.first()).toHaveAccessibleName(
+      /^عبدالرحمن المبارك \(عبدالرحمن خالد محمد العبداللطيف المبارك\)/,
+    );
     expect(await faults(page)).toEqual([]);
   });
 

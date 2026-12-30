@@ -95,15 +95,19 @@ describe('the board of a group', () => {
       };
     }
 
-    it('is the first and the family name, and the full one for a screen reader', async () => {
+    it('is the first and the family name, which a screen reader hears too, with the full one after it', async () => {
       const { shown, tabs } = await shownFor('Omar Khaled Ali Hassan', 'Omar Saad Ali Najjar');
       expect(shown).toEqual(['Omar Hassan', 'Omar Najjar']);
       const heard = tabs().map((t) => {
         const copy = t.cloneNode(true) as HTMLElement;
         copy.querySelectorAll('[aria-hidden=true], small').forEach((e) => e.remove());
-        return words(copy);
+        // Each part is a line of its own.
+        return [...copy.children].map(words).join(' ');
       });
-      expect(heard).toEqual(['Omar Khaled Ali Hassan', 'Omar Saad Ali Najjar']);
+      expect(heard).toEqual([
+        'Omar Hassan (Omar Khaled Ali Hassan)',
+        'Omar Najjar (Omar Saad Ali Najjar)',
+      ]);
     });
 
     it('is the full one for those who share the first and the family name', async () => {
