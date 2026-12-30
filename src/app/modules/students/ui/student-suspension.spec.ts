@@ -6,6 +6,8 @@ import { BASE, hands, setUp } from '../feature-erasure/testing';
 import { StudentFile } from '../feature-students/student-file';
 
 const T = 'students.suspension';
+/** What the menu has for who manages the file. */
+const MANAGE = ['students.file.status', 'students.file.photo'];
 const standing = {
   id: 'x2',
   reason: 'Waiting for the family',
@@ -72,7 +74,7 @@ describe('suspending on the student file', () => {
 
   it('suspends an active student with a reason, and shows it with who and when', async () => {
     const { el, choose, offered, submit, type, sent, read, dialog, http } = await open('Active');
-    expect(await offered()).not.toContain(`${T}.lift`);
+    expect(await offered()).toEqual([...MANAGE, `${T}.action`]);
     await choose(`${T}.action`);
     expect(dialog().textContent).toContain(`${T}.text`);
     await submit();
@@ -99,12 +101,12 @@ describe('suspending on the student file', () => {
 
   it('lifts it after a question', async () => {
     const { el, choose, offered, sent, read, asked } = await open('Suspended');
-    expect(await offered()).not.toContain(`${T}.action`);
+    expect(await offered()).toEqual([...MANAGE, `${T}.lift`]);
     await choose(`${T}.lift`);
     expect(asked).toHaveLength(1);
     (await sent(`${BASE}/s1/suspension/lift`)).flush({});
     await read('Active');
-    expect(await offered()).toContain(`${T}.action`);
+    expect(await offered()).toEqual([...MANAGE, `${T}.action`]);
     expect(el.querySelector('app-suspensions')).toBeNull();
   });
 
@@ -141,16 +143,16 @@ describe('suspending on the student file', () => {
 
   it('offers neither to who only manages the file, who still reads the reason', async () => {
     const active = await open('Active', [SP.studentsManage]);
-    expect(await active.offered()).not.toContain(`${T}.action`);
+    expect(await active.offered()).toEqual(MANAGE);
     TestBed.resetTestingModule();
     const suspended = await open('Suspended', [SP.studentsManage]);
-    expect(await suspended.offered()).not.toContain(`${T}.lift`);
+    expect(await suspended.offered()).toEqual(MANAGE);
     expect(suspended.el.textContent).toContain('Waiting for the family');
   });
 
   it('is not suspended before the student is active, and not by the menu of the statuses', async () => {
     const { choose, offered, settle } = await open('Applicant');
-    expect(await offered()).not.toContain(`${T}.action`);
+    expect(await offered()).toEqual(MANAGE);
     await choose('students.file.status');
     expect(menu()).toEqual(['Applicant', 'Active', 'Withdrawn', 'Transferred', 'Graduated']);
     document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();

@@ -105,12 +105,18 @@ describe('erasure on the student file', () => {
       holds: [{ reason: 'CourtCase' }],
     });
     expect(el.querySelector('.meta')!.textContent).toContain('hold.stands');
-    expect(await offered()).not.toContain('students.erasure.hold.action');
+    expect(await offered()).toEqual([
+      'students.erasure.request.record',
+      'students.erasure.hold.lift',
+    ]);
     await choose('hold.lift');
     expect(asked).toHaveLength(1);
     (await sent(`${BASE}/s1/erasure-hold/lift`)).flush(null);
     await answer(`${BASE}/erasure-holds`, []);
-    expect(await offered()).toContain('students.erasure.hold.action');
+    expect(await offered()).toEqual([
+      'students.erasure.request.record',
+      'students.erasure.hold.action',
+    ]);
     expect(el.textContent).not.toContain('hold.stands');
   });
 

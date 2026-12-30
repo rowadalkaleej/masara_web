@@ -159,7 +159,9 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
     await on.answer(`${BASE}/erasure-holds`, []);
     expect(allTexts(on.el)).not.toMatch(KEY);
     const text = translations.students.erasure;
-    for (const name of await on.offered()) expect(name).not.toMatch(KEY);
+    const offered = await on.offered();
+    expect(offered.length).toBeGreaterThan(0);
+    for (const name of offered) expect(name).not.toMatch(KEY);
     await on.choose(text.request.record);
     await on.answer(`${BASE}/s1/parents`, []);
     for (const asker of ERASURE_ASKERS) {
