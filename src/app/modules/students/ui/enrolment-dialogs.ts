@@ -134,6 +134,7 @@ export function termsOf(
           type="education.grade"
           formControlName="gradeId"
           [label]="'students.fields.grade' | transloco"
+          [branchId]="branchId()"
         />
       </app-form-field>
       <app-form-field [label]="'students.fields.program' | transloco" for="enrol-program">
@@ -142,6 +143,7 @@ export function termsOf(
           type="education.program"
           formControlName="programId"
           [label]="'students.fields.program' | transloco"
+          [branchId]="branchId()"
         />
       </app-form-field>
       <app-form-field
@@ -297,6 +299,7 @@ export interface EnrolmentDialogData {
                     type="education.grade"
                     formControlName="gradeId"
                     [label]="'students.fields.grade' | transloco"
+                    [branchId]="data.branchId"
                   />
                 </app-form-field>
                 <app-form-field [label]="'students.fields.program' | transloco" for="move-program">
@@ -305,6 +308,7 @@ export interface EnrolmentDialogData {
                     type="education.program"
                     formControlName="programId"
                     [label]="'students.fields.program' | transloco"
+                    [branchId]="data.branchId"
                   />
                 </app-form-field>
               }

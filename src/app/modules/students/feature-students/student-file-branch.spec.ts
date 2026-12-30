@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import {
   APP_CONFIG,
   AuthService,
+  DEFINITION_TYPES,
   EffectiveSettingsService,
   LanguageService,
   NotificationService,
@@ -25,6 +26,12 @@ import { StudentFile } from './student-file';
 
 const AUDIT = '/api/v1/audit';
 const RELATIONS = `${BASE}/s1/relations`;
+
+const definition = (name: string) => ({
+  ...{ type: `education.${name}`, api: `/education/${name}s`, route: `/education/${name}s` },
+  labelKey: name,
+});
+const [grade, program] = ['grade', 'program'].map(definition);
 
 @Component({ template: 'from another module' })
 class Contributed {}
@@ -63,6 +70,7 @@ describe('the file of a student of another branch', () => {
             calendar: () => 'gregorian',
           },
         },
+        { provide: DEFINITION_TYPES, multi: true, useValue: [grade, program] },
         { provide: ConfirmService, useValue: { ask: () => Promise.resolve(true) } },
         {
           provide: STUDENT_FILE_TABS,
@@ -397,4 +405,32 @@ describe('the file of a student of another branch', () => {
     expect(branches[YEARS]).toBe('jed');
     expect(branches[`${YEARS}/y1`]).toBe('jed');
   });
+
+  it.each(['enrol', 'move'])(
+    'looks for the grade and the program in the branch of the student: %s',
+    async (action) => {
+      const enrolment = {
+        ...{ id: 'e1', status: 'Enrolled', academicYearId: 'y1', gradeId: 'g1', programId: 'p1' },
+      };
+      const { openTab, press, read, branches } = await open({
+        own: [SP.enrolmentsManage],
+        answers: {
+          [`${BASE}/s1/enrolments`]: action === 'move' ? [enrolment] : [],
+          '/api/v1/education/academic-years/y1': { id: 'y1', terms: [] },
+        },
+      });
+      const lookups = ['grades', 'programs'].map((name) => `/api/v1/education/${name}/lookup`);
+      await openTab('students.tabs.enrolment');
+      await press(`students.enrolment.actions.${action}`);
+      await read();
+      // The names of what is chosen now.
+      if (action === 'move') expect(lookups.map((url) => branches[url])).toEqual(['jed', 'jed']);
+      for (const url of lookups) delete branches[url];
+      // The pickers wait a moment before they search.
+      await vi.waitFor(async () => {
+        await read();
+        expect(lookups.map((url) => branches[url])).toEqual(['jed', 'jed']);
+      });
+    },
+  );
 });

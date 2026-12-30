@@ -213,6 +213,8 @@ export class DefinitionPicker implements ControlValueAccessor {
   readonly allowed = input<readonly string[] | null>(null);
   /** Limit the options to entries with these attributes, among those the type's list is filtered by. */
   readonly attributes = input<Readonly<Record<string, string>> | null>(null);
+  /** The branch of the record that the choice is for, when it need not be the active one: whether the definitions may be read goes by it. */
+  readonly branchId = input<string>();
   /** How many matches are asked for. Raise it when many of them may be excluded. */
   readonly limit = input(30);
 
@@ -234,7 +236,9 @@ export class DefinitionPicker implements ControlValueAccessor {
     const [search, attributes] = [this.term().trim(), this.attributes()];
     if (attributes) return this.list(this.type(), search, attributes);
     const [parentId, ancestorId, limit] = [this.parentId(), this.ancestorId(), this.limit()];
-    return this.apis.for(this.type()).lookup({ search, parentId, ancestorId, limit });
+    return this.apis
+      .for(this.type())
+      .lookup({ search, parentId, ancestorId, limit }, false, this.branchId());
   });
   protected readonly failed = computed(() => this.found.failed() && !this.disabled());
   /** What stands in the list when it has nothing to choose. */
@@ -274,7 +278,10 @@ export class DefinitionPicker implements ControlValueAccessor {
     const read = (page: number) =>
       this.apis
         .for(type)
-        .list({ ...attributes, search, status: 'active', page, pageSize: this.limit() });
+        .list(
+          { ...attributes, search, status: 'active', page, pageSize: this.limit() },
+          this.branchId(),
+        );
     const excluded = new Set(this.exclude());
     const offered = (items: readonly DefinitionListItem[]) =>
       items.filter((i) => i.isEffectivelyActive && !excluded.has(i.id));
@@ -300,7 +307,7 @@ export class DefinitionPicker implements ControlValueAccessor {
     }
     this.apis
       .for(this.type())
-      .lookup({ ids, includeInactive: true, limit: ids.length })
+      .lookup({ ids, includeInactive: true, limit: ids.length }, false, this.branchId())
       // Those chosen have to stay without their names too: the next choice emits them all.
       .pipe(catchError(() => of(ids.map((id) => known.get(id) ?? this.unnamed(id)))))
       .subscribe((rows) => {
