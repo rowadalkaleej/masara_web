@@ -45,7 +45,6 @@ describe('the teaching assignments on the page of a teacher', () => {
           provide: EducationApi,
           useValue: {
             teacher: () => of(teacher),
-            years: () => of([]),
             assignments: () => {
               const answer = new Subject<TeachingAssignmentItem[]>();
               answers.push(answer);

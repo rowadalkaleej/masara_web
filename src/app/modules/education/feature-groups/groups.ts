@@ -39,7 +39,6 @@ import {
   DataTable,
   DataTableColumn,
   DefinitionApis,
-  DefinitionSummary,
   EmptyState,
   FormField,
   ListSelect,
@@ -67,7 +66,7 @@ import {
   GroupStatus,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { definitionNames } from '../ui/branch-scope';
+import { injectNameOf, readDefinitionNames } from '../ui/branch-scope';
 import { educationReferences } from '../ui/history-references';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
@@ -76,10 +75,6 @@ export const GROUP_TONE: Record<GroupStatus, TagTone> = {
   Active: 'success',
   Closed: 'neutral',
 };
-
-function localName(row: { nameAr: string; nameEn: string } | undefined, lang: string): string {
-  return row ? (lang === 'ar' ? row.nameAr : row.nameEn) : '—';
-}
 
 interface CopyDialogData {
   years: AcademicYearItem[];
@@ -305,19 +300,13 @@ export class CopyGroupsDialog {
             {{ row | localName }}
           }
           @case ('program') {
-            {{ row.programId ? name(programs(), row.programId) : '—' }}
+            {{ nameOf(programs, row.programId) }}
           }
           @case ('grade') {
-            {{
-              row.gradeId
-                ? name(grades(), row.gradeId)
-                : row.stageId
-                  ? name(stages(), row.stageId)
-                  : '—'
-            }}
+            {{ row.gradeId ? nameOf(grades, row.gradeId) : nameOf(stages, row.stageId) }}
           }
           @case ('year') {
-            {{ yearName(row.academicYearId) }}
+            {{ nameOf(yearNames, row.academicYearId) }}
           }
           @case ('status') {
             <app-tag [tone]="$any(tone)[row.status]">{{
@@ -364,15 +353,13 @@ export class GroupsList {
   });
 
   protected readonly years = Loaded.now(() => this.api.years());
-  protected readonly programs = toSignal(definitionNames(this.apis, 'education.program'), {
-    initialValue: new Map(),
-  });
-  protected readonly stages = toSignal(definitionNames(this.apis, 'education.stage'), {
-    initialValue: new Map(),
-  });
-  protected readonly grades = toSignal(definitionNames(this.apis, 'education.grade'), {
-    initialValue: new Map(),
-  });
+  protected readonly nameOf = injectNameOf();
+  protected readonly yearNames = this.years.map((years) => new Map(years.map((y) => [y.id, y])));
+  protected readonly programs = Loaded.now(() =>
+    readDefinitionNames(this.apis, 'education.program'),
+  );
+  protected readonly stages = Loaded.now(() => readDefinitionNames(this.apis, 'education.stage'));
+  protected readonly grades = Loaded.now(() => readDefinitionNames(this.apis, 'education.grade'));
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.lang();
@@ -401,20 +388,6 @@ export class GroupsList {
         })
       : null;
   });
-
-  protected name(names: Map<string, DefinitionSummary>, id: string): string {
-    return localName(names.get(id), this.lang());
-  }
-
-  /** A year that could not be read is not "none". */
-  protected yearName(id: string): string {
-    if (this.years.failed()) return this.transloco.translate('audit.nameUnavailable');
-    if (this.years.loading()) return '…';
-    return localName(
-      this.years.value()?.find((y) => y.id === id),
-      this.lang(),
-    );
-  }
 
   protected async copy(): Promise<void> {
     const branchId = this.context.activeBranchId();
@@ -834,17 +807,17 @@ export class GroupForm implements OnInit {
           }}</app-tag>
         </dd>
         <dt>{{ 'education.fields.academicYear' | transloco }}</dt>
-        <dd>{{ yearName(g.academicYearId) }}</dd>
+        <dd>{{ nameOf(years, g.academicYearId) }}</dd>
         <dt>{{ 'education.fields.program' | transloco }}</dt>
-        <dd>{{ name(programs(), g.programId) }}</dd>
+        <dd>{{ nameOf(programs, g.programId) }}</dd>
         <dt>{{ 'education.fields.stage' | transloco }}</dt>
-        <dd>{{ name(stages(), g.stageId) }}</dd>
+        <dd>{{ nameOf(stages, g.stageId) }}</dd>
         <dt>{{ 'education.fields.grade' | transloco }}</dt>
-        <dd>{{ name(grades(), g.gradeId) }}</dd>
+        <dd>{{ nameOf(grades, g.gradeId) }}</dd>
         <dt>{{ 'education.fields.domains' | transloco }}</dt>
         <dd>
           @for (d of g.domainIds; track d) {
-            <app-tag tone="information">{{ name(domains(), d) }}</app-tag>
+            <app-tag tone="information">{{ nameOf(domains, d) }}</app-tag>
           } @empty {
             —
           }
@@ -937,24 +910,16 @@ export class GroupDetailsPage {
     () => this.auth.permissions().has('audit.view') && !this.historyRefused(),
   );
 
-  protected readonly years = toSignal(
-    this.api.years(true).pipe(catchError(() => of([] as AcademicYearItem[]))),
-    {
-      initialValue: [] as AcademicYearItem[],
-    },
+  protected readonly nameOf = injectNameOf();
+  protected readonly years = Loaded.now(() =>
+    this.api.years(true).pipe(map((years) => new Map(years.map((y) => [y.id, y])))),
   );
-  protected readonly programs = toSignal(definitionNames(this.apis, 'education.program'), {
-    initialValue: new Map(),
-  });
-  protected readonly stages = toSignal(definitionNames(this.apis, 'education.stage'), {
-    initialValue: new Map(),
-  });
-  protected readonly grades = toSignal(definitionNames(this.apis, 'education.grade'), {
-    initialValue: new Map(),
-  });
-  protected readonly domains = toSignal(definitionNames(this.apis, 'catalog.domain'), {
-    initialValue: new Map(),
-  });
+  protected readonly programs = Loaded.now(() =>
+    readDefinitionNames(this.apis, 'education.program'),
+  );
+  protected readonly stages = Loaded.now(() => readDefinitionNames(this.apis, 'education.stage'));
+  protected readonly grades = Loaded.now(() => readDefinitionNames(this.apis, 'education.grade'));
+  protected readonly domains = Loaded.now(() => readDefinitionNames(this.apis, 'catalog.domain'));
 
   protected readonly group = toSignal(
     combineLatest([
@@ -982,17 +947,6 @@ export class GroupDetailsPage {
 
   protected tryAgain(): void {
     this.reload.update((n) => n + 1);
-  }
-
-  protected name(names: Map<string, DefinitionSummary>, id: string | null): string {
-    return id ? localName(names.get(id), this.lang()) : '—';
-  }
-
-  protected yearName(id: string): string {
-    return localName(
-      this.years().find((y) => y.id === id),
-      this.lang(),
-    );
   }
 
   protected async setStatus(g: GroupDetails, status: GroupStatus): Promise<void> {
