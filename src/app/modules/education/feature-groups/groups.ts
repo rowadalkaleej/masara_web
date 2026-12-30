@@ -352,9 +352,13 @@ export class GroupsList {
     initialValue: this.transloco.getActiveLang(),
   });
 
-  protected readonly years = Loaded.now(() => this.api.years());
+  private readonly allYears = Loaded.now(() => this.api.years(true));
+  /** To filter by and to copy to. The list has the groups of the archived ones too, so their names are read as well. */
+  protected readonly years = this.allYears.map((years) =>
+    years.filter((y) => y.status !== 'Archived'),
+  );
   protected readonly nameOf = injectNameOf();
-  protected readonly yearNames = this.years.map((years) => new Map(years.map((y) => [y.id, y])));
+  protected readonly yearNames = this.allYears.map((years) => new Map(years.map((y) => [y.id, y])));
   protected readonly programs = Loaded.now(() =>
     readDefinitionNames(this.apis, 'education.program'),
   );

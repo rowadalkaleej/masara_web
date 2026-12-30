@@ -3,9 +3,15 @@ import { openEducation } from '../feature-teachers/testing';
 
 const EDUCATION = '/api/v1/education';
 const named = (id: string, nameEn: string) => ({ id, code: id, nameAr: id, nameEn });
-/** Where the names are read from, and the answer. */
+const YEARS = [
+  { ...named('y2', 'Year 1449'), status: 'Planned' },
+  { ...named('y1', 'Year 1448'), status: 'Active' },
+  { ...named('y3', 'Year 1447'), status: 'Completed' },
+  { ...named('y0', 'Year 1440'), status: 'Archived' },
+];
+/** Where the names are read from, and the answer. The API gives the archived years only when they are asked for. */
 const NAMES = {
-  years: [`${EDUCATION}/academic-years`, [{ ...named('y1', 'Year 1448'), status: 'Active' }]],
+  years: [`${EDUCATION}/academic-years`, YEARS],
   programs: [`${EDUCATION}/programs/lookup`, [named('p1', 'Inclusion')]],
   stages: [`${EDUCATION}/stages/lookup`, [named('st1', 'Primary')]],
   grades: [`${EDUCATION}/grades/lookup`, [named('gr1', 'Grade one')]],
@@ -27,13 +33,16 @@ const alone = { ...withoutGrade, id: 'g3', programId: null, stageId: null };
 
 /** Opens a page of the groups. The names of `broken` cannot be read, and those of `late` are not there yet. */
 async function open(path: string, address: string, body: object, { broken, late }: Held) {
-  const may = ['education.structure.view', 'education.groups.view'];
+  const may = ['education.structure.view', 'education.groups.view', 'education.groups.manage'];
   const page = await openEducation(path, may, 'en');
   (await page.requestTo(address)).flush(body);
   for (const [part, [from, names]] of Object.entries(NAMES)) {
     for (const request of page.http.match((r) => r.url === from)) {
+      const leftOut = request.request.params.get('includeArchived') === 'false' ? 'Archived' : null;
       if (part === broken) request.flush(null, { status: 503, statusText: 'Unavailable' });
-      else if (part !== late) request.flush([...names]);
+      else if (part !== late) {
+        request.flush(names.filter((n) => !('status' in n) || n.status !== leftOut));
+      }
     }
   }
   await page.tick();
@@ -41,10 +50,14 @@ async function open(path: string, address: string, body: object, { broken, late 
 }
 
 describe('the list of groups', () => {
+  function openList(held: Held, items: object[]) {
+    const answer = { items, page: 1, pageSize: 20, totalCount: items.length };
+    return open('/education/groups', `${EDUCATION}/groups`, answer, held);
+  }
+
   /** The year, the program, and the grade or the stage of each group. */
   async function names(held: Held = {}, items: object[] = [group, withoutGrade, alone]) {
-    const answer = { items, page: 1, pageSize: 20, totalCount: items.length };
-    const { rows } = await open('/education/groups', `${EDUCATION}/groups`, answer, held);
+    const { rows } = await openList(held, items);
     return rows().map((row) =>
       ['year', 'program', 'grade'].map((column) =>
         row.querySelector(`.mat-column-${column}`)!.textContent.trim(),
@@ -64,6 +77,36 @@ describe('the list of groups', () => {
     expect(await names({}, [{ ...group, programId: 'p9' }])).toEqual([
       ['Year 1448', 'audit.nameUnavailable', 'Grade one'],
     ]);
+  });
+
+  it('names an archived year too', async () => {
+    expect(await names({}, [{ ...group, academicYearId: 'y0' }])).toEqual([
+      ['Year 1440', 'Inclusion', 'Grade one'],
+    ]);
+  });
+
+  it('offers no archived year, neither to filter by nor to copy groups to', async () => {
+    const { el, tick } = await openList({}, [group]);
+    /** What the list that opened last offers. */
+    const offered = () => {
+      const list = [...document.querySelectorAll('[role=listbox]')].at(-1)!;
+      return [...list.querySelectorAll('mat-option')].map((option) => option.textContent.trim());
+    };
+    const field = (label: string, root: ParentNode) =>
+      root.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
+    field('education.fields.academicYear', el).click();
+    await tick();
+    expect(offered()).toEqual(['education.groups.allYears', 'Year 1449', 'Year 1448', 'Year 1447']);
+    document.querySelector<HTMLElement>('mat-option')!.click();
+    await tick();
+
+    [...el.querySelectorAll('button')]
+      .find((b) => b.textContent.includes('education.groups.copy'))!
+      .click();
+    await tick();
+    field('education.groups.targetYear', document).click();
+    await tick();
+    expect(offered()).toEqual(['Year 1449', 'Year 1448', 'Year 1447']);
   });
 
   /** The list without the names of one part, which `mark` stands for. */
