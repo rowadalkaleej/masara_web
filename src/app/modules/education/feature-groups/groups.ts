@@ -870,7 +870,11 @@ export class GroupForm implements OnInit {
       @if (canViewHistory()) {
         <section class="card">
           <h2 class="card-title">{{ 'audit.history' | transloco }}</h2>
-          <app-audit-table [load]="history" [references]="references" />
+          <app-audit-table
+            [load]="history"
+            [references]="references"
+            (refused)="historyRefused.set(true)"
+          />
         </section>
       }
     } @else if (failed()) {
@@ -927,7 +931,11 @@ export class GroupDetailsPage {
     initialValue: this.transloco.getActiveLang(),
   });
   protected readonly canManage = computed(() => this.auth.hasPermission(P.groupsManage));
-  protected readonly canViewHistory = computed(() => this.auth.permissions().has('audit.view'));
+  /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
+  protected readonly historyRefused = signal(false);
+  protected readonly canViewHistory = computed(
+    () => this.auth.permissions().has('audit.view') && !this.historyRefused(),
+  );
 
   protected readonly years = toSignal(
     this.api.years(true).pipe(catchError(() => of([] as AcademicYearItem[]))),

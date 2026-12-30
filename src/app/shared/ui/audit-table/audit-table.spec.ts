@@ -81,6 +81,26 @@ describe('AuditTable', () => {
     expect(values).toEqual(['—', 'Edited', '1', '2']);
   });
 
+  it.each([403, 404])('shows nothing, and says so, when the API refuses it: %i', async (status) => {
+    TestBed.configureTestingModule({
+      imports: [
+        AuditTable,
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideTheme()],
+    });
+    const fixture = TestBed.createComponent(AuditTable);
+    const refused = vi.fn();
+    fixture.componentInstance.refused.subscribe(refused);
+    fixture.componentRef.setInput('load', () => throwError(() => ({ status, code: 'x' })));
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent).toBe('');
+    expect(refused).toHaveBeenCalledOnce();
+  });
+
   it('starts another history at its first page, with one request', async () => {
     TestBed.configureTestingModule({
       imports: [

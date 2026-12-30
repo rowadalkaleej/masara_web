@@ -104,6 +104,7 @@ export class DefinitionApi {
     return this.http.get<DefinitionRevision>(`${this.base}/${id}/revisions/${revision}`);
   }
 
+  /** Raises no message of its own, as `AuditTable` says it. */
   history(id: string, page: number, pageSize: number): Observable<AuditPage> {
     const entity = auditEntityOf(this.type);
     // A generic definition is read by its id alone, so that what its module keeps about it in another table
@@ -111,6 +112,7 @@ export class DefinitionApi {
     const source = entity === GENERIC_ENTITY ? { module: this.type.split('.')[0] } : { entity };
     return this.http.get<AuditPage>(`${this.root}/audit`, {
       params: toParams({ ...source, entityId: id, page, pageSize }),
+      context: silentErrors(),
     });
   }
 }

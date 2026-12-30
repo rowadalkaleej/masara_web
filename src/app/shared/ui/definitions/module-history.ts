@@ -8,7 +8,8 @@ import {
   input,
   runInInjectionContext,
 } from '@angular/core';
-import { APP_CONFIG, toParams } from '@core';
+import { Router } from '@angular/router';
+import { APP_CONFIG, FORBIDDEN_PATH, silentErrors, toParams } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tap } from 'rxjs';
 import { DefinitionScreenConfig } from '../../definitions/definition-config';
@@ -35,11 +36,13 @@ import { DefinitionHistoryReader } from './definition-history';
       [describe]="reader.describe"
       [references]="names()"
       [subject]="configs().length ? reader.subject : null"
+      (refused)="showForbidden()"
     />
   `,
 })
 export class ModuleHistory {
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   private readonly root = `${inject(APP_CONFIG).apiBaseUrl}/v1`;
   protected readonly reader = inject(DefinitionHistoryReader);
 
@@ -62,10 +65,16 @@ export class ModuleHistory {
 
   protected readonly above = computed(() => [moduleAbove(this.module())]);
 
+  /** The route lets in who holds the permission in a branch. The API asks for it in the whole organization. */
+  protected showForbidden(): void {
+    void this.router.navigateByUrl(FORBIDDEN_PATH, { skipLocationChange: true });
+  }
+
   protected readonly load = (page: number, pageSize: number) =>
     this.http
       .get<AuditPage>(`${this.root}/audit`, {
         params: toParams({ module: this.module(), page, pageSize }),
+        context: silentErrors(),
       })
       .pipe(
         tap(({ items }) =>

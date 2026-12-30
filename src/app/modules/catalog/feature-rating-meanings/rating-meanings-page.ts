@@ -173,6 +173,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
             [config]="config"
             [id]="m.id"
             [version]="m.version"
+            (refused)="historyRefused.set(true)"
           />
         }
       }
@@ -229,7 +230,11 @@ export class RatingMeaningsPage implements HasUnsavedChanges {
 
   protected readonly config = RATING_MEANINGS;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.specialEducationManage));
-  protected readonly canViewHistory = computed(() => this.auth.hasPermission(P.auditView));
+  /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
+  protected readonly historyRefused = signal(false);
+  protected readonly canViewHistory = computed(
+    () => this.auth.hasPermission(P.auditView) && !this.historyRefused(),
+  );
   protected readonly meanings = signal<RatingMeaning[]>([]);
   /** The texts of each meaning, by its id. */
   protected readonly form = new FormGroup<Record<string, MeaningForm>>({});

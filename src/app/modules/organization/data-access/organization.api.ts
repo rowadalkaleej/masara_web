@@ -84,9 +84,11 @@ export class OrganizationApi {
     });
   }
 
+  /** Raises no message of its own, as `AuditTable` says it. */
   branchHistory(id: string, page: number, pageSize: number): Observable<AuditPage> {
     return this.http.get<AuditPage>(`${this.base}/branches/${id}/history`, {
       params: toParams({ page, pageSize }),
+      context: silentErrors(),
     });
   }
 

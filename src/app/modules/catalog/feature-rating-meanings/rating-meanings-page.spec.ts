@@ -233,6 +233,18 @@ describe('RatingMeaningsPage', () => {
     expect(button(reader.el, 'audit.history')).toHaveLength(0);
   });
 
+  it('offers no history any more once the API refused one', async () => {
+    const { http, harness, el } = await open([...READER, 'audit.view']);
+    button(el, 'audit.history')[1].click();
+    harness.detectChanges();
+    http
+      .expectOne((r) => r.url === '/api/v1/audit')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    harness.detectChanges();
+    expect(button(el, 'audit.history')).toHaveLength(0);
+    expect(el.querySelector('app-load-failed')).toBeNull();
+  });
+
   it('shows the history of one meaning, with its old and new text', async () => {
     const { http, harness, el } = await open([...READER, 'audit.view']);
     button(el, 'audit.history')[1].click();
