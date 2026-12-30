@@ -182,60 +182,6 @@ test.describe('in Arabic', () => {
     await sorted;
   });
 
-  test('on a phone the Class Schedule opens on today, and another week on its first day', async ({
-    page,
-  }) => {
-    // The days are given, because today can be a day without school.
-    const day = (date: string, isPast: boolean) => ({
-      ...{ date, isSchoolDay: true, dayOffName: null, isPast },
-    });
-    const student = {
-      ...{ id: 's1', studentNumber: 'RA-1', fullNameAr: 'سالم الحربي', fullNameEn: 'Salem' },
-      ...{ gradeId: null, class: null, programId: null, services: [] },
-    };
-    const weekOf = (days: object[], startDate: string, endDate: string) => ({
-      schedule: {
-        ...{ startDate, endDate, today: '2026-04-08', isOver: false, state: 'None', version: null },
-        ...{ approvedBy: null, approvedAt: null, schoolDayMinutes: 300, nextStep: null },
-      },
-      ...{ days, students: [student], items: [], grades: [], programs: [], rooms: [] },
-      teachers: [{ id: 't1', fullName: 'منى', fullNameEn: 'Mona', days: [] }],
-    });
-    const now = weekOf(
-      ['05', '06', '07', '08', '09'].map((d) => day(`2026-04-${d}`, d < '08')),
-      ...(['2026-04-05', '2026-04-09'] as const),
-    );
-    const next = weekOf(
-      ['12', '13', '14', '15', '16'].map((d) => day(`2026-04-${d}`, false)),
-      ...(['2026-04-12', '2026-04-16'] as const),
-    );
-    await page.route(/\/api\/.*\/class-schedule(\?|$)/, (route) =>
-      route.fulfill({ json: route.request().url().includes('week=') ? next : now }),
-    );
-    await page.setViewportSize({ width: 390, height: 900 });
-    await signIn(page, HESSA);
-
-    /** Whether the whole column of a day can be seen beside the names, which stay at the start. */
-    const isInView = (day: string) =>
-      page
-        .getByRole('table')
-        .getByRole('columnheader')
-        .filter({ hasText: day })
-        .evaluate((head) => {
-          const names = head.parentElement!.firstElementChild!.getBoundingClientRect();
-          const frame = head.closest('.scroll')!.getBoundingClientRect();
-          const { left, right } = head.getBoundingClientRect();
-          return right <= names.left + 1 && left >= frame.left - 1;
-        });
-    for (const address of ['/iep/class-schedule', '/iep/class-schedule?by=teacher']) {
-      await page.goto(address);
-      await expect.poll(() => isInView('الأربعاء')).toBe(true);
-      await page.getByRole('button', { name: 'الأسبوع التالي' }).click();
-      await expect(page.getByRole('heading', { level: 2 }).first()).toContainText('12/04/2026');
-      await expect.poll(() => isInView('الأحد')).toBe(true);
-    }
-  });
-
   test('the tabs of a group show who each student is, also with a long name', async ({ page }) => {
     const student = (id: string, fullNameAr: string) => ({
       student: { id, studentNumber: id, fullNameAr, fullNameEn: null },
@@ -568,3 +514,95 @@ test('every message that the API can send has a name in both languages', async (
   );
   expect(missing).toEqual([]);
 });
+
+for (const { language, wednesday, sunday, nextWeek } of [
+  { language: 'ar', wednesday: 'الأربعاء', sunday: 'الأحد', nextWeek: 'الأسبوع التالي' },
+  { language: 'en', wednesday: 'Wednesday', sunday: 'Sunday', nextWeek: 'Next week' },
+] as const) {
+  test.describe(`in ${language}`, () => {
+    test.use({ language });
+
+    test('on a phone the Class Schedule opens on today, and another week or month on its first day', async ({
+      page,
+    }) => {
+      // The days are given, because today can be a day without school.
+      const day = (date: string, isPast: boolean) => ({
+        ...{ date, isSchoolDay: true, dayOffName: null, isPast },
+      });
+      const student = {
+        ...{ id: 's1', studentNumber: 'RA-1', fullNameAr: 'سالم الحربي', fullNameEn: 'Salem' },
+        ...{ gradeId: null, class: null, programId: null, services: [] },
+      };
+      const weekOf = (days: object[], startDate: string, endDate: string) => ({
+        schedule: {
+          ...{
+            startDate,
+            endDate,
+            today: '2026-04-08',
+            isOver: false,
+            state: 'None',
+            version: null,
+          },
+          ...{ approvedBy: null, approvedAt: null, schoolDayMinutes: 300, nextStep: null },
+        },
+        ...{ days, students: [student], items: [], grades: [], programs: [], rooms: [] },
+        teachers: [{ id: 't1', fullName: 'منى', fullNameEn: 'Mona', days: [] }],
+      });
+      const now = weekOf(
+        ['05', '06', '07', '08', '09'].map((d) => day(`2026-04-${d}`, d < '08')),
+        ...(['2026-04-05', '2026-04-09'] as const),
+      );
+      const next = weekOf(
+        ['12', '13', '14', '15', '16'].map((d) => day(`2026-04-${d}`, false)),
+        ...(['2026-04-12', '2026-04-16'] as const),
+      );
+      await page.route(/\/api\/.*\/class-schedule(\?|$)/, (route) =>
+        route.fulfill({ json: route.request().url().includes('week=') ? next : now }),
+      );
+      const monthOf = (...weeks: string[][]) => ({
+        today: '2026-04-08',
+        days: weeks.flat().map((date) => ({ ...day(date, false), sessions: 1 })),
+        weeks: weeks.map((days) => ({
+          ...{ startDate: days[0], endDate: days.at(-1), state: 'None', version: null },
+          ...{ draftPlaces: 0, isOver: false },
+        })),
+      });
+      const april = monthOf(
+        ['05', '06', '07', '08', '09'].map((d) => `2026-04-${d}`),
+        ['12', '13', '14', '15', '16'].map((d) => `2026-04-${d}`),
+      );
+      const may = monthOf(['03', '04', '05', '06', '07'].map((d) => `2026-05-${d}`));
+      await page.route(/\/api\/.*\/class-schedule\/months\//, (route) =>
+        route.fulfill({ json: route.request().url().endsWith('2026-05') ? may : april }),
+      );
+      await page.setViewportSize({ width: 390, height: 900 });
+      await signIn(page, HESSA);
+
+      /** Whether the whole column of a day can be seen beside the names, which stay at the start. */
+      const isInView = (day: string) =>
+        page
+          .getByRole('table')
+          .getByRole('columnheader')
+          .filter({ hasText: day })
+          .evaluate((head, isRtl) => {
+            const names = head.parentElement!.firstElementChild!.getBoundingClientRect();
+            const frame = head.closest('.scroll')!.getBoundingClientRect();
+            const { left, right } = head.getBoundingClientRect();
+            return isRtl
+              ? right <= names.left + 1 && left >= frame.left - 1
+              : left >= names.right - 1 && right <= frame.right + 1;
+          }, language === 'ar');
+      for (const address of ['/iep/class-schedule', '/iep/class-schedule?by=teacher']) {
+        await page.goto(address);
+        await expect.poll(() => isInView(wednesday)).toBe(true);
+        await page.getByRole('button', { name: nextWeek }).click();
+        await expect(page.getByRole('heading', { level: 2 }).first()).toContainText('12/04/2026');
+        await expect.poll(() => isInView(sunday)).toBe(true);
+      }
+      await page.goto('/iep/class-schedule?view=month&month=2026-04');
+      await expect.poll(() => isInView(wednesday)).toBe(true);
+      await page.goto('/iep/class-schedule?view=month&month=2026-05');
+      await expect.poll(() => isInView(sunday)).toBe(true);
+    });
+  });
+}

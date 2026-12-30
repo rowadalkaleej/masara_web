@@ -8,7 +8,7 @@ import { addDays } from '../data-access/days';
 import { IepCountPipe } from '../ui/count-text';
 import { IepDayPipe } from '../ui/day-text';
 import { IepIsolatedPipe } from '../ui/iep-ui';
-import { SCHEDULE_TABLE_STYLES, ScheduleStateTag } from './schedule-ui';
+import { OpensOnToday, SCHEDULE_TABLE_STYLES, ScheduleStateTag } from './schedule-ui';
 
 /** The address of the week that has this day. */
 const toWeek = (day: string) => ({ week: day, view: null, month: null });
@@ -43,6 +43,7 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
     IepDayPipe,
     IepIsolatedPipe,
     LoadFailed,
+    OpensOnToday,
     RouterLink,
     ScheduleStateTag,
     TranslocoPipe,
@@ -52,7 +53,7 @@ function rowsOf({ days, weeks }: ScheduleMonth) {
     @if (shown.failed()) {
       <app-load-failed (retry)="shown.reload()" />
     } @else if (rows(); as weeks) {
-      <div class="scroll">
+      <div class="scroll" [appOpensOnToday]="today()" [days]="columns()">
         <table>
           <caption class="cdk-visually-hidden">
             {{
@@ -184,5 +185,11 @@ export class ScheduleMonthView {
   protected readonly rows = computed(() => {
     const month = this.shown.value();
     return month && rowsOf(month);
+  });
+  protected readonly today = computed(() => this.shown.value()?.today ?? '');
+  /** The days of the week of today. Without it any week does: they all have the same days of the week. */
+  protected readonly columns = computed(() => {
+    const weeks = (this.rows() ?? []).map(({ days }) => days);
+    return weeks.find((days) => days.some(({ date }) => date === this.today())) ?? weeks[0] ?? [];
   });
 }

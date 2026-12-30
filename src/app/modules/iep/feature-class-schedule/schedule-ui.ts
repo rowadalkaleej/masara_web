@@ -111,13 +111,14 @@ export class ScheduleDayHead {
 }
 
 /**
- * On the frame of the table of a week: where the days do not fit, each week opens on today, beside the names. A week without today opens
- * on its first day. A week that is only read again stays where the person has scrolled to.
+ * On the frame of the table of a week or a month: where the days do not fit, it opens on today, beside the names. Without today it opens
+ * on its first day. One that is only read again stays where the person has scrolled to.
  */
 @Directive({ selector: '[appOpensOnToday]' })
 export class OpensOnToday {
   private readonly frame = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  readonly days = input.required<readonly ScheduleDay[]>();
+  /** One for each column. */
+  readonly days = input.required<readonly { date: string }[]>();
   readonly today = input.required<string>({ alias: 'appOpensOnToday' });
   private readonly firstDay = computed(() => this.days()[0]?.date);
 
