@@ -95,6 +95,7 @@ describe('the student file', () => {
           useValue: {
             isAuthenticated: () => false,
             permissions: () => new Set(),
+            permissionsBranchId: () => 'b1',
             hasPermissionAny: () => false,
           },
         },
@@ -135,6 +136,7 @@ describe('the student file', () => {
       useValue: {
         isAuthenticated: () => true,
         permissions: () => new Set(),
+        permissionsBranchId: () => 'b1',
         hasPermissionAny: () => true,
       },
     };
@@ -172,6 +174,7 @@ describe('the student file', () => {
       useValue: {
         isAuthenticated: () => true,
         permissions: () => new Set(),
+        permissionsBranchId: () => 'b1',
         hasPermissionAny: (asked: readonly string[]) => asked.some((c) => codes.includes(c)),
       },
     });
@@ -324,6 +327,7 @@ describe('the student file', () => {
           useValue: {
             isAuthenticated: () => true,
             permissions: () => new Set(),
+            permissionsBranchId: () => 'b1',
             hasPermissionAny: (codes: string[]) => codes.includes('students.students.manage'),
           },
         },
@@ -409,6 +413,7 @@ describe('the student file', () => {
       useValue: {
         isAuthenticated: () => true,
         permissions: () => new Set(),
+        permissionsBranchId: () => 'b1',
         hasPermissionAny: (codes: string[]) => codes.includes('students.students.manage'),
       },
     });
@@ -459,6 +464,7 @@ describe('the student file', () => {
           useValue: {
             isAuthenticated: () => true,
             permissions: () => new Set(),
+            permissionsBranchId: () => 'b1',
             hasPermissionAny: (codes: string[]) => codes.includes('students.students.manage'),
           },
         },
@@ -567,6 +573,7 @@ describe('the student file', () => {
           useValue: {
             isAuthenticated: () => true,
             permissions: () => new Set(),
+            permissionsBranchId: () => 'b1',
             hasPermissionAny: (codes: string[]) => codes.includes('other.view'),
           },
         },
@@ -880,6 +887,7 @@ async function openWithoutTexts(contributed: Provider) {
         provide: AuthService,
         useValue: {
           accessToken: signal(null),
+          permissionsBranchId: () => 'b1',
           hasPermissionAny: (codes: readonly string[]) => codes.includes('other.send'),
         },
       },

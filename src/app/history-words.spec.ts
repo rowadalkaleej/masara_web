@@ -109,6 +109,7 @@ describe('a history, in words', () => {
             portal: () => 'staff',
             user: () => ({ id: USER, mustChangePassword: false }),
             permissions: () => new Set(['audit.view']),
+            permissionsBranchId: () => BRANCH,
             hasPermission: () => true,
             hasPermissionAny: () => true,
           },
@@ -353,6 +354,7 @@ describe('a history, in words', () => {
   it('raises no message when only names could not be read', async () => {
     const shownOnTheFile = {
       id: SELF,
+      branchId: BRANCH,
       status: 'Active',
       idType: 'NationalId',
       dateOfBirth: '2016-03-10',

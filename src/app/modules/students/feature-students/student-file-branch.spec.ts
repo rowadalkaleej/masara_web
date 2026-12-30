@@ -10,7 +10,6 @@ import {
   AuthService,
   EffectiveSettingsService,
   LanguageService,
-  MyBranch,
   STUDENT_ACTIONS,
   STUDENT_FILE_TABS,
   provideHttp,
@@ -20,15 +19,10 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ConfirmService } from '@shared';
 import { SP } from '../data-access/permissions';
 import { BASE, hands, pageOf } from '../feature-erasure/testing';
+import { PERMISSIONS, answerAccess, signIn } from '../testing';
 import { StudentFile } from './student-file';
 
-const PERMISSIONS = '/api/v1/identity/me/permissions';
 const RELATIONS = `${BASE}/s1/relations`;
-
-const branch = (id: string): MyBranch => ({
-  ...{ id, code: id, nameAr: id, nameEn: id, isActive: true },
-  roles: [{ id: 'r1', nameAr: '', nameEn: '', systemKey: 'teacher' }],
-});
 
 @Component({ template: 'from another module' })
 class Contributed {}
@@ -43,7 +37,6 @@ describe('the file of a student of another branch', () => {
     answers = {} as Record<string, unknown>,
     refused = [] as string[],
   } = {}) {
-    localStorage.clear();
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -93,20 +86,7 @@ describe('the file of a student of another branch', () => {
     });
     await TestBed.inject(LanguageService).use('en');
     const http = TestBed.inject(HttpTestingController);
-    const restored = TestBed.inject(AuthService).restore();
-    const signedIn = {
-      ...{ accessToken: 't', expiresAt: new Date(Date.now() + 900_000).toISOString() },
-      user: { id: 'u1', fullName: 'Sara', mustChangePassword: false },
-    };
-    for (const [url, body] of [
-      ['/api/v1/identity/auth/refresh', signedIn],
-      ['/api/v1/identity/me/branches', [branch('ruh'), branch('jed')]],
-      [PERMISSIONS, { branchId: 'ruh', permissions: active }],
-    ] as const) {
-      http.expectOne((r) => r.url === url).flush(body);
-      await new Promise<void>((resolve) => setTimeout(resolve));
-    }
-    await restored;
+    await signIn(active);
 
     const fixture = TestBed.createComponent(StudentFile);
     fixture.componentRef.setInput('id', 's1');
@@ -225,6 +205,59 @@ describe('the file of a student of another branch', () => {
     await settle();
     expect(offers()).toBe(true);
     expect(el.querySelector('app-load-failed')).toBeNull();
+  });
+
+  it('offers what the roles there allow by now, when the access of the user is read again', async () => {
+    const { http, offered, hasTab, permissions, settle } = await open({ own: MANAGES });
+    const reload = async (branches?: string[]) => {
+      const loaded = TestBed.inject(AuthService).loadAccess();
+      await answerAccess(http, [], branches);
+      await loaded;
+      await settle();
+    };
+    await reload();
+    expect(hasTab('students.tabs.history')).toBe(true);
+    permissions().flush({ branchId: 'jed', permissions: [SP.idNumberChange] });
+    await settle();
+    expect(await offered()).toEqual(['students.idChange.title']);
+    expect(hasTab('students.tabs.history')).toBe(false);
+
+    // What is known stays when it cannot be read again.
+    await reload();
+    permissions().flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    expect(await offered()).toEqual(['students.idChange.title']);
+  });
+
+  it('offers nothing, and nothing to try again, once the user has no role there', async () => {
+    const { el, http, permissions, settle } = await open({ own: MANAGES });
+    const loaded = TestBed.inject(AuthService).loadAccess();
+    await answerAccess(http, MANAGES, ['ruh']);
+    await loaded;
+    await settle();
+    permissions().flush(
+      { code: 'identity.scope.branch_not_accessible' },
+      { status: 403, statusText: 'Forbidden' },
+    );
+    await settle();
+    expect(el.textContent).toContain('RA-1');
+    expect(el.querySelector('[actions] :is(a, button), app-load-failed')).toBeNull();
+  });
+
+  it('goes by the roles of the student’s branch all the time while the user switches to it', async () => {
+    const { offered, permissions, settle, http } = await open({
+      active: [SP.idNumberChange],
+      own: [SP.studentsManage],
+    });
+    const there = ['students.file.status', 'students.file.photo'];
+    const switched = TestBed.inject(AuthService).switchBranch('jed');
+    await settle();
+    expect(await offered()).toEqual(there);
+    permissions().flush({ branchId: 'jed', permissions: [SP.studentsManage] });
+    await switched;
+    await settle();
+    expect(await offered()).toEqual(there);
+    http.expectNone((r) => r.url === PERMISSIONS);
   });
 
   it('asks for no roles when the student is of the active branch', async () => {

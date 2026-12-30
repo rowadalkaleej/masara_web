@@ -15,6 +15,7 @@ import { SuspendDialog } from './suspend-dialog';
 
 /** What the actions for a suspension are about. */
 export interface SuspensionTarget {
+  permissions: StudentPermissions;
   student: Signal<StudentDetails | null>;
   /** A suspension stands, whatever the status is. */
   stands: Signal<boolean>;
@@ -24,15 +25,15 @@ export interface SuspensionTarget {
 
 /**
  * On the student file, for who has the permission: suspends an active student, and lifts what stands, also once the student left. Call it
- * in an injection context of a page that provides `StudentPermissions`.
+ * in an injection context.
  */
 export function suspensionActions({
+  permissions,
   student,
   stands,
   changed,
 }: SuspensionTarget): Signal<FileAction[]> {
   const api = inject(StudentsApi);
-  const permissions = inject(StudentPermissions);
   const dialog = inject(MatDialog);
   const confirm = inject(ConfirmService);
   const language = inject(LanguageService);

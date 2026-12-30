@@ -16,15 +16,17 @@ import { StudentPermissions } from './student-permissions';
 /**
  * On the student file: records a request for erasure, or leads to the one that is open, and for who decides the hold with its reason.
  * When the state could not be read, nothing is offered that depends on it. Call it in an injection context of a page that provides
- * `ErasureDialogs` and `StudentPermissions`.
+ * `ErasureDialogs`.
  */
-export function erasureOnFile(student: Signal<StudentDetails | null>): {
+export function erasureOnFile(
+  student: Signal<StudentDetails | null>,
+  permissions: StudentPermissions,
+): {
   actions: Signal<FileAction[]>;
   /** Why the student is on hold; null when they are not, or for who may not know it. */
   onHold: Signal<HoldReason | null>;
 } {
   const api = inject(ErasureApi);
-  const permissions = inject(StudentPermissions);
   const dialogs = inject(ErasureDialogs);
   const notifications = inject(NotificationService);
   const liftHold = holdLifter();

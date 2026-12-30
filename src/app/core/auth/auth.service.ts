@@ -100,6 +100,7 @@ export class AuthService {
   private readonly session = signal<Session | null>(null);
   private readonly statusState = signal<AuthStatus>('unknown');
   private readonly grantedPermissions = signal<ReadonlySet<string>>(new Set());
+  private readonly grantedIn = signal<string | null>(null);
   private readonly guardian = signal(false);
   private readonly activePortal = signal<Portal | null>(null);
   private readonly heldPortals = signal<readonly Portal[]>([]);
@@ -131,7 +132,10 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.session() !== null);
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
   readonly user = computed(() => this.session()?.user ?? null);
+  /** Another set each time they are read, also with the same in it. */
   readonly permissions = this.grantedPermissions.asReadonly();
+  /** The branch that `permissions` are of. While the user switches to another branch, that is still the one before. */
+  readonly permissionsBranchId = this.grantedIn.asReadonly();
   /** Holds the Parent role, whatever else they hold. No permission says so: administrators hold every one. */
   readonly isGuardian = this.guardian.asReadonly();
   /** The portal the user works in: the branches and permissions are those of it. Null while not known. */
@@ -436,6 +440,7 @@ export class AuthService {
 
   private useAccess(access: Access): void {
     this.grantedPermissions.set(new Set(access.permissions));
+    this.grantedIn.set(access.branchId);
     this.guardian.set(access.isGuardian ?? false);
     this.activePortal.set(access.portal ?? null);
     this.heldPortals.set(access.portals ?? []);

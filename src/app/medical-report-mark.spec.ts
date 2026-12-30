@@ -62,6 +62,7 @@ describe('what the Diagnosis module adds to the student file', () => {
           useValue: {
             isAuthenticated: () => false,
             permissions: () => new Set(),
+            permissionsBranchId: () => 'ruh',
             hasPermission: () => false,
             hasPermissionAny: () => false,
           },

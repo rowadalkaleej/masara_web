@@ -135,7 +135,10 @@ const PHONE = '(max-width: 639.98px)';
     MatMenuTrigger,
     Skeleton,
   ],
-  providers: [ErasureDialogs, StudentPermissions],
+  providers: [
+    ErasureDialogs,
+    { provide: StudentPermissions, useFactory: () => inject(StudentFile).permissions },
+  ],
   template: `
     @if (notFound()) {
       <div class="card">
@@ -427,7 +430,8 @@ export class StudentFile implements HasUnsavedChanges {
   private readonly more = viewChild<MatMenuTrigger>('more');
   private readonly photo = viewChild<ElementRef<HTMLInputElement>>('photo');
   private readonly api = inject(StudentsApi);
-  protected readonly permissions = inject(StudentPermissions);
+  /** Its parts get it by injection. */
+  readonly permissions = new StudentPermissions(computed(() => this.student()?.branchId ?? null));
   private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
   private readonly notifications = inject(NotificationService);
@@ -592,11 +596,12 @@ export class StudentFile implements HasUnsavedChanges {
     ];
   });
   private readonly suspending = suspensionActions({
+    permissions: this.permissions,
     student: this.student,
     stands: computed(() => this.standing().length > 0),
     changed: () => this.refresh(),
   });
-  private readonly erasure = erasureOnFile(this.student);
+  private readonly erasure = erasureOnFile(this.student, this.permissions);
   protected readonly onHold = this.erasure.onHold;
   private readonly room = toSignal(
     inject(BreakpointObserver)
@@ -675,7 +680,6 @@ export class StudentFile implements HasUnsavedChanges {
   };
 
   constructor() {
-    this.permissions.follow(computed(() => this.student()?.branchId ?? null));
     effect(() => {
       const key = this.openTab();
       if (key) this.tab.set(contributedTab(key));
