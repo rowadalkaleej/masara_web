@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, toParams } from '@core';
+import { APP_CONFIG, silentErrors, toParams } from '@core';
 import { AuditPage } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -229,8 +229,11 @@ export class StudentsApi {
     return this.http.delete<void>(`${this.base}/${id}/parents/${userId}`);
   }
 
+  /** Raises no message of its own: the page says that it could not be read, or shows nothing to who may not read it. */
   relations(id: string): Observable<StudentRelations> {
-    return this.http.get<StudentRelations>(`${this.base}/${id}/relations`);
+    return this.http.get<StudentRelations>(`${this.base}/${id}/relations`, {
+      context: silentErrors(),
+    });
   }
 
   addSibling(id: string, otherStudentId: string): Observable<SiblingItem[]> {
@@ -370,9 +373,11 @@ export class StudentsApi {
     return this.http.post<ScoreSheet>(`${this.base}/score-sheets/${action.toLowerCase()}`, body);
   }
 
+  /** Raises no message of its own, as `relations`. */
   results(id: string, academicYearId: string | null = null): Observable<YearResults[]> {
     return this.http.get<YearResults[]>(`${this.base}/${id}/results`, {
       params: toParams({ academicYearId }),
+      context: silentErrors(),
     });
   }
 

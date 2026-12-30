@@ -20,6 +20,7 @@ import {
   EmptyState,
   LoadFailed,
   Loaded,
+  LoadedView,
   LocalPhonePipe,
   Tag,
   translationChanges,
@@ -38,6 +39,7 @@ import {
   YearResults,
 } from '../data-access/models';
 import { SP } from '../data-access/permissions';
+import { ifAllowed } from '../data-access/answer';
 import { StudentsApi } from '../data-access/students.api';
 import {
   EnrolmentAction,
@@ -184,8 +186,8 @@ export class GuardianCard {
 
     @if (relations.failed()) {
       <app-load-failed (retry)="relations.reload()" />
-    } @else if (canViewRelations()) {
-      @if (relations.value()?.family; as f) {
+    } @else if (!isRefused()) {
+      @if (known()?.family; as f) {
         <section class="card">
           <header class="head">
             <h2 class="card-title">{{ 'students.tabs.family' | transloco }}</h2>
@@ -200,7 +202,7 @@ export class GuardianCard {
           }
           @if (editing()) {
             <form (submit)="$event.preventDefault(); saveFamily(f)" novalidate>
-              <app-family-fields [form]="form" [guardians]="relations.value()?.guardians ?? []" />
+              <app-family-fields [form]="form" [guardians]="known()?.guardians ?? []" />
               <div class="form-actions">
                 <button matButton type="button" (click)="editing.set(false)">
                   {{ 'common.cancel' | transloco }}
@@ -240,9 +242,9 @@ export class GuardianCard {
 
       <section class="card">
         <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
-        @if (relations.value(); as known) {
+        @if (known(); as r) {
           <ul class="plain">
-            @for (s of known.siblings; track s.studentId) {
+            @for (s of r.siblings; track s.studentId) {
               <li class="row">
                 @if (s.isLimited) {
                   <span>{{ s | studentName }}</span>
@@ -327,15 +329,16 @@ export class FileFamily {
     () => this.api.guardians(this.student().id),
     this.studentId,
   );
-  protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
-  /** The API gives the family record and the brothers and sisters only to who may see the relations. */
+  /** The API gives the family record and the brothers and sisters only to who may see the relations in the branch of the student. */
   protected readonly relations = Loaded.following(
-    () => (this.canViewRelations() ? this.api.relations(this.student().id) : null),
+    () => ifAllowed(this.api.relations(this.student().id)),
     this.studentId,
   );
+  protected readonly known = computed(() => this.relations.value()?.given ?? null);
+  protected readonly isRefused = computed(() => this.relations.value()?.given === null);
 
   protected headName(f: FamilyDetails): string {
-    const head = this.relations.value()?.guardians.find((g) => g.userId === f.headUserId);
+    const head = this.known()?.guardians.find((g) => g.userId === f.headUserId);
     return head?.parent.fullName ?? '—';
   }
 
@@ -881,27 +884,22 @@ export class FilePreviousSchools {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ResultsView, LoadFailed, Skeleton],
   template: `
-    @if (results.value(); as r) {
+    @if (results().value(); as r) {
       <app-results-view [results]="r" [showActions]="canEditYear()" (editYear)="editYear($event)" />
-    } @else if (results.failed()) {
-      <app-load-failed (retry)="results.reload()" />
+    } @else if (results().failed()) {
+      <app-load-failed (retry)="results().reload()" />
     } @else {
       <app-skeleton kind="list" />
     }
   `,
 })
 export class FileGrades {
-  private readonly api = inject(StudentsApi);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-  readonly student = input.required<StudentDetails>();
+  /** Read by the file, which has this tab only for who may read them. */
+  readonly results = input.required<LoadedView<YearResults[] | null>>();
   protected readonly canEditYear = computed(
     () => this.auth.hasPermission(SP.scoresEnter) || this.auth.hasPermission(SP.resultsApprove),
-  );
-  /** Read again with the file: each change of it gives another student. */
-  protected readonly results = Loaded.following(
-    () => this.api.results(this.student().id),
-    () => this.student().id,
   );
 
   protected editYear(year: YearResults): void {
@@ -912,6 +910,6 @@ export class FileGrades {
         data: { year, canApprove: this.auth.hasPermission(SP.resultsApprove) },
       })
       .afterClosed()
-      .subscribe(() => this.results.reload());
+      .subscribe(() => this.results().reload());
   }
 }

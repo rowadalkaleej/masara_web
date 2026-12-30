@@ -18,12 +18,13 @@ import {
   provideHttp,
   provideTheme,
 } from '@core';
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   EnrolmentStatus,
   GuardianItem,
   StudentDetails,
   SuspensionItem,
+  YearResults,
 } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { FileEnrolment } from './file-tabs';
@@ -52,6 +53,17 @@ const student = {
   previousSchools: [],
 } as unknown as StudentDetails;
 
+/** What the file reads of the student, when nothing is there. */
+const reads = {
+  student: () => of(student),
+  guardians: () => of([]),
+  enrolments: () => of([]),
+  results: () => of([]),
+  suspensions: () => of([]),
+  listNames: () => of([]),
+  relations: () => of({ guardians: [], siblings: [] }),
+};
+
 describe('the student file', () => {
   /** Opens the file of student s1, of branch b1, with what other modules contribute to it. */
   const open = (...contributed: Provider[]) => openFile(student, ...contributed);
@@ -79,14 +91,7 @@ describe('the student file', () => {
         },
         {
           provide: StudentsApi,
-          useValue: {
-            student: () => of(shown),
-            guardians: () => of([]),
-            enrolments: () => of([]),
-            nationalities: () => of([]),
-            suspensions: () => of([]),
-            relations: () => of({ guardians: [], siblings: [] }),
-          },
+          useValue: { ...reads, nationalities: () => of([]), student: () => of(shown) },
         },
         contributed,
       ],
@@ -245,10 +250,9 @@ describe('the student file', () => {
       const { el } = await open({
         provide: StudentsApi,
         useValue: {
-          student: () => of(student),
-          guardians: () => of([guardian]),
-          enrolments: () => of([]),
+          ...reads,
           nationalities: () => of([]),
+          guardians: () => of([guardian]),
           suspensions: () => of(suspensions),
         },
       });
@@ -279,15 +283,13 @@ describe('the student file', () => {
     const { fixture, el } = await open({
       provide: StudentsApi,
       useValue: {
-        student: () => of(student),
+        ...reads,
+        nationalities: () => of([]),
         guardians: () => {
           const answer = new Subject<GuardianItem[]>();
           answers.push(answer);
           return answer;
         },
-        enrolments: () => of([]),
-        nationalities: () => of([]),
-        suspensions: () => of([]),
       },
     });
     const overview = () => el.querySelector('.cards')!;
@@ -304,21 +306,16 @@ describe('the student file', () => {
     expect(overview().textContent).toContain('students.guardians.none');
   });
 
-  it.each([
-    { permissions: ['students.scores.view', 'students.relations.view'], grades: true },
-    { permissions: ['students.results.approve'], grades: true },
-    { permissions: ['students.relations.view'], grades: false },
-    { permissions: [], grades: false },
-  ])(
-    'has the grades for who may read them, and opens the tab of a link: $permissions',
-    async ({ permissions, grades }) => {
-      const tab: StudentFileTab = {
-        key: 'other',
-        labelKey: 'tabs.other',
-        anyOf: ['other.view'],
-        scope: 'other',
-        load: () => Promise.resolve(TabStub),
-      };
+  describe('the grades', () => {
+    const tab: StudentFileTab = {
+      key: 'other',
+      labelKey: 'tabs.other',
+      anyOf: ['other.view'],
+      scope: 'other',
+      load: () => Promise.resolve(TabStub),
+    };
+    /** For somebody with these permissions in the branch they work in, who came by a link to a tab of another module. */
+    async function openTabs(results: () => Observable<YearResults[]>, ...permissions: string[]) {
       const { fixture, el } = await open(
         {
           provide: AuthService,
@@ -330,20 +327,93 @@ describe('the student file', () => {
               codes.some((code) => code === 'other.view' || permissions.includes(code)),
           },
         },
+        {
+          provide: StudentsApi,
+          useValue: { ...reads, nationalities: () => of([]), results },
+        },
         { provide: STUDENT_FILE_TABS, multi: true, useValue: [tab] },
         {
           provide: ActivatedRoute,
           useValue: { queryParamMap: of(convertToParamMap({ tab: 'other' })) },
         },
       );
-      await fixture.whenStable();
-      const tabs = [...el.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim());
-      expect(tabs.includes('students.tabs.grades')).toBe(grades);
-      expect(el.querySelector('[role=tab][aria-selected=true]')!.textContent).toContain(
-        'tabs.other',
-      );
-    },
-  );
+      const settle = async () => {
+        await fixture.whenStable();
+        await new Promise<void>((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+      };
+      await settle();
+      const tabs = () => [...el.querySelectorAll<HTMLElement>('[role=tab]')];
+      return {
+        el,
+        settle,
+        names: () => tabs().map((t) => t.textContent.trim()),
+        opened: () =>
+          tabs()
+            .find((t) => t.ariaSelected === 'true')!
+            .textContent.trim(),
+        go: async (name: string) => {
+          tabs()
+            .find((t) => t.textContent.includes(name))!
+            .click();
+          await settle();
+        },
+      };
+    }
+    const GRADES = 'students.tabs.grades';
+    const refused = (status: number) => () => throwError(() => ({ status, code: 'x' }));
+
+    it.each([
+      { answer: 'given', relations: true, results: () => of([]), shown: true },
+      // Other roles in the branch of the student than in the one they work in.
+      { answer: 'given', relations: false, results: () => of([]), shown: true },
+      { answer: 'not found', relations: true, results: refused(404), shown: false },
+      { answer: 'not found', relations: false, results: refused(404), shown: false },
+      { answer: 'forbidden', relations: false, results: refused(403), shown: false },
+      { answer: 'unavailable', relations: false, results: refused(503), shown: true },
+    ])(
+      'have a tab as the API answers, and the tab of a link opens: $answer, relations $relations',
+      async ({ relations, results, shown }) => {
+        const own = relations ? ['students.relations.view'] : [];
+        const { names, opened } = await openTabs(results, ...own);
+        expect(names().includes(GRADES)).toBe(shown);
+        expect(names().includes('students.tabs.relations')).toBe(relations);
+        expect(opened()).toBe('tabs.other');
+      },
+    );
+
+    it('come late without moving anybody to another tab', async () => {
+      const answer = new Subject<YearResults[]>();
+      const { names, opened, settle, go } = await openTabs(() => answer);
+      expect(names()).not.toContain(GRADES);
+      expect(opened()).toBe('tabs.other');
+      await go('students.tabs.previousSchools');
+      answer.next([]);
+      await settle();
+      expect(names()).toContain(GRADES);
+      expect(opened()).toBe('students.tabs.previousSchools');
+      await go('tabs.other');
+      expect(opened()).toBe('tabs.other');
+    });
+
+    it('stay open while they are read again after a failure', async () => {
+      const answers: Subject<YearResults[]>[] = [];
+      const { el, opened, settle, go } = await openTabs(() => {
+        const answer = new Subject<YearResults[]>();
+        answers.push(answer);
+        return answer;
+      });
+      answers[0].error({ status: 503, code: 'unexpected' });
+      await settle();
+      await go(GRADES);
+      el.querySelector<HTMLButtonElement>('app-file-grades app-load-failed button')!.click();
+      await settle();
+      expect(opened()).toBe(GRADES);
+      answers[1].next([]);
+      await settle();
+      expect(el.querySelector('app-file-grades')!.textContent).toContain('students.results.none');
+    });
+  });
 
   describe('the day the student left', () => {
     /** Riyadh is 3 hours ahead of UTC, so it was the next day there. */
@@ -380,11 +450,9 @@ describe('the student file', () => {
       const { el } = await open({
         provide: StudentsApi,
         useValue: {
-          student: () => of(student),
-          guardians: () => of([]),
-          enrolments: () => of(enrolments),
+          ...reads,
           nationalities: () => of([]),
-          suspensions: () => of([]),
+          enrolments: () => of(enrolments),
         },
       });
       return /G\d/.exec(el.querySelector('.meta')!.textContent)?.[0] ?? null;

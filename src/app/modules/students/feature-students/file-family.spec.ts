@@ -18,7 +18,8 @@ const none: StudentRelations = { guardians: [], family: null, siblings: [] };
 const unavailable = { status: 503, code: 'unexpected' };
 
 describe('the family of a student', () => {
-  async function open(lacks?: string) {
+  /** For somebody who may do nothing in the branch they work in, unless `may` says so. */
+  async function open(may = true) {
     const guardians: Subject<GuardianItem[]>[] = [];
     const relations: Subject<StudentRelations>[] = [];
     const next = <T>(answers: Subject<T>[]) => {
@@ -36,7 +37,7 @@ describe('the family of a student', () => {
       providers: [
         provideRouter([]),
         provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: (code: string) => code !== lacks } },
+        { provide: AuthService, useValue: { hasPermission: () => may } },
         {
           provide: StudentsApi,
           useValue: { guardians: () => next(guardians), relations: () => next(relations) },
@@ -118,14 +119,24 @@ describe('the family of a student', () => {
     expect(el.textContent).toContain('students.siblings.none');
   });
 
-  it('shows only the guardians to who may not see the relations', async () => {
-    const { el, guardians, relations, settle } = await open('students.relations.view');
-    guardians[0].next([khalid]);
+  it.each([403, 404])(
+    'shows only the guardians to who may not see the relations: %i',
+    async (status) => {
+      const { el, guardians, relations, settle } = await open();
+      guardians[0].next([khalid]);
+      relations[0].error({ status, code: 'x' });
+      await settle();
+      expect(el.textContent).toContain('خالد');
+      expect(el.querySelector('app-skeleton, app-load-failed')).toBeNull();
+      expect(el.textContent).not.toContain('students.tabs.siblings');
+    },
+  );
+
+  it('shows the brothers and sisters to who has other roles in the branch of the student', async () => {
+    const { card, relations, settle } = await open(false);
+    relations[0].next(none);
     await settle();
-    expect(relations).toHaveLength(0);
-    expect(el.textContent).toContain('خالد');
-    expect(el.querySelector('app-skeleton')).toBeNull();
-    expect(el.textContent).not.toContain('students.tabs.siblings');
+    expect(card('students.tabs.siblings').textContent).toContain('students.siblings.none');
   });
 
   it('keeps the family while it is read again after a change, but not for another student', async () => {

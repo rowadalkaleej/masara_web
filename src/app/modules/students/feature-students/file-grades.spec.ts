@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { AuthService, provideTheme } from '@core';
+import { Loaded } from '@shared';
 import { Subject } from 'rxjs';
-import { StudentDetails, YearResults } from '../data-access/models';
-import { StudentsApi } from '../data-access/students.api';
+import { YearResults } from '../data-access/models';
 import { FileGrades } from './file-tabs';
 
 describe('the grades of a student', () => {
@@ -19,20 +19,17 @@ describe('the grades of a student', () => {
       providers: [
         provideTheme(),
         { provide: AuthService, useValue: { hasPermission: () => true } },
-        {
-          provide: StudentsApi,
-          useValue: {
-            results: () => {
-              const answer = new Subject<YearResults[]>();
-              answers.push(answer);
-              return answer;
-            },
-          },
-        },
       ],
     });
     const fixture = TestBed.createComponent(FileGrades);
-    fixture.componentRef.setInput('student', { id: 's1' } as StudentDetails);
+    const results = TestBed.runInInjectionContext(() =>
+      Loaded.now(() => {
+        const answer = new Subject<YearResults[]>();
+        answers.push(answer);
+        return answer;
+      }),
+    );
+    fixture.componentRef.setInput('results', results);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('app-skeleton')).not.toBeNull();

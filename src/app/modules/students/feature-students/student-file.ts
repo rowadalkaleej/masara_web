@@ -6,8 +6,8 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -47,12 +47,14 @@ import {
   Skeleton,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
+import { Answer, ifAllowed } from '../data-access/answer';
 import {
   FamilyName,
   EnrolmentItem,
   STUDENT_STATUSES,
   StudentDetails,
   StudentStatus,
+  YearResults,
 } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
@@ -233,7 +235,7 @@ const IN_BAR = 3;
         <app-suspensions [suspensions]="standing()" [isNotice]="true" />
       }
 
-      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
+      <mat-tab-group [selectedIndex]="tabIndex()" (selectedIndexChange)="tab.set(tabs()[$event])">
         <mat-tab [label]="'students.tabs.overview' | transloco">
           <div class="tab has-gap">
             <div class="cards has-gap">
@@ -309,10 +311,10 @@ const IN_BAR = 3;
             </div>
           </ng-template>
         </mat-tab>
-        @if (canViewResults()) {
+        @if (hasGrades()) {
           <mat-tab [label]="'students.tabs.grades' | transloco">
             <ng-template matTabContent>
-              <div class="tab has-gap"><app-file-grades [student]="s" /></div>
+              <div class="tab has-gap"><app-file-grades [results]="grades" /></div>
             </ng-template>
           </mat-tab>
         }
@@ -402,7 +404,6 @@ export class StudentFile implements HasUnsavedChanges {
   readonly id = input.required<string>();
   protected readonly above = [STUDENTS_ABOVE];
   private readonly reload = signal(0);
-  protected readonly tab = signal(0);
   protected readonly photoVersion = signal(0);
   protected readonly notFound = signal(false);
   /** Those that can be set by hand. Suspending has an action of its own, and so has lifting it: a suspended student only leaves here. */
@@ -416,10 +417,6 @@ export class StudentFile implements HasUnsavedChanges {
   private readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
   private readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
   protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
-  /** Whom the API gives the results to. */
-  protected readonly canViewResults = computed(() =>
-    this.auth.hasPermissionAny([SP.scoresView, SP.resultsApprove]),
-  );
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */
   private readonly contributedTabs = (inject(STUDENT_FILE_TABS, { optional: true }) ?? []).flat();
@@ -483,7 +480,6 @@ export class StudentFile implements HasUnsavedChanges {
     ),
     { initialValue: [] as StudentMark[] },
   );
-  private readonly loaded = computed(() => !!this.student());
   /** `?tab=<key>` opens a contributed tab (a notification's link). */
   private readonly openTab = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('tab'))),
@@ -523,6 +519,41 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly standing = computed(() =>
     (this.suspensions.value() ?? []).filter((s) => !s.endedAt),
   );
+
+  /** Whether this person may read them is for the API to say, by their roles in the branch of the student. */
+  private readonly results = Loaded.following(
+    () => {
+      const student = this.student();
+      return student && ifAllowed(this.api.results(student.id));
+    },
+    () => this.student()?.id,
+  );
+  protected readonly grades = this.results.map(({ given }) => given);
+  /** Once that is known. While they are read again after a failure, the tab stays. */
+  protected readonly hasGrades = linkedSignal<GradesState, boolean>({
+    source: () => ({
+      studentId: this.student()?.id,
+      answer: this.results.value(),
+      failed: this.results.failed(),
+    }),
+    computation: ({ studentId, answer, failed }, before) =>
+      answer
+        ? answer.given !== null
+        : failed || (before?.source.studentId === studentId && before?.value === true),
+  });
+
+  /** The tabs in their order. A tab can come later, so the one that is open is known by its key. */
+  protected readonly tabs = computed(() => [
+    ...['overview', 'personal', 'family'],
+    ...(this.canViewRelations() ? ['relations'] : []),
+    'enrolment',
+    ...(this.hasGrades() ? ['grades'] : []),
+    'previousSchools',
+    ...this.extraTabs().map(({ key }) => contributedTab(key)),
+    ...(this.canViewHistory() ? ['history'] : []),
+  ]);
+  protected readonly tab = signal('overview');
+  protected readonly tabIndex = computed(() => Math.max(0, this.tabs().indexOf(this.tab())));
 
   /** What leads on from the file, before what is done with it: no menu entry leads to these pages of the student. */
   private readonly fromModules = computed<FileAction[]>(() => {
@@ -618,12 +649,7 @@ export class StudentFile implements HasUnsavedChanges {
   constructor() {
     effect(() => {
       const key = this.openTab();
-      const index = this.extraTabs().findIndex((t) => t.key === key);
-      if (key && index >= 0 && this.loaded()) {
-        // Overview, personal, family, [relations], enrolment, [grades], previous schools come first.
-        const own = 5 + Number(this.canViewRelations()) + Number(this.canViewResults());
-        untracked(() => this.tab.set(own + index));
-      }
+      if (key) this.tab.set(contributedTab(key));
     });
   }
 
@@ -719,6 +745,15 @@ export class StudentFile implements HasUnsavedChanges {
       });
   }
 }
+
+interface GradesState {
+  studentId: string | undefined;
+  answer: Answer<YearResults[]> | null;
+  failed: boolean;
+}
+
+/** Another module may choose a key that a tab of the file has too. */
+const contributedTab = (key: string) => `other.${key}`;
 
 /** Two families can have the same name, so the card number stands after it. */
 function withCardNumber({ id, nameAr, nameEn, familyCardNumber }: FamilyName) {
