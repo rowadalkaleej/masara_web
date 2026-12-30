@@ -224,7 +224,7 @@ describe('the title bar of an IEP on a phone', () => {
     await page.render();
   }
 
-  it('has one button beside "More", which has the others first', async () => {
+  it('has one button beside "More", which has the others first, and three on a desktop', async () => {
     const { page, width } = await openOnAPhone({
       ...{ ...activated, canEdit: true, canPrint: true, canPrepareNext: true },
     });
@@ -248,8 +248,14 @@ describe('the title bar of an IEP on a phone', () => {
       'iep.diagnosisPage /diagnosis/students/s1',
       'iep.changeRange /iep/ieps/i1/set-up',
       'iep.print.print /iep/ieps/i1/print',
+      'common.more',
+    ]);
+    await page.click(menuButton(page));
+    expect(actionsOf(menuItems())).toEqual([
       'iep.next.prepare.open',
-      'iep.ending.menu',
+      'iep.ending.extend.open',
+      'iep.ending.complete.open',
+      'iep.ending.cancel.open',
     ]);
   });
 
@@ -303,7 +309,11 @@ describe('the title bar of an IEP on a phone', () => {
   it('has the focus on "More" when it was turned while it asks for the next IEP', async () => {
     // The question itself, in place of its answer.
     TestBed.overrideProvider(ConfirmService, { useFactory: () => new ConfirmService() });
-    const { page, width } = await openOnAPhone({ ...activated, canPrepareNext: true });
+    const { page, width } = await openOnAPhone({
+      ...activated,
+      canPrint: false,
+      canPrepareNext: true,
+    });
     width.next({ matches: false });
     await page.render();
     const next = page.button('iep.next.prepare.open', page.el.querySelector('app-page-header')!)!;
@@ -317,8 +327,31 @@ describe('the title bar of an IEP on a phone', () => {
     expect(document.activeElement).toBe(menuButton(page));
   });
 
+  it('asks for the next IEP from "More" on a desktop too when it has more than three, and gives the focus back', async () => {
+    const page = await openPlan({
+      ...{ ...activated, canEdit: true, canPrint: true, canPrepareNext: true },
+    });
+    let asksFrom: Element | null = null;
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockImplementation(() => {
+      asksFrom = document.activeElement;
+      return Promise.resolve(true);
+    });
+    await page.click(menuButton(page));
+    await page.click(menuItems().find((i) => words(i) === 'iep.next.prepare.open'));
+    expect(asksFrom).toBe(menuButton(page));
+    page.http
+      .expectOne(`${IEP}/next`)
+      .flush({ code: 'iep.new_draft.draft_exists', draftIepId: 'i8' }, CONFLICT[1]);
+    await page.render();
+    // Without it there is room for all, and the menu has its own name again.
+    page.http.expectOne(IEP).flush({ ...activated, canEdit: true, canPrint: true });
+    await page.render();
+    expect(words(menuButton(page))).toContain('iep.ending.menu');
+    expect(document.activeElement).toBe(menuButton(page));
+  });
+
   it('has the focus on the menu when the next IEP can no longer be prepared', async () => {
-    const page = await openPlan({ ...activated, canPrepareNext: true });
+    const page = await openPlan({ ...activated, canPrint: false, canPrepareNext: true });
     const next = page.button('iep.next.prepare.open', page.el.querySelector('app-page-header')!)!;
     next.focus();
     await page.click(next);

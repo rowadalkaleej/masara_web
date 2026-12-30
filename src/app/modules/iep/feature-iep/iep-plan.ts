@@ -136,6 +136,7 @@ import { TeamMeetingCard } from './team-meeting-card';
         [inBar]="actions()"
         [inMenu]="end.actions()"
         [inMenuLabelKey]="end.menuKey()"
+        [room]="3"
       />
     </app-page-header>
     @if (store.error(); as e) {
@@ -469,7 +470,7 @@ export class IepPlan implements HasUnsavedChanges {
   readonly iep = input.required<Iep>();
   protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
 
-  /** What the title bar has a button for. The way to the diagnosis stays there on a phone. */
+  /** What the title bar has a button for. The way to the diagnosis stays there on a phone, and the last of four is in the menu on a desktop. */
   protected readonly actions = computed<BarAction[]>(() => {
     const { id, student, canEdit, canSwitchTemplate, canPrint, canPrepareNext } = this.iep();
     const all: (BarAction | false)[] = [

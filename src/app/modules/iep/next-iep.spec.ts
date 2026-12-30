@@ -79,7 +79,7 @@ async function openList(list: object[]) {
 describe('preparing the next IEP', () => {
   it('says first what is made and that this IEP stays, and opens the Draft on its first screen', async () => {
     const page = await openPlan(running);
-    await page.click(page.button(PREPARE, page.el.querySelector('app-page-header')!));
+    await fromMenu(page, PREPARE);
     expect(page.asked[0].messageKey).toBe('iep.next.prepare.message');
     const post = page.http.expectOne(NEXT);
     expect(post.request.method).toBe('POST');
@@ -105,9 +105,11 @@ describe('preparing the next IEP', () => {
       ...running,
       ending: { period: 'Notice', endsInDays: 3, completesOn: '2026-07-03', unfinished: [] },
     });
-    for (const part of ['app-page-header', 'app-end-card', '.facts']) {
+    for (const part of ['app-end-card', '.facts']) {
       expect(page.button(PREPARE, page.el.querySelector(part)!)).toBeDefined();
     }
+    await page.click(page.el.querySelector<HTMLElement>('app-page-header [aria-haspopup=menu]'));
+    expect(menuItems().map(words)).toContain(PREPARE);
     expect(facts(page).textContent).toContain('iep.templateStays');
   });
 

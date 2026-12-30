@@ -7,6 +7,7 @@ import { discipline, startDiagnosis } from './diagnosis/sections-support';
 import {
   RANGES,
   TEMPLATES,
+  activate,
   approveEligible,
   deactivate,
   draftOf,
@@ -154,10 +155,12 @@ interface WithAllButtons {
   path: string;
   stays: string[];
   inMenu?: string[];
+  /** On a desktop, those beside "More", where there is no room for all either. */
+  besideMoreOnDesktop?: string[];
 }
 
 /**
- * No fault in both languages, on a desktop, where all have room, and then on a phone, also with the menu open: the longer words of one
+ * No fault in both languages, on a desktop, where all have room unless the page says which, and then on a phone, also with the menu open: the longer words of one
  * can need a second row alone. The names are in English.
  */
 async function keepsTheRules(page: Page, pages: readonly WithAllButtons[]): Promise<void> {
@@ -165,9 +168,14 @@ async function keepsTheRules(page: Page, pages: readonly WithAllButtons[]): Prom
   for (const language of ['ar', 'en']) {
     await page.evaluate((lang) => localStorage.setItem('masara.lang', lang), language);
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const { path, stays, inMenu = [] } of pages) {
+    for (const { path, stays, inMenu = [], besideMoreOnDesktop } of pages) {
       expect(await faultsOf(page, [path]), `${language} at 1440 px`).toEqual([]);
-      await expect(buttons).toHaveCount(stays.length + inMenu.length);
+      if (besideMoreOnDesktop) {
+        await expect(buttons).toHaveCount(besideMoreOnDesktop.length + 1);
+        if (language === 'en') await expect(buttons).toHaveText([...besideMoreOnDesktop, 'More']);
+      } else {
+        await expect(buttons).toHaveCount(stays.length + inMenu.length);
+      }
     }
     await page.setViewportSize({ width: 390, height: 900 });
     for (const { path, stays, inMenu } of pages) {
@@ -563,12 +571,12 @@ test.describe('a page with all the buttons that it can have keeps the design rul
     ]);
   });
 
-  test('an educational diagnosis, and a template for the IEP that comes of it, whose menu keeps the focus', async ({
+  test('an educational diagnosis, and a template for the IEP that comes of it', async ({
     page,
     request,
     browser,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(180_000);
     const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'DesignDiagnosis');
     const head = await asHeadSupervisor(page, request, 'design-diagnosis');
     const { picked, rating, category } = await discipline(head, studentId, 'DD');
@@ -609,10 +617,43 @@ test.describe('a page with all the buttons that it can have keeps the design rul
       },
     ]);
     await deactivate(head, TEMPLATES, 'DSGT');
+  });
 
-    // The phone is turned while the menu of the IEP is open, and then while a dialog from it is.
-    await head.post(`/api/v1${iep}/start`, null);
-    await page.goto(iep);
+  test('an Active IEP, for a Supervisor', async ({ page, request, browser }) => {
+    test.setTimeout(240_000);
+    const { head, theirs, iepId, service, specialistId } = await startedDraft(
+      { page, request, browser },
+      { about: 'DesignActive', email: 'design-active', discipline: 'DA', service: 'E2EDEA' },
+    );
+    await theirs.context().close();
+    await activate(head, iepId, { providerId: specialistId, serviceId: service.id });
+    await keepsTheRules(page, [
+      {
+        path: `/iep/ieps/${iepId}`,
+        besideMoreOnDesktop: ['Diagnosis page', 'Change the age range', 'Print'],
+        stays: ['Diagnosis page'],
+        inMenu: [
+          ...['Change the age range', 'Print', 'Prepare next IEP'],
+          ...['Change the end date', 'End as completed', 'End as cancelled'],
+        ],
+      },
+    ]);
+  });
+
+  test('a Draft of an IEP, whose title bar keeps the focus when a phone is turned', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const { theirs, iepId } = await startedDraft(
+      { page, request, browser },
+      { about: 'DesignTurned', email: 'design-turned', discipline: 'DT', service: 'E2EDET' },
+    );
+    await theirs.context().close();
+    // While the menu is open, and then while a dialog from it is.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto(`/iep/ieps/${iepId}`);
     const toEnd = page.getByRole('button', { name: 'End or delete this draft' });
     const items = [
       'Change the age range or template',
