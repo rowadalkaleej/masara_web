@@ -11,6 +11,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DefinitionSummary } from '../../definitions/definition.models';
+import { HasUnsavedChanges } from '../../guards/unsaved-changes.guard';
 import { LocalNamePipe } from '../../pipes/local-name';
 import { ConfirmService } from '../confirm-dialog/confirm.service';
 
@@ -232,7 +233,7 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
     }
   `,
 })
-export class SelectionMatrix {
+export class SelectionMatrix implements HasUnsavedChanges {
   private readonly confirm = inject(ConfirmService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
@@ -282,6 +283,10 @@ export class SelectionMatrix {
     }
     return { added, unavailable, discontinued };
   });
+
+  hasUnsavedChanges(): boolean {
+    return this.changes().length > 0;
+  }
 
   statusOf(branchId: string, definitionId: string): SelectionStatus | 'none' {
     const k = key(branchId, definitionId);

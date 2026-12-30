@@ -1,3 +1,6 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { catalogRoutes } from '../catalog.routes';
 import { READER, openCatalog, summary } from '../testing/open-catalog';
 import { BranchServicesPage } from './branch-services-page';
 
@@ -33,7 +36,7 @@ describe('BranchServicesPage', () => {
   async function open() {
     const opened = await openCatalog(
       '/catalog/branch-services',
-      [{ path: 'catalog/branch-services', component: BranchServicesPage }],
+      [{ path: 'catalog', children: catalogRoutes }],
       [...READER, 'catalog.branch_services.view', 'catalog.branch_services.manage'],
     );
     const { harness, http, el } = opened;
@@ -61,6 +64,18 @@ describe('BranchServicesPage', () => {
           .click();
         await settle();
       },
+      /** Answers the question that is open with the words of this button. */
+      reply: async (button: string) => {
+        const dialog = () => document.querySelector('mat-dialog-container');
+        await vi.waitFor(() => expect(dialog()?.textContent).toContain('common.unsavedTitle'));
+        [...dialog()!.querySelectorAll('button')]
+          .find((b) => b.textContent.includes(button))!
+          .click();
+        await vi.waitFor(() => expect(dialog()).toBeNull());
+        await settle();
+      },
+      openKind: () => el.querySelector('[role="tab"][aria-selected="true"]')?.textContent.trim(),
+      hasMarks: () => !!el.querySelector('.bar'),
       shows: () => ({
         loading: !!el.querySelector('app-skeleton'),
         failed: !!el.querySelector('app-load-failed'),
@@ -98,5 +113,47 @@ describe('BranchServicesPage', () => {
     expect(shows().matrix).toContain('hearing');
     await answer(null);
     expect(shows()).toEqual({ loading: false, failed: true, matrix: '' });
+  });
+
+  it('asks before another kind takes the place of marks that are not saved', async () => {
+    const { answer, press, shows, reply, openKind, hasMarks } = await open();
+    await answer('hearing');
+    await press('button[data-row]');
+
+    await press('[role="tab"]', 'catalog.branchServices.kinds.Service');
+    await reply('common.cancel');
+    expect(shows().matrix).toContain('hearing');
+    expect(hasMarks()).toBe(true);
+    expect(openKind()).toBe('catalog.branchServices.kinds.AssessmentType');
+
+    await press('[role="tab"]', 'catalog.branchServices.kinds.Service');
+    await reply('common.leave');
+    expect(openKind()).toBe('catalog.branchServices.kinds.Service');
+    await answer('speech');
+    expect(shows().matrix).toContain('speech');
+    expect(hasMarks()).toBe(false);
+  });
+
+  it('asks before the page is left with marks that are not saved, and only then', async () => {
+    const { answer, press, reply, hasMarks } = await open();
+    await answer('hearing');
+    const router = TestBed.inject(Router);
+    const closing = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(closing()).toBe(false);
+    await press('button[data-row]');
+    expect(closing()).toBe(true);
+
+    const refused = router.navigateByUrl('/forbidden');
+    await reply('common.cancel');
+    expect(await refused).toBe(false);
+    expect(router.url).toBe('/catalog/branch-services');
+    expect(hasMarks()).toBe(true);
+
+    await press('.bar button', 'definitions.matrix.discard');
+    expect(await router.navigateByUrl('/forbidden')).toBe(true);
   });
 });

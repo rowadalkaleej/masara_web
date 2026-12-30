@@ -11,13 +11,16 @@ import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { BranchContextService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
+  ConfirmService,
   DefinitionApis,
   DefinitionSummary,
+  HasUnsavedChanges,
   LoadFailed,
   Loaded,
   LocalNamePipe,
   PageHeader,
   Skeleton,
+  UNSAVED,
 } from '@shared';
 import { MatrixSelection, SelectionMatrix } from '@shared/definitions-ui';
 import { forkJoin, map } from 'rxjs';
@@ -40,6 +43,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
 @Component({
   selector: 'app-branch-services-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   imports: [
     TranslocoPipe,
     PageHeader,
@@ -77,7 +81,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
         }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
-    <mat-tab-group [selectedIndex]="kindIndex()" (selectedIndexChange)="kindIndex.set($event)">
+    <mat-tab-group [selectedIndex]="tabIndex()" (selectedIndexChange)="choose($event)">
       @for (k of kinds; track k.kind) {
         <mat-tab [label]="'catalog.branchServices.kinds.' + k.kind | transloco" />
       }
@@ -103,16 +107,19 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
     }
   `,
 })
-export class BranchServicesPage {
+export class BranchServicesPage implements HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly apis = inject(DefinitionApis);
   private readonly branch = inject(BranchContextService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly above = [CATALOG_ABOVE];
   private readonly matrix = viewChild(SelectionMatrix);
 
   protected readonly kinds = KINDS;
   protected readonly kindIndex = signal(0);
+  /** The tab that was pressed. The matrix is still that of `kindIndex` until the question about its marks is answered. */
+  protected readonly tabIndex = signal(0);
   protected readonly view = signal<'branch' | 'all'>(
     this.branch.activeBranchId() ? 'branch' : 'all',
   );
@@ -136,6 +143,25 @@ export class BranchServicesPage {
       ? d.matrix.branches.filter((b) => b.id === active)
       : d.matrix.branches;
   });
+
+  hasUnsavedChanges(): boolean {
+    return !!this.matrix()?.hasUnsavedChanges();
+  }
+
+  protected beforeUnload(event: Event): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
+  }
+
+  /** The marks that are not saved go with their kind, so that is asked first. */
+  protected async choose(index: number): Promise<void> {
+    this.tabIndex.set(index);
+    if (index === this.kindIndex()) return;
+    if (this.hasUnsavedChanges() && !(await this.confirm.ask(UNSAVED))) {
+      this.tabIndex.set(this.kindIndex());
+      return;
+    }
+    this.kindIndex.set(index);
+  }
 
   protected save(changes: MatrixSelection[]): void {
     const kind = KINDS[this.kindIndex()].kind;
