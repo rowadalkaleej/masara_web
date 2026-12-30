@@ -45,7 +45,8 @@ const [
   LINK,
   FAMILY,
   LEVEL,
-] = Array.from({ length: 17 }, (_, n) => id(n + 1));
+  OTHER_BRANCH,
+] = Array.from({ length: 18 }, (_, n) => id(n + 1));
 const named = (nameAr: string, extra = {}) => ({ nameAr, nameEn: 'English', ...extra });
 /** What a reader must not meet: an id, a time stamp, a list as code, a key without a text, the code of a permission. */
 const RAW =
@@ -304,13 +305,15 @@ describe('a history, in words', () => {
           DateOfBirth: '2016-03-10',
           HasAttended: false,
           NationalityId: NATION,
-          BranchId: GONE,
+          BranchId: OTHER_BRANCH,
           PhotoKey: 'photos/1',
           'Passport.Number': '***',
         }),
         row('Student', 'Update', { IdNumber: '***' }, { IdNumber: '***' }),
         row('Student', 'Update', { FamilyId: null }, { FamilyId: FAMILY }),
         row('Student', 'Update', { FamilyId: HIDDEN }, { FamilyId: null }),
+        // The student came from a branch that this reader does not see. The API answers 404 for it.
+        row('Student', 'Update', { BranchId: OTHER_BRANCH }, { BranchId: BRANCH }),
       ],
       {
         [`/students/${SELF}`]: {
@@ -346,10 +349,11 @@ describe('a history, in words', () => {
       'الاسم الأول (عربي) | — | سعد',
       'تاريخ الميلاد | — | 10/03/2016',
       'الجنسية | — | سعودي',
-      'الفرع | — | لم يعد موجودًا',
+      'الفرع | — | الاسم غير متاح',
       'رقم الهوية | تغيّر (لا تُعرض القيمة)',
       'الأسرة | — | العتيبي · 4455',
       'الأسرة | الاسم غير متاح | —',
+      'الفرع | الاسم غير متاح | الدمام',
     ]);
   });
 
