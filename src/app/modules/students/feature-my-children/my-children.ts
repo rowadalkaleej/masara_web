@@ -139,15 +139,18 @@ export class MyChildren {
     ExtensionOutlet,
   ],
   template: `
-    @if (missing()) {
+    @if (!child()) {
       <app-page-header [title]="'students.myChildren.title' | transloco" />
-      <div class="card">
-        <p>{{ 'students.myChildren.notFound' | transloco }}</p>
-        <a routerLink="/my-children">{{ 'students.myChildren.title' | transloco }}</a>
-      </div>
-    } @else if (file.failed()) {
-      <app-page-header [title]="'students.myChildren.title' | transloco" />
-      <app-load-failed (retry)="file.reload()" />
+      @if (missing()) {
+        <div class="card">
+          <p>{{ 'students.myChildren.notFound' | transloco }}</p>
+          <a routerLink="/my-children">{{ 'students.myChildren.title' | transloco }}</a>
+        </div>
+      } @else if (file.failed()) {
+        <app-load-failed (retry)="file.reload()" />
+      } @else {
+        <app-skeleton kind="form" />
+      }
     }
     @if (child(); as d) {
       <app-page-header
