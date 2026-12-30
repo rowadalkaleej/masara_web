@@ -49,6 +49,38 @@ describe('AuditTable', () => {
     expect(text).not.toContain('Email');
   });
 
+  it('tells a change by somebody whom the reader may not see from one by nobody', async () => {
+    TestBed.configureTestingModule({
+      imports: [
+        AuditTable,
+        TranslocoTestingModule.forRoot({
+          langs: { en: { audit: { nameUnavailable: 'Name not available' } } },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideTheme()],
+    });
+    const fixture = TestBed.createComponent(AuditTable);
+    const items = [
+      created,
+      { ...created, id: 'a2', userEmail: null, isActorHidden: true },
+      { ...created, id: 'a3', userEmail: null },
+    ];
+    fixture.componentRef.setInput('load', () =>
+      of({ items, page: 1, pageSize: 10, totalCount: 3 }),
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')];
+    expect(rows.map((row) => row.querySelectorAll('td')[1].textContent.trim())).toEqual([
+      'ahmed@example.test',
+      'Name not available',
+      '—',
+    ]);
+  });
+
   it('shows the word for a value that has one', async () => {
     TestBed.configureTestingModule({
       imports: [

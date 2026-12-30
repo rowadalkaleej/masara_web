@@ -44,17 +44,19 @@ test('a Branch Manager reads the history of a student and of a group of their br
   );
   await page.getByRole('tab', { name: 'History', exact: true }).click();
   const rows = page.locator('app-audit-table tbody tr');
-  // Their own change first, and in the end what Ahmed did.
+  // Their own change first, and in the end what Ahmed did, whose account they cannot open.
   await expect(rows.first()).toContainText('Jubail');
   await expect(rows.first()).toContainText(email);
   await expect(rows.last()).toContainText('Created');
-  await expect(rows.last()).toContainText(AHMED);
+  await expect(rows.last()).toContainText('Name not available');
+  await expect(page.locator('app-audit-table')).not.toContainText(AHMED);
   await expect(page.locator('app-audit-table')).not.toContainText(RAW);
 
   await page.goto(`/education/groups/${group.id}`);
   const history = page.locator('app-audit-table');
   await expect(history).toContainText(year.nameEn);
   await expect(history).toContainText('Planned');
-  await expect(history).toContainText(AHMED);
+  await expect(history).toContainText('Name not available');
+  await expect(history).not.toContainText(AHMED);
   await expect(history).not.toContainText(RAW);
 });
