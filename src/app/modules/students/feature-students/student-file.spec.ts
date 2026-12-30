@@ -61,6 +61,7 @@ const reads = {
   results: () => of([]),
   suspensions: () => of([]),
   listNames: () => of([]),
+  nationalities: () => of([]),
   relations: () => of({ guardians: [], siblings: [] }),
 };
 
@@ -97,7 +98,7 @@ describe('the student file', () => {
         },
         {
           provide: StudentsApi,
-          useValue: { ...reads, nationalities: () => of([]), student: () => of(shown) },
+          useValue: { ...reads, student: () => of(shown) },
         },
         contributed,
       ],
@@ -213,6 +214,46 @@ describe('the student file', () => {
     });
   });
 
+  describe('the nationality in the overview', () => {
+    const jordan = { id: 'n1', nameAr: 'الأردن', nameEn: 'Jordan' };
+
+    async function shown(
+      nationalityId: string | null,
+      listNames: () => Observable<(typeof jordan)[]>,
+    ) {
+      const { el } = await create(student, {
+        provide: StudentsApi,
+        useValue: {
+          ...reads,
+
+          student: () => of({ ...student, nationalityId }),
+          listNames,
+        },
+      });
+      const label = [...el.querySelectorAll('dt')].find((dt) =>
+        dt.textContent.includes('students.fields.nationality'),
+      )!;
+      return label.nextElementSibling!.textContent!.trim();
+    }
+
+    it('has its name, also when it is no longer active', async () => {
+      expect(await shown('n1', () => of([jordan]))).toBe('الأردن');
+    });
+
+    it('is empty only when none is recorded', async () => {
+      expect(await shown(null, () => of([]))).toBe('—');
+    });
+
+    it('is nothing until the answer is there, and says when there is no name', async () => {
+      expect(await shown('n1', () => new Subject())).toBe('');
+      TestBed.resetTestingModule();
+      const failed = throwError(() => ({ status: 503, code: 'unexpected' }));
+      expect(await shown('n1', () => failed)).toBe('audit.nameUnavailable');
+      TestBed.resetTestingModule();
+      expect(await shown('n1', () => of([]))).toBe('audit.gone');
+    });
+  });
+
   describe('that could not be read', () => {
     const unavailable = { status: 503, code: 'unexpected' };
 
@@ -224,7 +265,7 @@ describe('the student file', () => {
           provide: StudentsApi,
           useValue: {
             ...reads,
-            nationalities: () => of([]),
+
             setStatus: () => of(student),
             student: () => {
               answers.push(new Subject());
@@ -363,7 +404,7 @@ describe('the student file', () => {
           provide: StudentsApi,
           useValue: {
             ...reads,
-            nationalities: () => of([]),
+
             guardians: () => of([guardian]),
             setStatus: () => of(student),
             suspensions,
@@ -442,7 +483,7 @@ describe('the student file', () => {
       provide: StudentsApi,
       useValue: {
         ...reads,
-        nationalities: () => of([]),
+
         guardians: () => {
           const answer = new Subject<GuardianItem[]>();
           answers.push(answer);
@@ -487,7 +528,7 @@ describe('the student file', () => {
         },
         {
           provide: StudentsApi,
-          useValue: { ...reads, nationalities: () => of([]), results },
+          useValue: { ...reads, results },
         },
         { provide: STUDENT_FILE_TABS, multi: true, useValue: [tab] },
         {
@@ -609,7 +650,7 @@ describe('the student file', () => {
         provide: StudentsApi,
         useValue: {
           ...reads,
-          nationalities: () => of([]),
+
           enrolments: () => of(enrolments),
         },
       });

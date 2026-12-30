@@ -65,7 +65,6 @@ import { ErasureDialogs } from '../ui/erasure-dialogs';
 import { FileAction } from '../ui/file-action';
 import { erasureOnFile } from '../ui/student-erasure';
 import { Suspensions, suspensionActions } from '../ui/student-suspension';
-import { nationalityList } from '../ui/student-form';
 import { StudentPhoto } from '../ui/student-photo';
 import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import {
@@ -270,7 +269,15 @@ const IN_BAR = 3;
                   <dt>{{ 'students.fields.dateOfBirth' | transloco }}</dt>
                   <dd>{{ s.dateOfBirth | appDate }} · {{ s.dateOfBirth | hijri }}</dd>
                   <dt>{{ 'students.fields.nationality' | transloco }}</dt>
-                  <dd>{{ (nationality(s.nationalityId) | localName) || '—' }}</dd>
+                  <dd>
+                    @if (!s.nationalityId) {
+                      —
+                    } @else if (nationality.failed()) {
+                      {{ 'audit.nameUnavailable' | transloco }}
+                    } @else if (nationality.value(); as found) {
+                      {{ (found[0] | localName) || ('audit.gone' | transloco) }}
+                    }
+                  </dd>
                   <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
                   <dd>
                     <bdi dir="ltr">{{ s.idNumber }}</bdi>
@@ -483,13 +490,6 @@ export class StudentFile implements HasUnsavedChanges {
     inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('tab'))),
     { initialValue: null },
   );
-  private readonly nationalities = toSignal(
-    nationalityList(this.api).pipe(catchError(() => of([]))),
-    {
-      initialValue: [],
-    },
-  );
-
   /** After a failure the student that was read last stays, with a form that is open. */
   protected readonly file = Loaded.following(
     () => {
@@ -501,6 +501,13 @@ export class StudentFile implements HasUnsavedChanges {
   );
   protected readonly student = computed(() => this.file.value()?.given ?? null);
   protected readonly notFound = computed(() => this.file.value()?.given === null);
+
+  private readonly nationalityId = computed(() => this.student()?.nationalityId ?? null);
+  /** By its id, as the history has it: the list to choose from leaves out one that is no longer active. */
+  protected readonly nationality = Loaded.following(() => {
+    const id = this.nationalityId();
+    return id ? this.api.listNames([id]) : null;
+  });
 
   /** The newest first. Read again with the file: each change of it gives another student. */
   protected readonly suspensions = Loaded.following(
@@ -659,10 +666,6 @@ export class StudentFile implements HasUnsavedChanges {
 
   protected beforeUnload(event: Event): void {
     if (this.hasUnsavedChanges()) event.preventDefault();
-  }
-
-  protected nationality(id: string | null) {
-    return this.nationalities().find((x) => x.id === id) ?? null;
   }
 
   protected line(s: StudentDetails): string {
