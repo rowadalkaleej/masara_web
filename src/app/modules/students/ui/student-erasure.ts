@@ -57,7 +57,10 @@ export function erasureOnFile(student: Signal<StudentDetails | null>): {
   const place = ({ id, fullNameAr, fullNameEn, studentNumber }: StudentDetails): void => {
     dialogs
       .open<boolean, HoldDialogData>(HoldDialog, {
-        ...{ studentId: id, fullNameAr, fullNameEn, studentNumber },
+        studentId: id,
+        fullNameAr,
+        fullNameEn,
+        studentNumber,
       })
       .subscribe((placed) => {
         if (placed) notifications.success('students.erasure.hold.placed');

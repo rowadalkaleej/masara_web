@@ -208,6 +208,21 @@ describe('the student file', () => {
       ]);
     });
 
+    it('keeps the action of another module apart from its own, whatever its key is', async () => {
+      const { fixture, el } = await open(may('other.send', 'students.students.manage'), [
+        contributed('one', 'two', 'three')[0],
+        { provide: STUDENT_ACTIONS, multi: true, useValue: [{ ...refer, key: 'status' }] },
+      ]);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      const items = [...document.querySelectorAll('[mat-menu-item]')];
+      expect(items.map((item) => item.getAttribute('aria-haspopup'))).toEqual([
+        null, // the action
+        'menu', // the statuses
+        null, // the photo
+      ]);
+    });
+
     it('has what another module adds beside the links while there is room, and no empty menu', async () => {
       const { el } = await open(may('other.send'), contributed('one'));
       expect(inBar(el)).toEqual(['studentLinks.one', 'studentActions.refer']);

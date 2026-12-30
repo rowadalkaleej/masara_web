@@ -62,7 +62,7 @@ import { ExtensionOutlet } from '../ui/extension-outlet';
 import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
 import { ErasureDialogs } from '../ui/erasure-dialogs';
-import { FileAction } from '../ui/file-action';
+import { BarAction, FileAction, RunningAction } from '../ui/file-action';
 import { erasureOnFile } from '../ui/student-erasure';
 import { Suspensions, suspensionActions } from '../ui/student-suspension';
 import { StudentPhoto } from '../ui/student-photo';
@@ -137,14 +137,14 @@ const IN_BAR = 3;
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber" [above]="above">
         <div actions class="actions">
           @for (a of inBar(); track a.key) {
-            @if (a.link) {
+            @if (a.run) {
+              <button matButton="outlined" type="button" (click)="a.run()">
+                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+              </button>
+            } @else {
               <a matButton="outlined" [routerLink]="a.link" [queryParams]="a.queryParams">
                 <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
               </a>
-            } @else {
-              <button matButton="outlined" type="button" (click)="a.run?.()">
-                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-              </button>
             }
           }
           @if (inMenu().length) {
@@ -166,18 +166,18 @@ const IN_BAR = 3;
             />
             <mat-menu #moreMenu="matMenu" xPosition="before">
               @for (a of inMenu(); track a.key) {
-                @if (a.link) {
-                  <a mat-menu-item [routerLink]="a.link" [queryParams]="a.queryParams">
+                @if (a.run) {
+                  <button mat-menu-item type="button" (click)="choose(a)">
                     <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-                  </a>
-                } @else if (a.key === 'status') {
+                  </button>
+                } @else if (a.submenu) {
                   <button mat-menu-item type="button" [matMenuTriggerFor]="statusMenu">
                     <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
                   </button>
                 } @else {
-                  <button mat-menu-item type="button" (click)="choose(a)">
+                  <a mat-menu-item [routerLink]="a.link" [queryParams]="a.queryParams">
                     <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-                  </button>
+                  </a>
                 }
               }
             </mat-menu>
@@ -563,15 +563,21 @@ export class StudentFile implements HasUnsavedChanges {
   );
 
   /** What leads on from the file, before what is done with it: no menu entry leads to these pages of the student. */
-  private readonly fromModules = computed<FileAction[]>(() => {
+  private readonly fromModules = computed<BarAction[]>(() => {
     const s = this.student();
     if (!s) return [];
     return [
       ...this.extraLinks().map(({ key, labelKey, icon, route, queryParams }) => ({
-        ...{ key, labelKey, icon, link: route(s.id), queryParams: queryParams?.(s.id) },
+        key,
+        labelKey,
+        icon,
+        link: route(s.id),
+        queryParams: queryParams?.(s.id),
       })),
       ...this.extraActions().map((action) => ({
-        ...{ key: action.key, labelKey: action.labelKey, icon: action.icon },
+        key: action.key,
+        labelKey: action.labelKey,
+        icon: action.icon,
         run: () => void this.openAction(action, s),
       })),
     ];
@@ -588,26 +594,26 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly inMenu = computed<FileAction[]>(() => {
     const s = this.student();
     if (!s) return [];
+    const manage: FileAction[] = [
+      { key: 'status', labelKey: 'students.file.status', icon: 'flag', submenu: 'statuses' },
+      {
+        key: 'photo',
+        labelKey: 'students.file.photo',
+        icon: 'photo_camera',
+        run: () => this.photo()?.nativeElement.click(),
+      },
+    ];
+    const changeId: FileAction = {
+      key: 'id',
+      labelKey: 'students.idChange.title',
+      icon: 'badge',
+      run: () => this.changeId(s),
+    };
     return [
       ...this.fromModules().slice(IN_BAR),
-      ...(this.canManage()
-        ? [
-            { key: 'status', labelKey: 'students.file.status', icon: 'flag' },
-            {
-              ...{ key: 'photo', labelKey: 'students.file.photo', icon: 'photo_camera' },
-              run: () => this.photo()?.nativeElement.click(),
-            },
-          ]
-        : []),
+      ...(this.canManage() ? manage : []),
       ...this.suspending(),
-      ...(this.canChangeId()
-        ? [
-            {
-              ...{ key: 'id', labelKey: 'students.idChange.title', icon: 'badge' },
-              run: () => this.changeId(s),
-            },
-          ]
-        : []),
+      ...(this.canChangeId() ? [changeId] : []),
       ...this.erasure.actions(),
     ];
   });
@@ -673,9 +679,9 @@ export class StudentFile implements HasUnsavedChanges {
   }
 
   /** From the menu. It closes first and gives the focus back to its button, where it returns to after a dialog. */
-  protected choose(action: FileAction): void {
+  protected choose(action: RunningAction): void {
     this.more()?.closeMenu();
-    action.run?.();
+    action.run();
   }
 
   private async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
