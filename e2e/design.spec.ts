@@ -1,4 +1,4 @@
-import { APIRequestContext, Page } from '@playwright/test';
+import { APIRequestContext, Locator, Page } from '@playwright/test';
 import ar from '../public/i18n/notifications/ar.json';
 import en from '../public/i18n/notifications/en.json';
 import { faults, faultsOf } from './design-faults';
@@ -182,7 +182,8 @@ test.describe('in Arabic', () => {
     await sorted;
   });
 
-  test('the tabs of a group show who each student is, also with a long name', async ({ page }) => {
+  /** The board of a group of three students with long names that begin alike, on a phone. */
+  async function groupOfLongNames(page: Page): Promise<Locator> {
     const student = (id: string, fullNameAr: string) => ({
       student: { id, studentNumber: id, fullNameAr, fullNameEn: null },
       ...{ session: { id: `x-${id}`, canRecord: true }, runningSince: null },
@@ -205,6 +206,17 @@ test.describe('in Arabic', () => {
     await page.goto('/iep/groups/g1');
     const tabs = page.getByRole('tab');
     await expect(tabs).toHaveCount(3);
+    return tabs;
+  }
+
+  test('the tabs of a group show who each student is, also with a long name', async ({ page }) => {
+    const tabs = await groupOfLongNames(page);
+    // The names are measured in the font of the school: a wider one that stands in for a moment needs more room.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      if (!document.fonts.check('14px "DIN Next LT Arabic"'))
+        throw new Error('The font is missing.');
+    });
     for (const tab of await tabs.all()) {
       const { height, isCut } = await tab.evaluate((el: HTMLElement) => ({
         height: el.offsetHeight,
@@ -221,6 +233,22 @@ test.describe('in Arabic', () => {
       /^عبدالرحمن المبارك \(عبدالرحمن خالد محمد العبداللطيف المبارك\)/,
     );
     expect(await faults(page)).toEqual([]);
+  });
+
+  test('a tab of a group keeps its height while the font of the school is not there', async ({
+    page,
+  }) => {
+    await page.route('**/*', (route) =>
+      route.request().resourceType() === 'font' ? route.abort() : route.fallback(),
+    );
+    const tabs = await groupOfLongNames(page);
+    for (const tab of await tabs.all()) {
+      expect(await tab.evaluate((el: HTMLElement) => el.offsetHeight)).toBe(52);
+    }
+    // Every name is still there for who cannot see it.
+    await expect(tabs.nth(1)).toHaveAccessibleName(
+      /^عبدالرحمن خالد بن عبدالعزيز بن محمد العبداللطيف/,
+    );
   });
 
   test('the count stands beside the bell', async ({ page }) => {
