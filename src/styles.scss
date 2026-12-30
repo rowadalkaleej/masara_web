@@ -370,7 +370,7 @@ a {
 input,
 textarea,
 bdi,
-:is(div, dd, p, h1, h2, h3, span, strong)[dir] {
+:is(div, dd, p, h1, h2, h3, span, strong, time)[dir] {
   text-align: -webkit-match-parent;
   text-align: match-parent;
 }
