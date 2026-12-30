@@ -186,6 +186,17 @@ export async function choose(
   await select.page().getByRole('option', { name: option, exact }).click();
 }
 
+/** Opens the menu "More" of the title bar, as on the student file, and answers with it. */
+export async function openMore(page: Page): Promise<Locator> {
+  await page.locator('app-page-header').getByRole('button', { name: 'More', exact: true }).click();
+  return page.getByRole('menu');
+}
+
+/** Chooses what the menu "More" of the title bar has under this name. */
+export async function chooseMore(page: Page, name: string): Promise<void> {
+  await (await openMore(page)).getByRole('menuitem', { name, exact: true }).click();
+}
+
 /**
  * Types a day like `2026-03-01` into a date field. The field reads that form whatever date format the school has, which another spec
  * may have changed, and then shows the day in that format.

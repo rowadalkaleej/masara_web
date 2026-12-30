@@ -4,6 +4,7 @@ import {
   ApiAs,
   applicant,
   choose,
+  chooseMore,
   expect,
   expectNoViolations,
   signIn,
@@ -32,7 +33,7 @@ test('a request is recorded, approved, and names who received the data until it 
   await signIn(page, AHMED);
 
   await page.goto(`/students/${student.id}`);
-  await page.getByRole('button', { name: 'Record a request for erasure' }).click();
+  await chooseMore(page, 'Record a request for erasure');
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'Somebody who was a guardian' }).check();
   await dialog.locator('#erasure-name').fill('Noura Test');
@@ -42,7 +43,7 @@ test('a request is recorded, approved, and names who received the data until it 
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Request for erasure is open' }).click();
+  await chooseMore(page, 'Request for erasure is open');
   await expect(page).toHaveURL(/\/students\/erasure$/);
   const row = rowOf(page, student.name);
   await expect(row).toContainText('Noura Test');
@@ -88,7 +89,7 @@ test('a hold stops the approval until it is lifted', async ({ page, request }) =
   await signIn(page, AHMED);
 
   await page.goto(`/students/${student.id}`);
-  await page.getByRole('button', { name: 'Put on hold' }).click();
+  await chooseMore(page, 'Put on hold');
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('radio', { name: 'Open court case' }).check();
   await expectNoViolations(page, 'place a hold');

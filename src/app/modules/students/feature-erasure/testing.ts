@@ -18,6 +18,7 @@ import {
 import { ConfirmOptions, ConfirmService } from '@shared';
 import { EndedPeriodItem, ErasedStudent, ErasureRequestItem } from '../data-access/erasure.models';
 import { SP } from '../data-access/permissions';
+import { StudentFile } from '../feature-students/student-file';
 import { erasureLeaveGuard } from './erasure-leave.guard';
 import { ErasurePage } from './erasure-page';
 
@@ -114,6 +115,8 @@ export async function setUp({ permissions = DECIDES, language = 'en', translatio
       provideRouter([
         { path: 'erasure', component: ErasurePage, canDeactivate: [erasureLeaveGuard] },
         { path: 'elsewhere', component: Elsewhere },
+        // Where the student file leads to.
+        { path: 'students/erasure', component: Elsewhere },
       ]),
       provideHttp(),
       provideHttpClientTesting(),
@@ -167,6 +170,12 @@ export function hands(http: HttpTestingController, root: () => ParentNode, draw:
     }
     draw();
   };
+  /** Opens the menu "More" of the title bar, when it is there. */
+  const openMore = async () => {
+    root().querySelector<HTMLElement>('app-page-header [aria-haspopup=menu]')?.click();
+    await settle();
+    return [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+  };
   const button = (label: string, scope: ParentNode = root()) =>
     [...scope.querySelectorAll('button')].find((b) => b.textContent!.includes(label));
   return {
@@ -176,6 +185,19 @@ export function hands(http: HttpTestingController, root: () => ParentNode, draw:
     press: async (label: string, scope?: ParentNode) => {
       const found = button(label, scope);
       if (!found) throw new Error(`No button "${label}"`);
+      found.click();
+      await settle();
+    },
+    /** What the menu "More" offers. It is closed again. */
+    offered: async (): Promise<string[]> => {
+      const names = (await openMore()).map((item) => item.textContent!.trim());
+      document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
+      await settle();
+      return names;
+    },
+    choose: async (label: string) => {
+      const found = (await openMore()).find((item) => item.textContent!.includes(label));
+      if (!found) throw new Error(`Not in the menu: "${label}"`);
       found.click();
       await settle();
     },
@@ -250,4 +272,35 @@ export async function openErasure(
       await on.settle();
     },
   };
+}
+
+/**
+ * The file of student `s1` over a mocked API, after `setUp`, with all that it reads answered but what is about an erasure. `own` is what the
+ * test needs of the student.
+ */
+export async function openStudentFile(http: HttpTestingController, own: object) {
+  const fixture = TestBed.createComponent(StudentFile);
+  fixture.componentRef.setInput('id', 's1');
+  const el = fixture.nativeElement as HTMLElement;
+  const on = hands(
+    http,
+    () => el,
+    () => fixture.detectChanges(),
+  );
+  const student = {
+    ...{ id: 's1', studentNumber: 'RA-1', branchId: 'ruh', status: 'Withdrawn' },
+    ...{ fullNameAr: 'سالم خالد', fullNameEn: 'Salem Khaled', dateOfBirth: '2016-03-10' },
+    ...{ idType: 'NationalId', idNumber: '1', hasPhoto: false, previousSchools: [] },
+    ...{ address: {}, passport: {}, social: {}, noor: {} },
+    ...own,
+  };
+  await on.settle();
+  // The suspensions are read once the student is there.
+  for (let i = 0; i < 2; i++) {
+    for (const r of http.match((q) => !q.url.includes('/erasure-'))) {
+      r.flush(r.request.url === `${BASE}/s1` ? student : []);
+    }
+    await on.settle();
+  }
+  return { ...on, el };
 }

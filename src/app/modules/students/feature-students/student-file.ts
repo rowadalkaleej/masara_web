@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -58,8 +59,10 @@ import { StudentsApi } from '../data-access/students.api';
 import { ExtensionOutlet } from '../ui/extension-outlet';
 import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
-import { StudentErasure } from '../ui/student-erasure';
-import { StudentSuspension, Suspensions } from '../ui/student-suspension';
+import { ErasureDialogs } from '../ui/erasure-dialogs';
+import { FileAction } from '../ui/file-action';
+import { erasureOnFile } from '../ui/student-erasure';
+import { Suspensions, suspensionActions } from '../ui/student-suspension';
 import { nationalityList } from '../ui/student-form';
 import { StudentPhoto } from '../ui/student-photo';
 import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
@@ -73,6 +76,9 @@ import {
 } from './file-tabs';
 import { FilePersonal } from './file-personal';
 import { STUDENTS_ABOVE } from '../ui/pages-above';
+
+/** How many buttons the title bar has at most beside "More". */
+const IN_BAR = 3;
 
 /**
  * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
@@ -95,8 +101,6 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     StudentNamePipe,
     LocalPairPipe,
     StatusTag,
-    StudentErasure,
-    StudentSuspension,
     Suspensions,
     Tag,
     StudentPhoto,
@@ -117,6 +121,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     MatMenuTrigger,
     Skeleton,
   ],
+  providers: [ErasureDialogs],
   template: `
     @if (notFound()) {
       <div class="card">
@@ -127,24 +132,51 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     @if (student(); as s) {
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber" [above]="above">
         <div actions class="actions">
-          @for (l of extraLinks(); track l.key) {
-            <a
+          @for (a of inBar(); track a.key) {
+            @if (a.link) {
+              <a matButton="outlined" [routerLink]="a.link" [queryParams]="a.queryParams">
+                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+              </a>
+            } @else {
+              <button matButton="outlined" type="button" (click)="a.run?.()">
+                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+              </button>
+            }
+          }
+          @if (inMenu().length) {
+            <button
+              #more="matMenuTrigger"
               matButton="outlined"
-              [routerLink]="l.route(s.id)"
-              [queryParams]="l.queryParams?.(s.id)"
+              type="button"
+              [matMenuTriggerFor]="moreMenu"
             >
-              <mat-icon [svgIcon]="l.icon" /> {{ l.labelKey | transloco }}
-            </a>
-          }
-          @for (a of extraActions(); track a.key) {
-            <button matButton="outlined" type="button" (click)="openAction(a, s)">
-              <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+              {{ 'common.more' | transloco }}
+              <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
             </button>
-          }
-          @if (canManage()) {
-            <button matButton="outlined" type="button" [matMenuTriggerFor]="statusMenu">
-              <mat-icon svgIcon="flag" /> {{ 'students.file.status' | transloco }}
-            </button>
+            <input
+              #photo
+              type="file"
+              hidden
+              accept="image/png,image/jpeg,image/webp"
+              (change)="upload(s, $event)"
+            />
+            <mat-menu #moreMenu="matMenu" xPosition="before">
+              @for (a of inMenu(); track a.key) {
+                @if (a.link) {
+                  <a mat-menu-item [routerLink]="a.link" [queryParams]="a.queryParams">
+                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+                  </a>
+                } @else if (a.key === 'status') {
+                  <button mat-menu-item type="button" [matMenuTriggerFor]="statusMenu">
+                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+                  </button>
+                } @else {
+                  <button mat-menu-item type="button" (click)="choose(a)">
+                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+                  </button>
+                }
+              }
+            </mat-menu>
             <mat-menu #statusMenu="matMenu">
               @for (st of statuses(); track st) {
                 <button
@@ -157,29 +189,6 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                 </button>
               }
             </mat-menu>
-            <button matButton="outlined" type="button" (click)="photo.click()">
-              <mat-icon svgIcon="photo_camera" /> {{ 'students.file.photo' | transloco }}
-            </button>
-            <input
-              #photo
-              type="file"
-              hidden
-              accept="image/png,image/jpeg,image/webp"
-              (change)="upload(s, $event)"
-            />
-          }
-          <app-student-suspension
-            [student]="s"
-            [stands]="standing().length > 0"
-            (changed)="refresh()"
-          />
-          @if (canChangeId()) {
-            <button matButton="outlined" type="button" (click)="changeId(s)">
-              <mat-icon svgIcon="badge" /> {{ 'students.idChange.title' | transloco }}
-            </button>
-          }
-          @if (canAskErasure()) {
-            <app-student-erasure [student]="s" />
           }
         </div>
       </app-page-header>
@@ -202,6 +211,12 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           }
           @for (m of extraMarks(); track m.key) {
             <app-tag tone="waiting">{{ m.labelKey | transloco }}</app-tag>
+          }
+          @if (onHold(); as reason) {
+            <app-tag tone="information">{{
+              'students.erasure.hold.stands'
+                | transloco: { reason: 'students.erasure.hold.reasons.' + reason | transloco }
+            }}</app-tag>
           }
           @if (current(); as e) {
             <span
@@ -368,6 +383,8 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
 })
 export class StudentFile implements HasUnsavedChanges {
   private readonly personal = viewChild(FilePersonal);
+  private readonly more = viewChild<MatMenuTrigger>('more');
+  private readonly photo = viewChild<ElementRef<HTMLInputElement>>('photo');
   private readonly api = inject(StudentsApi);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
@@ -388,11 +405,8 @@ export class StudentFile implements HasUnsavedChanges {
         (this.student()?.status !== 'Suspended' || !['Applicant', 'Active'].includes(st)),
     ),
   );
-  protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
-  protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
-  protected readonly canAskErasure = computed(() =>
-    this.auth.hasPermissionAny([SP.erasureRequest, SP.erasureDecide]),
-  );
+  private readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+  private readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
   protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */
@@ -400,9 +414,9 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly extraTabs = computed(() =>
     this.contributedTabs.filter((t) => this.auth.hasPermissionAny(t.anyOf)),
   );
-  /** Header buttons other modules contribute, shown by permission and by the student's status. */
+  /** Actions other modules contribute, shown by permission and by the student's status. */
   private readonly contributedActions = (inject(STUDENT_ACTIONS, { optional: true }) ?? []).flat();
-  protected readonly extraActions = computed(() => {
+  private readonly extraActions = computed(() => {
     const status = this.student()?.status;
     return this.contributedActions.filter(
       (a) => !!status && a.statuses.includes(status) && this.auth.hasPermissionAny(a.anyOf),
@@ -410,11 +424,11 @@ export class StudentFile implements HasUnsavedChanges {
   });
   /** The student as the links and marks of other modules get it. */
   private readonly contributedFor = computed(() => this.student());
-  /** Header links other modules contribute, shown to whoever may open them for this student. */
+  /** Links other modules contribute, shown to whoever may open them for this student. */
   private readonly contributedLinks = (inject(STUDENT_LINKS, { optional: true }) ?? [])
     .flat()
     .map((link) => ({ link, visible: link.visible(this.contributedFor) }));
-  protected readonly extraLinks = computed(() =>
+  private readonly extraLinks = computed(() =>
     this.contributedLinks.filter(({ visible }) => visible()).map(({ link }) => link),
   );
   /** Marks other modules contribute, asked for by whoever may know them for this student. */
@@ -498,6 +512,56 @@ export class StudentFile implements HasUnsavedChanges {
     (this.suspensions.value() ?? []).filter((s) => !s.endedAt),
   );
 
+  /** What leads on from the file, before what is done with it: no menu entry leads to these pages of the student. */
+  private readonly fromModules = computed<FileAction[]>(() => {
+    const s = this.student();
+    if (!s) return [];
+    return [
+      ...this.extraLinks().map(({ key, labelKey, icon, route, queryParams }) => ({
+        ...{ key, labelKey, icon, link: route(s.id), queryParams: queryParams?.(s.id) },
+      })),
+      ...this.extraActions().map((action) => ({
+        ...{ key: action.key, labelKey: action.labelKey, icon: action.icon },
+        run: () => void this.openAction(action, s),
+      })),
+    ];
+  });
+  private readonly suspending = suspensionActions({
+    student: this.student,
+    stands: computed(() => this.standing().length > 0),
+    changed: () => this.refresh(),
+  });
+  private readonly erasure = erasureOnFile(this.student);
+  protected readonly onHold = this.erasure.onHold;
+  /** The rest is in the menu "More", so that the title bar stays on one row. */
+  protected readonly inBar = computed(() => this.fromModules().slice(0, IN_BAR));
+  protected readonly inMenu = computed<FileAction[]>(() => {
+    const s = this.student();
+    if (!s) return [];
+    return [
+      ...this.fromModules().slice(IN_BAR),
+      ...(this.canManage()
+        ? [
+            { key: 'status', labelKey: 'students.file.status', icon: 'flag' },
+            {
+              ...{ key: 'photo', labelKey: 'students.file.photo', icon: 'photo_camera' },
+              run: () => this.photo()?.nativeElement.click(),
+            },
+          ]
+        : []),
+      ...this.suspending(),
+      ...(this.canChangeId()
+        ? [
+            {
+              ...{ key: 'id', labelKey: 'students.idChange.title', icon: 'badge' },
+              run: () => this.changeId(s),
+            },
+          ]
+        : []),
+      ...this.erasure.actions(),
+    ];
+  });
+
   private readonly guardians = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
       switchMap(([id]) => this.api.guardians(id).pipe(catchError(() => of([] as GuardianItem[])))),
@@ -564,7 +628,13 @@ export class StudentFile implements HasUnsavedChanges {
     return addressLine(s.address);
   }
 
-  protected async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
+  /** From the menu. It closes first and gives the focus back to its button, where it returns to after a dialog. */
+  protected choose(action: FileAction): void {
+    this.more()?.closeMenu();
+    action.run?.();
+  }
+
+  private async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
     const [component] = await Promise.all([
       action.load(),
       firstValueFrom(loadTexts(this.transloco, action.scope)),
@@ -619,7 +689,7 @@ export class StudentFile implements HasUnsavedChanges {
     });
   }
 
-  protected changeId(s: StudentDetails): void {
+  private changeId(s: StudentDetails): void {
     this.dialog
       .open<IdChangeDialog, StudentDetails, StudentDetails>(IdChangeDialog, {
         width: '36rem',

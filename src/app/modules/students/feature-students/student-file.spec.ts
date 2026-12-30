@@ -121,10 +121,12 @@ describe('the student file', () => {
       },
     };
 
-    it('changes the photo with a button like the others', async () => {
-      const { el } = await open(manager);
-      const button = [...el.querySelectorAll('button')].find((b) =>
-        b.textContent.includes('students.file.photo'),
+    it('changes the photo from the menu', async () => {
+      const { fixture, el } = await open(manager);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      const button = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')].find((b) =>
+        b.textContent!.includes('students.file.photo'),
       )!;
       const opened = vi.fn((event: Event) => event.preventDefault());
       el.querySelector('input[type=file]')!.addEventListener('click', opened);
@@ -143,6 +145,57 @@ describe('the student file', () => {
           'students.guardians.none',
         );
       });
+    });
+  });
+
+  describe('the title bar', () => {
+    const may = (...codes: string[]) => ({
+      provide: AuthService,
+      useValue: {
+        isAuthenticated: () => true,
+        permissions: () => new Set(),
+        hasPermission: (code: string) => codes.includes(code),
+        hasPermissionAny: (asked: readonly string[]) => asked.some((c) => codes.includes(c)),
+      },
+    });
+    const linkTo = (key: string): StudentLink => ({
+      ...{ key, labelKey: `studentLinks.${key}`, icon: 'forum' },
+      route: (id) => `/${key}/${id}`,
+      visible: () => signal(true),
+    });
+    const refer: StudentAction = {
+      ...{ key: 'refer', labelKey: 'studentActions.refer', icon: 'edit', scope: 'other' },
+      ...{ anyOf: ['other.send'], statuses: ['Active'], load: () => Promise.resolve(ReferStub) },
+    };
+    const contributed = (...links: string[]) => [
+      { provide: STUDENT_LINKS, multi: true, useValue: links.map(linkTo) },
+      { provide: STUDENT_ACTIONS, multi: true, useValue: [refer] },
+    ];
+    const textsOf = (root: ParentNode, selector: string) =>
+      [...root.querySelectorAll(selector)].map((e) => e.textContent!.trim().replace(/\s+/g, ' '));
+    const inBar = (el: HTMLElement) => textsOf(el, '[actions] :is(a, button)');
+
+    it('has the ways to other pages, and everything else in a menu', async () => {
+      const { fixture, el } = await open(
+        may('other.send', 'students.students.manage', 'students.id_number.change'),
+        contributed('one', 'two', 'three'),
+      );
+      expect(inBar(el)).toEqual([
+        ...['studentLinks.one', 'studentLinks.two', 'studentLinks.three', 'common.more'],
+      ]);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      expect(textsOf(document, '[mat-menu-item]')).toEqual([
+        'studentActions.refer',
+        'students.file.status',
+        'students.file.photo',
+        'students.idChange.title',
+      ]);
+    });
+
+    it('has what another module adds beside the links while there is room, and no empty menu', async () => {
+      const { el } = await open(may('other.send'), contributed('one'));
+      expect(inBar(el)).toEqual(['studentLinks.one', 'studentActions.refer']);
     });
   });
 
