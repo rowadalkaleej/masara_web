@@ -177,15 +177,14 @@ export function faults(page: Page): Promise<string[]> {
       if (lines > 2) found.push(`the title of the page has ${lines} lines`);
     }
     // Beside a menu stand the main actions alone.
-    const actions = [...(header?.querySelectorAll('.ph-actions :is(a, button)') ?? [])];
-    const beside = actions.filter((action) => !action.matches('[aria-haspopup=menu]')).length;
-    if (beside < actions.length) {
-      if (beside > 3) found.push(`${beside} buttons beside a menu`);
-      // What finds no room in the row goes into the menu "More". Another menu holds only what belongs in it.
-      const hasMore = actions.some((action) => /^(More|المزيد)$/.test(action.textContent!.trim()));
-      const rows = new Set(actions.map((a) => Math.round(a.getBoundingClientRect().top))).size;
-      if (hasMore && rows > 1) found.push(`the buttons of the title bar take ${rows} rows`);
-    }
+    const actions = [...(header?.querySelectorAll('.ph-actions :is(a, button)') ?? [])]
+      .filter((action) => action.checkVisibility())
+      .map((action) => ({ action, place: action.getBoundingClientRect() }));
+    const beside = actions.filter(({ action }) => !action.matches('[aria-haspopup=menu]')).length;
+    if (beside < actions.length && beside > 3) found.push(`${beside} buttons beside a menu`);
+    // What finds no room in the row goes into the menu "More".
+    const below = actions.find(({ place }) => place.top >= actions[0].place.bottom);
+    if (below) found.push(`on a second row of the title bar: ${name(below.action)}`);
     for (const title of document.querySelectorAll('main .card > :is(h2, h3):first-child')) {
       const { color, fontWeight } = getComputedStyle(title);
       if (color !== 'rgb(27, 47, 107)' || fontWeight !== '700') {
