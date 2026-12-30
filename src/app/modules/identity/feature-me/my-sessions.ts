@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
-import { ConfirmService, PageHeader } from '@shared';
+import { ConfirmService, Loaded, PageHeader } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { SessionItem } from '../data-access/models';
 import { inlineErrorKey } from '../ui/errors';
@@ -20,20 +20,16 @@ import { SessionsTable } from '../ui/sessions-table';
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }
-    <app-sessions-table [sessions]="sessions()" (end)="end($event)" />
+    <app-sessions-table [sessions]="sessions" (end)="end($event)" />
   `,
 })
-export class MySessions implements OnInit {
+export class MySessions {
   private readonly api = inject(IdentityApi);
   private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
 
-  protected readonly sessions = signal<SessionItem[]>([]);
+  protected readonly sessions = Loaded.now(() => this.api.mySessions());
   protected readonly error = signal<string | null>(null);
-
-  ngOnInit(): void {
-    this.load();
-  }
 
   protected async end(session: SessionItem): Promise<void> {
     if (
@@ -48,13 +44,9 @@ export class MySessions implements OnInit {
     this.api.revokeMySession(session.id).subscribe({
       next: () => {
         this.notifications.success('identity.sessions.ended');
-        this.load();
+        this.sessions.reload();
       },
       error: (error: ApiError) => this.error.set(inlineErrorKey(error)),
     });
-  }
-
-  private load(): void {
-    this.api.mySessions().subscribe((s) => this.sessions.set(s));
   }
 }

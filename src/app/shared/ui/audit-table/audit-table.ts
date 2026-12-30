@@ -132,6 +132,7 @@ export interface AuditSubject {
         [totalCount]="page().totalCount"
         [page]="paging().page"
         [pageSize]="paging().pageSize"
+        [loading]="loading()"
         (pageChange)="paging.set($event)"
       >
         <ng-template #cell let-row let-column="column">
@@ -222,6 +223,7 @@ export class AuditTable {
   /** The names looked up so far: null for a record that is gone, `unknown` for a name that cannot be read. */
   private readonly names = signal<ReadonlyMap<string, RecordName | 'unknown' | null>>(new Map());
 
+  protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   protected readonly reload = signal(0);
   /** Another history starts at its first page. */
@@ -256,6 +258,7 @@ export class AuditTable {
 
   protected readonly page = toSignal(
     toObservable(this.request).pipe(
+      tap(() => this.loading.set(true)),
       switchMap(({ load, paging }) =>
         load(paging.page, paging.pageSize).pipe(
           tap(({ items }) => {
@@ -268,6 +271,7 @@ export class AuditTable {
           }),
         ),
       ),
+      tap(() => this.loading.set(false)),
     ),
     { initialValue: { items: [], page: 1, pageSize: 10, totalCount: 0 } as AuditPage },
   );

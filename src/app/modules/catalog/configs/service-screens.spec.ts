@@ -250,8 +250,14 @@ describe('the former intervention types', () => {
     expect(target(configs.ASSISTIVE_TOOLS, 'interventionTypes')).toBe('catalog.service');
   });
 
-  it('have no screen, no picker and no menu link of their own', () => {
+  it('have no screen, no picker and no link on the first page of the catalog', async () => {
     expect(CATALOG_DEFINITION_TYPES.map((t) => t.type)).not.toContain('catalog.intervention_type');
     expect(JSON.stringify(catalogRoutes)).not.toContain('intervention-types');
+    const { el } = await open('/catalog', MAINTAINER);
+    const links = [...el.querySelectorAll('app-catalog-start a')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links).toContain('/catalog/services');
+    expect(links.filter((href) => href!.includes('intervention'))).toEqual([]);
   });
 });

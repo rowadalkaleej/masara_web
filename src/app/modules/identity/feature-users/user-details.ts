@@ -30,6 +30,7 @@ import {
   namesOneByOne,
   Skeleton,
   LoadFailed,
+  Loaded,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -248,7 +249,7 @@ import { UserAccessTab } from './user-access';
         >
           <div class="card tab">
             <app-sessions-table
-              [sessions]="sessions()"
+              [sessions]="sessions"
               [allowEndCurrent]="true"
               (end)="endSession(u, $event)"
             />
@@ -310,7 +311,7 @@ export class UserDetailsPage implements OnInit {
 
   protected readonly P = P;
   protected readonly user = signal<UserDetails | null>(null);
-  protected readonly sessions = signal<SessionItem[]>([]);
+  protected readonly sessions = new Loaded(() => this.api.userSessions(this.userId()));
   protected readonly saving = signal(false);
   protected readonly message = signal<string | null>(null);
   protected readonly temporaryPassword = signal<string | null>(null);
@@ -343,7 +344,7 @@ export class UserDetailsPage implements OnInit {
 
   protected onTab(index: number): void {
     if (index === 2 && this.auth.hasPermission(P.sessionsManage)) {
-      this.loadSessions();
+      this.sessions.reload();
     }
   }
 
@@ -446,7 +447,7 @@ export class UserDetailsPage implements OnInit {
     });
     if (ok) {
       this.api.revokeUserSession(user.id, session.id).subscribe({
-        next: () => this.loadSessions(),
+        next: () => this.sessions.reload(),
         error: (error: ApiError) => this.message.set(inlineErrorKey(error)),
       });
     }
@@ -459,7 +460,7 @@ export class UserDetailsPage implements OnInit {
         this.notifications.success(successKey);
         this.load();
         if (this.auth.hasPermission(P.sessionsManage)) {
-          this.loadSessions();
+          this.sessions.reload();
         }
       },
       error: (error: ApiError) => this.message.set(inlineErrorKey(error)),
@@ -475,12 +476,6 @@ export class UserDetailsPage implements OnInit {
         showNotFoundOn404(this.router, error);
       },
     });
-  }
-
-  private loadSessions(): void {
-    this.api
-      .userSessions(this.userId())
-      .subscribe({ next: (s) => this.sessions.set(s), error: () => this.sessions.set([]) });
   }
 
   private apply(user: UserDetails): void {

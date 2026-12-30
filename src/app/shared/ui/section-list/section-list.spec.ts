@@ -42,7 +42,17 @@ async function open() {
   await fixture.whenStable();
   const el = fixture.nativeElement as HTMLElement;
   const entries = () => [...el.querySelectorAll<HTMLButtonElement>('nav button')];
-  return { fixture, el, entries, names: () => entries().map((b) => b.textContent!.trim()) };
+  const current = () =>
+    entries()
+      .filter((b) => b.getAttribute('aria-current') === 'true')
+      .map((b) => b.textContent!.trim());
+  return {
+    fixture,
+    el,
+    entries,
+    current,
+    names: () => entries().map((b) => b.textContent!.trim()),
+  };
 }
 
 describe('the list of the sections of a page', () => {
@@ -74,7 +84,7 @@ describe('the list of the sections of a page', () => {
     async function openLong() {
       const page = await open();
       let scrolled = 0;
-      const { fixture, el, entries } = page;
+      const { fixture, el } = page;
       el.querySelectorAll('h2').forEach((title, i) => {
         title.getBoundingClientRect = () => ({ top: 100 + 500 * i - scrolled }) as DOMRect;
       });
@@ -86,11 +96,7 @@ describe('the list of the sections of a page', () => {
         document.dispatchEvent(new Event('scroll'));
         await fixture.whenStable();
       };
-      const current = () =>
-        entries()
-          .filter((b) => b.getAttribute('aria-current') === 'true')
-          .map((b) => b.textContent!.trim());
-      return { ...page, scrollTo, current };
+      return { ...page, scrollTo };
     }
 
     afterEach(() => {
@@ -107,6 +113,17 @@ describe('the list of the sections of a page', () => {
       expect(current()).toEqual(['About']);
       await scrollTo(700);
       expect(current()).toEqual(['History']);
+    });
+
+    it('and nothing while it is off the page, as in a tab that is not open', async () => {
+      const { fixture, el, current } = await open();
+      const place = el.parentElement!;
+      el.remove();
+      document.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('resize'));
+      place.append(el);
+      await fixture.whenStable();
+      expect(current()).toEqual(['About']);
     });
 
     it('and one that something led to, also where it cannot stand on top', async () => {

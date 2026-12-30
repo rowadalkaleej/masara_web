@@ -99,7 +99,7 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
           <app-date-field
             inputId="events-from"
             [label]="'identity.events.from' | transloco"
-            [ngModel]="from()"
+            [ngModel]="from() ?? ''"
             (ngModelChange)="set(from, $event)"
           />
         </div>
@@ -110,7 +110,7 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
           <app-date-field
             inputId="events-to"
             [label]="'identity.events.to' | transloco"
-            [ngModel]="to()"
+            [ngModel]="to() ?? ''"
             (ngModelChange)="set(to, $event)"
           />
         </div>
@@ -177,7 +177,7 @@ export class SecurityEvents implements OnInit {
   protected readonly from = signal<string | null>(null);
   protected readonly to = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly types = signal<string[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
   private readonly translations = translationChanges();

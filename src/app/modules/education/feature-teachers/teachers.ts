@@ -321,7 +321,7 @@ export class TeachersList {
   protected readonly subjectId = signal<string | null>(null);
   protected readonly gradeId = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   private readonly reloads = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.teachersManage));
@@ -355,8 +355,8 @@ export class TeachersList {
       debounceTime(250),
       switchMap(([branchId, search, subjectId, gradeId, paging]) => {
         this.failed.set(false);
+        this.loading.set(!!branchId);
         if (!branchId) return of(EMPTY);
-        this.loading.set(true);
         return this.api
           .teachers(branchId, { search: search.trim(), subjectId, gradeId, ...paging })
           .pipe(
@@ -624,7 +624,9 @@ export class TeacherForm {
       }
       <dl class="card fields">
         <dt>{{ 'profile.employeeCode' | transloco }}</dt>
-        <dd dir="ltr" class="mono">{{ t.employeeCode ?? '—' }}</dd>
+        <dd class="mono">
+          <bdi dir="ltr">{{ t.employeeCode ?? '—' }}</bdi>
+        </dd>
         <dt>{{ 'education.teachers.branches' | transloco }}</dt>
         <dd>
           @for (b of t.branchIds; track b) {

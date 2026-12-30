@@ -1,54 +1,76 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, combineLatest, of, switchMap } from 'rxjs';
 import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  LoadFailed,
+  Loaded,
   LocalNamePipe,
   PageQuery,
   StatusBadge,
   translationChanges,
 } from '@shared';
-import { BranchUser, Page } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 
 /** The users who hold a role in a branch, with those roles (BR-ORG-003). Loads when first shown. */
 @Component({
   selector: 'app-branch-users',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, DataTable, EmptyState, StatusBadge, LocalNamePipe],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    DataTable,
+    EmptyState,
+    LoadFailed,
+    StatusBadge,
+    LocalNamePipe,
+  ],
   template: `
-    <app-data-table
-      [columns]="columns()"
-      [items]="users().items"
-      [totalCount]="users().totalCount"
-      [page]="paging().page"
-      [pageSize]="paging().pageSize"
-      (pageChange)="paging.set($event)"
-    >
-      <ng-template #cell let-row let-column="column">
-        @switch (column.field) {
-          @case ('fullName') {
-            <a [routerLink]="['/identity/users', row.id]">{{ row.fullName }}</a>
-          }
-          @case ('email') {
-            <span dir="ltr">{{ row.email }}</span>
-          }
-          @case ('roles') {
-            @for (role of row.roles; track role.id; let last = $last) {
-              {{ role | localName }}{{ last ? '' : '، ' }}
+    @if (users.failed()) {
+      <app-load-failed (retry)="users.reload()" />
+    } @else {
+      <app-data-table
+        [columns]="columns()"
+        [items]="users.value()?.items ?? []"
+        [totalCount]="users.value()?.totalCount ?? 0"
+        [page]="paging().page"
+        [pageSize]="paging().pageSize"
+        [loading]="users.loading()"
+        (pageChange)="paging.set($event)"
+      >
+        <ng-template #cell let-row let-column="column">
+          @switch (column.field) {
+            @case ('fullName') {
+              <a [routerLink]="['/identity/users', row.id]">{{ row.fullName }}</a>
+            }
+            @case ('email') {
+              <span dir="ltr">{{ row.email }}</span>
+            }
+            @case ('roles') {
+              @for (role of row.roles; track role.id; let last = $last) {
+                {{ role | localName }}{{ last ? '' : '، ' }}
+              }
+            }
+            @default {
+              <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />
             }
           }
-          @default {
-            <app-status-badge [status]="row.isActive ? 'active' : 'inactive'" />
-          }
-        }
-      </ng-template>
-      <app-empty-state empty [title]="'organization.details.noUsers' | transloco" />
-    </app-data-table>
+        </ng-template>
+        <app-empty-state empty [title]="'organization.details.noUsers' | transloco" />
+      </app-data-table>
+    }
   `,
 })
 export class BranchUsers {
@@ -75,16 +97,13 @@ export class BranchUsers {
     ];
   });
 
-  protected readonly users = toSignal(
-    combineLatest([toObservable(this.branchId), toObservable(this.paging)]).pipe(
-      switchMap(([id, paging]) =>
-        this.api.branchUsers(id, paging).pipe(catchError(() => of(empty()))),
-      ),
-    ),
-    { initialValue: empty() },
-  );
-}
+  protected readonly users = new Loaded(() => this.api.branchUsers(this.branchId(), this.paging()));
 
-function empty(): Page<BranchUser> {
-  return { items: [], page: 1, pageSize: 10, totalCount: 0 };
+  constructor() {
+    effect(() => {
+      this.branchId();
+      this.paging();
+      untracked(() => this.users.reload());
+    });
+  }
 }

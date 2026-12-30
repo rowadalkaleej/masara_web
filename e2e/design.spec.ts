@@ -1,13 +1,19 @@
-import { Page } from '@playwright/test';
+import { APIRequestContext, Page } from '@playwright/test';
+import ar from '../public/i18n/notifications/ar.json';
+import en from '../public/i18n/notifications/en.json';
+import { GUARDIAN_PASSWORD, guardianOf } from './diagnosis/guardian-support';
 import { startedDraft } from './iep/iep-support';
 import {
   AHMED,
   ApiAs,
+  HESSA,
   MOHAMED,
   applicant,
+  asHeadSupervisor,
   expect,
   expectNoViolations,
   openYear,
+  run,
   signIn,
   test,
 } from './support';
@@ -39,7 +45,6 @@ const PAGES = [
   '/students/results',
   '/catalog',
   '/catalog/skill-items',
-  '/catalog/skill-items/new',
   '/catalog/branch-services',
   '/notifications/templates',
   '/notifications/deliveries',
@@ -91,7 +96,15 @@ function faults(page: Page): Promise<string[]> {
         found.push(`no text for ${text}`);
       }
     }
-    if (document.querySelectorAll('app-sidebar a.on').length > 1) found.push('two active entries');
+    // Nobody comes to these from the main menu.
+    const hasNoEntry = /^\/(me(\/.*)?|notifications)$/.test(location.pathname);
+    const active = document.querySelectorAll('app-sidebar a[aria-current=page]').length;
+    if (active !== (hasNoEntry ? 0 : 1)) found.push(`${active} active entries in the main menu`);
+
+    // A code or a number is turned inside its cell. A cell that is turned itself leaves its heading.
+    for (const cell of document.querySelectorAll('td, th, dt, dd')) {
+      if (getComputedStyle(cell).direction !== root.dir) found.push(`direction of ${name(cell)}`);
+    }
 
     for (const table of document.querySelectorAll('table')) {
       const head = table.querySelector('thead th');
@@ -125,7 +138,7 @@ function faults(page: Page): Promise<string[]> {
       }
       const input = field.querySelector('input');
       const said = input
-        ? input.type === 'date' || input.value || input.placeholder
+        ? input.value || input.placeholder
         : field.querySelector('.mat-mdc-select-value')?.textContent?.trim();
       if (!said || said === text) found.push(`«${text}» does not say what it shows`);
     }
@@ -154,6 +167,38 @@ function faults(page: Page): Promise<string[]> {
   });
 }
 
+/** Pages of the daily work of a Supervisor: lists, a student's diagnosis and IEPs, and a conversation that the father started. */
+async function pagesOfASupervisor(request: APIRequestContext): Promise<string[]> {
+  const ahmed = await ApiAs.signIn(request, AHMED);
+  const studentId = await applicant(ahmed, 'DesignPages');
+  const father = await guardianOf(request, ahmed, studentId, 'design-pages-father', 152);
+  const asFather = await ApiAs.signIn(request, father.email, GUARDIAN_PASSWORD);
+  const { id } = await asFather.post<{ id: string }>('/api/v1/conversations/questions', {
+    ...{ studentId, title: `Design ${run}`, message: `What does he need? ${run}` },
+  });
+  return [
+    ...['/diagnosis/referrals/to-decide', '/iep/class-schedule', '/conversations/inbox'],
+    ...[`/diagnosis/students/${studentId}`, `/iep/students/${studentId}`, `/conversations/${id}`],
+  ];
+}
+
+/** Every fault of these pages, each with the address of its page. */
+async function faultsOf(page: Page, paths: readonly string[]): Promise<string[]> {
+  const wrong: string[] = [];
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }), path).toBeVisible();
+    // What the page still reads comes in now. A page that keeps a connection open never gets idle.
+    await page.waitForLoadState('networkidle', { timeout: 2_000 }).catch(() => undefined);
+    await expect(page.locator('main :is(mat-progress-bar, app-skeleton)'), path).toHaveCount(0);
+    // Some lead on to a page below them, and none to a refusal.
+    const { pathname } = new URL(page.url());
+    if (!pathname.startsWith(path)) wrong.push(`${path}: leads to ${pathname}`);
+    wrong.push(...(await faults(page)).map((fault) => `${path}: ${fault}`));
+  }
+  return wrong;
+}
+
 test.describe('in Arabic', () => {
   test.use({ language: 'ar' });
 
@@ -163,17 +208,31 @@ test.describe('in Arabic', () => {
       const year = await openYear(await ApiAs.signIn(request, AHMED));
       await page.setViewportSize({ width, height: 900 });
       await signIn(page, AHMED);
-      const wrong: string[] = [];
-      for (const path of [...PAGES, `/education/academic-years/${year.id}`]) {
-        await page.goto(path);
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        // What the page still reads comes in now. A page that keeps a connection open never gets idle.
-        await page.waitForLoadState('networkidle', { timeout: 2_000 }).catch(() => undefined);
-        wrong.push(...(await faults(page)).map((fault) => `${path}: ${fault}`));
-      }
-      expect(wrong).toEqual([]);
+      const paths = [...PAGES, `/education/academic-years/${year.id}`];
+      expect(await faultsOf(page, paths)).toEqual([]);
     });
   }
+
+  test('the pages of a Supervisor and of a student keep the design rules', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(180_000);
+    const paths = await pagesOfASupervisor(request);
+    await signIn(page, HESSA);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await faultsOf(page, paths), `at ${width} px`).toEqual([]);
+    }
+  });
+
+  test('a form of the catalog keeps the design rules', async ({ page, request }) => {
+    await asHeadSupervisor(page, request, 'design-catalog');
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await faultsOf(page, ['/catalog/skill-items/new']), `at ${width} px`).toEqual([]);
+    }
+  });
 
   test('the English name stands in the order of the Arabic one, below it', async ({ page }) => {
     await signIn(page, AHMED);
@@ -230,6 +289,103 @@ test.describe('in Arabic', () => {
     // It may touch the corner of the icon, as such counts do.
     expect(Math.max(0, width) * Math.max(0, height)).toBeLessThan(icon.width * icon.height * 0.2);
     expect(count.x).toBeGreaterThanOrEqual(0);
+  });
+
+  test('a sent message has its date before its time', async ({ page }) => {
+    await page.route('**/v1/notifications/deliveries?*', (route) =>
+      route.fulfill({
+        json: {
+          ...{ page: 1, pageSize: 50, totalCount: 1 },
+          items: [
+            {
+              ...{ id: 'd1', notificationId: 'n1', userId: 'u1', channel: 'Sms', attempts: 1 },
+              ...{ templateKey: 'parents.invited', destination: '+9665******01', status: 'Sent' },
+              ...{ createdAt: '2026-12-28T10:05:00Z', sentAt: null, lastError: null },
+            },
+          ],
+        },
+      }),
+    );
+    await signIn(page, AHMED);
+    await page.goto('/notifications/deliveries');
+    const when = page.getByRole('cell').filter({ hasText: '13:05' });
+    await expect(when).toHaveText('28/12/2026 13:05');
+    const at = await when.evaluate((cell) => {
+      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const text = texts.currentNode;
+        const x = (part: string) => {
+          const range = document.createRange();
+          const at = text.textContent!.indexOf(part);
+          range.setStart(text, at);
+          range.setEnd(text, at + part.length);
+          return range.getBoundingClientRect().x;
+        };
+        if (text.textContent!.trim()) return { date: x('28/12/2026'), time: x('13:05') };
+      }
+      return null;
+    });
+    expect(at).not.toBeNull();
+    expect(at!.date).toBeLessThan(at!.time);
+  });
+
+  test('in My sessions each heading stands over its column', async ({ page }) => {
+    await signIn(page, AHMED);
+    await page.goto('/me/sessions');
+    await expect(page.getByRole('cell').first()).toBeVisible();
+    const ends = await page.locator('main table').evaluate((table) => {
+      // In Arabic a text starts at the right.
+      const startOf = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().right;
+      };
+      const of = (selector: string) => [...table.querySelectorAll(selector)].map(startOf);
+      return { heads: of('thead th'), cells: of('tbody tr:first-child td') };
+    });
+    expect(ends.heads).toHaveLength(6);
+    expect(ends.cells).toHaveLength(6);
+    // The last column has the button, at the end of the line.
+    for (const column of [0, 1, 2, 3, 4]) {
+      expect(Math.abs(ends.heads[column] - ends.cells[column]), `${column}`).toBeLessThan(2);
+    }
+  });
+
+  test('a disabled button in the title bar can be read', async ({ page }) => {
+    await page.route('**/v1/notifications/me?*', (route) =>
+      route.fulfill({ json: { unreadCount: 0, page: { items: [], page: 1, totalCount: 0 } } }),
+    );
+    await signIn(page, AHMED);
+    await page.goto('/notifications');
+    const button = page.locator('app-page-header button:disabled');
+    await expect(button).toBeVisible();
+    const contrast = await button.evaluate((el) => {
+      const canvas = document.createElement('canvas').getContext('2d', {
+        willReadFrequently: true,
+      })!;
+      // Each colour lies over the one below it: the bar, the button, its text.
+      const drawn: string[] = [];
+      for (let at: Element | null = el; at; at = at.parentElement) {
+        drawn.unshift(getComputedStyle(at).backgroundColor);
+      }
+      const luminance = () => {
+        const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((value) => {
+          const c = value / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const paint = (colour: string) => {
+        canvas.fillStyle = colour;
+        canvas.fillRect(0, 0, 1, 1);
+      };
+      drawn.forEach(paint);
+      const below = luminance();
+      paint(getComputedStyle(el).color);
+      const text = luminance();
+      return (Math.max(below, text) + 0.05) / (Math.min(below, text) + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -343,6 +499,12 @@ test.describe('a page with a list of its sections', () => {
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(`/students/${studentId}`);
+        await expect(page.getByRole('tab', { name: 'البيانات الشخصية' })).toBeVisible();
+        await expect(page.locator('app-skeleton')).toHaveCount(0);
+        expect(await faults(page), `overview at ${width} px`).toEqual([]);
+        // What happens before the tab is opened does not count as reading it.
+        await page.setViewportSize({ width, height: 860 });
+        await page.setViewportSize({ width, height: 900 });
         await page.getByRole('tab', { name: 'البيانات الشخصية' }).click();
         const personal = page.locator('app-file-personal');
         await expect(personal.locator('dt').first()).toBeVisible();
@@ -390,4 +552,17 @@ test.describe('a page with a list of its sections', () => {
       await expect(page.getByRole('heading', { name: 'مكان التعلم' })).toBeFocused();
     }
   });
+});
+
+test('every message that the API can send has a name in both languages', async ({ request }) => {
+  const ahmed = await ApiAs.signIn(request, AHMED);
+  const templates = await ahmed.get<{ key: string }[]>('/api/v1/notifications/templates');
+  expect(templates.length).toBeGreaterThan(50);
+  const names: Record<string, Record<string, string>> = { ar: ar.keys, en: en.keys };
+  const missing = [...new Set(templates.map(({ key }) => key))].flatMap((key) =>
+    ['ar', 'en']
+      .filter((language) => !names[language][key.replace('.', '_')]?.trim())
+      .map((language) => `${key} (${language})`),
+  );
+  expect(missing).toEqual([]);
 });

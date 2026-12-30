@@ -245,7 +245,9 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                   <dt>{{ 'students.fields.nationality' | transloco }}</dt>
                   <dd>{{ (nationality(s.nationalityId) | localName) || '—' }}</dd>
                   <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
-                  <dd dir="ltr">{{ s.idNumber }}</dd>
+                  <dd>
+                    <bdi dir="ltr">{{ s.idNumber }}</bdi>
+                  </dd>
                   <dt>{{ 'students.sections.address' | transloco }}</dt>
                   <dd>{{ line(s) }}</dd>
                 </dl>

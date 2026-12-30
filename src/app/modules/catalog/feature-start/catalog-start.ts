@@ -183,7 +183,7 @@ const GROUPS: readonly {
     }
     .card-title {
       margin: 0;
-      padding: 14px 16px;
+      padding: 12px 16px;
       border-block-end: 1px solid var(--color-border);
     }
     ul {

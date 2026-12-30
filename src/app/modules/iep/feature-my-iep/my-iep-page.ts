@@ -80,9 +80,7 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     <app-my-reports [studentId]="studentId()" [canAsk]="false" />
     <!-- Always there, so that a screen reader says what another term brought. -->
     <div role="status">
-      @if (loading()) {
-        <app-skeleton kind="form" />
-      } @else if (p) {
+      @if (!loading() && p) {
         @if (!p.ieps.length) {
           <p class="card empty">
             {{
@@ -99,7 +97,9 @@ const NO_TERM = 'iep.guardian_terms.not_found';
         }
       }
     </div>
-    @if (p && !loading()) {
+    @if (loading()) {
+      <app-skeleton kind="form" />
+    } @else if (p) {
       @if (p.ieps.length) {
         <p class="intro">{{ 'iep.myIep.intro' | transloco }}</p>
       }
