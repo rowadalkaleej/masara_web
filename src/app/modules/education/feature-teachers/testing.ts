@@ -52,7 +52,7 @@ export async function openEducation(
     imports: [
       TranslocoTestingModule.forRoot({
         langs: { [language]: {} },
-        translocoConfig: { availableLangs: [language], defaultLang: language },
+        translocoConfig: { availableLangs: ['ar', 'en'], defaultLang: language },
       }),
     ],
     providers: [

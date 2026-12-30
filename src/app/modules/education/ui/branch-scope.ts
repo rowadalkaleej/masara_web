@@ -1,7 +1,13 @@
 import { inject } from '@angular/core';
 import { BranchContextService, LanguageService } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
-import { DefinitionApis, DefinitionSummary, LoadedView, localName } from '@shared';
+import {
+  DefinitionApis,
+  DefinitionSummary,
+  LoadedView,
+  localName,
+  translationChanges,
+} from '@shared';
 import { Observable, map } from 'rxjs';
 
 /** Names of definitions by id, for list cells (types, programs, grades). */
@@ -25,7 +31,10 @@ export type Names = LoadedView<ReadonlyMap<string, { nameAr: string; nameEn: str
 export function injectNameOf(): (names: Names, id: string | null) => string {
   const language = inject(LanguageService);
   const transloco = inject(TranslocoService);
+  const translations = translationChanges();
   return (names, id) => {
+    // For a `computed` that calls this: the texts of a language can come after the switch to it.
+    translations();
     const code = language.code();
     if (!id) return '—';
     const found = names.value()?.get(id);
