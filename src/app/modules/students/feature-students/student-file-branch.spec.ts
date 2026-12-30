@@ -290,6 +290,45 @@ describe('the file of a student of another branch', () => {
     expect(hasTab('students.tabs.relations')).toBe(false);
   });
 
+  describe('the result of a year', () => {
+    const EVERY = [SP.scoresEnter, SP.resultsApprove];
+    const result = { enrolmentId: 'e1', status: 'Draft', publishedAt: null, version: 4 };
+    const year = {
+      ...{ enrolmentId: 'e1', branchId: 'jed', gradeNameAr: 'الصف', gradeNameEn: 'Grade' },
+      ...{ terms: [], subjects: [], calculated: {}, result },
+    };
+    const openGrades = async (active: string[], own: string[]) => {
+      const file = await open({ active, own, answers: { [`${BASE}/s1/results`]: [year] } });
+      await file.openTab('students.tabs.grades');
+      return file;
+    };
+
+    it('is entered by who may enter scores there, and approved only by who may approve there', async () => {
+      const { press, dialog, button, http, settle } = await openGrades(EVERY, [SP.scoresEnter]);
+      await press('students.results.yearResult');
+      expect(button('common.save', dialog())).toBeDefined();
+      expect(button('students.scores.approve', dialog())).toBeUndefined();
+      await press('common.save', dialog());
+      const saved = http.expectOne({ method: 'PUT', url: `${BASE}/enrolments/e1/year-result` });
+      expect(saved.request.headers.get('If-Match')).toBe('"4"');
+      saved.flush({ ...result, version: 5 });
+      await settle();
+    });
+
+    it('is approved by who may only approve there', async () => {
+      const { press, dialog, changes } = await openGrades([], [SP.resultsApprove]);
+      await press('students.results.yearResult');
+      await press('students.scores.approve', dialog());
+      await changes(`${BASE}/enrolments/e1/year-result/approve`);
+    });
+
+    it('is only read by who may do neither there', async () => {
+      const { el, button } = await openGrades(EVERY, []);
+      expect(el.querySelector('app-file-grades')!.textContent).toContain('Grade');
+      expect(button('students.results.yearResult')).toBeUndefined();
+    });
+  });
+
   it('is suspended in the branch of the student', async () => {
     const { choose, type, submit, changes, read } = await open({ own: [SP.studentsSuspend] });
     await choose('students.suspension.action');
