@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Component, Provider, computed, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -18,7 +19,7 @@ import {
   provideHttp,
   provideTheme,
 } from '@core';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, Subject, of, throwError } from 'rxjs';
 import {
   EnrolmentStatus,
   GuardianItem,
@@ -226,6 +227,35 @@ describe('the student file', () => {
     it('has what another module adds beside the links while there is room, and no empty menu', async () => {
       const { el } = await open(may('other.send'), contributed('one'));
       expect(inBar(el)).toEqual(['studentLinks.one', 'studentActions.refer']);
+    });
+
+    it('has one button beside the menu on a phone, and the others first in it', async () => {
+      const width = new BehaviorSubject({ matches: true });
+      const { fixture, el } = await open(may('other.send', 'students.students.manage'), [
+        ...contributed('one', 'two'),
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: (query: string) => (query === '(max-width: 639.98px)' ? width : EMPTY),
+          },
+        },
+      ]);
+      expect(inBar(el)).toEqual(['studentLinks.one', 'common.more']);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      expect(textsOf(document, '[mat-menu-item]')).toEqual([
+        'studentLinks.two',
+        'studentActions.refer',
+        'students.file.status',
+        'students.file.photo',
+      ]);
+
+      // The phone is turned.
+      width.next({ matches: false });
+      await fixture.whenStable();
+      expect(inBar(el)).toEqual([
+        ...['studentLinks.one', 'studentLinks.two', 'studentActions.refer', 'common.more'],
+      ]);
     });
   });
 

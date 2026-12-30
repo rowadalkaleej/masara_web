@@ -53,7 +53,7 @@ const PAGES = [
   '/me/sessions',
 ];
 
-/** Pages of the daily work of a Supervisor: lists, a student's diagnosis and IEPs, and a conversation that the father started. */
+/** Pages of the daily work of a Supervisor: lists, a student's file, diagnosis and IEPs, and a conversation that the father started. */
 async function pagesOfASupervisor(request: APIRequestContext): Promise<string[]> {
   const ahmed = await ApiAs.signIn(request, AHMED);
   const studentId = await applicant(ahmed, 'DesignPages');
@@ -64,7 +64,8 @@ async function pagesOfASupervisor(request: APIRequestContext): Promise<string[]>
   });
   return [
     ...['/diagnosis/referrals/to-decide', '/iep/class-schedule', '/conversations/inbox'],
-    ...[`/diagnosis/students/${studentId}`, `/iep/students/${studentId}`, `/conversations/${id}`],
+    ...[`/students/${studentId}`, `/diagnosis/students/${studentId}`],
+    ...[`/iep/students/${studentId}`, `/conversations/${id}`],
   ];
 }
 

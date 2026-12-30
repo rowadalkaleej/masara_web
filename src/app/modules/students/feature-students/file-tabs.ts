@@ -87,10 +87,14 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
     </div>
     <div class="g-body">
       @if (g().parent.phone; as p) {
-        <a [href]="'tel:' + p" dir="ltr">{{ p | localPhone }}</a>
+        <a [href]="'tel:' + p"
+          ><bdi dir="ltr">{{ p | localPhone }}</bdi></a
+        >
       }
       @if (g().parent.email; as e) {
-        <a [href]="'mailto:' + e" dir="ltr">{{ e }}</a>
+        <a [href]="'mailto:' + e"
+          ><bdi dir="ltr">{{ e }}</bdi></a
+        >
       }
       @if (g().parent.occupation; as o) {
         <span>{{ o }}</span>

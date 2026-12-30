@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -78,8 +79,10 @@ import {
 import { FilePersonal } from './file-personal';
 import { STUDENTS_ABOVE } from '../ui/pages-above';
 
-/** How many buttons the title bar has at most beside "More". */
-const IN_BAR = 3;
+/** How many buttons the title bar has at most beside "More": on a phone there is room for one. */
+const IN_BAR = { phone: 1, desktop: 3 };
+/** Where a row of a list becomes a card too. */
+const PHONE = '(max-width: 639.98px)';
 
 /**
  * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
@@ -589,8 +592,14 @@ export class StudentFile implements HasUnsavedChanges {
   });
   private readonly erasure = erasureOnFile(this.student);
   protected readonly onHold = this.erasure.onHold;
+  private readonly room = toSignal(
+    inject(BreakpointObserver)
+      .observe(PHONE)
+      .pipe(map(({ matches }) => (matches ? IN_BAR.phone : IN_BAR.desktop))),
+    { initialValue: IN_BAR.desktop },
+  );
   /** The rest is in the menu "More", so that the title bar stays on one row. */
-  protected readonly inBar = computed(() => this.fromModules().slice(0, IN_BAR));
+  protected readonly inBar = computed(() => this.fromModules().slice(0, this.room()));
   protected readonly inMenu = computed<FileAction[]>(() => {
     const s = this.student();
     if (!s) return [];
@@ -610,7 +619,7 @@ export class StudentFile implements HasUnsavedChanges {
       run: () => this.changeId(s),
     };
     return [
-      ...this.fromModules().slice(IN_BAR),
+      ...this.fromModules().slice(this.room()),
       ...(this.canManage() ? manage : []),
       ...this.suspending(),
       ...(this.canChangeId() ? [changeId] : []),

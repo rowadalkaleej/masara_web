@@ -179,7 +179,13 @@ export function faults(page: Page): Promise<string[]> {
     // Beside a menu stand the main actions alone.
     const actions = [...(header?.querySelectorAll('.ph-actions :is(a, button)') ?? [])];
     const beside = actions.filter((action) => !action.matches('[aria-haspopup=menu]')).length;
-    if (beside < actions.length && beside > 3) found.push(`${beside} buttons beside a menu`);
+    if (beside < actions.length) {
+      if (beside > 3) found.push(`${beside} buttons beside a menu`);
+      // What finds no room in the row goes into the menu "More". Another menu holds only what belongs in it.
+      const hasMore = actions.some((action) => /^(More|المزيد)$/.test(action.textContent!.trim()));
+      const rows = new Set(actions.map((a) => Math.round(a.getBoundingClientRect().top))).size;
+      if (hasMore && rows > 1) found.push(`the buttons of the title bar take ${rows} rows`);
+    }
     for (const title of document.querySelectorAll('main .card > :is(h2, h3):first-child')) {
       const { color, fontWeight } = getComputedStyle(title);
       if (color !== 'rgb(27, 47, 107)' || fontWeight !== '700') {
