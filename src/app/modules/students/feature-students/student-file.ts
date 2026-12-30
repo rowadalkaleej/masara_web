@@ -313,7 +313,11 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
               <div class="tab has-gap">
                 <app-suspensions [suspensions]="suspensions.value() ?? []" />
                 @if (hasLog()) {
-                  <app-audit-table [load]="history" [references]="references" />
+                  <app-audit-table
+                    [load]="history"
+                    [references]="references"
+                    (refused)="log.value.set({ given: null })"
+                  />
                 }
               </div>
             </ng-template>
@@ -491,8 +495,11 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly hasGrades = this.tabOf(this.results);
   protected readonly relations = this.ifGiven((id) => this.api.relations(id));
   protected readonly hasRelations = this.tabOf(this.relations);
-  /** The least that tells whether the API gives the history. Who may not read it in the branch of the student does not ask. */
-  private readonly log = this.ifGiven((id) =>
+  /**
+   * The least that tells whether the API gives the history. Who may not read it in the branch of the student does not ask. The API can refuse
+   * the table later, as after the student moved.
+   */
+  protected readonly log = this.ifGiven((id) =>
     this.canViewHistory() ? this.api.history(id, 1, 1) : null,
   );
   protected readonly hasLog = this.tabOf(this.log);

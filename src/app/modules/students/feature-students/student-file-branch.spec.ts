@@ -397,6 +397,30 @@ describe('the file of a student of another branch', () => {
     expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
   });
 
+  it('leaves out the History tab when the API refuses the history while the file is open', async () => {
+    const failures: Record<string, number> = {};
+    const { el, hasTab, openTab } = await open({ own: [SP.auditView], failures });
+    // The student moves to another branch before the tab is opened.
+    failures[HISTORY] = 404;
+    await openTab('students.tabs.history');
+    expect(hasTab('students.tabs.history')).toBe(false);
+    expect(el.querySelector('[role=tab][aria-selected=true]')!.textContent).toContain(
+      'students.tabs.overview',
+    );
+    expect(el.querySelector('app-audit-table, app-load-failed')).toBeNull();
+    expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
+  });
+
+  it('has no History tab for a past suspension either, without the permission for it', async () => {
+    const { el, hasTab, http } = await open({
+      own: [SP.studentsView],
+      answers: { [`${BASE}/s1/suspensions`]: [{ id: 'x1', reason: 'Waiting', endedAt: 'x' }] },
+    });
+    expect(el.textContent).toContain('RA-1');
+    expect(hasTab('students.tabs.history')).toBe(false);
+    http.expectNone(HISTORY);
+  });
+
   it('has the suspensions alone in the History tab when the API refuses the rest', async () => {
     const { el, openTab } = await open({
       own: [SP.auditView],
