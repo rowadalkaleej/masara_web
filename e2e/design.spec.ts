@@ -3,7 +3,17 @@ import ar from '../public/i18n/notifications/ar.json';
 import en from '../public/i18n/notifications/en.json';
 import { faults, faultsOf } from './design-faults';
 import { GUARDIAN_PASSWORD, guardianOf, signInAsGuardian } from './diagnosis/guardian-support';
-import { RANGES, deactivate, make, startedDraft } from './iep/iep-support';
+import { discipline, startDiagnosis } from './diagnosis/sections-support';
+import {
+  RANGES,
+  TEMPLATES,
+  approveEligible,
+  deactivate,
+  draftOf,
+  make,
+  startedDraft,
+  templateSettings,
+} from './iep/iep-support';
 import {
   AHMED,
   ApiAs,
@@ -539,6 +549,66 @@ test.describe('a page with all the buttons that it can have keeps the design rul
     await asHeadSupervisor(page, request, 'design-actions');
     const inMenu = ['Audit', 'Move to another student', 'Hide conversation', 'Close conversation'];
     await keepsTheRules(page, [{ path, stays: ['Refresh'], inMenu }]);
+  });
+
+  test('the branch inbox, for a Supervisor', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page, HESSA);
+    await keepsTheRules(page, [
+      {
+        path: '/conversations/inbox',
+        stays: ['New activity request'],
+        inMenu: ['Response time', 'New conversation'],
+      },
+    ]);
+  });
+
+  test('an educational diagnosis, and a template for the IEP that comes of it', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.setTimeout(240_000);
+    const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'DesignDiagnosis');
+    const head = await asHeadSupervisor(page, request, 'design-diagnosis');
+    const { picked, rating, category } = await discipline(head, studentId, 'DD');
+    const theirs = await newSession(browser);
+    await signIn(theirs, MOHAMED);
+    await switchBranch(theirs, /Riyadh Branch/);
+    await startDiagnosis(page, theirs, studentId);
+    const path = new URL(page.url()).pathname;
+
+    // One that can still be cancelled can also be approved once every section is signed.
+    await page.route(/\/api\/.*\/educational-diagnoses\/[\w-]{36}$/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), canApprove: true } });
+    });
+    await keepsTheRules(page, [
+      { path, stays: ['Review and approve'], inMenu: ['Cancel the educational diagnosis'] },
+    ]);
+    await page.unrouteAll();
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    await approveEligible(page, theirs, {
+      discipline: picked.nameEn,
+      item: rating.nameEn,
+      category: category.nameEn,
+    });
+    await theirs.context().close();
+    const iep = `/iep/ieps/${await draftOf(head, studentId)}`;
+    await deactivate(head, TEMPLATES, 'DSGT');
+    const { id } = await make(head, TEMPLATES, 'DSGT', {
+      attributes: templateSettings(6, 'Shown'),
+    });
+    await keepsTheRules(page, [
+      {
+        path: `${iep}?template=${id}`,
+        stays: ['Use this template for the IEP'],
+        inMenu: ['Back to the templates'],
+      },
+    ]);
+    await deactivate(head, TEMPLATES, 'DSGT');
   });
 
   test('a progress report, as a Draft and published', async ({ page }) => {
