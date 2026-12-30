@@ -5,7 +5,6 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import {
   APP_CONFIG,
-  AuthService,
   EffectiveSettingsService,
   LanguageService,
   provideHttp,
@@ -14,7 +13,8 @@ import {
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ConfirmService } from '@shared';
 import { StudentDetails } from '../data-access/models';
-import { StudentPermissions } from '../ui/student-permissions';
+import { SP } from '../data-access/permissions';
+import { providePermissions, signIn } from '../testing';
 import { FilePersonal } from './file-personal';
 
 const LIST = '/api/v1/students/lists/nationalities';
@@ -64,11 +64,7 @@ async function open({ manages = false, own = {} as Partial<StudentDetails> } = {
       provideTheme(),
       { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
-      {
-        provide: AuthService,
-        useValue: { accessToken: signal(null) },
-      },
-      { provide: StudentPermissions, useValue: { has: () => manages } },
+      providePermissions(),
       {
         provide: EffectiveSettingsService,
         useValue: {
@@ -90,7 +86,7 @@ async function open({ manages = false, own = {} as Partial<StudentDetails> } = {
     ],
   });
   await TestBed.inject(LanguageService).use('en');
-  localStorage.removeItem('masara.lang');
+  await signIn(manages ? [SP.studentsManage] : []);
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(FilePersonal);
   fixture.componentRef.setInput('student', { ...student, ...own });

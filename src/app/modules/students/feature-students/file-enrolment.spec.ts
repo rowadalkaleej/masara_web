@@ -1,53 +1,21 @@
-import { TestBed } from '@angular/core/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
-import { provideTheme } from '@core';
-import { Subject } from 'rxjs';
-import { EnrolmentItem, StudentDetails } from '../data-access/models';
-import { StudentsApi } from '../data-access/students.api';
-import { StudentPermissions } from '../ui/student-permissions';
+import { SP } from '../data-access/permissions';
+import { UNAVAILABLE, openPart } from '../testing';
 import { FileEnrolment } from './file-tabs';
 
 describe('the enrolments of a student', () => {
   async function open() {
-    const answers: Subject<EnrolmentItem[]>[] = [];
-    TestBed.configureTestingModule({
-      imports: [
-        TranslocoTestingModule.forRoot({
-          langs: { en: {} },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-        }),
-      ],
-      providers: [
-        provideTheme(),
-        { provide: StudentPermissions, useValue: { has: () => true } },
-        {
-          provide: StudentsApi,
-          useValue: {
-            enrolments: () => {
-              const answer = new Subject<EnrolmentItem[]>();
-              answers.push(answer);
-              return answer;
-            },
-          },
-        },
-      ],
-    });
-    const fixture = TestBed.createComponent(FileEnrolment);
-    fixture.componentRef.setInput('student', { id: 's1' } as StudentDetails);
-    await fixture.whenStable();
-    return {
-      el: fixture.nativeElement as HTMLElement,
-      answers,
-      settle: () => fixture.whenStable(),
-    };
+    const part = await openPart(FileEnrolment, [SP.enrolmentsManage, SP.transfer], () => ({
+      student: { id: 's1' },
+    }));
+    return { ...part, enrolments: () => part.http.expectOne('/api/v1/students/s1/enrolments') };
   }
 
   it('says that they load, and says "none" and offers to enrol only once it is known', async () => {
-    const { el, answers, settle } = await open();
+    const { el, enrolments, settle } = await open();
     expect(el.querySelector('app-skeleton')).not.toBeNull();
     expect(el.textContent).not.toContain('students.enrolment.none');
     expect(el.textContent).not.toContain('students.enrolment.actions.enrol');
-    answers[0].next([]);
+    enrolments().flush([]);
     await settle();
     expect(el.querySelector('app-skeleton')).toBeNull();
     expect(el.textContent).toContain('students.enrolment.none');
@@ -55,16 +23,27 @@ describe('the enrolments of a student', () => {
   });
 
   it('says that they could not be read, offers nothing, and tries again', async () => {
-    const { el, answers, settle } = await open();
-    answers[0].error({ status: 503, code: 'unexpected' });
+    const { el, enrolments, settle } = await open();
+    enrolments().flush(null, UNAVAILABLE);
     await settle();
     expect(el.querySelector('app-skeleton')).toBeNull();
     expect(el.textContent).not.toContain('students.enrolment.none');
     expect(el.textContent).not.toContain('students.enrolment.actions.enrol');
     el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
     await settle();
-    answers[1].next([]);
+    enrolments().flush([]);
     await settle();
     expect(el.textContent).toContain('students.enrolment.none');
+  });
+
+  it.each([
+    { statuses: ['Completed'], offered: ['enrol'] },
+    { statuses: ['Enrolled', 'Completed'], offered: ['move', 'withdraw', 'transfer'] },
+  ])('offers $offered for $statuses', async ({ statuses, offered }) => {
+    const { el, enrolments, settle } = await open();
+    enrolments().flush(statuses.map((status, i) => ({ id: `e${i}`, status })));
+    await settle();
+    const buttons = [...el.querySelectorAll('button')];
+    expect(buttons.map((b) => /actions\.(\w+)/.exec(b.textContent)?.[1])).toEqual(offered);
   });
 });

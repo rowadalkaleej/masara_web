@@ -29,8 +29,6 @@ import {
   YearResults,
 } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
-import { StudentPermissions } from '../ui/student-permissions';
-import { FileEnrolment } from './file-tabs';
 import { StudentFile } from './student-file';
 
 const student = {
@@ -718,44 +716,6 @@ describe('the student file', () => {
       { shown: null, statuses: [] },
     ])('are $shown for $statuses', async ({ shown, statuses }) => {
       expect(await shownFor(...statuses)).toBe(shown);
-    });
-  });
-
-  describe('the enrolment tab', () => {
-    /** The names of the buttons for someone who may enrol. */
-    async function offeredFor(...statuses: EnrolmentStatus[]) {
-      TestBed.configureTestingModule({
-        imports: [
-          TranslocoTestingModule.forRoot({
-            langs: { en: {} },
-            translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-          }),
-        ],
-        providers: [
-          { provide: StudentPermissions, useValue: { has: () => true } },
-          {
-            provide: StudentsApi,
-            useValue: {
-              enrolments: () => of(statuses.map((status, i) => ({ id: `e${i}`, status }))),
-            },
-          },
-        ],
-      });
-      const fixture = TestBed.createComponent(FileEnrolment);
-      fixture.componentRef.setInput('student', student);
-      await fixture.whenStable();
-      const el = fixture.nativeElement as HTMLElement;
-      return [...el.querySelectorAll('button')].map(
-        (b) => /actions\.(\w+)/.exec(b.textContent)?.[1],
-      );
-    }
-
-    it('offers to enrol a student whose last year is completed, and nothing for that year', async () => {
-      expect(await offeredFor('Completed')).toEqual(['enrol']);
-    });
-
-    it('offers to change the enrolment that runs, and not to enrol', async () => {
-      expect(await offeredFor('Enrolled', 'Completed')).toEqual(['move', 'withdraw', 'transfer']);
     });
   });
 
