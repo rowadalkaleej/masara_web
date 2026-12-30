@@ -10,7 +10,7 @@ export interface StudentFileTab {
   key: string;
   /** Translation key of the tab label, in the root scope. */
   labelKey: string;
-  /** Show the tab when the user holds at least one of these permissions. */
+  /** Show the tab when the user holds at least one of these permissions in the branch of the student. */
   anyOf: readonly string[];
   /** The module whose texts the tab shows (`public/i18n/<scope>`). They are loaded before it shows. */
   scope: string;
@@ -40,7 +40,7 @@ export interface StudentAction {
   /** Translation key of the button, in the root scope. */
   labelKey: string;
   icon: string;
-  /** Show the button when the user holds at least one of these permissions. */
+  /** Show the button when the user holds at least one of these permissions in the branch of the student. */
   anyOf: readonly string[];
   /** The student statuses the action applies to. */
   statuses: readonly string[];

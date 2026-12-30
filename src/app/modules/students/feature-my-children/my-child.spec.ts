@@ -55,7 +55,7 @@ const child = {
 
 describe("a child's page in the parent area", () => {
   /** Opens the page with a card of another module that has a form, and answers the question with `leave`. */
-  async function open(leave: boolean, answer = (r: TestRequest) => r.flush(child)) {
+  async function open(leave: boolean, answer: (r: TestRequest) => unknown = (r) => r.flush(child)) {
     const ask = vi.fn(() => Promise.resolve(leave));
     TestBed.configureTestingModule({
       imports: [
@@ -148,6 +148,25 @@ describe("a child's page in the parent area", () => {
     await settle();
     expect(el.querySelector('h1')!.textContent.trim()).toBe('ليان');
     expect(el.querySelector('app-load-failed')).toBeNull();
+  });
+
+  it('shows that it loads until the first answer, also while it is tried again', async () => {
+    const pending: TestRequest[] = [];
+    const { el, http, settle } = await open(false, (r) => pending.push(r));
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('students.myChildren.title');
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
+    expect(el.querySelector('mat-tab-group')).toBeNull();
+    pending[0].flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    expect(el.querySelector('app-skeleton')).toBeNull();
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await settle();
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
+    http.expectOne('/api/v1/students/my-children/s1').flush(child);
+    await settle();
+    expect(el.querySelectorAll('h1')).toHaveLength(1);
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('ليان');
+    expect(el.querySelector('app-skeleton')).toBeNull();
   });
 
   it('says that the grades could not be read, never that there are none, and tries again', async () => {

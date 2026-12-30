@@ -262,7 +262,7 @@ export class RecordRequestDialog {
     const v = this.form.value;
     this.sender.send(
       () =>
-        this.api.record(this.student.id, {
+        this.api.record(this.student, {
           askedBy: v.askedBy!,
           guardianUserId: v.guardianUserId ?? null,
           name: textOrNull(v.name ?? ''),

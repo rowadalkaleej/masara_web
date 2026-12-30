@@ -13,7 +13,7 @@ import {
 } from '@shared';
 import { StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
-import { BIRTH_FIELDS, CONTACT_FIELDS, LTR_FIELDS, nationalityList } from './student-form';
+import { BIRTH_FIELDS, CONTACT_FIELDS, LTR_FIELDS } from './student-form';
 import { ADDRESS_FIELDS, LTR_ADDRESS_FIELDS } from './student-ui';
 
 /** One value under its label. At most one of the ways to say it is there. */
@@ -93,8 +93,12 @@ const own = (name: string, textKey: string | null): Fact => ({
                     } @else if (fact.textKey) {
                       {{ fact.textKey | transloco }}
                     } @else if (fact.countryId) {
-                      <!-- Empty until the list is there: a dash would say that nothing is recorded. -->
-                      {{ country(fact.countryId) | localName }}
+                      <!-- Empty until the names are there: a dash would say that nothing is recorded. -->
+                      @if (countries.failed()) {
+                        {{ 'audit.nameUnavailable' | transloco }}
+                      } @else if (countries.value()) {
+                        {{ (country(fact.countryId) | localName) || ('audit.gone' | transloco) }}
+                      }
                     } @else if (fact.date) {
                       <bdi>{{ fact.date | appDate }}</bdi>
                       @if (fact.hasHijri) {
@@ -161,7 +165,14 @@ export class StudentPersonalText {
   private readonly language = inject(LanguageService);
   readonly student = input.required<StudentDetails>();
 
-  protected readonly countries = Loaded.now(() => nationalityList(this.api));
+  private readonly countryIds = computed(() => {
+    const { nationalityId, birthCountryId } = this.student();
+    return [...new Set([nationalityId, birthCountryId])].filter((id) => !!id).join();
+  });
+  /** By their ids, as the history has them: the list to choose from leaves out what is no longer active. */
+  protected readonly countries = Loaded.following(() =>
+    this.countryIds() ? this.api.listNames(this.countryIds().split(',')) : null,
+  );
   protected readonly sections = computed(() => this.sectionsOf(this.student()));
 
   protected country(id: string) {

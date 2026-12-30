@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, provideTheme } from '@core';
+import { provideTheme } from '@core';
+import { Loaded } from '@shared';
 import { Subject } from 'rxjs';
+import { ifAllowed } from '../data-access/answer';
 import { GuardianItem, StudentDetails, StudentRelations } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
+import { StudentPermissions } from '../ui/student-permissions';
 import { FileFamily } from './file-tabs';
 
 const khalid = {
@@ -37,14 +40,13 @@ describe('the family of a student', () => {
       providers: [
         provideRouter([]),
         provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: () => may } },
-        {
-          provide: StudentsApi,
-          useValue: { guardians: () => next(guardians), relations: () => next(relations) },
-        },
+        { provide: StudentPermissions, useValue: { has: () => may } },
+        { provide: StudentsApi, useValue: { guardians: () => next(guardians) } },
       ],
     });
     const fixture = TestBed.createComponent(FileFamily);
+    const read = TestBed.runInInjectionContext(() => Loaded.now(() => ifAllowed(next(relations))));
+    fixture.componentRef.setInput('relations', read);
     const show = async (student: Partial<StudentDetails>) => {
       fixture.componentRef.setInput('student', student);
       await fixture.whenStable();

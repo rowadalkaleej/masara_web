@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Component, Provider, computed, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -6,6 +7,7 @@ import { Translation, TranslocoTestingModule, provideTransloco } from '@jsverse/
 import {
   APP_CONFIG,
   AuthService,
+  BranchContextService,
   EffectiveSettingsService,
   STUDENT_ACTIONS,
   STUDENT_FILE_TABS,
@@ -18,7 +20,7 @@ import {
   provideHttp,
   provideTheme,
 } from '@core';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, Subject, of, throwError } from 'rxjs';
 import {
   EnrolmentStatus,
   GuardianItem,
@@ -27,6 +29,7 @@ import {
   YearResults,
 } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
+import { StudentPermissions } from '../ui/student-permissions';
 import { FileEnrolment } from './file-tabs';
 import { StudentFile } from './student-file';
 
@@ -92,7 +95,6 @@ describe('the student file', () => {
           useValue: {
             isAuthenticated: () => false,
             permissions: () => new Set(),
-            hasPermission: () => false,
             hasPermissionAny: () => false,
           },
         },
@@ -103,6 +105,8 @@ describe('the student file', () => {
         contributed,
       ],
     });
+    // The student is of the branch that the user works in.
+    TestBed.inject(BranchContextService).setActiveBranch('b1');
     const fixture = TestBed.createComponent(StudentFile);
     fixture.componentRef.setInput('id', 's1');
     await fixture.whenStable();
@@ -131,7 +135,6 @@ describe('the student file', () => {
       useValue: {
         isAuthenticated: () => true,
         permissions: () => new Set(),
-        hasPermission: () => true,
         hasPermissionAny: () => true,
       },
     };
@@ -169,7 +172,6 @@ describe('the student file', () => {
       useValue: {
         isAuthenticated: () => true,
         permissions: () => new Set(),
-        hasPermission: (code: string) => codes.includes(code),
         hasPermissionAny: (asked: readonly string[]) => asked.some((c) => codes.includes(c)),
       },
     });
@@ -226,6 +228,35 @@ describe('the student file', () => {
     it('has what another module adds beside the links while there is room, and no empty menu', async () => {
       const { el } = await open(may('other.send'), contributed('one'));
       expect(inBar(el)).toEqual(['studentLinks.one', 'studentActions.refer']);
+    });
+
+    it('has one button beside the menu on a phone, and the others first in it', async () => {
+      const width = new BehaviorSubject({ matches: true });
+      const { fixture, el } = await open(may('other.send', 'students.students.manage'), [
+        ...contributed('one', 'two'),
+        {
+          provide: BreakpointObserver,
+          useValue: {
+            observe: (query: string) => (query === '(max-width: 639.98px)' ? width : EMPTY),
+          },
+        },
+      ]);
+      expect(inBar(el)).toEqual(['studentLinks.one', 'common.more']);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      expect(textsOf(document, '[mat-menu-item]')).toEqual([
+        'studentLinks.two',
+        'studentActions.refer',
+        'students.file.status',
+        'students.file.photo',
+      ]);
+
+      // The phone is turned.
+      width.next({ matches: false });
+      await fixture.whenStable();
+      expect(inBar(el)).toEqual([
+        ...['studentLinks.one', 'studentLinks.two', 'studentActions.refer', 'common.more'],
+      ]);
     });
   });
 
@@ -293,8 +324,7 @@ describe('the student file', () => {
           useValue: {
             isAuthenticated: () => true,
             permissions: () => new Set(),
-            hasPermission: (code: string) => code === 'students.students.manage',
-            hasPermissionAny: () => false,
+            hasPermissionAny: (codes: string[]) => codes.includes('students.students.manage'),
           },
         },
       );
@@ -379,8 +409,7 @@ describe('the student file', () => {
       useValue: {
         isAuthenticated: () => true,
         permissions: () => new Set(),
-        hasPermission: (code: string) => code === 'students.students.manage',
-        hasPermissionAny: () => false,
+        hasPermissionAny: (codes: string[]) => codes.includes('students.students.manage'),
       },
     });
     const press = async (selector: string, text: string) => {
@@ -430,8 +459,7 @@ describe('the student file', () => {
           useValue: {
             isAuthenticated: () => true,
             permissions: () => new Set(),
-            hasPermission: (code: string) => code === 'students.students.manage',
-            hasPermissionAny: () => false,
+            hasPermissionAny: (codes: string[]) => codes.includes('students.students.manage'),
           },
         },
       );
@@ -528,22 +556,23 @@ describe('the student file', () => {
       scope: 'other',
       load: () => Promise.resolve(TabStub),
     };
-    /** For somebody with these permissions in the branch they work in, who came by a link to a tab of another module. */
-    async function openTabs(results: () => Observable<YearResults[]>, ...permissions: string[]) {
+    /** For somebody who came by a link to a tab of another module. */
+    async function openTabs(
+      results: () => Observable<YearResults[]>,
+      relations: () => Observable<unknown> = reads.relations,
+    ) {
       const { fixture, el } = await open(
         {
           provide: AuthService,
           useValue: {
             isAuthenticated: () => true,
             permissions: () => new Set(),
-            hasPermission: (code: string) => permissions.includes(code),
-            hasPermissionAny: (codes: string[]) =>
-              codes.some((code) => code === 'other.view' || permissions.includes(code)),
+            hasPermissionAny: (codes: string[]) => codes.includes('other.view'),
           },
         },
         {
           provide: StudentsApi,
-          useValue: { ...reads, results },
+          useValue: { ...reads, results, relations },
         },
         { provide: STUDENT_FILE_TABS, multi: true, useValue: [tab] },
         {
@@ -578,20 +607,22 @@ describe('the student file', () => {
     const refused = (status: number) => () => throwError(() => ({ status, code: 'x' }));
 
     it.each([
-      { answer: 'given', relations: true, results: () => of([]), shown: true },
-      // Other roles in the branch of the student than in the one they work in.
-      { answer: 'given', relations: false, results: () => of([]), shown: true },
-      { answer: 'not found', relations: true, results: refused(404), shown: false },
-      { answer: 'not found', relations: false, results: refused(404), shown: false },
-      { answer: 'forbidden', relations: false, results: refused(403), shown: false },
-      { answer: 'unavailable', relations: false, results: refused(503), shown: true },
+      { answer: 'given', read: () => of([]), shown: true },
+      { answer: 'not found', read: refused(404), shown: false },
+      { answer: 'forbidden', read: refused(403), shown: false },
+      { answer: 'unavailable', read: refused(503), shown: true },
     ])(
-      'have a tab as the API answers, and the tab of a link opens: $answer, relations $relations',
-      async ({ relations, results, shown }) => {
-        const own = relations ? ['students.relations.view'] : [];
-        const { names, opened } = await openTabs(results, ...own);
-        expect(names().includes(GRADES)).toBe(shown);
-        expect(names().includes('students.tabs.relations')).toBe(relations);
+      'have a tab as the API answers, as the relations do, and the tab of a link opens: $answer',
+      async ({ read, shown }) => {
+        const RELATIONS = 'students.tabs.relations';
+        const grades = await openTabs(read);
+        expect([GRADES, RELATIONS].map((tab) => grades.names().includes(tab))).toEqual([
+          ...[shown, true],
+        ]);
+        expect(grades.opened()).toBe('tabs.other');
+        TestBed.resetTestingModule();
+        const { names, opened } = await openTabs(() => of([]), read);
+        expect([GRADES, RELATIONS].map((tab) => names().includes(tab))).toEqual([true, shown]);
         expect(opened()).toBe('tabs.other');
       },
     );
@@ -693,7 +724,7 @@ describe('the student file', () => {
           }),
         ],
         providers: [
-          { provide: AuthService, useValue: { hasPermission: () => true } },
+          { provide: StudentPermissions, useValue: { has: () => true } },
           {
             provide: StudentsApi,
             useValue: {
@@ -849,7 +880,6 @@ async function openWithoutTexts(contributed: Provider) {
         provide: AuthService,
         useValue: {
           accessToken: signal(null),
-          hasPermission: () => false,
           hasPermissionAny: (codes: readonly string[]) => codes.includes('other.send'),
         },
       },
@@ -864,6 +894,7 @@ async function openWithoutTexts(contributed: Provider) {
       contributed,
     ],
   });
+  TestBed.inject(BranchContextService).setActiveBranch('b1');
   const fixture = TestBed.createComponent(StudentFile);
   fixture.componentRef.setInput('id', 's1');
   fixture.detectChanges();
@@ -872,6 +903,7 @@ async function openWithoutTexts(contributed: Provider) {
     .forEach((r) =>
       r.flush({
         id: 's1',
+        branchId: 'b1',
         studentNumber: 'RA-1',
         fullNameAr: 'طالب',
         fullNameEn: null,

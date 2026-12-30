@@ -79,6 +79,7 @@ describe('what the Diagnosis module adds to the student file', () => {
             nationalities: () => of([]),
             suspensions: () => of([]),
             results: () => of([]),
+            relations: () => of({ guardians: [], family: null, siblings: [] }),
             listNames: () => of([]),
           },
         },

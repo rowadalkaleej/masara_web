@@ -13,11 +13,11 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField } from '@shared';
-import { SUSPENSION_REASON_MAX } from '../data-access/models';
+import { SUSPENSION_REASON_MAX, StudentInBranch } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { formSender } from './form-sender';
 
-/** Suspends the student whose id it is given. Closes with true once they are suspended. */
+/** Suspends the student it is given. Closes with true once they are suspended. */
 @Component({
   selector: 'app-suspend-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,7 +81,7 @@ import { formSender } from './form-sender';
 export class SuspendDialog {
   private readonly api = inject(StudentsApi);
   private readonly ref = inject<MatDialogRef<SuspendDialog, boolean>>(MatDialogRef);
-  private readonly studentId = inject<string>(MAT_DIALOG_DATA);
+  private readonly student = inject<StudentInBranch>(MAT_DIALOG_DATA);
   protected readonly form = new FormGroup({
     reason: new FormControl('', {
       nonNullable: true,
@@ -99,7 +99,7 @@ export class SuspendDialog {
 
   protected submit(): void {
     this.sender.send(
-      () => this.api.suspend(this.studentId, this.form.getRawValue().reason.trim()),
+      () => this.api.suspend(this.student, this.form.getRawValue().reason.trim()),
       () => this.ref.close(true),
     );
   }

@@ -1,21 +1,22 @@
 import { Signal, computed, inject } from '@angular/core';
-import { AuthService, NotificationService } from '@core';
+import { NotificationService } from '@core';
 import { Loaded } from '@shared';
 import { map } from 'rxjs';
 import { ErasureApi } from '../data-access/erasure.api';
 import { HoldReason } from '../data-access/erasure.models';
-import { StudentDetails } from '../data-access/models';
+import { StudentDetails, StudentInBranch } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { ErasureDialogs } from './erasure-dialogs';
 import { FileAction } from './file-action';
 import { HoldDialog, HoldDialogData } from './hold-dialog';
 import { holdLifter } from './lift-hold';
 import { RecordRequestDialog } from './record-request-dialog';
+import { StudentPermissions } from './student-permissions';
 
 /**
  * On the student file: records a request for erasure, or leads to the one that is open, and for who decides the hold with its reason.
  * When the state could not be read, nothing is offered that depends on it. Call it in an injection context of a page that provides
- * `ErasureDialogs`.
+ * `ErasureDialogs` and `StudentPermissions`.
  */
 export function erasureOnFile(student: Signal<StudentDetails | null>): {
   actions: Signal<FileAction[]>;
@@ -23,28 +24,34 @@ export function erasureOnFile(student: Signal<StudentDetails | null>): {
   onHold: Signal<HoldReason | null>;
 } {
   const api = inject(ErasureApi);
-  const auth = inject(AuthService);
+  const permissions = inject(StudentPermissions);
   const dialogs = inject(ErasureDialogs);
   const notifications = inject(NotificationService);
   const liftHold = holdLifter();
 
   /** The file is read again after each change of it, which says nothing new here. */
-  const studentId = computed(() => student()?.id ?? null);
-  const canRequest = computed(() => auth.hasPermission(SP.erasureRequest));
-  const canDecide = computed(() => auth.hasPermission(SP.erasureDecide));
+  const asked = computed<StudentInBranch | null>(
+    () => {
+      const s = student();
+      return s && { id: s.id, branchId: s.branchId };
+    },
+    { equal: (a, b) => a?.id === b?.id && a?.branchId === b?.branchId },
+  );
+  const canRequest = computed(() => permissions.has(SP.erasureRequest));
+  const canDecide = computed(() => permissions.has(SP.erasureDecide));
 
   const openRequest = Loaded.following(() => {
-    const id = studentId();
-    return id && (canRequest() || canDecide())
+    const s = asked();
+    return s && (canRequest() || canDecide())
       ? api
-          .requests({ open: true, studentId: id, page: 1, pageSize: 1 })
+          .requests({ open: true, page: 1, pageSize: 1 }, s)
           .pipe(map((p) => ({ exists: p.totalCount > 0 })))
       : null;
   });
   const hold = Loaded.following(() => {
-    const id = studentId();
-    return id && canDecide()
-      ? api.holds(id).pipe(map(([stands]) => ({ stands: stands ?? null })))
+    const s = asked();
+    return s && canDecide()
+      ? api.holds(s).pipe(map(([stands]) => ({ stands: stands ?? null })))
       : null;
   });
 
@@ -54,10 +61,11 @@ export function erasureOnFile(student: Signal<StudentDetails | null>): {
       openRequest.reload();
     });
   };
-  const place = ({ id, fullNameAr, fullNameEn, studentNumber }: StudentDetails): void => {
+  const place = ({ id, branchId, fullNameAr, fullNameEn, studentNumber }: StudentDetails): void => {
     dialogs
       .open<boolean, HoldDialogData>(HoldDialog, {
-        studentId: id,
+        id,
+        branchId,
         fullNameAr,
         fullNameEn,
         studentNumber,
@@ -67,8 +75,8 @@ export function erasureOnFile(student: Signal<StudentDetails | null>): {
         hold.reload();
       });
   };
-  const lift = async ({ id, fullNameAr, fullNameEn }: StudentDetails): Promise<void> => {
-    if (await liftHold(id, fullNameAr, fullNameEn)) hold.reload();
+  const lift = async (s: StudentDetails): Promise<void> => {
+    if (await liftHold(s, s.fullNameAr, s.fullNameEn)) hold.reload();
   };
 
   const T = 'students.erasure';

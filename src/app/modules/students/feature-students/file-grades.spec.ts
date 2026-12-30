@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, provideTheme } from '@core';
+import { provideTheme } from '@core';
 import { Loaded } from '@shared';
 import { Subject } from 'rxjs';
 import { YearResults } from '../data-access/models';
+import { StudentPermissions } from '../ui/student-permissions';
 import { FileGrades } from './file-tabs';
 
 describe('the grades of a student', () => {
@@ -16,10 +17,7 @@ describe('the grades of a student', () => {
           translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
         }),
       ],
-      providers: [
-        provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: () => true } },
-      ],
+      providers: [provideTheme(), { provide: StudentPermissions, useValue: { has: () => true } }],
     });
     const fixture = TestBed.createComponent(FileGrades);
     const results = TestBed.runInInjectionContext(() =>

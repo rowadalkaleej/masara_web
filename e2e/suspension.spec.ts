@@ -2,12 +2,14 @@ import { GUARDIAN_PASSWORD, guardianOf } from './diagnosis/guardian-support';
 import {
   AHMED,
   ApiAs,
+  SARA,
   applicant,
   chooseMore,
   expect,
   expectNoViolations,
   openMore,
   signIn,
+  switchBranch,
   test,
 } from './support';
 
@@ -49,4 +51,32 @@ test('a student is suspended, the guardian is told only that the access is pause
     data: { phone: guardian.phone, password: GUARDIAN_PASSWORD },
   });
   expect(allowed.status()).toBe(200);
+});
+
+test('a Branch Manager suspends a student of that branch while working in another one', async ({
+  page,
+  request,
+}) => {
+  const api = await ApiAs.signIn(request, AHMED);
+  const id = await applicant(api, 'OtherBranch');
+  // An active student has one.
+  await guardianOf(request, api, id, 'suspension-other', 73);
+  await api.send('put', `${STUDENTS}/${id}/status`, { status: 'Active' });
+  await signIn(page, SARA);
+  // A Teacher there, who may suspend nobody.
+  await switchBranch(page, /Jeddah/);
+
+  await page.goto(`/students/${id}`);
+  await expect(page.getByRole('tab', { name: 'Relations' })).toBeVisible();
+  await chooseMore(page, 'Suspend');
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#suspension-reason').fill('Waiting for the family');
+  await dialog.getByRole('button', { name: 'Suspend', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const notice = page.getByRole('region', { name: /^Suspended: the guardians cannot sign in/ });
+  await expect(notice).toContainText('Waiting for the family');
+  await chooseMore(page, 'Lift the suspension');
+  await dialog.getByRole('button', { name: 'Lift the suspension' }).click();
+  await expect(notice).toHaveCount(0);
+  await expect(page.locator('app-branch-switcher button')).toContainText(/Jeddah/);
 });

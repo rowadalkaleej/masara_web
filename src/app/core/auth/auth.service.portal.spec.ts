@@ -198,6 +198,25 @@ describe('AuthService portals', () => {
     expect(auth.hasBothPortals()).toBe(true);
   });
 
+  it('tells the permissions in another branch of the same portal, and goes on in the active one', async () => {
+    await restore('staff');
+    const warn = vi.spyOn(TestBed.inject(NotificationService), 'error');
+    const inJeddah = firstValueFrom(auth.permissionsIn('jed'));
+    const request = controller.expectOne(`${PERMISSIONS}?portal=staff`);
+    expect(request.request.headers.get('X-Branch-Id')).toBe('jed');
+    request.flush(answer('staff', 'students.view'));
+    expect([...(await inJeddah)]).toEqual(['students.view']);
+    expect([...auth.permissions()]).toEqual(['staff.view']);
+    expect(context.activeBranchId()).toBe('ruh');
+
+    const failed = firstValueFrom(auth.permissionsIn('jed')).catch((e: { status: number }) => e);
+    controller
+      .expectOne(`${PERMISSIONS}?portal=staff`)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    expect(await failed).toMatchObject({ status: 503 });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('knows no portals from an older API', async () => {
     const restored = auth.restore();
     controller.expectOne('/api/v1/identity/auth/refresh').flush(session());

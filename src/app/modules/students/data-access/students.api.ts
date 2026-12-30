@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, silentErrors, toParams } from '@core';
+import { APP_CONFIG, inBranch, silentErrors, toParams } from '@core';
 import { AuditPage } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -35,6 +35,7 @@ import {
   SiblingItem,
   StudentDetails,
   StudentIdCodeSent,
+  StudentInBranch,
   StudentInput,
   StudentListItem,
   StudentRelations,
@@ -107,12 +108,18 @@ export class StudentsApi {
     return this.http.put<StudentDetails>(`${this.base}/${id}/status`, { status });
   }
 
-  suspend(id: string, reason: string): Observable<StudentDetails> {
-    return this.http.post<StudentDetails>(`${this.base}/${id}/suspension`, { reason });
+  suspend({ id, branchId }: StudentInBranch, reason: string): Observable<StudentDetails> {
+    return this.http.post<StudentDetails>(
+      `${this.base}/${id}/suspension`,
+      { reason },
+      { context: inBranch(branchId) },
+    );
   }
 
-  liftSuspension(id: string): Observable<StudentDetails> {
-    return this.http.post<StudentDetails>(`${this.base}/${id}/suspension/lift`, null);
+  liftSuspension({ id, branchId }: StudentInBranch): Observable<StudentDetails> {
+    return this.http.post<StudentDetails>(`${this.base}/${id}/suspension/lift`, null, {
+      context: inBranch(branchId),
+    });
   }
 
   /** All of them, the newest first. */
@@ -330,12 +337,17 @@ export class StudentsApi {
   }
 
   // ------------------------------------------------------------ Education reads
-  years(): Observable<YearOption[]> {
-    return this.http.get<YearOption[]>(`${this.root}/education/academic-years`);
+  /** The years are those of the organization. Whether they may be read goes by `branchId`, or by the active branch without one. */
+  years(branchId?: string): Observable<YearOption[]> {
+    return this.http.get<YearOption[]>(`${this.root}/education/academic-years`, {
+      context: inBranch(branchId),
+    });
   }
 
-  year(id: string): Observable<YearWithTerms> {
-    return this.http.get<YearWithTerms>(`${this.root}/education/academic-years/${id}`);
+  year(id: string, branchId?: string): Observable<YearWithTerms> {
+    return this.http.get<YearWithTerms>(`${this.root}/education/academic-years/${id}`, {
+      context: inBranch(branchId),
+    });
   }
 
   groups(branchId: string, academicYearId: string): Observable<Page<GroupOption>> {
@@ -426,9 +438,14 @@ export class StudentsApi {
     return this.http.get<YearResults[]>(`${this.base}/my-children/${id}/results`);
   }
 
-  history(entity: string, id: string, page: number, pageSize: number): Observable<AuditPage> {
+  history(
+    { id, branchId }: StudentInBranch,
+    page: number,
+    pageSize: number,
+  ): Observable<AuditPage> {
     return this.http.get<AuditPage>(`${this.root}/audit`, {
-      params: toParams({ entity, entityId: id, page, pageSize }),
+      params: toParams({ entity: 'Student', entityId: id, page, pageSize }),
+      context: inBranch(branchId),
     });
   }
 

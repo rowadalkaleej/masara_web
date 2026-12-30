@@ -1,0 +1,331 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MatIconRegistry } from '@angular/material/icon';
+import { FakeMatIconRegistry } from '@angular/material/icon/testing';
+import { provideRouter } from '@angular/router';
+import {
+  APP_CONFIG,
+  AuthService,
+  EffectiveSettingsService,
+  LanguageService,
+  MyBranch,
+  STUDENT_ACTIONS,
+  STUDENT_FILE_TABS,
+  provideHttp,
+  provideTheme,
+} from '@core';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { ConfirmService } from '@shared';
+import { SP } from '../data-access/permissions';
+import { BASE, hands, pageOf } from '../feature-erasure/testing';
+import { StudentFile } from './student-file';
+
+const PERMISSIONS = '/api/v1/identity/me/permissions';
+const RELATIONS = `${BASE}/s1/relations`;
+
+const branch = (id: string): MyBranch => ({
+  ...{ id, code: id, nameAr: id, nameEn: id, isActive: true },
+  roles: [{ id: 'r1', nameAr: '', nameEn: '', systemKey: 'teacher' }],
+});
+
+@Component({ template: 'from another module' })
+class Contributed {}
+
+/** The user works in Riyadh (`ruh`) and follows a link to a student of Jeddah (`jed`), where they have other roles. */
+describe('the file of a student of another branch', () => {
+  async function open({
+    active = [] as string[],
+    own = undefined as string[] | undefined,
+    ofBranch = 'jed',
+    status = 'Active',
+    answers = {} as Record<string, unknown>,
+    refused = [] as string[],
+  } = {}) {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideRouter([]),
+        provideHttp(),
+        provideHttpClientTesting(),
+        provideTheme(),
+        { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+        {
+          provide: EffectiveSettingsService,
+          useValue: {
+            timeZone: () => 'Asia/Riyadh',
+            dateFormat: () => 'dd/MM/yyyy',
+            calendar: () => 'gregorian',
+          },
+        },
+        { provide: ConfirmService, useValue: { ask: () => Promise.resolve(true) } },
+        {
+          provide: STUDENT_FILE_TABS,
+          multi: true,
+          useValue: [
+            {
+              ...{ key: 'other', labelKey: 'tabs.other', scope: 'other', anyOf: ['other.view'] },
+              load: () => Promise.resolve(Contributed),
+            },
+          ],
+        },
+        {
+          provide: STUDENT_ACTIONS,
+          multi: true,
+          useValue: [
+            {
+              ...{ key: 'refer', labelKey: 'actions.refer', scope: 'other', icon: 'edit' },
+              ...{ anyOf: ['other.send'], statuses: ['Active'] },
+              load: () => Promise.resolve(Contributed),
+            },
+          ],
+        },
+      ],
+    });
+    await TestBed.inject(LanguageService).use('en');
+    const http = TestBed.inject(HttpTestingController);
+    const restored = TestBed.inject(AuthService).restore();
+    const signedIn = {
+      ...{ accessToken: 't', expiresAt: new Date(Date.now() + 900_000).toISOString() },
+      user: { id: 'u1', fullName: 'Sara', mustChangePassword: false },
+    };
+    for (const [url, body] of [
+      ['/api/v1/identity/auth/refresh', signedIn],
+      ['/api/v1/identity/me/branches', [branch('ruh'), branch('jed')]],
+      [PERMISSIONS, { branchId: 'ruh', permissions: active }],
+    ] as const) {
+      http.expectOne((r) => r.url === url).flush(body);
+      await new Promise<void>((resolve) => setTimeout(resolve));
+    }
+    await restored;
+
+    const fixture = TestBed.createComponent(StudentFile);
+    fixture.componentRef.setInput('id', 's1');
+    const el = fixture.nativeElement as HTMLElement;
+    const on = hands(
+      http,
+      () => el,
+      () => fixture.detectChanges(),
+    );
+    const student = {
+      ...{ id: 's1', studentNumber: 'RA-1', branchId: ofBranch, status },
+      ...{ fullNameAr: 'سالم خالد', fullNameEn: 'Salem Khaled', dateOfBirth: '2016-03-10' },
+      ...{ idType: 'NationalId', idNumber: '1', hasPhoto: false, previousSchools: [] },
+      ...{ address: {}, passport: {}, social: {}, noor: {} },
+    };
+    const given: Record<string, unknown> = {
+      [`${BASE}/s1`]: student,
+      [RELATIONS]: { guardians: [], family: null, siblings: [] },
+      [`${BASE}/erasure-requests`]: pageOf(),
+      ...answers,
+    };
+    /** The branch that each request was for, by its method and address. */
+    const branches: Record<string, string | null> = {};
+    /** Answers whatever is read, but for the permissions. */
+    const read = async () => {
+      for (let i = 0; i < 4; i++) {
+        await on.settle();
+        for (const r of http.match((q) => q.method === 'GET' && q.url !== PERMISSIONS)) {
+          const { url, headers } = r.request;
+          if (r.cancelled) continue;
+          branches[url] = headers.get('X-Branch-Id');
+          if (refused.includes(url)) r.flush(null, { status: 404, statusText: 'Not Found' });
+          else r.flush((given[url] ?? []) as object);
+        }
+      }
+      await on.settle();
+    };
+    await read();
+    const permissions = () => http.expectOne((r) => r.url === PERMISSIONS);
+    if (own) {
+      permissions().flush({ branchId: ofBranch, permissions: own });
+      await read();
+    }
+    const tab = (name: string) =>
+      [...el.querySelectorAll<HTMLElement>('[role=tab]')].find((t) =>
+        t.textContent!.includes(name),
+      );
+    return {
+      ...{ ...on, el, http, branches, read, permissions },
+      hasTab: (name: string) => !!tab(name),
+      openTab: async (name: string) => {
+        tab(name)!.click();
+        await read();
+      },
+      /** The branch of the one request that changes something at this address. */
+      changes: async (url: string) => {
+        const { request } = await on.sent(url);
+        return request.headers.get('X-Branch-Id');
+      },
+    };
+  }
+
+  const MANAGES = [SP.studentsManage, SP.studentsSuspend, SP.auditView, 'other.view', 'other.send'];
+
+  it('offers what the roles in the branch of the student allow', async () => {
+    const { el, hasTab, offered, openTab, button } = await open({
+      own: [...MANAGES, SP.parentsManage, SP.enrolmentsManage],
+    });
+    expect(await offered()).toEqual([
+      ...['students.file.status', 'students.file.photo', 'students.suspension.action'],
+    ]);
+    expect(el.querySelector('[actions]')!.textContent).toContain('actions.refer');
+    expect(hasTab('students.tabs.history')).toBe(true);
+    expect(hasTab('tabs.other')).toBe(true);
+    await openTab('students.tabs.personal');
+    expect(button('students.file.edit')).toBeDefined();
+    await openTab('students.tabs.family');
+    expect(button('students.guardians.add')).toBeDefined();
+    await openTab('students.tabs.enrolment');
+    expect(button('students.enrolment.actions.enrol')).toBeDefined();
+    await openTab('students.tabs.previousSchools');
+    expect(button('students.previousSchools.add')).toBeDefined();
+  });
+
+  it('offers nothing of what only the roles in the active branch allow', async () => {
+    const { el, hasTab, openTab, button } = await open({
+      active: [...MANAGES, SP.parentsManage, SP.enrolmentsManage],
+      own: [SP.studentsView],
+    });
+    expect(el.querySelector('[actions] :is(a, button)')).toBeNull();
+    expect(hasTab('students.tabs.history')).toBe(false);
+    expect(hasTab('tabs.other')).toBe(false);
+    await openTab('students.tabs.personal');
+    expect(button('students.file.edit')).toBeUndefined();
+    await openTab('students.tabs.family');
+    expect(button('students.guardians.add')).toBeUndefined();
+    await openTab('students.tabs.enrolment');
+    expect(button('students.enrolment.actions.enrol')).toBeUndefined();
+    await openTab('students.tabs.previousSchools');
+    expect(button('students.previousSchools.add')).toBeUndefined();
+  });
+
+  it('offers nothing until the roles there are known, and says when they could not be read', async () => {
+    const { el, permissions, settle, hasTab } = await open({ active: MANAGES });
+    const offers = () => !!el.querySelector('[actions] button') || hasTab('students.tabs.history');
+    expect(el.textContent).toContain('RA-1');
+    expect(offers()).toBe(false);
+    const asked = permissions();
+    expect(asked.request.headers.get('X-Branch-Id')).toBe('jed');
+    asked.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await settle();
+    expect(offers()).toBe(false);
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await settle();
+    permissions().flush({ branchId: 'jed', permissions: MANAGES });
+    await settle();
+    expect(offers()).toBe(true);
+    expect(el.querySelector('app-load-failed')).toBeNull();
+  });
+
+  it('asks for no roles when the student is of the active branch', async () => {
+    const { http, offered } = await open({ active: [SP.idNumberChange], ofBranch: 'ruh' });
+    http.expectNone((r) => r.url === PERMISSIONS);
+    expect(await offered()).toEqual(['students.idChange.title']);
+  });
+
+  it('has the Relations tab when the API gives the relations', async () => {
+    const given = await open({ own: [] });
+    expect(given.hasTab('students.tabs.relations')).toBe(true);
+    TestBed.resetTestingModule();
+    const { hasTab } = await open({
+      active: [SP.relationsView],
+      own: [],
+      refused: [RELATIONS],
+    });
+    expect(hasTab('students.tabs.relations')).toBe(false);
+  });
+
+  it('is suspended in the branch of the student', async () => {
+    const { choose, type, submit, changes, read } = await open({ own: [SP.studentsSuspend] });
+    await choose('students.suspension.action');
+    await type('#suspension-reason', 'x');
+    await submit();
+    expect(await changes(`${BASE}/s1/suspension`)).toBe('jed');
+    await read();
+  });
+
+  it('is given back its access in the branch of the student', async () => {
+    const { choose, changes } = await open({
+      own: [SP.studentsSuspend],
+      status: 'Suspended',
+      answers: { [`${BASE}/s1/suspensions`]: [{ id: 'x1', reason: 'r', endedAt: null }] },
+    });
+    await choose('students.suspension.lift');
+    expect(await changes(`${BASE}/s1/suspension/lift`)).toBe('jed');
+  });
+
+  it('reads and records what belongs to an erasure in the branch of the student', async () => {
+    const own = [SP.erasureRequest, SP.erasureDecide];
+    const { branches, choose, tick, submit, changes, read } = await open({ own });
+    expect(branches[`${BASE}/erasure-requests`]).toBe('jed');
+    expect(branches[`${BASE}/erasure-holds`]).toBe('jed');
+    await choose('erasure.request.record');
+    await read();
+    await tick('input[value=Student]');
+    await submit();
+    expect(await changes(`${BASE}/s1/erasure-requests`)).toBe('jed');
+  });
+
+  it('is put on hold and taken off it in the branch of the student', async () => {
+    const own = [SP.erasureDecide];
+    const free = await open({ own });
+    await free.choose('erasure.hold.action');
+    await free.tick('input[value=CourtCase]');
+    await free.submit();
+    expect(await free.changes(`${BASE}/s1/erasure-hold`)).toBe('jed');
+    TestBed.resetTestingModule();
+    const held = await open({
+      own,
+      answers: { [`${BASE}/erasure-holds`]: [{ reason: 'CourtCase' }] },
+    });
+    await held.choose('erasure.hold.lift');
+    expect(await held.changes(`${BASE}/s1/erasure-hold/lift`)).toBe('jed');
+  });
+
+  it('has its history read in the branch of the student', async () => {
+    const { openTab, branches } = await open({ own: [SP.auditView] });
+    await openTab('students.tabs.history');
+    expect(branches['/api/v1/audit']).toBe('jed');
+  });
+
+  it('looks for a brother or a sister in the branch of the student', async () => {
+    const { el, openTab, http, settle } = await open({ own: [SP.relationsManage] });
+    await openTab('students.tabs.relations');
+    const number = el.querySelector<HTMLInputElement>('input[name=siblingNumber]')!;
+    number.value = 'RA-2';
+    number.dispatchEvent(new Event('input'));
+    number.form!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    const search = http.expectOne((r) => r.url === BASE);
+    expect(search.request.params.get('branchId')).toBe('jed');
+    search.flush(pageOf({ id: 's2', studentNumber: 'RA-2' }));
+    await settle();
+    expect(http.expectOne(`${BASE}/s1/siblings`).request.body).toEqual({ studentId: 's2' });
+  });
+
+  it('reads the years to enrol in, in the branch of the student', async () => {
+    const YEARS = '/api/v1/education/academic-years';
+    const { openTab, press, read, branches } = await open({
+      own: [SP.enrolmentsManage],
+      answers: {
+        [YEARS]: [{ id: 'y1', nameAr: 'y1', nameEn: 'y1', status: 'Active' }],
+        [`${YEARS}/y1`]: { id: 'y1', terms: [] },
+      },
+    });
+    await openTab('students.tabs.enrolment');
+    await press('students.enrolment.actions.enrol');
+    await read();
+    expect(branches[YEARS]).toBe('jed');
+    expect(branches[`${YEARS}/y1`]).toBe('jed');
+  });
+});

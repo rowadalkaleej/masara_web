@@ -14,7 +14,7 @@ export const SKIP_ERROR_TOAST = new HttpContextToken<boolean>(() => false);
 
 /**
  * The branch to send instead of the active one, or null for none: for questions about a portal that is not
- * open yet.
+ * open yet, and about a record of another branch.
  */
 export const REQUEST_BRANCH_ID = new HttpContextToken<string | null | undefined>(() => undefined);
 
@@ -22,6 +22,11 @@ export function skipAuthRetry(options: { silent?: boolean } = {}): HttpContext {
   return new HttpContext()
     .set(SKIP_AUTH_RETRY, true)
     .set(SKIP_ERROR_TOAST, options.silent ?? false);
+}
+
+/** Sent for this branch in place of the active one: the API checks some permissions in the branch of the request. Without one, the active. */
+export function inBranch(branchId: string | undefined, context = new HttpContext()): HttpContext {
+  return context.set(REQUEST_BRANCH_ID, branchId || undefined);
 }
 
 /** No error toast for this request (the caller handles or ignores the failure); auth retry still applies. */

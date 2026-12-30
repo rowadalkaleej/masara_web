@@ -175,6 +175,12 @@ export interface PreviousSchoolItem extends PreviousSchoolInput {
   sequence: number;
 }
 
+/** A student for a request that the API checks in the branch of the request, so that it goes by the branch of the student. */
+export interface StudentInBranch {
+  id: string;
+  branchId: string;
+}
+
 export interface StudentDetails extends Omit<StudentInput, 'gender' | 'idType' | 'dateOfBirth'> {
   id: string;
   studentNumber: string;
