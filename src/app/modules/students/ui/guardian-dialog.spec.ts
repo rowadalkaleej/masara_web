@@ -27,7 +27,11 @@ const guardian = (person: { nationalityId: string | null; educationLevelId: stri
   }) as unknown as GuardianItem;
 
 describe('the dialog of a guardian', () => {
-  async function open(person: { nationalityId: string | null; educationLevelId: string | null }) {
+  /** The lists that these addresses give cannot be read the first time. */
+  async function open(
+    person: { nationalityId: string | null; educationLevelId: string | null },
+    failing: string[] = [],
+  ) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -52,9 +56,15 @@ describe('the dialog of a guardian', () => {
     TestBed.inject(MatDialog).open(GuardianDialog, { data });
     const settle = () => TestBed.inject(ApplicationRef).whenStable();
     await settle();
-    http.expectOne(`${LISTS}/nationalities`).flush([saudi]);
-    http.expectOne(`${LISTS}/education-levels`).flush([university]);
-    await settle();
+    /** Answers the one request for the list. */
+    const answer = async (list: string, entries: object[], fails = false) => {
+      const request = http.expectOne(`${LISTS}/${list}`);
+      if (fails) request.flush(null, UNAVAILABLE);
+      else request.flush(entries);
+      await settle();
+    };
+    await answer('nationalities', [saudi], failing.includes('nationalities'));
+    await answer('education-levels', [university], failing.includes('education-levels'));
     const words = (e: Element) => e.textContent.replace(/\s+/g, ' ').trim();
     const field = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
     const listOf = async (id: string) => {
@@ -63,7 +73,11 @@ describe('the dialog of a guardian', () => {
       return [...document.querySelectorAll<HTMLElement>('mat-option')];
     };
     return {
-      ...{ http, settle, saved },
+      ...{ http, settle, saved, answer },
+      retry: (id: string) =>
+        field(id)
+          .closest('app-form-field')!
+          .querySelector<HTMLButtonElement>('button[aria-label="common.retry"]'),
       shows: (id: string) => words(field(id)),
       choose: async (id: string, option: string) => {
         (await listOf(id)).find((o) => words(o) === option)!.click();
@@ -135,5 +149,38 @@ describe('the dialog of a guardian', () => {
     http.expectNone((r) => r.url === `${LISTS}/names`);
     expect(await optionsOf('parent-nationality')).toEqual(['—', 'Saudi']);
     expect(await optionsOf('parent-education')).toEqual(['—', 'University']);
+  });
+
+  it.each([
+    ['parent-nationality', 'nationalities', saudi, 'Saudi'],
+    ['parent-education', 'education-levels', university, 'University'],
+  ])(
+    'says that the list of %s could not be read, and reads it again',
+    async (id, list, entry, name) => {
+      const recorded = { nationalityId: 'n1', educationLevelId: 'l1' };
+      const { answer, settle, shows, retry, optionsOf } = await open(recorded, [list]);
+      expect(shows(id)).toBe('common.loadFailed');
+      retry(id)!.click();
+      await settle();
+      await answer(list, [entry]);
+      expect(shows(id)).toBe(name);
+      expect(retry(id)).toBeNull();
+      expect(await optionsOf(id)).toEqual(['—', name]);
+    },
+  );
+
+  it('keeps what is recorded when the lists could not be read', async () => {
+    const recorded = { nationalityId: 'n1', educationLevelId: 'l1' };
+    const { saved, submit } = await open(recorded, ['nationalities', 'education-levels']);
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject(recorded);
+  });
+
+  it('can take off the nationality and the education level', async () => {
+    const { choose, saved, submit } = await open({ nationalityId: 'n1', educationLevelId: 'l1' });
+    await choose('parent-nationality', '—');
+    await choose('parent-education', '—');
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject({ nationalityId: null, educationLevelId: null });
   });
 });

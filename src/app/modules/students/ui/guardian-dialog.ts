@@ -15,7 +15,14 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, Loaded, LocalPhonePipe, applyDefinitionErrors, localPhone } from '@shared';
+import {
+  FormField,
+  ListSelect,
+  Loaded,
+  LocalPhonePipe,
+  applyDefinitionErrors,
+  localPhone,
+} from '@shared';
 import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -89,10 +96,10 @@ function parentForm() {
     gender: new FormControl<Gender | ''>('', { nonNullable: true }),
     nationalId: t(20),
     idType: new FormControl('NationalId', { nonNullable: true }),
-    nationalityId: new FormControl('', { nonNullable: true }),
+    nationalityId: new FormControl<string | null>(null),
     occupation: t(100),
     employer: t(100),
-    educationLevelId: new FormControl('', { nonNullable: true }),
+    educationLevelId: new FormControl<string | null>(null),
     alternatePhone: t(32),
     homePhone: t(32),
     workPhone: t(32),
@@ -127,6 +134,7 @@ function linkForm() {
     ReactiveFormsModule,
     TranslocoPipe,
     FormField,
+    ListSelect,
     LocalPhonePipe,
     StudentNamePipe,
     NameFields,
@@ -305,18 +313,13 @@ function linkForm() {
                 [label]="'students.fields.nationality' | transloco"
                 for="parent-nationality"
               >
-                <mat-form-field>
-                  <mat-select
-                    id="parent-nationality"
-                    aria-labelledby="parent-nationality-label"
-                    formControlName="nationalityId"
-                  >
-                    <mat-option value="">—</mat-option>
-                    @for (n of choices.nationalityId.value(); track n.id) {
-                      <mat-option [value]="n.id">{{ nameOf()(n) }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-list-select
+                  inputId="parent-nationality"
+                  formControlName="nationalityId"
+                  [list]="choices.nationalityId"
+                  [textOf]="nameOf()"
+                  allText="—"
+                />
               </app-form-field>
               <app-form-field
                 [label]="'students.guardians.occupation' | transloco"
@@ -338,18 +341,13 @@ function linkForm() {
                 [label]="'students.guardians.educationLevel' | transloco"
                 for="parent-education"
               >
-                <mat-form-field>
-                  <mat-select
-                    id="parent-education"
-                    aria-labelledby="parent-education-label"
-                    formControlName="educationLevelId"
-                  >
-                    <mat-option value="">—</mat-option>
-                    @for (l of choices.educationLevelId.value(); track l.id) {
-                      <mat-option [value]="l.id">{{ nameOf()(l) }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-list-select
+                  inputId="parent-education"
+                  formControlName="educationLevelId"
+                  [list]="choices.educationLevelId"
+                  [textOf]="nameOf()"
+                  allText="—"
+                />
               </app-form-field>
               @for (f of phones; track f) {
                 <app-form-field
@@ -649,10 +647,10 @@ export class GuardianDialog {
       gender: p.gender ?? '',
       nationalId: p.nationalId ?? '',
       idType: person.idType ?? 'NationalId',
-      nationalityId: person.nationalityId ?? '',
+      nationalityId: person.nationalityId,
       occupation: p.occupation ?? '',
       employer: person.employer ?? '',
-      educationLevelId: person.educationLevelId ?? '',
+      educationLevelId: person.educationLevelId,
       alternatePhone: person.alternatePhone ?? '',
       homePhone: person.homePhone ?? '',
       workPhone: person.workPhone ?? '',
@@ -681,12 +679,12 @@ export class GuardianDialog {
         fatherNameEn: c(en.father),
         grandfatherNameEn: c(en.grandfather),
         familyNameEn: c(en.family),
-        nationalityId: v.nationalityId || null,
+        nationalityId: v.nationalityId,
         idType: v.idType || null,
         idIssueDate: null,
         idExpiryDate: null,
         employer: c(v.employer),
-        educationLevelId: v.educationLevelId || null,
+        educationLevelId: v.educationLevelId,
         alternatePhone: c(v.alternatePhone),
         homePhone: c(v.homePhone),
         workPhone: c(v.workPhone),
