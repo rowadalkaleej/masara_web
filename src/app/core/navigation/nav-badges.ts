@@ -1,8 +1,11 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, untracked } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 
-/** Loads the menu counts, keyed by route (registered by the Home module, which knows where they come from). */
-export type NavBadgesLoader = () => Observable<Record<string, number>>;
+/** Menu counts, keyed by route. Null for one that could not be read. */
+export type NavCounts = Record<string, number | null>;
+
+/** Loads the menu counts (registered by the Home module, which knows where they come from). */
+export type NavBadgesLoader = () => Observable<NavCounts>;
 
 /**
  * Counts shown next to menu items (role dashboards W5): work waiting behind a page, keyed by the item's route. The
@@ -26,9 +29,17 @@ export class NavBadgesService {
     this.loader = loader;
   }
 
-  /** Replaces every count. */
-  set(counts: Record<string, number>, at = Date.now()): void {
-    this.state.set(new Map(Object.entries(counts).filter(([, n]) => n > 0)));
+  /** Replaces every count, but for those that could not be read: they stay as they were. */
+  set(counts: NavCounts, at = Date.now()): void {
+    // The home page sets them in an effect, which must not run again for what it sets itself.
+    const before = untracked(this.state);
+    this.state.set(
+      new Map(
+        Object.entries(counts)
+          .map(([route, n]) => [route, n ?? before.get(route) ?? 0] as const)
+          .filter(([, n]) => n > 0),
+      ),
+    );
     this.loadedAt = at;
   }
 

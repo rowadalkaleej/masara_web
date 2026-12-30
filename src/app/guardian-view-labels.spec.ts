@@ -373,6 +373,7 @@ describe("the guardian's view of the diagnosis, with the real translations", () 
         waitingConversations: 0,
         overviewBranches: [],
         reportsOfWhoLeft: [],
+        failed: [],
         myStudents: [],
         uncoveredCareTeams: [],
         appointmentsToDecide: [],

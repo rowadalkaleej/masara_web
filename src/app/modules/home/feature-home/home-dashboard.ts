@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { BranchContextService, LanguageService } from '@core';
-import { DataTable, DataTableColumn, EmptyState, translationChanges } from '@shared';
-import { HomeData } from '../data-access/models';
-import { BranchNames, HomeTask, summarizeTasks } from '../data-access/tasks';
+import { DataTable, DataTableColumn, EmptyState, LoadFailed, translationChanges } from '@shared';
+import { HomeData, HomePart } from '../data-access/models';
+import { BranchNames, HomeTask, summarizeTasks, tasksFailed } from '../data-access/tasks';
 import { hasSpecialEducation } from '../data-access/view';
 import { KpiTile } from '../ui/kpi-tile';
 import { TaskRow } from '../ui/task-row';
@@ -50,6 +50,7 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
     DataTable,
     EmptyState,
     KpiTile,
+    LoadFailed,
     TaskRow,
   ],
   template: `
@@ -67,10 +68,14 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
         class="s3"
         icon="pending_actions"
         [label]="'home.kpi.waiting' | transloco"
-        [value]="tasks().length"
+        [value]="failed() ? '—' : tasks().length"
         [hint]="'home.kpi.waitingHint' | transloco"
         [action]="tasks().length > 0"
       />
+
+      @if (isMissing('overview') || isMissing('education')) {
+        <app-load-failed class="s12" textKey="home.failed.numbers" (retry)="retry.emit()" />
+      }
 
       <!-- The branches have too many columns to stand beside something. -->
       <section class="card flush" [class]="mode() === 'branches' ? 's12' : 's8'">
@@ -82,7 +87,10 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
             <a routerLink="/students">{{ 'home.links.allStudents' | transloco }}</a>
           }
         </header>
-        @switch (mode()) {
+        @switch (isMissing('students') ? 'failed' : mode()) {
+          @case ('failed') {
+            <app-load-failed class="failed" (retry)="retry.emit()" />
+          }
           @case ('branches') {
             <app-data-table
               [columns]="branchColumns()"
@@ -143,14 +151,23 @@ const SPECIAL_EDUCATION = ['specialEducation', 'waitingForSupervisor', 'overdueC
           <header class="hd">
             <h2>{{ 'home.needsAction' | transloco }}</h2>
           </header>
+          @if (failed()) {
+            <app-load-failed class="failed" textKey="home.failed.tasks" (retry)="retry.emit()" />
+          }
           @for (t of summary(); track $index) {
             <app-task-row [task]="t" [compact]="true" />
           } @empty {
-            <app-empty-state [title]="'home.empty.tasks' | transloco" />
+            @if (!failed()) {
+              <app-empty-state [title]="'home.empty.tasks' | transloco" />
+            }
           }
         </section>
-        @if (data().careTeamStudents.items.length) {
-          <app-care-team-students [students]="data().careTeamStudents" />
+        @if (data().careTeamStudents.items.length || isMissing('careTeamStudents')) {
+          <app-care-team-students
+            [students]="data().careTeamStudents"
+            [failed]="isMissing('careTeamStudents')"
+            (retry)="retry.emit()"
+          />
         }
       </div>
     </div>
@@ -166,8 +183,12 @@ export class HomeDashboard {
   readonly data = input.required<HomeData>();
   readonly tasks = input.required<HomeTask[]>();
   readonly branchNames = input.required<BranchNames>();
+  /** Something could not be read: everything is to be read again. */
+  readonly retry = output<void>();
 
   protected readonly lang = this.language.code;
+  /** Without a part that makes tasks, neither their number nor that there are none is known. */
+  protected readonly failed = computed(() => tasksFailed(this.data()));
   protected readonly summary = computed(() => summarizeTasks(this.tasks()));
 
   protected readonly mode = computed<'branches' | 'grades'>(() =>
@@ -181,6 +202,10 @@ export class HomeDashboard {
         grades: 'home.main.grades',
       })[this.mode()],
   );
+
+  protected isMissing(part: HomePart): boolean {
+    return this.data().failed.includes(part);
+  }
 
   protected branchName(id: string): string {
     const n = this.branchNames().get(id);
@@ -252,7 +277,8 @@ export class HomeDashboard {
           id: b.branchId,
           code: o?.code ?? mine.get(b.branchId)?.code ?? '—',
           name: this.branchName(b.branchId),
-          manager: o?.managerName ?? '—',
+          manager:
+            o?.managerName ?? (this.isMissing('overview') ? this.t('audit.nameUnavailable') : '—'),
           students: b.active,
           staff: o?.userCount ?? null,
           groups: education.get(b.branchId)?.groups ?? null,

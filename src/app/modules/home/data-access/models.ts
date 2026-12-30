@@ -266,8 +266,8 @@ export interface CatalogWork {
   notReviewed: number | null;
 }
 
-/** Everything the home page shows, each part null when the user has no permission for it or it failed. */
-export interface HomeData {
+/** What the home page shows. A part that the user cannot have is null or empty, and so is one that is in `failed`. */
+export interface HomeParts {
   students: StudentsHome | null;
   education: EducationHome | null;
   overview: OrganizationOverview | null;
@@ -295,4 +295,11 @@ export interface HomeData {
   sessionsNeedingAction: SessionsNeedingAction;
   /** The one that waits longest comes first. Without those of a branch that the caller supervises: the overview has them. */
   worthALook: AttentionItem[];
+}
+
+export type HomePart = keyof HomeParts;
+
+export interface HomeData extends HomeParts {
+  /** The parts that could not be read, so that the page never says that there is nothing in them. */
+  failed: readonly HomePart[];
 }

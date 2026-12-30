@@ -1,5 +1,5 @@
 import { QUESTIONS_FRAGMENT } from '@core';
-import { HomeData, MyChild, NextSession } from './models';
+import { HomeData, HomePart, MyChild, NextSession } from './models';
 
 /** What is new to the guardian, what the school asks of them, and what comes this week. In this order on the card. */
 export type ChildLineKey = 'new' | 'asked' | 'week';
@@ -27,6 +27,20 @@ export interface ChildCard {
   child: MyChild;
   /** At most three. One with nothing to say is left out. */
   lines: ChildLine[];
+}
+
+/** The parts that the lines come from. */
+const LINE_PARTS: readonly HomePart[] = [
+  'parentItemsToAnswer',
+  'activitiesToDo',
+  'unopenedReports',
+  'unopenedConversations',
+  'nextSessions',
+];
+
+/** Whether a line can be missing, because a part could not be read. */
+export function linesFailed(data: HomeData): boolean {
+  return data.failed.some((part) => LINE_PARTS.includes(part));
 }
 
 /** The card of each child, from every part the guardian received. */

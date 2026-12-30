@@ -1,5 +1,5 @@
 import { QUESTIONS_FRAGMENT, objectiveFragment } from '@core';
-import { HomeData } from './models';
+import { HomeData, HomePart } from './models';
 
 /** A name in both languages. */
 export interface Bilingual {
@@ -92,6 +92,28 @@ const OBJECTIVE_TASKS: Partial<Record<string, TaskKind>> = {
 
 /** Branch names known to the page: from the organization overview, else from the user's own branches. */
 export type BranchNames = ReadonlyMap<string, Bilingual>;
+
+/** The parts that tasks come from. */
+const TASK_PARTS: readonly HomePart[] = [
+  'students',
+  'overview',
+  'appointmentsToDecide',
+  'uncoveredCareTeams',
+  'mySections',
+  'myPendingObjectives',
+  'sessionsNeedingAction',
+  'worthALook',
+  'reportsOfWhoLeft',
+  'children',
+  'parentItemsToAnswer',
+  'activitiesToDo',
+  'unopenedReports',
+];
+
+/** Whether there can be more tasks than those that `buildTasks` makes, because a part could not be read. */
+export function tasksFailed(data: HomeData): boolean {
+  return data.failed.some((part) => TASK_PARTS.includes(part));
+}
 
 /** Builds the task list from every part the user received. Pure, so it is tested without HTTP. */
 export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {

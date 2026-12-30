@@ -51,6 +51,11 @@
   --data-table-border: 0;
   --data-table-radius: 0;
 }
+/* In place of what a card would have. */
+.failed {
+  display: block;
+  padding: 16px;
+}
 .qhd {
   display: flex;
   align-items: center;

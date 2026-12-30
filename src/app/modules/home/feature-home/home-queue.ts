@@ -1,13 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { AppDatePipe, EmptyState } from '@shared';
-import { HomeData } from '../data-access/models';
-import { HomeTask, TaskGroupKey, groupTasks } from '../data-access/tasks';
+import { AppDatePipe, EmptyState, LoadFailed } from '@shared';
+import { HomeData, HomePart } from '../data-access/models';
+import { HomeTask, TaskGroupKey, groupTasks, tasksFailed } from '../data-access/tasks';
 import { TaskRow } from '../ui/task-row';
 import { CareTeamStudentsCard } from './care-team-students';
 import { ChildCards } from './child-cards';
@@ -35,24 +43,28 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
     MatIcon,
     TaskRow,
     EmptyState,
+    LoadFailed,
     AppDatePipe,
     CareTeamStudentsCard,
     ChildCards,
   ],
   template: `
     @if (mode() === 'parent') {
-      <app-child-cards [data]="data()" />
+      <app-child-cards [data]="data()" (retry)="retry.emit()" />
     }
     <div class="grid">
       <section class="card flush" [class]="mode() === 'staff' ? 's8' : 's12'">
         <header class="hd">
           <h2>
             {{ 'home.whatNeedsMe' | transloco }}
-            @if (tasks().length) {
+            @if (tasks().length && !failed()) {
               <span class="count-badge">{{ tasks().length }}</span>
             }
           </h2>
         </header>
+        @if (failed()) {
+          <app-load-failed class="failed" textKey="home.failed.tasks" (retry)="retry.emit()" />
+        }
         @for (g of groups(); track g.key) {
           <div class="qhd" [class.late]="g.key === 'late'">
             <mat-icon [svgIcon]="icon(g.key)" aria-hidden="true" />
@@ -62,14 +74,20 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
             <app-task-row [task]="t" [primary]="t === first()" />
           }
         } @empty {
-          <app-empty-state [title]="'home.empty.tasks' | transloco" />
+          @if (!failed()) {
+            <app-empty-state [title]="'home.empty.tasks' | transloco" />
+          }
         }
       </section>
 
       @if (mode() === 'staff') {
         <div class="s4 side">
-          @if (data().careTeamStudents.items.length) {
-            <app-care-team-students [students]="data().careTeamStudents" />
+          @if (data().careTeamStudents.items.length || isMissing('careTeamStudents')) {
+            <app-care-team-students
+              [students]="data().careTeamStudents"
+              [failed]="isMissing('careTeamStudents')"
+              (retry)="retry.emit()"
+            />
           }
           <section class="card flush people">
             <header class="hd">
@@ -90,6 +108,9 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
                 <mat-icon svgIcon="search" />
               </button>
             </form>
+            @if (isMissing('myStudents')) {
+              <app-load-failed class="failed" (retry)="retry.emit()" />
+            }
             @for (s of data().myStudents; track s.id) {
               <a [routerLink]="['/students', s.id]">
                 <mat-icon svgIcon="person" aria-hidden="true" />
@@ -105,11 +126,14 @@ const GROUP_ICONS: Record<TaskGroupKey, string> = {
               </a>
             }
           </section>
-          @if (numbers().length) {
+          @if (numbers().length || isMissing('students')) {
             <section class="card flush">
               <header class="hd">
                 <h2>{{ 'home.quickLook' | transloco }}</h2>
               </header>
+              @if (isMissing('students')) {
+                <app-load-failed class="failed" (retry)="retry.emit()" />
+              }
               @for (n of numbers(); track n.key) {
                 <div class="mini">
                   <span>{{ n.key | transloco }}</span>
@@ -132,6 +156,11 @@ export class HomeQueue {
   readonly tasks = input.required<HomeTask[]>();
   /** `parent` has the cards of the children on top, and `tasks` nothing but what needs the user. */
   readonly mode = input<'staff' | 'parent' | 'tasks'>('staff');
+
+  /** Something could not be read: everything is to be read again. */
+  readonly retry = output<void>();
+
+  protected readonly failed = computed(() => tasksFailed(this.data()));
 
   protected query = '';
   private readonly today = signal(new Date());
@@ -160,6 +189,10 @@ export class HomeQueue {
     }
     return list;
   });
+
+  protected isMissing(part: HomePart): boolean {
+    return this.data().failed.includes(part);
+  }
 
   protected icon(key: TaskGroupKey): string {
     return GROUP_ICONS[key];

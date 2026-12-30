@@ -32,10 +32,10 @@ import {
   readsOverview,
   supervisedBranch,
 } from '../data-access/home.api';
-import { HomeData } from '../data-access/models';
+import { HomeData, HomePart } from '../data-access/models';
 import { HomeLayout, homeLayout } from '../data-access/layout';
 import { badgeCounts, hasSpecialEducation, shownBranches } from '../data-access/view';
-import { Bilingual, HomeTask, buildTasks, isoDay } from '../data-access/tasks';
+import { Bilingual, HomeTask, buildTasks, isoDay, tasksFailed } from '../data-access/tasks';
 import { CareTeamStudentsCard } from './care-team-students';
 import { ClassAccommodationsLine } from './class-accommodations-line';
 import { HeadSupervisor } from './head-supervisor';
@@ -45,6 +45,8 @@ import { HomeQueue } from './home-queue';
 import { OtherBranches } from './other-branches';
 import { OverviewOutlet, OverviewRead } from './overview-outlet';
 import { TodayOutlet } from './today-outlet';
+
+const ACADEMIC_COORDINATOR = ['academic_coordinator'];
 
 export { homeLayout };
 export type { HomeLayout };
@@ -110,6 +112,11 @@ export type { HomeLayout };
             }
           </app-home-line>
         }
+        @for (part of lineParts(); track part.name) {
+          @if (d.failed.includes(part.name)) {
+            <app-load-failed class="block" [textKey]="part.textKey" (retry)="load()" />
+          }
+        }
         @if (d.classAccommodations.length) {
           <app-class-accommodations-line [students]="d.classAccommodations" />
         }
@@ -174,19 +181,35 @@ export type { HomeLayout };
           </app-home-line>
         }
         @if (layout === 'dashboard') {
-          <app-home-dashboard [data]="d" [tasks]="tasks()" [branchNames]="branchNames()" />
+          <app-home-dashboard
+            [data]="d"
+            [tasks]="tasks()"
+            [branchNames]="branchNames()"
+            (retry)="load()"
+          />
         } @else if (!isSupervisor()) {
           <app-home-queue
             [data]="d"
             [tasks]="tasks()"
             [mode]="layout === 'parent' ? 'parent' : 'staff'"
+            (retry)="load()"
           />
         } @else {
-          @if (tasks().length) {
-            <app-home-queue class="block" [data]="d" [tasks]="tasks()" mode="tasks" />
+          @if (tasks().length || hasUnknownTasks()) {
+            <app-home-queue
+              class="block"
+              [data]="d"
+              [tasks]="tasks()"
+              mode="tasks"
+              (retry)="load()"
+            />
           }
-          @if (d.careTeamStudents.items.length) {
-            <app-care-team-students [students]="d.careTeamStudents" />
+          @if (d.careTeamStudents.items.length || d.failed.includes('careTeamStudents')) {
+            <app-care-team-students
+              [students]="d.careTeamStudents"
+              [failed]="d.failed.includes('careTeamStudents')"
+              (retry)="load()"
+            />
           }
         }
       } @else {
@@ -272,6 +295,22 @@ export class HomePage implements OnInit {
     return d ? buildTasks(d, this.branchNames()) : [];
   });
 
+  /** Some could not be read, so nobody knows how many there are. */
+  protected readonly hasUnknownTasks = computed(() => {
+    const d = this.data();
+    return !!d && tasksFailed(d);
+  });
+
+  /** What has a line at the top, which is not there when there is nothing to say, so a failure is said in its place. */
+  protected readonly lineParts = computed<{ name: HomePart; textKey: string }[]>(() => [
+    { name: 'classAccommodations', textKey: 'home.failed.accommodations' },
+    { name: 'sessionStudents', textKey: 'home.failed.mySessions' },
+    // The API tells it to them only.
+    ...(this.context.holdsRole(ACADEMIC_COORDINATOR)
+      ? [{ name: 'education' as const, textKey: 'home.failed.specializations' }]
+      : []),
+  ]);
+
   protected readonly greeting = computed(() => {
     this.translations();
     this.lang();
@@ -300,7 +339,7 @@ export class HomePage implements OnInit {
     }
     const scope = this.layout === 'dashboard' ? this.scope() : null;
     const parts = [scope, date];
-    if (this.data()) {
+    if (this.data() && !this.hasUnknownTasks()) {
       const tasks = countText('home.tasksCount', count, lang, (key, params) =>
         this.transloco.translate(key, params),
       );

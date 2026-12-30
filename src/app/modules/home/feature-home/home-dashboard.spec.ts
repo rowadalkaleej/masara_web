@@ -33,6 +33,7 @@ const empty: HomeData = {
   waitingConversations: 0,
   overviewBranches: [],
   reportsOfWhoLeft: [],
+  failed: [],
   myStudents: [],
   uncoveredCareTeams: [],
   appointmentsToDecide: [],
@@ -58,7 +59,7 @@ describe("the Branch Manager's dashboard", () => {
       providers: [
         provideRouter([]),
         { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
-        { provide: BranchContextService, useValue: { branches: () => [] } },
+        { provide: BranchContextService, useValue: { branches: () => [], holdsRole: () => false } },
       ],
     });
     const fixture = TestBed.createComponent(HomeDashboard);
@@ -110,5 +111,53 @@ describe("the Branch Manager's dashboard", () => {
   it('has no list of students for someone on no care team', async () => {
     const { el } = await open(empty);
     expect(el.textContent).not.toContain('home.careTeamStudents');
+  });
+
+  const words = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
+  const failures = (el: Element) => [...el.querySelectorAll('[role=alert]')].map(words);
+  const branch = (branchId: string) => ({
+    ...{ branchId, active: 5, applicants: 0 },
+    ...{ sheetsToApprove: 0, yearResultsToApprove: 0 },
+  });
+  const students = { grades: [], myStudents: null, teaching: [] };
+  const twoBranches = { ...students, branches: [branch('b1'), branch('b2')] };
+
+  it('never says that nothing waits when a part that makes tasks failed, nor how much', async () => {
+    const { el } = await open({ ...empty, failed: ['appointmentsToDecide'] });
+    expect(el.textContent).not.toContain('home.empty.tasks');
+    expect(failures(el)).toEqual(['home.failed.tasks']);
+    const waiting = [...el.querySelectorAll('app-kpi-tile')].at(-1)!;
+    expect(words(waiting)).toBe('home.kpi.waiting—home.kpi.waitingHint');
+  });
+
+  it('never says that there are no students when these could not be read', async () => {
+    const { el } = await open({ ...empty, failed: ['students'] });
+    expect(el.textContent).not.toContain('home.empty.grades');
+    expect(el.querySelector('app-data-table')).toBeNull();
+    expect(failures(el)).toEqual(['common.loadFailed', 'home.failed.tasks']);
+  });
+
+  it.each(['overview', 'education'] as const)(
+    'keeps the branches when some of their numbers could not be read: %s',
+    async (part) => {
+      const { el } = await open({ ...empty, students: twoBranches, failed: [part] });
+      expect(el.querySelectorAll('tbody tr')).toHaveLength(2);
+      expect(failures(el)[0]).toBe('home.failed.numbers');
+    },
+  );
+
+  it('does not say that a branch has no manager when that could not be read', async () => {
+    const managers = async (...failed: HomeData['failed']) => {
+      TestBed.resetTestingModule();
+      const { el } = await open({ ...empty, students: twoBranches, failed });
+      return [...el.querySelectorAll('tbody tr')].map((r) => words(r.children[2]));
+    };
+    expect(await managers()).toEqual(['—', '—']);
+    expect(await managers('overview')).toEqual(['audit.nameUnavailable', 'audit.nameUnavailable']);
+  });
+
+  it('says that the students whose care team they are on could not be read', async () => {
+    const { el } = await open({ ...empty, failed: ['careTeamStudents'] });
+    expect(failures(el.querySelector('.care-team')!)).toEqual(['common.loadFailed']);
   });
 });

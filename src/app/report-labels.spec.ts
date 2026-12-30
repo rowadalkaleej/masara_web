@@ -292,6 +292,7 @@ describe('progress reports, with the real translations', () => {
       unopenedConversations: [],
       nextSessions: [],
       reportsOfWhoLeft: [],
+      failed: [],
       careTeamStudents: { items: [], totalCount: 0 },
       ...{ students: null, education: null, overview: null },
     } as unknown as HomeData;
