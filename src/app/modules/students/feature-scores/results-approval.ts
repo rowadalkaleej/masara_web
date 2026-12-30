@@ -33,7 +33,7 @@ import { YearResultDialog, YearResultDialogData } from '../ui/year-result-dialog
 
 interface Row {
   student: { id: string; fullNameAr: string; fullNameEn: string | null };
-  year: YearResults | null;
+  year: YearResults;
 }
 
 /**
@@ -111,10 +111,10 @@ interface Row {
               <a [routerLink]="['/students', r.student.id]">{{ r.student | studentName }}</a>
             }
             @case ('average') {
-              {{ num(r.year?.result?.average ?? r.year?.calculated?.average) }}
+              {{ num(r.year.result?.average ?? r.year.calculated.average) }}
             }
             @case ('generalGrade') {
-              @if (r.year?.result?.generalGrade ?? r.year?.calculated?.generalGrade; as g) {
+              @if (r.year.result?.generalGrade ?? r.year.calculated.generalGrade; as g) {
                 {{ g | localName }}
               } @else {
                 —
@@ -122,26 +122,24 @@ interface Row {
             }
             @case ('outcome') {
               {{
-                r.year?.result?.result
-                  ? ('students.outcomes.' + r.year!.result!.result | transloco)
+                r.year.result?.result
+                  ? ('students.outcomes.' + r.year.result!.result | transloco)
                   : '—'
               }}
             }
             @case ('status') {
-              @if (r.year?.result; as y) {
+              @if (r.year.result; as y) {
                 <app-status-tag [status]="y.publishedAt ? 'Published' : y.status" />
-              } @else if (r.year && !r.year.calculated.complete) {
+              } @else if (!r.year.calculated.complete) {
                 <span class="muted">{{ 'students.results.incompleteShort' | transloco }}</span>
               } @else {
                 —
               }
             }
             @case ('actions') {
-              @if (r.year; as y) {
-                <button matButton type="button" (click)="open(y)">
-                  {{ 'students.approval.open' | transloco }}
-                </button>
-              }
+              <button matButton type="button" (click)="open(r.year)">
+                {{ 'students.approval.open' | transloco }}
+              </button>
             }
           }
         </ng-template>
@@ -207,8 +205,8 @@ export class ResultsApproval {
     });
   }
 
-  protected num(v: number | null | undefined): string {
-    return v === null || v === undefined ? '—' : String(Math.round(v * 100) / 100);
+  protected num(v: number | null): string {
+    return v === null ? '—' : String(Math.round(v * 100) / 100);
   }
 
   protected open(year: YearResults): void {

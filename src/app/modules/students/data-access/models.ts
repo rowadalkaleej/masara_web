@@ -681,7 +681,7 @@ export interface GroupResultRow {
   fullNameAr: string;
   fullNameEn: string | null;
   status: StudentStatus;
-  year: YearResults | null;
+  year: YearResults;
 }
 
 export interface MyChildDetails {
