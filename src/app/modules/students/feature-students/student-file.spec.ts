@@ -63,6 +63,7 @@ const reads = {
   enrolments: () => of([]),
   results: () => of([]),
   suspensions: () => of([]),
+  history: () => of({ items: [], page: 1, pageSize: 1, totalCount: 0 }),
   listNames: () => of([]),
   nationalities: () => of([]),
   relations: () => of({ guardians: [], siblings: [] }),

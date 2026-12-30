@@ -368,12 +368,14 @@ const PHONE = '(max-width: 639.98px)';
             </ng-template>
           </mat-tab>
         }
-        @if (canViewHistory()) {
+        @if (hasHistory()) {
           <mat-tab [label]="'students.tabs.history' | transloco">
             <ng-template matTabContent>
               <div class="tab has-gap">
                 <app-suspensions [suspensions]="suspensions.value() ?? []" />
-                <app-audit-table [load]="history" [references]="references" />
+                @if (hasLog()) {
+                  <app-audit-table [load]="history" [references]="references" />
+                }
               </div>
             </ng-template>
           </mat-tab>
@@ -450,7 +452,7 @@ export class StudentFile implements HasUnsavedChanges {
   );
   private readonly canManage = computed(() => this.permissions.has(SP.studentsManage));
   private readonly canChangeId = computed(() => this.permissions.has(SP.idNumberChange));
-  protected readonly canViewHistory = computed(() => this.permissions.has(SP.auditView));
+  private readonly canViewHistory = computed(() => this.permissions.has(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */
   private readonly contributedTabs = (inject(STUDENT_FILE_TABS, { optional: true }) ?? []).flat();
   protected readonly extraTabs = computed(() =>
@@ -550,12 +552,20 @@ export class StudentFile implements HasUnsavedChanges {
     (this.suspensions.value() ?? []).filter((s) => !s.endedAt),
   );
 
-  /** Whether this person may read these two is for the API to say, by their roles in the branch of the student. */
+  /** Whether this person may read these is for the API to say, by their roles in the branch of the student. */
   private readonly results = this.ifGiven((id) => this.api.results(id));
   protected readonly grades = this.results.map(({ given }) => given);
   protected readonly hasGrades = this.tabOf(this.results);
   protected readonly relations = this.ifGiven((id) => this.api.relations(id));
   protected readonly hasRelations = this.tabOf(this.relations);
+  /** The least that tells whether the API gives the log: to who may read it in the whole organization, whatever they hold in a branch. */
+  private readonly log = this.ifGiven((_, student) =>
+    this.canViewHistory() ? this.api.history(student, 1, 1) : null,
+  );
+  protected readonly hasLog = this.tabOf(this.log);
+  protected readonly hasHistory = computed(
+    () => this.canViewHistory() && (this.hasLog() || !!this.suspensions.value()?.length),
+  );
 
   /** The tabs in their order. A tab can come later, so the one that is open is known by its key. */
   protected readonly tabs = computed(() => [
@@ -565,7 +575,7 @@ export class StudentFile implements HasUnsavedChanges {
     ...(this.hasGrades() ? ['grades'] : []),
     'previousSchools',
     ...this.extraTabs().map(({ key }) => contributedTab(key)),
-    ...(this.canViewHistory() ? ['history'] : []),
+    ...(this.hasHistory() ? ['history'] : []),
   ]);
   protected readonly tab = signal('overview');
   protected readonly tabIndex = computed(() => Math.max(0, this.tabs().indexOf(this.tab())));
@@ -686,12 +696,15 @@ export class StudentFile implements HasUnsavedChanges {
     });
   }
 
-  /** A part of the file, read again with it: each change of it gives another student. */
-  private ifGiven<T>(read: (studentId: string) => Observable<T>): Loaded<Answer<T>> {
+  /** A part of the file, read again with it: each change of it gives another student. `read` gives null for a part that is not asked for. */
+  private ifGiven<T>(
+    read: (studentId: string, student: StudentDetails) => Observable<T> | null,
+  ): Loaded<Answer<T>> {
     return Loaded.following(
       () => {
         const student = this.student();
-        return student && ifAllowed(read(student.id));
+        const part = student && read(student.id, student);
+        return part && ifAllowed(part);
       },
       () => this.student()?.id,
     );

@@ -438,6 +438,7 @@ export class StudentsApi {
     return this.http.get<YearResults[]>(`${this.base}/my-children/${id}/results`);
   }
 
+  /** Raises no message of its own, as `relations`. */
   history(
     { id, branchId }: StudentInBranch,
     page: number,
@@ -445,7 +446,7 @@ export class StudentsApi {
   ): Observable<AuditPage> {
     return this.http.get<AuditPage>(`${this.root}/audit`, {
       params: toParams({ entity: 'Student', entityId: id, page, pageSize }),
-      context: inBranch(branchId),
+      context: inBranch(branchId, silentErrors()),
     });
   }
 

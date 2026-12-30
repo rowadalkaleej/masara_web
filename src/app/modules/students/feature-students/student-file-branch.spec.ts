@@ -10,6 +10,7 @@ import {
   AuthService,
   EffectiveSettingsService,
   LanguageService,
+  NotificationService,
   STUDENT_ACTIONS,
   STUDENT_FILE_TABS,
   provideHttp,
@@ -22,6 +23,7 @@ import { BASE, hands, pageOf } from '../feature-erasure/testing';
 import { PERMISSIONS, answerAccess, signIn } from '../testing';
 import { StudentFile } from './student-file';
 
+const AUDIT = '/api/v1/audit';
 const RELATIONS = `${BASE}/s1/relations`;
 
 @Component({ template: 'from another module' })
@@ -35,7 +37,8 @@ describe('the file of a student of another branch', () => {
     ofBranch = 'jed',
     status = 'Active',
     answers = {} as Record<string, unknown>,
-    refused = [] as string[],
+    /** The status that an address fails with. */
+    failures = {} as Record<string, number>,
   } = {}) {
     TestBed.configureTestingModule({
       imports: [
@@ -106,6 +109,7 @@ describe('the file of a student of another branch', () => {
       [`${BASE}/s1`]: student,
       [RELATIONS]: { guardians: [], family: null, siblings: [] },
       [`${BASE}/erasure-requests`]: pageOf(),
+      [AUDIT]: pageOf(),
       ...answers,
     };
     /** The branch that each request was for, by its method and address. */
@@ -118,7 +122,7 @@ describe('the file of a student of another branch', () => {
           const { url, headers } = r.request;
           if (r.cancelled) continue;
           branches[url] = headers.get('X-Branch-Id');
-          if (refused.includes(url)) r.flush(null, { status: 404, statusText: 'Not Found' });
+          if (failures[url]) r.flush(null, { status: failures[url], statusText: 'Failed' });
           else r.flush((given[url] ?? []) as object);
         }
       }
@@ -273,7 +277,7 @@ describe('the file of a student of another branch', () => {
     const { hasTab } = await open({
       active: [SP.relationsView],
       own: [],
-      refused: [RELATIONS],
+      failures: { [RELATIONS]: 404 },
     });
     expect(hasTab('students.tabs.relations')).toBe(false);
   });
@@ -326,9 +330,42 @@ describe('the file of a student of another branch', () => {
   });
 
   it('has its history read in the branch of the student', async () => {
-    const { openTab, branches } = await open({ own: [SP.auditView] });
+    const { openTab, branches, el } = await open({ own: [SP.auditView] });
     await openTab('students.tabs.history');
-    expect(branches['/api/v1/audit']).toBe('jed');
+    expect(branches[AUDIT]).toBe('jed');
+    expect(el.querySelector('app-audit-table')!.textContent).toContain('audit.empty');
+  });
+
+  // As for who holds `audit.view` in branches only.
+  it.each([403, 404])('has no History tab when the API refuses the history: %i', async (status) => {
+    const failures = { [AUDIT]: status };
+    const { el, hasTab } = await open({ own: [SP.auditView], failures });
+    expect(hasTab('students.tabs.history')).toBe(false);
+    expect(el.querySelector('app-load-failed')).toBeNull();
+    expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
+  });
+
+  it('has the suspensions alone in the History tab when the API refuses the rest', async () => {
+    const { el, openTab } = await open({
+      own: [SP.auditView],
+      answers: { [`${BASE}/s1/suspensions`]: [{ id: 'x1', reason: 'Waiting', endedAt: 'x' }] },
+      failures: { [AUDIT]: 403 },
+    });
+    await openTab('students.tabs.history');
+    expect(el.querySelector('app-suspensions')!.textContent).toContain('Waiting');
+    expect(el.querySelector('app-audit-table, app-load-failed')).toBeNull();
+  });
+
+  it('says that the history could not be read, and tries again', async () => {
+    const failures: Record<string, number> = { [AUDIT]: 503 };
+    const { el, openTab, press, read } = await open({ own: [SP.auditView], failures });
+    await openTab('students.tabs.history');
+    const table = el.querySelector('app-audit-table')!;
+    expect(table.textContent).toContain('common.loadFailed');
+    delete failures[AUDIT];
+    await press('common.retry', table);
+    await read();
+    expect(table.textContent).toContain('audit.empty');
   });
 
   it('looks for a brother or a sister in the branch of the student', async () => {
