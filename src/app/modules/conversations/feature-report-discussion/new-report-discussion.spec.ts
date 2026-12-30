@@ -3,7 +3,15 @@ import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ConversationPage } from '../feature-conversation/conversation';
 import { MyConversations } from '../feature-my-conversations/my-conversations';
-import { buttonIn, item, pageOf, render, reportDiscussion, withdrawnDiscussion } from '../testing';
+import {
+  buttonIn,
+  item,
+  pageOf,
+  pagesAbove,
+  render,
+  reportDiscussion,
+  withdrawnDiscussion,
+} from '../testing';
 import { NewReportDiscussion } from './new-report-discussion';
 
 describe('the first message about a progress report', () => {
@@ -43,6 +51,28 @@ describe('the first message about a progress report', () => {
     expect(supervisor.el.querySelector('h1')!.textContent).toContain(
       'conversations.report.title.staff',
     );
+  });
+
+  it.each([
+    {
+      ...{ reader: 'a guardian', isGuardian: true, inputs: { reportId: 'r1', studentId: 's1' } },
+      pages: ['/my-children', '/my-children/s1', '/my-children/s1/reports/r1'],
+    },
+    {
+      ...{ reader: 'a guardian without the child in the address', isGuardian: true },
+      ...{ inputs: { reportId: 'r1' }, pages: ['/conversations'] },
+    },
+    {
+      ...{ reader: 'a Supervisor', isGuardian: false, inputs: { reportId: 'r1' } },
+      pages: ['/iep/reports/r1'],
+    },
+    {
+      ...{ reader: 'a Supervisor without a report in the address', isGuardian: false },
+      ...{ inputs: {}, pages: ['/conversations/inbox'] },
+    },
+  ])('has the way up for $reader: $pages', async ({ isGuardian, inputs, pages }) => {
+    const { el } = await render(NewReportDiscussion, { api: {}, isGuardian, inputs });
+    expect(pagesAbove(el).map(([, address]) => address)).toEqual(pages);
   });
 
   it.each(['report_not_found', 'opening_not_allowed', 'not_published', 'student_left'])(

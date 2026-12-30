@@ -15,7 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { ApiError, AuthService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ErrorKey, FormField, HasUnsavedChanges, PageHeader } from '@shared';
+import { ErrorKey, FormField, HasUnsavedChanges, PageAbove, PageHeader, childAbove } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { TEXT_MAX_LENGTH } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
@@ -41,6 +41,7 @@ import { textControl } from '../ui/text-control';
     <app-page-header
       [title]="'conversations.report.title.' + side() | transloco"
       [subtitle]="'conversations.report.subtitle.' + side() | transloco"
+      [above]="above()"
     />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
@@ -88,11 +89,28 @@ export class NewReportDiscussion implements HasUnsavedChanges {
 
   /** `?reportId=` */
   readonly reportId = input<string>();
+  /** `?studentId=`: whose report it is, from the page of a guardian. */
+  readonly studentId = input<string>();
 
   /** Someone with both portals comes from the page of the one they are in. */
   protected readonly side = computed(() =>
     this.auth.portal() === 'guardian' ? 'guardian' : 'staff',
   );
+  /** The report, and for a guardian their child. An address that does not have them leads to the conversations. */
+  protected readonly above = computed<PageAbove[]>(() => {
+    const [reportId, studentId] = [this.reportId(), this.studentId()];
+    const labelKey = 'conversations.report.above';
+    if (this.side() === 'guardian') {
+      return reportId && studentId
+        ? childAbove(studentId, null, [
+            { labelKey, link: ['/my-children', studentId, 'reports', reportId] },
+          ])
+        : [{ labelKey: 'nav.myConversations', link: '/conversations' }];
+    }
+    return reportId
+      ? [{ labelKey, link: ['/iep/reports', reportId] }]
+      : [{ labelKey: 'nav.branchInbox', link: '/conversations/inbox' }];
+  });
   protected readonly busy = signal(false);
   protected readonly error = signal<ErrorKey | null>(null);
   protected readonly form = new FormGroup({ message: textControl(TEXT_MAX_LENGTH) });
