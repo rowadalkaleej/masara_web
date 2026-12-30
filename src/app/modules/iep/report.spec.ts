@@ -1,4 +1,6 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { ProgressReport, ReportContent } from './data-access/report-models';
 import { sara } from './testing/iep-data';
 import { API, CONFLICT, openIep } from './testing/open-iep';
@@ -513,7 +515,7 @@ describe('an updated version', () => {
     const page = await open(publishedForSupervisor);
     expect(page.el.querySelector('.data-changed')).toBeNull();
     const quiet = page.button(MAKE, header(page.el))!;
-    expect(quiet.getAttribute('matButton')).toBe('outlined');
+    expect(quiet.classList).toContain('mat-mdc-outlined-button');
     TestBed.resetTestingModule();
     const reader = await open({ ...publishedReport, dataChanged: true }, { isSupervisor: false });
     expect(reader.el.querySelector('.data-changed')).not.toBeNull();
@@ -556,6 +558,39 @@ describe('an updated version', () => {
     page.confirms.answer = false;
     await page.click(page.button('iep.report.publish.open'));
     expect(page.asked.at(-1)).toMatchObject({ messageKey: 'iep.report.publish.messageUpdate' });
+  });
+});
+
+describe('the title bar of a report on a phone', () => {
+  async function openOnAPhone(report: ProgressReport, isSupervisor = true) {
+    TestBed.overrideProvider(BreakpointObserver, {
+      useValue: { observe: () => of({ matches: true }) },
+    });
+    const page = await open(report, { isSupervisor });
+    return {
+      inBar: () => [...header(page.el).querySelectorAll('[actions] :is(a, button)')].map(words),
+      inMore: async () => {
+        await page.click(page.button('common.more'));
+        return [...document.querySelectorAll('[mat-menu-item]')].map(words);
+      },
+    };
+  }
+
+  it('keeps "Publish" of a Draft, and has the others in the menu "More"', async () => {
+    const { inBar, inMore } = await openOnAPhone(draftReport);
+    expect(inBar()).toEqual(['iep.report.publish.open', 'common.more']);
+    expect(await inMore()).toEqual(['iep.report.preview.open', 'iep.report.discard.open']);
+  });
+
+  it('keeps the way to the letter of a published one', async () => {
+    const { inBar, inMore } = await openOnAPhone(publishedForSupervisor);
+    expect(inBar()).toEqual(['iep.report.preview.open', 'common.more']);
+    expect(await inMore()).toEqual(['iep.report.withdraw.open', 'iep.report.newVersion.open']);
+  });
+
+  it('needs no menu for who only reads it', async () => {
+    const { inBar } = await openOnAPhone(publishedReport, false);
+    expect(inBar()).toEqual(['iep.report.preview.open']);
   });
 });
 

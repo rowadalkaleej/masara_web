@@ -34,11 +34,13 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
 import {
   AppDatePipe,
+  BarAction,
   ConfirmService,
   ErrorKey,
   FormField,
   PageHeader,
   Tag,
+  TitleActions,
   guardianNames,
   PageAbove,
   Skeleton,
@@ -126,6 +128,7 @@ const SHOWN_PART = 0.5;
     PresenceList,
     ReportRequestAnswers,
     Tag,
+    TitleActions,
     TypingLine,
     Skeleton,
   ],
@@ -136,48 +139,8 @@ const SHOWN_PART = 0.5;
         [subtitle]="c.student | studentName"
         [above]="above()"
       >
-        <div actions>
-          @if (c.canReadAudit) {
-            <a matButton="outlined" [routerLink]="['/conversations', c.id, 'audit']">{{
-              'conversations.audit.open' | transloco
-            }}</a>
-          }
-          @if (c.canActOnHistory && !c.isHidden) {
-            <!-- The others are about what this student works on. -->
-            @if (canMove()) {
-              <button
-                matButton="outlined"
-                class="move-conversation"
-                type="button"
-                (click)="actOnHistory('move', c)"
-              >
-                {{ 'conversations.history.move.action' | transloco }}
-              </button>
-            }
-            <button
-              matButton="outlined"
-              class="hide-conversation"
-              type="button"
-              (click)="actOnHistory('hide', c)"
-            >
-              {{ 'conversations.history.hide.action' | transloco }}
-            </button>
-          }
-          @if (c.canClose && !isWithdrawn()) {
-            <button
-              matButton="outlined"
-              class="close"
-              type="button"
-              [disabled]="closing()"
-              (click)="close(c.id)"
-            >
-              {{ 'conversations.close.action' | transloco }}
-            </button>
-          }
-          <button matButton="outlined" class="refresh" type="button" (click)="ask()">
-            {{ 'conversations.conversation.refresh' | transloco }}
-          </button>
-        </div>
+        <!-- A phone has room for the three of a Supervisor, and not for the five of the Head Supervisor. -->
+        <app-title-actions actions stays="refresh" [inBar]="actions()" [roomOnPhone]="3" />
       </app-page-header>
       <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
       @if (failed()) {
@@ -458,7 +421,7 @@ export class ConversationPage {
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<ErrorKey | null>(null);
-  protected readonly closing = signal(false);
+  private readonly closing = signal(false);
   /** Why the conversation was not closed, hidden or moved. */
   protected readonly actionError = signal<ErrorKey | null>(null);
   protected readonly form = new FormGroup(messageControls());
@@ -542,11 +505,48 @@ export class ConversationPage {
   );
   /** Whether it can go to another student: a question unless a Supervisor started it, which its first message says, and a
    * report request only while no report is in it. */
-  protected readonly canMove = computed(() => {
+  private readonly canMove = computed(() => {
     const c = this.conversation();
     return c?.kind === 'Question'
       ? c.messages[0]?.authorRole !== 'Supervisor'
       : c?.kind === 'ReportRequest' && !this.linkedReportIds().length;
+  });
+
+  protected readonly actions = computed<BarAction[]>(() => {
+    const c = this.conversation();
+    if (!c) return [];
+    const canActOnHistory = c.canActOnHistory && !c.isHidden;
+    const all: (BarAction | false)[] = [
+      c.canReadAudit && {
+        key: 'audit',
+        labelKey: 'conversations.audit.open',
+        link: ['/conversations', c.id, 'audit'],
+      },
+      canActOnHistory &&
+        this.canMove() && {
+          key: 'move-conversation',
+          labelKey: 'conversations.history.move.action',
+          run: () => this.actOnHistory('move', c),
+        },
+      canActOnHistory && {
+        key: 'hide-conversation',
+        labelKey: 'conversations.history.hide.action',
+        run: () => this.actOnHistory('hide', c),
+      },
+      !!c.canClose &&
+        !this.isWithdrawn() && {
+          key: 'close',
+          labelKey: 'conversations.close.action',
+          isDisabled: this.closing(),
+          run: () => void this.close(c.id),
+        },
+      {
+        key: 'refresh',
+        labelKey: 'conversations.conversation.refresh',
+        run: () => this.ask(),
+      },
+    ];
+    return all.filter((action) => action !== false);
   });
 
   /** The messages, with the lines about members, activities and reports among them. */
@@ -635,7 +635,7 @@ export class ConversationPage {
   }
 
   /** The person asks for it. */
-  protected ask(): void {
+  private ask(): void {
     this.asked.update((n) => n + 1);
     this.actionError.set(null);
     this.refresh();
@@ -870,7 +870,7 @@ export class ConversationPage {
 
   // ------------------------------------------------------------------ closing
 
-  protected async close(id: string): Promise<void> {
+  private async close(id: string): Promise<void> {
     const visit = this.visit;
     const confirmed = await this.confirm.ask({
       titleKey: 'conversations.close.title',
@@ -917,7 +917,7 @@ export class ConversationPage {
   // ------------------------------------------------------------------ history
 
   /** Hides the whole conversation, or moves it to another student. */
-  protected actOnHistory(action: HistoryDialogData['action'], c: ConversationDetails): void {
+  private actOnHistory(action: HistoryDialogData['action'], c: ConversationDetails): void {
     const visit = this.visit;
     this.actionError.set(null);
     this.dialog

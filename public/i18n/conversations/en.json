@@ -93,7 +93,7 @@
     "refresh": "Refresh",
     "reply": "Your reply",
     "send": "Send",
-    "failed": "The conversation could not be loaded. Choose Refresh to try again.",
+    "failed": "The conversation could not be loaded. Refresh the conversation to try again.",
     "toNewMessages": "Go to new messages",
     "newMessages": "New messages in the conversation",
     "newMessageFrom": "New message from {{name}}",
@@ -446,7 +446,7 @@
     },
     "conversation": {
       "reply": "Your reply",
-      "failed": "The conversation could not be loaded. Choose Refresh to try again.",
+      "failed": "The conversation could not be loaded. Refresh the conversation to try again.",
       "studentLeft": "You can still read this conversation, but you can no longer write in it, because the student is no longer at the school."
     },
     "message": {

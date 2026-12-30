@@ -1,4 +1,3 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +7,6 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
@@ -16,14 +14,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AppDatePipe,
   HasUnsavedChanges,
+  LeadingAction,
   LocalNamePipe,
   PageHeader,
   SectionList,
   SectionTitle,
   StudentAbovePipe,
   Tag,
+  onPhone,
 } from '@shared';
-import { map } from 'rxjs';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { GuardianPart, Iep } from '../data-access/models';
 import { NewDrafts } from '../data-access/new-drafts';
@@ -47,7 +46,7 @@ import { CareTeamOutlet } from './care-team-outlet';
 import { CarriedOverCard } from './carried-over-card';
 import { ClassTimetableCard } from './class-timetable-card';
 import { EndCard } from './end-card';
-import { EndMenu, LinkedPage } from './end-menu';
+import { EndMenu } from './end-menu';
 import { GoalsCard } from './goals-card';
 import { GuardianViewCard } from './guardian-view-card';
 import { HistoryCard } from './history-card';
@@ -65,9 +64,6 @@ import { SessionFormsCard } from './session-forms-card';
 import { SessionsCard } from './sessions-card';
 import { SettingsCard } from './settings-card';
 import { TeamMeetingCard } from './team-meeting-card';
-
-/** Where the title bar has room for one button beside its menu. */
-const PHONE = '(max-width: 639.98px)';
 
 /**
  * The plan itself: its end when that is near or past, what it is, what came from the IEP before it, what its activation needs or what the guardian sees, the
@@ -136,7 +132,7 @@ const PHONE = '(max-width: 639.98px)';
       "
     >
       <div actions>
-        @for (page of isPhone() ? pages().slice(0, 1) : pages(); track page.labelKey) {
+        @for (page of isPhone() ? pages().slice(0, 1) : pages(); track page.key) {
           <a matButton="outlined" [routerLink]="page.link">{{ page.labelKey | transloco }}</a>
         }
         @if (!isPhone()) {
@@ -475,20 +471,21 @@ export class IepPlan implements HasUnsavedChanges {
   readonly iep = input.required<Iep>();
   protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
 
-  protected readonly isPhone = toSignal(
-    inject(BreakpointObserver)
-      .observe(PHONE)
-      .pipe(map(({ matches }) => matches)),
-    { initialValue: false },
-  );
+  protected readonly isPhone = onPhone();
   /** The pages that the title bar leads to. On a phone all but the first are in its menu, so that it stays on one row. */
-  protected readonly pages = computed<LinkedPage[]>(() => {
+  protected readonly pages = computed<LeadingAction[]>(() => {
     const { id, student, canEdit, canSwitchTemplate, canPrint } = this.iep();
     const range = canSwitchTemplate ? 'iep.changeRangeOrTemplate' : 'iep.changeRange';
     return [
-      { labelKey: 'iep.diagnosisPage', link: ['/diagnosis/students', student.id] },
-      ...(canEdit ? [{ labelKey: range, link: ['/iep/ieps', id, 'set-up'] }] : []),
-      ...(canPrint ? [{ labelKey: 'iep.print.print', link: ['/iep/ieps', id, 'print'] }] : []),
+      {
+        key: 'diagnosis',
+        labelKey: 'iep.diagnosisPage',
+        link: ['/diagnosis/students', student.id],
+      },
+      ...(canEdit ? [{ key: 'set-up', labelKey: range, link: ['/iep/ieps', id, 'set-up'] }] : []),
+      ...(canPrint
+        ? [{ key: 'print', labelKey: 'iep.print.print', link: ['/iep/ieps', id, 'print'] }]
+        : []),
     ];
   });
 

@@ -1,7 +1,9 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { EffectiveSettingsService } from '@core';
 import { definitionRoutes } from '@shared';
+import { of } from 'rxjs';
 import {
   MAINTAINER,
   READER,
@@ -10,7 +12,7 @@ import {
   openCatalog,
   summary,
 } from '../testing/open-catalog';
-import { DOMAINS, GOALS, SERVICES, SKILL_ITEMS } from './catalog-configs';
+import { CHECKLISTS, DOMAINS, GOALS, SERVICES, SKILL_ITEMS } from './catalog-configs';
 
 const API = '/api/v1/catalog';
 const DEVELOPMENT = 'catalog.development.manage';
@@ -47,6 +49,54 @@ describe('the page of a definition', () => {
     page.http.expectOne(`${API}/goals/${id}`).flush(detailsOf(id, 'goal'));
     await page.tick();
     expect(page.el.querySelector('.toggle') !== null).toBe(offered);
+  });
+
+  describe('on a phone', () => {
+    const REVIEWS = 'catalog.review';
+    /** With an action of its own, and with somebody else for the reviews. */
+    const config = {
+      ...{ ...GOALS, moreActions: CHECKLISTS.moreActions },
+      permissions: { ...GOALS.permissions, review: REVIEWS },
+    };
+    /** What leads to a page has its address behind it. */
+    const actionsOf = (elements: Iterable<Element>) =>
+      [...elements].map((e) =>
+        [e.textContent!.trim(), e.getAttribute('href')].filter(Boolean).join(' '),
+      );
+
+    async function openOnAPhone(permissions: string[]) {
+      TestBed.overrideProvider(BreakpointObserver, {
+        useValue: { observe: () => of({ matches: true }) },
+      });
+      const routes = [{ path: 'catalog/goals', children: definitionRoutes(config) }];
+      const page = await openCatalog('/catalog/goals/g1', routes, permissions);
+      page.http.expectOne(`${API}/goals/g1`).flush(detailsOf('g1', 'goal'));
+      await page.tick();
+      return {
+        inBar: () =>
+          actionsOf(page.el.querySelectorAll('app-page-header [actions] :is(a, button)')),
+        inMore: async () => {
+          page.el.querySelector<HTMLElement>('[aria-haspopup=menu]')!.click();
+          await page.tick();
+          return actionsOf(document.querySelectorAll('[mat-menu-item]'));
+        },
+      };
+    }
+
+    it('keeps "Edit" in the title bar, and has the others in the menu "More"', async () => {
+      const { inBar, inMore } = await openOnAPhone([...MAINTAINER, REVIEWS]);
+      expect(inBar()).toEqual(['definitions.actions.edit /catalog/goals/g1/edit', 'common.more']);
+      expect(await inMore()).toEqual([
+        'definitions.actions.review',
+        'catalog.checklists.load.versionAction /catalog/goals/g1/load',
+        'definitions.actions.deactivate',
+      ]);
+    });
+
+    it('needs no menu for who may only review', async () => {
+      const { inBar } = await openOnAPhone([...READER, REVIEWS]);
+      expect(inBar()).toEqual(['definitions.actions.review']);
+    });
   });
 
   it.each([

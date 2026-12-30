@@ -42,7 +42,9 @@ import { DefinitionTypes } from '../../definitions/definition-types';
 import { AppDatePipe } from '../../pipes/app-date';
 import { LocalNamePipe } from '../../pipes/local-name';
 import { LoadFailed } from '../load-failed/load-failed';
+import { BarAction } from '../page-header/title-menu';
 import { PageHeader } from '../page-header/page-header';
+import { TitleActions, onPhone } from '../page-header/title-actions';
 import { ReviewBadge } from '../review-badge/review-badge';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
@@ -84,35 +86,12 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     MatTabContent,
     MatExpansionModule,
     Skeleton,
+    TitleActions,
   ],
   template: `
     @if (details(); as d) {
       <app-page-header [title]="(d | localName) || d.code" [subtitle]="other(d)" [above]="above()">
-        <div actions class="actions">
-          @if (canManage()) {
-            <a matButton="filled" [routerLink]="['edit']">
-              <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
-            </a>
-          }
-          @if (canManage() && config().moreActions?.details; as action) {
-            <a matButton="outlined" [routerLink]="[action.route]">
-              <mat-icon [svgIcon]="action.icon" /> {{ action.labelKey | transloco }}
-            </a>
-          }
-          @if (canManage() && !(d.isActive && config().alwaysActive?.(d))) {
-            <button matButton="outlined" type="button" class="toggle" (click)="toggle(d)">
-              {{
-                (d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
-                  | transloco
-              }}
-            </button>
-          }
-          @if (canReview() && !d.reviewedAt) {
-            <button matButton="outlined" type="button" (click)="markReviewed(d)">
-              <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
-            </button>
-          }
-        </div>
+        <app-title-actions actions class="actions" [inBar]="titleActions()" />
       </app-page-header>
 
       <div class="summary card">
@@ -645,6 +624,44 @@ export class DefinitionDetailsPage {
     const review = this.config().permissions.review;
     return !!review && this.auth.hasPermission(review);
   });
+  private readonly isPhone = onPhone();
+  /** The main one first. In the menu of a phone the review comes before the others. */
+  protected readonly titleActions = computed<BarAction[]>(() => {
+    const d = this.details();
+    if (!d) return [];
+    const canManage = this.canManage();
+    const { alwaysActive, moreActions } = this.config();
+    const own = moreActions?.details;
+    const stateIcon = d.isActive ? 'block' : 'check_circle';
+    const edit = canManage && {
+      key: 'edit',
+      labelKey: 'definitions.actions.edit',
+      icon: 'edit',
+      isMain: true,
+      link: ['edit'],
+    };
+    const ofItsOwn = canManage &&
+      !!own && { key: 'own', labelKey: own.labelKey, icon: own.icon, link: [own.route] };
+    const toggle = canManage &&
+      !(d.isActive && alwaysActive?.(d)) && {
+        key: 'toggle',
+        labelKey: d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate',
+        // In the menu the others have one too.
+        icon: this.isPhone() ? stateIcon : undefined,
+        run: () => void this.toggle(d),
+      };
+    const review = this.canReview() &&
+      !d.reviewedAt && {
+        key: 'review',
+        labelKey: 'definitions.actions.review',
+        icon: 'verified',
+        run: () => void this.markReviewed(d),
+      };
+    const all: (BarAction | false)[] = this.isPhone()
+      ? [edit, review, ofItsOwn, toggle]
+      : [edit, ofItsOwn, toggle, review];
+    return all.filter((action) => action !== false);
+  });
   /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
   protected readonly historyRefused = signal(false);
   protected readonly canViewHistory = computed(
@@ -722,13 +739,13 @@ export class DefinitionDetailsPage {
     return attributes[key];
   }
 
-  protected async toggle(d: DefinitionDetails): Promise<void> {
+  private async toggle(d: DefinitionDetails): Promise<void> {
     if (await this.actions.toggle(this.config().type, d)) {
       this.reload.update((n) => n + 1);
     }
   }
 
-  protected async markReviewed(d: DefinitionDetails): Promise<void> {
+  private async markReviewed(d: DefinitionDetails): Promise<void> {
     if (await this.actions.review(this.config().type, d)) {
       this.reload.update((n) => n + 1);
     }

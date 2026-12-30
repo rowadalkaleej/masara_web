@@ -1,13 +1,12 @@
 import { Signal, computed, inject } from '@angular/core';
 import { NotificationService } from '@core';
-import { Loaded } from '@shared';
+import { Loaded, MenuAction } from '@shared';
 import { map } from 'rxjs';
 import { ErasureApi } from '../data-access/erasure.api';
 import { HoldReason } from '../data-access/erasure.models';
 import { StudentDetails, StudentInBranch } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { ErasureDialogs } from './erasure-dialogs';
-import { FileAction } from './file-action';
 import { HoldDialog, HoldDialogData } from './hold-dialog';
 import { holdLifter } from './lift-hold';
 import { RecordRequestDialog } from './record-request-dialog';
@@ -22,7 +21,7 @@ export function erasureOnFile(
   student: Signal<StudentDetails | null>,
   permissions: StudentPermissions,
 ): {
-  actions: Signal<FileAction[]>;
+  actions: Signal<MenuAction[]>;
   /** Why the student is on hold; null when they are not, or for who may not know it. */
   onHold: Signal<HoldReason | null>;
 } {
@@ -82,7 +81,7 @@ export function erasureOnFile(
   };
 
   const T = 'students.erasure';
-  const requestActions = (s: StudentDetails): FileAction[] => {
+  const requestActions = (s: StudentDetails): MenuAction[] => {
     const open = openRequest.value();
     if (open?.exists) {
       const link = '/students/erasure';
@@ -92,7 +91,7 @@ export function erasureOnFile(
     const run = () => record(s);
     return [{ key: 'record', labelKey: `${T}.request.record`, icon: 'person_remove', run }];
   };
-  const holdActions = (s: StudentDetails): FileAction[] => {
+  const holdActions = (s: StudentDetails): MenuAction[] => {
     const known = hold.value();
     if (!known) return [];
     return known.stands

@@ -15,12 +15,14 @@ import { AuthService, LanguageService, SpecialEducationScopeService } from '@cor
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AppDatePipe,
+  BarAction,
   ConfirmService,
   GuardianNamePipe,
   HasUnsavedChanges,
   LoadFailed,
   PageHeader,
   Tag,
+  TitleActions,
   StudentAbovePipe,
   Skeleton,
 } from '@shared';
@@ -100,6 +102,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
     RouterLink,
     SkillSteps,
     Tag,
+    TitleActions,
     TranslocoPipe,
     Skeleton,
   ],
@@ -120,57 +123,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
                 ]
         "
       >
-        <div actions>
-          <a
-            matButton="outlined"
-            [routerLink]="[]"
-            [queryParams]="isPreview() ? {} : { view: 'guardian' }"
-            >{{
-              (isPreview() ? 'iep.report.preview.close' : 'iep.report.preview.open') | transloco
-            }}</a
-          >
-          @if (r.canEdit && !isPreview()) {
-            <button
-              matButton="outlined"
-              type="button"
-              [disabled]="store.busy()"
-              (click)="reasoning.open('discard')"
-            >
-              {{ 'iep.report.discard.open' | transloco }}
-            </button>
-            <button
-              matButton="filled"
-              type="button"
-              [disabled]="store.busy() || !r.isShownToGuardians"
-              (click)="publish()"
-            >
-              {{ 'iep.report.publish.open' | transloco }}
-            </button>
-          }
-          @if (!isPreview()) {
-            @if (r.canWithdraw) {
-              <button
-                matButton="outlined"
-                type="button"
-                [disabled]="store.busy()"
-                (click)="reasoning.open('withdraw')"
-              >
-                {{ 'iep.report.withdraw.open' | transloco }}
-              </button>
-            }
-            <!-- With changed data it stands among the decisions. -->
-            @if (r.canMakeNewVersion && !r.dataChanged) {
-              <button
-                matButton="outlined"
-                type="button"
-                [disabled]="store.busy()"
-                (click)="makeNewVersion()"
-              >
-                {{ 'iep.report.newVersion.open' | transloco }}
-              </button>
-            }
-          }
-        </div>
+        <app-title-actions actions [inBar]="actions()" />
       </app-page-header>
       @if (store.error() ?? error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -477,10 +430,10 @@ export class ReportPage implements HasUnsavedChanges {
 
   private readonly texts = viewChildren(ReportText);
   /** Asks for the reason of a discard or a withdrawal. */
-  protected readonly reasoning = new PartDialog<ReportReasonDialog, ReasonedAct>(
-    ReportReasonDialog,
-    { width: '32rem', maxWidth: 'calc(100vw - 32px)' },
-  );
+  private readonly reasoning = new PartDialog<ReportReasonDialog, ReasonedAct>(ReportReasonDialog, {
+    width: '32rem',
+    maxWidth: 'calc(100vw - 32px)',
+  });
   protected readonly tones = REPORT_TONES;
   protected readonly discardCodeKey = discardCodeKey;
   protected readonly waitsForVersion = waitsForVersion;
@@ -489,6 +442,51 @@ export class ReportPage implements HasUnsavedChanges {
   protected readonly isPreview = computed(() => this.view() === 'guardian');
   /** Only they open a discussion. The answer of the API does not say who may. */
   protected readonly isSupervisor = this.scope.isSupervisor;
+
+  protected readonly actions = computed<BarAction[]>(() => {
+    const r = this.store.report();
+    if (!r) return [];
+    const isPreview = this.isPreview();
+    const isBusy = this.store.busy();
+    const guardianView: BarAction = {
+      key: 'guardian-view',
+      labelKey: isPreview ? 'iep.report.preview.close' : 'iep.report.preview.open',
+      link: [],
+      queryParams: isPreview ? {} : { view: 'guardian' },
+    };
+    if (isPreview) return [guardianView];
+    const all: (BarAction | false)[] = [
+      guardianView,
+      r.canEdit && {
+        key: 'discard',
+        labelKey: 'iep.report.discard.open',
+        isDisabled: isBusy,
+        run: () => this.reasoning.open('discard'),
+      },
+      r.canEdit && {
+        key: 'publish',
+        labelKey: 'iep.report.publish.open',
+        isMain: true,
+        isDisabled: isBusy || !r.isShownToGuardians,
+        run: () => void this.publish(),
+      },
+      r.canWithdraw && {
+        key: 'withdraw',
+        labelKey: 'iep.report.withdraw.open',
+        isDisabled: isBusy,
+        run: () => this.reasoning.open('withdraw'),
+      },
+      // With changed data it stands among the decisions.
+      r.canMakeNewVersion &&
+        !r.dataChanged && {
+          key: 'new-version',
+          labelKey: 'iep.report.newVersion.open',
+          isDisabled: isBusy,
+          run: () => this.makeNewVersion(),
+        },
+    ];
+    return all.filter((action) => action !== false);
+  });
 
   /** The objectives, each with how far it is when the guardians are shown that. */
   protected readonly objectives = computed(() => {
@@ -556,7 +554,7 @@ export class ReportPage implements HasUnsavedChanges {
     this.store.makeNewVersion((id) => void this.router.navigate(['/iep/reports', id]));
   }
 
-  protected async publish(): Promise<void> {
+  private async publish(): Promise<void> {
     const report = this.store.report();
     if (!report) return;
     this.error.set(null);

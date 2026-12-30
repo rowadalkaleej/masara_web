@@ -3,7 +3,7 @@ import ar from '../public/i18n/notifications/ar.json';
 import en from '../public/i18n/notifications/en.json';
 import { faults, faultsOf } from './design-faults';
 import { GUARDIAN_PASSWORD, guardianOf, signInAsGuardian } from './diagnosis/guardian-support';
-import { startedDraft } from './iep/iep-support';
+import { RANGES, deactivate, make, startedDraft } from './iep/iep-support';
 import {
   AHMED,
   ApiAs,
@@ -13,10 +13,13 @@ import {
   asHeadSupervisor,
   expect,
   expectNoViolations,
+  newSession,
   openYear,
   run,
   signIn,
+  switchBranch,
   test,
+  uniqueEmail,
 } from './support';
 
 /**
@@ -53,20 +56,113 @@ const PAGES = [
   '/me/sessions',
 ];
 
-/** Pages of the daily work of a Supervisor: lists, a student's file, diagnosis and IEPs, and a conversation that the father started. */
-async function pagesOfASupervisor(request: APIRequestContext): Promise<string[]> {
+/** A new student in Riyadh, and the page of a conversation that the father started. */
+async function askedByAFather(
+  request: APIRequestContext,
+  names: { about: string; father: string; offset: number },
+): Promise<{ studentId: string; conversation: string }> {
   const ahmed = await ApiAs.signIn(request, AHMED);
-  const studentId = await applicant(ahmed, 'DesignPages');
-  const father = await guardianOf(request, ahmed, studentId, 'design-pages-father', 152);
+  const studentId = await applicant(ahmed, names.about);
+  const father = await guardianOf(request, ahmed, studentId, names.father, names.offset);
   const asFather = await ApiAs.signIn(request, father.email, GUARDIAN_PASSWORD);
   const { id } = await asFather.post<{ id: string }>('/api/v1/conversations/questions', {
     ...{ studentId, title: `Design ${run}`, message: `What does he need? ${run}` },
   });
+  return { studentId, conversation: `/conversations/${id}` };
+}
+
+/** Pages of the daily work of a Supervisor: lists, a student's file, diagnosis and IEPs, and a conversation that the father started. */
+async function pagesOfASupervisor(request: APIRequestContext): Promise<string[]> {
+  const { studentId, conversation } = await askedByAFather(request, {
+    ...{ about: 'DesignPages', father: 'design-pages-father', offset: 152 },
+  });
   return [
     ...['/diagnosis/referrals/to-decide', '/iep/class-schedule', '/conversations/inbox'],
     ...[`/students/${studentId}`, `/diagnosis/students/${studentId}`],
-    ...[`/iep/students/${studentId}`, `/conversations/${id}`],
+    ...[`/iep/students/${studentId}`, conversation],
   ];
+}
+
+/** The pages of a new group in Riyadh, which has not started, and of a new teacher there. */
+async function pagesOfGroupAndTeacher(ahmed: ApiAs): Promise<string[]> {
+  const education = '/api/v1/education';
+  const branch = `${education}/branches/${await ahmed.branchId('RUH')}`;
+  const { id: academicYearId } = await openYear(ahmed);
+  const stage = await make(ahmed, `${education}/stages`, 'DSGS', {});
+  const grade = await make(ahmed, `${education}/grades`, 'DSGG', { parentId: stage.id });
+  const subject = await make(ahmed, `${education}/subjects`, 'DSGM', {});
+  const group = await make(ahmed, `${branch}/groups`, 'DSGR', {
+    ...{ academicYearId, gradeId: grade.id, capacity: 20 },
+  });
+  const teacher = await ahmed.post<{ userId: string }>(`${branch}/teachers`, {
+    person: {
+      ...{ fullName: `معلم ${run}`, email: uniqueEmail('design-teacher'), preferredLanguage: 'ar' },
+    },
+    specialization: {
+      ...{ subjectIds: [subject.id], primarySubjectId: subject.id, gradeIds: [grade.id] },
+      specializationIds: [],
+    },
+    ...{ otherBranchIds: [], sendInvitation: false },
+  });
+  return [`/education/groups/${group.id}`, `/education/teachers/${teacher.userId}`];
+}
+
+/** A progress report as the API gives it to a Supervisor, who may do all that its status allows. */
+function reportFor(status: string) {
+  const isDraft = status === 'Draft';
+  const at = '2026-06-16T08:00:00Z';
+  const by = { id: 'u1', fullName: 'سارة خالد', fullNameEn: 'Sara Khaled' };
+  return {
+    ...{ id: status, iepId: 'i1', status, version: 7, kind: 'OnDemand', term: null },
+    student: { id: 's1', studentNumber: 'RA-240118', fullNameAr: 'ليان أحمد', fullNameEn: 'Layan' },
+    content: {
+      ...{ firstDay: '2026-03-15', lastDay: '2026-06-15', message: 'فصل جيد', skills: [] },
+      student: { fullNameAr: 'ليان أحمد', fullNameEn: 'Layan', gender: 'Female' },
+    },
+    ...{ objectives: [], fingerprint: isDraft ? 'f1' : null, isShownToGuardians: true },
+    ...{ created: { by, at }, published: isDraft ? null : { by, at } },
+    ...{ discarded: null, withdrawn: null, iepReopenedOn: null, iepReopeningReason: null },
+    ...{ newFinalReportComes: false, dataChanged: false, versionNumber: 1, followsId: null },
+    versions: [
+      {
+        ...{ id: status, versionNumber: 1, status, iepReopenedOn: null },
+        publishedAt: isDraft ? null : at,
+      },
+    ],
+    ...{ openings: [], discussionId: null, reportRequestId: null },
+    ...{ canEdit: isDraft, canWithdraw: !isDraft, canDecide: true },
+    ...{ allowsNewVersion: !isDraft, canMakeNewVersion: !isDraft },
+    decisions: { mastery: [], sessionChanges: [], fileRemovals: [], iepVersion: 31 },
+    information: { flags: [], sessions: [] },
+  };
+}
+
+/** A page on a phone, with every button that it can have: those that stay in its title bar, and those in its menu "More". */
+interface OnAPhone {
+  path: string;
+  stays: string[];
+  inMenu?: string[];
+}
+
+/** No fault in both languages, also with the menu open: the longer words of one can need a second row alone. The names are in English. */
+async function keepsTheRules(page: Page, pages: readonly OnAPhone[]): Promise<void> {
+  await page.setViewportSize({ width: 390, height: 900 });
+  for (const language of ['ar', 'en']) {
+    await page.evaluate((lang) => localStorage.setItem('masara.lang', lang), language);
+    for (const { path, stays, inMenu } of pages) {
+      expect(await faultsOf(page, [path]), language).toEqual([]);
+      const buttons = page.locator('app-page-header [actions] :is(a, button)');
+      if (language === 'en') {
+        await expect(buttons).toHaveText(inMenu ? [...stays, 'More'] : stays);
+      }
+      if (!inMenu) continue;
+      await buttons.last().click();
+      const items = page.getByRole('menuitem');
+      await expect(items).toHaveCount(inMenu.length);
+      if (language === 'en') await expect(items).toHaveText(inMenu);
+      expect(await faults(page), `the menu of ${path} in ${language}`).toEqual([]);
+    }
+  }
 }
 
 for (const { language, width } of [
@@ -363,6 +459,92 @@ test.describe('in Arabic', () => {
       return (Math.max(below, text) + 0.05) / (Math.min(below, text) + 0.05);
     });
     expect(contrast).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+test.describe('on a phone, a page with all the buttons that it can have keeps the design rules', () => {
+  test('a catalog entry, whose menu gets the focus back', async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const head = await asHeadSupervisor(page, request, 'design-entries');
+    const { items } = await head.get<{ items: { id: string }[] }>(
+      '/api/v1/catalog/checklists?status=active&page=1&pageSize=1',
+    );
+    await deactivate(head, RANGES, 'DSGA');
+    // Far above the age of any student.
+    const range = await make(head, RANGES, 'DSGA', {
+      attributes: { startMonths: 1120, endMonths: 1130 },
+    });
+    // What was loaded waits for a review, and what is made by hand does not.
+    await page.route(/\/v1\/catalog\/(checklists|age-ranges)\/[\w-]{36}$/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), reviewedAt: null } });
+    });
+    await keepsTheRules(page, [
+      {
+        path: `/catalog/checklists/${items[0].id}`,
+        stays: ['Edit'],
+        inMenu: ['Mark reviewed', 'Load a new version from Excel', 'Deactivate'],
+      },
+      {
+        path: `/catalog/age-ranges/${range.id}`,
+        stays: ['Edit'],
+        inMenu: ['Mark reviewed', 'Deactivate', 'Delete'],
+      },
+    ]);
+
+    await page.getByRole('menuitem', { name: 'Deactivate' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
+    await deactivate(head, RANGES, 'DSGA');
+  });
+
+  test('a conversation, for a Supervisor and for the Head Supervisor', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.setTimeout(120_000);
+    const { conversation: path } = await askedByAFather(request, {
+      ...{ about: 'DesignActions', father: 'design-actions-father', offset: 300 },
+    });
+    const hessa = await newSession(browser);
+    await signIn(hessa, HESSA);
+    const stays = ['Audit', 'Close conversation', 'Refresh'];
+    await keepsTheRules(hessa, [{ path, stays }]);
+    await hessa.context().close();
+
+    await asHeadSupervisor(page, request, 'design-actions');
+    const inMenu = ['Audit', 'Move to another student', 'Hide conversation', 'Close conversation'];
+    await keepsTheRules(page, [{ path, stays: ['Refresh'], inMenu }]);
+  });
+
+  test('a progress report, as a Draft and published', async ({ page }) => {
+    await page.route('**/api/v1/iep/reports/*', (route) =>
+      route.fulfill({ json: reportFor(route.request().url().split('/').at(-1)!) }),
+    );
+    await signIn(page, HESSA);
+    await keepsTheRules(page, [
+      {
+        path: '/iep/reports/Draft',
+        stays: ['Publish'],
+        inMenu: ['See what the guardian sees', 'Discard'],
+      },
+      {
+        path: '/iep/reports/Published',
+        stays: ['See what the guardian sees'],
+        inMenu: ['Withdraw', 'Publish an updated version'],
+      },
+    ]);
+  });
+
+  test('a group and a teacher, whose two have room', async ({ page, request }) => {
+    const [group, teacher] = await pagesOfGroupAndTeacher(await ApiAs.signIn(request, AHMED));
+    await signIn(page, AHMED);
+    await switchBranch(page, /Riyadh/);
+    await keepsTheRules(page, [
+      { path: group, stays: ['Edit', 'Activate group'] },
+      { path: teacher, stays: ['Open user account', 'Edit specialization'] },
+    ]);
   });
 });
 
