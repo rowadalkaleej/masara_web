@@ -230,6 +230,7 @@ describe('a list that is read for the first time', () => {
       /\/academic-years$/,
       [named],
     ],
+    ['/students', 'students.fields.year', 'students.list.anyYear', /\/academic-years$/, [named]],
   ] as const)('a filter of %s says that its entries could not be loaded: %s', async (...filter) => {
     const [url, name, all, source, entries] = filter;
     const { el, answerWith } = await open(url);

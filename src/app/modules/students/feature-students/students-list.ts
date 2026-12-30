@@ -13,6 +13,7 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  ListSelect,
   Loaded,
   LocalNamePipe,
   PageHeader,
@@ -20,8 +21,7 @@ import {
   translationChanges,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import { catchError, of } from 'rxjs';
-import { STUDENT_STATUSES, StudentStatus, YearOption } from '../data-access/models';
+import { STUDENT_STATUSES, StudentStatus } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
@@ -41,6 +41,7 @@ import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
     PageHeader,
     DataTable,
     EmptyState,
+    ListSelect,
     LocalNamePipe,
     StudentNamePipe,
     LocalPairPipe,
@@ -103,18 +104,13 @@ import { LocalPairPipe, StudentNamePipe } from '../ui/student-ui';
           <span class="filter-label" aria-hidden="true">{{
             'students.fields.year' | transloco
           }}</span>
-          <mat-form-field>
-            <mat-select
-              [ngModel]="yearId()"
-              (ngModelChange)="yearId.set($event)"
-              [aria-label]="'students.fields.year' | transloco"
-            >
-              <mat-option [value]="null">{{ 'students.list.anyYear' | transloco }}</mat-option>
-              @for (y of years(); track y.id) {
-                <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-list-select
+            [label]="'students.fields.year' | transloco"
+            [allText]="'students.list.anyYear' | transloco"
+            [list]="years"
+            [ngModel]="yearId()"
+            (ngModelChange)="yearId.set($event)"
+          />
         </div>
         <div class="filter">
           <span class="filter-label" aria-hidden="true">{{
@@ -194,10 +190,7 @@ export class StudentsList {
     initialValue: this.transloco.getActiveLang(),
   });
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(catchError(() => of([] as YearOption[]))),
-    { initialValue: [] as YearOption[] },
-  );
+  protected readonly years = Loaded.now(() => this.api.years());
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.lang();
