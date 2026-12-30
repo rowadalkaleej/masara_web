@@ -261,8 +261,8 @@ export async function faultsOf(page: Page, paths: readonly string[]): Promise<st
     await page.waitForLoadState('networkidle', { timeout: 2_000 }).catch(() => undefined);
     await expect(page.locator('main :is(mat-progress-bar, app-skeleton)'), path).toHaveCount(0);
     // Some lead on to a page below them, and none to a refusal.
-    const { pathname } = new URL(page.url());
-    if (!pathname.startsWith(path)) wrong.push(`${path}: leads to ${pathname}`);
+    const { pathname, search } = new URL(page.url());
+    if (!(pathname + search).startsWith(path)) wrong.push(`${path}: leads to ${pathname + search}`);
     wrong.push(...(await faults(page)).map((fault) => `${path}: ${fault}`));
   }
   return wrong;

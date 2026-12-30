@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
   signal,
@@ -12,7 +13,15 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader, Skeleton } from '@shared';
+import {
+  AppDatePipe,
+  BarAction,
+  ConfirmService,
+  HasUnsavedChanges,
+  PageHeader,
+  Skeleton,
+  TitleActions,
+} from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -59,6 +68,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     WeakPointLineCard,
     MatButton,
     Skeleton,
+    TitleActions,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -67,18 +77,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
       [subtitle]="diagnosis() ? (diagnosis()!.student | dxName) : ''"
       [above]="above()"
     >
-      <div actions>
-        @if (diagnosis()?.canEdit) {
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="cancel()">
-            {{ 'diagnosis.educational.cancel.action' | transloco }}
-          </button>
-        }
-        @if (diagnosis()?.canApprove) {
-          <a matButton="filled" [routerLink]="['/diagnosis/educational-diagnoses', id(), 'review']">
-            {{ 'diagnosis.approval.open' | transloco }}
-          </a>
-        }
-      </div>
+      <app-title-actions actions [inBar]="actions()" />
     </app-page-header>
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -257,6 +256,24 @@ export class EducationalDiagnosisPage implements HasUnsavedChanges {
   protected readonly guardianError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly loading = signal(true);
+  protected readonly actions = computed<BarAction[]>(() => {
+    const diagnosis = this.diagnosis();
+    const all: (BarAction | false)[] = [
+      !!diagnosis?.canEdit && {
+        key: 'cancel',
+        labelKey: 'diagnosis.educational.cancel.action',
+        isDisabled: this.busy(),
+        run: () => this.cancel(),
+      },
+      !!diagnosis?.canApprove && {
+        key: 'review',
+        labelKey: 'diagnosis.approval.open',
+        isMain: true,
+        link: ['/diagnosis/educational-diagnoses', this.id(), 'review'],
+      },
+    ];
+    return all.filter((action) => action !== false);
+  });
   private readonly line = viewChild(WeakPointLineCard);
   private readonly consent = viewChild(ConsentCard);
 
@@ -329,7 +346,7 @@ export class EducationalDiagnosisPage implements HasUnsavedChanges {
   }
 
   /** Asks for the optional reason first. The diagnosis stays as history. */
-  protected cancel(): void {
+  private cancel(): void {
     const diagnosis = this.diagnosis();
     if (!diagnosis) return;
     this.dialog

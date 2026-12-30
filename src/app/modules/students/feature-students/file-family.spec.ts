@@ -3,7 +3,7 @@ import { Loaded } from '@shared';
 import { ifAllowed } from '../data-access/answer';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
-import { UNAVAILABLE, openPart } from '../testing';
+import { UNAVAILABLE, addNewGuardian, openPart } from '../testing';
 import { FileFamily } from './file-tabs';
 
 const khalid = {
@@ -59,6 +59,21 @@ describe('the family of a student', () => {
     await settle();
     expect(shown.textContent).toContain('خالد');
     expect(shown.querySelector('app-load-failed')).toBeNull();
+  });
+
+  it('sends the issue and the expiry date of the ID of a guardian who is added', async () => {
+    const { card, guardians, http, settle } = await open();
+    guardians().flush([khalid]);
+    await settle();
+    [...card('students.tabs.guardians').querySelectorAll('button')]
+      .find((b) => b.textContent.includes('students.guardians.add'))!
+      .click();
+    await addNewGuardian({ issued: '2021-04-02', expires: '2031-04-01' });
+    const sent = http.expectOne({ method: 'POST', url: '/api/v1/students/s1/parents' });
+    expect(sent.request.body.parent).toMatchObject({
+      nationalId: '1012345678',
+      person: { idType: 'NationalId', idIssueDate: '2021-04-02', idExpiryDate: '2031-04-01' },
+    });
   });
 
   it('says that the brothers and sisters load, and says "none" only once it is known', async () => {

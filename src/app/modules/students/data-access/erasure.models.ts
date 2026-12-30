@@ -47,7 +47,9 @@ export interface ErasureRequestItem {
   contact: string | null;
   guardianshipProof: string | null;
   recordedAt: string;
+  /** Null when nobody did, and when this person may not know who: then the flag is there. */
   recordedByName: string | null;
+  isRecordedByHidden?: boolean;
   dueOn: string;
   /** Below zero when the time has passed; null once it is decided. */
   daysLeft: number | null;
@@ -56,6 +58,7 @@ export interface ErasureRequestItem {
     reason: string | null;
     at: string;
     byName: string | null;
+    isByHidden?: boolean;
     telling: Telling;
   } | null;
   decision: {
@@ -64,6 +67,7 @@ export interface ErasureRequestItem {
     note: string | null;
     at: string;
     byName: string | null;
+    isByHidden?: boolean;
     telling: Telling;
   } | null;
 }

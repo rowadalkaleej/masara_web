@@ -8,7 +8,19 @@ import { GroupResultRow } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { ResultsApproval } from './results-approval';
 
-const row = { studentId: 's1', fullNameAr: 'سالم', fullNameEn: 'Salem', year: null };
+/** Two of the marks are missing yet, and nobody has saved a result. */
+const row: GroupResultRow = {
+  ...{ studentId: 's1', studentNumber: 'RA-1', status: 'Active' },
+  ...{ fullNameAr: 'سالم', fullNameEn: 'Salem' },
+  year: {
+    ...{ academicYearId: 'y1', enrolmentId: 'e1', branchId: 'b1', gradeId: 'gr1' },
+    ...{ gradeNameAr: null, gradeNameEn: null, terms: [], subjects: [], result: null },
+    calculated: {
+      ...{ totalWeighted: 87.5, average: 87.456, gpa: null, generalGrade: null },
+      ...{ allPassed: false, complete: false },
+    },
+  },
+};
 
 describe('the approval of results', () => {
   async function open() {
@@ -82,8 +94,12 @@ describe('the approval of results', () => {
     expect(el.textContent).not.toContain('students.scores.noStudents');
     el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
     await settle();
-    answers[1].next([row as GroupResultRow]);
+    answers[1].next([row]);
     await settle();
     expect(el.querySelector('a[href="/students/s1"]')).not.toBeNull();
+    const cells = [...el.querySelectorAll('td')].map((td) => td.textContent.trim());
+    expect(cells.slice(1)).toEqual([
+      ...['87.46', '—', '—', 'students.results.incompleteShort', 'students.approval.open'],
+    ]);
   });
 });

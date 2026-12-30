@@ -314,6 +314,7 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
     await expect(page.locator('.facts app-tag')).toHaveText('Withdrawn');
     await expect(page.locator('.facts')).toContainText(REASON);
     await expect(button(page, /Withdraw|Publish/)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'See what the guardian sees' })).toBeFocused();
 
     await guardian.goto(first);
     await expect(main.getByRole('alert')).toContainText('لم يُعثر على هذا التقرير');

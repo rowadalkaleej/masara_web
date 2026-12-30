@@ -142,7 +142,9 @@ function queryOf(params: ParamMap) {
             @case ('recorded') {
               <div class="lines">
                 <bdi class="day">{{ r.recordedAt | appDate }}</bdi>
-                @if (r.recordedByName) {
+                @if (r.isRecordedByHidden) {
+                  <span class="muted">{{ 'audit.nameUnavailable' | transloco }}</span>
+                } @else if (r.recordedByName) {
                   <bdi class="muted">{{ r.recordedByName }}</bdi>
                 }
               </div>
@@ -192,7 +194,9 @@ function queryOf(params: ParamMap) {
                   }
                   <span class="muted"
                     ><bdi>{{ d.at | appDate }}</bdi>
-                    @if (d.byName) {
+                    @if (d.isByHidden) {
+                      · {{ 'audit.nameUnavailable' | transloco }}
+                    } @else if (d.byName) {
                       · <bdi>{{ d.byName }}</bdi>
                     }
                   </span>

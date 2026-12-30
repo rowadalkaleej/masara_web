@@ -1,18 +1,33 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
 import { BehaviorSubject, EMPTY } from 'rxjs';
+import { PageHeader } from './page-header';
 import { TitleActions } from './title-actions';
+import { BarAction } from './title-menu';
 
 @Component({ template: '<button>Yes</button>' })
 class Question {}
 
-/** The buttons of a title bar on a wide screen, or on a phone that can be turned. */
-async function open(inputs: Record<string, unknown>, { isPhone = false } = {}) {
+@Component({
+  imports: [PageHeader, TitleActions],
+  template: `
+    <app-page-header title="A diagnosis">
+      <app-title-actions actions [inBar]="actions()" />
+    </app-page-header>
+    <button id="elsewhere">Elsewhere</button>
+  `,
+})
+class InHeader {
+  readonly actions = signal<readonly BarAction[]>([]);
+}
+
+/** A wide screen, or a phone that can be turned. */
+function configure(isPhone = false) {
   const width = new BehaviorSubject({ matches: isPhone });
   TestBed.configureTestingModule({
     imports: [
@@ -32,6 +47,12 @@ async function open(inputs: Record<string, unknown>, { isPhone = false } = {}) {
       },
     ],
   });
+  return width;
+}
+
+/** The buttons of a title bar on a wide screen, or on a phone that can be turned. */
+async function open(inputs: Record<string, unknown>, { isPhone = false } = {}) {
+  const width = configure(isPhone);
   const fixture = TestBed.createComponent(TitleActions);
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   await fixture.whenStable();
@@ -248,6 +269,49 @@ describe('the actions of a title bar', () => {
     expect(document.activeElement).toBe(el.querySelector('.edit'));
   });
 
+  describe('when none is left', () => {
+    async function openPage() {
+      configure();
+      const fixture = TestBed.createComponent(InHeader);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const show = async (actions: readonly BarAction[]) => {
+        fixture.componentInstance.actions.set(actions);
+        await fixture.whenStable();
+      };
+      return { el, show, title: el.querySelector('h1')! };
+    }
+
+    it('give the focus to the title of the page', async () => {
+      const { el, show, title } = await openPage();
+      await show([close]);
+      el.querySelector<HTMLElement>('.close')!.focus();
+      await show([]);
+      expect(document.activeElement).toBe(title);
+      // Only a script gets there.
+      expect(title.tabIndex).toBe(-1);
+
+      // Whoever is at the title stays there.
+      await show([close]);
+      expect(document.activeElement).toBe(title);
+    });
+
+    it('leave the focus alone of who is elsewhere, and of who has just opened the page', async () => {
+      const { el, show } = await openPage();
+      expect(document.activeElement).toBe(document.body);
+      await show([close]);
+      await show([]);
+      expect(document.activeElement).toBe(document.body);
+
+      await show([close]);
+      el.querySelector<HTMLElement>('.close')!.focus();
+      const elsewhere = el.querySelector<HTMLElement>('#elsewhere')!;
+      elsewhere.focus();
+      await show([]);
+      expect(document.activeElement).toBe(elsewhere);
+    });
+  });
+
   it('leave the focus alone when somebody pressed another place of the page since', async () => {
     const { fixture, el } = await open({ inBar: [print, close, edit] });
     el.querySelector<HTMLElement>('.close')!.focus();
@@ -288,6 +352,14 @@ describe('the actions of a title bar', () => {
     const page = await open({ inBar: [print, close, edit], room: 2, inMenu: [photo] });
     expect(page.inBar()).toEqual(['Print', 'Close', 'common.more']);
     expect(await page.inMore()).toEqual(['Edit', 'Photo']);
+  });
+
+  it('call the menu by the name of what is always in it, and "More" with what finds no room', async () => {
+    const page = await open({ inBar: [print, close], inMenu: [edit], inMenuLabelKey: 'Change' });
+    expect(page.inBar()).toEqual(['Print', 'Close', 'Change']);
+    page.width.next({ matches: true });
+    await page.fixture.whenStable();
+    expect(page.inBar()).toEqual(['Print', 'common.more']);
   });
 
   it('can have a menu of their own in the menu', async () => {

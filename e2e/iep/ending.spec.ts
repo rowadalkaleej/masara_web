@@ -15,7 +15,6 @@ import {
   activate,
   cancelIep,
   complete,
-  fromMenu,
   shown,
   startedDraft,
   writeApproved,
@@ -79,7 +78,7 @@ test('a Supervisor cannot complete an IEP while an objective waits, is led to it
   // The end is far away, so nothing is said about it.
   await expect(plan.locator('app-end-card section')).toHaveCount(0);
 
-  await fromMenu(page, 'End or extend', 'End as completed');
+  await chooseMore(page, 'End as completed');
   const dialog = page.locator('app-complete-dialog');
   await expect(dialog).toContainText('everyone can only read it');
   const send = dialog.getByRole('button', { name: 'End as completed' });
@@ -95,7 +94,7 @@ test('a Supervisor cannot complete an IEP while an objective waits, is led to it
   await page.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
   await expect(objective).toContainText('Own words, approved for this IEP');
 
-  await fromMenu(page, 'End or extend', 'End as completed');
+  await chooseMore(page, 'End as completed');
   await expect(send).toBeEnabled();
   await send.click();
 
@@ -213,7 +212,9 @@ test('everyone who reads an IEP sees how many days are left and what is unfinish
   const theirEnd = theirs.locator('app-end-card');
   await expect(theirEnd.getByRole('heading', { name: 'Ends in 5 days' })).toBeVisible();
   await expect(theirEnd).toContainText('completed by itself on');
-  await expect(theirs.getByRole('button', { name: 'End or extend' })).toHaveCount(0);
+  await expect(
+    theirs.locator('app-page-header').getByRole('button', { name: /^(More|End or extend)$/ }),
+  ).toHaveCount(0);
   await expectNoViolations(theirs, 'IEP near its end as a specialist');
 
   await page.goto(`/iep/ieps/${iepId}`);
@@ -223,7 +224,7 @@ test('everyone who reads an IEP sees how many days are left and what is unfinish
   await end.getByRole('button', { name: words }).click();
   await expect(page.getByRole('heading', { name: words })).toBeFocused();
 
-  await fromMenu(page, 'End or extend', 'Change the end date');
+  await chooseMore(page, 'Change the end date');
   const dialog = page.locator('app-extend-dialog');
   await expect(dialog).toContainText(shown(endDate));
   await fillDate(dialog.locator('#new-end-date'), dayFromNow(-1));

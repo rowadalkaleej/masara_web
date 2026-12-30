@@ -18,8 +18,8 @@ const MORE = '';
 
 /**
  * Keeps the focus in a title bar that changes its shape. Whoever had it in the bar or in its menu, and lost it with what went away,
- * gets it on the same action, else on the menu, else on the button that stays on a phone. Somebody who is elsewhere on the page is
- * left alone. Call it in the constructor of the bar.
+ * gets it on the same action, else on the menu, else on the button that stays on a phone, and on the title of the page when no button is
+ * left. Somebody who is elsewhere on the page is left alone. Call it in the constructor of the bar.
  */
 export function keepFocus({ buttons, menu, titleMenu, staying }: Bar): void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -47,6 +47,7 @@ export function keepFocus({ buttons, menu, titleMenu, staying }: Bar): void {
     [...host.querySelectorAll<HTMLElement>('[data-action]')].find(
       ({ dataset }) => dataset['action'] === key,
     );
+  const titleOfPage = () => host.closest('app-page-header')?.querySelector('h1');
   const giveBack = () => {
     const active = document.activeElement;
     // Those keep the focus themselves while they are open.
@@ -57,7 +58,7 @@ export function keepFocus({ buttons, menu, titleMenu, staying }: Bar): void {
     const more = titleMenu();
     if (own) own.focus();
     else if (more) more.focus();
-    else buttonOf(staying()?.key)?.focus();
+    else (buttonOf(staying()?.key) ?? titleOfPage())?.focus();
   };
   afterRenderEffect(() => {
     buttons();

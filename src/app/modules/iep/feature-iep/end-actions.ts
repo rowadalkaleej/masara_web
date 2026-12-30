@@ -1,17 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EnvironmentInjector,
-  afterNextRender,
-  computed,
-  inject,
-  input,
-  viewChild,
-} from '@angular/core';
+import { EnvironmentInjector, Injectable, afterNextRender, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ConfirmService, HasUnsavedChanges, LeadingAction, MenuAction, TitleMenu } from '@shared';
+import { ConfirmService, HasUnsavedChanges, MenuAction } from '@shared';
 import { IepStore } from '../data-access/iep.store';
-import { NewDrafts } from '../data-access/new-drafts';
 import { CancelDialog } from './cancel-dialog';
 import { CompleteDialog, CompleteResult } from './complete-dialog';
 import { DeleteDialog, DeleteResult } from './delete-dialog';
@@ -22,21 +12,11 @@ import { placeLeader } from './place-list';
 import { reDiagnosisOpener } from './re-diagnosis';
 
 /**
- * What is rarely done with the whole IEP: moving its end date, ending it, and deleting a Draft. It is one quiet button in the title bar, and each
- * step takes a second press and a dialog. The page keeps it in place once the IEP ended, because it still asks about the next
- * step then. On a phone it is the menu "More" of the title bar, and first has what finds no room there: `pages`, and preparing the next IEP.
+ * What is rarely done with the whole IEP: moving its end date, ending it, and deleting a Draft. It is in the menu of the title bar, and each
+ * step takes a second press and a dialog. Provided by the screen that has the title bar, which gives the focus back after a dialog.
  */
-@Component({
-  selector: 'app-end-menu',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TitleMenu],
-  template: `
-    @if (actions().length) {
-      <app-title-menu [labelKey]="menuKey()" [actions]="actions()" />
-    }
-  `,
-})
-export class EndMenu implements HasUnsavedChanges {
+@Injectable()
+export class EndActions implements HasUnsavedChanges {
   private readonly confirm = inject(ConfirmService);
   /** Of the route: the screen that has the menu can be gone when a dialog closes. */
   private readonly injector = inject(EnvironmentInjector);
@@ -44,10 +24,6 @@ export class EndMenu implements HasUnsavedChanges {
   private readonly leadTo = placeLeader();
   private readonly openReDiagnosis = reDiagnosisOpener();
   private readonly store = inject(IepStore);
-  private readonly drafts = inject(NewDrafts);
-  /** Those that find no room in the title bar of a phone. Null where all of them have it. */
-  readonly pages = input<readonly LeadingAction[] | null>(null);
-  private readonly menu = viewChild(TitleMenu);
 
   private readonly extending = new PartDialog<ExtendDialog, null, string>(ExtendDialog);
   private readonly completing = new PartDialog<CompleteDialog, null, CompleteResult>(
@@ -56,19 +32,11 @@ export class EndMenu implements HasUnsavedChanges {
   private readonly cancelling = new PartDialog<CancelDialog, null, string>(CancelDialog);
 
   private readonly deleting = new PartDialog<DeleteDialog, null, DeleteResult>(DeleteDialog);
-  protected readonly actions = computed<MenuAction[]>(() => {
+
+  readonly actions = computed<MenuAction[]>(() => {
     const i = this.store.iep();
-    const more = this.pages();
     if (!i) return [];
     const all: (MenuAction | false)[] = [
-      ...(more ?? []),
-      !!more &&
-        i.canPrepareNext && {
-          key: 'next',
-          labelKey: 'iep.next.prepare.open',
-          isDisabled: this.drafts.making() || this.store.busy(),
-          run: () => void this.drafts.prepareNext(i.id, () => this.store.refresh()),
-        },
       i.canChangeEndDate && {
         key: 'extend',
         labelKey: 'iep.ending.extend.open',
@@ -92,8 +60,8 @@ export class EndMenu implements HasUnsavedChanges {
     ];
     return all.filter((action) => action !== false);
   });
-  protected readonly menuKey = computed(() => {
-    if (this.pages()) return 'common.more';
+  /** What the menu is called that has these alone. */
+  readonly menuKey = computed(() => {
     const iep = this.store.iep();
     if (iep?.status !== 'Draft') return 'iep.ending.menu';
     return iep.canDelete ? 'iep.ending.menuOfDraftOrDelete' : 'iep.ending.menuOfDraft';
@@ -103,11 +71,10 @@ export class EndMenu implements HasUnsavedChanges {
     return [this.extending, this.cancelling, this.deleting].some((d) => d.hasUnsavedChanges());
   }
 
-  /** The item of the menu that opened the dialog is gone, so the focus needs a place. */
+  /** Leads to what the step changed. After one that changed nothing the title bar has the focus. */
   private readonly back = (place: string | undefined): void => {
     const to = place ?? (this.store.iep()?.ended ? END_TITLE : null);
     if (to) afterNextRender(() => this.leadTo(to), { injector: this.injector });
-    else this.menu()?.focus();
   };
 
   private readonly completed = (result: CompleteResult | undefined): void => {

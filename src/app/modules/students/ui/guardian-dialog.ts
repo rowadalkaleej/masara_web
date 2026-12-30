@@ -16,6 +16,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
+  DateField,
   FormField,
   ListSelect,
   Loaded,
@@ -96,6 +97,8 @@ function parentForm() {
     gender: new FormControl<Gender | ''>('', { nonNullable: true }),
     nationalId: t(20),
     idType: new FormControl('NationalId', { nonNullable: true }),
+    idIssueDate: new FormControl('', { nonNullable: true }),
+    idExpiryDate: new FormControl('', { nonNullable: true }),
     nationalityId: new FormControl<string | null>(null),
     occupation: t(100),
     employer: t(100),
@@ -133,6 +136,7 @@ function linkForm() {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     ListSelect,
     LocalPhonePipe,
@@ -308,6 +312,24 @@ function linkForm() {
                     autocomplete="off"
                   />
                 </mat-form-field>
+              </app-form-field>
+              <app-form-field
+                [label]="'students.fields.idIssueDate' | transloco"
+                for="parent-idIssueDate"
+                [control]="parent.controls.idIssueDate"
+              >
+                <app-date-field inputId="parent-idIssueDate" formControlName="idIssueDate" />
+              </app-form-field>
+              <app-form-field
+                [label]="'students.fields.idExpiryDate' | transloco"
+                for="parent-idExpiryDate"
+                [control]="parent.controls.idExpiryDate"
+              >
+                <app-date-field
+                  inputId="parent-idExpiryDate"
+                  formControlName="idExpiryDate"
+                  [min]="parent.controls.idIssueDate.value"
+                />
               </app-form-field>
               <app-form-field
                 [label]="'students.fields.nationality' | transloco"
@@ -647,6 +669,8 @@ export class GuardianDialog {
       gender: p.gender ?? '',
       nationalId: p.nationalId ?? '',
       idType: person.idType ?? 'NationalId',
+      idIssueDate: person.idIssueDate ?? '',
+      idExpiryDate: person.idExpiryDate ?? '',
       nationalityId: person.nationalityId,
       occupation: p.occupation ?? '',
       employer: person.employer ?? '',
@@ -681,8 +705,8 @@ export class GuardianDialog {
         familyNameEn: c(en.family),
         nationalityId: v.nationalityId,
         idType: v.idType || null,
-        idIssueDate: null,
-        idExpiryDate: null,
+        idIssueDate: v.idIssueDate || null,
+        idExpiryDate: v.idExpiryDate || null,
         employer: c(v.employer),
         educationLevelId: v.educationLevelId,
         alternatePhone: c(v.alternatePhone),

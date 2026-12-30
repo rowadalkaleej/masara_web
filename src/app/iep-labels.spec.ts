@@ -1409,7 +1409,7 @@ describe('the IEP screens, with the real translations', () => {
       const page = await openPlan(nearItsEnd(3), given);
       const { ending } = given.translations.iep;
       for (const item of ['extend', 'complete', 'cancel'] as const) {
-        page.el.querySelector<HTMLElement>('app-end-menu button')!.click();
+        page.el.querySelector<HTMLElement>('app-page-header [aria-haspopup=menu]')!.click();
         await page.tick();
         const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
         items.find((i) => words(i) === ending[item].open)!.click();
@@ -1597,7 +1597,7 @@ describe('the IEP screens, with the real translations', () => {
       TestBed.resetTestingModule();
 
       const draftPage = await openPlan({ ...started, canDelete: true }, given);
-      draftPage.el.querySelector<HTMLElement>('app-end-menu button')!.click();
+      draftPage.el.querySelector<HTMLElement>('app-page-header [aria-haspopup=menu]')!.click();
       await draftPage.tick();
       const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
       items.find((i) => words(i) === deletion.open)!.click();

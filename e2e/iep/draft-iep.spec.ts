@@ -12,26 +12,20 @@ import {
   switchBranch,
   test,
 } from '../support';
-import { RANGES, TEMPLATES, approveEligible, deactivate, draftOf, make } from './iep-support';
+import {
+  RANGES,
+  TEMPLATES,
+  approveEligible,
+  deactivate,
+  draftOf,
+  make,
+  templateSettings,
+} from './iep-support';
 
 /** Far above any student's age and the ranges of the other specs, so that every student's age stays in no range. */
 const RANGE_PREFIX = 'E2EIEPR';
 const TEMPLATE_PREFIX = 'E2EIEPT';
 const [START, MIDDLE, END] = [1100, 1120, 1140];
-
-const settings = (months: number, familyRole: string) => ({
-  length: 'Months',
-  lengthMonths: months,
-  noticeDays: 14,
-  graceDays: 7,
-  behaviourPlan: 'Hidden',
-  transitionPlan: 'Hidden',
-  familyRole,
-  consultation: 'Hidden',
-  masteryRule: { sessions: 3, consecutive: true },
-  guardianSees: ['Progress'],
-  whenToUse: { ar: `خطة مدتها ${months}`, en: `For an IEP of ${months} months` },
-});
 
 /**
  * The first screen of a Draft IEP (masara_docs#78). A new Head Supervisor, who may act for a student of any branch, approves
@@ -57,11 +51,11 @@ test('a Supervisor opens a new Draft IEP, changes the age range, opens a templat
   });
   const links = { ageRanges: [other.id] };
   const byDefault = await make(head, TEMPLATES, `${TEMPLATE_PREFIX}A`, {
-    attributes: settings(6, 'Shown'),
+    attributes: templateSettings(6, 'Shown'),
     links,
   });
   const used = await make(head, TEMPLATES, `${TEMPLATE_PREFIX}B`, {
-    attributes: settings(9, 'Required'),
+    attributes: templateSettings(9, 'Required'),
     links,
   });
 

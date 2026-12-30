@@ -357,7 +357,9 @@ describe('the state of an educational diagnosis', () => {
 
   it('is cancelled after a confirmation, with an optional reason', async () => {
     const { http, el, button, render } = await open();
-    button('diagnosis.educational.cancel.action')!.click();
+    const cancel = button('diagnosis.educational.cancel.action')!;
+    cancel.focus();
+    cancel.click();
     await render();
     const dialog = document.querySelector<HTMLElement>('app-reason-dialog')!;
     http.expectNone(`${DIAGNOSIS}/cancel`);
@@ -373,6 +375,8 @@ describe('the state of an educational diagnosis', () => {
       expect(el.textContent).toContain('diagnosis.educational.states.Cancelled');
     });
     expect(el.querySelectorAll('.content button')).toHaveLength(0);
+    // The button that had the focus is gone, and the title bar has no other.
+    await vi.waitFor(() => expect(document.activeElement).toBe(el.querySelector('h1')));
   });
 
   it('can be cancelled without a reason', async () => {

@@ -7,19 +7,20 @@ import {
   input,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
+  BarAction,
   HasUnsavedChanges,
   LoadFailed,
   Loaded,
   LocalNamePipe,
   PageHeader,
   Tag,
+  TitleActions,
   localName,
   ageInWords,
   translationChanges,
@@ -37,7 +38,7 @@ import {
   SetUpOptions,
 } from '../data-access/models';
 import { NewDrafts } from '../data-access/new-drafts';
-import { EndMenu } from '../feature-iep/end-menu';
+import { EndActions } from '../feature-iep/end-actions';
 import { PrepareNext } from '../feature-iep/prepare-next';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
 import { IepStudentLinePipe, IepStudentNamePipe } from '../ui/iep-ui';
@@ -61,13 +62,11 @@ interface Card {
   selector: 'app-iep-set-up',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
     TranslocoPipe,
     PageHeader,
     StudentAbovePipe,
     IepStudentNamePipe,
     DraftRefusalAlert,
-    EndMenu,
     LoadFailed,
     LocalNamePipe,
     IepStudentLinePipe,
@@ -77,7 +76,9 @@ interface Card {
     Tag,
     MatButton,
     Skeleton,
+    TitleActions,
   ],
+  providers: [EndActions],
   template: `
     @let i = iep();
     @if (opened(); as o) {
@@ -103,16 +104,12 @@ interface Card {
                 ]
         "
       >
-        <div actions>
-          @if (!isNew()) {
-            <a matButton="outlined" [routerLink]="['/iep/ieps', i.id]">{{
-              'iep.setUp.toPlan' | transloco
-            }}</a>
-          } @else {
-            <!-- A Draft that was made by mistake is not started first. -->
-            <app-end-menu />
-          }
-        </div>
+        <app-title-actions
+          actions
+          [inBar]="actions()"
+          [inMenu]="isNew() ? end.actions() : []"
+          [inMenuLabelKey]="end.menuKey()"
+        />
       </app-page-header>
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -304,11 +301,12 @@ export class IepSetUp implements HasUnsavedChanges {
   private readonly translations = translationChanges();
   protected readonly drafts = inject(NewDrafts);
   protected readonly store = inject(IepStore);
+  /** A Draft that was made by mistake is not started first. */
+  protected readonly end = inject(EndActions);
 
   readonly iep = input.required<Iep>();
   /** The template whose page is open. */
   readonly templateId = input<string>();
-  private readonly end = viewChild(EndMenu);
 
   protected readonly choosing = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -332,6 +330,11 @@ export class IepSetUp implements HasUnsavedChanges {
     const { status, setUpAt } = this.iep();
     return status === 'Draft' && !setUpAt;
   });
+  protected readonly actions = computed<BarAction[]>(() =>
+    this.isNew()
+      ? []
+      : [{ key: 'plan', labelKey: 'iep.setUp.toPlan', link: ['/iep/ieps', this.iep().id] }],
+  );
   protected readonly age = computed(() => {
     this.translations();
     return ageInWords(
@@ -376,7 +379,7 @@ export class IepSetUp implements HasUnsavedChanges {
   }
 
   hasUnsavedChanges(): boolean {
-    return !!this.end()?.hasUnsavedChanges();
+    return this.end.hasUnsavedChanges();
   }
 
   protected nameOf(entry: IepEntry): string {

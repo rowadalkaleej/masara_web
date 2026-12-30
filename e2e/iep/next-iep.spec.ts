@@ -1,4 +1,13 @@
-import { dayFromNow, expect, expectNoViolations, fillDate, openYear, run, test } from '../support';
+import {
+  chooseMore,
+  dayFromNow,
+  expect,
+  expectNoViolations,
+  fillDate,
+  openYear,
+  run,
+  test,
+} from '../support';
 import {
   activate,
   complete,
@@ -41,7 +50,7 @@ test('a Supervisor prepares the next IEP from the Active one, chooses which obje
   await head.post(`${first}/objectives/${stoppedId}/stop`, { reason: 'Too hard for now' });
 
   await page.goto(`/iep/ieps/${iepId}`);
-  await page.locator('app-page-header').getByRole('button', { name: 'Prepare next IEP' }).click();
+  await chooseMore(page, 'Prepare next IEP');
   const question = page.getByRole('dialog');
   await expect(question).toContainText('stays as it is until the next one is activated');
   await expectNoViolations(page, 'question about the next IEP');

@@ -605,6 +605,45 @@ describe('the title bar of a report on a phone', () => {
   });
 });
 
+describe('the focus after the action that opened the dialog is gone', () => {
+  const by = { by: sara, at: '2026-06-18T08:00:00Z' };
+  const discarded: ProgressReport = {
+    ...{ ...draftReport, status: 'Discarded', canEdit: false },
+    discarded: { ...by, reason: 'Too early', code: null },
+  };
+  const withdrawn: ProgressReport = {
+    ...{ ...publishedReport, status: 'Withdrawn' },
+    withdrawn: { ...by, reason: 'Too early' },
+  };
+
+  it.each([
+    ['discard', 'phone', draftReport, discarded],
+    ['discard', 'desktop', draftReport, discarded],
+    ['withdraw', 'phone', publishedForSupervisor, withdrawn],
+    ['withdraw', 'desktop', publishedForSupervisor, withdrawn],
+  ] as const)(
+    'after a %s on a %s is on the button that is left',
+    async (act, on, before, after) => {
+      TestBed.overrideProvider(BreakpointObserver, {
+        useValue: { observe: () => of({ matches: on === 'phone' }) },
+      });
+      const page = await open(before);
+      if (on === 'phone') await page.click(page.button('common.more'));
+      const opener = page.button(`iep.report.${act}.open`, document)!;
+      opener.focus();
+      await page.click(opener);
+      await page.write(`${act}-reason`, 'Too early');
+      const send = page.button(`iep.report.${act}.send`, dialog()!)!;
+      send.focus();
+      await page.click(send);
+      await page.answer(act, after);
+      await dialogGone(page);
+      await page.render();
+      expect(document.activeElement).toBe(page.link('iep.report.preview.open'));
+    },
+  );
+});
+
 describe('the versions of a report', () => {
   const versions: ProgressReport['versions'] = [
     {

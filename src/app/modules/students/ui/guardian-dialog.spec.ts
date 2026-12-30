@@ -17,7 +17,14 @@ const saudi = { ...entry('n1', 'Saudi'), code: 'SA' };
 const university = { ...entry('l1', 'University'), code: 'UNI' };
 const FORMER = [entry('n2', 'Former nationality'), entry('l2', 'Former level')];
 
-const guardian = (person: { nationalityId: string | null; educationLevelId: string | null }) =>
+interface Recorded {
+  nationalityId: string | null;
+  educationLevelId: string | null;
+  idIssueDate?: string | null;
+  idExpiryDate?: string | null;
+}
+
+const guardian = (person: Recorded) =>
   ({
     ...{ userId: 'g1', relation: 'Father', kinshipDegree: 1, hasAccess: true, isAlive: true },
     parent: {
@@ -28,10 +35,7 @@ const guardian = (person: { nationalityId: string | null; educationLevelId: stri
 
 describe('the dialog of a guardian', () => {
   /** The lists that these addresses give cannot be read the first time. */
-  async function open(
-    person: { nationalityId: string | null; educationLevelId: string | null },
-    failing: string[] = [],
-  ) {
+  async function open(person: Recorded, failing: string[] = []) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -89,6 +93,14 @@ describe('the dialog of a guardian', () => {
         await settle();
         return options;
       },
+      day: (id: string) => (field(id) as HTMLInputElement).value,
+      type: async (id: string, text: string) => {
+        (field(id) as HTMLInputElement).value = text;
+        field(id).dispatchEvent(new Event('input'));
+        await settle();
+      },
+      errorOf: (id: string) =>
+        field(id).closest('app-form-field')!.querySelector('[role=alert]')?.textContent.trim(),
       submit: async () => {
         document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
         await settle();
@@ -182,5 +194,46 @@ describe('the dialog of a guardian', () => {
     await choose('parent-education', '—');
     await submit();
     expect(saved[0].parent!.person).toMatchObject({ nationalityId: null, educationLevelId: null });
+  });
+
+  const dated = {
+    ...{ nationalityId: 'n1', educationLevelId: 'l1' },
+    ...{ idIssueDate: '2020-03-01', idExpiryDate: '2030-02-28' },
+  };
+
+  it('shows the issue and the expiry date of the ID, and keeps them when it is saved', async () => {
+    const { day, saved, submit } = await open(dated);
+    expect(day('parent-idIssueDate')).toBe('01/03/2020');
+    expect(day('parent-idExpiryDate')).toBe('28/02/2030');
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject({
+      ...{ idIssueDate: '2020-03-01', idExpiryDate: '2030-02-28' },
+    });
+  });
+
+  it('sends the dates that are typed, and nothing for one that is cleared', async () => {
+    const { type, saved, submit } = await open(dated);
+    await type('parent-idIssueDate', '2021-04-02');
+    await type('parent-idExpiryDate', '');
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject({
+      ...{ idIssueDate: '2021-04-02', idExpiryDate: null },
+    });
+  });
+
+  it('refuses at the field an ID that expires before it was issued', async () => {
+    const { type, errorOf, saved, submit } = await open(dated);
+    await type('parent-idExpiryDate', '2020-02-29');
+    await submit();
+    expect(saved).toEqual([]);
+    expect(errorOf('parent-idExpiryDate')).toBe('validation.date_min');
+
+    // The day itself will do, as for the API.
+    await type('parent-idIssueDate', '2020-02-29');
+    expect(errorOf('parent-idExpiryDate')).toBeUndefined();
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject({
+      ...{ idIssueDate: '2020-02-29', idExpiryDate: '2020-02-29' },
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Type, signal } from '@angular/core';
+import { ApplicationRef, Type, signal } from '@angular/core';
 import { TestBed, TestModuleMetadata } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG, AuthService, MyBranch, provideHttp, provideTheme } from '@core';
@@ -67,6 +67,38 @@ export async function signIn(permissions: readonly string[] = []): Promise<void>
   await new Promise<void>((resolve) => setTimeout(resolve));
   await answerAccess(http, permissions);
   await restored;
+}
+
+/** Types in a field of the page or of an open dialog. */
+export async function typeIn(id: string, text: string): Promise<void> {
+  const field = document.querySelector<HTMLInputElement>(`#${id}`)!;
+  field.value = text;
+  field.dispatchEvent(new Event('input'));
+  await TestBed.inject(ApplicationRef).whenStable();
+}
+
+/** Fills the open dialog of a guardian for a person who has no account yet, with the dates of their ID, and saves it. */
+export async function addNewGuardian(id: { issued: string; expires: string }): Promise<void> {
+  const settle = () => TestBed.inject(ApplicationRef).whenStable();
+  await settle();
+  const dialog = document.querySelector('app-guardian-dialog')!;
+  [...dialog.querySelectorAll('button')]
+    .find((b) => b.textContent.includes('students.guardians.newParent'))!
+    .click();
+  await settle();
+  for (const [field, text] of [
+    ['nameAr-first', 'خالد'],
+    ['nameAr-family', 'الحربي'],
+    ['email', 'khalid@parents.test'],
+    ['phone', '0551234567'],
+    ['nationalId', '1012345678'],
+    ['idIssueDate', id.issued],
+    ['idExpiryDate', id.expires],
+  ]) {
+    await typeIn(`parent-${field}`, text);
+  }
+  dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await settle();
 }
 
 /**

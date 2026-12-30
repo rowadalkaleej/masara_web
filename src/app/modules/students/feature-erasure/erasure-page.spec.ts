@@ -20,6 +20,36 @@ describe('requests for erasure', () => {
     expect(button('approve.action')).toBeUndefined();
   });
 
+  it('say of somebody whom the reader may not know that the name is not available', async () => {
+    const extension = { days: 5, reason: null, at: '', byName: null, telling: 'No' as const };
+    const decision = {
+      ...({ decision: 'Refused', refusalReason: 'CourtCase', note: null, telling: 'No' } as const),
+      ...{ at: '2026-12-22T08:00:00Z', byName: null },
+    };
+    const { el } = await openErasure({
+      requests: [
+        {
+          ...{ ...request, recordedByName: null, isRecordedByHidden: true },
+          extension: { ...extension, isByHidden: true },
+          decision: { ...decision, isByHidden: true },
+        },
+        { ...request, id: 'r2', recordedByName: null, extension, decision },
+        {
+          ...{ ...request, id: 'r3' },
+          extension: { ...extension, byName: 'Ahmed' },
+          decision: { ...decision, byName: 'Huda' },
+        },
+      ],
+    });
+    const unavailable = (field: string) =>
+      [...el.querySelectorAll(`td.mat-column-${field}`)].map((cell) =>
+        cell.textContent!.includes('audit.nameUnavailable'),
+      );
+    expect(unavailable('recorded')).toEqual([true, false, false]);
+    expect(unavailable('decision')).toEqual([true, false, false]);
+    expect(el.textContent).toContain('Huda');
+  });
+
   it('start with those that wait, and show those that were decided when asked', async () => {
     const { http, settle, tick } = await openErasure({ requests: [] });
     document.querySelector<HTMLElement>('#erasure-show')!.click();
