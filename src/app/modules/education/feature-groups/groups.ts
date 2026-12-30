@@ -281,7 +281,7 @@ export class CopyGroupsDialog {
         </mat-form-field>
       </div>
     </div>
-    @if (names.failed() && !list.failed()) {
+    @if (names.failed() && list.value()?.items?.length) {
       <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
     }
     <app-data-table
