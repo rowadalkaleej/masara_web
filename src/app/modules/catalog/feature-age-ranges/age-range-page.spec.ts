@@ -1,9 +1,11 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NotificationService } from '@core';
 import { DefinitionDetails, definitionRoutes } from '@shared';
 import { AGE_RANGES } from '../configs/catalog-configs';
+import { of } from 'rxjs';
 import { MAINTAINER, READER, detailsOf, listItem, openCatalog } from '../testing/open-catalog';
 
 const API = '/api/v1/catalog/age-ranges';
@@ -494,6 +496,42 @@ describe('the page of an Age range', () => {
     };
     expect(await as(MAINTAINER)).toEqual([true, false]);
     expect(await as([...READER, 'catalog.delete'])).toEqual([false, true]);
+  });
+
+  describe('on a phone', () => {
+    const DELETES = 'catalog.delete';
+    const config = {
+      ...AGE_RANGES,
+      permissions: { ...AGE_RANGES.permissions, delete: DELETES },
+    };
+    const textsOf = (elements: Iterable<Element>) =>
+      [...elements].map((e) => e.textContent!.trim().replace('definitions.actions.', ''));
+
+    async function openOnAPhone(permissions: string[]) {
+      TestBed.overrideProvider(BreakpointObserver, {
+        useValue: { observe: () => of({ matches: true }) },
+      });
+      const page = await open(permissions, {}, { config });
+      return {
+        ...page,
+        inBar: () => textsOf(page.el.querySelectorAll('app-page-header [actions] :is(a, button)')),
+        inMore: async () => {
+          await page.click('common.more');
+          return textsOf(document.querySelectorAll('[mat-menu-item]'));
+        },
+      };
+    }
+
+    it('keeps "Edit" in the title bar, and has the others in the menu "More" with "Delete" last', async () => {
+      const page = await openOnAPhone([...MAINTAINER, DELETES]);
+      expect(page.inBar()).toEqual(['edit', 'common.more']);
+      expect(await page.inMore()).toEqual(['review', 'deactivate', 'delete']);
+    });
+
+    it('needs no menu for who may only delete', async () => {
+      const page = await openOnAPhone([...READER, DELETES]);
+      expect(page.inBar()).toEqual(['delete']);
+    });
   });
 
   it('opens for editing at the address of the form, and leaves that address on cancel', async () => {

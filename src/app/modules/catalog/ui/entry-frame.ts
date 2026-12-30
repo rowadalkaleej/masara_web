@@ -1,17 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatIcon } from '@angular/material/icon';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
+  BarAction,
   DefinitionTypes,
   LoadFailed,
   PageHeader,
   ReviewBadge,
   StatusBadge,
+  TitleActions,
   usageLabel,
   listAbove,
+  onPhone,
   Skeleton,
 } from '@shared';
 import { DefinitionHistory } from '@shared/definitions-ui';
@@ -78,8 +80,8 @@ export const ENTRY_STYLES = `
     StatusBadge,
     DefinitionHistory,
     MatButton,
-    MatIcon,
     Skeleton,
+    TitleActions,
   ],
   template: `
     @let p = page();
@@ -90,54 +92,7 @@ export const ENTRY_STYLES = `
       <app-skeleton kind="form" />
     } @else {
       <app-page-header [title]="p.title()" [subtitle]="subtitle()" [above]="above()">
-        <div actions class="actions">
-          @if (!p.editing() && p.entry(); as d) {
-            @if (p.canDelete() && p.usageTotal() === 0) {
-              <button
-                matButton="outlined"
-                type="button"
-                [disabled]="p.busy()"
-                (click)="p.remove(d)"
-              >
-                <mat-icon svgIcon="delete" /> {{ 'definitions.actions.delete' | transloco }}
-              </button>
-            }
-            @if (p.canManage()) {
-              @if (!p.alwaysActive()) {
-                <button
-                  matButton="outlined"
-                  type="button"
-                  [disabled]="p.busy()"
-                  (click)="p.toggle(d)"
-                >
-                  {{
-                    (d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate')
-                      | transloco
-                  }}
-                </button>
-              }
-              @if (!d.reviewedAt) {
-                <button
-                  matButton="outlined"
-                  type="button"
-                  [disabled]="p.busy()"
-                  (click)="p.markReviewed(d)"
-                >
-                  <mat-icon svgIcon="verified" /> {{ 'definitions.actions.review' | transloco }}
-                </button>
-              }
-              <button
-                matButton="filled"
-                type="button"
-                class="edit"
-                [disabled]="p.busy()"
-                (click)="p.edit()"
-              >
-                <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
-              </button>
-            }
-          }
-        </div>
+        <app-title-actions actions [inBar]="actions()" />
       </app-page-header>
       <div class="alert alert-info">{{ i18n + '.note' | transloco }}</div>
       @if (!p.canManage()) {
@@ -230,11 +185,6 @@ export const ENTRY_STYLES = `
     }
   `,
   styles: `
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
     .summary {
       display: flex;
       flex-wrap: wrap;
@@ -261,6 +211,54 @@ export class EntryFrame {
   readonly subtitle = input<string>();
 
   protected readonly above = computed(() => listAbove(this.page().config(), this.types));
+  private readonly isPhone = onPhone();
+  /** The main one stands last. In the menu of a phone "Delete" does. */
+  protected readonly actions = computed<BarAction[]>(() => {
+    const p = this.page();
+    const entry = p.entry();
+    if (!entry || p.editing()) return [];
+    const isDisabled = p.busy();
+    const stateIcon = entry.isActive ? 'block' : 'check_circle';
+    const all: (BarAction | false)[] = [
+      p.canDelete() &&
+        p.usageTotal() === 0 && {
+          key: 'delete',
+          labelKey: 'definitions.actions.delete',
+          icon: 'delete',
+          isDisabled,
+          run: () => void p.remove(entry),
+        },
+      p.canManage() &&
+        !p.alwaysActive() && {
+          key: 'toggle',
+          labelKey: entry.isActive
+            ? 'definitions.actions.deactivate'
+            : 'definitions.actions.activate',
+          // In the menu the others have one too.
+          icon: this.isPhone() ? stateIcon : undefined,
+          isDisabled,
+          run: () => void p.toggle(entry),
+        },
+      p.canManage() &&
+        !entry.reviewedAt && {
+          key: 'review',
+          labelKey: 'definitions.actions.review',
+          icon: 'verified',
+          isDisabled,
+          run: () => void p.markReviewed(entry),
+        },
+      p.canManage() && {
+        key: 'edit',
+        labelKey: 'definitions.actions.edit',
+        icon: 'edit',
+        isMain: true,
+        isDisabled,
+        run: () => p.edit(),
+      },
+    ];
+    const allowed = all.filter((action) => action !== false);
+    return this.isPhone() ? allowed.reverse() : allowed;
+  });
   protected readonly showHistory = signal(false);
   /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
   protected readonly historyRefused = signal(false);
