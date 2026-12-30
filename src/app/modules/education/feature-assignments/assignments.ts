@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -31,15 +31,17 @@ import {
   EmptyState,
   FormField,
   ListSelect,
+  LoadFailed,
   Loaded,
   LocalNamePipe,
   PageHeader,
+  Skeleton,
   Tag,
   apiErrorKey,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
-import { catchError, combineLatest, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
+import { firstValueFrom, forkJoin, map, of } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import {
   AcademicYearItem,
@@ -387,6 +389,8 @@ export class CopyAssignmentsDialog {
     MatOption,
     ListSelect,
     DataTable,
+    LoadFailed,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -451,7 +455,11 @@ export class CopyAssignmentsDialog {
         </mat-form-field>
       </div>
     </div>
-    @if (coverage(); as c) {
+    @if (calendar.failed()) {
+      <app-load-failed (retry)="calendar.reload()" />
+    } @else if (data.failed()) {
+      <app-load-failed (retry)="data.reload()" />
+    } @else if (data.value()?.coverage; as c) {
       @if (c.unassigned) {
         <div class="alert alert-warning" role="status">
           {{ 'education.assignments.unassigned' | transloco: { count: c.unassigned } }}
@@ -514,8 +522,10 @@ export class CopyAssignmentsDialog {
       } @else {
         <app-empty-state [title]="'education.assignments.empty' | transloco" />
       }
-    } @else if (branch()) {
+    } @else if (branch() && !calendar.loading() && !yearId()) {
       <app-empty-state [title]="'education.assignments.noYear' | transloco" />
+    } @else if (branch()) {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
@@ -554,12 +564,11 @@ export class TeachingAssignmentsPage {
   protected readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
   });
-  private readonly reload = signal(0);
   private readonly pickedYear = signal<string | null>(null);
   private readonly pickedTerm = signal<string | null>(null);
   private readonly pickedTeacher = signal<string | null | undefined>(undefined);
 
-  private readonly calendar = Loaded.now(() =>
+  protected readonly calendar = Loaded.now(() =>
     forkJoin({ years: this.api.years(), terms: this.api.gradeSubjectTerms() }),
   );
   private readonly years = computed(() => this.calendar.value()?.years ?? []);
@@ -597,37 +606,27 @@ export class TeachingAssignmentsPage {
     set: (id: string | null) => this.pickedTeacher.set(id),
   };
 
-  private readonly data = toSignal(
-    combineLatest([
-      toObservable(this.context.activeBranchId),
-      toObservable(this.yearId),
-      toObservable(this.termId.value),
-      toObservable(this.reload),
-    ]).pipe(
-      switchMap(([branchId, yearId, termId]) =>
-        branchId && yearId
-          ? combineLatest([
-              this.api.coverage(branchId, yearId, termId).pipe(catchError(() => of(null))),
-              this.api
-                .assignments(branchId, { academicYearId: yearId })
-                .pipe(catchError(() => of([]))),
-              this.api.groups({ branchId, academicYearId: yearId, page: 1, pageSize: 200 }).pipe(
-                map((p) => p.items),
-                catchError(() => of([] as GroupItem[])),
-              ),
-            ])
-          : of([null, [], []] as const),
-      ),
-    ),
-    { initialValue: [null, [], []] as const },
-  );
-
-  protected readonly coverage = computed(() => this.data()[0]);
+  /** All three or nothing: a row is changed with what the other two say. */
+  protected readonly data = Loaded.following(() => {
+    const branchId = this.context.activeBranchId();
+    const yearId = this.yearId();
+    return branchId && yearId
+      ? forkJoin({
+          coverage: this.api.coverage(branchId, yearId, this.termId.value()),
+          assignments: this.api.assignments(branchId, { academicYearId: yearId }),
+          groups: this.auth.hasPermission(P.groupsView)
+            ? this.api
+                .groups({ branchId, academicYearId: yearId, page: 1, pageSize: 200 })
+                .pipe(map((page) => page.items))
+            : of<GroupItem[]>([]),
+        })
+      : null;
+  });
   private readonly assignments = computed(
-    () => new Map((this.data()[1] as TeachingAssignmentItem[]).map((a) => [a.id, a])),
+    () => new Map((this.data.value()?.assignments ?? []).map((a) => [a.id, a])),
   );
   private readonly groups = computed(
-    () => new Map((this.data()[2] as GroupItem[]).map((g) => [g.id, g])),
+    () => new Map((this.data.value()?.groups ?? []).map((g) => [g.id, g])),
   );
 
   protected readonly teacherOptions = computed(() => {
@@ -643,7 +642,7 @@ export class TeachingAssignmentsPage {
   });
 
   protected readonly rows = computed(() => {
-    const rows = this.coverage()?.rows ?? [];
+    const rows = this.data.value()?.coverage.rows ?? [];
     const only = this.teacherFilter.value();
     return only
       ? rows.filter((r) => r.lead?.userId === only || r.coTeachers.some((t) => t.userId === only))
@@ -712,7 +711,7 @@ export class TeachingAssignmentsPage {
         maxWidth: 'calc(100vw - 32px)',
       },
     );
-    if (await firstValueFrom(ref.afterClosed())) this.reload.update((n) => n + 1);
+    if (await firstValueFrom(ref.afterClosed())) this.data.reload();
   }
 
   protected async edit(t: CoverageTeacher): Promise<void> {
@@ -733,7 +732,7 @@ export class TeachingAssignmentsPage {
         maxWidth: 'calc(100vw - 32px)',
       },
     );
-    if (await firstValueFrom(ref.afterClosed())) this.reload.update((n) => n + 1);
+    if (await firstValueFrom(ref.afterClosed())) this.data.reload();
   }
 
   protected async copy(): Promise<void> {

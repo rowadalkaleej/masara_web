@@ -76,7 +76,7 @@ const REFRESH_MS = 60_000;
           <span class="title">{{ language.code() === 'ar' ? n.titleAr : n.titleEn }}</span>
         </button>
       } @empty {
-        <div class="empty">{{ 'layout.notifications.empty' | transloco }}</div>
+        <div class="empty">{{ noItemsKey() | transloco }}</div>
       }
       <mat-divider />
       <div class="foot">
@@ -134,6 +134,8 @@ export class NotificationBell {
   /** On the badge and in the name of the button, which has to contain what the button shows (WCAG 2.5.3). */
   protected readonly shown = computed(() => (this.unread() > 99 ? '99+' : `${this.unread()}`));
   protected readonly items = signal<BellItem[]>([]);
+  /** Why the menu has no items: "none" only when that was read. */
+  protected readonly noItemsKey = signal('common.loading');
 
   private readonly document = inject(DOCUMENT);
   private loading = false;
@@ -164,6 +166,7 @@ export class NotificationBell {
         finalize(() => (this.loading = false)),
       )
       .subscribe((page) => {
+        this.noItemsKey.set(page ? 'layout.notifications.empty' : 'common.loadFailed');
         if (!page) return;
         this.unread.set(page.unreadCount);
         this.items.set(page.page.items);

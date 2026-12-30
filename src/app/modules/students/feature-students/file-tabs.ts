@@ -7,7 +7,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
@@ -29,7 +28,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { catchError, combineLatest, of, switchMap } from 'rxjs';
+import { switchMap } from 'rxjs';
 import {
   EnrolmentItem,
   FamilyDetails,
@@ -132,6 +131,8 @@ export class GuardianCard {
     GuardianCard,
     FamilyFields,
     StatusTag,
+    LoadFailed,
+    Skeleton,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -140,114 +141,129 @@ export class GuardianCard {
     <section class="card">
       <header class="head">
         <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
-        @if (canManageParents()) {
+        @if (canManageParents() && guardians.value()) {
           <button matButton="outlined" type="button" (click)="add()">
             <mat-icon svgIcon="person_add" /> {{ 'students.guardians.add' | transloco }}
           </button>
         }
       </header>
-      <ul class="plain">
-        @for (g of guardians(); track g.userId) {
-          <li class="row">
-            <app-guardian-card [g]="g" [isSuspended]="isSuspended()" class="grow" />
-            @if (canManageParents()) {
-              <button
-                matIconButton
-                type="button"
-                (click)="edit(g)"
-                [attr.aria-label]="'students.guardians.edit' | transloco"
-              >
-                <mat-icon svgIcon="edit" />
-              </button>
-              <button
-                matIconButton
-                type="button"
-                (click)="remove(g)"
-                [attr.aria-label]="'common.remove' | transloco"
-              >
-                <mat-icon svgIcon="link_off" />
-              </button>
-            }
-          </li>
-        } @empty {
-          <li class="muted">{{ 'students.guardians.none' | transloco }}</li>
-        }
-      </ul>
+      @if (guardians.value(); as known) {
+        <ul class="plain">
+          @for (g of known; track g.userId) {
+            <li class="row">
+              <app-guardian-card [g]="g" [isSuspended]="isSuspended()" class="grow" />
+              @if (canManageParents()) {
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="edit(g)"
+                  [attr.aria-label]="'students.guardians.edit' | transloco"
+                >
+                  <mat-icon svgIcon="edit" />
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="remove(g)"
+                  [attr.aria-label]="'common.remove' | transloco"
+                >
+                  <mat-icon svgIcon="link_off" />
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="muted">{{ 'students.guardians.none' | transloco }}</li>
+          }
+        </ul>
+      } @else if (guardians.failed()) {
+        <app-load-failed (retry)="guardians.reload()" />
+      } @else {
+        <app-skeleton kind="list" />
+      }
     </section>
 
-    @if (family(); as f) {
-      <section class="card">
-        <header class="head">
-          <h2 class="card-title">{{ 'students.tabs.family' | transloco }}</h2>
-          @if (canManageParents() && !editing()) {
-            <button matButton="outlined" type="button" (click)="startEdit(f)">
-              <mat-icon svgIcon="edit" /> {{ 'students.family.edit' | transloco }}
-            </button>
+    @if (relations.failed()) {
+      <app-load-failed (retry)="relations.reload()" />
+    } @else if (canViewRelations()) {
+      @if (relations.value()?.family; as f) {
+        <section class="card">
+          <header class="head">
+            <h2 class="card-title">{{ 'students.tabs.family' | transloco }}</h2>
+            @if (canManageParents() && !editing()) {
+              <button matButton="outlined" type="button" (click)="startEdit(f)">
+                <mat-icon svgIcon="edit" /> {{ 'students.family.edit' | transloco }}
+              </button>
+            }
+          </header>
+          @if (error(); as e) {
+            <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
-        </header>
-        @if (error(); as e) {
-          <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
-        }
-        @if (editing()) {
-          <form (submit)="$event.preventDefault(); saveFamily(f)" novalidate>
-            <app-family-fields [form]="form" [guardians]="guardians()" />
-            <div class="form-actions">
-              <button matButton type="button" (click)="editing.set(false)">
-                {{ 'common.cancel' | transloco }}
-              </button>
-              <button matButton="filled" type="submit" [disabled]="saving()">
-                {{ 'common.save' | transloco }}
-              </button>
-            </div>
-          </form>
+          @if (editing()) {
+            <form (submit)="$event.preventDefault(); saveFamily(f)" novalidate>
+              <app-family-fields [form]="form" [guardians]="relations.value()?.guardians ?? []" />
+              <div class="form-actions">
+                <button matButton type="button" (click)="editing.set(false)">
+                  {{ 'common.cancel' | transloco }}
+                </button>
+                <button matButton="filled" type="submit" [disabled]="saving()">
+                  {{ 'common.save' | transloco }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <dl class="fields">
+              <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
+              <dd>
+                <bdi dir="ltr">{{ f.familyCardNumber ?? '—' }}</bdi>
+              </dd>
+              <dt>{{ 'students.family.head' | transloco }}</dt>
+              <dd>{{ headName(f) }}</dd>
+              <dt>{{ 'students.family.address' | transloco }}</dt>
+              <dd>{{ line(f) }}</dd>
+              <dt>{{ 'students.family.membersCount' | transloco }}</dt>
+              <dd>
+                {{ f.membersCount ?? '—' }} ({{ f.sonsCount ?? '—' }} /
+                {{ f.daughtersCount ?? '—' }})
+              </dd>
+              <dt>{{ 'students.family.housingType' | transloco }}</dt>
+              <dd>{{ f.housingType ?? '—' }}</dd>
+              <dt>{{ 'students.family.incomeLevel' | transloco }}</dt>
+              <dd>{{ f.incomeLevel ?? '—' }}</dd>
+              <dt>{{ 'students.family.parentsRelated' | transloco }}</dt>
+              <dd>{{ yesNo(f.parentsRelated) | transloco }} {{ f.parentsRelationText ?? '' }}</dd>
+              <dt>{{ 'students.family.hasFamilyProblems' | transloco }}</dt>
+              <dd>{{ yesNo(f.hasFamilyProblems) | transloco }}</dd>
+            </dl>
+          }
+        </section>
+      }
+
+      <section class="card">
+        <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
+        @if (relations.value(); as known) {
+          <ul class="plain">
+            @for (s of known.siblings; track s.studentId) {
+              <li class="row">
+                @if (s.isLimited) {
+                  <span>{{ s | studentName }}</span>
+                } @else {
+                  <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
+                }
+                <span class="muted">{{ 'students.relations.' + s.relation | transloco }}</span>
+                <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+                @if (s.status && !s.isLimited) {
+                  <app-status-tag [status]="s.status" />
+                }
+              </li>
+            } @empty {
+              <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
+            }
+          </ul>
         } @else {
-          <dl class="fields">
-            <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
-            <dd>
-              <bdi dir="ltr">{{ f.familyCardNumber ?? '—' }}</bdi>
-            </dd>
-            <dt>{{ 'students.family.head' | transloco }}</dt>
-            <dd>{{ headName(f) }}</dd>
-            <dt>{{ 'students.family.address' | transloco }}</dt>
-            <dd>{{ line(f) }}</dd>
-            <dt>{{ 'students.family.membersCount' | transloco }}</dt>
-            <dd>
-              {{ f.membersCount ?? '—' }} ({{ f.sonsCount ?? '—' }} / {{ f.daughtersCount ?? '—' }})
-            </dd>
-            <dt>{{ 'students.family.housingType' | transloco }}</dt>
-            <dd>{{ f.housingType ?? '—' }}</dd>
-            <dt>{{ 'students.family.incomeLevel' | transloco }}</dt>
-            <dd>{{ f.incomeLevel ?? '—' }}</dd>
-            <dt>{{ 'students.family.parentsRelated' | transloco }}</dt>
-            <dd>{{ yesNo(f.parentsRelated) | transloco }} {{ f.parentsRelationText ?? '' }}</dd>
-            <dt>{{ 'students.family.hasFamilyProblems' | transloco }}</dt>
-            <dd>{{ yesNo(f.hasFamilyProblems) | transloco }}</dd>
-          </dl>
+          <app-skeleton kind="list" />
         }
       </section>
     }
-
-    <section class="card">
-      <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
-      <ul class="plain">
-        @for (s of relations()?.siblings ?? []; track s.studentId) {
-          <li class="row">
-            @if (s.isLimited) {
-              <span>{{ s | studentName }}</span>
-            } @else {
-              <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
-            }
-            <span class="muted">{{ 'students.relations.' + s.relation | transloco }}</span>
-            <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
-            @if (s.status && !s.isLimited) {
-              <app-status-tag [status]="s.status" />
-            }
-          </li>
-        } @empty {
-          <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
-        }
-      </ul>
-    </section>
   `,
   styles: `
     :host {
@@ -299,29 +315,28 @@ export class FileFamily {
   readonly student = input.required<StudentDetails>();
   readonly isSuspended = input(false);
   readonly changed = output<void>();
-  private readonly reload = signal(0);
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = familyForm();
   protected readonly canManageParents = computed(() => this.auth.hasPermission(SP.parentsManage));
 
-  protected readonly guardians = toSignal(
-    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
-      switchMap(([s]) => this.api.guardians(s.id).pipe(catchError(() => of([] as GuardianItem[])))),
-    ),
-    { initialValue: [] as GuardianItem[] },
+  private readonly studentId = computed(() => this.student().id);
+  /** Read again with the file: each change of it gives another student. */
+  protected readonly guardians = Loaded.following(
+    () => this.api.guardians(this.student().id),
+    this.studentId,
   );
-  protected readonly relations = toSignal(
-    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
-      switchMap(([s]) => this.api.relations(s.id).pipe(catchError(() => of(null)))),
-    ),
-    { initialValue: null },
+  protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
+  /** The API gives the family record and the brothers and sisters only to who may see the relations. */
+  protected readonly relations = Loaded.following(
+    () => (this.canViewRelations() ? this.api.relations(this.student().id) : null),
+    this.studentId,
   );
-  protected readonly family = computed(() => this.relations()?.family ?? null);
 
   protected headName(f: FamilyDetails): string {
-    return this.guardians().find((g) => g.userId === f.headUserId)?.parent.fullName ?? '—';
+    const head = this.relations.value()?.guardians.find((g) => g.userId === f.headUserId);
+    return head?.parent.fullName ?? '—';
   }
 
   protected line(f: FamilyDetails): string {
@@ -339,7 +354,7 @@ export class FileFamily {
         ...WIDE,
         data: {
           branchId: s.branchId,
-          linkedUserIds: this.guardians().map((g) => g.userId),
+          linkedUserIds: (this.guardians.value() ?? []).map((g) => g.userId),
           save: (d) =>
             this.api.addGuardian(s.id, {
               userId: d.userId,
@@ -410,7 +425,8 @@ export class FileFamily {
 
   private done(): void {
     this.notifications.success('students.saved');
-    this.reload.update((n) => n + 1);
+    this.guardians.reload();
+    this.relations.reload();
     this.changed.emit();
   }
 }
@@ -627,53 +643,60 @@ export class FileRelations {
 @Component({
   selector: 'app-file-enrolment',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalPairPipe, StatusTag, MatButton, MatIcon],
+  imports: [TranslocoPipe, LocalPairPipe, StatusTag, LoadFailed, Skeleton, MatButton, MatIcon],
   template: `
     <section class="card">
       <header class="head">
         <h2 class="card-title">{{ 'students.tabs.enrolment' | transloco }}</h2>
-        @if (canManage() && !current()) {
+        @if (canManage() && enrolments.value() && !current()) {
           <button matButton="filled" type="button" (click)="open('enrol')">
             <mat-icon svgIcon="how_to_reg" /> {{ 'students.enrolment.actions.enrol' | transloco }}
           </button>
         }
       </header>
-      <ol class="timeline">
-        @for (e of enrolments(); track e.id) {
-          <li>
-            <div class="row">
-              <strong>{{ e | localPair: 'grade' }} · {{ e | localPair: 'group' }}</strong>
-              <app-status-tag [status]="e.status" />
-            </div>
-            <div class="muted">
-              {{ e.branchName }} · {{ e | localPair: 'program' }} · {{ e | localPair: 'startTerm' }}
-              @if (e.endTermId) {
-                → {{ e | localPair: 'endTerm' }}
-              }
-            </div>
-            @if (canManage() && e.status === 'Enrolled') {
+      @if (enrolments.value(); as known) {
+        <ol class="timeline">
+          @for (e of known; track e.id) {
+            <li>
               <div class="row">
-                <button matButton type="button" (click)="open('move', e)">
-                  <mat-icon svgIcon="swap_horiz" />
-                  {{ 'students.enrolment.actions.move' | transloco }}
-                </button>
-                <button matButton type="button" (click)="open('withdraw', e)">
-                  <mat-icon svgIcon="logout" />
-                  {{ 'students.enrolment.actions.withdraw' | transloco }}
-                </button>
-                @if (canTransfer()) {
-                  <button matButton type="button" (click)="open('transfer', e)">
-                    <mat-icon svgIcon="move_up" />
-                    {{ 'students.enrolment.actions.transfer' | transloco }}
-                  </button>
+                <strong>{{ e | localPair: 'grade' }} · {{ e | localPair: 'group' }}</strong>
+                <app-status-tag [status]="e.status" />
+              </div>
+              <div class="muted">
+                {{ e.branchName }} · {{ e | localPair: 'program' }} ·
+                {{ e | localPair: 'startTerm' }}
+                @if (e.endTermId) {
+                  → {{ e | localPair: 'endTerm' }}
                 }
               </div>
-            }
-          </li>
-        } @empty {
-          <li class="muted">{{ 'students.enrolment.none' | transloco }}</li>
-        }
-      </ol>
+              @if (canManage() && e.status === 'Enrolled') {
+                <div class="row">
+                  <button matButton type="button" (click)="open('move', e)">
+                    <mat-icon svgIcon="swap_horiz" />
+                    {{ 'students.enrolment.actions.move' | transloco }}
+                  </button>
+                  <button matButton type="button" (click)="open('withdraw', e)">
+                    <mat-icon svgIcon="logout" />
+                    {{ 'students.enrolment.actions.withdraw' | transloco }}
+                  </button>
+                  @if (canTransfer()) {
+                    <button matButton type="button" (click)="open('transfer', e)">
+                      <mat-icon svgIcon="move_up" />
+                      {{ 'students.enrolment.actions.transfer' | transloco }}
+                    </button>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="muted">{{ 'students.enrolment.none' | transloco }}</li>
+          }
+        </ol>
+      } @else if (enrolments.failed()) {
+        <app-load-failed (retry)="enrolments.reload()" />
+      } @else {
+        <app-skeleton kind="list" />
+      }
     </section>
   `,
   styles: `
@@ -710,19 +733,15 @@ export class FileEnrolment {
   private readonly notifications = inject(NotificationService);
   readonly student = input.required<StudentDetails>();
   readonly changed = output<void>();
-  private readonly reload = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.enrolmentsManage));
   protected readonly canTransfer = computed(() => this.auth.hasPermission(SP.transfer));
-  protected readonly enrolments = toSignal(
-    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
-      switchMap(([s]) =>
-        this.api.enrolments(s.id).pipe(catchError(() => of([] as EnrolmentItem[]))),
-      ),
-    ),
-    { initialValue: [] as EnrolmentItem[] },
+  /** Read again with the file: each change of it gives another student. */
+  protected readonly enrolments = Loaded.following(
+    () => this.api.enrolments(this.student().id),
+    () => this.student().id,
   );
   protected readonly current = computed(() =>
-    this.enrolments().find((e) => e.status === 'Enrolled'),
+    this.enrolments.value()?.find((e) => e.status === 'Enrolled'),
   );
 
   protected open(action: EnrolmentAction, enrolment?: EnrolmentItem): void {
@@ -736,7 +755,7 @@ export class FileEnrolment {
       .subscribe((item) => {
         if (!item) return;
         this.notifications.success('students.saved');
-        this.reload.update((n) => n + 1);
+        this.enrolments.reload();
         this.changed.emit();
       });
   }
@@ -860,10 +879,12 @@ export class FilePreviousSchools {
 @Component({
   selector: 'app-file-grades',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ResultsView, Skeleton],
+  imports: [ResultsView, LoadFailed, Skeleton],
   template: `
-    @if (results(); as r) {
+    @if (results.value(); as r) {
       <app-results-view [results]="r" [showActions]="canEditYear()" (editYear)="editYear($event)" />
+    } @else if (results.failed()) {
+      <app-load-failed (retry)="results.reload()" />
     } @else {
       <app-skeleton kind="list" />
     }
@@ -874,15 +895,13 @@ export class FileGrades {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   readonly student = input.required<StudentDetails>();
-  private readonly reload = signal(0);
   protected readonly canEditYear = computed(
     () => this.auth.hasPermission(SP.scoresEnter) || this.auth.hasPermission(SP.resultsApprove),
   );
-  protected readonly results = toSignal(
-    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
-      switchMap(([s]) => this.api.results(s.id).pipe(catchError(() => of([] as YearResults[])))),
-    ),
-    { initialValue: null },
+  /** Read again with the file: each change of it gives another student. */
+  protected readonly results = Loaded.following(
+    () => this.api.results(this.student().id),
+    () => this.student().id,
   );
 
   protected editYear(year: YearResults): void {
@@ -893,6 +912,6 @@ export class FileGrades {
         data: { year, canApprove: this.auth.hasPermission(SP.resultsApprove) },
       })
       .afterClosed()
-      .subscribe(() => this.reload.update((n) => n + 1));
+      .subscribe(() => this.results.reload());
   }
 }

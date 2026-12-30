@@ -1,4 +1,5 @@
 import { Locator, Page, Route } from '@playwright/test';
+import { faults } from './design-faults';
 import { choose, expect, expectNoViolations, test } from './support';
 
 // Issue 174: a list that is clicked while its options load. The API is simulated, so this spec needs no running API.
@@ -482,4 +483,36 @@ test.describe('in Arabic', () => {
     release();
     await expect(page.getByRole('option')).toHaveText(['Group one (ar) (3/10)']);
   });
+});
+
+test.describe('a table that could not be loaded', () => {
+  test.use({ language: 'ar' });
+
+  for (const width of [1440, 390]) {
+    test(`says so in place of its rows, and loads again: ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      let fails = true;
+      const students: List = {
+        name: 'students',
+        open: goto('/students'),
+        select: labelled(''),
+        source: '/api/v1/students',
+        option: '',
+        answers: { '/api/v1/students': paged(STUDENT) },
+      };
+      await simulate(page, students, (route, json) =>
+        fails ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json }),
+      );
+      await students.open(page);
+      const table = page.locator('app-data-table');
+      await expect(table.getByRole('alert')).toHaveText('تعذّر التحميل.');
+      await expect(table.getByRole('table')).toHaveCount(0);
+      expect(await faults(page)).toEqual([]);
+      await expectNoViolations(page, 'a table that could not be loaded', 'app-data-table');
+
+      fails = false;
+      await table.getByRole('button', { name: 'إعادة المحاولة' }).click();
+      await expect(table.getByRole('link', { name: 'سامي' })).toBeVisible();
+    });
+  }
 });

@@ -7,7 +7,7 @@ import {
   signal,
   OnInit,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -16,11 +16,11 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, debounceTime, of, startWith, switchMap, tap } from 'rxjs';
 import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  Loaded,
   HasPermissionDirective,
   PageHeader,
   PageQuery,
@@ -29,7 +29,7 @@ import {
   AppDatePipe,
 } from '@shared';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
-import { BranchOption, Page, RoleListItem, UserListItem } from '../data-access/models';
+import { BranchOption, RoleListItem, UserListItem } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { LocalNamePipe } from '../ui/local-name';
 
@@ -137,12 +137,14 @@ type StatusFilter = 'active' | 'inactive' | null;
 
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="filters().page"
       [pageSize]="filters().pageSize"
       [sort]="filters().sort"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       (pageChange)="onPage($event)"
     >
       <ng-template #cell let-row let-column="column">
@@ -210,7 +212,6 @@ export class UsersList implements OnInit {
   readonly sort = input<string>();
 
   protected readonly P = P;
-  protected readonly loading = signal(true);
   protected readonly roles = signal<RoleListItem[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
   private readonly translations = translationChanges();
@@ -250,32 +251,15 @@ export class UsersList implements OnInit {
     ];
   });
 
-  protected readonly result = toSignal(
-    toObservable(this.filters).pipe(
-      debounceTime(250),
-      tap(() => this.loading.set(true)),
-      switchMap((query) =>
-        this.api.users({ ...query, search: query.search?.trim() }).pipe(
-          catchError(() =>
-            of<Page<UserListItem>>({
-              items: [],
-              page: 1,
-              pageSize: query.pageSize,
-              totalCount: 0,
-            }),
-          ),
-        ),
-      ),
-      tap(() => this.loading.set(false)),
-      startWith<Page<UserListItem>>({ items: [], page: 1, pageSize: 20, totalCount: 0 }),
-    ),
-    { requireSync: true },
-  );
+  protected readonly list = Loaded.paged(() => {
+    const query = this.filters();
+    return this.api.users({ ...query, search: query.search?.trim() });
+  });
 
   ngOnInit(): void {
     this.api
       .roles({ page: 1, pageSize: 100, status: 'active' })
-      .subscribe((page) => this.roles.set(page.items));
+      .subscribe({ next: (page) => this.roles.set(page.items), error: () => this.roles.set([]) });
     this.api
       .branches()
       .subscribe({ next: (b) => this.branches.set(b), error: () => this.branches.set([]) });

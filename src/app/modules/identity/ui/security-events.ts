@@ -7,19 +7,19 @@ import {
   signal,
   OnInit,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import {
   DataTable,
   DataTableColumn,
   DateField,
   EmptyState,
+  Loaded,
   LevelBadge,
   PageQuery,
   translationChanges,
@@ -27,11 +27,9 @@ import {
   wholeDays,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
-import { BranchOption, Page, SecurityEventItem } from '../data-access/models';
+import { BranchOption, SecurityEventItem } from '../data-access/models';
 import { LocalNamePipe } from './local-name';
 import { SecurityEventDetails } from './security-event-details';
-
-const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 /**
  * Security activity (BR-IAM-006): who did what to whom, when, where and in which scope. With `userId` it is
@@ -124,11 +122,13 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
 
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="paging().page"
       [pageSize]="paging().pageSize"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       (pageChange)="paging.set($event)"
     >
       <ng-template #cell let-row let-column="column">
@@ -177,7 +177,6 @@ export class SecurityEvents implements OnInit {
   protected readonly from = signal<string | null>(null);
   protected readonly to = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(true);
   protected readonly types = signal<string[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
   private readonly translations = translationChanges();
@@ -208,19 +207,13 @@ export class SecurityEvents implements OnInit {
     ...wholeDays(this.from(), this.to()),
   }));
 
-  protected readonly result = toSignal(
-    toObservable(this.query).pipe(
-      debounceTime(150),
-      tap(() => this.loading.set(true)),
-      switchMap((query) => this.api.securityEvents(query).pipe(catchError(() => of(EMPTY)))),
-      tap(() => this.loading.set(false)),
-    ),
-    { initialValue: EMPTY },
-  );
+  protected readonly list = Loaded.paged(() => this.api.securityEvents(this.query()));
 
   ngOnInit(): void {
     if (this.filters()) {
-      this.api.securityEventTypes().subscribe((types) => this.types.set(types));
+      this.api
+        .securityEventTypes()
+        .subscribe({ next: (types) => this.types.set(types), error: () => this.types.set([]) });
       this.api
         .branches()
         .subscribe({ next: (b) => this.branches.set(b), error: () => this.branches.set([]) });

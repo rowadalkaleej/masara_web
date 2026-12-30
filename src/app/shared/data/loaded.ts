@@ -1,6 +1,6 @@
 import { Signal, computed, effect, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, Subject, catchError, map, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, Subject, catchError, debounceTime, map, of, switchMap } from 'rxjs';
 
 /** What a screen shows of something read from the API: the whole of it, or a part that `Loaded.map` takes from it. */
 export interface LoadedView<T> {
@@ -60,16 +60,38 @@ export class Loaded<T> implements LoadedView<T> {
   /**
    * Read when the component is first drawn, and again whenever a signal that `read` uses changes; the old value goes away
    * then, as it answers another question. `read` gives null while something that it needs is not chosen.
+   *
+   * @param about What the value is about, such as the id of a student: while it stays the same, the old value stays until the new one comes.
    */
-  static following<T>(read: () => Observable<T> | null): Loaded<T> {
+  static following<T>(read: () => Observable<T> | null, about?: () => unknown): Loaded<T> {
     const loaded = new Loaded(read);
+    let last: unknown;
     effect(() => {
       const request = read();
+      const now = about?.();
       untracked(() => {
-        loaded.value.set(null);
+        if (!about || now !== last || !request) loaded.value.set(null);
+        last = now;
         loaded.ask(request);
       });
     });
+    return loaded;
+  }
+
+  /**
+   * A page of a list, for `DataTable`: read when the component is first drawn, and again once the signals that `read` uses (search, filters,
+   * page) have been still for `wait` ms. The old rows stay until the new ones come. `read` gives null while there is nothing to list, as
+   * without a branch.
+   */
+  static paged<T>(read: () => Observable<T> | null, wait = 250): Loaded<T> {
+    const loaded = new Loaded(read);
+    const asked = toObservable(computed(read));
+    (wait ? asked.pipe(debounceTime(wait)) : asked)
+      .pipe(takeUntilDestroyed())
+      .subscribe((request) => {
+        if (!request) loaded.value.set(null);
+        loaded.ask(request);
+      });
     return loaded;
   }
 

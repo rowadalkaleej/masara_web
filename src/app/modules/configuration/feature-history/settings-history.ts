@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -13,15 +13,15 @@ import {
   DataTableColumn,
   DateField,
   EmptyState,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   PageQuery,
   translationChanges,
   wholeDays,
 } from '@shared';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ConfigurationApi } from '../data-access/configuration.api';
-import { Page, SettingCategory, SettingChange, SettingLevel } from '../data-access/models';
+import { SettingCategory, SettingChange, SettingLevel } from '../data-access/models';
 import { SettingValueText } from '../ui/setting-value';
 import { CONFIGURATION_ABOVE } from '../ui/pages-above';
 
@@ -143,11 +143,13 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
 
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="paging().page"
       [pageSize]="paging().pageSize"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       (pageChange)="paging.set($event)"
     >
       <ng-template #cell let-row let-column="column">
@@ -214,7 +216,6 @@ export class SettingsHistory {
   protected readonly categoryOptions = CATEGORIES;
   protected readonly levelOptions = LEVELS;
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
   private readonly translations = translationChanges();
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
@@ -243,24 +244,7 @@ export class SettingsHistory {
     ...wholeDays(this.from(), this.to()),
   }));
 
-  protected readonly result = toSignal(
-    toObservable(this.query).pipe(
-      switchMap((query) => {
-        this.loading.set(true);
-        return this.api.history(query).pipe(
-          catchError(() =>
-            of<Page<SettingChange>>({ items: [], page: 1, pageSize: 20, totalCount: 0 }),
-          ),
-          map((page) => {
-            this.loading.set(false);
-            return page;
-          }),
-        );
-      }),
-      startWith<Page<SettingChange>>({ items: [], page: 1, pageSize: 20, totalCount: 0 }),
-    ),
-    { requireSync: true },
-  );
+  protected readonly list = Loaded.paged(() => this.api.history(this.query()), 0);
 
   /** Values are shown as text; enum and language values are translated by their setting's key. */
   protected typeOf(row: SettingChange): 'enum' | 'language' | 'boolean' | 'string' {

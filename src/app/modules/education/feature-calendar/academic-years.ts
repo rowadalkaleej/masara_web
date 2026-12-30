@@ -14,6 +14,7 @@ import {
   DataTableColumn,
   EmptyState,
   LoadFailed,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   Skeleton,
@@ -24,7 +25,7 @@ import {
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
-import { AcademicYearDetails, AcademicYearItem, TermItem, YearStatus } from '../data-access/models';
+import { AcademicYearDetails, TermItem, YearStatus } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { DayRangePipe } from '../ui/day';
 import { TermDialog, TermDialogData, YearDialog, YearDialogData } from '../ui/calendar-dialogs';
@@ -49,6 +50,8 @@ export const YEAR_TONE: Record<string, TagTone> = {
     TranslocoPipe,
     PageHeader,
     EmptyState,
+    LoadFailed,
+    Skeleton,
     Tag,
     LocalNamePipe,
     DayRangePipe,
@@ -75,19 +78,25 @@ export const YEAR_TONE: Record<string, TagTone> = {
         'education.years.showArchived' | transloco
       }}</mat-slide-toggle>
     </div>
-    <div class="card list">
-      @for (y of years(); track y.id) {
-        <a class="row" [routerLink]="y.id">
-          <strong>{{ y | localName }}</strong>
-          <span class="muted">{{ y.startDate | dayRange: y.endDate }}</span>
-          <app-tag [tone]="tone[y.status]">{{
-            'education.status.' + y.status | transloco
-          }}</app-tag>
-        </a>
-      } @empty {
-        <app-empty-state [title]="'education.years.empty' | transloco" />
-      }
-    </div>
+    @if (years.failed()) {
+      <app-load-failed (retry)="years.reload()" />
+    } @else if (years.value(); as known) {
+      <div class="card list">
+        @for (y of known; track y.id) {
+          <a class="row" [routerLink]="y.id">
+            <strong>{{ y | localName }}</strong>
+            <span class="muted">{{ y.startDate | dayRange: y.endDate }}</span>
+            <app-tag [tone]="tone[y.status]">{{
+              'education.status.' + y.status | transloco
+            }}</app-tag>
+          </a>
+        } @empty {
+          <app-empty-state [title]="'education.years.empty' | transloco" />
+        }
+      </div>
+    } @else {
+      <app-skeleton kind="list" />
+    }
   `,
   styles: `
     .list {
@@ -124,12 +133,7 @@ export class AcademicYears {
   protected readonly tone = YEAR_TONE;
   protected readonly archived = signal(false);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.calendarManage));
-  protected readonly years = toSignal(
-    toObservable(this.archived).pipe(
-      switchMap((a) => this.api.years(a).pipe(catchError(() => of<AcademicYearItem[]>([])))),
-    ),
-    { initialValue: [] as AcademicYearItem[] },
-  );
+  protected readonly years = Loaded.following(() => this.api.years(this.archived()));
 
   protected async create(): Promise<void> {
     const ref = this.dialog.open<YearDialog, YearDialogData, AcademicYearDetails>(YearDialog, {

@@ -23,6 +23,7 @@ import {
   EmptyState,
   FormField,
   LoadFailed,
+  Loaded,
   LocalNamePipe,
   PageHeader,
   PageQuery,
@@ -36,11 +37,10 @@ import {
   translationChanges,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
-import { catchError, combineLatest, debounceTime, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import {
   AcademicYearItem,
-  Page,
   TeacherDetails,
   TeacherItem,
   TeacherRef,
@@ -49,8 +49,6 @@ import {
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
-
-const EMPTY: Page<TeacherItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 /** Identity answers some teacher errors (the account part); their keys live in the Education scope. */
 export function teacherErrorKey(e: ApiError): string | null {
@@ -195,7 +193,6 @@ export class TeacherSpecializationFields {
     PageHeader,
     DataTable,
     EmptyState,
-    LoadFailed,
     Tag,
     LocalNamePipe,
     DefinitionPicker,
@@ -257,50 +254,48 @@ export class TeacherSpecializationFields {
         />
       </div>
     </div>
-    @if (failed()) {
-      <app-load-failed (retry)="reload()" />
-    } @else {
-      <app-data-table
-        [columns]="columns()"
-        [items]="result().items"
-        [totalCount]="result().totalCount"
-        [page]="paging().page"
-        [pageSize]="paging().pageSize"
-        [loading]="loading()"
-        (pageChange)="paging.set($event)"
-      >
-        <ng-template #cell let-row let-column="column">
-          @switch (column.field) {
-            @case ('name') {
-              <a [routerLink]="row.userId">{{ personName(row) }}</a>
-            }
-            @case ('employeeCode') {
-              <span dir="ltr" class="mono">{{ row.employeeCode ?? '—' }}</span>
-            }
-            @case ('subjects') {
-              <span class="chips">
-                @for (s of row.subjects; track s.id) {
-                  <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
-                    s | localName
-                  }}</app-tag>
-                }
-              </span>
-            }
-            @case ('grades') {
-              <span class="chips">
-                @for (g of row.grades; track g.id) {
-                  <app-tag tone="neutral">{{ g | localName }}</app-tag>
-                }
-              </span>
-            }
-            @default {
-              {{ row[column.field] }}
-            }
+    <app-data-table
+      [columns]="columns()"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
+      [page]="paging().page"
+      [pageSize]="paging().pageSize"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
+      (pageChange)="paging.set($event)"
+    >
+      <ng-template #cell let-row let-column="column">
+        @switch (column.field) {
+          @case ('name') {
+            <a [routerLink]="row.userId">{{ personName(row) }}</a>
           }
-        </ng-template>
-        <app-empty-state empty [title]="'education.teachers.empty' | transloco" />
-      </app-data-table>
-    }
+          @case ('employeeCode') {
+            <span dir="ltr" class="mono">{{ row.employeeCode ?? '—' }}</span>
+          }
+          @case ('subjects') {
+            <span class="chips">
+              @for (s of row.subjects; track s.id) {
+                <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
+                  s | localName
+                }}</app-tag>
+              }
+            </span>
+          }
+          @case ('grades') {
+            <span class="chips">
+              @for (g of row.grades; track g.id) {
+                <app-tag tone="neutral">{{ g | localName }}</app-tag>
+              }
+            </span>
+          }
+          @default {
+            {{ row[column.field] }}
+          }
+        }
+      </ng-template>
+      <app-empty-state empty [title]="'education.teachers.empty' | transloco" />
+    </app-data-table>
   `,
   styles: `
     .chips {
@@ -322,9 +317,6 @@ export class TeachersList {
   protected readonly subjectId = signal<string | null>(null);
   protected readonly gradeId = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(true);
-  protected readonly failed = signal(false);
-  private readonly reloads = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.teachersManage));
   private readonly translations = translationChanges();
   protected readonly lang = toSignal(this.transloco.langChanges$, {
@@ -344,41 +336,17 @@ export class TeachersList {
     ];
   });
 
-  protected readonly result = toSignal(
-    combineLatest([
-      toObservable(this.context.activeBranchId),
-      toObservable(this.search),
-      toObservable(this.subjectId),
-      toObservable(this.gradeId),
-      toObservable(this.paging),
-      toObservable(this.reloads),
-    ]).pipe(
-      debounceTime(250),
-      switchMap(([branchId, search, subjectId, gradeId, paging]) => {
-        this.failed.set(false);
-        this.loading.set(!!branchId);
-        if (!branchId) return of(EMPTY);
-        return this.api
-          .teachers(branchId, { search: search.trim(), subjectId, gradeId, ...paging })
-          .pipe(
-            catchError(() => {
-              this.failed.set(true);
-              return of(EMPTY);
-            }),
-            map((p) => {
-              this.loading.set(false);
-              return p;
-            }),
-          );
-      }),
-      startWith(EMPTY),
-    ),
-    { requireSync: true },
-  );
-
-  protected reload(): void {
-    this.reloads.update((n) => n + 1);
-  }
+  protected readonly list = Loaded.paged(() => {
+    const branchId = this.context.activeBranchId();
+    return branchId
+      ? this.api.teachers(branchId, {
+          search: this.search().trim(),
+          subjectId: this.subjectId(),
+          gradeId: this.gradeId(),
+          ...this.paging(),
+        })
+      : null;
+  });
 
   protected personName(row: TeacherItem): string {
     return this.lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;
@@ -689,27 +657,35 @@ export class TeacherForm {
           </div>
         </form>
       }
-      <section class="card">
-        <h2 class="card-title">{{ 'education.teachers.assignments' | transloco }}</h2>
-        @if (canViewAssignments()) {
+      @if (canViewAssignments()) {
+        <section class="card">
+          <h2 class="card-title">{{ 'education.teachers.assignments' | transloco }}</h2>
           <a [routerLink]="['/education/assignments']" [queryParams]="{ teacher: t.userId }">{{
             'education.teachers.openAssignments' | transloco
           }}</a>
-        }
-        <ul class="plain">
-          @for (a of assignments(); track a.id) {
-            <li>
-              {{ 'education.assignments.kinds.' + a.kind | transloco }} ·
-              {{ 'education.assignments.roles.' + a.role | transloco }}
-              @if (!a.isRunning) {
-                <app-tag tone="neutral">{{ 'education.assignments.ended' | transloco }}</app-tag>
+          @if (assignments.value(); as known) {
+            <ul class="plain">
+              @for (a of known; track a.id) {
+                <li>
+                  {{ 'education.assignments.kinds.' + a.kind | transloco }} ·
+                  {{ 'education.assignments.roles.' + a.role | transloco }}
+                  @if (!a.isRunning) {
+                    <app-tag tone="neutral">{{
+                      'education.assignments.ended' | transloco
+                    }}</app-tag>
+                  }
+                </li>
+              } @empty {
+                <li class="muted">{{ 'education.teachers.noAssignments' | transloco }}</li>
               }
-            </li>
-          } @empty {
-            <li class="muted">{{ 'education.teachers.noAssignments' | transloco }}</li>
+            </ul>
+          } @else if (assignments.failed()) {
+            <app-load-failed (retry)="assignments.reload()" />
+          } @else {
+            <app-skeleton kind="list" />
           }
-        </ul>
-      </section>
+        </section>
+      }
     } @else if (failed()) {
       <app-load-failed (retry)="tryAgain()" />
     } @else if (branchId()) {
@@ -797,16 +773,12 @@ export class TeacherDetailsPage {
     { initialValue: null },
   );
 
-  protected readonly assignments = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.context.activeBranchId)]).pipe(
-      switchMap(([id, branchId]) =>
-        branchId && this.auth.hasPermission(P.assignmentsView)
-          ? this.api.assignments(branchId, { userId: id }).pipe(catchError(() => of([])))
-          : of([]),
-      ),
-    ),
-    { initialValue: [] },
-  );
+  protected readonly assignments = Loaded.following(() => {
+    const branchId = this.context.activeBranchId();
+    return branchId && this.canViewAssignments()
+      ? this.api.assignments(branchId, { userId: this.id() })
+      : null;
+  });
 
   protected readonly years = toSignal(
     this.api.years().pipe(catchError(() => of([] as AcademicYearItem[]))),

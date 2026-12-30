@@ -1,39 +1,40 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { LanguageService, PortalLinks } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, PageHeader, Tag } from '@shared';
-import { catchError, combineLatest, of, switchMap } from 'rxjs';
-import {
-  MyNotifications,
-  NotificationItem,
-  NotificationsApi,
-} from '../data-access/notifications.api';
-
-const EMPTY: MyNotifications = {
-  unreadCount: 0,
-  page: { items: [], page: 1, pageSize: 20, totalCount: 0 },
-};
+import { AppDatePipe, EmptyState, LoadFailed, Loaded, PageHeader, Skeleton, Tag } from '@shared';
+import { NotificationItem, NotificationsApi } from '../data-access/notifications.api';
 
 /** The signed-in user's notifications (F3, G1): newest first, unread and handled ones marked; opening one marks it
  * read, and so does its button, which does not open it. */
 @Component({
   selector: 'app-my-notifications',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, PageHeader, EmptyState, AppDatePipe, MatButton, MatSlideToggle, Tag],
+  imports: [
+    TranslocoPipe,
+    PageHeader,
+    EmptyState,
+    LoadFailed,
+    Skeleton,
+    AppDatePipe,
+    MatButton,
+    MatSlideToggle,
+    Tag,
+  ],
   template: `
     <app-page-header
       [title]="'notifications.title' | transloco"
-      [subtitle]="'notifications.unread' | transloco: { n: data().unreadCount }"
+      [subtitle]="
+        list.value() ? ('notifications.unread' | transloco: { n: list.value()!.unreadCount }) : ''
+      "
     >
       <div actions>
         <button
           matButton="outlined"
           type="button"
           (click)="readAll()"
-          [disabled]="!data().unreadCount"
+          [disabled]="!list.value()?.unreadCount"
         >
           {{ 'notifications.markAllRead' | transloco }}
         </button>
@@ -42,45 +43,51 @@ const EMPTY: MyNotifications = {
     <mat-slide-toggle [checked]="unreadOnly()" (change)="unreadOnly.set($event.checked)">
       {{ 'notifications.unreadOnly' | transloco }}
     </mat-slide-toggle>
-    <ul class="list">
-      @for (n of data().page.items; track n.id) {
-        <li [class.unread]="!n.readAt && !n.handledAt">
-          <button #item type="button" class="item" (click)="open(n)">
-            <strong>{{ title(n) }}</strong>
-            <span>{{ body(n) }}</span>
-            <bdi class="muted">{{ n.createdAt | appDate: 'datetime' }}</bdi>
-            @if (n.handledAt) {
-              <app-tag>{{ 'notifications.handled' | transloco }}</app-tag>
-            }
-          </button>
-          @if (!n.readAt && !n.handledAt) {
-            <!-- The button goes, so the message takes the focus. -->
-            <button matButton type="button" (click)="item.focus(); markRead(n)">
-              {{ 'notifications.markRead' | transloco }}
-              <span class="cdk-visually-hidden">{{ title(n) }}</span>
+    @if (list.failed()) {
+      <app-load-failed (retry)="list.reload()" />
+    } @else if (list.value(); as data) {
+      <ul class="list">
+        @for (n of data.page.items; track n.id) {
+          <li [class.unread]="!n.readAt && !n.handledAt">
+            <button #item type="button" class="item" (click)="open(n)">
+              <strong>{{ title(n) }}</strong>
+              <span>{{ body(n) }}</span>
+              <bdi class="muted">{{ n.createdAt | appDate: 'datetime' }}</bdi>
+              @if (n.handledAt) {
+                <app-tag>{{ 'notifications.handled' | transloco }}</app-tag>
+              }
             </button>
-          }
-        </li>
+            @if (!n.readAt && !n.handledAt) {
+              <!-- The button goes, so the message takes the focus. -->
+              <button matButton type="button" (click)="item.focus(); markRead(n)">
+                {{ 'notifications.markRead' | transloco }}
+                <span class="cdk-visually-hidden">{{ title(n) }}</span>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (!data.page.items.length) {
+        <app-empty-state [title]="'notifications.empty' | transloco" />
       }
-    </ul>
-    @if (!data().page.items.length) {
-      <app-empty-state [title]="'notifications.empty' | transloco" />
-    }
-    @if (data().page.totalCount > data().page.pageSize) {
-      <nav class="pager" [attr.aria-label]="'notifications.pages' | transloco">
-        <button matButton type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
-          {{ 'notifications.previous' | transloco }}
-        </button>
-        <span>{{ 'notifications.pageOf' | transloco: { page: page(), pages: pages() } }}</span>
-        <button
-          matButton
-          type="button"
-          [disabled]="page() >= pages()"
-          (click)="page.set(page() + 1)"
-        >
-          {{ 'notifications.next' | transloco }}
-        </button>
-      </nav>
+      @if (data.page.totalCount > data.page.pageSize) {
+        <nav class="pager" [attr.aria-label]="'notifications.pages' | transloco">
+          <button matButton type="button" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
+            {{ 'notifications.previous' | transloco }}
+          </button>
+          <span>{{ 'notifications.pageOf' | transloco: { page: page(), pages: pages() } }}</span>
+          <button
+            matButton
+            type="button"
+            [disabled]="page() >= pages()"
+            (click)="page.set(page() + 1)"
+          >
+            {{ 'notifications.next' | transloco }}
+          </button>
+        </nav>
+      }
+    } @else {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
@@ -129,18 +136,10 @@ export class MyNotificationsPage {
   private readonly links = inject(PortalLinks);
   protected readonly unreadOnly = signal(false);
   protected readonly page = signal(1);
-  private readonly reload = signal(0);
-  protected readonly data = toSignal(
-    combineLatest([
-      toObservable(this.unreadOnly),
-      toObservable(this.page),
-      toObservable(this.reload),
-    ]).pipe(
-      switchMap(([unread, page]) =>
-        this.api.mine({ unread, page, pageSize: 20 }).pipe(catchError(() => of(EMPTY))),
-      ),
-    ),
-    { initialValue: EMPTY },
+  /** Kept while it is read again, so that the message that has the focus stays. */
+  protected readonly list = Loaded.paged(
+    () => this.api.mine({ unread: this.unreadOnly(), page: this.page(), pageSize: 20 }),
+    0,
   );
 
   protected title(n: NotificationItem): string {
@@ -151,15 +150,14 @@ export class MyNotificationsPage {
     return this.language.code() === 'ar' ? n.bodyAr : n.bodyEn;
   }
 
-  protected readonly pages = computed(() =>
-    Math.max(1, Math.ceil(this.data().page.totalCount / this.data().page.pageSize)),
-  );
+  protected readonly pages = computed(() => {
+    const page = this.list.value()?.page;
+    return page ? Math.max(1, Math.ceil(page.totalCount / page.pageSize)) : 1;
+  });
 
   protected open(n: NotificationItem): void {
     const go = () =>
-      n.link?.startsWith('/')
-        ? void this.links.open(n.link, n.portal)
-        : this.reload.update((x) => x + 1);
+      n.link?.startsWith('/') ? void this.links.open(n.link, n.portal) : this.list.reload();
     if (n.readAt) {
       go();
       return;
@@ -169,11 +167,11 @@ export class MyNotificationsPage {
 
   /** Dismisses it without following its link. */
   protected markRead(n: NotificationItem): void {
-    const again = () => this.reload.update((x) => x + 1);
+    const again = () => this.list.reload();
     this.api.markRead(n.id).subscribe({ next: again, error: again });
   }
 
   protected readAll(): void {
-    this.api.markAllRead().subscribe(() => this.reload.update((x) => x + 1));
+    this.api.markAllRead().subscribe(() => this.list.reload());
   }
 }

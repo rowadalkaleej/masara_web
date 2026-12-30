@@ -1,7 +1,7 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Component, Provider, computed, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Translation, TranslocoTestingModule, provideTransloco } from '@jsverse/transloco';
 import {
   APP_CONFIG,
@@ -19,7 +19,12 @@ import {
   provideTheme,
 } from '@core';
 import { Observable, Subject, of } from 'rxjs';
-import { EnrolmentStatus, StudentDetails, SuspensionItem } from '../data-access/models';
+import {
+  EnrolmentStatus,
+  GuardianItem,
+  StudentDetails,
+  SuspensionItem,
+} from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { FileEnrolment } from './file-tabs';
 import { StudentFile } from './student-file';
@@ -215,6 +220,77 @@ describe('the student file', () => {
       expect(tags).not.toContain('students.guardians.hasAccess');
     });
   });
+
+  it('says "no guardians" in the overview only when that was read', async () => {
+    const answers: Subject<GuardianItem[]>[] = [];
+    const { fixture, el } = await open({
+      provide: StudentsApi,
+      useValue: {
+        student: () => of(student),
+        guardians: () => {
+          const answer = new Subject<GuardianItem[]>();
+          answers.push(answer);
+          return answer;
+        },
+        enrolments: () => of([]),
+        nationalities: () => of([]),
+        suspensions: () => of([]),
+      },
+    });
+    const overview = () => el.querySelector('.cards')!;
+    expect(overview().querySelector('app-skeleton')).not.toBeNull();
+    expect(overview().textContent).not.toContain('students.guardians.none');
+    answers[0].error({ status: 503, code: 'unexpected' });
+    await fixture.whenStable();
+    expect(overview().querySelector('app-skeleton')).toBeNull();
+    expect(overview().textContent).not.toContain('students.guardians.none');
+    overview().querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await fixture.whenStable();
+    answers[1].next([]);
+    await fixture.whenStable();
+    expect(overview().textContent).toContain('students.guardians.none');
+  });
+
+  it.each([
+    { permissions: ['students.scores.view', 'students.relations.view'], grades: true },
+    { permissions: ['students.results.approve'], grades: true },
+    { permissions: ['students.relations.view'], grades: false },
+    { permissions: [], grades: false },
+  ])(
+    'has the grades for who may read them, and opens the tab of a link: $permissions',
+    async ({ permissions, grades }) => {
+      const tab: StudentFileTab = {
+        key: 'other',
+        labelKey: 'tabs.other',
+        anyOf: ['other.view'],
+        scope: 'other',
+        load: () => Promise.resolve(TabStub),
+      };
+      const { fixture, el } = await open(
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => true,
+            permissions: () => new Set(),
+            hasPermission: (code: string) => permissions.includes(code),
+            hasPermissionAny: (codes: string[]) =>
+              codes.some((code) => code === 'other.view' || permissions.includes(code)),
+          },
+        },
+        { provide: STUDENT_FILE_TABS, multi: true, useValue: [tab] },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: of(convertToParamMap({ tab: 'other' })) },
+        },
+      );
+      await fixture.whenStable();
+      const tabs = [...el.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim());
+      expect(tabs.includes('students.tabs.grades')).toBe(grades);
+      expect(el.querySelector('[role=tab][aria-selected=true]')!.textContent).toContain(
+        'tabs.other',
+      );
+    },
+  );
 
   describe('the day the student left', () => {
     /** Riyadh is 3 hours ahead of UTC, so it was the next day there. */
