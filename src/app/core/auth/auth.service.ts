@@ -24,7 +24,7 @@ import { NavBadgesService } from '../navigation/nav-badges';
 import { openAgain } from '../navigation/open-again';
 import { APP_CONFIG } from '../config/app-config';
 import { isApiError } from '../http/api-error';
-import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
+import { REQUEST_BRANCH_ID, inBranch, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
 import { AUTH_ERROR, AuthResponse, AuthUser } from './auth.models';
 import { Portal, PortalSwitch } from './portal';
@@ -100,6 +100,7 @@ export class AuthService {
   private readonly session = signal<Session | null>(null);
   private readonly statusState = signal<AuthStatus>('unknown');
   private readonly grantedPermissions = signal<ReadonlySet<string>>(new Set());
+  private readonly grantedIn = signal<string | null>(null);
   private readonly guardian = signal(false);
   private readonly activePortal = signal<Portal | null>(null);
   private readonly heldPortals = signal<readonly Portal[]>([]);
@@ -131,7 +132,10 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.session() !== null);
   readonly accessToken = computed(() => this.session()?.accessToken ?? null);
   readonly user = computed(() => this.session()?.user ?? null);
+  /** Another set each time they are read, also with the same in it. */
   readonly permissions = this.grantedPermissions.asReadonly();
+  /** The branch that `permissions` are of. While the user switches to another branch, that is still the one before. */
+  readonly permissionsBranchId = this.grantedIn.asReadonly();
   /** Holds the Parent role, whatever else they hold. No permission says so: administrators hold every one. */
   readonly isGuardian = this.guardian.asReadonly();
   /** The portal the user works in: the branches and permissions are those of it. Null while not known. */
@@ -424,16 +428,19 @@ export class AuthService {
   }
 
   private fetchAccess(portal: Portal, context: HttpContext): Promise<Access> {
-    return firstValueFrom(
-      this.http.get<Access>(`${this.config.apiBaseUrl}/v1/identity/me/permissions`, {
-        params: { portal },
-        context,
-      }),
-    );
+    return firstValueFrom(this.readAccess(portal, context));
+  }
+
+  private readAccess(portal: Portal, context: HttpContext): Observable<Access> {
+    return this.http.get<Access>(`${this.config.apiBaseUrl}/v1/identity/me/permissions`, {
+      params: { portal },
+      context,
+    });
   }
 
   private useAccess(access: Access): void {
     this.grantedPermissions.set(new Set(access.permissions));
+    this.grantedIn.set(access.branchId);
     this.guardian.set(access.isGuardian ?? false);
     this.activePortal.set(access.portal ?? null);
     this.heldPortals.set(access.portals ?? []);
@@ -566,6 +573,16 @@ export class AuthService {
     void this.router.navigate([SIGN_IN_PATH], {
       queryParams: returnUrl && returnUrl !== '/' ? { returnUrl } : {},
     });
+  }
+
+  /**
+   * What the user may do in another of their branches, in the portal they work in; the active branch stays. For a record of that branch,
+   * which a link opened. Raises no message of its own.
+   */
+  permissionsIn(branchId: string): Observable<ReadonlySet<string>> {
+    return this.readAccess(this.portal() ?? 'staff', inBranch(branchId, silentErrors())).pipe(
+      map(({ permissions }) => new Set(permissions)),
+    );
   }
 
   hasPermission(permission: string | readonly string[]): boolean {

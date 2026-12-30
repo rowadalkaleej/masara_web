@@ -14,6 +14,7 @@ const empty = (): HomeData => ({
   waitingConversations: 0,
   overviewBranches: [],
   reportsOfWhoLeft: [],
+  failed: [],
   myStudents: [],
   uncoveredCareTeams: [],
   appointmentsToDecide: [],

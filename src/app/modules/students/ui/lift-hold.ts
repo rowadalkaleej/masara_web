@@ -3,6 +3,7 @@ import { ApiError, LanguageService, NotificationService } from '@core';
 import { ConfirmService } from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { ErasureApi } from '../data-access/erasure.api';
+import { StudentInBranch } from '../data-access/models';
 import { isolate } from './erasure-ui';
 import { personName, studentsErrorKey } from './student-ui';
 
@@ -12,7 +13,11 @@ export function holdLifter() {
   const confirm = inject(ConfirmService);
   const language = inject(LanguageService);
   const notifications = inject(NotificationService);
-  return async (studentId: string, nameAr: string, nameEn: string | null): Promise<boolean> => {
+  return async (
+    student: StudentInBranch,
+    nameAr: string,
+    nameEn: string | null,
+  ): Promise<boolean> => {
     const ok = await confirm.ask({
       titleKey: 'students.erasure.hold.liftTitle',
       messageKey: 'students.erasure.hold.liftMessage',
@@ -21,7 +26,7 @@ export function holdLifter() {
     });
     if (!ok) return false;
     try {
-      await firstValueFrom(api.liftHold(studentId), { defaultValue: undefined });
+      await firstValueFrom(api.liftHold(student), { defaultValue: undefined });
       notifications.success('students.erasure.hold.lifted');
     } catch (e) {
       const key = studentsErrorKey(e as ApiError);

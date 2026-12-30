@@ -16,13 +16,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { HOLD_REASONS, HoldReason } from '../data-access/erasure.models';
+import { StudentInBranch } from '../data-access/models';
 import { ErasureStudent, NamedStudent } from './erasure-student';
 import { TEXT_MAX, textOrNull } from './erasure-ui';
 import { formSender } from './form-sender';
 
-export interface HoldDialogData extends NamedStudent {
-  studentId: string;
-}
+export type HoldDialogData = NamedStudent & StudentInBranch;
 
 /** Places a hold on a student. Closes with true once it stands. */
 @Component({
@@ -132,7 +131,7 @@ export class HoldDialog {
   protected submit(): void {
     const { reason, note } = this.form.getRawValue();
     this.sender.send(
-      () => this.api.placeHold(this.data.studentId, { reason: reason!, note: textOrNull(note) }),
+      () => this.api.placeHold(this.data, { reason: reason!, note: textOrNull(note) }),
       () => this.ref.close(true),
     );
   }

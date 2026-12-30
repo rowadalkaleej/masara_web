@@ -132,6 +132,7 @@ export class HoldsTab {
   }
 
   protected async lift(h: ErasureHoldItem): Promise<void> {
-    if (await this.liftHold(h.studentId, h.studentNameAr, h.studentNameEn)) this.holds.reload();
+    const student = { id: h.studentId, branchId: h.branchId };
+    if (await this.liftHold(student, h.studentNameAr, h.studentNameEn)) this.holds.reload();
   }
 }

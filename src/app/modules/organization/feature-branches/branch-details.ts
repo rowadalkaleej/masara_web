@@ -187,7 +187,11 @@ const AUDIT_VIEW = 'audit.view';
         @if (canViewHistory()) {
           <mat-tab [label]="'audit.history' | transloco">
             <ng-template matTabContent>
-              <app-audit-table [load]="history" [references]="references" />
+              <app-audit-table
+                [load]="history"
+                [references]="references"
+                (refused)="historyRefused.set(true)"
+              />
             </ng-template>
           </mat-tab>
         }
@@ -263,7 +267,11 @@ export class BranchDetails implements OnInit {
   protected readonly logoUrl = signal<string | null>(null);
 
   protected readonly canViewUsers = computed(() => this.auth.permissions().has(USERS_VIEW));
-  protected readonly canViewHistory = computed(() => this.auth.permissions().has(AUDIT_VIEW));
+  /** By the answer of the API: it asks for the permission in this branch, which need not be the active one. */
+  protected readonly historyRefused = signal(false);
+  protected readonly canViewHistory = computed(
+    () => this.auth.permissions().has(AUDIT_VIEW) && !this.historyRefused(),
+  );
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.branchHistory(this.branchId(), page, pageSize);

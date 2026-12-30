@@ -541,6 +541,17 @@ describe('the page of an Age range', () => {
     expect(document.querySelector('mat-dialog-container')).toBeNull();
   });
 
+  it('offers no history any more once the API refused it', async () => {
+    const page = await open([...READER, 'audit.view']);
+    await page.click('audit.history');
+    page.http
+      .expectOne((r) => r.url === '/api/v1/audit')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    page.harness.detectChanges();
+    expect(page.el.textContent).not.toContain('audit.history');
+    expect(page.el.querySelector('app-load-failed')).toBeNull();
+  });
+
   it('shows the history, the default marks included, to who may read the audit', async () => {
     const page = await open([...READER, 'audit.view']);
     await page.click('audit.history');

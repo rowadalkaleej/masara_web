@@ -118,6 +118,11 @@ describe('a list that is read for the first time', () => {
       answer: () => settle((r) => r.flush(emptyAnswer(r.request.url))),
       /** Every request fails as when the server cannot be reached for a moment. */
       fail: () => settle((r) => r.flush(null, { status: 503, statusText: 'Service Unavailable' })),
+      /** As `answer`, but what `source` asks for gets `respond`. */
+      answerWith: (source: RegExp, respond: (request: TestRequest) => void) =>
+        settle((r) =>
+          source.test(r.request.url) ? respond(r) : r.flush(emptyAnswer(r.request.url)),
+        ),
       retry: () => {
         const buttons = [...el.querySelectorAll<HTMLButtonElement>('app-load-failed button')];
         expect(buttons).toHaveLength(1);
@@ -182,7 +187,66 @@ describe('a list that is read for the first time', () => {
       expect(el.querySelector('app-skeleton')).not.toBeNull();
       await answer();
       expect(el.textContent).toContain(empty);
-      expect(el.textContent).not.toContain('common.loadFailed');
+      expect(el.querySelector('app-load-failed')).toBeNull();
     },
   );
+
+  const named = { id: 'x1', code: 'X1', nameAr: 'Name', nameEn: 'Name', status: 'Active' };
+  const pageOf = { ...page, items: [named], totalCount: 1 };
+  it.each([
+    ['/identity/users', 'identity.users.role', 'identity.users.allRoles', /\/roles$/, pageOf],
+    [
+      '/identity/users',
+      'identity.users.branch',
+      'identity.users.allBranches',
+      /\/organization\/branches$/,
+      pageOf,
+    ],
+    [
+      '/identity/security-activity',
+      'identity.users.branch',
+      'identity.users.allBranches',
+      /\/organization\/branches$/,
+      pageOf,
+    ],
+    [
+      '/identity/security-activity',
+      'identity.events.type',
+      'identity.events.allTypes',
+      /\/types$/,
+      ['Name'],
+    ],
+    [
+      '/organization/branches',
+      'organization.fields.city',
+      'organization.branches.allCities',
+      /\/cities$/,
+      ['Name'],
+    ],
+    [
+      '/education/groups',
+      'education.fields.academicYear',
+      'education.groups.allYears',
+      /\/academic-years$/,
+      [named],
+    ],
+    ['/students', 'students.fields.year', 'students.list.anyYear', /\/academic-years$/, [named]],
+  ] as const)('a filter of %s says that its entries could not be loaded: %s', async (...filter) => {
+    const [url, name, all, source, entries] = filter;
+    const { el, answerWith } = await open(url);
+    await answerWith(source, (r) => r.flush(null, { status: 503, statusText: 'Unavailable' }));
+    const field = [...el.querySelectorAll('app-list-select')].find((f) =>
+      f.querySelector(`[aria-label="${name}"]`),
+    )!;
+    expect(field.textContent).toContain(all);
+    expect(field.querySelector('[role=status]')!.textContent).toBe('common.loadFailed');
+
+    field.querySelector<HTMLElement>('button[aria-label="common.retry"]')!.click();
+    await answerWith(source, (r) => r.flush(entries));
+    expect(field.querySelector('[role=status]')!.textContent).toBe('');
+    field.querySelector<HTMLElement>('mat-select')!.click();
+    await answerWith(source, (r) => r.flush(entries));
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    expect(options.map((o) => o.textContent.trim())).toEqual([all, expect.stringMatching(/Name$/)]);
+  });
 });

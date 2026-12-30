@@ -31,6 +31,7 @@ const two: Item = { id: '2', nameAr: 'ثان', nameEn: 'Two' };
     emptyKey="none"
     [formControl]="control"
     [list]="list"
+    [allText]="all()"
     (chosen)="chosen.push($event)"
   />`,
 })
@@ -40,6 +41,7 @@ class Host {
   readonly list = Loaded.following<Item[]>(() => (this.parent() ? this.request() : null));
   readonly control = new FormControl<string | null>(null, Validators.required);
   readonly chosen: Item[] = [];
+  readonly all = signal('');
 
   private request(): Observable<Item[]> {
     const answer = new Subject<Item[]>();
@@ -207,5 +209,49 @@ describe('ListSelect', () => {
     host.control.disable();
     await fixture.whenStable();
     expect(select().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  describe('with an entry for all', () => {
+    beforeEach(async () => {
+      host.all.set('All');
+      await fixture.whenStable();
+    });
+
+    it('shows and offers it from the start, and takes it back', async () => {
+      expect(select().textContent).toContain('All');
+      await open();
+      expect(optionTexts()).toEqual(['All', 'Loading']);
+      expect(options().map((o) => o.getAttribute('aria-disabled'))).toEqual(['false', 'true']);
+      await answer(one, two);
+      expect(optionTexts()).toEqual(['All', 'One', 'Two']);
+
+      options()[2].click();
+      await fixture.whenStable();
+      expect(host.control.value).toBe('2');
+      await open();
+      options()[0].click();
+      await fixture.whenStable();
+      expect(host.control.value).toBeNull();
+      expect(select().textContent).toContain('All');
+      expect(host.chosen).toEqual([two]);
+    });
+
+    it('says that the entries could not be loaded, and never "all" for one that was chosen', async () => {
+      await fail();
+      expect(select().textContent).toContain('All');
+      expect(status()).toBe('Not loaded');
+      await open();
+      expect(optionTexts()).toEqual(['All', 'Not loaded']);
+      await press('Escape', 27);
+
+      host.control.setValue('2');
+      await fixture.whenStable();
+      expect(select().textContent).toContain('Not loaded');
+      expect(select().textContent).not.toContain('All');
+
+      retry()!.click();
+      await answer(one, two);
+      expect(select().textContent).toContain('Two');
+    });
   });
 });

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, silentErrors, toParams } from '@core';
+import { APP_CONFIG, inBranch, silentErrors, toParams } from '@core';
 import { Observable } from 'rxjs';
 import { AuditPage } from '../ui/audit-table/audit-table';
 import {
@@ -46,16 +46,27 @@ export class DefinitionApi {
     return `${this.root}${this.path}`;
   }
 
-  list(query: DefinitionListQuery): Observable<DefinitionPage> {
-    return this.http.get<DefinitionPage>(this.base, { params: toParams(query) });
+  /** @param branchId As in `lookup`. */
+  list(query: DefinitionListQuery, branchId?: string): Observable<DefinitionPage> {
+    return this.http.get<DefinitionPage>(this.base, {
+      params: toParams(query),
+      context: inBranch(branchId),
+    });
   }
 
-  /** @param isSilent Raises no message: for the names of a history. */
-  lookup(query: LookupQuery = {}, isSilent = false): Observable<DefinitionSummary[]> {
+  /**
+   * @param isSilent Raises no message: for the names of a history.
+   * @param branchId Where the permission to read them is asked for, when that is not the active branch. The entries are those of the organization.
+   */
+  lookup(
+    query: LookupQuery = {},
+    isSilent = false,
+    branchId?: string,
+  ): Observable<DefinitionSummary[]> {
     const { ids, ...rest } = query;
     return this.http.get<DefinitionSummary[]>(`${this.base}/lookup`, {
       params: toParams({ ...rest, ids: ids?.length ? ids.join(',') : null }),
-      ...(isSilent && { context: silentErrors() }),
+      context: inBranch(branchId, isSilent ? silentErrors() : undefined),
     });
   }
 
@@ -104,6 +115,7 @@ export class DefinitionApi {
     return this.http.get<DefinitionRevision>(`${this.base}/${id}/revisions/${revision}`);
   }
 
+  /** Raises no message of its own, as `AuditTable` says it. */
   history(id: string, page: number, pageSize: number): Observable<AuditPage> {
     const entity = auditEntityOf(this.type);
     // A generic definition is read by its id alone, so that what its module keeps about it in another table
@@ -111,6 +123,7 @@ export class DefinitionApi {
     const source = entity === GENERIC_ENTITY ? { module: this.type.split('.')[0] } : { entity };
     return this.http.get<AuditPage>(`${this.root}/audit`, {
       params: toParams({ ...source, entityId: id, page, pageSize }),
+      context: silentErrors(),
     });
   }
 }

@@ -218,6 +218,7 @@ export class CopyGroupsDialog {
     MatInput,
     MatSelect,
     MatOption,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -227,14 +228,16 @@ export class CopyGroupsDialog {
     >
       <div actions class="actions">
         @if (canManage() && branch()) {
-          <button
-            matButton="outlined"
-            type="button"
-            [disabled]="!list.value()?.items.length"
-            (click)="copy()"
-          >
-            <mat-icon svgIcon="content_copy" /> {{ 'education.groups.copy' | transloco }}
-          </button>
+          @if (!years.failed()) {
+            <button
+              matButton="outlined"
+              type="button"
+              [disabled]="!list.value()?.items.length || !years.value()"
+              (click)="copy()"
+            >
+              <mat-icon svgIcon="content_copy" /> {{ 'education.groups.copy' | transloco }}
+            </button>
+          }
           <a matButton="filled" routerLink="new" [queryParams]="{ year: year() }">
             <mat-icon svgIcon="add" /> {{ 'education.groups.new' | transloco }}
           </a>
@@ -256,18 +259,13 @@ export class CopyGroupsDialog {
         <span class="filter-label" aria-hidden="true">{{
           'education.fields.academicYear' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="year()"
-            (ngModelChange)="year.set($event)"
-            [aria-label]="'education.fields.academicYear' | transloco"
-          >
-            <mat-option [value]="null">{{ 'education.groups.allYears' | transloco }}</mat-option>
-            @for (y of years(); track y.id) {
-              <mat-option [value]="y.id">{{ y | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          [ngModel]="year()"
+          (ngModelChange)="year.set($event)"
+          [list]="years"
+          [label]="'education.fields.academicYear' | transloco"
+          [allText]="'education.groups.allYears' | transloco"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
@@ -365,12 +363,7 @@ export class GroupsList {
     initialValue: this.transloco.getActiveLang(),
   });
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(catchError(() => of([] as AcademicYearItem[]))),
-    {
-      initialValue: [] as AcademicYearItem[],
-    },
-  );
+  protected readonly years = Loaded.now(() => this.api.years());
   protected readonly programs = toSignal(definitionNames(this.apis, 'education.program'), {
     initialValue: new Map(),
   });
@@ -413,9 +406,12 @@ export class GroupsList {
     return localName(names.get(id), this.lang());
   }
 
+  /** A year that could not be read is not "none". */
   protected yearName(id: string): string {
+    if (this.years.failed()) return this.transloco.translate('audit.nameUnavailable');
+    if (this.years.loading()) return '…';
     return localName(
-      this.years().find((y) => y.id === id),
+      this.years.value()?.find((y) => y.id === id),
       this.lang(),
     );
   }
@@ -427,7 +423,7 @@ export class GroupsList {
       CopyGroupsDialog,
       {
         data: {
-          years: this.years(),
+          years: this.years.value() ?? [],
           sourceYearId: this.year(),
           groups: this.list.value()?.items ?? [],
         },
@@ -874,7 +870,11 @@ export class GroupForm implements OnInit {
       @if (canViewHistory()) {
         <section class="card">
           <h2 class="card-title">{{ 'audit.history' | transloco }}</h2>
-          <app-audit-table [load]="history" [references]="references" />
+          <app-audit-table
+            [load]="history"
+            [references]="references"
+            (refused)="historyRefused.set(true)"
+          />
         </section>
       }
     } @else if (failed()) {
@@ -931,7 +931,11 @@ export class GroupDetailsPage {
     initialValue: this.transloco.getActiveLang(),
   });
   protected readonly canManage = computed(() => this.auth.hasPermission(P.groupsManage));
-  protected readonly canViewHistory = computed(() => this.auth.permissions().has('audit.view'));
+  /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
+  protected readonly historyRefused = signal(false);
+  protected readonly canViewHistory = computed(
+    () => this.auth.permissions().has('audit.view') && !this.historyRefused(),
+  );
 
   protected readonly years = toSignal(
     this.api.years(true).pipe(catchError(() => of([] as AcademicYearItem[]))),

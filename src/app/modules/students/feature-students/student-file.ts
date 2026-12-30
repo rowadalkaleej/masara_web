@@ -1,7 +1,9 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Signal,
   computed,
   effect,
   inject,
@@ -19,7 +21,6 @@ import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ApiError,
-  AuthService,
   NotificationService,
   STUDENT_ACTIONS,
   STUDENT_FILE_TABS,
@@ -39,6 +40,7 @@ import {
   HijriPipe,
   LoadFailed,
   Loaded,
+  LoadedView,
   LocalNamePipe,
   PageHeader,
   Tag,
@@ -46,7 +48,16 @@ import {
   namesByIds,
   Skeleton,
 } from '@shared';
-import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  combineLatest,
+  firstValueFrom,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { Answer, answered, ifAllowed } from '../data-access/answer';
 import {
   FamilyName,
@@ -54,7 +65,6 @@ import {
   STUDENT_STATUSES,
   StudentDetails,
   StudentStatus,
-  YearResults,
 } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
@@ -65,6 +75,7 @@ import { ErasureDialogs } from '../ui/erasure-dialogs';
 import { BarAction, FileAction, RunningAction } from '../ui/file-action';
 import { erasureOnFile } from '../ui/student-erasure';
 import { Suspensions, suspensionActions } from '../ui/student-suspension';
+import { StudentPermissions } from '../ui/student-permissions';
 import { StudentPhoto } from '../ui/student-photo';
 import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import {
@@ -78,8 +89,10 @@ import {
 import { FilePersonal } from './file-personal';
 import { STUDENTS_ABOVE } from '../ui/pages-above';
 
-/** How many buttons the title bar has at most beside "More". */
-const IN_BAR = 3;
+/** How many buttons the title bar has at most beside "More": on a phone there is room for one. */
+const IN_BAR = { phone: 1, desktop: 3 };
+/** Where a row of a list becomes a card too. */
+const PHONE = '(max-width: 639.98px)';
 
 /**
  * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
@@ -122,7 +135,10 @@ const IN_BAR = 3;
     MatMenuTrigger,
     Skeleton,
   ],
-  providers: [ErasureDialogs],
+  providers: [
+    ErasureDialogs,
+    { provide: StudentPermissions, useFactory: () => inject(StudentFile).permissions },
+  ],
   template: `
     @if (notFound()) {
       <div class="card">
@@ -230,6 +246,9 @@ const IN_BAR = 3;
           }
         </div>
       </section>
+      @if (permissions.failed()) {
+        <app-load-failed (retry)="permissions.reload()" />
+      }
       @if (suspensions.failed()) {
         <app-load-failed (retry)="suspensions.reload()" />
       }
@@ -297,15 +316,24 @@ const IN_BAR = 3;
         <mat-tab [label]="'students.tabs.family' | transloco">
           <ng-template matTabContent>
             <div class="tab has-gap">
-              <app-file-family [student]="s" [isSuspended]="isSuspended()" (changed)="refresh()" />
+              <app-file-family
+                [student]="s"
+                [relations]="relations"
+                [isSuspended]="isSuspended()"
+                (changed)="refresh()"
+              />
             </div>
           </ng-template>
         </mat-tab>
-        @if (canViewRelations()) {
+        @if (hasRelations()) {
           <mat-tab [label]="'students.tabs.relations' | transloco">
             <ng-template matTabContent>
               <div class="tab has-gap">
-                <app-file-relations [student]="s" [isSuspended]="isSuspended()" />
+                <app-file-relations
+                  [student]="s"
+                  [relations]="relations"
+                  [isSuspended]="isSuspended()"
+                />
               </div>
             </ng-template>
           </mat-tab>
@@ -340,12 +368,14 @@ const IN_BAR = 3;
             </ng-template>
           </mat-tab>
         }
-        @if (canViewHistory()) {
+        @if (hasHistory()) {
           <mat-tab [label]="'students.tabs.history' | transloco">
             <ng-template matTabContent>
               <div class="tab has-gap">
                 <app-suspensions [suspensions]="suspensions.value() ?? []" />
-                <app-audit-table [load]="history" [references]="references" />
+                @if (hasLog()) {
+                  <app-audit-table [load]="history" [references]="references" />
+                }
               </div>
             </ng-template>
           </mat-tab>
@@ -402,7 +432,8 @@ export class StudentFile implements HasUnsavedChanges {
   private readonly more = viewChild<MatMenuTrigger>('more');
   private readonly photo = viewChild<ElementRef<HTMLInputElement>>('photo');
   private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
+  /** Its parts get it by injection. */
+  readonly permissions = new StudentPermissions(computed(() => this.student()?.branchId ?? null));
   private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
   private readonly notifications = inject(NotificationService);
@@ -419,21 +450,20 @@ export class StudentFile implements HasUnsavedChanges {
         (this.student()?.status !== 'Suspended' || !['Applicant', 'Active'].includes(st)),
     ),
   );
-  private readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
-  private readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
-  protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
-  protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
+  private readonly canManage = computed(() => this.permissions.has(SP.studentsManage));
+  private readonly canChangeId = computed(() => this.permissions.has(SP.idNumberChange));
+  private readonly canViewHistory = computed(() => this.permissions.has(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */
   private readonly contributedTabs = (inject(STUDENT_FILE_TABS, { optional: true }) ?? []).flat();
   protected readonly extraTabs = computed(() =>
-    this.contributedTabs.filter((t) => this.auth.hasPermissionAny(t.anyOf)),
+    this.contributedTabs.filter((t) => this.permissions.hasAny(t.anyOf)),
   );
   /** Actions other modules contribute, shown by permission and by the student's status. */
   private readonly contributedActions = (inject(STUDENT_ACTIONS, { optional: true }) ?? []).flat();
   private readonly extraActions = computed(() => {
     const status = this.student()?.status;
     return this.contributedActions.filter(
-      (a) => !!status && a.statuses.includes(status) && this.auth.hasPermissionAny(a.anyOf),
+      (a) => !!status && a.statuses.includes(status) && this.permissions.hasAny(a.anyOf),
     );
   });
   /** The student as the links and marks of other modules get it. */
@@ -522,37 +552,30 @@ export class StudentFile implements HasUnsavedChanges {
     (this.suspensions.value() ?? []).filter((s) => !s.endedAt),
   );
 
-  /** Whether this person may read them is for the API to say, by their roles in the branch of the student. */
-  private readonly results = Loaded.following(
-    () => {
-      const student = this.student();
-      return student && ifAllowed(this.api.results(student.id));
-    },
-    () => this.student()?.id,
-  );
+  /** Whether this person may read these is for the API to say, by their roles in the branch of the student. */
+  private readonly results = this.ifGiven((id) => this.api.results(id));
   protected readonly grades = this.results.map(({ given }) => given);
-  /** Once that is known. While they are read again after a failure, the tab stays. */
-  protected readonly hasGrades = linkedSignal<GradesState, boolean>({
-    source: () => ({
-      studentId: this.student()?.id,
-      answer: this.results.value(),
-      failed: this.results.failed(),
-    }),
-    computation: ({ studentId, answer, failed }, before) =>
-      answer
-        ? answer.given !== null
-        : failed || (before?.source.studentId === studentId && before?.value === true),
-  });
+  protected readonly hasGrades = this.tabOf(this.results);
+  protected readonly relations = this.ifGiven((id) => this.api.relations(id));
+  protected readonly hasRelations = this.tabOf(this.relations);
+  /** The least that tells whether the API gives the log: to who may read it in the whole organization, whatever they hold in a branch. */
+  private readonly log = this.ifGiven((id) =>
+    this.canViewHistory() ? this.api.history(id, 1, 1) : null,
+  );
+  protected readonly hasLog = this.tabOf(this.log);
+  protected readonly hasHistory = computed(
+    () => this.canViewHistory() && (this.hasLog() || !!this.suspensions.value()?.length),
+  );
 
   /** The tabs in their order. A tab can come later, so the one that is open is known by its key. */
   protected readonly tabs = computed(() => [
     ...['overview', 'personal', 'family'],
-    ...(this.canViewRelations() ? ['relations'] : []),
+    ...(this.hasRelations() ? ['relations'] : []),
     'enrolment',
     ...(this.hasGrades() ? ['grades'] : []),
     'previousSchools',
     ...this.extraTabs().map(({ key }) => contributedTab(key)),
-    ...(this.canViewHistory() ? ['history'] : []),
+    ...(this.hasHistory() ? ['history'] : []),
   ]);
   protected readonly tab = signal('overview');
   protected readonly tabIndex = computed(() => Math.max(0, this.tabs().indexOf(this.tab())));
@@ -583,14 +606,21 @@ export class StudentFile implements HasUnsavedChanges {
     ];
   });
   private readonly suspending = suspensionActions({
+    permissions: this.permissions,
     student: this.student,
     stands: computed(() => this.standing().length > 0),
     changed: () => this.refresh(),
   });
-  private readonly erasure = erasureOnFile(this.student);
+  private readonly erasure = erasureOnFile(this.student, this.permissions);
   protected readonly onHold = this.erasure.onHold;
+  private readonly room = toSignal(
+    inject(BreakpointObserver)
+      .observe(PHONE)
+      .pipe(map(({ matches }) => (matches ? IN_BAR.phone : IN_BAR.desktop))),
+    { initialValue: IN_BAR.desktop },
+  );
   /** The rest is in the menu "More", so that the title bar stays on one row. */
-  protected readonly inBar = computed(() => this.fromModules().slice(0, IN_BAR));
+  protected readonly inBar = computed(() => this.fromModules().slice(0, this.room()));
   protected readonly inMenu = computed<FileAction[]>(() => {
     const s = this.student();
     if (!s) return [];
@@ -610,7 +640,7 @@ export class StudentFile implements HasUnsavedChanges {
       run: () => this.changeId(s),
     };
     return [
-      ...this.fromModules().slice(IN_BAR),
+      ...this.fromModules().slice(this.room()),
       ...(this.canManage() ? manage : []),
       ...this.suspending(),
       ...(this.canChangeId() ? [changeId] : []),
@@ -647,7 +677,7 @@ export class StudentFile implements HasUnsavedChanges {
   });
 
   protected readonly history = (page: number, pageSize: number) =>
-    this.api.history('Student', this.id(), page, pageSize);
+    this.api.history(this.id(), page, pageSize);
   private readonly nationalityNames = namesByIds((ids) => this.api.listNames(ids));
   protected readonly references: AuditReferences = {
     BranchId: namesOfBranches(),
@@ -663,6 +693,33 @@ export class StudentFile implements HasUnsavedChanges {
     effect(() => {
       const key = this.openTab();
       if (key) this.tab.set(contributedTab(key));
+    });
+  }
+
+  /** A part of the file, read again with it: each change of it gives another student. `read` gives null for a part that is not asked for. */
+  private ifGiven<T>(read: (studentId: string) => Observable<T> | null): Loaded<Answer<T>> {
+    return Loaded.following(
+      () => {
+        const student = this.student();
+        const part = student && read(student.id);
+        return part && ifAllowed(part);
+      },
+      () => this.student()?.id,
+    );
+  }
+
+  /** Whether its tab is there: once it is known that it was given. While it is read again after a failure, the tab stays. */
+  private tabOf(part: LoadedView<Answer<unknown>>): Signal<boolean> {
+    return linkedSignal<TabState, boolean>({
+      source: () => ({
+        studentId: this.student()?.id,
+        answer: part.value(),
+        failed: part.failed(),
+      }),
+      computation: ({ studentId, answer, failed }, before) =>
+        answer
+          ? answer.given !== null
+          : failed || (before?.source.studentId === studentId && before?.value === true),
     });
   }
 
@@ -755,9 +812,9 @@ export class StudentFile implements HasUnsavedChanges {
   }
 }
 
-interface GradesState {
+interface TabState {
   studentId: string | undefined;
-  answer: Answer<YearResults[]> | null;
+  answer: Answer<unknown> | null;
   failed: boolean;
 }
 

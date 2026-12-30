@@ -11,7 +11,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { ApiError, AuthService, BranchContextService, NotificationService } from '@core';
+import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   ConfirmService,
@@ -36,10 +36,11 @@ import {
   GuardianItem,
   PreviousSchoolItem,
   StudentDetails,
+  StudentRelations,
   YearResults,
 } from '../data-access/models';
 import { SP } from '../data-access/permissions';
-import { ifAllowed } from '../data-access/answer';
+import { Answer } from '../data-access/answer';
 import { StudentsApi } from '../data-access/students.api';
 import {
   EnrolmentAction,
@@ -52,6 +53,7 @@ import { FamilyFields, familyForm, familyValue, resetFamily } from '../ui/family
 import { GuardianDialog, GuardianDialogData } from '../ui/guardian-dialog';
 import { ResultsView } from '../ui/results-view';
 import { StatusTag } from '../ui/status-tag';
+import { StudentPermissions } from '../ui/student-permissions';
 import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import { YearResultDialog, YearResultDialogData } from '../ui/year-result-dialog';
 
@@ -87,10 +89,14 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
     </div>
     <div class="g-body">
       @if (g().parent.phone; as p) {
-        <a [href]="'tel:' + p" dir="ltr">{{ p | localPhone }}</a>
+        <a [href]="'tel:' + p"
+          ><bdi dir="ltr">{{ p | localPhone }}</bdi></a
+        >
       }
       @if (g().parent.email; as e) {
-        <a [href]="'mailto:' + e" dir="ltr">{{ e }}</a>
+        <a [href]="'mailto:' + e"
+          ><bdi dir="ltr">{{ e }}</bdi></a
+        >
       }
       @if (g().parent.occupation; as o) {
         <span>{{ o }}</span>
@@ -184,8 +190,8 @@ export class GuardianCard {
       }
     </section>
 
-    @if (relations.failed()) {
-      <app-load-failed (retry)="relations.reload()" />
+    @if (relations().failed()) {
+      <app-load-failed (retry)="relations().reload()" />
     } @else if (!isRefused()) {
       @if (known()?.family; as f) {
         <section class="card">
@@ -309,19 +315,21 @@ export class GuardianCard {
 })
 export class FileFamily {
   private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
+  private readonly permissions = inject(StudentPermissions);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
 
   readonly student = input.required<StudentDetails>();
+  /** Read by the file. The API gives the family record and the brothers and sisters only to who may see the relations. */
+  readonly relations = input.required<LoadedView<Answer<StudentRelations>>>();
   readonly isSuspended = input<boolean | null>(false);
   readonly changed = output<void>();
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = familyForm();
-  protected readonly canManageParents = computed(() => this.auth.hasPermission(SP.parentsManage));
+  protected readonly canManageParents = computed(() => this.permissions.has(SP.parentsManage));
 
   private readonly studentId = computed(() => this.student().id);
   /** Read again with the file: each change of it gives another student. */
@@ -329,13 +337,8 @@ export class FileFamily {
     () => this.api.guardians(this.student().id),
     this.studentId,
   );
-  /** The API gives the family record and the brothers and sisters only to who may see the relations in the branch of the student. */
-  protected readonly relations = Loaded.following(
-    () => ifAllowed(this.api.relations(this.student().id)),
-    this.studentId,
-  );
-  protected readonly known = computed(() => this.relations.value()?.given ?? null);
-  protected readonly isRefused = computed(() => this.relations.value()?.given === null);
+  protected readonly known = computed(() => this.relations().value()?.given ?? null);
+  protected readonly isRefused = computed(() => this.relations().value()?.given === null);
 
   protected headName(f: FamilyDetails): string {
     const head = this.known()?.guardians.find((g) => g.userId === f.headUserId);
@@ -429,7 +432,7 @@ export class FileFamily {
   private done(): void {
     this.notifications.success('students.saved');
     this.guardians.reload();
-    this.relations.reload();
+    this.relations().reload();
     this.changed.emit();
   }
 }
@@ -461,16 +464,16 @@ export class FileFamily {
     Skeleton,
   ],
   template: `
-    @if (relations.failed()) {
-      <app-load-failed (retry)="relations.reload()" />
+    @if (relations().failed()) {
+      <app-load-failed (retry)="relations().reload()" />
     } @else {
       <section class="card">
         <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
         <app-data-table
           dataKey="userId"
           [columns]="columns()"
-          [items]="relations.value()?.guardians ?? []"
-          [loading]="relations.loading()"
+          [items]="known()?.guardians ?? []"
+          [loading]="relations().loading()"
           [paginated]="false"
         >
           <app-empty-state empty [title]="'students.guardians.none' | transloco" />
@@ -503,9 +506,9 @@ export class FileFamily {
         @if (error(); as e) {
           <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
-        @if (relations.value(); as known) {
+        @if (known(); as r) {
           <ul class="plain">
-            @for (s of known.siblings; track s.studentId) {
+            @for (s of r.siblings; track s.studentId) {
               <li class="row">
                 @if (s.isLimited) {
                   <span>{{ s | studentName }}</span>
@@ -580,16 +583,17 @@ export class FileFamily {
 })
 export class FileRelations {
   private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
-  private readonly context = inject(BranchContextService);
+  private readonly permissions = inject(StudentPermissions);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
+  /** Read by the file, which has this tab only for who may read them. */
+  readonly relations = input.required<LoadedView<Answer<StudentRelations>>>();
   readonly isSuspended = input<boolean | null>(false);
   protected readonly error = signal<string | null>(null);
   protected number = '';
-  protected readonly canManage = computed(() => this.auth.hasPermission(SP.relationsManage));
-  protected readonly relations = Loaded.following(() => this.api.relations(this.student().id));
+  protected readonly canManage = computed(() => this.permissions.has(SP.relationsManage));
+  protected readonly known = computed(() => this.relations().value()?.given ?? null);
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
@@ -602,14 +606,13 @@ export class FileRelations {
     ];
   });
 
-  /** Finds the other student by number in the branch, then links them. */
+  /** Finds the other student by number in the branch of this one, then links them. */
   protected link(): void {
     const number = this.number.trim();
-    const branchId = this.context.activeBranchId();
-    if (!number || !branchId) return;
+    if (!number) return;
     this.error.set(null);
     this.api
-      .students({ branchId, search: number, page: 1, pageSize: 5 })
+      .students({ branchId: this.student().branchId, search: number, page: 1, pageSize: 5 })
       .pipe(
         switchMap((p) => {
           const other =
@@ -622,7 +625,7 @@ export class FileRelations {
       .subscribe({
         next: () => {
           this.number = '';
-          this.relations.reload();
+          this.relations().reload();
         },
         error: (e: ApiError) =>
           this.error.set(
@@ -635,7 +638,7 @@ export class FileRelations {
 
   protected unlink(otherId: string): void {
     this.api.removeSibling(this.student().id, otherId).subscribe({
-      next: () => this.relations.reload(),
+      next: () => this.relations().reload(),
       error: (e: ApiError) => this.error.set(studentsErrorKey(e)),
     });
   }
@@ -730,13 +733,13 @@ export class FileRelations {
 })
 export class FileEnrolment {
   private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
+  private readonly permissions = inject(StudentPermissions);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   readonly student = input.required<StudentDetails>();
   readonly changed = output<void>();
-  protected readonly canManage = computed(() => this.auth.hasPermission(SP.enrolmentsManage));
-  protected readonly canTransfer = computed(() => this.auth.hasPermission(SP.transfer));
+  protected readonly canManage = computed(() => this.permissions.has(SP.enrolmentsManage));
+  protected readonly canTransfer = computed(() => this.permissions.has(SP.transfer));
   /** Read again with the file: each change of it gives another student. */
   protected readonly enrolments = Loaded.following(
     () => this.api.enrolments(this.student().id),
@@ -821,14 +824,14 @@ export class FileEnrolment {
 })
 export class FilePreviousSchools {
   private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
+  private readonly permissions = inject(StudentPermissions);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
   readonly changed = output<void>();
-  protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+  protected readonly canManage = computed(() => this.permissions.has(SP.studentsManage));
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
@@ -893,12 +896,12 @@ export class FilePreviousSchools {
   `,
 })
 export class FileGrades {
-  private readonly auth = inject(AuthService);
+  private readonly permissions = inject(StudentPermissions);
   private readonly dialog = inject(MatDialog);
   /** Read by the file, which has this tab only for who may read them. */
   readonly results = input.required<LoadedView<YearResults[] | null>>();
   protected readonly canEditYear = computed(
-    () => this.auth.hasPermission(SP.scoresEnter) || this.auth.hasPermission(SP.resultsApprove),
+    () => this.permissions.has(SP.scoresEnter) || this.permissions.has(SP.resultsApprove),
   );
 
   protected editYear(year: YearResults): void {
@@ -906,7 +909,7 @@ export class FileGrades {
       .open<YearResultDialog, YearResultDialogData>(YearResultDialog, {
         width: '44rem',
         maxWidth: 'calc(100vw - 32px)',
-        data: { year, canApprove: this.auth.hasPermission(SP.resultsApprove) },
+        data: { year, canApprove: this.permissions.has(SP.resultsApprove) },
       })
       .afterClosed()
       .subscribe(() => this.results().reload());

@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { EffectiveSettingsService, LanguageService } from '@core';
@@ -308,7 +309,9 @@ function idOf(row: AuditEntry): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [AuditTable],
   providers: [DefinitionHistoryReader],
-  template: `<app-audit-table [load]="load()" [describe]="reader.describe" />`,
+  template: `
+    <app-audit-table [load]="load()" [describe]="reader.describe" (refused)="refused.emit()" />
+  `,
 })
 export class DefinitionHistory {
   private readonly apis = inject(DefinitionApis);
@@ -318,6 +321,8 @@ export class DefinitionHistory {
   readonly id = input.required<string>();
   /** Reads the history again whenever this changes. */
   readonly version = input(0);
+  /** As of `AuditTable`. */
+  readonly refused = output<void>();
 
   protected readonly load = computed(() => {
     this.version();

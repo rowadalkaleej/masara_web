@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { APP_CONFIG } from '../config/app-config';
 import { authInterceptor } from '../http/auth.interceptor';
 import { errorInterceptor } from '../http/error.interceptor';
+import { inBranch, silentErrors } from '../http/http-context';
 import { AuthService, RefreshDroppedError } from './auth.service';
 import { BranchContextService } from '../branch/branch-context.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -166,6 +167,40 @@ describe('AuthService branch context', () => {
 
     expect(context.activeBranchId()).toBe('ruh');
     expect(auth.hasPermission('identity.roles.view')).toBe(true);
+  });
+
+  it('a refusal of another branch than the active one is left to who asked, and moves nobody', async () => {
+    await signIn('ruh', ['students.view']);
+    const [http, notifications] = [TestBed.inject(HttpClient), TestBed.inject(NotificationService)];
+    const badges = TestBed.inject(NavBadgesService);
+    badges.set({ '/conversations/inbox': 3 });
+    const refuse = async (context?: HttpContext) => {
+      const asked = firstValueFrom(http.get('/api/v1/audit', { context })).catch((e) => e.code);
+      controller
+        .expectOne('/api/v1/audit')
+        .flush(
+          { code: 'identity.scope.branch_not_accessible' },
+          { status: 403, statusText: 'Forbidden' },
+        );
+      return asked;
+    };
+    const said = () => notifications.notifications().map((n) => n.messageKey);
+
+    expect(await refuse(inBranch('jed', silentErrors()))).toBe(
+      'identity.scope.branch_not_accessible',
+    );
+    expect(said()).toEqual([]);
+    await refuse(inBranch('jed'));
+    expect(said()).toEqual(['errors.forbidden']);
+    expect(context.activeBranchId()).toBe('ruh');
+    expect(badges.counts().size).toBe(1);
+    controller.expectNone((r) => r.url === '/api/v1/identity/me/branches');
+
+    // The active branch, by its name.
+    await refuse(inBranch('ruh'));
+    expect(context.activeBranchId()).toBeNull();
+    await flushAccess(controller, [branch('jed', 'JED')]);
+    expect(context.activeBranchId()).toBe('jed');
   });
 
   it('the timed refresh picks up a newly assigned branch and keeps the chosen one', async () => {

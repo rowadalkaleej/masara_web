@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -11,8 +11,18 @@ import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, ListSelect, Loaded, LocalNamePipe, SectionTitle } from '@shared';
+import { LanguageService } from '@core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  DateField,
+  FormField,
+  ListSelect,
+  Loaded,
+  LoadedView,
+  SectionTitle,
+  localName,
+  translationChanges,
+} from '@shared';
 import { shareReplay } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -20,6 +30,7 @@ import {
   ID_TYPES,
   IdType,
   LANGUAGES,
+  NamedItem,
   StudentDetails,
   StudentInput,
 } from '../data-access/models';
@@ -241,6 +252,9 @@ function typedIn(control: AbstractControl): AbstractControl[] {
     : [control];
 }
 
+/** An entry of the list of nationalities. One that is no longer active is there for the student who has it. */
+type Country = Omit<NamedItem, 'code'> & { isInactive?: true };
+
 type TextKey =
   | 'birthCity'
   | 'birthRegion'
@@ -286,7 +300,6 @@ export const LTR_FIELDS: readonly string[] = [
     TranslocoPipe,
     DateField,
     FormField,
-    LocalNamePipe,
     NameFields,
     AddressFields,
     MatFormField,
@@ -342,7 +355,8 @@ export const LTR_FIELDS: readonly string[] = [
           <app-list-select
             inputId="nationalityId"
             formControlName="nationalityId"
-            [list]="nationalities"
+            [list]="nationalityChoices"
+            [textOf]="countryName()"
           />
         </app-form-field>
         <app-form-field
@@ -391,8 +405,8 @@ export const LTR_FIELDS: readonly string[] = [
               formControlName="birthCountryId"
             >
               <mat-option value="">—</mat-option>
-              @for (n of nationalities.value(); track n.id) {
-                <mat-option [value]="n.id">{{ n | localName }}</mat-option>
+              @for (n of countryChoices.value(); track n.id) {
+                <mat-option [value]="n.id">{{ countryName()(n) }}</mat-option>
               }
             </mat-select>
           </mat-form-field>
@@ -572,13 +586,44 @@ export const LTR_FIELDS: readonly string[] = [
 })
 export class StudentPersonalFields {
   private readonly api = inject(StudentsApi);
+  private readonly language = inject(LanguageService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   readonly form = input.required<StudentForm>();
+  /** What is recorded of the student. Each field goes on to offer its own entry, also one that is no longer active. */
+  readonly recorded = input<Pick<StudentDetails, 'nationalityId' | 'birthCountryId'> | null>(null);
   /** The student number preview under the ID ("RA" + ID, S18); empty to hide it. */
   readonly numberPrefix = input<string>('');
   /** Off where the title of the page has the name. */
   readonly hasNamePreview = input(true);
 
-  protected readonly nationalities = Loaded.now(() => nationalityList(this.api));
+  private readonly nationalities = Loaded.now(() => nationalityList(this.api));
+  /** The ids that are recorded but not in the list, as one text: another student with the same ones asks for nothing new. */
+  private readonly inactiveIds = computed(() => {
+    const active = this.nationalities.value();
+    const { nationalityId, birthCountryId } = this.recorded() ?? {};
+    return active
+      ? [...new Set([nationalityId, birthCountryId])]
+          .filter((id) => id && !active.some((n) => n.id === id))
+          .join()
+      : '';
+  });
+  private readonly inactive = Loaded.following(() =>
+    this.inactiveIds() ? this.api.listNames(this.inactiveIds().split(',')) : null,
+  );
+  protected readonly nationalityChoices = this.choicesWith(() => this.recorded()?.nationalityId);
+  protected readonly countryChoices = this.choicesWith(() => this.recorded()?.birthCountryId);
+  protected readonly countryName = computed(() => {
+    this.translations();
+    const language = this.language.code();
+    return ({ nameAr, nameEn, isInactive }: Country): string => {
+      if (!isInactive) return localName(language, nameAr, nameEn);
+      const name =
+        localName(language, nameAr, nameEn) ||
+        this.transloco.translate<string>('audit.nameUnavailable');
+      return this.transloco.translate<string>('students.fields.inactiveEntry', { name });
+    };
+  });
   protected readonly idTypes = ID_TYPES;
   protected readonly languages = LANGUAGES;
   protected readonly birthFields = BIRTH_FIELDS;
@@ -599,6 +644,16 @@ export class StudentPersonalFields {
     'notes',
   ] as const;
   protected readonly ltrFields = LTR_FIELDS;
+
+  /** The active entries, and the recorded one when it is none of them, once its name was read or could not be. */
+  private choicesWith(recorded: () => string | null | undefined): LoadedView<readonly Country[]> {
+    return this.nationalities.map((active) => {
+      const id = recorded();
+      if (!id || active.some((n) => n.id === id) || this.inactive.loading()) return active;
+      const named = this.inactive.value()?.find((n) => n.id === id);
+      return [...active, { nameAr: '', nameEn: '', ...named, id, isInactive: true }];
+    });
+  }
 
   protected setHasFriends(value: boolean): void {
     const control = this.form().controls.hasFriendsOfSameAge;

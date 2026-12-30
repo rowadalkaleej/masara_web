@@ -370,11 +370,11 @@ export class EndedTab {
 
   protected hold(s: EndedPeriodItem): void {
     if (this.store.erasing()) return;
-    const { studentId, studentNumber } = s;
     this.dialogs
       .open<boolean, HoldDialogData>(HoldDialog, {
-        studentId,
-        studentNumber,
+        id: s.studentId,
+        branchId: s.branchId,
+        studentNumber: s.studentNumber,
         fullNameAr: s.nameAr,
         fullNameEn: s.nameEn,
       })

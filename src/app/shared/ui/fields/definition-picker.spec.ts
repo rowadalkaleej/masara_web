@@ -142,4 +142,51 @@ describe('DefinitionPicker', () => {
     const picker = fixture.componentInstance as unknown as { options(): { id: string }[] };
     expect(picker.options().map((o) => o.id)).toEqual(['s2']);
   });
+
+  const lookup = (r: { url: string }) => r.url === '/api/v1/catalog/skills/lookup';
+  const options = () =>
+    [...document.querySelectorAll('mat-option')].map((o) => o.textContent.trim());
+
+  it('says that nothing matches only once that was answered', () => {
+    const { fixture, http } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector('input')!.dispatchEvent(new Event('focusin'));
+    fixture.detectChanges();
+    expect(options()).toEqual(['common.loading']);
+    vi.advanceTimersByTime(250);
+    http.expectOne(lookup).flush([]);
+    fixture.detectChanges();
+    expect(options()).toEqual(['definitions.picker.none']);
+  });
+
+  it.each([false, true])(
+    'says that the search failed, and searches again (several: %s)',
+    (multiple) => {
+      const { fixture, http } = setup();
+      const el = fixture.nativeElement as HTMLElement;
+      fixture.componentRef.setInput('multiple', multiple);
+      fixture.componentRef.setInput('placeholder', 'All');
+      fixture.detectChanges();
+      const input = el.querySelector('input')!;
+      const again = () => el.querySelector<HTMLButtonElement>('button[aria-label="common.retry"]');
+      vi.advanceTimersByTime(250);
+      expect(again()).toBeNull();
+      http.expectOne(lookup).flush(null, { status: 503, statusText: 'Unavailable' });
+      fixture.detectChanges();
+      expect(input.placeholder).toBe('common.loadFailed');
+      expect(el.querySelector('[role=status]')?.textContent).toBe('common.loadFailed');
+      input.dispatchEvent(new Event('focusin'));
+      fixture.detectChanges();
+      expect(options()).toEqual(['common.loadFailed']);
+
+      again()!.click();
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(input);
+      expect(again()).toBeNull();
+      http.expectOne(lookup).flush([goal]);
+      fixture.detectChanges();
+      expect(options()).toEqual(['A_LONG_CODE يحكي قصة']);
+      expect(el.querySelector('[role=status]')?.textContent).toBe('');
+    },
+  );
 });

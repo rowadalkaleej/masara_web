@@ -129,6 +129,7 @@ export async function setUp({ permissions = DECIDES, language = 'en', translatio
         useValue: {
           accessToken: () => null,
           isAuthenticated: () => true,
+          permissionsBranchId: () => 'ruh',
           hasPermission: (p: string) => permissions.includes(p),
           hasPermissionAny: (codes: string[]) => codes.some((c) => permissions.includes(c)),
         },

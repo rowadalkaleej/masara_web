@@ -72,9 +72,13 @@ export function enrolmentValue(form: EnrolmentForm): EnrolmentInput {
 }
 
 /** The regular terms of a year, for the term pickers; null while no year is chosen. */
-export function termsOf(api: StudentsApi, yearId: string): Observable<TermOption[]> | null {
+export function termsOf(
+  api: StudentsApi,
+  yearId: string,
+  branchId?: string,
+): Observable<TermOption[]> | null {
   return yearId
-    ? api.year(yearId).pipe(map((y) => y.terms.filter((t) => t.kind === 'Regular')))
+    ? api.year(yearId, branchId).pipe(map((y) => y.terms.filter((t) => t.kind === 'Regular')))
     : null;
 }
 
@@ -130,6 +134,7 @@ export function termsOf(api: StudentsApi, yearId: string): Observable<TermOption
           type="education.grade"
           formControlName="gradeId"
           [label]="'students.fields.grade' | transloco"
+          [branchId]="branchId()"
         />
       </app-form-field>
       <app-form-field [label]="'students.fields.program' | transloco" for="enrol-program">
@@ -138,6 +143,7 @@ export function termsOf(api: StudentsApi, yearId: string): Observable<TermOption
           type="education.program"
           formControlName="programId"
           [label]="'students.fields.program' | transloco"
+          [branchId]="branchId()"
         />
       </app-form-field>
       <app-form-field
@@ -162,7 +168,7 @@ export class EnrolmentFields {
   readonly form = input.required<EnrolmentForm>();
   readonly branchId = input.required<string>();
 
-  protected readonly years = Loaded.now(() => this.api.years());
+  protected readonly years = Loaded.following(() => this.api.years(this.branchId()));
   private readonly yearId = toSignal(
     toObservable(this.form).pipe(
       switchMap((f) =>
@@ -177,7 +183,9 @@ export class EnrolmentFields {
   });
   protected readonly groupText = (g: EnrolmentGroupOption) =>
     `${localName(this.language.code(), g.nameAr, g.nameEn)} (${g.enrolled}/${g.capacity})`;
-  protected readonly terms = Loaded.following(() => termsOf(this.api, this.yearId()));
+  protected readonly terms = Loaded.following(() =>
+    termsOf(this.api, this.yearId(), this.branchId()),
+  );
 
   constructor() {
     // The active year is the usual choice.
@@ -291,6 +299,7 @@ export interface EnrolmentDialogData {
                     type="education.grade"
                     formControlName="gradeId"
                     [label]="'students.fields.grade' | transloco"
+                    [branchId]="data.branchId"
                   />
                 </app-form-field>
                 <app-form-field [label]="'students.fields.program' | transloco" for="move-program">
@@ -299,6 +308,7 @@ export interface EnrolmentDialogData {
                     type="education.program"
                     formControlName="programId"
                     [label]="'students.fields.program' | transloco"
+                    [branchId]="data.branchId"
                   />
                 </app-form-field>
               }
@@ -363,7 +373,7 @@ export class EnrolmentDialog {
     { initialValue: [] as EnrolmentGroupOption[] },
   );
   protected readonly terms = Loaded.following(() =>
-    termsOf(this.api, this.data.enrolment?.academicYearId ?? ''),
+    termsOf(this.api, this.data.enrolment?.academicYearId ?? '', this.data.branchId),
   );
 
   constructor() {

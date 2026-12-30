@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
   MatAutocomplete,
@@ -35,8 +35,8 @@ import {
   last,
   map,
   of,
-  switchMap,
 } from 'rxjs';
+import { Loaded } from '../../data/loaded';
 import { DefinitionApis } from '../../definitions/definition.api';
 import { DefinitionListItem, DefinitionSummary } from '../../definitions/definition.models';
 import { LocalNamePipe } from '../../pipes/local-name';
@@ -98,7 +98,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
         <input
           #search
           [id]="inputId()"
-          [placeholder]="'definitions.picker.search' | transloco"
+          [placeholder]="(failed() ? noticeKey() : 'definitions.picker.search') | transloco"
           [matChipInputFor]="grid"
           [matAutocomplete]="auto"
           [attr.aria-label]="label()"
@@ -114,7 +114,11 @@ import { LocalNamePipe } from '../../pipes/local-name';
           [matAutocomplete]="auto"
           [value]="singleText()"
           [disabled]="disabled()"
-          [placeholder]="placeholder() || ('definitions.picker.search' | transloco)"
+          [placeholder]="
+            failed()
+              ? (noticeKey() | transloco)
+              : placeholder() || ('definitions.picker.search' | transloco)
+          "
           [attr.aria-label]="label()"
           (input)="term.set(search.value)"
           (blur)="touched()"
@@ -132,6 +136,18 @@ import { LocalNamePipe } from '../../pipes/local-name';
           </button>
         }
       }
+      @if (failed()) {
+        <button
+          matIconButton
+          matSuffix
+          type="button"
+          (click)="retry($event)"
+          [attr.aria-label]="'common.retry' | transloco"
+          [title]="'common.retry' | transloco"
+        >
+          <mat-icon svgIcon="refresh" />
+        </button>
+      }
       <mat-autocomplete
         #auto="matAutocomplete"
         [displayWith]="display"
@@ -142,10 +158,13 @@ import { LocalNamePipe } from '../../pipes/local-name';
             <span dir="ltr" class="code">{{ option.code }}</span> {{ option | localName }}
           </mat-option>
         } @empty {
-          <mat-option disabled>{{ 'definitions.picker.none' | transloco }}</mat-option>
+          <mat-option disabled>{{ noticeKey() | transloco }}</mat-option>
         }
       </mat-autocomplete>
     </mat-form-field>
+    <span class="cdk-visually-hidden" role="status">{{
+      failed() ? (noticeKey() | transloco) : ''
+    }}</span>
     @if (!multiple() && selected()[0]; as one) {
       @if (!one.isEffectivelyActive) {
         <app-status-badge status="inactive" />
@@ -155,6 +174,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
   styles: `
     :host {
       display: block;
+      position: relative;
     }
     .picker {
       inline-size: 100%;
@@ -193,6 +213,8 @@ export class DefinitionPicker implements ControlValueAccessor {
   readonly allowed = input<readonly string[] | null>(null);
   /** Limit the options to entries with these attributes, among those the type's list is filtered by. */
   readonly attributes = input<Readonly<Record<string, string>> | null>(null);
+  /** The branch of the record that the choice is for, when it need not be the active one: whether the definitions may be read goes by it. */
+  readonly branchId = input<string>();
   /** How many matches are asked for. Raise it when many of them may be excluded. */
   readonly limit = input(30);
 
@@ -210,36 +232,42 @@ export class DefinitionPicker implements ControlValueAccessor {
     return one ? this.display(one) : '';
   });
 
-  private readonly found = toSignal(
+  protected readonly found = new Loaded<DefinitionSummary[]>(() => {
+    const [search, attributes] = [this.term().trim(), this.attributes()];
+    if (attributes) return this.list(this.type(), search, attributes);
+    const [parentId, ancestorId, limit] = [this.parentId(), this.ancestorId(), this.limit()];
+    return this.apis
+      .for(this.type())
+      .lookup({ search, parentId, ancestorId, limit }, false, this.branchId());
+  });
+  protected readonly failed = computed(() => this.found.failed() && !this.disabled());
+  /** What stands in the list when it has nothing to choose. */
+  protected readonly noticeKey = computed(() => {
+    if (this.found.loading()) return 'common.loading';
+    return this.found.failed() ? 'common.loadFailed' : 'definitions.picker.none';
+  });
+
+  protected readonly options = computed(() => {
+    const chosen = new Set(this.selected().map((s) => s.id));
+    const excluded = new Set(this.exclude());
+    const allowed = this.allowed();
+    return (this.found.value() ?? []).filter(
+      (o) =>
+        !chosen.has(o.id) && !excluded.has(o.id) && (allowed === null || allowed.includes(o.id)),
+    );
+  });
+
+  constructor() {
     combineLatest([
       toObservable(this.term),
       toObservable(this.type),
       toObservable(this.parentId),
       toObservable(this.ancestorId),
       toObservable(this.attributes),
-    ]).pipe(
-      debounceTime(200),
-      switchMap(([search, type, parentId, ancestorId, attributes]) =>
-        (attributes
-          ? this.list(type, search.trim(), attributes)
-          : this.apis
-              .for(type)
-              .lookup({ search: search.trim(), parentId, ancestorId, limit: this.limit() })
-        ).pipe(catchError(() => of<DefinitionSummary[]>([]))),
-      ),
-    ),
-    { initialValue: [] },
-  );
-
-  protected readonly options = computed(() => {
-    const chosen = new Set(this.selected().map((s) => s.id));
-    const excluded = new Set(this.exclude());
-    const allowed = this.allowed();
-    return this.found().filter(
-      (o) =>
-        !chosen.has(o.id) && !excluded.has(o.id) && (allowed === null || allowed.includes(o.id)),
-    );
-  });
+    ])
+      .pipe(debounceTime(200), takeUntilDestroyed())
+      .subscribe(() => this.found.reload());
+  }
 
   /** Only the list filters by attribute. It is read on past the pages that have nothing left to offer. */
   private list(
@@ -250,7 +278,10 @@ export class DefinitionPicker implements ControlValueAccessor {
     const read = (page: number) =>
       this.apis
         .for(type)
-        .list({ ...attributes, search, status: 'active', page, pageSize: this.limit() });
+        .list(
+          { ...attributes, search, status: 'active', page, pageSize: this.limit() },
+          this.branchId(),
+        );
     const excluded = new Set(this.exclude());
     const offered = (items: readonly DefinitionListItem[]) =>
       items.filter((i) => i.isEffectivelyActive && !excluded.has(i.id));
@@ -276,7 +307,7 @@ export class DefinitionPicker implements ControlValueAccessor {
     }
     this.apis
       .for(this.type())
-      .lookup({ ids, includeInactive: true, limit: ids.length })
+      .lookup({ ids, includeInactive: true, limit: ids.length }, false, this.branchId())
       // Those chosen have to stay without their names too: the next choice emits them all.
       .pipe(catchError(() => of(ids.map((id) => known.get(id) ?? this.unnamed(id)))))
       .subscribe((rows) => {
@@ -329,6 +360,13 @@ export class DefinitionPicker implements ControlValueAccessor {
   protected remove(id: string): void {
     this.selected.update((s) => s.filter((x) => x.id !== id));
     this.emit();
+  }
+
+  /** The button goes away while it searches, so the focus moves to the field first. */
+  protected retry(event: Event): void {
+    event.stopPropagation();
+    this.searchInput()?.nativeElement.focus();
+    this.found.reload();
   }
 
   protected clear(): void {

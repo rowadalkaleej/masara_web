@@ -1,10 +1,8 @@
-import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, provideTheme } from '@core';
-import { Subject } from 'rxjs';
-import { StudentDetails, StudentRelations } from '../data-access/models';
+import { inject } from '@angular/core';
+import { Loaded } from '@shared';
+import { ifAllowed } from '../data-access/answer';
 import { StudentsApi } from '../data-access/students.api';
+import { UNAVAILABLE, openPart } from '../testing';
 import { FileRelations } from './file-tabs';
 
 const guardian = {
@@ -18,81 +16,50 @@ const relations = {
   guardians: [guardian],
   family: null,
   siblings: [],
-} as unknown as StudentRelations;
+};
 
 describe('the relations of a student', () => {
   async function open() {
-    const answers: Subject<StudentRelations>[] = [];
-    TestBed.configureTestingModule({
-      imports: [
-        TranslocoTestingModule.forRoot({
-          langs: { en: {} },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-        }),
-      ],
-      providers: [
-        provideRouter([]),
-        provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: () => false } },
-        {
-          provide: StudentsApi,
-          useValue: {
-            relations: () => {
-              const answer = new Subject<StudentRelations>();
-              answers.push(answer);
-              return answer;
-            },
-          },
-        },
-      ],
+    const part = await openPart(FileRelations, [], () => {
+      const api = inject(StudentsApi);
+      return { student: { id: 's1' }, relations: Loaded.now(() => ifAllowed(api.relations('s1'))) };
     });
-    const fixture = TestBed.createComponent(FileRelations);
-    fixture.componentRef.setInput('student', { id: 's1' } as StudentDetails);
-    await fixture.whenStable();
-    return {
-      el: fixture.nativeElement as HTMLElement,
-      answers,
-      settle: () => fixture.whenStable(),
-      show: async (isSuspended: boolean | null) => {
-        fixture.componentRef.setInput('isSuspended', isSuspended);
-        await fixture.whenStable();
-      },
-    };
+    return { ...part, answer: () => part.http.expectOne('/api/v1/students/s1/relations') };
   }
 
   it('says that they load, and says "none" only once it is known', async () => {
-    const { el, answers, settle } = await open();
+    const { el, answer, settle } = await open();
     expect(el.querySelector('app-skeleton')).not.toBeNull();
     expect(el.textContent).not.toContain('students.siblings.none');
-    answers[0].next(relations);
+    answer().flush(relations);
     await settle();
     expect(el.querySelector('app-skeleton')).toBeNull();
     expect(el.textContent).toContain('students.siblings.none');
   });
 
   it('says that they could not be read, and tries again', async () => {
-    const { el, answers, settle } = await open();
-    answers[0].error({ status: 503, code: 'unexpected' });
+    const { el, answer, settle } = await open();
+    answer().flush(null, UNAVAILABLE);
     await settle();
     expect(el.querySelector('app-skeleton')).toBeNull();
     expect(el.textContent).not.toContain('students.siblings.none');
     el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
     await settle();
-    answers[1].next(relations);
+    answer().flush(relations);
     await settle();
     expect(el.textContent).toContain('خالد');
   });
 
   it('says who has access only once it is known whether the student is suspended', async () => {
-    const { el, answers, show } = await open();
-    answers[0].next(relations);
-    await show(null);
+    const { el, answer, show } = await open();
+    answer().flush(relations);
+    await show({ isSuspended: null });
     const table = () => el.querySelector('app-data-table')!.textContent;
     expect(table()).toContain('خالد');
     expect(table()).not.toMatch(/students\.yes|noAccessWhileSuspended/);
-    await show(false);
+    await show({ isSuspended: false });
     expect(table()).toContain('students.yes');
-    await show(true);
+    await show({ isSuspended: true });
     expect(table()).toContain('students.guardians.noAccessWhileSuspended');
   });
 });

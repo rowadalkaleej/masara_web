@@ -9,10 +9,11 @@ import {
   inject,
   input,
   linkedSignal,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { EffectiveSettingsService, LanguageService } from '@core';
+import { ApiError, EffectiveSettingsService, LanguageService } from '@core';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -116,7 +117,10 @@ export interface AuditSubject {
   link: unknown[] | null;
 }
 
-/** A record's change history (audit rows), newest first: when, who, what changed, from and to. */
+/**
+ * A record's change history (audit rows), newest first: when, who, what changed, from and to. After a failure it offers to try again. When
+ * the API refuses it there is nothing, and `refused` tells the page to leave out its title, card or tab.
+ */
 @Component({
   selector: 'app-audit-table',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,7 +128,7 @@ export interface AuditSubject {
   template: `
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
-    } @else {
+    } @else if (!isRefused()) {
       <app-data-table
         [columns]="columns()"
         [items]="page().items"
@@ -219,11 +223,15 @@ export class AuditTable {
   /** Adds a column that names what each row is about, for a history of more than one record. */
   readonly subject = input<((row: AuditEntry) => AuditSubject | null) | null>(null);
 
+  /** The API does not give the history to this person, whatever they may do elsewhere. */
+  readonly refused = output<void>();
+
   /** The names looked up so far: null for a record that is gone, `unknown` for a name that cannot be read. */
   private readonly names = signal<ReadonlyMap<string, RecordName | 'unknown' | null>>(new Map());
 
   protected readonly loading = signal(true);
   protected readonly failed = signal(false);
+  protected readonly isRefused = signal(false);
   protected readonly reload = signal(0);
   /** Another history starts at its first page. */
   protected readonly paging = linkedSignal<unknown, PageQuery>({
@@ -262,10 +270,14 @@ export class AuditTable {
         load(paging.page, paging.pageSize).pipe(
           tap(({ items }) => {
             this.failed.set(false);
+            this.isRefused.set(false);
             this.lookUp(items);
           }),
-          catchError(() => {
-            this.failed.set(true);
+          catchError(({ status }: ApiError) => {
+            const isRefused = status === 403 || status === 404;
+            this.failed.set(!isRefused);
+            this.isRefused.set(isRefused);
+            if (isRefused) this.refused.emit();
             return of<AuditPage>({ items: [], page: 1, pageSize: paging.pageSize, totalCount: 0 });
           }),
         ),

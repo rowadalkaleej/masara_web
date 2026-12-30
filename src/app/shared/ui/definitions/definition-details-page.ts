@@ -402,9 +402,13 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
 
         @if (canViewHistory()) {
           <mat-tab [label]="'audit.history' | transloco">
-            <ng-template matTabContent>
-              <app-definition-history [config]="config()" [id]="d.id" [version]="version()" />
-            </ng-template>
+            <!-- Read with the page, not once it is opened: then the tab would go away from under the click. -->
+            <app-definition-history
+              [config]="config()"
+              [id]="d.id"
+              [version]="version()"
+              (refused)="historyRefused.set(true)"
+            />
           </mat-tab>
         }
       </mat-tab-group>
@@ -641,7 +645,11 @@ export class DefinitionDetailsPage {
     const review = this.config().permissions.review;
     return !!review && this.auth.hasPermission(review);
   });
-  protected readonly canViewHistory = computed(() => this.auth.permissions().has(AUDIT_VIEW));
+  /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
+  protected readonly historyRefused = signal(false);
+  protected readonly canViewHistory = computed(
+    () => this.auth.permissions().has(AUDIT_VIEW) && !this.historyRefused(),
+  );
 
   constructor() {
     effect(() => {

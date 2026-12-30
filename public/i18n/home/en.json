@@ -297,6 +297,12 @@
     }
   },
   "failed": {
+    "tasks": "Some of what waits for you could not be loaded.",
+    "cards": "Some of what is new or asked of you could not be loaded.",
+    "numbers": "Some of the numbers could not be loaded.",
+    "accommodations": "The accommodations in your groups could not be loaded.",
+    "mySessions": "Could not load with how many students you have sessions.",
+    "specializations": "Could not load who has no specialization set.",
     "branches": "The numbers of the branches could not be loaded.",
     "conversations": "Could not load how many conversations wait for an answer.",
     "catalog": "Not everything that waits in the catalog could be loaded."

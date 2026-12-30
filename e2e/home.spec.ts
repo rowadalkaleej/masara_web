@@ -5,6 +5,7 @@ import {
   overflow,
   signInAsGuardian,
 } from './diagnosis/guardian-support';
+import { faults } from './design-faults';
 import {
   AHMED,
   ApiAs,
@@ -270,4 +271,33 @@ test('a conversation counts for the Supervisor until it is answered, and for the
   await phone.goto('/home');
   await expect(card).toHaveCount(1);
   await expect(card.getByRole('group')).toHaveCount(0);
+});
+
+test.describe('a part of the home page that cannot be read', () => {
+  test.use({ language: 'ar' });
+
+  for (const { who, width } of [
+    { who: AHMED, width: 1440 },
+    { who: AHMED, width: 390 },
+    { who: MOHAMED, width: 1440 },
+    { who: MOHAMED, width: 390 },
+  ]) {
+    test(`says so in its place, and is read again: ${who}, ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const students = '**/api/v1/students/home';
+      await page.route(students, (route) => route.fulfill({ status: 503, json: {} }));
+      await signIn(page, who);
+      const main = page.getByRole('main');
+      const tasks = main.getByText('تعذّر تحميل بعض ما ينتظرك.');
+      await expect(tasks).toBeVisible();
+      await expect(main).not.toContainText('لا شيء بانتظارك');
+      expect(await faults(page)).toEqual([]);
+      await expectNoViolations(page, 'a home page with a part that failed');
+
+      await page.unroute(students);
+      await main.getByRole('button', { name: 'إعادة المحاولة' }).first().click();
+      await expect(tasks).toHaveCount(0);
+      await expect(main.getByRole('alert')).toHaveCount(0);
+    });
+  }
 });

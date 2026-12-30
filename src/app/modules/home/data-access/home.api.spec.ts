@@ -343,6 +343,26 @@ describe('the parts of the staff home that depend on who may fix or answer somet
     };
   }
 
+  it.each([
+    { status: 503, named: ['sessionsNeedingAction'] },
+    { status: 0, named: ['sessionsNeedingAction'] },
+    // Who may not read a part has nothing there, and trying again cannot help.
+    { status: 403, named: [] },
+  ])('name the part that could not be read, unless it was refused: $status', (answer) => {
+    const { http, data } = setUp(['teacher']);
+    const asked = http.expectOne(NEEDING_ACTION);
+    if (answer.status) asked.flush(null, { status: answer.status, statusText: 'No' });
+    else asked.error(new ProgressEvent('error'));
+    expect(data().failed).toEqual(answer.named);
+  });
+
+  it('name each of several that could not be read, also of those for everybody', () => {
+    const { http, data } = setUp(['teacher']);
+    for (const url of ['/api/v1/students/home', '/api/v1/education/home', CLASSES])
+      http.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
+    expect(data().failed).toEqual(['students', 'education', 'classAccommodations']);
+  });
+
   it('have how many conversations wait in the active branch, for its Supervisor', () => {
     const { http, data } = setUp(['branch_special_education_supervisor']);
     http.expectOne(WAITING).flush({ count: 3 });
@@ -501,6 +521,12 @@ describe('the parts of the parent home', () => {
     http.expectOne(CONVERSATIONS).flush(null, { status: 503, statusText: 'Unavailable' });
     http.expectOne(NEXT).flush([next]);
     expect(data().nextSessions).toEqual([next]);
+    expect(data().failed).toEqual([
+      'parentItemsToAnswer',
+      'activitiesToDo',
+      'unopenedReports',
+      'unopenedConversations',
+    ]);
     expect(data().unopenedConversations).toEqual([]);
     expect(data().unopenedReports).toEqual([]);
     expect(data().children).toEqual([child]);

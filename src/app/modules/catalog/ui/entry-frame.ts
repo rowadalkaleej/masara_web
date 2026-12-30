@@ -217,7 +217,12 @@ export const ENTRY_STYLES = `
               {{ 'audit.history' | transloco }}
             </button>
             @if (showHistory()) {
-              <app-definition-history [config]="p.config()" [id]="d.id" [version]="version()" />
+              <app-definition-history
+                [config]="p.config()"
+                [id]="d.id"
+                [version]="version()"
+                (refused)="historyRefused.set(true)"
+              />
             }
           </section>
         }
@@ -257,7 +262,11 @@ export class EntryFrame {
 
   protected readonly above = computed(() => listAbove(this.page().config(), this.types));
   protected readonly showHistory = signal(false);
-  protected readonly canViewHistory = computed(() => this.auth.hasPermission(P.auditView));
+  /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
+  protected readonly historyRefused = signal(false);
+  protected readonly canViewHistory = computed(
+    () => this.auth.hasPermission(P.auditView) && !this.historyRefused(),
+  );
   /** Another one after each change, also of what the catalog keeps about the entry in other tables. */
   protected readonly version = computed(
     () => (this.page().entry()?.version ?? 0) + this.page().changes(),

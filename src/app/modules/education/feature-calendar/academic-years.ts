@@ -268,7 +268,7 @@ export class AcademicYears {
       @if (canViewHistory()) {
         <section class="card">
           <h2 class="card-title">{{ 'audit.history' | transloco }}</h2>
-          <app-audit-table [load]="history" />
+          <app-audit-table [load]="history" (refused)="historyRefused.set(true)" />
         </section>
       }
     } @else if (failed()) {
@@ -328,7 +328,11 @@ export class AcademicYearDetailsPage {
   protected readonly tone = YEAR_TONE;
   protected readonly lifecycle: YearStatus[] = ['Planned', 'Active', 'Completed', 'Archived'];
   protected readonly canManage = computed(() => this.auth.hasPermission(P.calendarManage));
-  protected readonly canViewHistory = computed(() => this.auth.permissions().has('audit.view'));
+  /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */
+  protected readonly historyRefused = signal(false);
+  protected readonly canViewHistory = computed(
+    () => this.auth.permissions().has('audit.view') && !this.historyRefused(),
+  );
 
   protected readonly year = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(

@@ -6,14 +6,24 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
 import { BranchContextService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DefinitionApis, DefinitionSummary, LocalNamePipe, PageHeader } from '@shared';
+import {
+  ConfirmService,
+  DefinitionApis,
+  DefinitionSummary,
+  HasUnsavedChanges,
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  PageHeader,
+  Skeleton,
+  UNSAVED,
+} from '@shared';
 import { MatrixSelection, SelectionMatrix } from '@shared/definitions-ui';
-import { catchError, combineLatest, forkJoin, map, of, switchMap } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 import { CatalogApi, ServiceKind, ServiceMatrix } from '../data-access/catalog.api';
 import { CATALOG_ABOVE } from '../ui/pages-above';
 
@@ -33,11 +43,14 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
 @Component({
   selector: 'app-branch-services-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   imports: [
     TranslocoPipe,
     PageHeader,
     SelectionMatrix,
     LocalNamePipe,
+    LoadFailed,
+    Skeleton,
     MatTabGroup,
     MatTab,
     MatButtonToggleGroup,
@@ -68,12 +81,12 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
         }}</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
-    <mat-tab-group [selectedIndex]="kindIndex()" (selectedIndexChange)="kindIndex.set($event)">
+    <mat-tab-group [selectedIndex]="tabIndex()" (selectedIndexChange)="choose($event)">
       @for (k of kinds; track k.kind) {
         <mat-tab [label]="'catalog.branchServices.kinds.' + k.kind | transloco" />
       }
     </mat-tab-group>
-    @if (data(); as d) {
+    @if (data.value(); as d) {
       <app-selection-matrix
         [rows]="d.rows"
         [branches]="columns()"
@@ -82,6 +95,10 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
         [label]="'catalog.branchServices.kinds.' + kinds[kindIndex()].kind | transloco"
         (save)="save($event)"
       />
+    } @else if (data.failed()) {
+      <app-load-failed (retry)="data.reload()" />
+    } @else {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
@@ -90,49 +107,61 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
     }
   `,
 })
-export class BranchServicesPage {
+export class BranchServicesPage implements HasUnsavedChanges {
   private readonly api = inject(CatalogApi);
   private readonly apis = inject(DefinitionApis);
   private readonly branch = inject(BranchContextService);
   private readonly notifications = inject(NotificationService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly above = [CATALOG_ABOVE];
   private readonly matrix = viewChild(SelectionMatrix);
 
   protected readonly kinds = KINDS;
   protected readonly kindIndex = signal(0);
+  /** The tab that was pressed. The matrix is still that of `kindIndex` until the question about its marks is answered. */
+  protected readonly tabIndex = signal(0);
   protected readonly view = signal<'branch' | 'all'>(
     this.branch.activeBranchId() ? 'branch' : 'all',
   );
   protected readonly saving = signal(false);
-  private readonly reload = signal(0);
   protected readonly activeBranch = this.branch.activeBranch;
 
-  protected readonly data = toSignal(
-    combineLatest([toObservable(this.kindIndex), toObservable(this.reload)]).pipe(
-      switchMap(([i]) =>
-        forkJoin({
-          matrix: this.api.servicesMatrix(KINDS[i].kind),
-          rows: this.apis.for(KINDS[i].type).lookup({ includeInactive: true, limit: 500 }),
-        }).pipe(
-          map(({ matrix, rows }) => ({
-            matrix,
-            rows: visibleRows(rows, matrix),
-          })),
-          catchError(() => of(null)),
-        ),
-      ),
-    ),
-    { initialValue: null },
-  );
+  /** The entries of a kind with what each branch offers. Read again after a save, which keeps the matrix until then. */
+  protected readonly data = Loaded.following(() => {
+    const { kind, type } = KINDS[this.kindIndex()];
+    return forkJoin({
+      matrix: this.api.servicesMatrix(kind),
+      rows: this.apis.for(type).lookup({ includeInactive: true, limit: 500 }),
+    }).pipe(map(({ matrix, rows }) => ({ matrix, rows: visibleRows(rows, matrix) })));
+  });
 
   protected readonly columns = computed(() => {
-    const d = this.data();
+    const d = this.data.value();
     if (!d) return [];
     const active = this.branch.activeBranchId();
     return this.view() === 'branch' && active
       ? d.matrix.branches.filter((b) => b.id === active)
       : d.matrix.branches;
   });
+
+  hasUnsavedChanges(): boolean {
+    return !!this.matrix()?.hasUnsavedChanges();
+  }
+
+  protected beforeUnload(event: Event): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
+  }
+
+  /** The marks that are not saved go with their kind, so that is asked first. */
+  protected async choose(index: number): Promise<void> {
+    this.tabIndex.set(index);
+    if (index === this.kindIndex()) return;
+    if (this.hasUnsavedChanges() && !(await this.confirm.ask(UNSAVED))) {
+      this.tabIndex.set(this.kindIndex());
+      return;
+    }
+    this.kindIndex.set(index);
+  }
 
   protected save(changes: MatrixSelection[]): void {
     const kind = KINDS[this.kindIndex()].kind;
@@ -146,11 +175,11 @@ export class BranchServicesPage {
         this.saving.set(false);
         this.notifications.success('definitions.matrix.saved');
         this.matrix()?.reset();
-        this.reload.update((n) => n + 1);
+        this.data.reload();
       },
       error: () => {
         this.saving.set(false);
-        this.reload.update((n) => n + 1);
+        this.data.reload();
       },
     });
   }

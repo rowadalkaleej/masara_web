@@ -1,0 +1,96 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Type, signal } from '@angular/core';
+import { TestBed, TestModuleMetadata } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { APP_CONFIG, AuthService, MyBranch, provideHttp, provideTheme } from '@core';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { StudentPermissions } from './ui/student-permissions';
+
+export const PERMISSIONS = '/api/v1/identity/me/permissions';
+export const BRANCHES = '/api/v1/identity/me/branches';
+
+export const branch = (id: string): MyBranch => ({
+  ...{ id, code: id, nameAr: id, nameEn: id, isActive: true },
+  roles: [{ id: 'r1', nameAr: '', nameEn: '', systemKey: 'teacher' }],
+});
+
+/** What `me/branches` and then `me/permissions` answer. */
+export async function answerAccess(
+  http: HttpTestingController,
+  permissions: readonly string[],
+  branches: readonly string[] = ['ruh', 'jed'],
+): Promise<void> {
+  for (const [url, body] of [
+    [BRANCHES, branches.map(branch)],
+    [PERMISSIONS, { branchId: branches[0], permissions }],
+  ] as const) {
+    http.expectOne((r) => r.url === url).flush(body);
+    await new Promise<void>((resolve) => setTimeout(resolve));
+  }
+}
+
+/** The real services over a mocked API, with the keys as texts. */
+export const overMockedApi = () =>
+  ({
+    imports: [
+      TranslocoTestingModule.forRoot({
+        langs: { en: {} },
+        translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+      }),
+    ],
+    providers: [
+      provideRouter([]),
+      provideHttp(),
+      provideHttpClientTesting(),
+      provideTheme(),
+      { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
+    ],
+  }) satisfies TestModuleMetadata;
+
+/** What the student file gives its parts, for a student of Riyadh. */
+export const providePermissions = () => ({
+  provide: StudentPermissions,
+  useFactory: () => new StudentPermissions(signal('ruh')),
+});
+
+export const UNAVAILABLE = { status: 503, statusText: 'Service Unavailable' };
+
+/** Signs in with the real `AuthService` over the mocked API: the user works in Riyadh (`ruh`) with these permissions, and has Jeddah (`jed`) too. */
+export async function signIn(permissions: readonly string[] = []): Promise<void> {
+  localStorage.clear();
+  const http = TestBed.inject(HttpTestingController);
+  const restored = TestBed.inject(AuthService).restore();
+  http.expectOne('/api/v1/identity/auth/refresh').flush({
+    ...{ accessToken: 't', expiresAt: new Date(Date.now() + 900_000).toISOString() },
+    user: { id: 'u1', fullName: 'Sara', mustChangePassword: false },
+  });
+  await new Promise<void>((resolve) => setTimeout(resolve));
+  await answerAccess(http, permissions);
+  await restored;
+}
+
+/**
+ * A part of the student file over the mocked API, for a user who works in the branch of the student with these permissions. `inputs` is what the
+ * file gives it, made in an injection context.
+ */
+export async function openPart<T>(
+  part: Type<T>,
+  permissions: readonly string[],
+  inputs: () => Record<string, unknown>,
+) {
+  const { imports, providers } = overMockedApi();
+  TestBed.configureTestingModule({ imports, providers: [...providers, providePermissions()] });
+  await signIn(permissions);
+  const fixture = TestBed.createComponent(part);
+  const show = async (given: Record<string, unknown>) => {
+    for (const [name, value] of Object.entries(given)) fixture.componentRef.setInput(name, value);
+    await fixture.whenStable();
+  };
+  await show(TestBed.runInInjectionContext(inputs));
+  return {
+    el: fixture.nativeElement as HTMLElement,
+    http: TestBed.inject(HttpTestingController),
+    settle: () => fixture.whenStable(),
+    show,
+  };
+}

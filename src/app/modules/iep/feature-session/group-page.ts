@@ -172,8 +172,16 @@ import { SESSION_LINE } from './session-line';
       .tabs button:focus-visible {
         outline-offset: -4px;
       }
-      /* Two lines of a name and the one below them have room in the 52 px. */
-      .tabs bdi {
+      /* Two lines of a name and the one below them have room in the 52 px. A wider font, which stands in until the one of the school has
+         loaded, would need a third line: the name ends after two, and the whole one is still said. The padding keeps the tails of the
+         letters, which reach out of a line of 16 px. Only the name that is seen: the whole one inside the hidden part stays in its line. */
+      .tabs button > bdi {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        margin-block: -3px;
+        padding-block: 3px;
         line-height: 16px;
         overflow-wrap: anywhere;
       }

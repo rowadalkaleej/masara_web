@@ -10,7 +10,7 @@ import { OrganizationHome } from './organization-home';
 class Blank {}
 
 describe('OrganizationHome', () => {
-  function setUp() {
+  function setUp(mayView = true) {
     TestBed.configureTestingModule({
       imports: [
         OrganizationHome,
@@ -27,7 +27,7 @@ describe('OrganizationHome', () => {
         { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
         {
           provide: AuthService,
-          useValue: { accessToken: () => null, hasPermission: () => true },
+          useValue: { accessToken: () => null, hasPermission: () => mayView },
         },
       ],
     });
@@ -50,15 +50,43 @@ describe('OrganizationHome', () => {
   });
 
   it('sends branch-only users to Branches', async () => {
-    const { http } = setUp();
+    const { fixture, http } = setUp();
     http
       .expectOne('/api/v1/organization/overview')
       .flush(
         { code: 'organization.overview.organization_wide_only' },
         { status: 403, statusText: 'Forbidden' },
       );
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-load-failed')).toBeNull();
     await TestBed.inject(Router).navigated;
     await new Promise((r) => setTimeout(r));
     expect(TestBed.inject(Router).url).toBe('/organization/branches');
+  });
+
+  it('says that it loads, that it could not be loaded, and loads it again', () => {
+    const { fixture, http } = setUp();
+    const el = fixture.nativeElement as HTMLElement;
+    const url = '/api/v1/organization/overview';
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
+    http.expectOne(url).flush(null, { status: 503, statusText: 'Unavailable' });
+    fixture.detectChanges();
+    expect(el.querySelector('app-skeleton')).toBeNull();
+    expect(el.querySelector('[role=alert]')?.textContent).toBe('common.loadFailed');
+
+    el.querySelector<HTMLElement>('app-load-failed button')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-load-failed')).toBeNull();
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
+    http.expectOne(url).flush({ branchCount: 3, activeBranchCount: 2, userCount: 7, branches: [] });
+    fixture.detectChanges();
+    expect(el.querySelector('app-skeleton')).toBeNull();
+    expect(el.querySelector('.total strong')?.textContent).toBe('3');
+  });
+
+  it('waits for nothing without the permission to read it', () => {
+    const { fixture, http } = setUp(false);
+    http.expectNone(() => true);
+    expect(fixture.nativeElement.querySelector('app-skeleton, app-load-failed')).toBeNull();
   });
 });

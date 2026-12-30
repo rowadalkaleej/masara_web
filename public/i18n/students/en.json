@@ -96,6 +96,7 @@
     "family": "Family name"
   },
   "fields": {
+    "inactiveEntry": "{{name}} (inactive)",
     "name": "Name",
     "nameAr": "Name in Arabic",
     "nameEn": "Name in English",

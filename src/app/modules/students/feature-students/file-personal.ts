@@ -14,7 +14,7 @@ import {
   untracked,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { ApiError, AuthService, NotificationService } from '@core';
+import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   ConfirmService,
@@ -34,6 +34,7 @@ import {
   studentForm,
   studentValue,
 } from '../ui/student-form';
+import { StudentPermissions } from '../ui/student-permissions';
 import { StudentPersonalText } from '../ui/student-personal-text';
 import { studentsErrorKey } from '../ui/student-ui';
 
@@ -49,7 +50,11 @@ import { studentsErrorKey } from '../ui/student-ui';
           @if (error(); as e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
-          <app-student-personal-fields [form]="form" [hasNamePreview]="false" />
+          <app-student-personal-fields
+            [form]="form"
+            [recorded]="shown()"
+            [hasNamePreview]="false"
+          />
           <div class="form-actions in-reach">
             <button matButton type="button" (click)="cancel()">
               {{ 'common.cancel' | transloco }}
@@ -79,7 +84,7 @@ import { studentsErrorKey } from '../ui/student-ui';
 export class FilePersonal implements HasUnsavedChanges {
   private readonly confirm = inject(ConfirmService);
   private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
+  private readonly permissions = inject(StudentPermissions);
   private readonly notifications = inject(NotificationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -90,7 +95,7 @@ export class FilePersonal implements HasUnsavedChanges {
 
   /** What was saved, until the file is read again. */
   protected readonly shown = linkedSignal(() => this.student());
-  protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+  protected readonly canManage = computed(() => this.permissions.has(SP.studentsManage));
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);

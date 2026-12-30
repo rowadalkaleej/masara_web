@@ -131,6 +131,7 @@ export const catalogRoutes: Routes = [
       {
         path: 'branch-services',
         canMatch: [permissionGuard(P.branchServicesView)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./feature-branch-services/branch-services-page').then(
             (c) => c.BranchServicesPage,

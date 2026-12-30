@@ -2,10 +2,12 @@ import { Page } from '@playwright/test';
 import {
   ApiAs,
   MOHAMED,
+  chooseMore,
   dayFromNow,
   expect,
   expectNoViolations,
   fillDate,
+  openMore,
   run,
   test,
 } from '../support';
@@ -23,15 +25,25 @@ import {
 /**
  * The page of an IEP that ended has nothing that changes it, but for what the guardian sees. Only older lines of the history, who
  * printed it, and its sessions of another week or without a day can be asked for. A Supervisor can reopen one that was Active, and
- * make a report about it.
+ * make a report about it. On a phone the menu of the title bar is still there, with the way to print it alone.
  */
-async function expectReadOnly(page: Page, { canReopen }: { canReopen: boolean }) {
+async function expectReadOnly(
+  page: Page,
+  { canReopen, onPhone = false }: { canReopen: boolean; onPhone?: boolean },
+) {
   const plan = page.locator('app-iep-plan');
   await expect(plan.locator('app-history-card li').first()).toBeVisible();
   const rest = page.locator(
     'app-iep-plan button:not(app-guardian-view-card button):not(app-history-card button):not(app-sessions-card button):not(app-section-list nav button)',
   );
-  await expect(rest).toHaveText(canReopen ? ['Reopen this IEP', 'Create a report'] : []);
+  await expect(rest).toHaveText([
+    ...(onPhone ? ['More'] : []),
+    ...(canReopen ? ['Reopen this IEP', 'Create a report'] : []),
+  ]);
+  if (onPhone) {
+    await expect((await openMore(page)).getByRole('menuitem')).toHaveText(['Print']);
+    await page.keyboard.press('Escape');
+  }
   const log = plan.locator('app-history-card').getByRole('button');
   await expect(
     log.filter({ hasNotText: /^\s*(Show older changes|Who printed it)\s*$/ }),
@@ -132,7 +144,7 @@ test('a Supervisor cancels a Draft with a reason, and has a new one made from th
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/iep/ieps/${iepId}`);
-  await fromMenu(page, 'End or delete this draft', 'End as cancelled');
+  await chooseMore(page, 'End as cancelled');
   const dialog = page.locator('app-cancel-dialog');
   await expect(dialog.getByRole('button', { name: 'Keep the IEP as it is' })).toBeInViewport();
   await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
@@ -149,7 +161,7 @@ test('a Supervisor cancels a Draft with a reason, and has a new one made from th
   await expect(end).toContainText('This IEP is cancelled');
   await expect(end).toContainText('For the wrong student');
   await expect(page.getByRole('heading', { name: 'This IEP is cancelled' })).toBeFocused();
-  await expectReadOnly(page, { canReopen: false });
+  await expectReadOnly(page, { canReopen: false, onPhone: true });
   await expectNoViolations(page, 'Cancelled IEP on a phone');
   await page.setViewportSize(size);
 

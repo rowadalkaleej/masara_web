@@ -1,45 +1,24 @@
-import { TestBed } from '@angular/core/testing';
-import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, provideTheme } from '@core';
+import { inject } from '@angular/core';
 import { Loaded } from '@shared';
-import { Subject } from 'rxjs';
-import { YearResults } from '../data-access/models';
+import { StudentsApi } from '../data-access/students.api';
+import { UNAVAILABLE, openPart } from '../testing';
 import { FileGrades } from './file-tabs';
 
 describe('the grades of a student', () => {
   it('says that they could not be read, never that there are none, and tries again', async () => {
-    const answers: Subject<YearResults[]>[] = [];
-    TestBed.configureTestingModule({
-      imports: [
-        TranslocoTestingModule.forRoot({
-          langs: { en: {} },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-        }),
-      ],
-      providers: [
-        provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: () => true } },
-      ],
+    const { el, http, settle } = await openPart(FileGrades, [], () => {
+      const api = inject(StudentsApi);
+      return { results: Loaded.now(() => api.results('s1')) };
     });
-    const fixture = TestBed.createComponent(FileGrades);
-    const results = TestBed.runInInjectionContext(() =>
-      Loaded.now(() => {
-        const answer = new Subject<YearResults[]>();
-        answers.push(answer);
-        return answer;
-      }),
-    );
-    fixture.componentRef.setInput('results', results);
-    await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
+    const results = () => http.expectOne('/api/v1/students/s1/results');
     expect(el.querySelector('app-skeleton')).not.toBeNull();
-    answers[0].error({ status: 503, code: 'unexpected' });
-    await fixture.whenStable();
+    results().flush(null, UNAVAILABLE);
+    await settle();
     expect(el.textContent).not.toContain('students.results.none');
     el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
-    await fixture.whenStable();
-    answers[1].next([]);
-    await fixture.whenStable();
+    await settle();
+    results().flush([]);
+    await settle();
     expect(el.textContent).toContain('students.results.none');
   });
 });
