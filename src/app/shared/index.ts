@@ -3,6 +3,8 @@ export * from './data/whole-days';
 export * from './directives/has-permission.directive';
 export * from './guards/unsaved-changes.guard';
 export * from './ui/page-header/page-header';
+export * from './ui/page-header/title-menu';
+export * from './ui/page-header/title-actions';
 export * from './ui/page-header/student-above.pipe';
 export * from './ui/page-header/child-above.pipe';
 export * from './ui/toast-host/toast-host';

@@ -2,13 +2,12 @@ import { ChangeDetectionStrategy, Component, Signal, computed, inject, input } f
 import { MatDialog } from '@angular/material/dialog';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService } from '@shared';
+import { AppDatePipe, ConfirmService, MenuAction } from '@shared';
 import { firstValueFrom } from 'rxjs';
 import { StudentDetails, StudentInBranch, SuspensionItem } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { isolate } from './erasure-ui';
-import { FileAction } from './file-action';
 import { StudentPermissions } from './student-permissions';
 import { personName, studentsErrorKey } from './student-ui';
 import { SuspendDialog } from './suspend-dialog';
@@ -32,7 +31,7 @@ export function suspensionActions({
   student,
   stands,
   changed,
-}: SuspensionTarget): Signal<FileAction[]> {
+}: SuspensionTarget): Signal<MenuAction[]> {
   const api = inject(StudentsApi);
   const dialog = inject(MatDialog);
   const confirm = inject(ConfirmService);
