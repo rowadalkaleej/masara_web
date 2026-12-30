@@ -10,6 +10,7 @@ import { dayInWords } from '../ui/day-text';
 import { groupMark } from '../ui/group-text';
 import { IepStudentNamePipe, studentName } from '../ui/iep-ui';
 import {
+  OpensOnToday,
   SCHEDULE_TABLE_STYLES,
   SERVICE_COLOURS,
   ScheduleDayHead,
@@ -36,11 +37,12 @@ export interface FreeCell {
     IepStudentNamePipe,
     LocalNamePipe,
     MatIcon,
+    OpensOnToday,
     ScheduleDayHead,
     TranslocoPipe,
   ],
   template: `
-    <div class="scroll">
+    <div class="scroll" [appOpensOnToday]="today()" [days]="days()">
       <table>
         <caption class="cdk-visually-hidden">
           {{
@@ -195,6 +197,8 @@ export class WeekRegister {
   private readonly mark = groupMark();
 
   readonly days = input.required<readonly ScheduleDay[]>();
+  /** In the branch. */
+  readonly today = input.required<string>();
   readonly students = input.required<readonly ScheduleStudent[]>();
   readonly items = input.required<ScheduleItem[]>();
   /** Every one of the week: a group can have a student who is not shown. */

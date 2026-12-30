@@ -4,7 +4,7 @@ import { ScheduleDay, ScheduleItem, ScheduleTeacher } from '../data-access/class
 import { IepCountPipe } from '../ui/count-text';
 import { IepDayPipe } from '../ui/day-text';
 import { IepPersonPipe } from '../ui/iep-ui';
-import { SCHEDULE_TABLE_STYLES, ScheduleDayHead, isOpenDay } from './schedule-ui';
+import { OpensOnToday, SCHEDULE_TABLE_STYLES, ScheduleDayHead, isOpenDay } from './schedule-ui';
 
 /** One day of one teacher. */
 export interface TeacherDay {
@@ -19,9 +19,9 @@ export const teacherDayId = ({ teacherId, day }: TeacherDay): string => `day-${t
 @Component({
   selector: 'app-teacher-week',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepCountPipe, IepDayPipe, IepPersonPipe, ScheduleDayHead, TranslocoPipe],
+  imports: [IepCountPipe, IepDayPipe, IepPersonPipe, OpensOnToday, ScheduleDayHead, TranslocoPipe],
   template: `
-    <div class="scroll">
+    <div class="scroll" [appOpensOnToday]="today()" [days]="days()">
       <table>
         <caption class="cdk-visually-hidden">
           {{
@@ -128,6 +128,8 @@ export const teacherDayId = ({ teacherId, day }: TeacherDay): string => `day-${t
 })
 export class TeacherWeek {
   readonly days = input.required<readonly ScheduleDay[]>();
+  /** In the branch. */
+  readonly today = input.required<string>();
   readonly teachers = input.required<readonly ScheduleTeacher[]>();
   readonly items = input.required<readonly ScheduleItem[]>();
   /** Null while the branch has not set it: then no day is full. */

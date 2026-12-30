@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Directive,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  untracked,
+} from '@angular/core';
 import { MatDialogConfig } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Tag, TagTone } from '@shared';
@@ -98,6 +108,35 @@ export class ScheduleStateTag {
 })
 export class ScheduleDayHead {
   readonly day = input.required<ScheduleDay>();
+}
+
+/**
+ * On the frame of the table of a week: where the days do not fit, each week opens on today, beside the names. A week without today opens
+ * on its first day. A week that is only read again stays where the person has scrolled to.
+ */
+@Directive({ selector: '[appOpensOnToday]' })
+export class OpensOnToday {
+  private readonly frame = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  readonly days = input.required<readonly ScheduleDay[]>();
+  readonly today = input.required<string>({ alias: 'appOpensOnToday' });
+  private readonly firstDay = computed(() => this.days()[0]?.date);
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.firstDay()) untracked(() => this.toToday());
+    });
+  }
+
+  private toToday(): void {
+    const [names, ...heads] = this.frame.querySelectorAll('thead th');
+    const at = this.days().findIndex(({ date }) => date === this.today());
+    const day = heads[Math.max(at, 0)];
+    if (!day) return;
+    // The names stay at the start, over the days that were scrolled away.
+    const [a, b] = [names.getBoundingClientRect(), day.getBoundingClientRect()];
+    const isRtl = getComputedStyle(this.frame).direction === 'rtl';
+    this.frame.scrollLeft += isRtl ? b.right - a.left : b.left - a.right;
+  }
 }
 
 /** The week as a table: one row for each student or teacher, and the days beside it. It scrolls by itself, so the page never does. */
