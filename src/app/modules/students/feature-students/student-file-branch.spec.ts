@@ -329,10 +329,9 @@ describe('the file of a student of another branch', () => {
     expect(await held.changes(`${BASE}/s1/erasure-hold/lift`)).toBe('jed');
   });
 
-  it('has its history read in the branch of the student', async () => {
-    const { openTab, branches, el } = await open({ own: [SP.auditView] });
+  it('has a History tab when the API gives the history', async () => {
+    const { openTab, el } = await open({ own: [SP.auditView] });
     await openTab('students.tabs.history');
-    expect(branches[AUDIT]).toBe('jed');
     expect(el.querySelector('app-audit-table')!.textContent).toContain('audit.empty');
   });
 

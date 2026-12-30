@@ -559,8 +559,8 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly relations = this.ifGiven((id) => this.api.relations(id));
   protected readonly hasRelations = this.tabOf(this.relations);
   /** The least that tells whether the API gives the log: to who may read it in the whole organization, whatever they hold in a branch. */
-  private readonly log = this.ifGiven((_, student) =>
-    this.canViewHistory() ? this.api.history(student, 1, 1) : null,
+  private readonly log = this.ifGiven((id) =>
+    this.canViewHistory() ? this.api.history(id, 1, 1) : null,
   );
   protected readonly hasLog = this.tabOf(this.log);
   protected readonly hasHistory = computed(
@@ -677,7 +677,7 @@ export class StudentFile implements HasUnsavedChanges {
   });
 
   protected readonly history = (page: number, pageSize: number) =>
-    this.api.history(this.student()!, page, pageSize);
+    this.api.history(this.id(), page, pageSize);
   private readonly nationalityNames = namesByIds((ids) => this.api.listNames(ids));
   protected readonly references: AuditReferences = {
     BranchId: namesOfBranches(),
@@ -697,13 +697,11 @@ export class StudentFile implements HasUnsavedChanges {
   }
 
   /** A part of the file, read again with it: each change of it gives another student. `read` gives null for a part that is not asked for. */
-  private ifGiven<T>(
-    read: (studentId: string, student: StudentDetails) => Observable<T> | null,
-  ): Loaded<Answer<T>> {
+  private ifGiven<T>(read: (studentId: string) => Observable<T> | null): Loaded<Answer<T>> {
     return Loaded.following(
       () => {
         const student = this.student();
-        const part = student && read(student.id, student);
+        const part = student && read(student.id);
         return part && ifAllowed(part);
       },
       () => this.student()?.id,

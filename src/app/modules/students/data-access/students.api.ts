@@ -438,15 +438,11 @@ export class StudentsApi {
     return this.http.get<YearResults[]>(`${this.base}/my-children/${id}/results`);
   }
 
-  /** Raises no message of its own, as `relations`. */
-  history(
-    { id, branchId }: StudentInBranch,
-    page: number,
-    pageSize: number,
-  ): Observable<AuditPage> {
+  /** Raises no message of its own, as `relations`. The API gives it to who may read the audit log in the whole organization, whatever the branch. */
+  history(id: string, page: number, pageSize: number): Observable<AuditPage> {
     return this.http.get<AuditPage>(`${this.root}/audit`, {
       params: toParams({ entity: 'Student', entityId: id, page, pageSize }),
-      context: inBranch(branchId, silentErrors()),
+      context: silentErrors(),
     });
   }
 
