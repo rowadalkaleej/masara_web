@@ -26,6 +26,7 @@ import {
   apiErrorKey,
   clearApiErrors,
   refuseDefinition,
+  Skeleton,
 } from '@shared';
 import { Subscription } from 'rxjs';
 import {
@@ -37,6 +38,7 @@ import {
 import { ChecklistFields, checklistForm, checklistInput, showChecklist } from './checklist-fields';
 import { Message } from './checklist-file';
 import { ChecklistLoadPreviewView } from './checklist-load-preview';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 const TOO_LARGE = 'catalog.errors.checklist_file.too_large';
 const TEMPLATE_NAME = 'checklist-template.xlsx';
@@ -60,6 +62,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
     MatButton,
     MatIcon,
     MatProgressBar,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -69,10 +72,11 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
           | transloco
       "
       [subtitle]="checklist() ? (checklist()! | localName) : undefined"
+      [above]="above"
     />
     @switch (state()) {
       @case ('loading') {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+        <app-skeleton kind="form" />
       }
       @case ('failed') {
         <app-load-failed (retry)="read()" />
@@ -263,6 +267,10 @@ export class ChecklistLoadPage implements OnInit, HasUnsavedChanges {
 
   /** From the route: the checklist that gets a new version; absent for a new one. */
   readonly id = input<string>();
+  protected readonly above = [
+    CATALOG_ABOVE,
+    { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+  ];
 
   protected readonly state = signal<'loading' | 'failed' | 'ready'>('loading');
   /** As it was read; null for a new one. */

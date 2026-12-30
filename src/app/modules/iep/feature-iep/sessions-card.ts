@@ -25,6 +25,7 @@ import {
   HasUnsavedChanges,
   LoadFailed,
   LocalNamePipe,
+  SectionTitle,
   Tag,
   localName,
 } from '@shared';
@@ -64,11 +65,18 @@ const undatedId = (serviceId: string): string => `undated-${serviceId}`;
     SessionItem,
     SessionLink,
     Tag,
+    SectionTitle,
   ],
   providers: [SessionsStore],
   template: `
     <section class="card">
-      <h2 #title class="card-title" tabindex="-1" [id]="titleId">
+      <h2
+        #title
+        class="card-title"
+        tabindex="-1"
+        [id]="titleId"
+        [appSectionTitle]="'iep.sessions.title' | transloco"
+      >
         {{ 'iep.sessions.title' | transloco }}
       </h2>
       @if (store.refusalWithoutPlace(); as e) {

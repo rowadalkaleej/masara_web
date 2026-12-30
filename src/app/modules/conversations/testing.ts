@@ -386,6 +386,8 @@ export async function render<T>(
   options: {
     api: Partial<Record<keyof ConversationsApi, unknown>>;
     permissions?: string[];
+    /** System roles held in the branches of the reader. */
+    roles?: string[];
     isGuardian?: boolean;
     /** Works in the school too, beside being a guardian. */
     hasBothPortals?: boolean;
@@ -437,6 +439,8 @@ export async function render<T>(
           branches: signal(branch ? [branch] : []),
           activeBranch: signal(branch),
           activeBranchId: signal(branch?.id ?? null),
+          holdsRole: (keys: readonly string[]) =>
+            (options.roles ?? []).some((r) => keys.includes(r)),
         },
       },
       {
@@ -503,6 +507,13 @@ export function openedFromAnotherPage(): void {
 export function descriptionOf(element: HTMLElement): string | undefined {
   return document.getElementById(element.getAttribute('aria-describedby') ?? '')?.textContent;
 }
+
+/** The pages above this one, as its header names them. */
+export const pagesAbove = (el: Element) =>
+  [...el.querySelectorAll('app-page-header nav a')].map((a) => [
+    a.textContent!.trim(),
+    a.getAttribute('href'),
+  ]);
 
 /** The button or link with this text or accessible name. */
 export function buttonIn(scope: ParentNode, label: string): HTMLElement | undefined {

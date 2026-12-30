@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTab, MatTabGroup } from '@angular/material/tabs';
@@ -23,13 +23,14 @@ import {
   EffectiveSettingsService,
   NotificationService,
 } from '@core';
-import { ConfirmService, EmptyState, LocalNamePipe, PageHeader } from '@shared';
+import { ConfirmService, EmptyState, LocalNamePipe, PageHeader, Skeleton } from '@shared';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { SettingCategory, SettingLevel, SettingRow, SettingsTarget } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { SettingEditorDialog, SettingEditorData } from '../ui/setting-editor-dialog';
 import { SettingValueText, valueKey } from '../ui/setting-value';
 import { SourceBadge } from '../ui/source-badge';
+import { CONFIGURATION_ABOVE } from '../ui/pages-above';
 
 /**
  * General (Global) and Branch Settings in one screen; the level and branch come from the route.
@@ -53,14 +54,15 @@ import { SourceBadge } from '../ui/source-badge';
     MatTabGroup,
     MatTab,
     MatFormField,
-    MatLabel,
     MatSelect,
     MatOption,
+    Skeleton,
   ],
   template: `
     <app-page-header
       [title]="'configuration.screens.' + level() + '.title' | transloco"
       [subtitle]="'configuration.screens.' + level() + '.subtitle' | transloco"
+      [above]="above"
     >
       <div actions>
         @if (canViewHistory()) {
@@ -77,16 +79,27 @@ import { SourceBadge } from '../ui/source-badge';
     </app-page-header>
 
     @if (level() === 'branch') {
-      <mat-form-field class="branch">
-        <mat-label>{{ 'configuration.screens.branch.choose' | transloco }}</mat-label>
-        <mat-select [value]="branchId()" (valueChange)="chooseBranch($event)" id="settings-branch">
-          @for (b of branches(); track b.id) {
-            <mat-option [value]="b.id"
-              ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
+      <div class="toolbar">
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'configuration.screens.branch.choose' | transloco
+          }}</span>
+          <mat-form-field class="branch">
+            <mat-select
+              [aria-label]="'configuration.screens.branch.choose' | transloco"
+              [value]="branchId()"
+              (valueChange)="chooseBranch($event)"
+              id="settings-branch"
             >
-          }
-        </mat-select>
-      </mat-form-field>
+              @for (b of branches(); track b.id) {
+                <mat-option [value]="b.id"
+                  ><span dir="ltr">{{ b.code }}</span> · {{ b | localName }}</mat-option
+                >
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
     }
 
     @if (problem(); as p) {
@@ -96,10 +109,10 @@ import { SourceBadge } from '../ui/source-badge';
         }}</a>
       </app-empty-state>
     } @else if (rows(); as list) {
-      <mat-tab-group animationDuration="0ms" class="tabs">
+      <mat-tab-group>
         @for (category of categories(); track category) {
           <mat-tab [label]="'configuration.categories.' + category | transloco">
-            <ul class="rows" role="list">
+            <ul class="rows has-gap" role="list">
               @for (row of byCategory()[category]; track row.key) {
                 <li class="card row" [attr.data-key]="row.key">
                   <div class="text">
@@ -157,18 +170,17 @@ import { SourceBadge } from '../ui/source-badge';
           </mat-tab>
         }
       </mat-tab-group>
+    } @else if (level() !== 'branch' || branchId()) {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
-    .branch {
-      min-width: min(22rem, 100%);
-    }
-    .tabs {
-      margin-block-start: 8px;
+    .toolbar .branch {
+      inline-size: min(22rem, 100%);
     }
     .rows {
       list-style: none;
-      margin: 12px 0 0;
+      margin: 0;
       padding: 0;
       display: grid;
       gap: 12px;
@@ -241,6 +253,7 @@ export class SettingsPage {
   readonly level = input.required<SettingLevel>();
   /** From the route (`:branchId`) on Branch Settings. */
   readonly branchId = input<string>();
+  protected readonly above = [CONFIGURATION_ABOVE];
 
   protected readonly rows = signal<SettingRow[] | null>(null);
   protected readonly problem = signal<'notFound' | 'organizationWideOnly' | null>(null);

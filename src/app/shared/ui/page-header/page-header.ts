@@ -1,14 +1,49 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '@core';
+import { TranslocoPipe } from '@jsverse/transloco';
+
+/** A page above the current one, as a link in the title bar. */
+export interface PageAbove {
+  /** Translation key of its title. */
+  labelKey?: string;
+  /** Its title as it is, such as the name of a person. */
+  label?: string;
+  link: string | readonly unknown[];
+  /** Left out for who holds none of these. */
+  anyOf?: readonly string[];
+}
 
 /** Solid navy title bar (redesign option A): page title, optional subtitle, and end-aligned actions
- * (`<div actions>…</div>`); a filled action turns gold. The bar is attached under the top bar, full width and
+ * (`<div actions>…</div>`); a filled action turns gold. Above the title stand the pages `above` this one, as links. The bar is attached under the top bar, full width and
  * square (design rules §1), by cancelling the page padding the shell (or module layout) sets. */
 @Component({
   selector: 'app-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, TranslocoPipe],
   template: `
     <header class="ph">
       <div>
+        @if (pages().length) {
+          <nav [attr.aria-label]="'layout.pagesAbove' | transloco">
+            <ol role="list">
+              @for (page of pages(); track $index) {
+                <li>
+                  <a [routerLink]="page.link"
+                    ><bdi>{{ page.labelKey ? (page.labelKey | transloco) : page.label }}</bdi></a
+                  >
+                </li>
+              }
+            </ol>
+          </nav>
+        }
         <h1>
           <bdi>{{ title() }}</bdi>
         </h1>
@@ -36,6 +71,33 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       background: var(--color-primary);
       color: #fff;
     }
+    ol {
+      display: flex;
+      flex-wrap: wrap;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 13px;
+      line-height: 20px;
+      color: #c9d3ec;
+    }
+    li:not(:last-child)::after {
+      content: '/' / '';
+      margin-inline: 8px;
+    }
+    li a {
+      /* A finger or an unsteady hand needs 24 px. */
+      display: inline-block;
+      padding-block: 2px;
+      color: inherit;
+      text-underline-offset: 3px;
+    }
+    li a:hover {
+      color: #fff;
+    }
+    li a:focus-visible {
+      outline-color: var(--color-gold);
+    }
     h1 {
       margin: 0;
       font-size: 22px;
@@ -60,10 +122,26 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       --mat-button-tonal-container-color: rgb(255 255 255 / 14%);
       --mat-button-tonal-label-text-color: #fff;
       --mat-icon-button-icon-color: #fff;
+      --mat-button-outlined-disabled-label-text-color: rgb(255 255 255 / 70%);
+      --mat-button-outlined-disabled-outline-color: rgb(255 255 255 / 35%);
+      --mat-button-text-disabled-label-text-color: rgb(255 255 255 / 70%);
+      --mat-button-filled-disabled-container-color: rgb(255 255 255 / 14%);
+      --mat-button-filled-disabled-label-text-color: rgb(255 255 255 / 70%);
+      --mat-icon-button-disabled-icon-color: rgb(255 255 255 / 70%);
     }
   `,
 })
 export class PageHeader {
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
+  /** The pages above this one, from the top down. */
+  readonly above = input<readonly PageAbove[]>([]);
+
+  private readonly injector = inject(Injector);
+  protected readonly pages = computed(() =>
+    this.above().filter(
+      // Looked up only by a page that asks for a permission.
+      ({ anyOf }) => !anyOf || this.injector.get(AuthService).hasPermissionAny(anyOf),
+    ),
+  );
 }

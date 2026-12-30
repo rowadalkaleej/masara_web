@@ -83,7 +83,7 @@ export type AddMemberResult = ConversationMember | 'outdated';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton="outlined" type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [disabled]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
         <button matButton="filled" class="save" type="submit" [disabled]="busy()">

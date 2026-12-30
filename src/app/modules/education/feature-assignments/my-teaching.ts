@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
+  DataTable,
+  DataTableColumn,
   DefinitionApis,
   DefinitionSummary,
   EmptyState,
@@ -13,22 +15,34 @@ import {
   PageHeader,
   Tag,
   localName,
+  translationChanges,
 } from '@shared';
 import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { GradeSubjectTermItem, GroupItem, MyTeaching } from '../data-access/models';
 import { definitionNames } from '../ui/branch-scope';
 import { defaultYearAndTerm } from './assignments';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** "My teaching" (teachers plan WT4): the signed-in teacher's specialization and assignments in the active branch. */
 @Component({
   selector: 'app-my-teaching',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, TranslocoPipe, LocalNamePipe, PageHeader, EmptyState, Tag, ListSelect],
+  imports: [
+    FormsModule,
+    TranslocoPipe,
+    LocalNamePipe,
+    PageHeader,
+    EmptyState,
+    Tag,
+    ListSelect,
+    DataTable,
+  ],
   template: `
     <app-page-header
       [title]="'education.myTeaching.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="above"
     />
     <div class="toolbar">
       <div class="filter">
@@ -42,6 +56,7 @@ import { defaultYearAndTerm } from './assignments';
           [list]="terms"
           [textOf]="termText"
           [label]="'education.assignments.term' | transloco"
+          [placeholder]="'common.choose' | transloco"
           emptyKey="education.gradeSubjects.noTerms"
         />
       </div>
@@ -51,7 +66,7 @@ import { defaultYearAndTerm } from './assignments';
         <h2 class="card-title">{{ 'education.teachers.specialization' | transloco }}</h2>
         <div class="chips">
           @for (s of m.subjects; track s.id) {
-            <app-tag tone="primary">{{ s | localName }}</app-tag>
+            <app-tag tone="information">{{ s | localName }}</app-tag>
           }
           @for (g of m.grades; track g.id) {
             <app-tag tone="neutral">{{ g | localName }}</app-tag>
@@ -64,32 +79,28 @@ import { defaultYearAndTerm } from './assignments';
       <section class="card">
         <h2 class="card-title">{{ 'education.myTeaching.assignments' | transloco }}</h2>
         @if (m.assignments.length) {
-          <table class="mine">
-            <thead>
-              <tr>
-                <th scope="col">{{ 'education.fields.grade' | transloco }}</th>
-                <th scope="col">{{ 'education.fields.subject' | transloco }}</th>
-                <th scope="col">{{ 'education.assignments.group' | transloco }}</th>
-                <th scope="col">{{ 'education.assignments.role' | transloco }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (a of m.assignments; track a.id) {
-                <tr>
-                  <td>{{ name(grades(), a.gradeId) }}</td>
-                  <td>
-                    @if (a.kind === 'ClassTeacher') {
-                      <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
-                    } @else {
-                      {{ name(subjects(), a.subjectId) }}
-                    }
-                  </td>
-                  <td>{{ groupName(a.groupId) }}</td>
-                  <td>{{ 'education.assignments.roles.' + a.role | transloco }}</td>
-                </tr>
+          <app-data-table [columns]="columns()" [items]="m.assignments" [paginated]="false">
+            <ng-template #cell let-row let-column="column">
+              @switch (column.field) {
+                @case ('grade') {
+                  {{ name(grades(), row.gradeId) }}
+                }
+                @case ('subject') {
+                  @if (row.kind === 'ClassTeacher') {
+                    <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
+                  } @else {
+                    {{ name(subjects(), row.subjectId) }}
+                  }
+                }
+                @case ('group') {
+                  {{ groupName(row.groupId) }}
+                }
+                @case ('role') {
+                  {{ 'education.assignments.roles.' + row.role | transloco }}
+                }
               }
-            </tbody>
-          </table>
+            </ng-template>
+          </app-data-table>
         } @else {
           <app-empty-state [title]="'education.myTeaching.empty' | transloco" />
         }
@@ -102,16 +113,6 @@ import { defaultYearAndTerm } from './assignments';
       gap: 8px;
       flex-wrap: wrap;
     }
-    .mine {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .mine th,
-    .mine td {
-      padding: 8px 12px;
-      text-align: start;
-      border-block-end: 1px solid var(--mat-sys-outline-variant);
-    }
   `,
 })
 export class MyTeachingPage {
@@ -119,6 +120,8 @@ export class MyTeachingPage {
   private readonly apis = inject(DefinitionApis);
   private readonly context = inject(BranchContextService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [EDUCATION_ABOVE];
+  private readonly translations = translationChanges();
 
   protected readonly branch = this.context.activeBranch;
   protected readonly picked = signal<string | null>(null);
@@ -153,6 +156,17 @@ export class MyTeachingPage {
     ),
     { initialValue: null },
   );
+
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { field: 'grade', header: t('education.fields.grade') },
+      { field: 'subject', header: t('education.fields.subject') },
+      { field: 'group', header: t('education.assignments.group') },
+      { field: 'role', header: t('education.assignments.role') },
+    ];
+  });
 
   private readonly groups = toSignal(
     combineLatest([toObservable(this.context.activeBranchId), toObservable(this.term)]).pipe(

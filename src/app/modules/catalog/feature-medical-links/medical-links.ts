@@ -262,12 +262,12 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
             @case ('name') {
               <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
               @if (links.marks().get(row.id); as mark) {
-                <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+                <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
               }
             }
             @case ('source') {
               @if (row.isInherited) {
-                <app-tag tone="primary">{{ 'catalog.links.inherited' | transloco }}</app-tag>
+                <app-tag tone="information">{{ 'catalog.links.inherited' | transloco }}</app-tag>
               } @else {
                 {{ 'catalog.links.own' | transloco }}
               }

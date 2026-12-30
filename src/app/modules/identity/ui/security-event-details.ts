@@ -31,7 +31,9 @@ import { SecurityEventItem } from '../data-access/models';
     <mat-dialog-content>
       <dl>
         <dt>{{ 'identity.events.when' | transloco }}</dt>
-        <dd dir="ltr">{{ event.occurredAt | appDate: 'datetime-seconds' }}</dd>
+        <dd>
+          <bdi dir="ltr">{{ event.occurredAt | appDate: 'datetime-seconds' }}</bdi>
+        </dd>
         <dt>{{ 'identity.events.actor' | transloco }}</dt>
         <dd>{{ event.actorName ?? ('identity.events.system' | transloco) }}</dd>
         <dt>{{ 'identity.events.target' | transloco }}</dt>
@@ -39,9 +41,13 @@ import { SecurityEventItem } from '../data-access/models';
         <dt>{{ 'identity.events.scope' | transloco }}</dt>
         <dd>{{ event.scopeType ? ('level.' + event.scopeType | transloco) : '—' }}</dd>
         <dt>{{ 'identity.events.ip' | transloco }}</dt>
-        <dd dir="ltr">{{ event.ipAddress ?? '—' }}</dd>
+        <dd>
+          <bdi dir="ltr">{{ event.ipAddress ?? '—' }}</bdi>
+        </dd>
         <dt>{{ 'identity.events.userAgent' | transloco }}</dt>
-        <dd dir="ltr" class="small">{{ event.userAgent ?? '—' }}</dd>
+        <dd class="small">
+          <bdi dir="ltr">{{ event.userAgent ?? '—' }}</bdi>
+        </dd>
         @for (entry of event.details ?? {} | keyvalue; track entry.key) {
           <dt>{{ 'identity.events.details.' + entry.key | transloco }}</dt>
           @if (event.type === 'supervisorAppointmentDeclined') {
@@ -50,7 +56,9 @@ import { SecurityEventItem } from '../data-access/models';
               <bdi>{{ format(entry.value) }}</bdi>
             </dd>
           } @else {
-            <dd dir="ltr" class="mono">{{ format(entry.value) }}</dd>
+            <dd class="mono">
+              <bdi dir="ltr">{{ format(entry.value) }}</bdi>
+            </dd>
           }
         }
       </dl>

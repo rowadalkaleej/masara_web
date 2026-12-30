@@ -54,85 +54,87 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, MatCheckbox],
   template: `
-    <table class="levels">
-      <thead>
-        <tr>
-          <th>{{ 'catalog.scales.value' | transloco }}</th>
-          <th>{{ 'definitions.fields.code' | transloco }}</th>
-          <th>{{ 'definitions.fields.nameAr' | transloco }}</th>
-          <th>{{ 'definitions.fields.nameEn' | transloco }}</th>
-          <th>{{ 'catalog.scales.meetsMastery' | transloco }}</th>
-          <th>
-            <span class="sr-only">{{ 'common.actions' | transloco }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="fixed">
-          <td>—</td>
-          <td dir="ltr">NOT_ASSESSED</td>
-          <td colspan="2">{{ 'catalog.scales.notAssessed' | transloco }}</td>
-          <td colspan="2" class="muted">{{ 'catalog.scales.fixedRow' | transloco }}</td>
-        </tr>
-        @for (l of levels(); track $index; let i = $index) {
+    <div class="grid-frame">
+      <table class="grid-table">
+        <thead>
           <tr>
-            <td>
-              <input
-                type="number"
-                [value]="l.value"
-                (input)="set(i, 'value', $any($event.target).valueAsNumber)"
-                [attr.aria-label]="('catalog.scales.value' | transloco) + ' ' + (i + 1)"
-                dir="ltr"
-              />
-            </td>
-            <td>
-              <input
-                [value]="l.code"
-                (input)="set(i, 'code', $any($event.target).value.toUpperCase())"
-                [attr.aria-label]="('definitions.fields.code' | transloco) + ' ' + (i + 1)"
-                dir="ltr"
-                class="code"
-              />
-            </td>
-            <td>
-              <input
-                [value]="l.nameAr"
-                (input)="set(i, 'nameAr', $any($event.target).value)"
-                [attr.aria-label]="('definitions.fields.nameAr' | transloco) + ' ' + (i + 1)"
-                dir="rtl"
-                lang="ar"
-              />
-            </td>
-            <td>
-              <input
-                [value]="l.nameEn"
-                (input)="set(i, 'nameEn', $any($event.target).value)"
-                [attr.aria-label]="('definitions.fields.nameEn' | transloco) + ' ' + (i + 1)"
-                dir="ltr"
-                lang="en"
-              />
-            </td>
-            <td>
-              <mat-checkbox
-                [checked]="l.meetsMastery"
-                (change)="set(i, 'meetsMastery', $event.checked)"
-                [aria-label]="('catalog.scales.meetsMastery' | transloco) + ' ' + (i + 1)"
-              />
-            </td>
-            <td>
-              <button
-                matIconButton
-                type="button"
-                (click)="remove(i)"
-                [attr.aria-label]="('common.remove' | transloco) + ' ' + (i + 1)"
-              >
-                <mat-icon svgIcon="delete" />
-              </button>
-            </td>
+            <th>{{ 'catalog.scales.value' | transloco }}</th>
+            <th>{{ 'definitions.fields.code' | transloco }}</th>
+            <th>{{ 'definitions.fields.nameAr' | transloco }}</th>
+            <th>{{ 'definitions.fields.nameEn' | transloco }}</th>
+            <th>{{ 'catalog.scales.meetsMastery' | transloco }}</th>
+            <th>
+              <span class="sr-only">{{ 'common.actions' | transloco }}</span>
+            </th>
           </tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          <tr class="fixed">
+            <td>—</td>
+            <td><bdi dir="ltr">NOT_ASSESSED</bdi></td>
+            <td colspan="2">{{ 'catalog.scales.notAssessed' | transloco }}</td>
+            <td colspan="2" class="muted">{{ 'catalog.scales.fixedRow' | transloco }}</td>
+          </tr>
+          @for (l of levels(); track $index; let i = $index) {
+            <tr>
+              <td>
+                <input
+                  type="number"
+                  [value]="l.value"
+                  (input)="set(i, 'value', $any($event.target).valueAsNumber)"
+                  [attr.aria-label]="('catalog.scales.value' | transloco) + ' ' + (i + 1)"
+                  dir="ltr"
+                />
+              </td>
+              <td>
+                <input
+                  [value]="l.code"
+                  (input)="set(i, 'code', $any($event.target).value.toUpperCase())"
+                  [attr.aria-label]="('definitions.fields.code' | transloco) + ' ' + (i + 1)"
+                  dir="ltr"
+                  class="code"
+                />
+              </td>
+              <td>
+                <input
+                  [value]="l.nameAr"
+                  (input)="set(i, 'nameAr', $any($event.target).value)"
+                  [attr.aria-label]="('definitions.fields.nameAr' | transloco) + ' ' + (i + 1)"
+                  dir="rtl"
+                  lang="ar"
+                />
+              </td>
+              <td>
+                <input
+                  [value]="l.nameEn"
+                  (input)="set(i, 'nameEn', $any($event.target).value)"
+                  [attr.aria-label]="('definitions.fields.nameEn' | transloco) + ' ' + (i + 1)"
+                  dir="ltr"
+                  lang="en"
+                />
+              </td>
+              <td>
+                <mat-checkbox
+                  [checked]="l.meetsMastery"
+                  (change)="set(i, 'meetsMastery', $event.checked)"
+                  [aria-label]="('catalog.scales.meetsMastery' | transloco) + ' ' + (i + 1)"
+                />
+              </td>
+              <td>
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="remove(i)"
+                  [attr.aria-label]="('common.remove' | transloco) + ' ' + (i + 1)"
+                >
+                  <mat-icon svgIcon="delete" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
     <button matButton type="button" (click)="add()" [disabled]="levels().length >= 10">
       <mat-icon svgIcon="add" /> {{ 'catalog.scales.addLevel' | transloco }}
     </button>
@@ -141,9 +143,8 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
     }
   `,
   styles: `
-    .levels {
-      inline-size: 100%;
-      border-collapse: collapse;
+    table {
+      min-inline-size: 40rem;
     }
     th,
     td {
@@ -154,7 +155,7 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
     input {
       inline-size: 100%;
       box-sizing: border-box;
-      padding: 6px 8px;
+      padding: 8px;
       border: 1px solid var(--color-border-strong);
       border-radius: 4px;
       font: inherit;

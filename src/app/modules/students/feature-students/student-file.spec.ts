@@ -80,6 +80,7 @@ describe('the student file', () => {
             enrolments: () => of([]),
             nationalities: () => of([]),
             suspensions: () => of([]),
+            relations: () => of({ guardians: [], siblings: [] }),
           },
         },
         contributed,
@@ -96,6 +97,81 @@ describe('the student file', () => {
   it('has the name of the student as its title', async () => {
     const { el } = await open();
     expect(el.querySelector('h1')!.textContent.trim()).toBe('طالب');
+  });
+
+  it('says the name of the student once', async () => {
+    const { el } = await openFile({ ...student, fullNameAr: 'سالم الحربي', fullNameEn: 'Salem' });
+    expect(el.textContent.split('سالم الحربي')).toHaveLength(2);
+    expect(el.textContent).not.toContain('Salem');
+  });
+
+  it('says the number of the student once', async () => {
+    const { el } = await open();
+    expect(el.textContent.split('RA-1')).toHaveLength(2);
+  });
+
+  describe('for who manages students', () => {
+    const manager = {
+      provide: AuthService,
+      useValue: {
+        isAuthenticated: () => true,
+        permissions: () => new Set(),
+        hasPermission: () => true,
+        hasPermissionAny: () => true,
+      },
+    };
+
+    it('changes the photo with a button like the others', async () => {
+      const { el } = await open(manager);
+      const button = [...el.querySelectorAll('button')].find((b) =>
+        b.textContent.includes('students.file.photo'),
+      )!;
+      const opened = vi.fn((event: Event) => event.preventDefault());
+      el.querySelector('input[type=file]')!.addEventListener('click', opened);
+      button.click();
+      expect(opened).toHaveBeenCalledOnce();
+    });
+
+    it('says that a student has no guardians among the relations', async () => {
+      const { fixture, el } = await open(manager);
+      [...el.querySelectorAll<HTMLElement>('[role=tab]')]
+        .find((tab) => tab.textContent!.includes('students.tabs.relations'))!
+        .click();
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(el.querySelector('app-file-relations app-data-table')!.textContent).toContain(
+          'students.guardians.none',
+        );
+      });
+    });
+  });
+
+  it('has something unsaved while the personal data is being changed', async () => {
+    const { fixture, el } = await open({
+      provide: AuthService,
+      useValue: {
+        isAuthenticated: () => true,
+        permissions: () => new Set(),
+        hasPermission: (code: string) => code === 'students.students.manage',
+        hasPermissionAny: () => false,
+      },
+    });
+    const press = async (selector: string, text: string) => {
+      [...el.querySelectorAll<HTMLElement>(selector)]
+        .find((e) => e.textContent!.includes(text))!
+        .click();
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(el.querySelector('app-file-personal')).not.toBeNull();
+      });
+    };
+    await press('[role=tab]', 'students.tabs.personal');
+    await press('button', 'students.file.edit');
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
+    const city = el.querySelector<HTMLInputElement>('#birthCity')!;
+    city.value = 'جدة';
+    city.dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
   });
 
   describe('what the guardian can do', () => {

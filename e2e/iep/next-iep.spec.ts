@@ -1,4 +1,4 @@
-import { dayFromNow, expect, expectNoViolations, openYear, run, test } from '../support';
+import { dayFromNow, expect, expectNoViolations, fillDate, openYear, run, test } from '../support';
 import {
   activate,
   complete,
@@ -90,7 +90,7 @@ test('a Supervisor prepares the next IEP from the Active one, chooses which obje
   const confirm = dialog.getByRole('button', { name: 'Activate the IEP' });
   await expect(dialog).toContainText('The active IEP is completed at the same moment');
   await dialog.getByRole('radio', { name: 'Another day' }).check();
-  await dialog.locator('#iep-end-date').fill(dayFromNow(250));
+  await fillDate(dialog.locator('#iep-end-date'), dayFromNow(250));
   await expect(confirm).toBeDisabled();
   await expectNoViolations(page, 'activation that completes another IEP');
   await dialog.getByRole('checkbox', { name: 'Yes, complete that IEP' }).check();
@@ -142,7 +142,7 @@ test('a Supervisor reopens an IEP that was completed by mistake, with a reason a
   await expectNoViolations(page, 'reopen dialog');
   await dialog.locator('#reopen-reason').fill('Completed by mistake');
   const endDate = dayFromNow(90);
-  await dialog.locator('#reopen-end-date').fill(endDate);
+  await fillDate(dialog.locator('#reopen-end-date'), endDate);
   await send.click();
   await expect(dialog).toHaveCount(0);
 

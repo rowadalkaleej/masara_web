@@ -12,11 +12,10 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
 import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, HasUnsavedChanges, Tag, todayIn } from '@shared';
+import { AppDatePipe, DateField, FormField, HasUnsavedChanges, Tag, todayIn } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -44,10 +43,10 @@ const day = () => new FormControl('', { nonNullable: true, validators: Validator
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     FormFrame,
     MatFormField,
-    MatInput,
     MatOption,
     MatSelect,
   ],
@@ -80,15 +79,7 @@ const day = () => new FormControl('', { nonNullable: true, validators: Validator
         [required]="true"
         [control]="c.expectedDate"
       >
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            aria-required="true"
-            id="transition-date"
-            [formControl]="c.expectedDate"
-          />
-        </mat-form-field>
+        <app-date-field inputId="transition-date" [formControl]="c.expectedDate" />
       </app-form-field>
     </app-form-frame>
   `,
@@ -140,10 +131,9 @@ export class TransitionPlanForm extends SectionForm {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     FormFrame,
-    MatFormField,
-    MatInput,
     StaffSearch,
     WrittenField,
   ],
@@ -171,15 +161,7 @@ export class TransitionPlanForm extends SectionForm {
         [required]="true"
         [control]="c.dueDate"
       >
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            aria-required="true"
-            [id]="'due-date-' + id"
-            [formControl]="c.dueDate"
-          />
-        </mat-form-field>
+        <app-date-field [inputId]="'due-date-' + id" [formControl]="c.dueDate" />
       </app-form-field>
     </app-form-frame>
   `,
@@ -301,7 +283,7 @@ export class TransitionActionForm extends SectionForm {
             @if (a.isDone) {
               <app-tag mark tone="success">{{ 'iep.transition.done' | transloco }}</app-tag>
             } @else if (!i.ended && a.dueDate < today()) {
-              <app-tag mark tone="danger">{{ 'iep.transition.overdue' | transloco }}</app-tag>
+              <app-tag mark tone="problem">{{ 'iep.transition.overdue' | transloco }}</app-tag>
             }
             <ng-template #editor>
               <app-transition-action-form [action]="a" (closed)="item.close()" />

@@ -490,7 +490,7 @@ describe('the earlier changes of a session', () => {
     const written = [...past.querySelectorAll('.text')].map((e) => e.textContent!);
     expect(written).toContain('The film shows 7');
     for (const text of written) expect(text).toBe(text.trim());
-    expect(past.querySelector('.tag-danger')).not.toBeNull();
+    expect(past.querySelector('.tag-problem')).not.toBeNull();
     const [rejected, byTheEnd, applied] = [...past.querySelectorAll('ol > li')].map(words);
     expect(rejected).toContain(`${CHANGES}outcomes.Rejected`);
     expect(rejected).toContain(`${CHANGES}decidedBy Mona 07/04/2026 12:00`);

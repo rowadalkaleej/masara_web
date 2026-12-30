@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -30,7 +23,7 @@ import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, Loaded, applyDefinitionErrors, localName } from '@shared';
+import { DateField, FormField, Loaded, applyDefinitionErrors, localName } from '@shared';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 import { AbsencePerson, TimeOffInput } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
@@ -72,6 +65,7 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     MatDialogTitle,
     MatDialogContent,
@@ -186,15 +180,7 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
               [required]="true"
               [control]="form.controls.startDate"
             >
-              <mat-form-field>
-                <input
-                  matInput
-                  id="time-off-start"
-                  type="date"
-                  max="9999-12-31"
-                  formControlName="startDate"
-                />
-              </mat-form-field>
+              <app-date-field inputId="time-off-start" formControlName="startDate" />
             </app-form-field>
             <app-form-field
               [label]="'education.scheduling.timeOff.to' | transloco"
@@ -202,17 +188,11 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
               [hint]="'education.scheduling.timeOff.toHint' | transloco"
               [control]="form.controls.endDate"
             >
-              <mat-form-field>
-                <input
-                  #end
-                  matInput
-                  id="time-off-end"
-                  type="date"
-                  [min]="form.controls.startDate.value"
-                  max="9999-12-31"
-                  formControlName="endDate"
-                />
-              </mat-form-field>
+              <app-date-field
+                inputId="time-off-end"
+                [min]="form.controls.startDate.value"
+                formControlName="endDate"
+              />
             </app-form-field>
           </div>
         </div>
@@ -255,7 +235,6 @@ export class TimeOffDialog {
   private readonly language = inject(LanguageService);
   private readonly ref = inject<MatDialogRef<TimeOffDialog, TimeOffKind>>(MatDialogRef);
   protected readonly data = inject<TimeOffDialogData>(MAT_DIALOG_DATA);
-  private readonly endInput = viewChild.required<ElementRef<HTMLInputElement>>('end');
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -319,10 +298,6 @@ export class TimeOffDialog {
   protected submit(): void {
     const { endDate, person } = this.form.controls;
     endDate.updateValueAndValidity();
-    // A date typed in part reads as empty, which would add one day instead of the range that was meant.
-    if (this.endInput().nativeElement.validity?.badInput) {
-      endDate.setErrors(messageError('validation.invalid'));
-    }
     this.form.markAllAsTouched();
     if (this.form.invalid || this.saving()) return;
 

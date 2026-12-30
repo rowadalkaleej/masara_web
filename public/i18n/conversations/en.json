@@ -253,7 +253,7 @@
     "open": "Audit",
     "title": "Conversation audit",
     "subtitle": "What was edited, deleted, hidden, moved or removed, oldest first",
-    "back": "Back to the conversation",
+    "conversation": "The conversation",
     "empty": "Nothing was edited, deleted, hidden, moved or removed",
     "failed": "The audit could not be loaded.",
     "fields": {

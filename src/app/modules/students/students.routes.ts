@@ -107,6 +107,7 @@ export const studentsRoutes: Routes = [
       {
         path: ':id',
         canMatch: [anyPermission(...VIEW)],
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./feature-students/student-file').then((c) => c.StudentFile),
       },
     ],

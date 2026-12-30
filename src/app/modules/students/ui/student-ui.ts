@@ -14,35 +14,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { FormField, inlineApiErrorKey } from '@shared';
 import { Address, FourPartName } from '../data-access/models';
 
-// ---------------------------------------------------------------- dates (S9)
-
-/** The Umm al-Qura Hijri date of a Gregorian ISO date (`yyyy-MM-dd`), in the given language. */
-export function hijriDate(iso: string | null | undefined, lang: string): string {
-  if (!iso) return '';
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return '';
-  const date = new Date(Date.UTC(y, m - 1, d, 12));
-  try {
-    return new Intl.DateTimeFormat(`${lang === 'ar' ? 'ar-SA' : 'en'}-u-ca-islamic-umalqura`, {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(date);
-  } catch {
-    return '';
-  }
-}
-
-/** `{{ student.dateOfBirth | hijri }}`: the Hijri date next to a Gregorian one. Follows the language. */
-@Pipe({ name: 'hijri', pure: false })
-export class HijriPipe implements PipeTransform {
-  private readonly language = inject(LanguageService);
-  transform(value: string | null | undefined): string {
-    return hijriDate(value, this.language.code());
-  }
-}
-
 /** The person's name in the active language: the English name when there is one in English. */
 export function personName(lang: string, ar: string, en: string | null | undefined): string {
   return lang === 'en' && en ? en : ar;
@@ -120,7 +91,11 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
   });
 }
 
-/** The four parts of a name as one group, with the full name shown beneath. */
+/**
+ * The four parts of a name as one group, with the full name shown beneath unless `hasPreview` is off. `textDir` is the direction of the characters only.
+ * It must not be called `dir`: that would also land on this element, and Material's fields inside would be drawn for the
+ * direction of the page while the browser lays them out in the other one.
+ */
 @Component({
   selector: 'app-name-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -133,7 +108,7 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
           <app-form-field
             [label]="'students.name.' + part | transloco"
             [for]="prefix() + '-' + part"
-            [required]="required()"
+            [required]="isRequired(part)"
             [control]="group().controls[part]"
           >
             <mat-form-field>
@@ -141,14 +116,18 @@ export function resetName(form: NameForm, name: FourPartName | null | undefined)
                 matInput
                 [id]="prefix() + '-' + part"
                 [formControlName]="part"
-                [attr.dir]="dir()"
+                [attr.dir]="textDir()"
                 autocomplete="off"
               />
             </mat-form-field>
           </app-form-field>
         }
       </div>
-      <p class="muted preview" [attr.dir]="dir()">{{ preview() }}</p>
+      @if (hasPreview()) {
+        <p class="muted preview">
+          <bdi [attr.dir]="textDir()">{{ preview() }}</bdi>
+        </p>
+      }
     </fieldset>
   `,
   styles: `
@@ -174,9 +153,15 @@ export class NameFields {
   readonly group = input.required<NameForm>();
   readonly legend = input.required<string>();
   readonly prefix = input.required<string>();
-  readonly required = input(false);
-  readonly dir = input<'rtl' | 'ltr'>('rtl');
+  readonly textDir = input<'rtl' | 'ltr'>('rtl');
+  /** The whole name below its parts, for where it does not stand elsewhere on the page. */
+  readonly hasPreview = input(true);
   protected readonly parts = ['first', 'father', 'grandfather', 'family'] as const;
+
+  /** The form decides, so the star and the check agree. */
+  protected isRequired(part: keyof NameForm['controls']): boolean {
+    return this.group().controls[part].hasValidator(Validators.required);
+  }
 
   protected preview(): string {
     const v = this.group().getRawValue();
@@ -258,6 +243,14 @@ export const ADDRESS_FIELDS = [
   'shortCode',
   'unitNumber',
 ] as const;
+/** Their characters run from left to right. */
+export const LTR_ADDRESS_FIELDS: readonly string[] = [
+  'buildingNumber',
+  'postalCode',
+  'additionalNumber',
+  'shortCode',
+  'unitNumber',
+];
 
 /** The Saudi national address fields with their format checks (building and additional numbers 4 digits, postal code 5). */
 @Component({
@@ -291,13 +284,7 @@ export class AddressFields {
   readonly group = input.required<AddressForm>();
   readonly prefix = input('address');
   protected readonly fields = ADDRESS_FIELDS;
-  protected readonly ltr: readonly string[] = [
-    'buildingNumber',
-    'postalCode',
-    'additionalNumber',
-    'shortCode',
-    'unitNumber',
-  ];
+  protected readonly ltr = LTR_ADDRESS_FIELDS;
   protected readonly hints: Record<string, boolean> = {
     buildingNumber: true,
     postalCode: true,

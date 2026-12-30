@@ -15,7 +15,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag, PageAbove } from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
 import { NotSent, SessionChangeStore } from '../data-access/session-change.store';
 import { SessionFilesStore } from '../data-access/session-files.store';
@@ -104,6 +104,7 @@ import { SubstitutePart } from './substitute-part';
       <app-page-header
         [title]="s.student | iepStudentName"
         [subtitle]="(s.service | localName) + ' · ' + (s | iepSessionName)"
+        [above]="above()"
       >
         @if (!s.canRecord && !change.isOpen()) {
           <a actions matButton="outlined" [routerLink]="back().link" [fragment]="back().fragment">
@@ -155,7 +156,9 @@ import { SubstitutePart } from './substitute-part';
           </div>
           @if (s.needsRecording) {
             <p class="needs">
-              <app-tag tone="gold">{{ 'iep.sessions.marks.needsRecording' | transloco }}</app-tag>
+              <app-tag tone="waiting">{{
+                'iep.sessions.marks.needsRecording' | transloco
+              }}</app-tag>
               {{
                 (s.canStart
                   ? 'iep.record.needsRecording.yours'
@@ -457,6 +460,14 @@ export class SessionPage implements HasUnsavedChanges {
     this.past().some((c) => c.status === 'Accepted' || c.status === 'Applied'),
   );
   private readonly isFromToday = isFromToday(this.router);
+  /** Where the person came from, or for who only reads it the IEP. */
+  protected readonly above = computed<PageAbove[]>(() => {
+    if (this.isFromToday) return [{ labelKey: 'nav.today', link: '/iep/today' }];
+    const s = this.store.session();
+    return s?.isMine
+      ? [{ labelKey: 'nav.sessionsWithStudents', link: '/iep/sessions' }]
+      : [{ labelKey: 'iep.title', link: ['/iep/ieps', s?.iep.id] }];
+  });
   protected readonly back = computed(() => {
     if (this.isFromToday) {
       return { key: 'iep.record.toToday', link: ['/iep/today'], fragment: undefined };

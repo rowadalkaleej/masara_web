@@ -4,11 +4,18 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import {
+  AppDatePipe,
+  ChildAbovePipe,
+  LoadFailed,
+  LocalNamePipe,
+  PageHeader,
+  Skeleton,
+} from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { GuardianIepPage } from '../data-access/guardian-models';
 import { MyChildIepApi } from '../data-access/my-child-iep.api';
-import { IepStudentLinePipe } from '../ui/iep-ui';
+import { IepStudentLinePipe, IepStudentNamePipe } from '../ui/iep-ui';
 import { MyIepView } from './my-iep-view';
 import { MyReports } from './my-reports';
 
@@ -25,24 +32,24 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     RouterLink,
     TranslocoPipe,
     AppDatePipe,
+    ChildAbovePipe,
     IepStudentLinePipe,
+    IepStudentNamePipe,
     LoadFailed,
     LocalNamePipe,
     MatButton,
     MyIepView,
     MyReports,
     PageHeader,
+    Skeleton,
   ],
   template: `
     @let p = page();
     <app-page-header
       [title]="'iep.myIep.title' | transloco"
       [subtitle]="p ? (p.student | iepStudentLine) : ''"
-    >
-      <a actions matButton="outlined" [routerLink]="['/my-children', studentId()]">
-        {{ 'iep.myIep.backToChild' | transloco }}
-      </a>
-    </app-page-header>
+      [above]="studentId() | childAbove: (p ? (p.student | iepStudentName) : null)"
+    />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       @if (term()) {
@@ -73,9 +80,7 @@ const NO_TERM = 'iep.guardian_terms.not_found';
     <app-my-reports [studentId]="studentId()" [canAsk]="false" />
     <!-- Always there, so that a screen reader says what another term brought. -->
     <div role="status">
-      @if (loading()) {
-        <p class="muted">{{ 'common.loading' | transloco }}</p>
-      } @else if (p) {
+      @if (!loading() && p) {
         @if (!p.ieps.length) {
           <p class="card empty">
             {{
@@ -92,7 +97,9 @@ const NO_TERM = 'iep.guardian_terms.not_found';
         }
       }
     </div>
-    @if (p && !loading()) {
+    @if (loading()) {
+      <app-skeleton kind="form" />
+    } @else if (p) {
       @if (p.ieps.length) {
         <p class="intro">{{ 'iep.myIep.intro' | transloco }}</p>
       }

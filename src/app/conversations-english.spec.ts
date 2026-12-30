@@ -138,7 +138,7 @@ describe('conversations screens in English, with the real translations', () => {
       });
       await vi.waitFor(async () => {
         await settle();
-        expect(el.querySelectorAll('ol > li')).toHaveLength(count);
+        expect(el.querySelectorAll('.messages > li')).toHaveLength(count);
       });
     };
     await add('m3');
@@ -189,7 +189,7 @@ describe('conversations screens in English, with the real translations', () => {
     expect(el.querySelector('app-conversation-status')!.textContent).toContain(
       'Waiting for your reply',
     );
-    const messages = [...el.querySelectorAll<HTMLElement>('ol > li')];
+    const messages = [...el.querySelectorAll<HTMLElement>('.messages > li')];
     expect(messages[0].textContent).toContain('1.5 MB');
     expect(messages[1].textContent).toContain('Message deleted');
     expect(messages[2].textContent).toContain('Hidden message');
@@ -418,7 +418,7 @@ describe('conversations screens in English, with the real translations', () => {
     const lines = [...el.querySelectorAll('app-conversation-line')].map((line) => line.textContent);
     expect(lines[0]).toMatch(/.Sara Khaled. added .Omar Ali. \(care team\) to the conversation/);
     expect(lines[1]).toMatch(/.Sara Khaled. removed .Omar Ali./);
-    expect(el.querySelectorAll('ol .by')[2].textContent).toContain('Care team member');
+    expect(el.querySelectorAll('.messages .by')[2].textContent).toContain('Care team member');
 
     buttonIn(members, 'Remove')!.click();
     const dialog = await vi.waitFor(() => {

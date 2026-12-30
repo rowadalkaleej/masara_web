@@ -1,6 +1,13 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Router, Routes } from '@angular/router';
-import { linkedBranchGuard, moduleTexts, permissionGuard } from '@core';
+import { CanMatchFn, RedirectFunction, Router, Routes } from '@angular/router';
+import {
+  AuthService,
+  BranchContextService,
+  CARE_TEAM_ROLES,
+  linkedBranchGuard,
+  moduleTexts,
+  permissionGuard,
+} from '@core';
 import { unsavedChangesGuard } from '@shared';
 import { IP } from './data-access/permissions';
 import { leaveGroupGuard, leaveSessionGuard } from './feature-session/leave-session.guard';
@@ -15,6 +22,14 @@ const weekOfMessage: CanMatchFn = () => {
   return !week || router.createUrlTree(['/iep/my-week'], { queryParams: { week } });
 };
 
+/** The first page of the module that the user has in the menu, else the home page. */
+const start: RedirectFunction = () => {
+  if (inject(BranchContextService).holdsRole(CARE_TEAM_ROLES)) return '/iep/today';
+  return inject(AuthService).hasPermission(IP.classSchedulesManage)
+    ? '/iep/class-schedule'
+    : '/home';
+};
+
 /**
  * Lazy entry point of the Iep module. Loaded by app.routes.ts only. Only the Class Schedule has a guard to open it: no permission
  * says who reads an IEP, and the API refuses everyone else. The care team on the page of an IEP is a screen of Diagnosis, with its
@@ -25,6 +40,7 @@ export const iepRoutes: Routes = [
     path: '',
     ...moduleTexts('iep', 'diagnosis'),
     children: [
+      { path: '', pathMatch: 'full', redirectTo: start },
       {
         path: 'students/:studentId',
         canDeactivate: [unsavedChangesGuard],

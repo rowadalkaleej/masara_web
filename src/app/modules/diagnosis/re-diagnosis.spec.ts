@@ -416,7 +416,7 @@ describe('the due date of a re-diagnosis', () => {
     const { http, card, button, render } = await open({ reDiagnosis: due });
     button(`${T}.changeDate`)!.click();
     await render();
-    expect(card()!.querySelector('input')!.value).toBe('2999-05-06');
+    expect(card()!.querySelector('input')!.value).toBe('06/05/2999');
     type(card()!.querySelector('input')!, '2999-06-07');
     button('common.save', card()!)!.click();
     const request = http.expectOne(DUE);

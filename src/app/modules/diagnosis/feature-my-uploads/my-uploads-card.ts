@@ -101,7 +101,7 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
                     }
                   </div>
                 </div>
-                <app-tag [tone]="u.state === 'Accepted' ? 'success' : 'warning'">{{
+                <app-tag [tone]="u.state === 'Accepted' ? 'success' : 'waiting'">{{
                   'diagnosis.myUploads.states.' + u.state | transloco
                 }}</app-tag>
               </li>

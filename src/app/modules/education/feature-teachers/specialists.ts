@@ -30,6 +30,7 @@ import {
   SpecialistDialogData,
   SpecialistDialogResult,
 } from './specialist-dialog';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
@@ -56,6 +57,7 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
     <app-page-header
       [title]="'education.specialists.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="above"
     />
     <div class="toolbar">
       <mat-form-field class="grow">
@@ -100,7 +102,7 @@ const EMPTY: Page<SpecialistItem> = { items: [], page: 1, pageSize: 20, totalCou
                     }
                   </app-tag>
                 } @empty {
-                  <app-tag tone="warning">{{
+                  <app-tag tone="waiting">{{
                     'education.specialists.noSpecialization' | transloco
                   }}</app-tag>
                 }
@@ -147,6 +149,7 @@ export class SpecialistsList {
   readonly search = input<string>();
   readonly page = input<string>();
   readonly pageSize = input<string>();
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly branch = this.context.activeBranch;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.teachersManage));

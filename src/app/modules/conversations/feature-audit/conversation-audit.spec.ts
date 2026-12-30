@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { auditEntries, buttonIn, historyEntries, removedReportEntry, render } from '../testing';
+import { auditEntries, historyEntries, pagesAbove, removedReportEntry, render } from '../testing';
 import { ConversationAudit } from './conversation-audit';
 
 describe('ConversationAudit', () => {
@@ -36,9 +36,10 @@ describe('ConversationAudit', () => {
       ],
     ]);
     expect(el.querySelector('button, input, textarea')).toBeNull();
-    expect(buttonIn(el, 'conversations.audit.back')!.getAttribute('href')).toBe(
-      '/conversations/c1',
-    );
+    expect(pagesAbove(el)).toEqual([
+      ['nav.branchInbox', '/conversations/inbox'],
+      ['conversations.audit.conversation', '/conversations/c1'],
+    ]);
   });
 
   it('names a guardian whose account was erased by what they were', async () => {

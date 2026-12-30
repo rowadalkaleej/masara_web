@@ -16,7 +16,14 @@ import {
   LanguageService,
   NavBadgesService,
 } from '@core';
-import { CountTextPipe, LoadFailed, PageHeader, translationChanges } from '@shared';
+import {
+  CountTextPipe,
+  LoadFailed,
+  PageHeader,
+  Skeleton,
+  countText,
+  translationChanges,
+} from '@shared';
 import { Subject, switchMap } from 'rxjs';
 import {
   HEAD_SUPERVISOR,
@@ -63,6 +70,7 @@ export type { HomeLayout };
     OtherBranches,
     OverviewOutlet,
     TodayOutlet,
+    Skeleton,
   ],
   template: `
     @if (!isFilled()) {
@@ -182,16 +190,13 @@ export type { HomeLayout };
           }
         }
       } @else {
-        <p class="loading" role="status">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="list" />
       }
     }
   `,
   styles: `
-    .loading,
     .branch {
       color: var(--color-text-secondary);
-    }
-    .branch {
       font-weight: 400;
     }
     .block {
@@ -296,12 +301,15 @@ export class HomePage implements OnInit {
     const scope = this.layout === 'dashboard' ? this.scope() : null;
     const parts = [scope, date];
     if (this.data()) {
+      const tasks = countText('home.tasksCount', count, lang, (key, params) =>
+        this.transloco.translate(key, params),
+      );
       parts.push(
         count === 0
           ? this.transloco.translate('home.noTasks')
           : late
-            ? this.transloco.translate('home.tasksLate', { count, late })
-            : this.transloco.translate('home.tasksCount', { count }),
+            ? this.transloco.translate('home.tasksLate', { tasks, late })
+            : tasks,
       );
     }
     return parts.filter(Boolean).join(' · ');

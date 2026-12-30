@@ -13,6 +13,8 @@ import {
   MatFormFieldDefaultOptions,
 } from '@angular/material/form-field';
 import { MatIconRegistry } from '@angular/material/icon';
+import { MAT_SELECT_CONFIG, MatSelectConfig } from '@angular/material/select';
+import { MAT_TABS_CONFIG, MatTabsConfig } from '@angular/material/tabs';
 import { DomSanitizer } from '@angular/platform-browser';
 import { LanguageService } from '../i18n/language.service';
 
@@ -55,6 +57,15 @@ export function provideTheme(): EnvironmentProviders {
         subscriptSizing: 'dynamic',
         hideRequiredMarker: true,
       } satisfies MatFormFieldDefaultOptions,
+    },
+    {
+      // An entry without a value, such as "All" or "—", is shown when it is chosen, and not an empty field.
+      provide: MAT_SELECT_CONFIG,
+      useValue: { canSelectNullableOptions: true } satisfies MatSelectConfig,
+    },
+    {
+      provide: MAT_TABS_CONFIG,
+      useValue: { stretchTabs: false, animationDuration: '0ms' } satisfies MatTabsConfig,
     },
     provideAppInitializer(() => {
       const registry = inject(MatIconRegistry);

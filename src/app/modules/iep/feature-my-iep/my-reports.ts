@@ -65,7 +65,7 @@ import { IepReportTitlePipe } from '../ui/report-title';
                 r | iepReportTitle
               }}</a>
               @if (!r.isOpened) {
-                <app-tag tone="gold">{{
+                <app-tag tone="information">{{
                   (r.updatedOn ? 'iep.reports.updated' : 'iep.reports.new') | transloco
                 }}</app-tag>
               } @else if (r.updatedOn) {

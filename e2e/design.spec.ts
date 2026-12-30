@@ -1,0 +1,475 @@
+import { APIRequestContext, Page } from '@playwright/test';
+import ar from '../public/i18n/notifications/ar.json';
+import en from '../public/i18n/notifications/en.json';
+import { faults, faultsOf } from './design-faults';
+import { GUARDIAN_PASSWORD, guardianOf, signInAsGuardian } from './diagnosis/guardian-support';
+import { startedDraft } from './iep/iep-support';
+import {
+  AHMED,
+  ApiAs,
+  HESSA,
+  MOHAMED,
+  applicant,
+  asHeadSupervisor,
+  expect,
+  expectNoViolations,
+  openYear,
+  run,
+  signIn,
+  test,
+} from './support';
+
+/**
+ * The design rules that only a browser can see, on the main pages: in Arabic at the width of a desktop and of a phone, and in English
+ * at that of a desktop. `faults` names each fault with its place on the page.
+ */
+const PAGES = [
+  '/home',
+  '/organization',
+  '/organization/branches',
+  '/identity/users',
+  '/identity/users/new',
+  '/identity/roles',
+  '/identity/security-activity',
+  '/configuration',
+  '/configuration/settings/branch',
+  '/configuration/history',
+  '/education/academic-years',
+  '/education/groups',
+  '/education/teachers',
+  '/education/assignments',
+  '/education/grade-subjects',
+  '/students',
+  '/students/new',
+  '/students/parents',
+  '/students/scores',
+  '/students/results',
+  '/catalog',
+  '/catalog/skill-items',
+  '/catalog/branch-services',
+  '/notifications/templates',
+  '/notifications/deliveries',
+  '/me',
+  '/me/sessions',
+];
+
+/** Pages of the daily work of a Supervisor: lists, a student's diagnosis and IEPs, and a conversation that the father started. */
+async function pagesOfASupervisor(request: APIRequestContext): Promise<string[]> {
+  const ahmed = await ApiAs.signIn(request, AHMED);
+  const studentId = await applicant(ahmed, 'DesignPages');
+  const father = await guardianOf(request, ahmed, studentId, 'design-pages-father', 152);
+  const asFather = await ApiAs.signIn(request, father.email, GUARDIAN_PASSWORD);
+  const { id } = await asFather.post<{ id: string }>('/api/v1/conversations/questions', {
+    ...{ studentId, title: `Design ${run}`, message: `What does he need? ${run}` },
+  });
+  return [
+    ...['/diagnosis/referrals/to-decide', '/iep/class-schedule', '/conversations/inbox'],
+    ...[`/diagnosis/students/${studentId}`, `/iep/students/${studentId}`, `/conversations/${id}`],
+  ];
+}
+
+for (const { language, width } of [
+  { language: 'ar', width: 1440 },
+  { language: 'ar', width: 390 },
+  { language: 'en', width: 1440 },
+] as const) {
+  test.describe(`in the language ${language}`, () => {
+    test.use({ language });
+
+    test(`the main pages keep the design rules at ${width} px`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.setViewportSize({ width, height: 900 });
+      await signIn(page, AHMED);
+      expect(await faultsOf(page, PAGES)).toEqual([]);
+    });
+  });
+}
+
+test.describe('in Arabic', () => {
+  test.use({ language: 'ar' });
+
+  test('the page of an academic year keeps the design rules', async ({ page, request }) => {
+    const { id } = await openYear(await ApiAs.signIn(request, AHMED));
+    await signIn(page, AHMED);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await faultsOf(page, [`/education/academic-years/${id}`]), `at ${width} px`).toEqual(
+        [],
+      );
+      await expect(page.getByRole('table').first()).toBeVisible();
+    }
+  });
+
+  test('the pages of a Supervisor and of a student keep the design rules', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(180_000);
+    const paths = await pagesOfASupervisor(request);
+    await signIn(page, HESSA);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await faultsOf(page, paths), `at ${width} px`).toEqual([]);
+    }
+  });
+
+  test('the pages of a guardian keep the design rules', async ({ page, request }) => {
+    test.setTimeout(90_000);
+    const ahmed = await ApiAs.signIn(request, AHMED);
+    const studentId = await applicant(ahmed, 'DesignChild');
+    await signInAsGuardian(page, await guardianOf(request, ahmed, studentId, 'design-father', 294));
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, text] of [
+        ['/home', `DesignChild ${run}`],
+        ['/my-children', `DesignChild ${run}`],
+        [`/my-children/${studentId}`, 'رقم الهوية'],
+        ['/my-children/contact', 'البريد والهواتف والعنوان'],
+        ['/conversations', 'محادثاتي'],
+      ]) {
+        expect(await faultsOf(page, [path]), `at ${width} px`).toEqual([]);
+        await expect(page.getByRole('main').getByText(text).first()).toBeVisible();
+      }
+    }
+  });
+
+  test('a form of the catalog keeps the design rules', async ({ page, request }) => {
+    await asHeadSupervisor(page, request, 'design-catalog');
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await faultsOf(page, ['/catalog/skill-items/new']), `at ${width} px`).toEqual([]);
+    }
+  });
+
+  test('the English name stands in the order of the Arabic one, below it', async ({ page }) => {
+    await signIn(page, AHMED);
+    await page.goto('/students/new');
+    const x = async (id: string) => Math.round((await page.locator(id).boundingBox())!.x);
+    await expect(page.locator('#nameEn-first')).toBeVisible();
+    for (const part of ['first', 'father', 'grandfather', 'family']) {
+      expect(Math.abs((await x(`#nameEn-${part}`)) - (await x(`#nameAr-${part}`)))).toBeLessThan(2);
+    }
+  });
+
+  test('on a phone, a row of a list is a card with its labels', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await signIn(page, AHMED);
+    await page.goto('/organization/branches');
+    const row = page.getByRole('row').filter({ hasText: 'RUH' });
+    const cells = row.getByRole('cell');
+    await expect(cells.first()).toContainText('RUH');
+    const box = async (cell: number) => (await cells.nth(cell).boundingBox())!;
+    for (const cell of [0, 1, 2, 3, 4]) {
+      expect((await box(cell)).y + (await box(cell)).height).toBeLessThanOrEqual(
+        (await box(cell + 1)).y + 1,
+      );
+    }
+    // The label is drawn by the style sheet: the heading of the column says it to a screen reader.
+    const label = await cells.nth(2).evaluate((cell) => getComputedStyle(cell, '::before').content);
+    expect(label).toContain('المدينة');
+    await expect(page.getByRole('columnheader', { name: 'المدينة' })).toBeAttached();
+    await row.getByRole('button', { name: 'إجراءات' }).click();
+    await expect(page.getByRole('menuitem')).toBeVisible();
+  });
+
+  test('a list can be sorted on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await signIn(page, AHMED);
+    await page.goto('/organization/branches');
+    await expect(page.getByRole('row').filter({ hasText: 'RUH' })).toBeVisible();
+    const sorted = page.waitForRequest((request) => request.url().includes('sort=city'));
+    await page.getByRole('columnheader', { name: 'المدينة' }).click();
+    await sorted;
+  });
+
+  test('the count stands beside the bell', async ({ page }) => {
+    await page.route('**/v1/notifications/me?*', (route) =>
+      route.fulfill({ json: { unreadCount: 120, page: { items: [] } } }),
+    );
+    await signIn(page, AHMED);
+    const bell = page.locator('app-notification-bell');
+    const count = (await bell.locator('.badge').boundingBox())!;
+    const icon = (await bell.locator('mat-icon').boundingBox())!;
+    const width = Math.min(count.x + count.width, icon.x + icon.width) - Math.max(count.x, icon.x);
+    const height =
+      Math.min(count.y + count.height, icon.y + icon.height) - Math.max(count.y, icon.y);
+    // It may touch the corner of the icon, as such counts do.
+    expect(Math.max(0, width) * Math.max(0, height)).toBeLessThan(icon.width * icon.height * 0.2);
+    expect(count.x).toBeGreaterThanOrEqual(0);
+  });
+
+  test('a sent message has its date before its time', async ({ page }) => {
+    await page.route('**/v1/notifications/deliveries?*', (route) =>
+      route.fulfill({
+        json: {
+          ...{ page: 1, pageSize: 50, totalCount: 1 },
+          items: [
+            {
+              ...{ id: 'd1', notificationId: 'n1', userId: 'u1', channel: 'Sms', attempts: 1 },
+              ...{ templateKey: 'parents.invited', destination: '+9665******01', status: 'Sent' },
+              ...{ createdAt: '2026-12-28T10:05:00Z', sentAt: null, lastError: null },
+            },
+          ],
+        },
+      }),
+    );
+    await signIn(page, AHMED);
+    await page.goto('/notifications/deliveries');
+    const when = page.getByRole('cell').filter({ hasText: '13:05' });
+    await expect(when).toHaveText('28/12/2026 13:05');
+    const at = await when.evaluate((cell) => {
+      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const text = texts.currentNode;
+        const x = (part: string) => {
+          const range = document.createRange();
+          const at = text.textContent!.indexOf(part);
+          range.setStart(text, at);
+          range.setEnd(text, at + part.length);
+          return range.getBoundingClientRect().x;
+        };
+        if (text.textContent!.trim()) return { date: x('28/12/2026'), time: x('13:05') };
+      }
+      return null;
+    });
+    expect(at).not.toBeNull();
+    expect(at!.date).toBeLessThan(at!.time);
+  });
+
+  test('in My sessions each heading stands over its column', async ({ page }) => {
+    await signIn(page, AHMED);
+    await page.goto('/me/sessions');
+    await expect(page.getByRole('cell').first()).toBeVisible();
+    const ends = await page.locator('main table').evaluate((table) => {
+      // In Arabic a text starts at the right.
+      const startOf = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().right;
+      };
+      const of = (selector: string) => [...table.querySelectorAll(selector)].map(startOf);
+      return { heads: of('thead th'), cells: of('tbody tr:first-child td') };
+    });
+    expect(ends.heads).toHaveLength(6);
+    expect(ends.cells).toHaveLength(6);
+    // The last column has the button, at the end of the line.
+    for (const column of [0, 1, 2, 3, 4]) {
+      expect(Math.abs(ends.heads[column] - ends.cells[column]), `${column}`).toBeLessThan(2);
+    }
+  });
+
+  test('a disabled button in the title bar can be read', async ({ page }) => {
+    await page.route('**/v1/notifications/me?*', (route) =>
+      route.fulfill({ json: { unreadCount: 0, page: { items: [], page: 1, totalCount: 0 } } }),
+    );
+    await signIn(page, AHMED);
+    await page.goto('/notifications');
+    const button = page.locator('app-page-header button:disabled');
+    await expect(button).toBeVisible();
+    const contrast = await button.evaluate((el) => {
+      const canvas = document.createElement('canvas').getContext('2d', {
+        willReadFrequently: true,
+      })!;
+      // Each colour lies over the one below it: the bar, the button, its text.
+      const drawn: string[] = [];
+      for (let at: Element | null = el; at; at = at.parentElement) {
+        drawn.unshift(getComputedStyle(at).backgroundColor);
+      }
+      const luminance = () => {
+        const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((value) => {
+          const c = value / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const paint = (colour: string) => {
+        canvas.fillStyle = colour;
+        canvas.fillRect(0, 0, 1, 1);
+      };
+      drawn.forEach(paint);
+      const below = luminance();
+      paint(getComputedStyle(el).color);
+      const text = luminance();
+      return (Math.max(below, text) + 0.05) / (Math.min(below, text) + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+test('in English the text of a field sits at the left, also Arabic text', async ({ page }) => {
+  await signIn(page, AHMED);
+  for (const path of ['/students/new', '/identity/roles/new', '/me']) {
+    await page.goto(path);
+    await expect(page.locator('input:not([type=file])').first()).toBeVisible();
+    expect(await faults(page), path).toEqual([]);
+  }
+});
+
+test('the main menu stands in groups, on a desktop and in the drawer of a phone', async ({
+  page,
+}) => {
+  await signIn(page, AHMED);
+  const menu = page.locator('app-sidebar').getByRole('navigation');
+  const inGroup = (name: string) => menu.getByRole('list', { name, exact: true }).getByRole('link');
+  const groups = async () => {
+    await expect(menu.getByRole('link').first()).toHaveText('Home');
+    await expect(inGroup('Students and education').first()).toHaveText('Students');
+    await expect(inGroup('Organization')).toHaveText([
+      'Organization',
+      'Users',
+      'Roles & permissions',
+      'Security activity',
+    ]);
+    await expect(inGroup('System').last()).toHaveText('Configuration');
+    // He holds every permission, but is no guardian.
+    await expect(menu.getByRole('link', { name: 'My children' })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: 'My contact details' })).toHaveCount(0);
+  };
+  await groups();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.locator('#nav-toggle').click();
+  await groups();
+  await page.keyboard.press('Tab');
+  await expect(inGroup('Students and education').first()).toBeFocused();
+});
+
+test('the catalog starts with a page of its lists, and each has the full width and a way back', async ({
+  page,
+}) => {
+  await signIn(page, AHMED);
+  await page.goto('/catalog');
+  await page.locator('#catalog-search').fill('goal');
+  await page.getByRole('main').getByRole('link', { name: 'Goals' }).first().click();
+  await expect(page).toHaveURL(/\/catalog\/goals/);
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('Goals');
+  await expect(page.locator('#module-nav')).toHaveCount(0);
+
+  const above = page.getByRole('navigation', { name: 'Pages above this one' }).getByRole('link');
+  await expect(above).toHaveText(['Special Education Catalog']);
+  const link = (await above.boundingBox())!;
+  expect(link.height).toBeGreaterThanOrEqual(24);
+  expect(link.y + link.height).toBeLessThanOrEqual((await title.boundingBox())!.y + 1);
+  // The list begins where the page does.
+  const main = (await page.getByRole('main').boundingBox())!;
+  const table = (await page.locator('app-data-table').first().boundingBox())!;
+  expect(main.width - table.width).toBeLessThan(80);
+
+  await above.click();
+  await expect(page).toHaveURL(/\/catalog$/);
+  await expect(page.locator('#catalog-search')).toBeVisible();
+});
+
+test('the address of the IEP module leads to a page with a title', async ({ page }) => {
+  await signIn(page, MOHAMED);
+  await page.goto('/iep');
+  await expect(page).not.toHaveURL(/\/iep$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+/** That the list of the sections works on this page: always in sight, with the current section marked and in sight in it. */
+async function keepsItsSections(page: Page): Promise<void> {
+  const list = page.locator('app-section-list nav');
+  const entries = list.getByRole('button');
+  const current = list.locator('[aria-current=true]');
+  await expect(current).toHaveText((await entries.first().textContent())!);
+
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(current).toHaveText((await entries.last().textContent())!);
+  await expect(current).toBeInViewport({ ratio: 1 });
+
+  const third = entries.nth(2);
+  await third.click();
+  await expect(third).toHaveAttribute('aria-current', 'true');
+  await expect(current).toHaveCount(1);
+  await expect(third).toBeInViewport({ ratio: 1 });
+  // The title has the focus, and nothing covers it.
+  const isFree = await page.evaluate(() => {
+    const title = document.activeElement!;
+    const { x, y, width, height } = title.getBoundingClientRect();
+    return title.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  expect(isFree).toBe(true);
+}
+
+test.describe('a page with a list of its sections', () => {
+  test.describe('in Arabic', () => {
+    test.use({ language: 'ar' });
+
+    test('the file of a student is read as text, and its form keeps Save in reach', async ({
+      page,
+      request,
+    }) => {
+      const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'DesignFile');
+      await signIn(page, AHMED);
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/students/${studentId}`);
+        await expect(page.getByRole('tab', { name: 'البيانات الشخصية' })).toBeVisible();
+        await expect(page.locator('app-skeleton')).toHaveCount(0);
+        expect(await faults(page), `overview at ${width} px`).toEqual([]);
+        // What happens before the tab is opened does not count as reading it.
+        await page.setViewportSize({ width, height: 860 });
+        await page.setViewportSize({ width, height: 900 });
+        await page.getByRole('tab', { name: 'البيانات الشخصية' }).click();
+        const personal = page.locator('app-file-personal');
+        await expect(personal.locator('dt').first()).toBeVisible();
+        await expect(personal.locator('input')).toHaveCount(0);
+        expect(await faults(page), `text at ${width} px`).toEqual([]);
+        await keepsItsSections(page);
+        await expectNoViolations(page, `the file as text at ${width} px`);
+
+        await personal.getByRole('button', { name: 'تعديل' }).click();
+        await expect(personal.locator('#nameAr-first')).toBeFocused();
+        for (const name of ['حفظ', 'إلغاء']) {
+          await expect(personal.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+        }
+        expect(await faults(page), `form at ${width} px`).toEqual([]);
+        await keepsItsSections(page);
+        await expectNoViolations(page, `the file as a form at ${width} px`);
+      }
+    });
+  });
+
+  test('an IEP shows all its sections and what its activation needs', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.setTimeout(180_000);
+    const { iepId } = await startedDraft(
+      { page, request, browser },
+      { about: 'DesignIep', email: 'design-iep', discipline: 'DI', service: 'E2EDES' },
+    );
+    // The way to the Draft goes through pages in English.
+    await page.getByRole('button', { name: 'العربية' }).click();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/iep/ieps/${iepId}`);
+      await expect(page.locator('app-care-team-card')).toBeVisible();
+      const needs = page.locator('app-activation-needs');
+      await expect(needs.getByRole('heading')).toHaveText('ما يلزم قبل التفعيل: 3');
+      expect(await faults(page), `at ${width} px`).toEqual([]);
+      await keepsItsSections(page);
+      await expectNoViolations(page, `the IEP at ${width} px`);
+
+      await needs.getByRole('button', { name: 'لم يُختر مكان التعلم.' }).click();
+      await expect(page.getByRole('heading', { name: 'مكان التعلم' })).toBeFocused();
+    }
+  });
+});
+
+test('every message that the API can send has a name in both languages', async ({ request }) => {
+  const ahmed = await ApiAs.signIn(request, AHMED);
+  const templates = await ahmed.get<{ key: string }[]>('/api/v1/notifications/templates');
+  expect(templates.length).toBeGreaterThan(50);
+  const names: Record<string, Record<string, string>> = { ar: ar.keys, en: en.keys };
+  const missing = [...new Set(templates.map(({ key }) => key))].flatMap((key) =>
+    ['ar', 'en']
+      .filter((language) => !names[language][key.replace('.', '_')]?.trim())
+      .map((language) => `${key} (${language})`),
+  );
+  expect(missing).toEqual([]);
+});

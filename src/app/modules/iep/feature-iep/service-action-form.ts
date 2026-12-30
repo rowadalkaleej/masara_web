@@ -13,7 +13,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges } from '@shared';
+import { DateField, FormField, HasUnsavedChanges } from '@shared';
 import { Observable, map } from 'rxjs';
 import { ConfirmedDays, IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -66,6 +66,7 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     MemberSelect,
     MatButton,
@@ -128,16 +129,11 @@ function taskNow(task: ServiceTask, iep: Iep): ServiceTask | null {
             [required]="true"
             [control]="form.controls.lastDay"
           >
-            <mat-form-field>
-              <input
-                matInput
-                type="date"
-                aria-required="true"
-                [id]="'last-day-' + id"
-                [min]="startDate()"
-                formControlName="lastDay"
-              />
-            </mat-form-field>
+            <app-date-field
+              [inputId]="'last-day-' + id"
+              [min]="startDate()"
+              formControlName="lastDay"
+            />
           </app-form-field>
           @if (store.iep(); as iep) {
             <p class="muted note">{{ 'iep.services.addedByMistake.' + iep.status | transloco }}</p>

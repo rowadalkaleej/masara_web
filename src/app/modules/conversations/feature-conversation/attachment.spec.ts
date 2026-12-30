@@ -56,7 +56,7 @@ describe('The files of a message', () => {
     expect(attachment).toHaveBeenCalledExactlyOnceWith('c1', 'a1');
     expect(el.querySelector('img')!.getAttribute('src')).toBe('blob:1');
     // The message has no text of its own.
-    expect(el.querySelector('ol .text')?.textContent).not.toBe('');
+    expect(el.querySelector('.messages .text')?.textContent).not.toBe('');
 
     await press('conversations.files.open');
     const dialog = document.querySelector('mat-dialog-container')!;

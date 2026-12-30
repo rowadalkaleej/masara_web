@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { MatButton } from '@angular/material/button';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -12,11 +10,13 @@ import {
   PageHeader,
   Tag,
   translationChanges,
+  Skeleton,
 } from '@shared';
 import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { ChecklistsApi } from '../data-access/checklists.api';
 import { masteryRuleText } from '../ui/objective-defaults';
 import { ChecklistSections } from './checklist-sections';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 /** One version of a checklist, to read only: with the name, the mastery rule and the items it has or had. */
 @Component({
@@ -31,18 +31,15 @@ import { ChecklistSections } from './checklist-sections';
     LoadFailed,
     Tag,
     ChecklistSections,
-    MatButton,
-    MatProgressBar,
+    Skeleton,
   ],
   template: `
     @if (version(); as v) {
       <app-page-header
         [title]="v | localName"
         [subtitle]="'catalog.checklists.version' | transloco: { n: v.number }"
+        [above]="above()"
       >
-        <a actions matButton="outlined" [routerLink]="['/catalog/checklists', id()]">{{
-          'catalog.checklists.toChecklist' | transloco
-        }}</a>
       </app-page-header>
       <div class="alert alert-info">
         {{
@@ -53,7 +50,7 @@ import { ChecklistSections } from './checklist-sections';
       <dl class="card">
         <dt>{{ 'definitions.fields.status' | transloco }}</dt>
         <dd class="tags">
-          <app-tag [tone]="v.isCurrent ? 'primary' : 'neutral'">{{
+          <app-tag [tone]="v.isCurrent ? 'information' : 'neutral'">{{
             (v.isCurrent ? 'catalog.checklists.current' : 'catalog.checklists.earlier') | transloco
           }}</app-tag>
           @if (v.isUsed) {
@@ -88,7 +85,7 @@ import { ChecklistSections } from './checklist-sections';
     } @else if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -129,6 +126,11 @@ export class ChecklistVersionPage {
   /** From the route: the checklist, and the number of its version. */
   readonly id = input.required<string>();
   readonly number = input.required<string>();
+  protected readonly above = computed(() => [
+    CATALOG_ABOVE,
+    { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+    { labelKey: 'catalog.checklists.singular', link: ['/catalog/checklists', this.id()] },
+  ]);
 
   protected readonly reload = signal(0);
   protected readonly failed = signal(false);

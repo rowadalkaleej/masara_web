@@ -21,6 +21,8 @@ import {
   LoadFailed,
   PageHeader,
   Tag,
+  StudentAbovePipe,
+  Skeleton,
 } from '@shared';
 import { GuardianProvider } from '../data-access/guardian-models';
 import { IepText } from '../data-access/models';
@@ -37,6 +39,7 @@ import {
   IEP_STYLES,
   IepPersonPipe,
   IepStudentLinePipe,
+  IepStudentNamePipe,
   IepTextPipe,
   studentName,
 } from '../ui/iep-ui';
@@ -85,6 +88,8 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
     MatButton,
     NotSavedTexts,
     PageHeader,
+    StudentAbovePipe,
+    IepStudentNamePipe,
     IepTermPipe,
     ReopenedNote,
     ReportDecisions,
@@ -96,6 +101,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
     SkillSteps,
     Tag,
     TranslocoPipe,
+    Skeleton,
   ],
   providers: [ReportStore],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -104,6 +110,15 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
       <app-page-header
         [title]="'iep.report.title' | transloco"
         [subtitle]="r.student | iepStudentLine"
+        [above]="
+          r.student.id
+            | studentAbove
+              : (r.student | iepStudentName)
+              : [
+                  { labelKey: 'iep.list.title', link: ['/iep/students', r.student.id] },
+                  { labelKey: 'iep.title', link: ['/iep/ieps', r.iepId] },
+                ]
+        "
       >
         <div actions>
           <a
@@ -377,7 +392,7 @@ function skillOf({ objectives, content }: ProgressReport, place: number): Report
       <app-page-header [title]="'iep.report.title' | transloco" />
       <app-not-saved-texts />
       @if (store.loading()) {
-        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="form" />
       } @else if (store.error() === 'errors.unavailable') {
         <app-load-failed (retry)="store.retry()" />
       } @else if (store.error(); as e) {

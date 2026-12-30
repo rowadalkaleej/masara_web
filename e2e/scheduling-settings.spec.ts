@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
-import { HESSA, MOHAMED_NAME, expect, run, signIn, test } from './support';
+import { faults } from './design-faults';
+import { HESSA, MOHAMED_NAME, expect, fillDate, run, signIn, test } from './support';
 
 // Branch scheduling settings (masara_docs#150), as the Supervisor of Riyadh. Mohamed is a specialist there.
 
@@ -97,6 +98,22 @@ for (const language of ['en', 'ar'] as const) {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(t.title);
     });
 
+    test('the page and its dialogs keep the design rules', async ({ page }) => {
+      const dialog = page.getByRole('dialog');
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        // The page needs a moment to take its other form.
+        await expect.poll(() => faults(page), `the page at ${width} px`).toEqual([]);
+        for (const name of [t.addRoom, t.addTimeOff]) {
+          await page.getByRole('button', { name }).click();
+          await expect(dialog.getByRole('heading')).toHaveText(name);
+          expect(await faults(page), `${name} at ${width} px`).toEqual([]);
+          await dialog.getByRole('button', { name: t.cancel }).click();
+          await expect(dialog).toHaveCount(0);
+        }
+      }
+    });
+
     test('a deactivated Room is activated again instead of added twice', async ({ page }) => {
       const room = `Room ${language} ${run}`;
       const card = page.getByRole('region', { name: t.rooms, exact: true });
@@ -142,7 +159,7 @@ for (const language of ['en', 'ar'] as const) {
         await dialog.getByRole('radio', { name: t.onePerson }).check();
         await dialog.getByRole('combobox', { name: t.person }).fill(MOHAMED_NAME);
         await page.getByRole('option', { name: MOHAMED_NAME, exact: true }).click();
-        await dialog.getByLabel(t.firstDay).fill(day);
+        await fillDate(dialog.getByLabel(t.firstDay), day);
         await dialog.getByRole('button', { name: t.save, exact: true }).click();
       };
 

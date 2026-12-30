@@ -53,7 +53,7 @@ import { SETTING_GROUPS } from '../ui/setting-text';
         <h2 class="card-title">{{ 'iep.settingsCard.groups.about' | transloco }}</h2>
         @if (chosen()) {
           <p>
-            <app-tag tone="primary">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
+            <app-tag tone="information">{{ 'iep.setUp.chosen' | transloco }}</app-tag>
           </p>
         }
         <dl class="fields">

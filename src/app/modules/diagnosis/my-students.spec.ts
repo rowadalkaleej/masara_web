@@ -35,7 +35,8 @@ describe('"My students" of a care team member', () => {
       const { http, el, render } = await openDiagnosis('/diagnosis/my-students', [
         branchWith('b1', role),
       ]);
-      expect(menu(el)).toEqual(['/diagnosis/my-students']);
+      // Their only page of the module: no menu beside it.
+      expect(menu(el)).toEqual([]);
       const request = http.expectOne((r) => r.url === MINE);
       expect(request.request.params.toString()).toBe('page=1&pageSize=20');
       request.flush(mine);
@@ -61,6 +62,21 @@ describe('"My students" of a care team member', () => {
     http.expectOne((r) => r.url === MINE).flush({ ...mine, items: [], totalCount: 0 });
     await render();
     expect(el.textContent).toContain('diagnosis.myStudents.empty');
+  });
+
+  it.each([
+    ['specialist', true],
+    ['branch_manager', false],
+  ])('is in the menu of a Supervisor who is a %s: %s', async (role, isThere) => {
+    const { el } = await openDiagnosis('/diagnosis/referrals/to-decide', [branchWith('b1', role)], {
+      isHeadSupervisor: true,
+      supervisorBranches: [],
+    });
+    expect(menu(el)).toEqual([
+      '/diagnosis/referrals/to-decide',
+      '/diagnosis/sections/to-reassign',
+      ...(isThere ? ['/diagnosis/my-students'] : []),
+    ]);
   });
 
   it('says when it could not be loaded, and does not look empty', async () => {

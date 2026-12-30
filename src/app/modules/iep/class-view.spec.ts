@@ -43,6 +43,11 @@ describe('the accommodations of one student, for a teacher of the group', () => 
     return page;
   }
 
+  it('are grey lines until they are read', async () => {
+    const page = await openIep('/iep/students/s1/accommodations');
+    expect(page.el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
+  });
+
   it('have the student, and each accommodation with its type, subjects, note and mark', async () => {
     const page = await open(reem);
     expect(words(page.el.querySelector('h2')!)).toBe('Reem');

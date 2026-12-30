@@ -8,6 +8,7 @@ import {
   code,
   expect,
   expectNoViolations,
+  fillDate,
   newSession,
   run,
   signIn,
@@ -98,7 +99,7 @@ test('a section is picked, filled, signed, returned, and reassigned when its ass
   await expect(item(theirs, quantity.nameEn)).toContainText('Higher is better');
   await theirs.getByRole('button', { name: 'Add a tool' }).click();
   await choose(theirs.locator('#tool-0'), tool.nameEn);
-  await theirs.locator('#tool-date-0').fill('2026-01-15');
+  await fillDate(theirs.locator('#tool-date-0'), '2026-01-15');
   await theirs.locator('#score-name-0-0').fill('Total');
   await theirs.locator('#score-value-0-0').fill('85');
   await theirs.locator('#section-observations').fill('Watches faces');

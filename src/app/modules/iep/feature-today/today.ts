@@ -16,7 +16,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, Skeleton } from '@shared';
 import { blockedOf } from '../data-access/start-refusal';
 import { TodayRow } from '../data-access/today-models';
 import { TodayStore, rowKey } from '../data-access/today.store';
@@ -56,6 +56,7 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
     RunningNow,
     SessionStatusTag,
     TranslocoPipe,
+    Skeleton,
   ],
   providers: [TodayStore],
   template: `
@@ -141,7 +142,7 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
           </section>
         }
       } @else if (isPage() && !store.failed()) {
-        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="list" />
       }
     }
   `,

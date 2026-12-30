@@ -17,7 +17,14 @@ import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ConfirmService, HasUnsavedChanges, LoadFailed, PageHeader } from '@shared';
+import {
+  ConfirmService,
+  HasUnsavedChanges,
+  LoadFailed,
+  PageAbove,
+  PageHeader,
+  Skeleton,
+} from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { SessionGroup } from '../data-access/today-models';
@@ -42,12 +49,14 @@ import { SESSION_LINE } from './session-line';
     PageHeader,
     RouterLink,
     TranslocoPipe,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <app-page-header
       [title]="'iep.group.session' | transloco"
       [subtitle]="group()?.room?.name ?? ''"
+      [above]="above"
     />
     @if (group(); as g) {
       <div class="bar">
@@ -96,7 +105,7 @@ import { SESSION_LINE } from './session-line';
     } @else if (failed()) {
       <app-load-failed (retry)="load()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
     <p class="cdk-visually-hidden" role="status">{{ said() }}</p>
   `,
@@ -132,12 +141,13 @@ import { SESSION_LINE } from './session-line';
       .tabs button {
         display: grid;
         align-content: center;
-        flex: 1 0 auto;
-        min-inline-size: 6rem;
+        flex: 0 0 auto;
         max-inline-size: 14rem;
         min-block-size: 52px;
-        padding: 4px 12px;
-        border: 0;
+        padding: 4px 16px;
+        border: solid transparent;
+        border-width: 0;
+        border-block-end-width: 3px;
         background: none;
         color: var(--color-text);
         font: inherit;
@@ -146,15 +156,11 @@ import { SESSION_LINE } from './session-line';
         cursor: pointer;
       }
       .tabs button[aria-selected='true'] {
-        background: var(--color-primary);
-        color: #fff;
+        border-block-end-color: var(--color-primary);
+        font-weight: 700;
       }
       .tabs button:focus-visible {
         outline-offset: -4px;
-      }
-      /* As on the other filled grounds of the app. */
-      .tabs button[aria-selected='true']:focus-visible {
-        outline-color: var(--color-gold);
       }
       .tabs bdi {
         overflow: hidden;
@@ -208,6 +214,9 @@ export class GroupPage implements HasUnsavedChanges {
 
   protected readonly isStarted = isJustStarted(this.router);
   protected readonly from = isFromToday(this.router) ? FROM_TODAY : {};
+  protected readonly above: readonly PageAbove[] = isFromToday(this.router)
+    ? [{ labelKey: 'nav.today', link: '/iep/today' }]
+    : [{ labelKey: 'nav.sessionsWithStudents', link: '/iep/sessions' }];
   protected readonly back = isFromToday(this.router)
     ? { key: 'iep.record.toToday', link: ['/iep/today'] }
     : { key: 'iep.record.toMySessions', link: ['/iep/sessions'] };

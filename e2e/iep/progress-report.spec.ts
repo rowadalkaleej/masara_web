@@ -90,8 +90,8 @@ test('a Supervisor publishes, updates and withdraws a progress report, and a gua
     const reports = page.locator('app-reports-card');
     await reports.getByRole('button', { name: 'Create a report' }).click();
     // The last three months, as far as the IEP goes back.
-    await expect(reports.getByLabel('First day')).toHaveValue(today);
-    await expect(reports.getByLabel('Last day')).toHaveValue(today);
+    await expect(reports.getByLabel('First day')).toHaveValue(day(today));
+    await expect(reports.getByLabel('Last day')).toHaveValue(day(today));
     await expectNoViolations(page, 'form of a progress report');
     await reports.getByRole('button', { name: 'Create a report' }).click();
     await expect(page).toHaveURL(/\/iep\/reports\/[\w-]+$/);

@@ -11,6 +11,8 @@ import { Observable } from 'rxjs';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, NotificationService } from '@core';
 import {
+  AuditEntry,
+  AuditReferences,
   ConfirmService,
   FormField,
   HasPermissionDirective,
@@ -23,6 +25,12 @@ import {
   personProfileValue,
   resetPersonProfile,
   localPhone,
+  namesOfBranches,
+  namesOfList,
+  namesOneByOne,
+  Skeleton,
+  LoadFailed,
+  Loaded,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -67,10 +75,16 @@ import { UserAccessTab } from './user-access';
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    Skeleton,
+    LoadFailed,
   ],
   template: `
     @if (user(); as u) {
-      <app-page-header [title]="u.fullName" [subtitle]="u.email">
+      <app-page-header
+        [title]="u.fullName"
+        [subtitle]="u.email"
+        [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
+      >
         <div actions>
           @if (u.isActive) {
             <button
@@ -163,7 +177,7 @@ import { UserAccessTab } from './user-access';
         <div class="alert alert-danger" role="alert">{{ m | transloco }}</div>
       }
 
-      <mat-tab-group animationDuration="0ms" (selectedIndexChange)="onTab($event)">
+      <mat-tab-group (selectedIndexChange)="onTab($event)">
         <mat-tab [label]="'identity.users.profile' | transloco">
           <form class="card tab" [formGroup]="form" (ngSubmit)="save(u)" novalidate>
             <div class="form-grid">
@@ -226,7 +240,7 @@ import { UserAccessTab } from './user-access';
         </mat-tab>
         <mat-tab [label]="'identity.users.access' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-user-access [userId]="u.id" /></div>
+            <app-user-access [userId]="u.id" />
           </ng-template>
         </mat-tab>
         <mat-tab
@@ -235,7 +249,7 @@ import { UserAccessTab } from './user-access';
         >
           <div class="card tab">
             <app-sessions-table
-              [sessions]="sessions()"
+              [sessions]="sessions"
               [allowEndCurrent]="true"
               (end)="endSession(u, $event)"
             />
@@ -249,11 +263,15 @@ import { UserAccessTab } from './user-access';
                 <app-security-events [userId]="u.id" [filters]="false" />
               }
               <h2 class="card-title history">{{ 'audit.history' | transloco }}</h2>
-              <app-audit-table [load]="history" />
+              <app-audit-table [load]="history" [references]="references" [describe]="describe" />
             </div>
           </ng-template>
         </mat-tab>
       </mat-tab-group>
+    } @else if (failed()) {
+      <app-load-failed (retry)="load()" />
+    } @else {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -271,9 +289,6 @@ import { UserAccessTab } from './user-access';
       font-size: 12px;
       font-weight: 600;
       color: var(--color-warning);
-    }
-    .tab {
-      margin-block-start: 12px;
     }
     .history {
       margin-block-start: 16px;
@@ -296,7 +311,7 @@ export class UserDetailsPage implements OnInit {
 
   protected readonly P = P;
   protected readonly user = signal<UserDetails | null>(null);
-  protected readonly sessions = signal<SessionItem[]>([]);
+  protected readonly sessions = new Loaded(() => this.api.userSessions(this.userId()));
   protected readonly saving = signal(false);
   protected readonly message = signal<string | null>(null);
   protected readonly temporaryPassword = signal<string | null>(null);
@@ -309,8 +324,19 @@ export class UserDetailsPage implements OnInit {
     profile: personProfileForm(),
   });
 
+  /** The user could not be read. */
+  protected readonly failed = signal(false);
   protected readonly history = (page: number, pageSize: number) =>
     this.api.userHistory(this.userId(), page, pageSize);
+  protected readonly references: AuditReferences = {
+    RoleId: namesOneByOne((id) => this.api.role(id)),
+    ScopeId: namesOfBranches(),
+    NationalityId: namesOfList(() => this.api.nationalities(), { leavesOutInactive: true }),
+    EducationLevelId: namesOfList(() => this.api.educationLevels(), { leavesOutInactive: true }),
+  };
+  /** The user is the page. */
+  protected readonly describe = (_: AuditEntry, column: string) =>
+    column === 'UserId' ? [] : null;
 
   ngOnInit(): void {
     this.load();
@@ -318,7 +344,7 @@ export class UserDetailsPage implements OnInit {
 
   protected onTab(index: number): void {
     if (index === 2 && this.auth.hasPermission(P.sessionsManage)) {
-      this.loadSessions();
+      this.sessions.reload();
     }
   }
 
@@ -421,7 +447,7 @@ export class UserDetailsPage implements OnInit {
     });
     if (ok) {
       this.api.revokeUserSession(user.id, session.id).subscribe({
-        next: () => this.loadSessions(),
+        next: () => this.sessions.reload(),
         error: (error: ApiError) => this.message.set(inlineErrorKey(error)),
       });
     }
@@ -434,24 +460,22 @@ export class UserDetailsPage implements OnInit {
         this.notifications.success(successKey);
         this.load();
         if (this.auth.hasPermission(P.sessionsManage)) {
-          this.loadSessions();
+          this.sessions.reload();
         }
       },
       error: (error: ApiError) => this.message.set(inlineErrorKey(error)),
     });
   }
 
-  private load(): void {
+  protected load(): void {
+    this.failed.set(false);
     this.api.user(this.userId()).subscribe({
       next: (user) => this.apply(user),
-      error: (error: ApiError) => showNotFoundOn404(this.router, error),
+      error: (error: ApiError) => {
+        this.failed.set(true);
+        showNotFoundOn404(this.router, error);
+      },
     });
-  }
-
-  private loadSessions(): void {
-    this.api
-      .userSessions(this.userId())
-      .subscribe({ next: (s) => this.sessions.set(s), error: () => this.sessions.set([]) });
   }
 
   private apply(user: UserDetails): void {

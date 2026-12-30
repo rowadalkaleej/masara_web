@@ -17,7 +17,7 @@ import {
 async function scan(page: Page, path: string): Promise<void> {
   await page.goto(path);
   await page.locator('main h1').first().waitFor();
-  await expect(page.locator('main mat-progress-bar')).toHaveCount(0);
+  await expect(page.locator('main :is(mat-progress-bar, app-skeleton)')).toHaveCount(0);
   await page.waitForTimeout(300);
   await expect(page).toHaveURL((url) => url.pathname === path);
   await expectNoViolations(page, path);

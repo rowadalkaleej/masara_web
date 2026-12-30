@@ -123,7 +123,16 @@
     "iep_eligibility_changed": "إعادة تشخيص بنتيجة غير «مؤهل» والخطة التربوية الفردية مفعّلة",
     "iep_class_accommodations": "تسهيلات جديدة أو متغيّرة، لمعلمي المجموعة",
     "iep_class_schedule_approved": "اعتماد الجدول الأسبوعي للجلسات، للمعلمين",
-    "iep_class_schedule_changed": "تعديل على جدول أسبوعي معتمد، للمعلم"
+    "iep_class_schedule_changed": "تعديل على جدول أسبوعي معتمد، للمعلم",
+    "parents_invited": "دعوة ولي أمر إلى حسابه",
+    "iep_file_removal_proposed": "اقتراح حذف ملف من جلسة بانتظار القرار",
+    "iep_file_removal_accepted": "قبول حذف ملف من جلسة",
+    "iep_file_removal_rejected": "رفض حذف ملف من جلسة",
+    "iep_day_off_sessions": "يوم إجازة في أيام جلسات مخطط لها",
+    "iep_absence_sessions": "غياب معلم في أيام جلسات مخطط لها",
+    "iep_sessions_to_reassign": "جلسات بحاجة إلى مقدّم جديد",
+    "iep_week_changed": "تغيير في جلسات الأيام القريبة، لأولياء الأمر",
+    "iep_session_off_day": "جلسة لم تعد في يومها، لأولياء الأمر"
   },
   "errors": {
     "not_found": "لم يُعثر على الإشعار.",

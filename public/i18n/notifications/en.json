@@ -123,7 +123,16 @@
     "iep_eligibility_changed": "Re-diagnosis other than Eligible, with an Active IEP",
     "iep_class_accommodations": "New or changed accommodations, to the teachers of the group",
     "iep_class_schedule_approved": "Class Schedule approved, to the teachers",
-    "iep_class_schedule_changed": "Approved Class Schedule changed, to the teacher"
+    "iep_class_schedule_changed": "Approved Class Schedule changed, to the teacher",
+    "parents_invited": "Guardian invited to their account",
+    "iep_file_removal_proposed": "Removing a file of a session, waiting for a decision",
+    "iep_file_removal_accepted": "Removing a file of a session accepted",
+    "iep_file_removal_rejected": "Removing a file of a session rejected",
+    "iep_day_off_sessions": "Day off on the day of Planned sessions",
+    "iep_absence_sessions": "Absence on the day of Planned sessions",
+    "iep_sessions_to_reassign": "Sessions that need a new provider",
+    "iep_week_changed": "Session in the coming days changed, to the guardians",
+    "iep_session_off_day": "Session no longer on its day, to the guardians"
   },
   "errors": {
     "not_found": "This notification was not found.",

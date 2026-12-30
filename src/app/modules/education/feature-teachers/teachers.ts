@@ -27,6 +27,7 @@ import {
   PageHeader,
   PageQuery,
   PersonProfileFields,
+  Skeleton,
   Tag,
   applyDefinitionErrors,
   inlineApiErrorKey,
@@ -47,6 +48,7 @@ import {
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 const EMPTY: Page<TeacherItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
@@ -207,6 +209,7 @@ export class TeacherSpecializationFields {
     <app-page-header
       [title]="'education.teachers.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="above"
     >
       <div actions>
         @if (canManage() && branch()) {
@@ -227,20 +230,32 @@ export class TeacherSpecializationFields {
           [placeholder]="'education.teachers.search' | transloco"
         />
       </mat-form-field>
-      <app-definition-picker
-        type="education.subject"
-        inputId="filter-subject"
-        [label]="'education.fields.subject' | transloco"
-        [ngModel]="subjectId()"
-        (ngModelChange)="subjectId.set($event)"
-      />
-      <app-definition-picker
-        type="education.grade"
-        inputId="filter-grade"
-        [label]="'education.fields.grade' | transloco"
-        [ngModel]="gradeId()"
-        (ngModelChange)="gradeId.set($event)"
-      />
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.subject' | transloco
+        }}</span>
+        <app-definition-picker
+          type="education.subject"
+          inputId="filter-subject"
+          [label]="'education.fields.subject' | transloco"
+          [placeholder]="'definitions.list.any' | transloco"
+          [ngModel]="subjectId()"
+          (ngModelChange)="subjectId.set($event)"
+        />
+      </div>
+      <div class="filter">
+        <span class="filter-label" aria-hidden="true">{{
+          'education.fields.grade' | transloco
+        }}</span>
+        <app-definition-picker
+          type="education.grade"
+          inputId="filter-grade"
+          [label]="'education.fields.grade' | transloco"
+          [placeholder]="'definitions.list.any' | transloco"
+          [ngModel]="gradeId()"
+          (ngModelChange)="gradeId.set($event)"
+        />
+      </div>
     </div>
     @if (failed()) {
       <app-load-failed (retry)="reload()" />
@@ -265,7 +280,7 @@ export class TeacherSpecializationFields {
             @case ('subjects') {
               <span class="chips">
                 @for (s of row.subjects; track s.id) {
-                  <app-tag [tone]="s.id === row.primarySubjectId ? 'primary' : 'neutral'">{{
+                  <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
                     s | localName
                   }}</app-tag>
                 }
@@ -300,13 +315,14 @@ export class TeachersList {
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly branch = this.context.activeBranch;
   protected readonly search = signal('');
   protected readonly subjectId = signal<string | null>(null);
   protected readonly gradeId = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly failed = signal(false);
   private readonly reloads = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.teachersManage));
@@ -340,8 +356,8 @@ export class TeachersList {
       debounceTime(250),
       switchMap(([branchId, search, subjectId, gradeId, paging]) => {
         this.failed.set(false);
+        this.loading.set(!!branchId);
         if (!branchId) return of(EMPTY);
-        this.loading.set(true);
         return this.api
           .teachers(branchId, { search: search.trim(), subjectId, gradeId, ...paging })
           .pipe(
@@ -393,7 +409,7 @@ export class TeachersList {
     MatButton,
   ],
   template: `
-    <app-page-header [title]="'education.teachers.new' | transloco" />
+    <app-page-header [title]="'education.teachers.new' | transloco" [above]="above" />
     @if (created(); as c) {
       <section class="card" role="status">
         <h2 class="card-title">{{ 'education.teachers.created' | transloco }}</h2>
@@ -499,6 +515,10 @@ export class TeacherForm {
   private readonly api = inject(EducationApi);
   private readonly context = inject(BranchContextService);
   private readonly notifications = inject(NotificationService);
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.teachers.title', link: '/education/teachers' },
+  ];
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -579,12 +599,15 @@ export class TeacherForm {
     Tag,
     LocalNamePipe,
     TeacherSpecializationFields,
+    LoadFailed,
+    Skeleton,
+    EmptyState,
     MatButton,
     MatIcon,
   ],
   template: `
     @if (teacher(); as t) {
-      <app-page-header [title]="personName(t)" [subtitle]="t.email">
+      <app-page-header [title]="personName(t)" [subtitle]="t.email" [above]="above">
         <div actions class="actions">
           @if (canEditUser()) {
             <a matButton="outlined" [routerLink]="['/identity/users', t.userId]">
@@ -605,7 +628,9 @@ export class TeacherForm {
       }
       <dl class="card fields">
         <dt>{{ 'profile.employeeCode' | transloco }}</dt>
-        <dd dir="ltr" class="mono">{{ t.employeeCode ?? '—' }}</dd>
+        <dd class="mono">
+          <bdi dir="ltr">{{ t.employeeCode ?? '—' }}</bdi>
+        </dd>
         <dt>{{ 'education.teachers.branches' | transloco }}</dt>
         <dd>
           @for (b of t.branchIds; track b) {
@@ -685,6 +710,12 @@ export class TeacherForm {
           }
         </ul>
       </section>
+    } @else if (failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else if (branchId()) {
+      <app-skeleton kind="form" />
+    } @else {
+      <app-empty-state [title]="'education.noBranch' | transloco" />
     }
   `,
   styles: `
@@ -726,7 +757,13 @@ export class TeacherDetailsPage {
   private readonly router = inject(Router);
 
   readonly id = input.required<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.teachers.title', link: '/education/teachers' },
+  ];
   private readonly reload = signal(0);
+  protected readonly failed = signal(false);
+  protected readonly branchId = this.context.activeBranchId;
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -746,9 +783,16 @@ export class TeacherDetailsPage {
       toObservable(this.context.activeBranchId),
       toObservable(this.reload),
     ]).pipe(
-      switchMap(([id, branchId]) =>
-        branchId ? this.api.teacher(branchId, id).pipe(catchError(() => of(null))) : of(null),
-      ),
+      switchMap(([id, branchId]) => {
+        this.failed.set(false);
+        if (!branchId) return of(null);
+        return this.api.teacher(branchId, id).pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return of(null);
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
@@ -769,6 +813,10 @@ export class TeacherDetailsPage {
     { initialValue: [] as AcademicYearItem[] },
   );
 
+  protected tryAgain(): void {
+    this.reload.update((n) => n + 1);
+  }
+
   protected personName(t: TeacherDetails): string {
     return this.lang() === 'en' && t.fullNameEn ? t.fullNameEn : t.fullName;
   }
@@ -778,8 +826,8 @@ export class TeacherDetailsPage {
     return b ? (this.lang() === 'ar' ? b.nameAr : b.nameEn) : '…';
   }
 
-  protected refTone(r: TeacherRef, primary: boolean): 'primary' | 'neutral' | 'warning' {
-    return !r.isActive ? 'warning' : primary ? 'primary' : 'neutral';
+  protected refTone(r: TeacherRef, primary: boolean): 'information' | 'neutral' {
+    return r.isActive && primary ? 'information' : 'neutral';
   }
 
   protected edit(t: TeacherDetails): void {

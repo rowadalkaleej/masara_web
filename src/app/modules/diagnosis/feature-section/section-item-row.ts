@@ -61,7 +61,7 @@ const ANSWER_KEYS = [
         <app-tag>{{ 'diagnosis.sections.items.aboveAge' | transloco }}</app-tag>
       }
       @if (i.isWeakPoint) {
-        <app-tag tone="warning">{{ 'diagnosis.sections.weakPoints.one' | transloco }}</app-tag>
+        <app-tag tone="information">{{ 'diagnosis.sections.weakPoints.one' | transloco }}</app-tag>
         @if (isAnswerChanged()) {
           <span class="muted">{{ 'diagnosis.sections.checklists.ofLastSave' | transloco }}</span>
         }

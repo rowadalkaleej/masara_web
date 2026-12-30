@@ -10,7 +10,6 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -25,6 +24,7 @@ import {
   Translate,
   localName,
   translationChanges,
+  Skeleton,
 } from '@shared';
 import { listAll } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
@@ -32,6 +32,7 @@ import { AgeRangeLinks, CatalogApi } from '../data-access/catalog.api';
 import { ageSpanText } from '../ui/age-text';
 import { CARDS_STYLES, EntryCard } from '../ui/entry-card';
 import { Ages, Span, gapsOf, toSpans } from './spans';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 const LIST = '/catalog/age-ranges';
 const TEMPLATE = 'catalog.iep_template';
@@ -52,12 +53,13 @@ const GOAL = 'catalog.goal';
     StatusBadge,
     MatButton,
     MatIcon,
-    MatProgressBar,
+    Skeleton,
   ],
   template: `
     <app-page-header
       [title]="'catalog.ageRanges.title' | transloco"
       [subtitle]="'catalog.ageRanges.subtitle' | transloco"
+      [above]="above"
     >
       <div actions>
         @if (canManage()) {
@@ -75,7 +77,7 @@ const GOAL = 'catalog.goal';
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else if (!read()) {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="list" />
     } @else if (rows().length === 0) {
       <div class="card">
         <app-empty-state
@@ -133,6 +135,7 @@ export class AgeRangesPage implements OnInit {
   readonly config = input.required<DefinitionScreenConfig>();
   /** Query parameter of the addresses from before each range had a page of its own. */
   readonly range = input<string>();
+  protected readonly above = [CATALOG_ABOVE];
 
   protected readonly list = LIST;
   protected readonly canManage = computed(() =>

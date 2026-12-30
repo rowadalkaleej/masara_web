@@ -48,7 +48,7 @@ describe('the first screen of a new Draft IEP', () => {
     expect(names(cards(page))).toEqual(['Early years template', 'Standard template']);
     expect(chosen(page)).toEqual(['Early years template']);
     // Gold is for what waits.
-    expect(cards(page)[0].querySelector('.chosen .tag-primary')).not.toBeNull();
+    expect(cards(page)[0].querySelector('.chosen .tag-information')).not.toBeNull();
     expect(cards(page)[0].textContent).toContain('For most children before school');
     expect(start(page).disabled).toBe(false);
     expect(question(page)).toBeNull();

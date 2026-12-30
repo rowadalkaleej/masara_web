@@ -39,8 +39,23 @@ async function open(
 }
 const headings = (el: Element) => [...el.querySelectorAll('h2, section h3, summary')].map(words);
 
+/** The pages above this one, as its header names them. */
+const pagesAbove = (el: Element) =>
+  [...el.querySelectorAll('app-page-header nav a')].map((a) => [
+    a.textContent!.trim(),
+    a.getAttribute('href'),
+  ]);
+
 describe('the letter of a progress report', () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it('stands under the page of the child', async () => {
+    const { el } = await open();
+    expect(pagesAbove(el)).toEqual([
+      ['nav.myChildren', '/my-children'],
+      ['Sara', '/my-children/s1'],
+    ]);
+  });
 
   it('has its parts in the order in which they are read', async () => {
     const { el } = await open();

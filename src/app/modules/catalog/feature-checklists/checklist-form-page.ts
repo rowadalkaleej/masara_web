@@ -12,7 +12,6 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, NotificationService } from '@core';
@@ -24,6 +23,7 @@ import {
   PageHeader,
   clearApiErrors,
   refuseDefinition,
+  Skeleton,
 } from '@shared';
 import { ChecklistDetails, ChecklistInput } from '../data-access/checklists.api';
 import { AcademicAreas } from './academic-areas';
@@ -39,6 +39,7 @@ import {
 } from './checklist-draft';
 import { ChecklistFields, checklistForm, checklistInput, showChecklist } from './checklist-fields';
 import { ChecklistItemsEditor } from './checklist-items-editor';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 /** Creates or edits a checklist together with its items: everything is saved at once, or nothing is. */
 @Component({
@@ -53,7 +54,7 @@ import { ChecklistItemsEditor } from './checklist-items-editor';
     ChecklistFields,
     ChecklistItemsEditor,
     MatButton,
-    MatProgressBar,
+    Skeleton,
   ],
   providers: [AcademicAreas],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -64,10 +65,11 @@ import { ChecklistItemsEditor } from './checklist-items-editor';
         ' · ' +
         ('catalog.checklists.singular' | transloco)
       "
+      [above]="above"
     />
     @switch (state()) {
       @case ('loading') {
-        <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+        <app-skeleton kind="form" />
       }
       @case ('failed') {
         <app-load-failed (retry)="load()" />
@@ -168,6 +170,10 @@ export class ChecklistFormPage implements OnInit, HasUnsavedChanges {
   readonly config = input.required<DefinitionScreenConfig>();
   /** From the route; absent when creating. */
   readonly id = input<string>();
+  protected readonly above = [
+    CATALOG_ABOVE,
+    { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+  ];
 
   protected readonly state = signal<'loading' | 'failed' | 'ready'>('loading');
   protected readonly saving = signal(false);

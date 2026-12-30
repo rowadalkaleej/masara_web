@@ -15,7 +15,11 @@ import { UserAccessTab } from './user-access';
   imports: [TranslocoPipe, PageHeader, UserAccessTab],
   template: `
     @let general = 'identity.access.title' | transloco;
-    <app-page-header [title]="name || general" [subtitle]="name ? general : undefined" />
+    <app-page-header
+      [title]="name || general"
+      [subtitle]="name ? general : undefined"
+      [above]="[{ labelKey: 'nav.users', link: '/identity/users' }]"
+    />
     <app-user-access [userId]="userId()" />
   `,
 })

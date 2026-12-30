@@ -68,6 +68,13 @@ export interface UserInput {
   profile?: PersonProfile;
 }
 
+/** An entry of a list that is named in both languages. */
+interface ListName {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+}
+
 /** HTTP calls of the Identity module (`/api/v1/identity/...` and `/api/v1/audit`). */
 @Injectable({ providedIn: 'root' })
 export class IdentityApi {
@@ -115,6 +122,15 @@ export class IdentityApi {
       `${this.base}/roles/${id}/${active ? 'activate' : 'deactivate'}`,
       null,
     );
+  }
+
+  /** The Students module keeps these lists. Any signed-in user may read them. */
+  nationalities(): Observable<ListName[]> {
+    return this.http.get<ListName[]>(`${this.root}/students/lists/nationalities`);
+  }
+
+  educationLevels(): Observable<ListName[]> {
+    return this.http.get<ListName[]>(`${this.root}/students/lists/education-levels`);
   }
 
   roleHistory(id: string, page: number, pageSize: number): Observable<Page<AuditEntry>> {

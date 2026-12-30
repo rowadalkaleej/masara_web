@@ -328,7 +328,7 @@ describe('OwnTextPage', () => {
     expect(page.el.querySelector('tbody')!.textContent).toContain(written.performance.ar);
   });
 
-  it('is closed to a reader, in the menu too', async () => {
+  it('is closed to a reader', async () => {
     const refused = await openCatalog(
       '/catalog/own-text',
       [{ path: 'catalog', children: catalogRoutes }],
@@ -340,14 +340,14 @@ describe('OwnTextPage', () => {
   it.each([
     ['a reader', READER, false],
     ['the maintainer', MAINTAINER, true],
-  ])('is in the menu of %s: %s', async (_, permissions, shown) => {
+  ])('is on the first page of the catalog for %s: %s', async (_, permissions, shown) => {
     const { el } = await openCatalog(
-      '/catalog/goals',
+      '/catalog',
       [{ path: 'catalog', children: catalogRoutes }],
       permissions,
     );
-    expect(el.querySelector('nav a[href="/catalog/goals"]')).not.toBeNull();
-    expect(el.querySelector('nav a[href="/catalog/objectives"]')).not.toBeNull();
-    expect(el.querySelector('nav a[href="/catalog/own-text"]') !== null).toBe(shown);
+    expect(el.querySelector('li a[href="/catalog/goals"]')).not.toBeNull();
+    expect(el.querySelector('li a[href="/catalog/objectives"]')).not.toBeNull();
+    expect(el.querySelector('li a[href="/catalog/own-text"]') !== null).toBe(shown);
   });
 });

@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, Tag } from '@shared';
+import { ConfirmService, SectionTitle, Tag } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -40,12 +40,14 @@ export const sectionTitleId = (section: SectionName): string => `section-${secti
 @Component({
   selector: 'app-section-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, Tag],
+  imports: [NgTemplateOutlet, TranslocoPipe, MatButton, Tag, SectionTitle],
   template: `
     @let name = 'iep.sections.names.' + section() | transloco;
     <section class="card">
       <div class="title">
-        <h2 #heading class="card-title" tabindex="-1" [id]="titleId()">{{ name }}</h2>
+        <h2 #heading class="card-title" tabindex="-1" [id]="titleId()" [appSectionTitle]="name">
+          {{ name }}
+        </h2>
         <div class="buttons">
           @if (state().canRemove) {
             <button matButton type="button" [disabled]="store.busy()" (click)="hide()">
@@ -64,7 +66,7 @@ export const sectionTitleId = (section: SectionName): string => `section-${secti
       </div>
       @if (needsEntry()) {
         <p>
-          <app-tag tone="warning">{{ 'iep.sections.needed' | transloco }}</app-tag>
+          <app-tag tone="waiting">{{ 'iep.sections.needed' | transloco }}</app-tag>
         </p>
       }
       @if (error(); as e) {
@@ -295,7 +297,7 @@ export class SectionEntry {
       <bdi>{{ o.performance | iepText }}</bdi>
     }
     @if (o.isPending) {
-      <app-tag tone="gold">{{ 'iep.sections.pending' | transloco }}</app-tag>
+      <app-tag tone="waiting">{{ 'iep.sections.pending' | transloco }}</app-tag>
     } @else if (o.status === 'Stopped' || o.status === 'Mastered') {
       <app-tag>{{ 'iep.objectives.statuses.' + o.status | transloco }}</app-tag>
     }

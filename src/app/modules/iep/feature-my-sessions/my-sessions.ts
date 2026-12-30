@@ -13,7 +13,7 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Skeleton } from '@shared';
 import { MySessionsStore } from '../data-access/my-sessions.store';
 import { IepSession, MyStudentSessions } from '../data-access/session-models';
 import { TodayStore } from '../data-access/today.store';
@@ -56,6 +56,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
     SessionLink,
     SessionsNeedingAction,
     StartRefusalAlert,
+    Skeleton,
   ],
   template: `
     @if (todayStore.running(); as running) {
@@ -147,7 +148,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
       @if (pages.failed()) {
         <app-load-failed (retry)="pages.retry()" />
       } @else if (!students()) {
-        <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="list" />
       } @else if (pages.hasMore()) {
         <button class="more" matButton="outlined" type="button" (click)="pages.more()">
           {{ 'iep.mySessions.more' | transloco }}

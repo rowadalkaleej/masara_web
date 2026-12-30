@@ -12,8 +12,8 @@ import { LocalTextPipe } from '../ui/local-text';
   imports: [RouterLink, TranslocoPipe, LocalNamePipe, LocalTextPipe],
   template: `
     @if (sections().length) {
-      <div class="scroll">
-        <table>
+      <div class="grid-frame">
+        <table class="grid-table">
           <caption class="cdk-visually-hidden">
             {{
               'catalog.checklists.items' | transloco
@@ -102,29 +102,14 @@ import { LocalTextPipe } from '../ui/local-text';
     }
   `,
   styles: `
-    .scroll {
-      overflow-x: auto;
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      background: var(--color-surface);
-    }
     table {
-      inline-size: 100%;
       min-inline-size: 48rem;
-      border-collapse: collapse;
     }
     th,
     td {
       padding: 8px 12px;
       text-align: start;
       vertical-align: top;
-    }
-    thead th {
-      background: var(--color-primary);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 500;
-      white-space: nowrap;
     }
     .section {
       background: var(--color-primary-soft);

@@ -13,8 +13,19 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError, AuthService, BranchContextService, NotificationService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, LocalPhonePipe, Tag } from '@shared';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import {
+  ConfirmService,
+  DataTable,
+  DataTableColumn,
+  EmptyState,
+  LoadFailed,
+  Loaded,
+  LocalPhonePipe,
+  Tag,
+  translationChanges,
+  Skeleton,
+} from '@shared';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
@@ -55,17 +66,19 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
       <strong>{{ g().parent.fullName }}</strong>
       <app-tag tone="neutral">{{ 'students.relations.' + g().relation | transloco }}</app-tag>
       @if (g().isPrimary) {
-        <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
+        <app-tag tone="information">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
       }
       @if (g().hasAccess && isSuspended()) {
-        <app-tag tone="warning">{{
+        <app-tag tone="problem">{{
           'students.guardians.noAccessWhileSuspended' | transloco
         }}</app-tag>
       } @else if (g().hasAccess) {
         <app-tag tone="success">{{ 'students.guardians.hasAccess' | transloco }}</app-tag>
       }
       @if (g().isEmergencyContact) {
-        <app-tag tone="warning">{{ 'students.guardians.isEmergencyContact' | transloco }}</app-tag>
+        <app-tag tone="information">{{
+          'students.guardians.isEmergencyContact' | transloco
+        }}</app-tag>
       }
       @if (!g().isAlive) {
         <app-tag tone="neutral">{{ 'students.guardians.deceased' | transloco }}</app-tag>
@@ -110,6 +123,7 @@ export class GuardianCard {
 @Component({
   selector: 'app-file-family',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'has-gap' },
   imports: [
     RouterLink,
     TranslocoPipe,
@@ -189,7 +203,9 @@ export class GuardianCard {
         } @else {
           <dl class="fields">
             <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
-            <dd dir="ltr">{{ f.familyCardNumber ?? '—' }}</dd>
+            <dd>
+              <bdi dir="ltr">{{ f.familyCardNumber ?? '—' }}</bdi>
+            </dd>
             <dt>{{ 'students.family.head' | transloco }}</dt>
             <dd>{{ headName(f) }}</dd>
             <dt>{{ 'students.family.address' | transloco }}</dt>
@@ -407,6 +423,7 @@ export class FileFamily {
 @Component({
   selector: 'app-file-relations',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'has-gap' },
   imports: [
     FormsModule,
     RouterLink,
@@ -419,92 +436,109 @@ export class FileFamily {
     MatIcon,
     MatFormField,
     MatInput,
+    DataTable,
+    EmptyState,
+    LoadFailed,
+    Skeleton,
   ],
   template: `
-    <section class="card">
-      <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
-      <table class="simple">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'students.fields.name' | transloco }}</th>
-            <th scope="col">{{ 'students.guardians.relation' | transloco }}</th>
-            <th scope="col">{{ 'students.guardians.kinshipDegree' | transloco }}</th>
-            <th scope="col">{{ 'students.guardians.hasAccess' | transloco }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (g of relations()?.guardians ?? []; track g.userId) {
-            <tr>
-              <td>{{ g.parent.fullName }}</td>
-              <td>{{ 'students.relations.' + g.relation | transloco }}</td>
-              <td>{{ g.kinshipDegree }}</td>
-              <td>
+    @if (relations.failed()) {
+      <app-load-failed (retry)="relations.reload()" />
+    } @else {
+      <section class="card">
+        <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
+        <app-data-table
+          dataKey="userId"
+          [columns]="columns()"
+          [items]="relations.value()?.guardians ?? []"
+          [loading]="relations.loading()"
+          [paginated]="false"
+        >
+          <app-empty-state empty [title]="'students.guardians.none' | transloco" />
+          <ng-template #cell let-row let-column="column">
+            @switch (column.field) {
+              @case ('name') {
+                {{ row.parent.fullName }}
+              }
+              @case ('relation') {
+                {{ 'students.relations.' + row.relation | transloco }}
+              }
+              @case ('hasAccess') {
                 {{
-                  (!g.hasAccess
+                  (!row.hasAccess
                     ? 'students.no'
                     : isSuspended()
                       ? 'students.guardians.noAccessWhileSuspended'
                       : 'students.yes'
                   ) | transloco
                 }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
-    <section class="card">
-      <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
-      @if (error(); as e) {
-        <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
-      }
-      <ul class="plain">
-        @for (s of relations()?.siblings ?? []; track s.studentId) {
-          <li class="row">
-            @if (s.isLimited) {
-              <span>{{ s | studentName }}</span>
-            } @else {
-              <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
-              <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
+              }
+              @default {
+                {{ row[column.field] }}
+              }
             }
-            <app-tag tone="neutral">{{ 'students.relations.' + s.relation | transloco }}</app-tag>
-            <app-tag [tone]="s.source === 'SameFamily' ? 'primary' : 'gold'">{{
-              'students.siblings.' + s.source | transloco
-            }}</app-tag>
-            <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
-            @if (canManage() && s.source === 'Added') {
-              <button
-                matIconButton
-                type="button"
-                (click)="unlink(s.studentId)"
-                [attr.aria-label]="'common.remove' | transloco"
-              >
-                <mat-icon svgIcon="link_off" />
-              </button>
-            }
-          </li>
-        } @empty {
-          <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
+          </ng-template>
+        </app-data-table>
+      </section>
+      <section class="card">
+        <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
+        @if (error(); as e) {
+          <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
         }
-      </ul>
-      @if (canManage()) {
-        <form class="row" (submit)="$event.preventDefault(); link()">
-          <mat-form-field>
-            <input
-              matInput
-              name="siblingNumber"
-              [(ngModel)]="number"
-              dir="ltr"
-              [attr.aria-label]="'students.siblings.byNumber' | transloco"
-              [placeholder]="'students.siblings.byNumber' | transloco"
-            />
-          </mat-form-field>
-          <button matButton="outlined" type="submit">
-            <mat-icon svgIcon="add_link" /> {{ 'students.siblings.add' | transloco }}
-          </button>
-        </form>
-      }
-    </section>
+        @if (relations.value(); as known) {
+          <ul class="plain">
+            @for (s of known.siblings; track s.studentId) {
+              <li class="row">
+                @if (s.isLimited) {
+                  <span>{{ s | studentName }}</span>
+                } @else {
+                  <a [routerLink]="['/students', s.studentId]">{{ s | studentName }}</a>
+                  <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
+                }
+                <app-tag tone="neutral">{{
+                  'students.relations.' + s.relation | transloco
+                }}</app-tag>
+                <app-tag [tone]="s.source === 'SameFamily' ? 'information' : 'neutral'">{{
+                  'students.siblings.' + s.source | transloco
+                }}</app-tag>
+                <span>{{ s.branchName }} · {{ s | localPair: 'grade' }}</span>
+                @if (canManage() && s.source === 'Added') {
+                  <button
+                    matIconButton
+                    type="button"
+                    (click)="unlink(s.studentId)"
+                    [attr.aria-label]="'common.remove' | transloco"
+                  >
+                    <mat-icon svgIcon="link_off" />
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li class="muted">{{ 'students.siblings.none' | transloco }}</li>
+            }
+          </ul>
+        } @else {
+          <app-skeleton kind="list" />
+        }
+        @if (canManage()) {
+          <form class="row" (submit)="$event.preventDefault(); link()">
+            <mat-form-field>
+              <input
+                matInput
+                name="siblingNumber"
+                [(ngModel)]="number"
+                dir="ltr"
+                [attr.aria-label]="'students.siblings.byNumber' | transloco"
+                [placeholder]="'students.siblings.byNumber' | transloco"
+              />
+            </mat-form-field>
+            <button matButton="outlined" type="submit">
+              <mat-icon svgIcon="add_link" /> {{ 'students.siblings.add' | transloco }}
+            </button>
+          </form>
+        }
+      </section>
+    }
   `,
   styles: `
     :host {
@@ -524,34 +558,31 @@ export class FileFamily {
       align-items: center;
       flex-wrap: wrap;
     }
-    .simple {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .simple th,
-    .simple td {
-      text-align: start;
-      padding: 6px 8px;
-      border-block-end: 1px solid var(--color-border-strong);
-    }
   `,
 })
 export class FileRelations {
   private readonly api = inject(StudentsApi);
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
   readonly isSuspended = input(false);
-  private readonly reload = signal(0);
   protected readonly error = signal<string | null>(null);
   protected number = '';
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.relationsManage));
-  protected readonly relations = toSignal(
-    combineLatest([toObservable(this.student), toObservable(this.reload)]).pipe(
-      switchMap(([s]) => this.api.relations(s.id).pipe(catchError(() => of(null)))),
-    ),
-    { initialValue: null },
-  );
+  protected readonly relations = Loaded.following(() => this.api.relations(this.student().id));
+
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { field: 'name', header: t('students.fields.name') },
+      { field: 'relation', header: t('students.guardians.relation') },
+      { field: 'kinshipDegree', header: t('students.guardians.kinshipDegree') },
+      { field: 'hasAccess', header: t('students.guardians.hasAccess') },
+    ];
+  });
 
   /** Finds the other student by number in the branch, then links them. */
   protected link(): void {
@@ -573,7 +604,7 @@ export class FileRelations {
       .subscribe({
         next: () => {
           this.number = '';
-          this.reload.update((n) => n + 1);
+          this.relations.reload();
         },
         error: (e: ApiError) =>
           this.error.set(
@@ -586,7 +617,7 @@ export class FileRelations {
 
   protected unlink(otherId: string): void {
     this.api.removeSibling(this.student().id, otherId).subscribe({
-      next: () => this.reload.update((n) => n + 1),
+      next: () => this.relations.reload(),
       error: (e: ApiError) => this.error.set(studentsErrorKey(e)),
     });
   }
@@ -715,7 +746,7 @@ export class FileEnrolment {
 @Component({
   selector: 'app-file-previous-schools',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon],
+  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, DataTable, EmptyState],
   template: `
     <section class="card">
       <header class="head">
@@ -726,57 +757,37 @@ export class FileEnrolment {
           </button>
         }
       </header>
-      <table class="simple">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'students.previousSchools.schoolName' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.year' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.lastGrade' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.average' | transloco }}</th>
-            <th scope="col">{{ 'students.previousSchools.curriculumType' | transloco }}</th>
-            @if (canManage()) {
-              <th scope="col">
-                <span class="cdk-visually-hidden">{{ 'common.actions' | transloco }}</span>
-              </th>
+      <app-data-table [columns]="columns()" [items]="student().previousSchools" [paginated]="false">
+        <ng-template #cell let-row let-column="column">
+          @switch (column.field) {
+            @case ('year') {
+              <bdi dir="ltr">{{ row.year ?? '—' }}</bdi>
             }
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of student().previousSchools; track p.id) {
-            <tr>
-              <td>{{ p.schoolName }}</td>
-              <td dir="ltr">{{ p.year ?? '—' }}</td>
-              <td>{{ p.lastGrade ?? '—' }}</td>
-              <td>{{ p.average ?? '—' }}</td>
-              <td>{{ p.curriculumType ?? '—' }}</td>
-              @if (canManage()) {
-                <td>
-                  <button
-                    matIconButton
-                    type="button"
-                    (click)="edit(p)"
-                    [attr.aria-label]="'students.previousSchools.edit' | transloco"
-                  >
-                    <mat-icon svgIcon="edit" />
-                  </button>
-                  <button
-                    matIconButton
-                    type="button"
-                    (click)="remove(p)"
-                    [attr.aria-label]="'common.remove' | transloco"
-                  >
-                    <mat-icon svgIcon="delete" />
-                  </button>
-                </td>
-              }
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="6" class="muted">{{ 'students.previousSchools.none' | transloco }}</td>
-            </tr>
+            @case ('actions') {
+              <button
+                matIconButton
+                type="button"
+                (click)="edit(row)"
+                [attr.aria-label]="'students.previousSchools.edit' | transloco"
+              >
+                <mat-icon svgIcon="edit" />
+              </button>
+              <button
+                matIconButton
+                type="button"
+                (click)="remove(row)"
+                [attr.aria-label]="'common.remove' | transloco"
+              >
+                <mat-icon svgIcon="delete" />
+              </button>
+            }
+            @default {
+              {{ row[column.field] ?? '—' }}
+            }
           }
-        </tbody>
-      </table>
+        </ng-template>
+        <app-empty-state empty [title]="'students.previousSchools.none' | transloco" />
+      </app-data-table>
     </section>
   `,
   styles: `
@@ -785,16 +796,6 @@ export class FileEnrolment {
       align-items: center;
       justify-content: space-between;
     }
-    .simple {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
-    .simple th,
-    .simple td {
-      text-align: start;
-      padding: 6px 8px;
-      border-block-end: 1px solid var(--color-border-strong);
-    }
   `,
 })
 export class FilePreviousSchools {
@@ -802,9 +803,26 @@ export class FilePreviousSchools {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
   readonly changed = output<void>();
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate<string>(key);
+    return [
+      { field: 'schoolName', header: t('students.previousSchools.schoolName') },
+      { field: 'year', header: t('students.previousSchools.year') },
+      { field: 'lastGrade', header: t('students.previousSchools.lastGrade') },
+      { field: 'average', header: t('students.previousSchools.average'), numeric: true },
+      { field: 'curriculumType', header: t('students.previousSchools.curriculumType') },
+      ...(this.canManage()
+        ? [{ field: 'actions', header: t('common.actions'), numeric: true }]
+        : []),
+    ];
+  });
 
   protected edit(item?: PreviousSchoolItem): void {
     const id = this.student().id;
@@ -842,12 +860,12 @@ export class FilePreviousSchools {
 @Component({
   selector: 'app-file-grades',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, ResultsView],
+  imports: [ResultsView, Skeleton],
   template: `
     @if (results(); as r) {
       <app-results-view [results]="r" [showActions]="canEditYear()" (editYear)="editYear($event)" />
     } @else {
-      <p class="muted">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
 })

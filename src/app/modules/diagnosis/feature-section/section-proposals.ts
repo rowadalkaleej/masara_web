@@ -31,7 +31,7 @@ function byPriority(items: readonly SectionItem[]): SectionItem[] {
             <div class="head">
               <span class="name">{{ i | localName }}</span>
               @if (i.isWeakPoint) {
-                <app-tag tone="warning">{{
+                <app-tag tone="information">{{
                   'diagnosis.sections.weakPoints.one' | transloco
                 }}</app-tag>
               } @else {

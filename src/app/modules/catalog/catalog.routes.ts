@@ -1,92 +1,15 @@
 import { Routes } from '@angular/router';
 import { moduleTexts, permissionGuard } from '@core';
 import {
+  AuditReferences,
   definitionRoutes,
-  loadDefinitionOverview,
   loadModuleHistory,
-  loadModuleLayout,
+  namesOfAnyType,
+  namesOfBranches,
   unsavedChangesGuard,
 } from '@shared';
-import { ModuleNavGroup } from '@shared/definitions-ui';
 import * as C from './configs/catalog-configs';
 import { P } from './data-access/permissions';
-
-const NAV: ModuleNavGroup[] = [
-  { links: [{ labelKey: 'catalog.nav.overview', route: '/catalog', exact: true }] },
-  {
-    labelKey: 'catalog.nav.specialEducation',
-    links: [
-      { labelKey: 'catalog.medicalCategories.title', route: '/catalog/medical-categories' },
-      { labelKey: 'catalog.medicalDiagnoses.title', route: '/catalog/medical-diagnoses' },
-      { labelKey: 'catalog.disciplines.title', route: '/catalog/disciplines' },
-      { labelKey: 'catalog.domains.title', route: '/catalog/domains' },
-      { labelKey: 'catalog.skillAreas.title', route: '/catalog/skill-areas' },
-      { labelKey: 'catalog.skillItems.title', route: '/catalog/skill-items' },
-      { labelKey: 'catalog.ratingMeanings.title', route: '/catalog/rating-meanings' },
-      { labelKey: 'catalog.standardSet.title', route: '/catalog/standard-set' },
-      { labelKey: 'catalog.gaps.title', route: '/catalog/gaps' },
-      { labelKey: 'catalog.goals.title', route: '/catalog/goals' },
-      { labelKey: 'catalog.objectives.title', route: '/catalog/objectives' },
-      { labelKey: 'catalog.services.title', route: '/catalog/services' },
-      { labelKey: 'catalog.accommodations.title', route: '/catalog/accommodations' },
-      { labelKey: 'catalog.assessmentTools.title', route: '/catalog/tools' },
-      { labelKey: 'catalog.sessionForms.title', route: '/catalog/session-forms' },
-      { labelKey: 'catalog.ageRanges.title', route: '/catalog/age-ranges' },
-      { labelKey: 'catalog.iepTemplates.title', route: '/catalog/iep-templates' },
-      { labelKey: 'catalog.checklists.title', route: '/catalog/checklists' },
-      {
-        labelKey: 'catalog.ownText.title',
-        route: '/catalog/own-text',
-        anyOf: [P.specialEducationManage],
-      },
-    ],
-  },
-  {
-    labelKey: 'catalog.nav.support',
-    links: [{ labelKey: 'catalog.supportLevels.title', route: '/catalog/support-levels' }],
-  },
-  {
-    labelKey: 'catalog.nav.development',
-    links: [
-      { labelKey: 'catalog.skillCategories.title', route: '/catalog/skill-categories' },
-      { labelKey: 'catalog.developmentalLevels.title', route: '/catalog/developmental-levels' },
-      { labelKey: 'catalog.skills.title', route: '/catalog/skills' },
-    ],
-  },
-  {
-    labelKey: 'catalog.nav.measurement',
-    links: [
-      { labelKey: 'catalog.measurementMethods.title', route: '/catalog/measurement-methods' },
-      { labelKey: 'catalog.scales.title', route: '/catalog/evaluation-scales' },
-    ],
-  },
-  {
-    labelKey: 'catalog.nav.services',
-    links: [
-      { labelKey: 'catalog.assessmentTypes.title', route: '/catalog/assessment-types' },
-      { labelKey: 'catalog.planTypes.title', route: '/catalog/plan-types' },
-      { labelKey: 'catalog.strategies.title', route: '/catalog/teaching-strategies' },
-      { labelKey: 'catalog.toolCategories.title', route: '/catalog/assistive-tool-categories' },
-      { labelKey: 'catalog.tools.title', route: '/catalog/assistive-tools' },
-      { labelKey: 'catalog.specializations.title', route: '/catalog/specializations' },
-    ],
-  },
-  {
-    labelKey: 'catalog.nav.branch',
-    links: [
-      {
-        labelKey: 'catalog.branchServices.title',
-        route: '/catalog/branch-services',
-        anyOf: [P.branchServicesView],
-      },
-    ],
-  },
-  {
-    links: [
-      { labelKey: 'definitions.history.title', route: '/catalog/history', anyOf: [P.auditView] },
-    ],
-  },
-];
 
 const CONFIGS = [
   C.MEDICAL_CATEGORIES,
@@ -156,52 +79,11 @@ export const catalogRoutes: Routes = [
     path: '',
     ...moduleTexts('catalog'),
     canMatch: [permissionGuard(P.view)],
-    loadComponent: loadModuleLayout,
-    data: { nav: NAV, titleKey: 'catalog.title' },
     children: [
       {
         path: '',
         pathMatch: 'full',
-        loadComponent: loadDefinitionOverview,
-        data: {
-          configs: CONFIGS,
-          titleKey: 'catalog.title',
-          subtitleKey: 'catalog.subtitle',
-          extraLinks: [
-            {
-              labelKey: 'catalog.standardSet.title',
-              textKey: 'catalog.standardSet.subtitle',
-              route: '/catalog/standard-set',
-              icon: 'playlist_add_check',
-            },
-            {
-              labelKey: 'catalog.gaps.title',
-              textKey: 'catalog.gaps.subtitle',
-              route: '/catalog/gaps',
-              icon: 'link_off',
-            },
-            {
-              labelKey: 'catalog.ratingMeanings.title',
-              textKey: 'catalog.ratingMeanings.subtitle',
-              route: '/catalog/rating-meanings',
-              icon: 'format_list_numbered',
-            },
-            {
-              labelKey: 'catalog.ownText.title',
-              textKey: 'catalog.ownText.subtitle',
-              route: '/catalog/own-text',
-              icon: 'rate_review',
-              anyOf: [P.specialEducationManage],
-            },
-            {
-              labelKey: 'catalog.branchServices.title',
-              textKey: 'catalog.branchServices.subtitle',
-              route: '/catalog/branch-services',
-              icon: 'storefront',
-              anyOf: [P.branchServicesView],
-            },
-          ],
-        },
+        loadComponent: () => import('./feature-start/catalog-start').then((c) => c.CatalogStart),
       },
       // Before the screens of the checklists, where "load" would be read as an id.
       ...['checklists/load', 'checklists/:id/load'].map((path) => ({
@@ -262,6 +144,15 @@ export const catalogRoutes: Routes = [
           module: 'catalog',
           configs: [...CONFIGS, C.RATING_MEANINGS],
           sharedLookup: true,
+          references: (): AuditReferences => {
+            const entry = namesOfAnyType('catalog');
+            return {
+              BranchId: namesOfBranches(),
+              DefinitionId: entry,
+              SkillItemId: entry,
+              ObjectiveId: entry,
+            };
+          },
         },
       },
     ],

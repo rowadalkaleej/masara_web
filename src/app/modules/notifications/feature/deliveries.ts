@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -11,6 +19,8 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  LoadFailed,
+  Loaded,
   PageHeader,
   PageQuery,
   Tag,
@@ -18,15 +28,12 @@ import {
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
-import { catchError, combineLatest, map, of, startWith, switchMap } from 'rxjs';
-import { DeliveryItem, NotificationsApi, Page } from '../data-access/notifications.api';
-
-const EMPTY: Page<DeliveryItem> = { items: [], page: 1, pageSize: 50, totalCount: 0 };
+import { DeliveryItem, NotificationsApi } from '../data-access/notifications.api';
 
 const TONES: Record<DeliveryItem['status'], TagTone> = {
-  Pending: 'warning',
+  Pending: 'information',
   Sent: 'success',
-  Failed: 'danger',
+  Failed: 'problem',
   PortalClosed: 'neutral',
 };
 
@@ -40,6 +47,7 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
     PageHeader,
     DataTable,
     EmptyState,
+    LoadFailed,
     Tag,
     AppDatePipe,
     MatFormField,
@@ -63,7 +71,6 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
             [ngModel]="channel()"
             (ngModelChange)="channel.set($event)"
             [aria-label]="'notifications.channel' | transloco"
-            [placeholder]="'notifications.channel' | transloco"
           >
             <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
             @for (c of channels; track c) {
@@ -81,7 +88,6 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
             [ngModel]="status()"
             (ngModelChange)="status.set($event)"
             [aria-label]="'notifications.deliveries.status' | transloco"
-            [placeholder]="'notifications.deliveries.status' | transloco"
           >
             <mat-option [value]="null">{{ 'notifications.all' | transloco }}</mat-option>
             @for (s of statuses; track s) {
@@ -93,47 +99,52 @@ const TONES: Record<DeliveryItem['status'], TagTone> = {
         </mat-form-field>
       </div>
     </div>
-    <app-data-table
-      [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
-      [page]="paging().page"
-      [pageSize]="paging().pageSize"
-      (pageChange)="paging.set($event)"
-    >
-      <ng-template #cell let-row let-column="column">
-        @switch (column.field) {
-          @case ('createdAt') {
-            {{ row.createdAt | appDate: 'datetime' }}
-          }
-          @case ('templateKey') {
-            {{ 'notifications.keys.' + row.templateKey.replace('.', '_') | transloco }}
-          }
-          @case ('channel') {
-            {{ 'notifications.channels.' + row.channel | transloco }}
-          }
-          @case ('destination') {
-            <span dir="ltr">{{ row.destination ?? '—' }}</span>
-          }
-          @case ('status') {
-            <app-tag [tone]="toneOf(row.status)">{{
-              'notifications.deliveries.statuses.' + row.status | transloco
-            }}</app-tag>
-          }
-          @case ('actions') {
-            @if (row.status === 'Failed') {
-              <button matButton type="button" (click)="retry(row)">
-                {{ 'notifications.deliveries.retry' | transloco }}
-              </button>
+    @if (result.failed()) {
+      <app-load-failed (retry)="result.reload()" />
+    } @else {
+      <app-data-table
+        [columns]="columns()"
+        [items]="result.value()?.items ?? []"
+        [totalCount]="result.value()?.totalCount ?? 0"
+        [page]="paging().page"
+        [pageSize]="paging().pageSize"
+        [loading]="result.loading()"
+        (pageChange)="paging.set($event)"
+      >
+        <ng-template #cell let-row let-column="column">
+          @switch (column.field) {
+            @case ('createdAt') {
+              <bdi dir="ltr">{{ row.createdAt | appDate: 'datetime' }}</bdi>
+            }
+            @case ('templateKey') {
+              {{ 'notifications.keys.' + row.templateKey.replace('.', '_') | transloco }}
+            }
+            @case ('channel') {
+              {{ 'notifications.channels.' + row.channel | transloco }}
+            }
+            @case ('destination') {
+              <span dir="ltr">{{ row.destination ?? '—' }}</span>
+            }
+            @case ('status') {
+              <app-tag [tone]="toneOf(row.status)">{{
+                'notifications.deliveries.statuses.' + row.status | transloco
+              }}</app-tag>
+            }
+            @case ('actions') {
+              @if (row.status === 'Failed') {
+                <button matButton type="button" (click)="retry(row)">
+                  {{ 'notifications.deliveries.retry' | transloco }}
+                </button>
+              }
+            }
+            @default {
+              {{ row[column.field] }}
             }
           }
-          @default {
-            {{ row[column.field] }}
-          }
-        }
-      </ng-template>
-      <app-empty-state empty [title]="'notifications.deliveries.empty' | transloco" />
-    </app-data-table>
+        </ng-template>
+        <app-empty-state empty [title]="'notifications.deliveries.empty' | transloco" />
+      </app-data-table>
+    }
   `,
 })
 export class DeliveriesPage {
@@ -145,7 +156,6 @@ export class DeliveriesPage {
   protected readonly channel = signal<string | null>(null);
   protected readonly status = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 50 });
-  private readonly reload = signal(0);
   private readonly translations = translationChanges();
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
@@ -166,23 +176,18 @@ export class DeliveriesPage {
     ];
   });
 
-  protected readonly result = toSignal(
-    combineLatest([
-      toObservable(this.channel),
-      toObservable(this.status),
-      toObservable(this.paging),
-      toObservable(this.reload),
-    ]).pipe(
-      switchMap(([channel, status, paging]) =>
-        this.api.deliveries({ channel, status, ...paging }).pipe(
-          catchError(() => of(EMPTY)),
-          map((p) => p),
-        ),
-      ),
-      startWith(EMPTY),
-    ),
-    { requireSync: true },
+  protected readonly result = new Loaded(() =>
+    this.api.deliveries({ channel: this.channel(), status: this.status(), ...this.paging() }),
   );
+
+  constructor() {
+    effect(() => {
+      this.channel();
+      this.status();
+      this.paging();
+      untracked(() => this.result.reload());
+    });
+  }
 
   protected toneOf(status: DeliveryItem['status']): TagTone {
     return TONES[status];
@@ -196,7 +201,7 @@ export class DeliveriesPage {
         } else {
           this.notifications.success('notifications.deliveries.retried');
         }
-        this.reload.update((n) => n + 1);
+        this.result.reload();
       },
       error: (e: ApiError) => {
         const key = inlineApiErrorKey(e);

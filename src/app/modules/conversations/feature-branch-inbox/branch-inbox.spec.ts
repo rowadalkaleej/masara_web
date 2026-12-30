@@ -52,7 +52,7 @@ describe('BranchInbox', () => {
       'conversations.inbox.overdue',
     ]);
     // Told apart from the gold status next to it.
-    expect(labels[1].classList).toContain('tag-danger');
+    expect(labels[1].classList).toContain('tag-problem');
   });
 
   it.each([

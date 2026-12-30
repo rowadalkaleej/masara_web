@@ -1,4 +1,8 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
@@ -51,7 +55,7 @@ const child = {
 
 describe("a child's page in the parent area", () => {
   /** Opens the page with a card of another module that has a form, and answers the question with `leave`. */
-  async function open(leave: boolean) {
+  async function open(leave: boolean, answer = (r: TestRequest) => r.flush(child)) {
     const ask = vi.fn(() => Promise.resolve(leave));
     TestBed.configureTestingModule({
       imports: [
@@ -102,7 +106,7 @@ describe("a child's page in the parent area", () => {
       harness.detectChanges();
     };
     await settle();
-    http.expectOne('/api/v1/students/my-children/s1').flush(child);
+    answer(http.expectOne('/api/v1/students/my-children/s1'));
     await settle();
     await settle();
     const el = harness.fixture.nativeElement as HTMLElement;
@@ -119,6 +123,15 @@ describe("a child's page in the parent area", () => {
   it('has the name of the child as its title', async () => {
     const { el } = await open(false);
     expect(el.querySelector('h1')!.textContent.trim()).toBe('ليان');
+  });
+
+  it('has a title and a way back when the child cannot be found', async () => {
+    const { el } = await open(false, (r) =>
+      r.flush(null, { status: 404, statusText: 'Not Found' }),
+    );
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('students.myChildren.title');
+    expect(el.textContent).toContain('students.myChildren.notFound');
+    expect(el.querySelector('a[href="/my-children"]')).not.toBeNull();
   });
 
   it('is left at once while no card holds unsaved input', async () => {

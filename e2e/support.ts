@@ -33,6 +33,9 @@ export function demoPassword(): string {
 /** A suffix that keeps records from one run apart from the next against the same database. */
 export const run = Date.now().toString(36);
 
+/** What a history must not show: an id, a time stamp, an empty list as code. */
+export const RAW = /[0-9a-f]{8}-[0-9a-f]{4}-|\d{4}-\d\d-\d\dT|\[\]/;
+
 const used = new Set<string>();
 
 /** The specs of a run share its suffix, so two that choose the same prefix would make the same value. */
@@ -181,6 +184,14 @@ export async function choose(
   }).toPass();
   // eslint-disable-next-line no-restricted-syntax -- the list is open here
   await select.page().getByRole('option', { name: option, exact }).click();
+}
+
+/**
+ * Types a day like `2026-03-01` into a date field. The field reads that form whatever date format the school has, which another spec
+ * may have changed, and then shows the day in that format.
+ */
+export async function fillDate(field: Locator, day: string): Promise<void> {
+  await field.fill(day);
 }
 
 /** Opens the row's editor, picks `option` from its list and saves. */

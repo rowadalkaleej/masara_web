@@ -38,7 +38,7 @@ import { RecordRequestDialog } from './record-request-dialog';
     }
     @if (hold.value(); as h) {
       @if (h.stands) {
-        <app-tag tone="warning">{{
+        <app-tag tone="information">{{
           'students.erasure.hold.stands'
             | transloco: { reason: 'students.erasure.hold.reasons.' + h.stands.reason | transloco }
         }}</app-tag>

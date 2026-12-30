@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, PageHeader, Tag } from '@shared';
+import { LoadFailed, LocalNamePipe, PageHeader, Tag, Skeleton } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { ClassAccommodations } from '../data-access/class-view-models';
 import { IepApi } from '../data-access/iep.api';
@@ -32,6 +32,7 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
     LocalNamePipe,
     PageHeader,
     Tag,
+    Skeleton,
   ],
   template: `
     <app-page-header [title]="'iep.classView.title' | transloco" />
@@ -46,7 +47,9 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
               <h3>
                 {{ a.accommodation | localName }}
                 @if (a.mark) {
-                  <app-tag tone="gold">{{ 'iep.classView.marks.' + a.mark | transloco }}</app-tag>
+                  <app-tag tone="information">{{
+                    'iep.classView.marks.' + a.mark | transloco
+                  }}</app-tag>
                 }
               </h3>
               <dl class="fields">
@@ -82,7 +85,7 @@ import { IEP_STYLES, IepNamesPipe, IepStudentNamePipe } from '../ui/iep-ui';
     } @else if (failed()) {
       <app-load-failed (retry)="again.next()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
   styles: [

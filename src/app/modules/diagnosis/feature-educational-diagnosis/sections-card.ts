@@ -50,7 +50,7 @@ import { SectionStateTag } from '../ui/section-ui';
               <a [routerLink]="['/diagnosis/sections', s.id]">{{ s.discipline | localName }}</a>
               <app-section-state [state]="s.state" />
               @if (s.needsReassign) {
-                <app-tag tone="warning">{{
+                <app-tag tone="waiting">{{
                   'diagnosis.sections.needsReassign' | transloco
                 }}</app-tag>
               }

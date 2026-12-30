@@ -19,6 +19,7 @@ import { BranchDetails } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { inlineErrorKey } from '../ui/errors';
 import { LogoUpload } from '../ui/logo-upload';
+import { ORGANIZATION_ABOVE } from '../ui/pages-above';
 
 /** Branch codes (decision D5): 2–20 of A–Z, 0–9 and "-", upper-cased as typed. */
 export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
@@ -47,6 +48,7 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
         (branchId() ? 'organization.branches.editTitle' : 'organization.branches.createTitle')
           | transloco
       "
+      [above]="above"
     />
 
     @if (branchId()) {
@@ -185,6 +187,10 @@ export class BranchForm implements OnInit {
     phoneNumber: ['', Validators.maxLength(32)],
     address: ['', Validators.maxLength(500)],
   });
+  protected readonly above = [
+    ORGANIZATION_ABOVE,
+    { labelKey: 'organization.branches.title', link: '/organization/branches' },
+  ];
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.setLogoUrl(null));

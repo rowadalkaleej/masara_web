@@ -26,6 +26,7 @@ import {
   studentValue,
 } from '../ui/student-form';
 import { studentsErrorKey } from '../ui/student-ui';
+import { STUDENTS_ABOVE } from '../ui/pages-above';
 
 /**
  * Register a student in six steps (frontend.md): student, parents, family and social research, previous schools,
@@ -56,6 +57,7 @@ import { studentsErrorKey } from '../ui/student-ui';
     <app-page-header
       [title]="'students.register.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ''"
+      [above]="above"
     />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -86,13 +88,17 @@ import { studentsErrorKey } from '../ui/student-ui';
                 'students.relations.' + g.link.relation | transloco
               }}</app-tag>
               @if (g.link.isPrimary) {
-                <app-tag tone="primary">{{ 'students.guardians.isPrimary' | transloco }}</app-tag>
+                <app-tag tone="information">{{
+                  'students.guardians.isPrimary' | transloco
+                }}</app-tag>
               }
               @if (g.link.hasAccess) {
                 <app-tag tone="success">{{ 'students.guardians.hasAccess' | transloco }}</app-tag>
               }
               @if (g.userId) {
-                <app-tag tone="gold">{{ 'students.guardians.existing' | transloco }}</app-tag>
+                <app-tag tone="information">{{
+                  'students.guardians.existing' | transloco
+                }}</app-tag>
               }
               <button
                 matIconButton
@@ -190,7 +196,9 @@ import { studentsErrorKey } from '../ui/student-ui';
           <dt>{{ 'students.fields.name' | transloco }}</dt>
           <dd>{{ previewName() }}</dd>
           <dt>{{ 'students.fields.studentNumber' | transloco }}</dt>
-          <dd dir="ltr" class="mono">{{ prefix }}{{ student.controls.idNumber.value }}</dd>
+          <dd class="mono">
+            <bdi dir="ltr">{{ prefix }}{{ student.controls.idNumber.value }}</bdi>
+          </dd>
           <dt>{{ 'students.register.steps.parents' | transloco }}</dt>
           <dd>{{ guardians().length }}</dd>
           <dt>{{ 'students.register.steps.previousSchools' | transloco }}</dt>
@@ -250,6 +258,7 @@ export class RegisterStudent {
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  protected readonly above = [STUDENTS_ABOVE];
 
   protected readonly branch = this.context.activeBranch;
   protected readonly branchId = this.context.activeBranchId;

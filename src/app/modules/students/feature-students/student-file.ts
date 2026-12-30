@@ -7,6 +7,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
@@ -31,13 +32,18 @@ import {
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AppDatePipe,
+  AuditReferences,
   AuditTable,
+  HasUnsavedChanges,
+  HijriPipe,
   LoadFailed,
   Loaded,
   LocalNamePipe,
   PageHeader,
   Tag,
-  applyDefinitionErrors,
+  namesOfBranches,
+  namesOfList,
+  Skeleton,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import {
@@ -54,22 +60,9 @@ import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
 import { StudentErasure } from '../ui/student-erasure';
 import { StudentSuspension, Suspensions } from '../ui/student-suspension';
-import {
-  StudentPersonalFields,
-  nationalityList,
-  requireArabicName,
-  resetStudentForm,
-  studentForm,
-  studentValue,
-} from '../ui/student-form';
+import { nationalityList } from '../ui/student-form';
 import { StudentPhoto } from '../ui/student-photo';
-import {
-  HijriPipe,
-  LocalPairPipe,
-  StudentNamePipe,
-  addressLine,
-  studentsErrorKey,
-} from '../ui/student-ui';
+import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import {
   FileEnrolment,
   FileFamily,
@@ -78,14 +71,17 @@ import {
   FileRelations,
   GuardianCard,
 } from './file-tabs';
+import { FilePersonal } from './file-personal';
+import { STUDENTS_ABOVE } from '../ui/pages-above';
 
 /**
  * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
- * Overview, Personal, Family, Relations (managers), Enrolment, Subjects and grades, Previous schools and History.
+ * Overview, Personal (`FilePersonal`), Family, Relations (managers), Enrolment, Subjects and grades, Previous schools and History.
  */
 @Component({
   selector: 'app-student-file',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   imports: [
     RouterLink,
     TranslocoPipe,
@@ -104,7 +100,7 @@ import {
     Suspensions,
     Tag,
     StudentPhoto,
-    StudentPersonalFields,
+    FilePersonal,
     GuardianCard,
     FileFamily,
     FileRelations,
@@ -119,6 +115,7 @@ import {
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    Skeleton,
   ],
   template: `
     @if (notFound()) {
@@ -128,7 +125,7 @@ import {
       </div>
     }
     @if (student(); as s) {
-      <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber">
+      <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber" [above]="above">
         <div actions class="actions">
           @for (l of extraLinks(); track l.key) {
             <a
@@ -160,14 +157,16 @@ import {
                 </button>
               }
             </mat-menu>
-            <label matButton="outlined" class="file-button">
+            <button matButton="outlined" type="button" (click)="photo.click()">
               <mat-icon svgIcon="photo_camera" /> {{ 'students.file.photo' | transloco }}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                (change)="upload(s, $event)"
-              />
-            </label>
+            </button>
+            <input
+              #photo
+              type="file"
+              hidden
+              accept="image/png,image/jpeg,image/webp"
+              (change)="upload(s, $event)"
+            />
           }
           <app-student-suspension
             [student]="s"
@@ -193,32 +192,23 @@ import {
           [alt]="'students.file.photoAlt' | transloco: { name: s.fullNameAr }"
           [size]="72"
         />
-        <div class="hero-text">
-          <div class="names">
-            <strong>{{ s.fullNameAr }}</strong>
-            @if (s.fullNameEn) {
-              <span dir="ltr">{{ s.fullNameEn }}</span>
-            }
-          </div>
-          <div class="meta">
-            <app-status-tag [status]="s.status" />
-            @if (s.leftAt) {
-              <span
-                >{{ 'students.file.leftOn' | transloco }}
-                <bdi dir="ltr">{{ s.leftAt | appDate }}</bdi></span
-              >
-            }
-            @for (m of extraMarks(); track m.key) {
-              <app-tag tone="warning">{{ m.labelKey | transloco }}</app-tag>
-            }
-            <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
-            @if (current(); as e) {
-              <span
-                >{{ e.branchName }} · {{ e | localPair: 'grade' }} ·
-                {{ e | localPair: 'group' }}</span
-              >
-            }
-          </div>
+        <div class="meta">
+          <app-status-tag [status]="s.status" />
+          @if (s.leftAt) {
+            <span
+              >{{ 'students.file.leftOn' | transloco }}
+              <bdi dir="ltr">{{ s.leftAt | appDate }}</bdi></span
+            >
+          }
+          @for (m of extraMarks(); track m.key) {
+            <app-tag tone="waiting">{{ m.labelKey | transloco }}</app-tag>
+          }
+          @if (current(); as e) {
+            <span
+              >{{ e.branchName }} · {{ e | localPair: 'grade' }} ·
+              {{ e | localPair: 'group' }}</span
+            >
+          }
         </div>
       </section>
       @if (suspensions.failed()) {
@@ -228,14 +218,10 @@ import {
         <app-suspensions [suspensions]="standing()" [isNotice]="true" />
       }
 
-      <mat-tab-group
-        mat-stretch-tabs="false"
-        [selectedIndex]="tab()"
-        (selectedIndexChange)="tab.set($event)"
-      >
+      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
         <mat-tab [label]="'students.tabs.overview' | transloco">
-          <div class="tab">
-            <div class="cards">
+          <div class="tab has-gap">
+            <div class="cards has-gap">
               <section class="card">
                 <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
                 @if (primary(); as g) {
@@ -260,7 +246,9 @@ import {
                   <dt>{{ 'students.fields.nationality' | transloco }}</dt>
                   <dd>{{ (nationality(s.nationalityId) | localName) || '—' }}</dd>
                   <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
-                  <dd dir="ltr">{{ s.idNumber }}</dd>
+                  <dd>
+                    <bdi dir="ltr">{{ s.idNumber }}</bdi>
+                  </dd>
                   <dt>{{ 'students.sections.address' | transloco }}</dt>
                   <dd>{{ line(s) }}</dd>
                 </dl>
@@ -268,32 +256,14 @@ import {
             </div>
           </div>
         </mat-tab>
-        <mat-tab [label]="'students.tabs.personal' | transloco">
-          <div class="tab">
-            <form class="card" (submit)="$event.preventDefault(); save(s)" novalidate>
-              @if (error(); as e) {
-                <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
-              }
-              @if (!canManage()) {
-                <p class="muted">{{ 'students.file.readOnly' | transloco }}</p>
-              }
-              <app-student-personal-fields [form]="form" />
-              @if (canManage()) {
-                <div class="form-actions">
-                  <button matButton type="button" (click)="reset(s)">
-                    {{ 'common.cancel' | transloco }}
-                  </button>
-                  <button matButton="filled" type="submit" [disabled]="saving() || form.pristine">
-                    {{ 'common.save' | transloco }}
-                  </button>
-                </div>
-              }
-            </form>
+        <mat-tab [label]="'students.tabs.personal' | transloco" bodyClass="sticks-to-page">
+          <div class="tab has-gap">
+            <app-file-personal [student]="s" (changed)="refresh()" />
           </div>
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
           <ng-template matTabContent>
-            <div class="tab">
+            <div class="tab has-gap">
               <app-file-family
                 [student]="s"
                 [isSuspended]="standing().length > 0"
@@ -305,7 +275,7 @@ import {
         @if (canViewRelations()) {
           <mat-tab [label]="'students.tabs.relations' | transloco">
             <ng-template matTabContent>
-              <div class="tab">
+              <div class="tab has-gap">
                 <app-file-relations [student]="s" [isSuspended]="standing().length > 0" />
               </div>
             </ng-template>
@@ -313,23 +283,27 @@ import {
         }
         <mat-tab [label]="'students.tabs.enrolment' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-file-enrolment [student]="s" (changed)="refresh()" /></div>
+            <div class="tab has-gap">
+              <app-file-enrolment [student]="s" (changed)="refresh()" />
+            </div>
           </ng-template>
         </mat-tab>
         <mat-tab [label]="'students.tabs.grades' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-file-grades [student]="s" /></div>
+            <div class="tab has-gap"><app-file-grades [student]="s" /></div>
           </ng-template>
         </mat-tab>
         <mat-tab [label]="'students.tabs.previousSchools' | transloco">
           <ng-template matTabContent>
-            <div class="tab"><app-file-previous-schools [student]="s" (changed)="refresh()" /></div>
+            <div class="tab has-gap">
+              <app-file-previous-schools [student]="s" (changed)="refresh()" />
+            </div>
           </ng-template>
         </mat-tab>
         @for (t of extraTabs(); track t.labelKey) {
           <mat-tab [label]="t.labelKey | transloco">
             <ng-template matTabContent>
-              <div class="tab">
+              <div class="tab has-gap">
                 <app-extension-outlet [load]="t.load" [scope]="t.scope" [studentId]="s.id" />
               </div>
             </ng-template>
@@ -338,14 +312,16 @@ import {
         @if (canViewHistory()) {
           <mat-tab [label]="'students.tabs.history' | transloco">
             <ng-template matTabContent>
-              <div class="tab">
+              <div class="tab has-gap">
                 <app-suspensions [suspensions]="suspensions.value() ?? []" />
-                <app-audit-table [load]="history" />
+                <app-audit-table [load]="history" [references]="references" />
               </div>
             </ng-template>
           </mat-tab>
         }
       </mat-tab-group>
+    } @else if (!notFound()) {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -354,29 +330,11 @@ import {
       gap: 8px;
       flex-wrap: wrap;
     }
-    .file-button {
-      position: relative;
-      cursor: pointer;
-    }
-    .file-button input {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
-    }
     .hero {
       display: flex;
       gap: 16px;
       align-items: center;
       margin-block-end: 12px;
-    }
-    .hero-text,
-    .names {
-      display: grid;
-      gap: 4px;
-    }
-    .names strong {
-      font-size: 18px;
     }
     .meta {
       display: flex;
@@ -385,7 +343,7 @@ import {
       flex-wrap: wrap;
     }
     .tab {
-      padding-block: 16px;
+      padding-block-end: 16px;
       display: grid;
       gap: 16px;
     }
@@ -408,7 +366,8 @@ import {
     }
   `,
 })
-export class StudentFile {
+export class StudentFile implements HasUnsavedChanges {
+  private readonly personal = viewChild(FilePersonal);
   private readonly api = inject(StudentsApi);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
@@ -416,12 +375,11 @@ export class StudentFile {
   private readonly notifications = inject(NotificationService);
 
   readonly id = input.required<string>();
+  protected readonly above = [STUDENTS_ABOVE];
   private readonly reload = signal(0);
   protected readonly tab = signal(0);
   protected readonly photoVersion = signal(0);
   protected readonly notFound = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
   /** Those that can be set by hand. Suspending has an action of its own, and so has lifting it: a suspended student only leaves here. */
   protected readonly statuses = computed(() =>
     STUDENT_STATUSES.filter(
@@ -430,7 +388,6 @@ export class StudentFile {
         (this.student()?.status !== 'Suspended' || !['Applicant', 'Active'].includes(st)),
     ),
   );
-  protected readonly form = studentForm();
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
   protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
   protected readonly canAskErasure = computed(() =>
@@ -519,7 +476,6 @@ export class StudentFile {
         this.api.student(id).pipe(
           map((s) => {
             this.notFound.set(false);
-            this.reset(s);
             return s;
           }),
           catchError(() => {
@@ -572,9 +528,16 @@ export class StudentFile {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Student', this.id(), page, pageSize);
+  private readonly nationalityNames = namesOfList(() => nationalityList(this.api), {
+    leavesOutInactive: true,
+  });
+  protected readonly references: AuditReferences = {
+    BranchId: namesOfBranches(),
+    NationalityId: this.nationalityNames,
+    BirthCountryId: this.nationalityNames,
+  };
 
   constructor() {
-    requireArabicName(this.form);
     effect(() => {
       const key = this.openTab();
       const index = this.extraTabs().findIndex((t) => t.key === key);
@@ -583,6 +546,14 @@ export class StudentFile {
         untracked(() => this.tab.set((this.canViewRelations() ? 7 : 6) + index));
       }
     });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return !!this.personal()?.hasUnsavedChanges();
+  }
+
+  protected beforeUnload(event: Event): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
   }
 
   protected nationality(id: string | null) {
@@ -615,38 +586,6 @@ export class StudentFile {
 
   protected refresh(): void {
     this.reload.update((n) => n + 1);
-  }
-
-  protected reset(s: StudentDetails): void {
-    resetStudentForm(this.form, s);
-    // The ID changes only with the code sent to the primary guardian (G3).
-    this.form.controls.idType.disable({ emitEvent: false });
-    this.form.controls.idNumber.disable({ emitEvent: false });
-    if (!this.canManage()) this.form.disable({ emitEvent: false });
-    this.form.markAsPristine();
-    this.error.set(null);
-  }
-
-  protected save(s: StudentDetails): void {
-    this.form.markAllAsTouched();
-    if (this.form.invalid) return;
-    this.saving.set(true);
-    this.error.set(null);
-    this.api.update(s, studentValue(this.form)).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.notifications.success('students.saved');
-        this.refresh();
-      },
-      error: (e: ApiError) => {
-        this.saving.set(false);
-        this.error.set(
-          e.code === 'validation.failed'
-            ? (applyDefinitionErrors(this.form, e)[0] ?? 'validation.failed')
-            : studentsErrorKey(e),
-        );
-      },
-    });
   }
 
   protected setStatus(s: StudentDetails, status: StudentStatus): void {

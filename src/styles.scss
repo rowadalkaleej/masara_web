@@ -134,9 +134,39 @@ html {
     )
   );
 
+  /* Material makes this text smaller with the density, down to 10.5 px. */
+  @include mat.paginator-overrides(
+    (
+      container-text-size: 13px,
+      select-trigger-text-size: 13px,
+    )
+  );
+
+  @include mat.tabs-overrides(
+    (
+      container-height: 46px,
+      active-indicator-height: 3px,
+      active-indicator-color: #264089,
+      active-hover-indicator-color: #264089,
+      active-focus-indicator-color: #264089,
+      active-label-text-color: #16202a,
+      active-hover-label-text-color: #16202a,
+      active-focus-label-text-color: #16202a,
+      inactive-label-text-color: #3f4a57,
+      divider-color: #d5dce4,
+      label-text-size: 14px,
+      label-text-weight: 500,
+    )
+  );
+
   @include mat.dialog-overrides(
     (
       container-shape: 8px,
+      // Like the title of a card (design rules §4).
+      subhead-color: #1b2f6b,
+      subhead-size: 17px,
+      subhead-line-height: 24px,
+      subhead-weight: 700,
     )
   );
 }
@@ -259,6 +289,57 @@ a {
   }
 }
 
+/* A table that has to stay a grid on a phone too, such as the entry of scores. It scrolls in its own frame, and its header is
+   the one of the lists. */
+.grid-frame {
+  position: relative;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.grid-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  > thead th {
+    block-size: 42px;
+    padding: 4px 12px;
+    background: var(--color-primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    .muted {
+      color: inherit;
+    }
+  }
+
+  /* Paper often has no backgrounds, and white text would be gone with them. */
+  @media print {
+    > thead th {
+      background: none;
+      color: #000;
+      border-block-end: 1px solid #000;
+    }
+  }
+}
+
+/* A list in a card with other things has no frame of its own. */
+.card app-data-table {
+  --data-table-border: 0;
+  --data-table-radius: 0;
+}
+
+/* A date with its time, a phone or a code stays on one line. */
+:is(.mat-mdc-cell, .grid-table td) :is(a, span, bdi)[dir='ltr'] {
+  white-space: nowrap;
+}
+
 /* Toasts (ToastHost): a colored start edge per severity on a white card. */
 .mat-mdc-snack-bar-container.masara-toast {
   --mat-snack-bar-container-color: var(--color-surface);
@@ -285,6 +366,21 @@ a {
   }
 }
 
+/* A value stands at the start of its page, under the label. `dir` orders its characters only. */
+input,
+textarea,
+bdi,
+:is(div, dd, p, h1, h2, h3, span, strong, time)[dir] {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+
+/* The calendar of a date field opens over a form of the same white. */
+.mat-datepicker-content {
+  --mat-datepicker-calendar-container-elevation-shadow:
+    0 0 0 1px var(--color-border), 0 4px 16px rgb(16 24 40 / 14%);
+}
+
 /* Material Symbols SVGs: size to the text around them. */
 .mat-icon.masara-icon-sm {
   inline-size: 18px;
@@ -300,7 +396,9 @@ a {
   padding: 16px;
 }
 
-.card + .card {
+/* Cards under each other are 16 px apart. A container that already has a `gap` (a grid, or a flex column) carries `has-gap`, or its
+   first card stands higher than the others and stacked cards are 32 px apart. `:where` keeps the weight of `.card + .card`. */
+:where(:not(.has-gap)) > .card + .card {
   margin-block-start: 16px;
 }
 
@@ -348,6 +446,11 @@ a {
     flex: 1 1 100%;
     inline-size: 100%;
   }
+  /* A switch is as wide as its options. */
+  .toolbar > mat-button-toggle-group {
+    flex: none;
+    inline-size: fit-content;
+  }
 }
 
 .form-grid {
@@ -361,11 +464,85 @@ a {
   inline-size: 100%;
 }
 
+/* Material stands an invisible box before the title, which shows a space at the start of the text as an indent. */
+.mat-mdc-dialog-container .mat-mdc-dialog-title {
+  padding-block-start: 16px;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-title::before {
+  content: none;
+}
+
+/* The names of the steps of a long form fit beside each other, also in English. */
+.mat-horizontal-stepper-header-container {
+  .mat-horizontal-stepper-header {
+    padding-inline: 4px;
+  }
+  .mat-stepper-horizontal-line {
+    min-inline-size: 8px;
+    margin-inline: 0;
+  }
+  /* A phone has room for the name of the open step. A screen reader still says the others. */
+  @media (max-width: 760px) {
+    .mat-step-header:not([aria-selected='true']) .mat-step-label {
+      position: absolute;
+      inline-size: 1px;
+      min-inline-size: 0;
+      block-size: 1px;
+      clip-path: inset(50%);
+    }
+  }
+}
+
+/* Fields under each other in a dialog. */
+mat-dialog-content > app-form-field + app-form-field {
+  display: block;
+  margin-block-start: 16px;
+}
+
+/* A browser keeps room for its arrows at the right of a number, which is the start of the field in Arabic. The arrow keys still work. */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-block-start: 18px;
+}
+
+/* The buttons of a long form stay at the bottom of the window until the end of the form. It is in a card. */
+.form-actions.in-reach {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  margin-block: 16px -16px;
+  margin-inline: -16px;
+  padding: 12px 16px;
+  border-block-start: 1px solid var(--color-border);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-surface);
+}
+
+/* A field that takes the focus is not left behind them. */
+form:has(> .form-actions.in-reach) :is(input, textarea, button, [tabindex]) {
+  scroll-margin-block-end: 80px;
+}
+
+/* What is sticky in a tab with `bodyClass="sticks-to-page"` follows the page. Material makes each tab scroll by itself, which keeps
+   wide content inside the page, so only a tab without any has this class. */
+.mat-mdc-tab-body-wrapper:has(> .sticks-to-page.mat-mdc-tab-body-active) {
+  /* Cuts off the tab that slides in, and does not scroll. */
+  overflow: clip;
+}
+.sticks-to-page.mat-mdc-tab-body.mat-mdc-tab-body-active,
+.sticks-to-page > .mat-mdc-tab-body-content {
+  overflow: visible;
 }
 
 .muted {
@@ -405,6 +582,22 @@ a {
 .alert-warning {
   background: var(--color-warning-soft);
   color: var(--color-warning);
+}
+
+/* Design rules §7: a tab is as wide as its text, and the content starts at one distance below the tabs. Whether tabs stretch and
+   move is in `provideTheme`. */
+.mat-mdc-tab.mdc-tab,
+.mat-mdc-tab-link.mdc-tab {
+  min-inline-size: 0;
+  padding-inline: 16px;
+}
+
+.mdc-tab--active .mdc-tab__text-label {
+  font-weight: 700;
+}
+
+.mat-mdc-tab-body-wrapper {
+  margin-block-start: 16px;
 }
 
 .link-button {

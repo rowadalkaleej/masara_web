@@ -5,58 +5,77 @@ import {
   computed,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AuthService,
+  NAV_GROUPS,
   NAV_ITEMS,
   NavBadgesService,
+  NavGroup,
+  NavItem,
   SpecialEducationScopeService,
+  activeNavItem,
   injectNavViewer,
   isNavVisible,
 } from '@core';
 
-/** Navy side navigation built from every module's `NAV_ITEMS`: school logo on a gold-edged band; the active
+/** Some entries of the menu, under the heading of their group or above the groups. */
+interface NavSection {
+  group: NavGroup | null;
+  items: NavItem[];
+}
+
+/** Navy side navigation built from every module's `NAV_ITEMS`, in groups: school logo on a gold-edged band; the active
  * item is a white tab with a gold edge (redesign option A). */
 @Component({
   selector: 'app-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, RouterLinkActive, TranslocoPipe, MatIcon],
+  imports: [RouterLink, TranslocoPipe, MatIcon],
   template: `
     <nav class="side" [attr.aria-label]="'layout.mainNavigation' | transloco">
       <div class="brand">
         <img class="logo" src="brand/logo-horizontal-white.png" [alt]="'app.name' | transloco" />
       </div>
-      @if (items().length) {
-        <div class="nav-sec">{{ 'layout.administration' | transloco }}</div>
-      }
-      <ul>
-        @for (item of items(); track item.route) {
-          <li>
-            <a
-              class="nav"
-              [routerLink]="item.route"
-              routerLinkActive="on"
-              ariaCurrentWhenActive="page"
-            >
-              @if (item.icon) {
-                <mat-icon class="masara-icon-sm" [svgIcon]="item.icon" aria-hidden="true" />
-              }
-              <span>{{ item.labelKey | transloco }}</span>
-              @if (badges().get(item.route); as count) {
-                <span class="badge" [attr.aria-label]="'layout.waiting' | transloco: { count }">{{
-                  count
-                }}</span>
-              }
-            </a>
-          </li>
+      @for (section of sections(); track section.group) {
+        @if (section.group; as group) {
+          <div class="nav-sec" [id]="'nav-group-' + group">
+            {{ 'nav.groups.' + group | transloco }}
+          </div>
         }
-      </ul>
+        <!-- The role is said again because Safari takes it from a list without bullets. -->
+        <ul
+          role="list"
+          [attr.aria-labelledby]="section.group ? 'nav-group-' + section.group : null"
+        >
+          @for (item of section.items; track item.route) {
+            <li>
+              <a
+                class="nav"
+                [routerLink]="item.route"
+                [class.on]="item === active()"
+                [attr.aria-current]="item === active() ? 'page' : null"
+              >
+                @if (item.icon) {
+                  <mat-icon class="masara-icon-sm" [svgIcon]="item.icon" aria-hidden="true" />
+                }
+                <span>{{ item.labelKey | transloco }}</span>
+                @if (badges().get(item.route); as count) {
+                  <span class="badge" [attr.aria-label]="'layout.waiting' | transloco: { count }">{{
+                    count
+                  }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      }
       <div class="product">
         <span>{{ 'app.tagline' | transloco }}</span>
         <span>{{ 'app.poweredBy' | transloco }}</span>
@@ -90,17 +109,20 @@ import {
       font-size: 12px;
       font-weight: 500;
       color: var(--color-nav-section);
-      padding-block: 16px 4px;
-      padding-inline: 22px;
+      padding-block: 4px;
+      padding-inline: 24px;
     }
     ul {
       list-style: none;
       margin: 0;
-      padding-block: 4px 12px;
+      padding-block: 0 12px;
       padding-inline: 12px;
       display: flex;
       flex-direction: column;
       gap: 2px;
+    }
+    .brand + ul {
+      padding-block-start: 12px;
     }
     .nav {
       display: flex;
@@ -166,6 +188,8 @@ export class Sidebar {
   private readonly allItems = (inject(NAV_ITEMS, { optional: true }) ?? [])
     .flat()
     .map((item) => ({ item, visible: item.visible?.() }));
+  private readonly router = inject(Router);
+  private readonly url = signal(this.router.url);
   private readonly badgeService = inject(NavBadgesService);
   protected readonly badges = this.badgeService.counts;
 
@@ -177,12 +201,13 @@ export class Sidebar {
       untracked(() => void this.scope.refresh().catch(() => undefined));
     });
     // Counts change as work is done on other pages: reload them on navigation when they are a minute old.
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(inject(DestroyRef)),
       )
-      .subscribe(() => {
+      .subscribe((e) => {
+        this.url.set(e.urlAfterRedirects);
         if (this.auth.isAuthenticated()) {
           this.badgeService.refresh();
           void this.scope.ensure().catch(() => undefined);
@@ -196,4 +221,17 @@ export class Sidebar {
       .filter(({ item, visible }) => isNavVisible(item, this.viewer) && (!visible || visible()))
       .map(({ item }) => item),
   );
+
+  /** The entries above the groups, then each group that has one. The Guardian portal has a short menu without headings. */
+  protected readonly sections = computed<NavSection[]>(() => {
+    const items = this.items();
+    const sections: NavSection[] = [null, ...NAV_GROUPS]
+      .map((group) => ({ group, items: items.filter((item) => (item.group ?? null) === group) }))
+      .filter((section) => section.items.length);
+    return this.auth.portal() === 'guardian'
+      ? [{ group: null, items: sections.flatMap((section) => section.items) }]
+      : sections;
+  });
+
+  protected readonly active = computed(() => activeNavItem(this.items(), this.url()));
 }

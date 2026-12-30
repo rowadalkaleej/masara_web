@@ -34,6 +34,7 @@ import { inlineErrorKey } from '../ui/errors';
   template: `
     <app-page-header
       [title]="(roleId() ? 'identity.roles.editTitle' : 'identity.roles.createTitle') | transloco"
+      [above]="[{ labelKey: 'nav.roles', link: '/identity/roles' }]"
     />
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @if (formError(); as e) {

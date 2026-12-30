@@ -20,6 +20,7 @@ import {
   FileOpeningsDialog,
   GuardianNamePipe,
   LoadFailed,
+  SectionTitle,
   appDateText,
   listText,
   localText,
@@ -161,11 +162,13 @@ const withoutOwner = (change: HistoryChange): HistoryChange => ({ ...change, of:
 @Component({
   selector: 'app-history-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, GuardianNamePipe, LoadFailed, MatButton],
+  imports: [TranslocoPipe, AppDatePipe, GuardianNamePipe, LoadFailed, MatButton, SectionTitle],
   template: `
     <section class="card">
       <div class="title">
-        <h2 class="card-title">{{ 'iep.history.title' | transloco }}</h2>
+        <h2 class="card-title" [appSectionTitle]="'iep.history.title' | transloco">
+          {{ 'iep.history.title' | transloco }}
+        </h2>
         @if (canPrint()) {
           <button matButton="outlined" type="button" (click)="showPrintings()">
             {{ 'iep.print.log.show' | transloco }}

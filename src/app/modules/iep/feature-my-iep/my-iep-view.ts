@@ -22,6 +22,7 @@ import { MyProgress } from './my-progress';
 @Component({
   selector: 'app-my-iep-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'has-gap' },
   imports: [TranslocoPipe, IepTextPipe, MatIcon, MyIepSessions, MyObjective, MyProgress],
   template: `
     @let i = iep();

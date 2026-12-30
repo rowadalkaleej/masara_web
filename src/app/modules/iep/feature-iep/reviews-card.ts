@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, SectionTitle } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { Iep } from '../data-access/models';
 import { IepReview } from '../data-access/review-models';
@@ -151,12 +151,17 @@ export class ReviewItem implements HasUnsavedChanges {
 @Component({
   selector: 'app-reviews-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, ReviewForm, ReviewItem],
+  imports: [TranslocoPipe, MatButton, ReviewForm, ReviewItem, SectionTitle],
   template: `
     @let i = iep();
     <section class="card">
       <div class="title">
-        <h2 class="card-title" tabindex="-1" [id]="titleId">
+        <h2
+          class="card-title"
+          tabindex="-1"
+          [id]="titleId"
+          [appSectionTitle]="'iep.reviews.title' | transloco"
+        >
           {{ 'iep.reviews.title' | transloco }}
         </h2>
         <div class="buttons">

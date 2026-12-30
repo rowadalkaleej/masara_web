@@ -15,11 +15,10 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
+  DateField,
   FilePicker,
   FormField,
   HasUnsavedChanges,
@@ -43,9 +42,8 @@ import { ConsentRecord } from './consent-record';
     ReactiveFormsModule,
     TranslocoPipe,
     ConsentRecord,
+    DateField,
     FormField,
-    MatFormField,
-    MatInput,
     MatButton,
     FilePicker,
   ],
@@ -76,9 +74,7 @@ import { ConsentRecord } from './consent-record';
               [required]="true"
               [control]="form.controls.consentDate"
             >
-              <mat-form-field>
-                <input matInput id="consent-date" type="date" formControlName="consentDate" />
-              </mat-form-field>
+              <app-date-field inputId="consent-date" formControlName="consentDate" />
             </app-form-field>
             <app-form-field
               [label]="'diagnosis.consent.file' | transloco"

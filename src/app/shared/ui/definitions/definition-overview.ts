@@ -62,7 +62,7 @@ interface Card {
                 'definitions.overview.count' | transloco: { n: c.total }
               }}</span>
               @if (c.needsReview) {
-                <app-tag tone="warning">{{
+                <app-tag tone="waiting">{{
                   (c.config.reviewsImportsOnly
                     ? 'definitions.overview.notReviewed'
                     : 'definitions.overview.needsReview'

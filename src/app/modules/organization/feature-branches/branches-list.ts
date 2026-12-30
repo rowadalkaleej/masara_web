@@ -26,6 +26,7 @@ import { BranchListItem, BranchListQuery, Page } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { P } from '../data-access/permissions';
 import { BranchStatusService } from '../ui/branch-status.service';
+import { ORGANIZATION_ABOVE } from '../ui/pages-above';
 
 /** Branches (BR-ORG-002): the ones the user may see, with search, city and status filters on the server. */
 @Component({
@@ -57,6 +58,7 @@ import { BranchStatusService } from '../ui/branch-status.service';
     <app-page-header
       [title]="'organization.branches.title' | transloco"
       [subtitle]="'organization.branches.subtitle' | transloco"
+      [above]="above"
     >
       <div actions>
         <a matButton="filled" routerLink="new" *appHasPermission="P.branchesCreate">
@@ -85,7 +87,6 @@ import { BranchStatusService } from '../ui/branch-status.service';
           <mat-select
             [ngModel]="city()"
             (ngModelChange)="setFilter(city, $event)"
-            [placeholder]="'organization.fields.city' | transloco"
             [aria-label]="'organization.fields.city' | transloco"
           >
             <mat-option [value]="null">{{
@@ -105,7 +106,6 @@ import { BranchStatusService } from '../ui/branch-status.service';
           <mat-select
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
-            [placeholder]="'organization.fields.status' | transloco"
             [aria-label]="'organization.fields.status' | transloco"
           >
             <mat-option [value]="null">{{
@@ -179,6 +179,7 @@ export class BranchesList {
   private readonly transloco = inject(TranslocoService);
   private readonly status$ = inject(BranchStatusService);
   private readonly auth = inject(AuthService);
+  protected readonly above = [ORGANIZATION_ABOVE];
 
   protected readonly P = P;
 
@@ -186,7 +187,7 @@ export class BranchesList {
   protected readonly city = signal<string | null>(null);
   protected readonly status = signal<'active' | 'inactive' | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20, sort: 'code' });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   private readonly reload = signal(0);
 
   protected readonly cities = toSignal(this.api.cities().pipe(catchError(() => of<string[]>([]))), {

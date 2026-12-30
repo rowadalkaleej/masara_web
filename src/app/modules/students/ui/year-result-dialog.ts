@@ -13,7 +13,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { DateField, FormField } from '@shared';
 import { Observable } from 'rxjs';
 import { OUTCOMES, YearOutcome, YearResultItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -35,6 +35,7 @@ export interface YearResultDialogData {
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     StatusTag,
     MatDialogTitle,
@@ -107,9 +108,7 @@ export interface YearResultDialogData {
             </mat-form-field>
           </app-form-field>
           <app-form-field [label]="'students.results.issuedOn' | transloco" for="yr-issued">
-            <mat-form-field
-              ><input matInput id="yr-issued" type="date" formControlName="issuedOn"
-            /></mat-form-field>
+            <app-date-field inputId="yr-issued" formControlName="issuedOn" />
           </app-form-field>
           <app-form-field
             [label]="'students.results.attendanceNote' | transloco"

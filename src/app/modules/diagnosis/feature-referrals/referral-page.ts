@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, PageHeader } from '@shared';
+import { AppDatePipe, ConfirmService, PageHeader, Skeleton } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { Referral } from '../data-access/models';
@@ -41,11 +41,13 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
     ReferralStateTag,
     DxStudentStatusTag,
     MatButton,
+    Skeleton,
   ],
   template: `
     <app-page-header
       [title]="'diagnosis.referrals.title' | transloco"
       [subtitle]="referral() ? (referral()!.student | dxName) : ''"
+      [above]="[{ labelKey: 'nav.diagnosis', link: '/diagnosis' }]"
     >
       <div actions>
         @if (referral()?.canDecide) {
@@ -75,12 +77,16 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
           <dt>{{ 'diagnosis.referrals.fields.sentBy' | transloco }}</dt>
           <dd>{{ r.sentBy | dxName }}</dd>
           <dt>{{ 'diagnosis.referrals.fields.sentAt' | transloco }}</dt>
-          <dd>{{ r.sentAt | appDate: 'datetime' }}</dd>
+          <dd>
+            <bdi>{{ r.sentAt | appDate: 'datetime' }}</bdi>
+          </dd>
           @if (r.decidedAt) {
             <dt>{{ 'diagnosis.referrals.fields.decidedBy' | transloco }}</dt>
             <dd>{{ r.decidedBy | dxName }}</dd>
             <dt>{{ 'diagnosis.referrals.fields.decidedAt' | transloco }}</dt>
-            <dd>{{ r.decidedAt | appDate: 'datetime' }}</dd>
+            <dd>
+              <bdi>{{ r.decidedAt | appDate: 'datetime' }}</bdi>
+            </dd>
           }
         </dl>
       </section>
@@ -103,7 +109,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
         </section>
       }
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [DX_STYLES],

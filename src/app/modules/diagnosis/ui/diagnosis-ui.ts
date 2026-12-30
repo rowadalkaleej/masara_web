@@ -6,6 +6,7 @@ import {
   computed,
   inject,
   input,
+  Signal,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -16,7 +17,15 @@ import {
 } from '@angular/forms';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, TagTone, inlineApiErrorKey, isScan, scanFileProblem } from '@shared';
+import {
+  PageAbove,
+  Tag,
+  TagTone,
+  inlineApiErrorKey,
+  isScan,
+  scanFileProblem,
+  studentAbove,
+} from '@shared';
 import {
   MEDICAL_FILE_MAX_BYTES,
   MedicalFileKind,
@@ -35,6 +44,23 @@ export function displayName(lang: string, who: Named | null | undefined): string
   if (!who) return '—';
   const main = 'fullNameAr' in who ? who.fullNameAr : who.fullName;
   return lang === 'en' && who.fullNameEn ? who.fullNameEn : main;
+}
+
+/**
+ * The pages above one about the diagnosis of this student, which has their diagnosis page as the last, and then those given. None
+ * while the student is not read. Create it in an injection context.
+ */
+export function diagnosisAbove(
+  student: () => StudentRef | undefined,
+  then: () => readonly PageAbove[] = () => [],
+): Signal<readonly PageAbove[]> {
+  const lang = inject(LanguageService).code;
+  return computed(() => {
+    const who = student();
+    if (!who) return [];
+    const page = { labelKey: 'diagnosis.studentPage.title', link: ['/diagnosis/students', who.id] };
+    return studentAbove(who.id, displayName(lang(), who), [page, ...then()]);
+  });
 }
 
 /** `{{ referral.sentBy | dxName }}`. Follows the language. */
@@ -61,9 +87,9 @@ export class DxStudentLinePipe implements PipeTransform {
 }
 
 const TONES: Record<ReferralState, TagTone> = {
-  Submitted: 'warning',
+  Submitted: 'waiting',
   Accepted: 'success',
-  Declined: 'danger',
+  Declined: 'problem',
 };
 
 /** The state of a referral as a coloured tag. */
@@ -81,9 +107,9 @@ export class ReferralStateTag {
 }
 
 const STUDENT_TONES: Record<string, TagTone> = {
-  Applicant: 'warning',
+  Applicant: 'waiting',
   Active: 'success',
-  Graduated: 'primary',
+  Graduated: 'information',
 };
 
 /** A student's status as a coloured tag, in the colours of the student screens. */

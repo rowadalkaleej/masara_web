@@ -225,7 +225,7 @@ describe('filling a diagnosis section', () => {
     await render();
     const [, added] = el.querySelectorAll<HTMLElement>('app-section-tools .tool');
     await choose(added.querySelector('mat-select')!, 'تخطيط سمع', render);
-    type(added.querySelector('input[type=date]')!, '2026-03-02');
+    type(added.querySelector('app-date-field input')!, '2026-03-02');
     button('diagnosis.sections.tools.addScore', added)!.click();
     await render();
     const texts = [...added.querySelectorAll<HTMLInputElement>('.score input')];
@@ -303,7 +303,7 @@ describe('filling a diagnosis section', () => {
     expect(el.textContent).toContain('validation.required');
 
     const [, added] = el.querySelectorAll<HTMLElement>('app-section-tools .tool');
-    type(added.querySelector('input[type=date]')!, '2999-01-01');
+    type(added.querySelector('app-date-field input')!, '2999-01-01');
     await render();
     expect(added.textContent).toContain('diagnosis.errors.future_date');
     button('diagnosis.sections.tools.removeTool', added)!.click();

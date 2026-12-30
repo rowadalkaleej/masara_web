@@ -14,7 +14,15 @@ import { MatIcon } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
-import { AppDatePipe, ConfirmService, LevelBadge, ListSelect, LoadFailed, Tag } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  LevelBadge,
+  ListSelect,
+  LoadFailed,
+  Tag,
+  Skeleton,
+} from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, UserAccess, WaitingAppointment } from '../data-access/models';
 import { P } from '../data-access/permissions';
@@ -48,6 +56,7 @@ import { PersonNamePipe } from '../ui/person-name';
     LoadFailed,
     PersonNamePipe,
     Tag,
+    Skeleton,
   ],
   template: `
     @if (error(); as e) {
@@ -98,7 +107,7 @@ import { PersonNamePipe } from '../ui/person-name';
           @if (branch.waiting; as w) {
             <div class="waiting">
               <span>{{ 'identity.access.supervisor' | transloco }}</span>
-              <app-tag tone="warning">{{ 'identity.access.waits' | transloco }}</app-tag>
+              <app-tag tone="waiting">{{ 'identity.access.waits' | transloco }}</app-tag>
               <span class="muted">
                 {{ 'identity.access.appointedBy' | transloco }}
                 <bdi>{{ w.appointedBy | personName }}</bdi> ·
@@ -120,7 +129,7 @@ import { PersonNamePipe } from '../ui/person-name';
         </div>
       }
     } @else if (!failed()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
     @if (failed()) {
       <app-load-failed (retry)="reload()" />

@@ -104,7 +104,7 @@ test('moving the end of an age range moves the start of the next one', async ({
   await expect(valueOf(page, 'Start')).toHaveText('83 years and 4 months');
   await expect(valueOf(page, 'End')).toHaveText('87 years and 6 months');
 
-  await page.getByRole('link', { name: 'All age ranges' }).click();
+  await page.getByRole('link', { name: 'Age ranges', exact: true }).click();
   await expect(cardOf(page, second.name)).toContainText('87 years and 6 months to 90 years');
   await openCard(page, second.name).focus();
   await page.keyboard.press('Enter');
@@ -200,7 +200,7 @@ test('a template is made the default of its age range, and found by it', async (
   ).toBeVisible();
   await expect(button(page, `Make default for "${range.name}"`)).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'All templates' }).click();
+  await page.getByRole('link', { name: 'IEP templates', exact: true }).click();
   await choose(page.getByRole('combobox', { name: 'Age range' }), range.name);
   await expect(page).toHaveURL(new RegExp(`ageRange=${range.id}$`));
   await expect(page.getByRole('article').first()).toContainText(second);

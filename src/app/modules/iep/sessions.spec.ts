@@ -139,7 +139,7 @@ describe('the week of the sessions on the page of an IEP', () => {
     ]);
     const labels = (tone: string) =>
       [...card(page).querySelectorAll(`app-session-mark > app-tag .tag-${tone}`)].map(words);
-    expect(labels('gold')).toEqual([
+    expect(labels('waiting')).toEqual([
       'iep.sessions.marks.needsRecording',
       'iep.sessions.marks.waitingChange',
     ]);
@@ -413,7 +413,7 @@ describe('setting the day of a session', () => {
   it('changes a day in the week, where the session keeps the focus', async () => {
     const page = await open();
     await page.click(page.button('iep.sessions.changeDay', days(page)[1]));
-    expect(document.querySelector<HTMLInputElement>('#planned-date-x1')!.value).toBe('2026-04-06');
+    expect(document.querySelector<HTMLInputElement>('#planned-date-x1')!.value).toBe('06/04/2026');
     const buttons = [...days(page)[1].querySelectorAll('.form-actions button')].map(words);
     expect(buttons).toEqual(['common.cancel', 'iep.sessions.clearDay', 'common.save']);
     await typeIn(page, 'planned-date-x1', '2026-04-09');
@@ -454,7 +454,7 @@ describe('setting the day of a session', () => {
     ['room_not_offered', { roomId: 'r1' }, 'iep.errors.sessions.room_not_offered'],
   ])('says at the field why a day is refused: %s', async (code, more, says) => {
     const page = await openList([session(2)]);
-    await setDay(page, inList(page)[0], 'x2', '2026-07-10');
+    await setDay(page, inList(page)[0], 'x2', '2026-06-10');
     page.http
       .expectOne(dayOf('x2'))
       .flush({ code: `iep.sessions.${code}`, ...more }, { status: 400, statusText: 'Bad Request' });
@@ -463,7 +463,7 @@ describe('setting the day of a session', () => {
       says,
     );
     const input = document.querySelector<HTMLInputElement>('#planned-date-x2')!;
-    expect(input.value).toBe('2026-07-10');
+    expect(input.value).toBe('2026-06-10');
     // Another day can be tried.
     await typeIn(page, 'planned-date-x2', '2026-04-09');
     expect(inList(page)[0].querySelector('[role=alert]')).toBeNull();

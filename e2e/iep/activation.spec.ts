@@ -1,4 +1,13 @@
-import { choose, dayFromNow, expect, expectNoViolations, openYear, run, test } from '../support';
+import {
+  choose,
+  dayFromNow,
+  expect,
+  expectNoViolations,
+  fillDate,
+  openYear,
+  run,
+  test,
+} from '../support';
 import { activate, shown, startedDraft, writeApproved } from './iep-support';
 
 /** Every name and number here is made up. */
@@ -20,13 +29,13 @@ test('a Supervisor sees what a Draft lacks, puts it right and activates it; a sp
   // What it lacks is on the page before anybody presses Activate.
   await page.goto(`/iep/ieps/${iepId}`);
   const plan = page.locator('app-iep-plan');
-  const needs = plan.locator('app-activation-card');
+  const needs = plan.locator('app-activation-needs');
   await expect(needs.getByRole('listitem')).toHaveCount(3);
   await expect(plan.locator('app-guardian-view-card')).toHaveCount(0);
   await expectNoViolations(page, 'Draft that lacks something');
 
   // The button is held back and says why. What is missing leads to its place.
-  await needs.getByRole('button', { name: 'Activate' }).click();
+  await plan.locator('app-activation-card').getByRole('button', { name: 'Activate' }).click();
   const dialog = page.getByRole('dialog');
   const confirm = dialog.getByRole('button', { name: 'Activate the IEP' });
   await expect(confirm).toBeDisabled();
@@ -59,10 +68,10 @@ test('a Supervisor sees what a Draft lacks, puts it right and activates it; a sp
   await choose(dialog.locator('#provider-new'), /Mohamed/);
   await dialog.getByRole('button', { name: 'Add the service' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(needs).toContainText('Nothing is missing');
+  await expect(plan.locator('app-activation-card')).toContainText('Nothing is missing');
 
   // The end of a term, and one part taken away from the guardian. The button is in sight on a phone too.
-  await needs.getByRole('button', { name: 'Activate' }).click();
+  await plan.locator('app-activation-card').getByRole('button', { name: 'Activate' }).click();
   await expect(dialog).toContainText('There is no accommodation.');
   await dialog.getByRole('radio', { name: new RegExp(`end of .?${term!.nameEn}`) }).check();
   const part = (name: string) => dialog.getByRole('checkbox', { name, exact: true });
@@ -82,7 +91,7 @@ test('a Supervisor sees what a Draft lacks, puts it right and activates it; a sp
   await expect(facts.locator('app-iep-status')).toHaveText('Active');
   await expect(facts).toContainText(shown(term!.endDate));
   await expect(facts).not.toContainText('Activate by');
-  await expect(needs.getByRole('button')).toHaveCount(0);
+  await expect(plan.locator('app-activation-card').getByRole('button')).toHaveCount(0);
   const view = plan.locator('app-guardian-view-card');
   await expect(view).toContainText('Services');
   await expect(view).not.toContainText('Placement');
@@ -112,7 +121,7 @@ test('a Supervisor sees what a Draft lacks, puts it right and activates it; a sp
   await expect(theirs.locator('app-team-meeting-card')).toHaveCount(0);
   const log = theirs.locator('app-consultation-card');
   await log.getByRole('button', { name: 'Add a consultation' }).click();
-  await log.locator('#held-on-new').fill(dayFromNow(-1));
+  await fillDate(log.locator('#held-on-new'), dayFromNow(-1));
   await log.locator('#topic-new').fill('Seating in class');
   await log.locator('#participants-new').fill('Mohamed and the class teacher');
   await expectNoViolations(theirs, 'form of a consultation');
@@ -171,7 +180,7 @@ test('a weak point that needs an objective gets one in own words, and the IEP is
 
   await page.goto(`/iep/ieps/${iepId}`);
   const plan = page.locator('app-iep-plan');
-  const needs = plan.locator('app-activation-card');
+  const needs = plan.locator('app-activation-needs');
   const dialog = page.getByRole('dialog');
   const point = plan.locator('.uncovered li').filter({ hasText: `Rating IT ${run}` });
   await expect(point).toContainText('Needs an objective');
@@ -201,11 +210,11 @@ test('a weak point that needs an objective gets one in own words, and the IEP is
   await objective.getByRole('button', { name: 'Change the responsible person' }).click();
   await choose(objective.getByRole('combobox', { name: 'Responsible' }), /Mohamed/);
   await objective.getByRole('button', { name: 'Save' }).click();
-  await expect(needs).toContainText('Nothing is missing');
+  await expect(plan.locator('app-activation-card')).toContainText('Nothing is missing');
 
-  await needs.getByRole('button', { name: 'Activate' }).click();
+  await plan.locator('app-activation-card').getByRole('button', { name: 'Activate' }).click();
   await dialog.getByRole('radio', { name: 'Another day' }).check();
-  await dialog.locator('#iep-end-date').fill(dayFromNow(100));
+  await fillDate(dialog.locator('#iep-end-date'), dayFromNow(100));
   await dialog.getByRole('button', { name: 'Activate the IEP' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(plan.locator('.facts app-iep-status')).toHaveText('Active');
@@ -237,7 +246,7 @@ test('a Supervisor changes what the guardian sees of an Active IEP, and records 
 
   const meeting = page.locator('app-team-meeting-card');
   await meeting.getByRole('button', { name: 'Record the meeting' }).click();
-  await meeting.locator('#meeting-held-on').fill(dayFromNow(-1));
+  await fillDate(meeting.locator('#meeting-held-on'), dayFromNow(-1));
   await meeting.locator('#meeting-attendees').fill('Mohamed and the mother');
   await expectNoViolations(page, 'form of the team meeting');
   await meeting.getByRole('button', { name: 'Save' }).click();

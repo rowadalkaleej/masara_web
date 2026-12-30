@@ -13,7 +13,8 @@ export function controlErrorKey(errors: ValidationErrors | null): ErrorKey | nul
   if (!errors) {
     return null;
   }
-  const [name, value] = Object.entries(errors)[0];
+  // A date that cannot be read has no value either, but the field is not empty.
+  const [name, value] = Object.entries(errors['date'] ? { date: errors['date'] } : errors)[0];
   switch (name) {
     case 'api':
       return { key: value.code, params: value.args ?? {} };
@@ -30,6 +31,12 @@ export function controlErrorKey(errors: ValidationErrors | null): ErrorKey | nul
     case 'min':
     case 'max':
       return { key: 'validation.out_of_range', params: {} };
+    case 'date':
+      return { key: 'validation.date', params: value };
+    case 'dateMin':
+      return { key: 'validation.date_min', params: value };
+    case 'dateMax':
+      return { key: 'validation.date_max', params: value };
     case 'maxlength':
       return { key: 'validation.max_length', params: { max: value.requiredLength } };
     case 'minlength':

@@ -1,3 +1,4 @@
+import { Skeleton } from '../skeleton/skeleton';
 import { JsonPipe, NgComponentOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -48,6 +49,7 @@ import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionHistory } from './definition-history';
 import { listAll } from './list-all';
+import { listAbove } from '../../definitions/pages-above';
 
 const AUDIT_VIEW = 'audit.view';
 
@@ -81,10 +83,11 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     MatTab,
     MatTabContent,
     MatExpansionModule,
+    Skeleton,
   ],
   template: `
     @if (details(); as d) {
-      <app-page-header [title]="(d | localName) || d.code" [subtitle]="other(d)">
+      <app-page-header [title]="(d | localName) || d.code" [subtitle]="other(d)" [above]="above()">
         <div actions class="actions">
           @if (canManage()) {
             <a matButton="filled" [routerLink]="['edit']">
@@ -132,7 +135,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
           }
         }
         @if (config().revisioned) {
-          <app-tag tone="primary">{{
+          <app-tag tone="information">{{
             'definitions.revisions.current' | transloco: { n: d.revision }
           }}</app-tag>
         }
@@ -165,14 +168,18 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
         <ng-container *ngComponentOutlet="own.source.header ?? null; injector: own.injector" />
       }
 
-      <mat-tab-group animationDuration="0ms" class="tabs" [selectedIndex]="startTab()">
+      <mat-tab-group class="tabs" [selectedIndex]="startTab()">
         <mat-tab [label]="'definitions.tabs.overview' | transloco">
           <ng-template matTabContent>
             <dl class="card fields">
               <dt>{{ nameKeys(config()).ar | transloco }}</dt>
-              <dd lang="ar" dir="rtl">{{ d.nameAr }}</dd>
+              <dd lang="ar">
+                <bdi dir="rtl">{{ d.nameAr }}</bdi>
+              </dd>
               <dt>{{ nameKeys(config()).en | transloco }}</dt>
-              <dd lang="en" dir="ltr">{{ d.nameEn }}</dd>
+              <dd lang="en">
+                <bdi dir="ltr">{{ d.nameEn }}</bdi>
+              </dd>
               @if (d.descriptionAr || d.descriptionEn) {
                 <dt>{{ 'definitions.fields.description' | transloco }}</dt>
                 <dd>
@@ -404,7 +411,7 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
     } @else if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -505,6 +512,7 @@ export class DefinitionDetailsPage {
     initialValue: this.transloco.getActiveLang(),
   });
 
+  protected readonly above = computed(() => listAbove(this.config(), this.types));
   private readonly injector = inject(Injector);
   protected readonly entryTabs = computed(() => {
     const type = this.config().entryTabs;

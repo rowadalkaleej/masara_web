@@ -174,6 +174,12 @@ module.exports = defineConfig([
           message:
             'mat-select writes these attributes itself, and erases an [attr.] binding. Use [aria-label] or [aria-labelledby].',
         },
+        {
+          selector:
+            'Element[name="input"] > TextAttribute[name="type"][value="date"], Element[name="input"] > BoundAttribute[name="type"] LiteralPrimitive[value="date"]',
+          message:
+            "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
+        },
       ],
     },
   },

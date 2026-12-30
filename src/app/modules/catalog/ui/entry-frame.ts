@@ -2,8 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressBar } from '@angular/material/progress-bar';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -13,6 +11,8 @@ import {
   ReviewBadge,
   StatusBadge,
   usageLabel,
+  listAbove,
+  Skeleton,
 } from '@shared';
 import { DefinitionHistory } from '@shared/definitions-ui';
 import { P } from '../data-access/permissions';
@@ -71,7 +71,6 @@ export const ENTRY_STYLES = `
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     TranslocoPipe,
     PageHeader,
     LoadFailed,
@@ -80,7 +79,7 @@ export const ENTRY_STYLES = `
     DefinitionHistory,
     MatButton,
     MatIcon,
-    MatProgressBar,
+    Skeleton,
   ],
   template: `
     @let p = page();
@@ -88,12 +87,11 @@ export const ENTRY_STYLES = `
     @if (p.failed()) {
       <app-load-failed (retry)="p.load()" />
     } @else if (!p.ready()) {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="form" />
     } @else {
-      <app-page-header [title]="p.title()" [subtitle]="subtitle()">
+      <app-page-header [title]="p.title()" [subtitle]="subtitle()" [above]="above()">
         <div actions class="actions">
           @if (!p.editing() && p.entry(); as d) {
-            <a matButton="outlined" [routerLink]="p.route()">{{ i18n + '.all' | transloco }}</a>
             @if (p.canDelete() && p.usageTotal() === 0) {
               <button
                 matButton="outlined"
@@ -257,6 +255,7 @@ export class EntryFrame {
   readonly page = input.required<EntryPage>();
   readonly subtitle = input<string>();
 
+  protected readonly above = computed(() => listAbove(this.page().config(), this.types));
   protected readonly showHistory = signal(false);
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(P.auditView));
   /** Another one after each change, also of what the catalog keeps about the entry in other tables. */

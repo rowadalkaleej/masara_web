@@ -1,4 +1,4 @@
-import { AHMED, expect, run, signIn, test } from './support';
+import { AHMED, RAW, expect, run, signIn, test } from './support';
 
 // AC-004: administrators can create roles and assign permissions.
 test('Ahmed creates the Speech Therapist role and ticks its permissions', async ({ page }) => {
@@ -23,6 +23,14 @@ test('Ahmed creates the Speech Therapist role and ticks its permissions', async 
   await expect(page.getByRole('checkbox', { name: /^View users/ })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: /^View branches/ })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: /^Create users/ })).not.toBeChecked();
+  // A permission has its name only.
+  await expect(page.locator('app-permission-matrix')).not.toContainText('identity.users.view');
+
+  await page.getByRole('tab', { name: 'History' }).click();
+  const history = page.locator('app-audit-table');
+  await expect(history).toContainText('View branches');
+  await expect(history).toContainText(name);
+  await expect(history).not.toContainText(RAW);
 
   await page.goto('/identity/roles');
   await expect(page.getByRole('row', { name: new RegExp(name) })).toBeVisible();

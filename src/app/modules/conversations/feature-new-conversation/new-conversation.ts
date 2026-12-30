@@ -14,7 +14,7 @@ import { Router } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { ErrorKey, FormField, HasUnsavedChanges, PageHeader } from '@shared';
+import { ErrorKey, FormField, HasUnsavedChanges, PageHeader, Skeleton } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, TITLE_MAX_LENGTH } from '../data-access/models';
 import { StudentChoice, StudentChooser } from '../feature-student-choice/student-choice';
@@ -51,11 +51,13 @@ function startErrorKey(error: ApiError): ErrorKey {
     AttachmentPicker,
     StudentChooser,
     StudentNamePipe,
+    Skeleton,
   ],
   template: `
     <app-page-header
       [title]="'conversations.start.title' | transloco"
       [subtitle]="'conversations.start.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.branchInbox', link: '/conversations/inbox' }]"
     />
     <app-student-chooser [choice]="choice" />
     @if (choice.error(); as e) {
@@ -114,7 +116,7 @@ function startErrorKey(error: ApiError): ErrorKey {
         </div>
       </form>
     } @else if (choice.loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: `

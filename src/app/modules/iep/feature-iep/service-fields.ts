@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormControl, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
-import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, ListSelect, Loaded } from '@shared';
+import { DateField, FormField, ListSelect, Loaded } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepEntry } from '../data-access/models';
@@ -34,7 +32,7 @@ export const daysOf = (typed: { startDate: string; endDate: string }): ServiceDa
 @Component({
   selector: 'app-service-days-fields',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, FormField, MatFormField, MatInput],
+  imports: [ReactiveFormsModule, TranslocoPipe, DateField, FormField],
   template: `
     @for (day of days; track day) {
       <app-form-field
@@ -43,24 +41,17 @@ export const daysOf = (typed: { startDate: string; endDate: string }): ServiceDa
         [hint]="'iep.services.' + day + 'Hint' | transloco"
         [control]="controls()[day]"
       >
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            [id]="day + '-' + idSuffix()"
-            [formControl]="controls()[day]"
-            (input)="controls().endDate.updateValueAndValidity()"
-          />
-        </mat-form-field>
+        <app-date-field
+          [inputId]="day + '-' + idSuffix()"
+          [formControl]="controls()[day]"
+          [min]="day === 'endDate' ? controls().startDate.value : null"
+        />
       </app-form-field>
     }
   `,
   styles: `
     :host {
       display: contents;
-    }
-    mat-form-field {
-      inline-size: 100%;
     }
   `,
 })

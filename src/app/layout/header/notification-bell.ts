@@ -91,8 +91,9 @@ const REFRESH_MS = 60_000;
     }
     .badge {
       position: absolute;
-      inset-block-start: 4px;
-      inset-inline-end: 2px;
+      /* Beside the upper corner of the icon, in both directions: the button is 40 px, the icon 24 px in its middle. */
+      inset-block-start: -2px;
+      inset-inline-start: 24px;
       min-inline-size: 18px;
       block-size: 18px;
       padding-inline: 4px;

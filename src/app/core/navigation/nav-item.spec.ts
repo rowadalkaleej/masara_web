@@ -1,4 +1,4 @@
-import { NavViewer, isNavVisible } from './nav-item';
+import { NavViewer, activeNavItem, isNavVisible } from './nav-item';
 
 function viewer(permissions: string[], supervisor = false): NavViewer {
   const granted = new Set(permissions);
@@ -61,5 +61,42 @@ describe('isNavVisible', () => {
     const item = { portal: 'guardian' as const, permissions: ['a'] };
     expect(isNavVisible(item, viewer(['a']))).toBe(true);
     expect(isNavVisible(item, { ...viewer(['a']), portal: () => null })).toBe(true);
+  });
+});
+
+describe('activeNavItem', () => {
+  const students = { route: '/students', also: ['/iep/ieps', '/iep/students'] };
+  const scores = { route: '/students/scores', also: ['/students/results'] };
+  const sessions = { route: '/iep/sessions', also: ['/iep'] };
+  const items = [students, scores, sessions];
+
+  it.each([
+    ['/students', students],
+    ['/students/42?tab=family#top', students],
+    ['/students/scores', scores],
+    ['/students/results', scores],
+    ['/iep/ieps/7/set-up', students],
+    ['/iep/sessions/3', sessions],
+    ['/iep/my-week?week=2026-12-27', sessions],
+  ])('gives %s one entry, the closest', (url, item) => {
+    expect(activeNavItem(items, url)).toBe(item);
+  });
+
+  it('compares whole parts of an address, and gives none where nothing fits', () => {
+    expect(activeNavItem(items, '/students-archive')).toBeNull();
+    expect(activeNavItem(items, '/me/profile')).toBeNull();
+  });
+
+  it('takes the first entry when two cover the page equally', () => {
+    const inbox = { route: '/conversations/inbox', also: ['/conversations'] };
+    const added = { route: '/conversations/added', also: ['/conversations'] };
+    expect(activeNavItem([inbox, added], '/conversations/5')).toBe(inbox);
+    expect(activeNavItem([inbox, added], '/conversations/added')).toBe(added);
+  });
+
+  it('prefers its own address over an equally long other one', () => {
+    const other = { route: '/a', also: ['/b/c'] };
+    const own = { route: '/b/c' };
+    expect(activeNavItem([other, own], '/b/c')).toBe(own);
   });
 });

@@ -10,6 +10,7 @@ import { OverviewBranch } from '../data-access/models';
 @Component({
   selector: 'app-head-supervisor',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'has-gap' },
   imports: [CountTextPipe, LoadFailed, LocalNamePipe, MatIcon, RouterLink, TranslocoPipe],
   template: `
     <section class="card flush branches">

@@ -11,7 +11,7 @@ import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { MY_CHILD_CARDS } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, HasUnsavedChanges, PageHeader } from '@shared';
+import { AppDatePipe, EmptyState, HasUnsavedChanges, HijriPipe, PageHeader } from '@shared';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { FamilyDetails, MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -20,7 +20,7 @@ import { ExtensionOutlet } from '../ui/extension-outlet';
 import { ResultsView } from '../ui/results-view';
 import { StatusTag } from '../ui/status-tag';
 import { StudentPhoto } from '../ui/student-photo';
-import { HijriPipe, LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
+import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
 
 /** The Parent's home: a card per child (photo, name, grade, group, branch). Only their own children (S7). */
 @Component({
@@ -58,7 +58,9 @@ import { HijriPipe, LocalPairPipe, StudentNamePipe, addressLine } from '../ui/st
                   >{{ c | localPair: 'grade' }} · {{ c | localPair: 'group' }}</span
                 >
                 <span class="muted">{{ c.branchName }}</span>
-                <span dir="ltr" class="mono">{{ c.studentNumber }}</span>
+                <span
+                  ><bdi dir="ltr" class="mono">{{ c.studentNumber }}</bdi></span
+                >
               </span>
             </a>
           </li>
@@ -125,13 +127,18 @@ export class MyChildren {
   ],
   template: `
     @if (missing()) {
+      <app-page-header [title]="'students.myChildren.title' | transloco" />
       <div class="card">
         <p>{{ 'students.myChildren.notFound' | transloco }}</p>
         <a routerLink="/my-children">{{ 'students.myChildren.title' | transloco }}</a>
       </div>
     }
     @if (child(); as d) {
-      <app-page-header [title]="d.student | studentName" [subtitle]="d.student.studentNumber" />
+      <app-page-header
+        [title]="d.student | studentName"
+        [subtitle]="d.student.studentNumber"
+        [above]="[{ labelKey: 'nav.myChildren', link: '/my-children' }]"
+      />
       <section class="card hero">
         <app-student-photo
           [studentId]="d.student.id"
@@ -147,7 +154,7 @@ export class MyChildren {
           }
         </div>
       </section>
-      <mat-tab-group mat-stretch-tabs="false">
+      <mat-tab-group>
         <mat-tab [label]="'students.tabs.personal' | transloco">
           <dl class="card fields">
             <dt>{{ 'students.fields.dateOfBirth' | transloco }}</dt>
@@ -157,7 +164,9 @@ export class MyChildren {
               {{ (d.student.gender === 'Male' ? 'profile.male' : 'profile.female') | transloco }}
             </dd>
             <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
-            <dd dir="ltr">{{ d.student.idNumber }}</dd>
+            <dd>
+              <bdi dir="ltr">{{ d.student.idNumber }}</bdi>
+            </dd>
             <dt>{{ 'students.fields.primaryLanguage' | transloco }}</dt>
             <dd>
               {{
@@ -171,11 +180,13 @@ export class MyChildren {
           </dl>
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
-          <div class="tab">
+          <div class="tab has-gap">
             @if (d.family; as f) {
               <dl class="card fields">
                 <dt>{{ 'students.family.cardNumber' | transloco }}</dt>
-                <dd dir="ltr">{{ f.familyCardNumber ?? '—' }}</dd>
+                <dd>
+                  <bdi dir="ltr">{{ f.familyCardNumber ?? '—' }}</bdi>
+                </dd>
                 <dt>{{ 'students.family.membersCount' | transloco }}</dt>
                 <dd>{{ f.membersCount ?? '—' }}</dd>
                 <dt>{{ 'students.family.sonsCount' | transloco }}</dt>
@@ -220,7 +231,7 @@ export class MyChildren {
         </mat-tab>
         <mat-tab [label]="'students.tabs.grades' | transloco">
           <ng-template matTabContent>
-            <div class="tab">
+            <div class="tab has-gap">
               <p class="muted">{{ 'students.myChildren.publishedOnly' | transloco }}</p>
               <app-results-view [results]="results()" [showStatus]="false" />
             </div>
@@ -247,7 +258,7 @@ export class MyChildren {
       margin-block-start: 16px;
     }
     .tab {
-      padding-block: 16px;
+      padding-block-end: 16px;
       display: grid;
       gap: 12px;
     }
@@ -255,7 +266,7 @@ export class MyChildren {
       display: grid;
       grid-template-columns: minmax(8rem, 12rem) 1fr;
       gap: 8px 12px;
-      margin-block: 16px;
+      margin-block: 0 16px;
     }
     dt {
       font-weight: 600;
@@ -268,7 +279,7 @@ export class MyChildren {
       padding: 0;
       display: grid;
       gap: 8px;
-      margin-block: 16px;
+      margin-block: 0 16px;
     }
     .plain li {
       display: flex;

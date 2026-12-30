@@ -1,10 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader } from '@shared';
+import {
+  AppDatePipe,
+  ChildAbovePipe,
+  LoadFailed,
+  LocalNamePipe,
+  PageHeader,
+  Skeleton,
+} from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosis } from '../data-access/guardian-models';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
@@ -16,21 +21,30 @@ import { MySectionCard } from './my-section-card';
   selector: 'app-my-educational-diagnosis-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
     TranslocoPipe,
     AppDatePipe,
+    ChildAbovePipe,
     LoadFailed,
     LocalNamePipe,
-    MatButton,
     MySectionCard,
     PageHeader,
+    Skeleton,
   ],
   template: `
-    <app-page-header [title]="'diagnosis.educational.title' | transloco">
-      <a actions matButton="outlined" [routerLink]="['/my-children', studentId(), 'diagnosis']">
-        {{ 'diagnosis.studentPage.title' | transloco }}
-      </a>
-    </app-page-header>
+    <app-page-header
+      [title]="'diagnosis.educational.title' | transloco"
+      [above]="
+        studentId()
+          | childAbove
+            : null
+            : [
+                {
+                  labelKey: 'diagnosis.studentPage.title',
+                  link: ['/my-children', studentId(), 'diagnosis'],
+                },
+              ]
+      "
+    />
     @if (diagnosis(); as d) {
       <section class="card result">
         <h2 class="card-title">{{ 'diagnosis.approval.result' | transloco }}</h2>
@@ -76,7 +90,7 @@ import { MySectionCard } from './my-section-card';
     } @else if (failed()) {
       <app-load-failed (retry)="again.next()" />
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [

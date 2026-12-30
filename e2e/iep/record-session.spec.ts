@@ -10,7 +10,7 @@ import {
   test,
   uniqueEmail,
 } from '../support';
-import { activate, startedDraft, writeWithResponsible } from './iep-support';
+import { activate, shown as day, startedDraft, writeWithResponsible } from './iep-support';
 import { card, newPhone, press, running, shown, studentIn, toBoard } from './session-support';
 
 const ASKS = `Asks with two words ${run}`;
@@ -157,7 +157,7 @@ test('a session is recorded on a phone, also without a connection for a while, a
     await press(phone, 'Finish session');
     const sheet = phone.getByRole('dialog');
     await expect(sheet).toContainText('3 objectives were worked on');
-    await expect(sheet.getByLabel('Held date')).toHaveValue(dayFromNow(0));
+    await expect(sheet.getByLabel('Held date')).toHaveValue(day(dayFromNow(0)));
     await sheet.getByLabel('Actual minutes').fill('');
     await expect(sheet.locator('.missing')).toContainText('the actual minutes');
     await expectNoViolations(phone, 'sheet to finish a session');

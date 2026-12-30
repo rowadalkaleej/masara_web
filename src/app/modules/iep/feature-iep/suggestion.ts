@@ -21,8 +21,8 @@ import { IEP_STYLES, IepPersonPipe } from '../ui/iep-ui';
 import { FormInPlace } from './form-in-place';
 
 const TONES: Record<OwnTextState, TagTone> = {
-  Waiting: 'gold',
-  Rejected: 'danger',
+  Waiting: 'waiting',
+  Rejected: 'problem',
   Approved: 'success',
 };
 

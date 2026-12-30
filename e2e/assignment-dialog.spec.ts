@@ -1,4 +1,5 @@
 import { Page, Route } from '@playwright/test';
+import { faults } from './design-faults';
 import { expect, test } from './support';
 
 const BRANCH = 'b1';
@@ -39,8 +40,8 @@ const ANSWERS: Record<string, unknown> = {
       academicYearId: YEAR,
       yearNameAr: 'عام',
       yearNameEn: 'Year',
-      nameAr: 'فصل',
-      nameEn: 'Term',
+      nameAr: 'الفصل الأول',
+      nameEn: 'First term',
       startDate: '2026-01-01',
       endDate: '2026-12-31',
       isCurrent: true,
@@ -166,6 +167,17 @@ for (const { language, assign, loading, name } of [
       await expect(page.getByRole('option', { name })).toBeVisible();
       await expect(page.getByRole('option', { name: loading })).toHaveCount(0);
       await expect(status).toBeEmpty();
+    });
+
+    test('is in a dialog that keeps the design rules', async ({ page }) => {
+      await simulate(page, (route) => route.fulfill({ json: [NOURA] }));
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/education/assignments');
+        await page.getByRole('button', { name: assign }).click();
+        await expect(page.locator('#a-note')).toBeVisible();
+        expect(await faults(page), `at ${width} px`).toEqual([]);
+      }
     });
   });
 }

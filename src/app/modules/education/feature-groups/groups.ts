@@ -43,10 +43,12 @@ import {
   EmptyState,
   FormField,
   ListSelect,
+  LoadFailed,
   Loaded,
   LocalNamePipe,
   PageHeader,
   PageQuery,
+  Skeleton,
   Tag,
   TagTone,
   apiErrorKey,
@@ -76,9 +78,11 @@ import {
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
+import { educationReferences } from '../ui/history-references';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 export const GROUP_TONE: Record<GroupStatus, TagTone> = {
-  Planned: 'primary',
+  Planned: 'information',
   Active: 'success',
   Closed: 'neutral',
 };
@@ -231,6 +235,7 @@ export class CopyGroupsDialog {
     <app-page-header
       [title]="'education.groups.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="above"
     >
       <div actions class="actions">
         @if (canManage() && branch()) {
@@ -268,7 +273,6 @@ export class CopyGroupsDialog {
             [ngModel]="year()"
             (ngModelChange)="year.set($event)"
             [aria-label]="'education.fields.academicYear' | transloco"
-            [placeholder]="'education.fields.academicYear' | transloco"
           >
             <mat-option [value]="null">{{ 'education.groups.allYears' | transloco }}</mat-option>
             @for (y of years(); track y.id) {
@@ -286,7 +290,6 @@ export class CopyGroupsDialog {
             [ngModel]="status()"
             (ngModelChange)="status.set($event)"
             [aria-label]="'definitions.fields.status' | transloco"
-            [placeholder]="'definitions.fields.status' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
             @for (s of statuses; track s) {
@@ -357,6 +360,7 @@ export class GroupsList {
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly tone = GROUP_TONE;
   protected readonly statuses: GroupStatus[] = ['Planned', 'Active', 'Closed'];
@@ -365,7 +369,7 @@ export class GroupsList {
   protected readonly year = signal<string | null>(null);
   protected readonly status = signal<GroupStatus | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   private readonly reload = signal(0);
   protected readonly canManage = computed(() => this.auth.hasPermission(P.groupsManage));
   private readonly translations = translationChanges();
@@ -415,8 +419,8 @@ export class GroupsList {
     ]).pipe(
       debounceTime(250),
       switchMap(([branchId, search, academicYearId, status, paging]) => {
+        this.loading.set(!!branchId);
         if (!branchId) return of(EMPTY);
-        this.loading.set(true);
         return this.api
           .groups({ branchId, academicYearId, status, search: search.trim(), ...paging })
           .pipe(
@@ -492,6 +496,7 @@ export class GroupsList {
   template: `
     <app-page-header
       [title]="(id() ? 'education.groups.edit' : 'education.groups.new') | transloco"
+      [above]="above"
     />
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @if (error(); as e) {
@@ -678,6 +683,10 @@ export class GroupForm implements OnInit {
   readonly id = input<string>();
   /** Pre-selected academic year (query param `year`). */
   readonly year = input<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.groups.title', link: '/education/groups' },
+  ];
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly warnings = signal<string[]>([]);
@@ -810,12 +819,15 @@ export class GroupForm implements OnInit {
     Tag,
     LocalNamePipe,
     AuditTable,
+    LoadFailed,
+    Skeleton,
+    EmptyState,
     MatButton,
     MatIcon,
   ],
   template: `
     @if (group(); as g) {
-      <app-page-header [title]="g | localName" [subtitle]="g.code">
+      <app-page-header [title]="g | localName" [subtitle]="g.code" [above]="above">
         <div actions class="actions">
           @if (canManage()) {
             @if (g.status !== 'Closed') {
@@ -859,7 +871,7 @@ export class GroupForm implements OnInit {
         <dt>{{ 'education.fields.domains' | transloco }}</dt>
         <dd>
           @for (d of g.domainIds; track d) {
-            <app-tag tone="primary">{{ name(domains(), d) }}</app-tag>
+            <app-tag tone="information">{{ name(domains(), d) }}</app-tag>
           } @empty {
             —
           }
@@ -885,9 +897,15 @@ export class GroupForm implements OnInit {
       @if (canViewHistory()) {
         <section class="card">
           <h2 class="card-title">{{ 'audit.history' | transloco }}</h2>
-          <app-audit-table [load]="history" />
+          <app-audit-table [load]="history" [references]="references" />
         </section>
       }
+    } @else if (failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else if (branchId()) {
+      <app-skeleton kind="form" />
+    } @else {
+      <app-empty-state [title]="'education.noBranch' | transloco" />
     }
   `,
   styles: `
@@ -923,7 +941,13 @@ export class GroupDetailsPage {
   private readonly transloco = inject(TranslocoService);
 
   readonly id = input.required<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.groups.title', link: '/education/groups' },
+  ];
   private readonly reload = signal(0);
+  protected readonly failed = signal(false);
+  protected readonly branchId = this.context.activeBranchId;
   protected readonly tone = GROUP_TONE;
   protected readonly warningKey = apiErrorKey;
   protected readonly lang = toSignal(this.transloco.langChanges$, {
@@ -957,15 +981,27 @@ export class GroupDetailsPage {
       toObservable(this.context.activeBranchId),
       toObservable(this.reload),
     ]).pipe(
-      switchMap(([id, branchId]) =>
-        branchId ? this.api.group(branchId, id).pipe(catchError(() => of(null))) : of(null),
-      ),
+      switchMap(([id, branchId]) => {
+        this.failed.set(false);
+        if (!branchId) return of(null);
+        return this.api.group(branchId, id).pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return of(null);
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Group', this.id(), page, pageSize);
+  protected readonly references = educationReferences();
+
+  protected tryAgain(): void {
+    this.reload.update((n) => n + 1);
+  }
 
   protected name(names: Map<string, DefinitionSummary>, id: string | null): string {
     return id ? localName(names.get(id), this.lang()) : '—';

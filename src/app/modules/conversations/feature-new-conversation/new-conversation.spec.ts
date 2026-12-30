@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 import { ConversationDetails } from '../data-access/models';
 import {
   conversation,
@@ -9,6 +9,7 @@ import {
   openedFromAnotherPage,
   otherStudent,
   pageOf,
+  pagesAbove,
   render,
   student,
 } from '../testing';
@@ -35,6 +36,16 @@ describe('NewConversation', () => {
   const refusal = (status: number, code: string) => throwError(() => ({ status, code }));
   const alerts = (el: HTMLElement) =>
     [...el.querySelectorAll('[role="alert"]')].map((a) => a.textContent!.trim());
+
+  it('draws grey fields until the API says that the guardians can be written to', async () => {
+    const { el } = await setUp({ studentToWriteAbout: vi.fn(() => NEVER) });
+    expect(el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
+  });
+
+  it('stands under the branch inbox', async () => {
+    const { el } = await setUp();
+    expect(pagesAbove(el)).toEqual([['nav.branchInbox', '/conversations/inbox']]);
+  });
 
   it('sends a title, a message and files about the student it was opened for, and opens the conversation', async () => {
     const { el, fixture, type, pick, submit, start, studentToWriteAbout, navigate } = await setUp();

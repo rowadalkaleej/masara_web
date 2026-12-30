@@ -69,6 +69,7 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['next.link', 'start', 'end'],
   ['list.titleOf', 'student'],
   ['ending.completesOn', 'date'],
+  ['activation.needed', 'n'],
   ['activation.endOf', 'term'],
   ['activation.warnings.NoLongerEligible', 'outcome'],
   ['activation.warnings.UncoveredSpecialization', 'name'],

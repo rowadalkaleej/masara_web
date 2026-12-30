@@ -16,6 +16,7 @@ import {
 import { catchError, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { StaffWithoutSpecialization } from '../data-access/models';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** The teachers and specialists of the active branch with no specialization set. Each opens where it is set. */
 @Component({
@@ -34,6 +35,7 @@ import { StaffWithoutSpecialization } from '../data-access/models';
     <app-page-header
       [title]="'education.withoutSpecialization.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
+      [above]="above"
     />
     @if (failed()) {
       <app-load-failed (retry)="reload()" />
@@ -82,6 +84,7 @@ export class StaffWithoutSpecializationList {
   private readonly context = inject(BranchContextService);
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [EDUCATION_ABOVE];
   private readonly translations = translationChanges();
 
   protected readonly branch = this.context.activeBranch;

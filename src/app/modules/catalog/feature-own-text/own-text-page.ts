@@ -31,6 +31,7 @@ import { catchError, combineLatest, firstValueFrom, of, switchMap, tap } from 'r
 import { CatalogApi, OwnTextItem, OwnTextPageResponse } from '../data-access/catalog.api';
 import { OwnTextDialog, OwnTextDialogData } from './own-text-dialog';
 import { OwnTextWording, canJoinAsIs } from './own-text-wording';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 /**
  * The own text waiting for a decision: objectives a care team member wrote and a Supervisor approved on an IEP. The
@@ -56,6 +57,7 @@ import { OwnTextWording, canJoinAsIs } from './own-text-wording';
     <app-page-header
       [title]="'catalog.ownText.title' | transloco"
       [subtitle]="'catalog.ownText.subtitle' | transloco"
+      [above]="above"
     />
     <div class="alert alert-info">{{ 'catalog.ownText.note' | transloco }}</div>
     @if (failed()) {
@@ -164,6 +166,7 @@ export class OwnTextPage implements HasUnsavedChanges {
   readonly pageSize = input(PAGE_SIZE, {
     transform: (size: string | undefined) => atLeastOne(size, PAGE_SIZE),
   });
+  protected readonly above = [CATALOG_ABOVE];
 
   protected readonly canJoinAsIs = canJoinAsIs;
   protected readonly paging = computed((): PageQuery => ({

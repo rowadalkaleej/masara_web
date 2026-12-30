@@ -175,7 +175,6 @@ interface Refusal {
           <app-form-field [label]="'iep.classSchedule.room' | transloco" for="place-room">
             <mat-form-field>
               <mat-select
-                canSelectNullableOptions
                 id="place-room"
                 aria-labelledby="place-room-label"
                 [aria-describedby]="roomError() ? 'room-refused' : ''"

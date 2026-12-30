@@ -1205,7 +1205,7 @@ describe('the IEP screens, with the real translations', () => {
     page.http.expectOne(`${IEP}/activation`).flush({ ...ready, missing: ['StudentLeft'] });
     await page.tick();
     const card = page.el.querySelector('app-activation-card')!;
-    expect(words(card)).toContain(given.left);
+    expect(words(page.el.querySelector('app-activation-needs')!)).toContain(given.left);
     await pressIn(page, card, texts.open);
     expect(words(inDialog())).toContain(given.left);
     expect(words(inDialog())).toContain(texts.blocked.studentLeft);

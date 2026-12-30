@@ -11,7 +11,6 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
-import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -19,11 +18,13 @@ import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import {
   DataTable,
   DataTableColumn,
+  DateField,
   EmptyState,
   LevelBadge,
   PageQuery,
   translationChanges,
   AppDatePipe,
+  wholeDays,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
 import { BranchOption, Page, SecurityEventItem } from '../data-access/models';
@@ -45,11 +46,11 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
     AppDatePipe,
     TranslocoPipe,
     DataTable,
+    DateField,
     EmptyState,
     LevelBadge,
     LocalNamePipe,
     MatFormField,
-    MatInput,
     MatSelect,
     MatOption,
     MatButton,
@@ -57,50 +58,62 @@ const EMPTY: Page<SecurityEventItem> = { items: [], page: 1, pageSize: 20, total
   template: `
     @if (filters()) {
       <div class="toolbar">
-        <mat-form-field>
-          <mat-select
-            [ngModel]="type()"
-            (ngModelChange)="set(type, $event)"
-            [placeholder]="'identity.events.type' | transloco"
-            [aria-label]="'identity.events.type' | transloco"
-          >
-            <mat-option [value]="null">{{ 'identity.events.allTypes' | transloco }}</mat-option>
-            @for (t of types(); track t) {
-              <mat-option [value]="t">{{ 'identity.events.types.' + t | transloco }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="branchId()"
-            (ngModelChange)="set(branchId, $event)"
-            [placeholder]="'identity.users.branch' | transloco"
-            [aria-label]="'identity.users.branch' | transloco"
-          >
-            <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
-            @for (b of branches(); track b.id) {
-              <mat-option [value]="b.id">{{ b | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            [ngModel]="from()"
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.events.type' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="type()"
+              (ngModelChange)="set(type, $event)"
+              [aria-label]="'identity.events.type' | transloco"
+            >
+              <mat-option [value]="null">{{ 'identity.events.allTypes' | transloco }}</mat-option>
+              @for (t of types(); track t) {
+                <mat-option [value]="t">{{ 'identity.events.types.' + t | transloco }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.users.branch' | transloco
+          }}</span>
+          <mat-form-field>
+            <mat-select
+              [ngModel]="branchId()"
+              (ngModelChange)="set(branchId, $event)"
+              [aria-label]="'identity.users.branch' | transloco"
+            >
+              <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
+              @for (b of branches(); track b.id) {
+                <mat-option [value]="b.id">{{ b | localName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.events.from' | transloco
+          }}</span>
+          <app-date-field
+            inputId="events-from"
+            [label]="'identity.events.from' | transloco"
+            [ngModel]="from() ?? ''"
             (ngModelChange)="set(from, $event)"
-            [attr.aria-label]="'identity.events.from' | transloco"
           />
-        </mat-form-field>
-        <mat-form-field>
-          <input
-            matInput
-            type="date"
-            [ngModel]="to()"
+        </div>
+        <div class="filter">
+          <span class="filter-label" aria-hidden="true">{{
+            'identity.events.to' | transloco
+          }}</span>
+          <app-date-field
+            inputId="events-to"
+            [label]="'identity.events.to' | transloco"
+            [ngModel]="to() ?? ''"
             (ngModelChange)="set(to, $event)"
-            [attr.aria-label]="'identity.events.to' | transloco"
           />
-        </mat-form-field>
+        </div>
         @if (type() || branchId() || from() || to()) {
           <button matButton type="button" (click)="clear()">
             {{ 'identity.events.clear' | transloco }}
@@ -164,7 +177,7 @@ export class SecurityEvents implements OnInit {
   protected readonly from = signal<string | null>(null);
   protected readonly to = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly types = signal<string[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
   private readonly translations = translationChanges();
@@ -192,11 +205,7 @@ export class SecurityEvents implements OnInit {
     userId: this.userId(),
     type: this.type(),
     branchId: this.branchId(),
-    // Dates are local days: from the start of `from` to the end of `to`.
-    from: this.from() ? new Date(`${this.from()}T00:00:00`).toISOString() : null,
-    to: this.to()
-      ? new Date(new Date(`${this.to()}T00:00:00`).getTime() + 86_400_000).toISOString()
-      : null,
+    ...wholeDays(this.from(), this.to()),
   }));
 
   protected readonly result = toSignal(

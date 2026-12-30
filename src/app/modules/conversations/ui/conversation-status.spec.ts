@@ -21,6 +21,6 @@ describe('ConversationStatusTag', () => {
     ['WaitingForSupervisor', 'staff'],
     ['WaitingForGuardian', 'guardian'],
   ] as const)('is gold for %s to the %s, whom it waits for', async (status, reader) => {
-    expect((await tagOf(status, reader)).classList).toContain('tag-warning');
+    expect((await tagOf(status, reader)).classList).toContain('tag-waiting');
   });
 });

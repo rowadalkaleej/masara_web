@@ -61,7 +61,7 @@ describe('the page of an IEP', () => {
   it('shows the plan to a reader also before anybody started it, with nothing to change', async () => {
     const page = await openPlan({ ...reader, setUpAt: null });
     expect(page.el.querySelector('app-iep-set-up')).toBeNull();
-    expect(page.el.querySelectorAll('button')).toHaveLength(0);
+    expect(page.el.querySelectorAll('button:not(nav button)')).toHaveLength(0);
     expect(page.link('iep.changeRange')).toBeUndefined();
   });
 

@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, EmptyState } from '@shared';
+import { AppDatePipe, EmptyState, Skeleton } from '@shared';
 import { LiveProblem } from '../data-access/live-connection';
 import { ConversationItem, ConversationReader, EMPTY_PAGE, Page } from '../data-access/models';
 import { ConversationStatusTag } from './conversation-status';
@@ -24,6 +24,7 @@ import { LiveNotice } from './live-notice';
     ConversationTitlePipe,
     LiveNotice,
     MatButton,
+    Skeleton,
   ],
   template: `
     <app-live-notice [problem]="problem()" (resumed)="resumed.emit()" />
@@ -79,7 +80,7 @@ import { LiveNotice } from './live-notice';
         </nav>
       }
     } @else {
-      <p class="muted">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
   styles: `

@@ -60,7 +60,7 @@ import { confirmable, decisionsFor, needsPriority, reasonToChoose } from './revi
           <div class="head">
             <h3 [id]="'review-' + i.itemId">{{ i | localName }}</h3>
             @if (i.isWeakPoint) {
-              <app-tag tone="warning">{{
+              <app-tag tone="information">{{
                 'diagnosis.sections.weakPoints.one' | transloco
               }}</app-tag>
             } @else {

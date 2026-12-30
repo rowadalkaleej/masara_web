@@ -12,7 +12,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader } from '@shared';
+import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader, Skeleton } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -23,6 +23,7 @@ import {
   DxNamePipe,
   diagnosisErrorKey,
   isOutdated,
+  diagnosisAbove,
 } from '../ui/diagnosis-ui';
 import { ReasonDialog, reasonDialog } from '../ui/reason-dialog';
 import { EducationalStateTag } from '../ui/section-ui';
@@ -57,12 +58,14 @@ import { WeakPointLineCard } from './weak-point-line-card';
     SectionsCard,
     WeakPointLineCard,
     MatButton,
+    Skeleton,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <app-page-header
       [title]="'diagnosis.educational.title' | transloco"
       [subtitle]="diagnosis() ? (diagnosis()!.student | dxName) : ''"
+      [above]="above()"
     >
       <div actions>
         @if (diagnosis()?.canEdit) {
@@ -110,16 +113,22 @@ import { WeakPointLineCard } from './weak-point-line-card';
           <dt>{{ 'diagnosis.educational.startedBy' | transloco }}</dt>
           <dd>{{ d.startedBy | dxName }}</dd>
           <dt>{{ 'diagnosis.educational.startedAt' | transloco }}</dt>
-          <dd>{{ d.startedAt | appDate: 'datetime' }}</dd>
+          <dd>
+            <bdi>{{ d.startedAt | appDate: 'datetime' }}</bdi>
+          </dd>
           @if (d.submittedAt) {
             <dt>{{ 'diagnosis.educational.submittedAt' | transloco }}</dt>
-            <dd>{{ d.submittedAt | appDate: 'datetime' }}</dd>
+            <dd>
+              <bdi>{{ d.submittedAt | appDate: 'datetime' }}</bdi>
+            </dd>
           }
           @if (d.cancelledAt) {
             <dt>{{ 'diagnosis.educational.cancel.by' | transloco }}</dt>
             <dd>{{ d.cancelledBy | dxName }}</dd>
             <dt>{{ 'diagnosis.educational.cancel.at' | transloco }}</dt>
-            <dd>{{ d.cancelledAt | appDate: 'datetime' }}</dd>
+            <dd>
+              <bdi>{{ d.cancelledAt | appDate: 'datetime' }}</bdi>
+            </dd>
             <dt>{{ 'diagnosis.educational.cancel.reason' | transloco }}</dt>
             <dd class="text" [attr.dir]="d.cancelReason ? 'auto' : null">
               {{ d.cancelReason || '—' }}
@@ -216,7 +225,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
         }
       </section>
     } @else if (loading()) {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: [
@@ -243,6 +252,7 @@ export class EducationalDiagnosisPage implements HasUnsavedChanges {
 
   readonly id = input.required<string>();
   protected readonly diagnosis = signal<EducationalDiagnosis | null>(null);
+  protected readonly above = diagnosisAbove(() => this.diagnosis()?.student);
   protected readonly error = signal<string | null>(null);
   protected readonly guardianError = signal<string | null>(null);
   protected readonly busy = signal(false);

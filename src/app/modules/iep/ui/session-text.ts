@@ -70,9 +70,9 @@ export class IepRefusalParamsPipe implements PipeTransform {
 }
 
 const TONES: Record<SessionStatus, TagTone> = {
-  Planned: 'primary',
+  Planned: 'information',
   Draft: 'neutral',
-  Incomplete: 'gold',
+  Incomplete: 'waiting',
   Complete: 'success',
   NotHeld: 'neutral',
 };
@@ -97,8 +97,8 @@ type Mark =
 
 /** The marks that are a label, as on the page of the session. Gold is for what somebody has to do. */
 const LABELS: Partial<Record<Mark, TagTone>> = {
-  needsRecording: 'gold',
-  waitingChange: 'gold',
+  needsRecording: 'waiting',
+  waitingChange: 'waiting',
   enteredLate: 'neutral',
 };
 

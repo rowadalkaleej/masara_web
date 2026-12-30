@@ -45,6 +45,7 @@ import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
 import { DefinitionActions } from './definition-actions.service';
 import { DefinitionPicker } from '../fields/definition-picker';
+import { moduleAbove } from '../../definitions/pages-above';
 
 const EMPTY: DefinitionPage = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 const NO_MARKS: ReadonlyMap<string, string> = new Map();
@@ -84,6 +85,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
     <app-page-header
       [title]="config().i18n + '.title' | transloco"
       [subtitle]="config().i18n + '.subtitle' | transloco"
+      [above]="above()"
     >
       <div actions class="actions">
         @if (canManage() && canReorder()) {
@@ -138,6 +140,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             [ngModel]="parentFilter()"
             (ngModelChange)="setParent($event)"
             [label]="parent.labelKey | transloco"
+            [placeholder]="'definitions.list.any' | transloco"
           />
         </div>
       }
@@ -150,7 +153,6 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
             [aria-label]="'definitions.fields.status' | transloco"
-            [placeholder]="'definitions.fields.status' | transloco"
           >
             <mat-option [value]="null">{{ 'definitions.list.allStatuses' | transloco }}</mat-option>
             <mat-option value="active">{{ 'status.active' | transloco }}</mat-option>
@@ -168,7 +170,6 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
               [ngModel]="review()"
               (ngModelChange)="setFilter(review, $event)"
               [aria-label]="'definitions.review.label' | transloco"
-              [placeholder]="'definitions.review.label' | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.review.all' | transloco }}</mat-option>
               <mat-option value="needed">{{ unreviewedKey(config()) | transloco }}</mat-option>
@@ -185,7 +186,6 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
               [ngModel]="attributeFilters()[f.key] ?? null"
               (ngModelChange)="setAttributeFilter(f.key, $event)"
               [aria-label]="f.labelKey | transloco"
-              [placeholder]="f.labelKey | transloco"
             >
               <mat-option [value]="null">{{ 'definitions.list.any' | transloco }}</mat-option>
               @for (o of f.options ?? []; track o) {
@@ -203,6 +203,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             [ngModel]="attributeFilters()[f.key] ?? null"
             (ngModelChange)="setAttributeFilter(f.key, $event)"
             [label]="f.labelKey | transloco"
+            [placeholder]="'definitions.list.any' | transloco"
           />
         </div>
       }
@@ -228,7 +229,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
               row | localName
             }}</span>
             @if (marks().get(row.id); as mark) {
-              <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+              <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
             }
           }
           @case ('parent') {
@@ -344,7 +345,7 @@ export class DefinitionListPage {
   );
   protected readonly attributeFilters = signal<Record<string, string | null>>({});
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   private readonly reload = signal(0);
   private readonly parents = signal<Map<string, DefinitionSummary>>(new Map());
 
@@ -389,7 +390,11 @@ export class DefinitionListPage {
       columns.push({ field: 'parent', header: t(config.parent.labelKey) });
     }
     for (const f of this.columnFields()) {
-      columns.push({ field: f.key, header: t(f.columnKey ?? f.labelKey) });
+      columns.push({
+        field: f.key,
+        header: t(f.columnKey ?? f.labelKey),
+        noWrap: f.kind === 'enum',
+      });
     }
     if (config.childCountKey) {
       columns.push({
@@ -448,6 +453,7 @@ export class DefinitionListPage {
     { requireSync: true },
   );
 
+  protected readonly above = computed(() => [moduleAbove(this.config().type)]);
   private readonly injector = inject(Injector);
   /** Beside the names, by the id of the row. */
   protected readonly marks = toSignal(

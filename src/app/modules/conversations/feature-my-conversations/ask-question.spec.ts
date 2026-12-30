@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { Subject, of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, MB } from '../data-access/models';
-import { buttonIn, conversation, descriptionOf, fileOf, render } from '../testing';
+import { buttonIn, conversation, descriptionOf, fileOf, pagesAbove, render } from '../testing';
 import { AskQuestion } from './ask-question';
 
 const layan = { studentId: 's1', fullNameAr: 'ليان أحمد', fullNameEn: 'Layan Ahmed' };
@@ -14,6 +14,16 @@ describe('AskQuestion', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     return { ...screen, ask, navigate };
   }
+
+  it('draws grey fields until the children are read', async () => {
+    const { el } = await render(AskQuestion, { api: { myChildren: () => NEVER } });
+    expect(el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
+  });
+
+  it('stands under the conversations of the guardian', async () => {
+    const { el } = await setUp();
+    expect(pagesAbove(el)).toEqual([['nav.myConversations', '/conversations']]);
+  });
 
   it('asks for a title and a message before sending, blanks not counting', async () => {
     const { el, type, submit, ask } = await setUp();

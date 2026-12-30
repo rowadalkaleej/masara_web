@@ -44,7 +44,7 @@
     "photoAlt": "صورة {{name}}",
     "status": "تغيير الحالة",
     "leftOn": "تاريخ المغادرة:",
-    "readOnly": "يمكنك عرض هذا الملف دون تعديله."
+    "edit": "تعديل"
   },
   "suspension": {
     "action": "إيقاف الطالب",
@@ -81,6 +81,8 @@
     "emergency": "جهة الاتصال في الطوارئ"
   },
   "sections": {
+    "name": "الاسم",
+    "identity": "الهوية والميلاد",
     "contact": "التواصل",
     "address": "العنوان الوطني",
     "passport": "جواز السفر",
@@ -158,10 +160,10 @@
     "shortCode": "العنوان المختصر",
     "unitNumber": "رقم الوحدة",
     "hints": {
-      "buildingNumber": "٤ أرقام",
-      "postalCode": "٥ أرقام",
-      "additionalNumber": "٤ أرقام",
-      "shortCode": "٤ أحرف و٤ أرقام، مثل ABCD1234"
+      "buildingNumber": "4 أرقام",
+      "postalCode": "5 أرقام",
+      "additionalNumber": "4 أرقام",
+      "shortCode": "4 أحرف و4 أرقام، مثل ABCD1234"
     }
   },
   "statuses": {
@@ -660,7 +662,7 @@
     },
     "photo": {
       "not_found": "لا توجد صورة.",
-      "too_large": "الصورة كبيرة جداً (الحد ٢ ميجابايت).",
+      "too_large": "الصورة كبيرة جداً (الحد 2 ميجابايت).",
       "type": "استخدم صورة JPEG أو PNG أو WebP."
     },
     "previous_schools": {

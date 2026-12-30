@@ -6,7 +6,14 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DefinitionApis, DefinitionDetails, FormField, LocalNamePipe, todayIn } from '@shared';
+import {
+  DateField,
+  DefinitionApis,
+  DefinitionDetails,
+  FormField,
+  LocalNamePipe,
+  todayIn,
+} from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, merge, of, switchMap } from 'rxjs';
 import {
@@ -76,6 +83,7 @@ export function medicalDiagnosisInput(form: MedicalDiagnosisForm): MedicalDiagno
     ReactiveFormsModule,
     TranslocoPipe,
     LocalNamePipe,
+    DateField,
     FormField,
     DefinitionPicker,
     MatFormField,
@@ -169,15 +177,11 @@ export function medicalDiagnosisInput(form: MedicalDiagnosisForm): MedicalDiagno
           for="medical-diagnosed-on"
           [control]="form().controls.diagnosedOn"
         >
-          <mat-form-field>
-            <input
-              matInput
-              id="medical-diagnosed-on"
-              type="date"
-              [attr.max]="today()"
-              formControlName="diagnosedOn"
-            />
-          </mat-form-field>
+          <app-date-field
+            inputId="medical-diagnosed-on"
+            [max]="today()"
+            formControlName="diagnosedOn"
+          />
         </app-form-field>
         <app-form-field
           [label]="'diagnosis.medical.fields.bodyType' | transloco"
@@ -236,15 +240,11 @@ export function medicalDiagnosisInput(form: MedicalDiagnosisForm): MedicalDiagno
           for="medical-report-date"
           [control]="form().controls.reportDate"
         >
-          <mat-form-field>
-            <input
-              matInput
-              id="medical-report-date"
-              type="date"
-              [attr.max]="today()"
-              formControlName="reportDate"
-            />
-          </mat-form-field>
+          <app-date-field
+            inputId="medical-report-date"
+            [max]="today()"
+            formControlName="reportDate"
+          />
         </app-form-field>
         <app-form-field
           class="wide"

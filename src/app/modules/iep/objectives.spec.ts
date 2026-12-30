@@ -90,7 +90,7 @@ describe('a point that waits for an objective', () => {
     expect(pointRow(page, 'Asks for things').textContent).toContain('iep.points.waitsFor.Pick');
     expect(pointRow(page, 'Nods').textContent).toContain('iep.points.waitsFor.Objective');
     // It waits, which is no failure.
-    expect(pointRow(page, 'Nods').querySelector('.tag-danger')).toBeNull();
+    expect(pointRow(page, 'Nods').querySelector('.tag-problem')).toBeNull();
     // The catalog links none to it, so there is no offer to open.
     expect(page.button('iep.offer.open', pointRow(page, 'Asks for things'))).toBeDefined();
     expect(page.button('iep.offer.open', pointRow(page, 'Nods'))).toBeUndefined();
@@ -100,7 +100,7 @@ describe('a point that waits for an objective', () => {
   it('is only read by who may not add an objective', async () => {
     const page = await openPlan(readOnly(withParts([objective], [asks, waves])));
     expect(pointRow(page, 'Asks for things').textContent).toContain('iep.points.waitsFor.Pick');
-    expect(page.el.querySelectorAll('button, input')).toHaveLength(0);
+    expect(page.el.querySelectorAll('button:not(nav button), input')).toHaveLength(0);
   });
 
   it('can be added to by a care team member, who changes nothing else of the IEP', async () => {

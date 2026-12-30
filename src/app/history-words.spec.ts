@@ -1,0 +1,409 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, Routes, provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import {
+  APP_CONFIG,
+  AuthService,
+  BranchContextService,
+  DEFINITION_TYPES,
+  LanguageService,
+  provideHttp,
+  provideTheme,
+} from '@core';
+import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
+import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
+import { educationRoutes } from '@modules/education/education.routes';
+import { identityRoutes } from '@modules/identity/identity.routes';
+import { organizationRoutes } from '@modules/organization/organization.routes';
+import { studentsRoutes } from '@modules/students/students.routes';
+import root from '../../public/i18n/ar.json';
+import education from '../../public/i18n/education/ar.json';
+import identity from '../../public/i18n/identity/ar.json';
+import organization from '../../public/i18n/organization/ar.json';
+import students from '../../public/i18n/students/ar.json';
+
+const id = (n: number) => `01a2c38a-2db8-7823-a8f7-0000000000${String(n).padStart(2, '0')}`;
+const [SELF, BRANCH, YEAR, GRADE, GONE, USER, ROLE, NATION, DOMAIN, STAGE] = Array.from(
+  { length: 10 },
+  (_, n) => id(n + 1),
+);
+const named = (nameAr: string, extra = {}) => ({ nameAr, nameEn: 'English', ...extra });
+/** What a reader must not meet: an id, a time stamp, a list as code, a key without a text, the code of a permission. */
+const RAW =
+  /[0-9a-f]{8}-[0-9a-f]{4}|\d{4}-\d\d-\d\dT|\[|\{|audit\.|definitions\.|identity\.users|[A-Z][a-z]+(Id|At|By|Key)\b/;
+
+const row = (entityName: string, action: string, from: object | null, to: object | null) => ({
+  id: `${entityName}-${action}`,
+  timestamp: '2026-12-29T20:50:00Z',
+  action,
+  entityName,
+  entityId: SELF,
+  module: 'any',
+  userId: USER,
+  userEmail: 'ahmed@example.test',
+  oldValues: from,
+  newValues: to,
+  changedColumns: from && to ? Object.keys(to) : [],
+});
+/** What the system adds to every record. */
+const FILLED_IN = { Id: SELF, CreatedAt: '2026-12-29T20:50:00.349063+00:00', CreatedBy: USER };
+
+describe('a history, in words', () => {
+  afterEach(() => localStorage.removeItem('masara.lang'));
+
+  /** Opens the page over an API that answers by address, and gives the lines of its history. */
+  async function open(url: string, rows: object[], answers: Record<string, unknown>) {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { ar: { ...root, education, identity, organization, students } },
+          translocoConfig: { availableLangs: ['ar'], defaultLang: 'ar' },
+        }),
+      ],
+      providers: [
+        provideRouter(
+          [
+            { path: 'education', children: educationRoutes },
+            { path: 'identity', children: identityRoutes },
+            { path: 'organization', children: organizationRoutes },
+            { path: 'students', children: studentsRoutes },
+          ] satisfies Routes,
+          withComponentInputBinding(),
+        ),
+        provideHttp(),
+        provideHttpClientTesting(),
+        provideTheme(),
+        { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '' } },
+        {
+          provide: DEFINITION_TYPES,
+          multi: true,
+          useValue: [...CATALOG_DEFINITION_TYPES, ...EDUCATION_DEFINITION_TYPES],
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            accessToken: () => null,
+            isAuthenticated: () => true,
+            isGuardian: () => false,
+            hasBothPortals: () => false,
+            portal: () => 'staff',
+            user: () => ({ id: USER, mustChangePassword: false }),
+            permissions: () => new Set(['audit.view']),
+            hasPermission: () => true,
+            hasPermissionAny: () => true,
+          },
+        },
+      ],
+    });
+    TestBed.inject(BranchContextService).replace({
+      userId: USER,
+      branches: [{ id: BRANCH, code: 'DMM', isActive: true, roles: [], ...named('الدمام') }],
+      activeBranchId: BRANCH,
+    });
+    await TestBed.inject(LanguageService).use('ar');
+    const http = TestBed.inject(HttpTestingController);
+    const harness = await RouterTestingHarness.create();
+    const el = harness.fixture.nativeElement as HTMLElement;
+    const history = { items: rows, page: 1, pageSize: 10, totalCount: rows.length };
+    /** Answers what is asked, and says whether anything was. */
+    const settle = async () => {
+      let answered = false;
+      for (let i = 0; i < 8; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        harness.detectChanges();
+        for (const request of http.match(() => true)) {
+          answered = true;
+          const path = request.request.url.replace('/v1', '');
+          if (path === '/audit' || path.endsWith('/history')) request.flush(history);
+          else if (path in answers) request.flush(answers[path] as object);
+          else request.flush(null, { status: 404, statusText: 'Not Found' });
+        }
+      }
+      harness.detectChanges();
+      return answered;
+    };
+    const opened = TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+    await opened;
+    await settle();
+    const tab = [...el.querySelectorAll<HTMLElement>('[role=tab]')].find((t) =>
+      ['السجل', 'النشاط'].includes(t.textContent!.trim()),
+    );
+    tab?.click();
+    for (let i = 0; i < 10 && !el.querySelector('app-audit-table .changes li'); i++) await settle();
+    const table = el.querySelector('app-audit-table')!;
+    // The names come after the rows, in their own requests: wait until nothing is asked and nothing changes any more.
+    for (let quiet = 0, last = '', i = 0; quiet < 2 && i < 40; i++) {
+      const answered = await settle();
+      quiet = !answered && table.textContent === last ? quiet + 1 : 0;
+      last = table.textContent!;
+    }
+    expect(table.textContent).not.toMatch(RAW);
+    return [...table.querySelectorAll('.changes li')].map((li) =>
+      [...li.querySelectorAll('strong, bdi')].map((part) => part.textContent!.trim()).join(' | '),
+    );
+  }
+
+  it('of a group', async () => {
+    const lines = await open(
+      `/education/groups/${SELF}`,
+      [
+        row('Group', 'Create', null, {
+          ...FILLED_IN,
+          Code: 'G1',
+          Status: 0,
+          Domains: '[]',
+          BranchId: BRANCH,
+          Capacity: 10,
+          AcademicYearId: YEAR,
+          StageId: null,
+        }),
+        row(
+          'Group',
+          'Update',
+          { Status: 0, GradeId: null, StageId: GONE, Domains: '[]' },
+          { Status: 1, GradeId: GRADE, StageId: null, Domains: `["${DOMAIN}"]` },
+        ),
+      ],
+      {
+        [`/education/branches/${BRANCH}/groups/${SELF}`]: {
+          ...named('فصل'),
+          id: SELF,
+          code: 'G1',
+          status: 'Active',
+          academicYearId: YEAR,
+          domainIds: [],
+          warnings: [],
+          capacity: 10,
+        },
+        '/education/academic-years': [named('عام 1448', { id: YEAR })],
+        '/education/grades/lookup': [named('الصف الأول', { id: GRADE })],
+        '/education/stages/lookup': [],
+        '/catalog/domains/lookup': [named('التواصل', { id: DOMAIN })],
+      },
+    );
+    expect(lines).toEqual([
+      'الرمز | — | G1',
+      'الحالة | — | مخطط',
+      'الفرع | — | الدمام',
+      'السعة | — | 10',
+      'العام الدراسي | — | عام 1448',
+      'الحالة | مخطط | نشط',
+      'الصف | — | الصف الأول',
+      'المرحلة | لم يعد موجودًا | —',
+      'المجالات | — | التواصل',
+    ]);
+  });
+
+  it('of an academic year', async () => {
+    const lines = await open(
+      `/education/academic-years/${SELF}`,
+      [row('AcademicYear', 'Create', null, { ...FILLED_IN, StartDate: '2026-08-23', Status: 1 })],
+      {
+        [`/education/academic-years/${SELF}`]: {
+          ...named('عام'),
+          id: SELF,
+          status: 'Active',
+          terms: [],
+        },
+      },
+    );
+    expect(lines).toEqual(['تاريخ البداية | — | 23/08/2026', 'الحالة | — | نشط']);
+  });
+
+  it('of a grade and of the whole Education module', async () => {
+    const lines = await open(
+      '/education/history',
+      [
+        row('Grade', 'Create', null, { ...FILLED_IN, Status: 0, StageId: STAGE, ResultLayout: 2 }),
+        row('Program', 'Update', { Links: '{}' }, { Links: `{"stages":["${STAGE}"]}` }),
+        row('TeachingAssignment', 'Create', null, { ...FILLED_IN, UserId: USER, Kind: 2, Role: 1 }),
+        row('BranchCalendarSettings', 'Create', null, { BranchId: BRANCH, SchoolDays: [0, 1] }),
+      ],
+      {
+        '/education/stages/lookup': [named('الابتدائية', { id: STAGE, type: 'education.stage' })],
+        '/education/grades/lookup': [],
+        '/education/programs/lookup': [],
+        '/education/subjects/lookup': [],
+        [`/identity/users/${USER}`]: { fullName: 'هند سالم', fullNameEn: null },
+      },
+    );
+    expect(lines).toEqual([
+      'الحالة | — | نشط',
+      'المرحلة | — | الابتدائية',
+      'نموذج النتيجة | — | الدرجات الموزونة',
+      'المراحل | — | الابتدائية',
+      'المستخدم | — | هند سالم',
+      'النوع | — | رائد الفصل',
+      'الدور | — | المعلم الأساسي',
+      'الفرع | — | الدمام',
+      'أيام الدراسة | — | الأحد والاثنين',
+    ]);
+  });
+
+  it('of a student', async () => {
+    const lines = await open(
+      `/students/${SELF}`,
+      [
+        row('Student', 'Create', null, {
+          ...FILLED_IN,
+          Version: 0,
+          Gender: 1,
+          IdType: 1,
+          IdNumber: '***',
+          Status: 1,
+          FullNameAr: 'سعد أحمد',
+          'NameAr.First': 'سعد',
+          DateOfBirth: '2016-03-10',
+          HasAttended: false,
+          NationalityId: NATION,
+          BranchId: GONE,
+          PhotoKey: 'photos/1',
+          'Passport.Number': '***',
+        }),
+        row('Student', 'Update', { IdNumber: '***' }, { IdNumber: '***' }),
+      ],
+      {
+        [`/students/${SELF}`]: {
+          id: SELF,
+          studentNumber: 'RA-1',
+          branchId: BRANCH,
+          fullNameAr: 'سعد',
+          fullNameEn: null,
+          nameAr: { first: 'سعد' },
+          nameEn: null,
+          status: 'Active',
+          idType: 'NationalId',
+          idNumber: '1012345678',
+          dateOfBirth: '2016-03-10',
+          address: {},
+          passport: {},
+          social: {},
+          noor: {},
+          previousSchools: [],
+        },
+        '/students/lists/nationalities': [named('سعودي', { id: NATION, code: 'SA' })],
+      },
+    );
+    expect(lines).toEqual([
+      'الجنس | — | ذكر',
+      'نوع الهوية | — | هوية وطنية',
+      'الحالة | — | متقدم',
+      'الاسم الأول (عربي) | — | سعد',
+      'تاريخ الميلاد | — | 10/03/2016',
+      'الجنسية | — | سعودي',
+      'الفرع | — | لم يعد موجودًا',
+      'رقم الهوية | تغيّر (لا تُعرض القيمة)',
+    ]);
+  });
+
+  it('of a user', async () => {
+    const lines = await open(
+      `/identity/users/${SELF}`,
+      [
+        row('ApplicationUser', 'Update', { IsActive: true }, { IsActive: false }),
+        row('UserRoleAssignment', 'Create', null, {
+          Id: id(40),
+          UserId: SELF,
+          RoleId: ROLE,
+          ScopeType: 1,
+          ScopeId: BRANCH,
+          AssignedAt: '2026-12-29T20:50:00+00:00',
+          AssignedBy: USER,
+        }),
+      ],
+      {
+        [`/identity/users/${SELF}`]: {
+          id: SELF,
+          fullName: 'سارة',
+          email: 'sara@example.test',
+          isActive: true,
+          preferredLanguage: 'ar',
+          profile: {},
+        },
+        [`/identity/roles/${ROLE}`]: named('معلم', { id: ROLE }),
+      },
+    );
+    expect(lines).toEqual([
+      'نشط | نعم | لا',
+      'الدور | — | معلم',
+      'المستوى | — | الفرع',
+      'الفرع | — | الدمام',
+    ]);
+  });
+
+  it('of a role, whose permissions have their names only', async () => {
+    const lines = await open(
+      `/identity/roles/${SELF}`,
+      [
+        row('RolePermission', 'Create', null, {
+          RoleId: SELF,
+          PermissionCode: 'identity.users.view',
+        }),
+        row('RolePermission', 'Delete', { RoleId: SELF, PermissionCode: 'old.code' }, null),
+      ],
+      {
+        [`/identity/roles/${SELF}`]: {
+          ...named('مدير'),
+          id: SELF,
+          level: 'branch',
+          isActive: true,
+          permissions: [],
+          userCount: 0,
+        },
+        '/identity/permissions': {
+          modules: [
+            {
+              module: 'identity',
+              labelKey: 'permissions.modules.identity',
+              groups: [
+                {
+                  group: 'users',
+                  labelKey: 'permissions.groups.identity.users',
+                  permissions: [
+                    {
+                      code: 'identity.users.view',
+                      minimumLevel: 'branch',
+                      labelKey: 'permissions.identity.users.view',
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    );
+    expect(lines).toEqual(['الصلاحية | — | عرض المستخدمين', 'الصلاحية | لم يعد موجودًا | —']);
+  });
+
+  it('of a branch', async () => {
+    const lines = await open(
+      `/organization/branches/${SELF}`,
+      [
+        row(
+          'Branch',
+          'Update',
+          { ManagerUserId: GONE, DeactivatedAt: null, LogoKey: null },
+          { ManagerUserId: USER, DeactivatedAt: '2026-12-29T20:50:00+00:00', LogoKey: 'logo/1' },
+        ),
+      ],
+      {
+        [`/organization/branches/${SELF}`]: {
+          ...named('جدة'),
+          id: SELF,
+          code: 'JED',
+          city: 'جدة',
+          isActive: true,
+          manager: null,
+          logoVersion: null,
+          version: 1,
+        },
+        [`/identity/users/${USER}`]: { fullName: 'هند سالم', fullNameEn: 'Hind Salem' },
+      },
+    );
+    expect(lines).toEqual(['المدير | الاسم غير متاح | هند سالم']);
+  });
+});

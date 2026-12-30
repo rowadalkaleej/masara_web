@@ -47,13 +47,13 @@ describe('the review of a Submitted educational diagnosis', () => {
     expect(hint).toContain('اضطراب طيف التوحد');
     expect(hint).toContain('حسي');
     expect(field('#approval-category').value).toBe('');
-    expect(field('#approval-degree').textContent!.trim()).toBe('');
+    expect(field('#approval-degree').textContent!.trim()).toBe('—');
     expect(el.querySelectorAll('#approval-outcome input:checked')).toHaveLength(0);
   });
 
   it("leads from the student's name to their diagnosis page, in a new tab so that the choices stay", async () => {
     const { el } = await open();
-    const link = el.querySelector('a[href="/diagnosis/students/s1"]')!;
+    const link = el.querySelector('dl a[href="/diagnosis/students/s1"]')!;
     expect(link.textContent).toContain('طالب');
     expect(link.getAttribute('target')).toBe('_blank');
   });

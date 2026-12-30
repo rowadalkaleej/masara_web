@@ -1,33 +1,34 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed } from '@shared';
+import { HasUnsavedChanges, LoadFailed, SectionTitle } from '@shared';
 import { Iep } from '../data-access/models';
 import { IepLink } from '../ui/iep-link';
 import { IEP_STYLES } from '../ui/iep-ui';
 import { ActivateDialog } from './activate-dialog';
-import { ActivationObstacles, ActivationStanding } from './activation-standing';
+import { ActivationStanding } from './activation-standing';
 import { PartDialog } from './iep-dialog';
 import { placeLeader } from './place-list';
 
-/** What a Draft still needs, and the button that opens its activation. Only for who may activate it. */
+/** Whether a Draft can be activated, and the button that opens its activation. What it still needs is said once, in `ActivationNeeds`. Only for who may activate it. */
 @Component({
   selector: 'app-activation-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, ActivationObstacles, IepLink, LoadFailed, MatButton],
-  providers: [ActivationStanding],
+  imports: [TranslocoPipe, IepLink, LoadFailed, MatButton, SectionTitle],
   template: `
     @if (iep().canActivate) {
       <section class="card">
         <div class="title">
-          <h2 class="card-title">{{ 'iep.activation.title' | transloco }}</h2>
+          <h2 class="card-title" [appSectionTitle]="'iep.activation.title' | transloco">
+            {{ 'iep.activation.title' | transloco }}
+          </h2>
           <button matButton="filled" type="button" (click)="open()">
             {{ 'iep.activation.open' | transloco }}
           </button>
         </div>
         @if (standing.value(); as s) {
           @if (s.missing.length) {
-            <app-activation-obstacles [standing]="s" (lead)="leadTo($event)" />
+            <p>{{ 'iep.activation.listedAbove' | transloco }}</p>
           } @else {
             <p>{{ 'iep.activation.ready' | transloco }}</p>
           }

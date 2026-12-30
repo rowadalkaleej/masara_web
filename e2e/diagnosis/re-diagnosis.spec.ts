@@ -9,6 +9,7 @@ import {
   code,
   expect,
   expectNoViolations,
+  fillDate,
   newSession,
   run,
   signIn,
@@ -138,12 +139,12 @@ test('a re-diagnosis copies the last approved one, and each item shows its earli
   await page.goto(studentPath);
   await expect(card).toContainText('No due date is set');
   await card.getByRole('button', { name: 'Set a due date' }).click();
-  await card.getByLabel('Due date of the re-diagnosis').fill('2090-05-06');
+  await fillDate(card.getByLabel('Due date of the re-diagnosis'), '2090-05-06');
   await expectNoViolations(page, 'due date form', 'app-re-diagnosis-card');
   await card.getByRole('button', { name: 'Save' }).click();
   await expect(card).toContainText('06/05/2090');
   await card.getByRole('button', { name: 'Change the due date' }).click();
-  await card.getByLabel('Due date of the re-diagnosis').fill('2090-06-07');
+  await fillDate(card.getByLabel('Due date of the re-diagnosis'), '2090-06-07');
   await card.getByRole('button', { name: 'Save' }).click();
   await expect(card).toContainText('07/06/2090');
 

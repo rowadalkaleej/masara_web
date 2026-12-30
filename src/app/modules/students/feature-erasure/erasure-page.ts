@@ -47,11 +47,7 @@ const TABS = ['requests', 'ended', 'holds'];
       />
     }
     @if (canDecide()) {
-      <mat-tab-group
-        mat-stretch-tabs="false"
-        [selectedIndex]="tab()"
-        (selectedIndexChange)="show($event)"
-      >
+      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="show($event)">
         <mat-tab [label]="'students.erasure.tabs.requests' | transloco">
           <ng-template matTabContent>
             <div class="tab"><app-requests-tab /></div>
@@ -74,7 +70,7 @@ const TABS = ['requests', 'ended', 'holds'];
   `,
   styles: `
     .tab {
-      padding-block: 16px;
+      padding-block-end: 16px;
     }
     /* On paper there are only the names. */
     @media print {

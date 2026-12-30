@@ -219,7 +219,7 @@ describe('a report request', () => {
       'is shown a report that is linked meanwhile, and the API is told that they saw it ($name)',
       async ({ messages }) => {
         const page = await open({ ...reportRequest, messages }, { isGuardian: true });
-        if (messages.length) intersect(page.el.querySelector('ol > li')!, 1);
+        if (messages.length) intersect(page.el.querySelector('.messages > li')!, 1);
         await page.settle();
         expect(page.read).toHaveBeenCalledTimes(1);
 

@@ -161,7 +161,7 @@ describe('the page of an Age range', () => {
 
   it('says that it loads, and tries again when it could not', async () => {
     const page = await openCatalog(PAGE, ROUTES, READER);
-    expect(page.el.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(page.el.querySelector('app-skeleton')).not.toBeNull();
     page.http.expectOne(`${API}/r1`).flush(null, DOWN);
     // The other reads were given up with it.
     expect(page.http.match(() => true).every((r) => r.cancelled)).toBe(true);

@@ -122,7 +122,9 @@ import { ResponseTimeDialog } from './response-time-dialog';
                 <div [class.overdue]="row.isOverdue">
                   <app-conversation-status [status]="row.status" reader="staff" />
                   @if (row.isOverdue) {
-                    <app-tag tone="danger">{{ 'conversations.inbox.overdue' | transloco }}</app-tag>
+                    <app-tag tone="problem">{{
+                      'conversations.inbox.overdue' | transloco
+                    }}</app-tag>
                   }
                 </div>
               }
@@ -206,7 +208,7 @@ export class BranchInbox {
       { field: 'title', header: t('title') },
       { field: 'student', header: t('student') },
       { field: 'kind', header: t('kind'), width: '8rem' },
-      { field: 'status', header: t('status'), width: '8rem' },
+      { field: 'status', header: t('status'), width: '8rem', noWrap: true },
       { field: 'lastMessageAt', header: t('lastMessageAt'), width: '10rem' },
     ];
   });

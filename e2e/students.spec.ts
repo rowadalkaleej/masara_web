@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
+import { faults } from './design-faults';
 import {
   AHMED,
   ApiAs,
+  applicant,
   choose,
   dayFromNow,
   expect,
   expectNoViolations,
+  fillDate,
   openYear,
   run,
   signIn,
@@ -185,13 +188,17 @@ test('a student is registered with a new father through the screens', async ({ p
   await choose(page.locator('#gender'), /^Male$/);
   await choose(page.locator('#nationalityId'), /Saudi/);
   await page.locator('#idNumber').fill(idNumber);
-  await page.locator('#dateOfBirth').fill('2017-05-01');
+  await fillDate(page.locator('#dateOfBirth'), '2017-05-01');
   await expectNoViolations(page, 'register: student');
   await page.getByRole('button', { name: 'Next' }).first().click();
 
   await page.getByRole('button', { name: 'Add parent or guardian' }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('#find-nid')).toBeVisible();
+  expect(await faults(page), 'the dialog that looks for a parent').toEqual([]);
   await dialog.getByRole('button', { name: 'New parent' }).click();
+  await expect(dialog.locator('#parent-email')).toBeVisible();
+  expect(await faults(page), 'the dialog of a new parent').toEqual([]);
   await dialog.locator('#parent-nameAr-first').fill('سعد');
   await dialog.locator('#parent-nameAr-family').fill(`التجريبي ${run}`);
   const parentEmail = uniqueEmail('saad', 'parents.test');
@@ -214,6 +221,37 @@ test('a student is registered with a new father through the screens', async ({ p
   await expect(page.getByText(`RA${idNumber}`).first()).toBeVisible();
   await page.getByRole('tab', { name: 'Family', exact: true }).click();
   await expect(page.getByText(parentEmail).first()).toBeVisible();
+});
+
+test('personal data opens as text, and a change is never lost without a word', async ({
+  page,
+  request,
+}) => {
+  const id = await applicant(await ApiAs.signIn(request, AHMED), 'FileText');
+  await signIn(page, AHMED);
+  await page.goto(`/students/${id}`);
+  await page.getByRole('tab', { name: 'Personal' }).click();
+  const personal = page.locator('app-file-personal');
+  const city = personal.locator('dl > div').filter({ hasText: 'City of birth' }).locator('dd');
+  await expect(city).toHaveText('—');
+
+  await personal.getByRole('button', { name: 'Edit' }).click();
+  await personal.getByLabel('City of birth').fill('Dammam');
+  await page.getByRole('link', { name: 'Diagnosis page' }).click();
+  const ask = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(personal.getByLabel('City of birth')).toHaveValue('Dammam');
+  await personal.getByRole('button', { name: 'Cancel' }).click();
+  await ask.getByRole('button', { name: 'Leave' }).click();
+  await expect(city).toHaveText('—');
+
+  await personal.getByRole('button', { name: 'Edit' }).click();
+  await personal.getByLabel('City of birth').fill('Jubail');
+  await personal.getByRole('button', { name: 'Save' }).click();
+  await expect(city).toHaveText('Jubail');
+  await page.reload();
+  await page.getByRole('tab', { name: 'Personal' }).click();
+  await expect(city).toHaveText('Jubail');
 });
 
 test.describe('the student file, scores and the parent area', () => {
@@ -281,20 +319,25 @@ test.describe('the student file, scores and the parent area', () => {
     // A parent lands on their home (role dashboards), which lists their children.
     await expect(page).toHaveURL(/\/home$/);
     await expectNoViolations(page, 'parent home');
+    expect(await faults(page), 'parent home').toEqual([]);
     await page.goto('/my-children');
     await expect(page.getByText(world.studentNumber)).toBeVisible();
     await expect(page.getByRole('button', { name: /Notifications, \d+ unread/ })).toBeVisible();
     await expectNoViolations(page, 'my children');
+    expect(await faults(page), 'my children').toEqual([]);
     await page.getByText(world.studentNumber).click();
     await expect(page).toHaveURL(new RegExp(`/my-children/${world.studentId}$`));
     await expectNoViolations(page, 'my child');
+    expect(await faults(page), 'my child').toEqual([]);
     await page.goto('/my-children/contact');
     await expect(page.getByText(world.fatherPhone.slice(-4)).first()).toBeVisible();
     await expectNoViolations(page, 'my contact');
+    expect(await faults(page), 'my contact').toEqual([]);
     await page.goto('/notifications');
     // The list comes from the API, not from the page's texts, so texts that come late still fail the check.
     await expect(page.locator('app-my-notifications li').first()).toBeVisible();
     await expectNoViolations(page, 'notifications');
+    expect(await faults(page), 'notifications').toEqual([]);
   });
 });
 

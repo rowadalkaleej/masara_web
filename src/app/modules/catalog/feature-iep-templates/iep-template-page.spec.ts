@@ -450,7 +450,7 @@ describe('the IEP template page', () => {
 
   it('shows that it is loading', async () => {
     const page = await openCatalog(`${LIST}/t1`, ROUTES, READER);
-    expect(page.el.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(page.el.querySelector('app-skeleton')).not.toBeNull();
   });
 });
 

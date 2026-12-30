@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
-import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
@@ -25,12 +24,14 @@ import {
   Tag,
   inlineApiErrorKey,
   translationChanges,
+  Skeleton,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, StandardEntry } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
 import { SessionFormsApi } from '../data-access/session-forms.api';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 const DISCIPLINE = 'catalog.discipline';
 const SKILL_ITEM = 'catalog.skill_item';
@@ -59,17 +60,18 @@ const SKILL_ITEM = 'catalog.skill_item';
     MatIconButton,
     MatIcon,
     MatFormField,
-    MatProgressBar,
     MatSelect,
     MatOption,
     MatTabGroup,
     MatTab,
     MatTabContent,
+    Skeleton,
   ],
   template: `
     <app-page-header
       [title]="'catalog.standardSet.title' | transloco"
       [subtitle]="'catalog.standardSet.subtitle' | transloco"
+      [above]="above"
     />
     @if (!canManage()) {
       <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>
@@ -77,9 +79,9 @@ const SKILL_ITEM = 'catalog.skill_item';
     @if (failed()) {
       <app-load-failed (retry)="reload.set(reload() + 1)" />
     } @else if (!data()) {
-      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'common.loading' | transloco" />
+      <app-skeleton kind="list" />
     } @else {
-      <mat-tab-group animationDuration="0ms">
+      <mat-tab-group>
         @for (k of kinds(); track k.type) {
           <mat-tab [label]="(k.labelKey | transloco) + ' (' + k.total + ')'">
             <ng-template matTabContent>
@@ -119,7 +121,6 @@ const SKILL_ITEM = 'catalog.skill_item';
                         [ngModel]="discipline()"
                         (ngModelChange)="discipline.set($event)"
                         [aria-label]="'catalog.fields.discipline' | transloco"
-                        [placeholder]="'catalog.fields.discipline' | transloco"
                       >
                         <mat-option [value]="null">{{
                           'definitions.list.any' | transloco
@@ -141,7 +142,7 @@ const SKILL_ITEM = 'catalog.skill_item';
                     @case ('name') {
                       <span [class.muted]="!row.isEffectivelyActive">{{ row | localName }}</span>
                       @if (marks().get(row.id); as mark) {
-                        <app-tag class="mark" tone="warning">{{ mark | transloco }}</app-tag>
+                        <app-tag class="mark" tone="waiting">{{ mark | transloco }}</app-tag>
                       }
                     }
                     @case ('discipline') {
@@ -183,9 +184,6 @@ const SKILL_ITEM = 'catalog.skill_item';
     }
   `,
   styles: `
-    .toolbar {
-      margin-block-start: 16px;
-    }
     .mark {
       margin-inline-start: 8px;
     }
@@ -199,6 +197,7 @@ export class StandardSetPage {
   private readonly settings = inject(EffectiveSettingsService);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [CATALOG_ABOVE];
   private readonly translations = translationChanges();
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),

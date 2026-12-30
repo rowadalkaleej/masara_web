@@ -19,6 +19,13 @@ const T = 'iep.myIep';
 const words = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
 const terms = [secondTerm, firstTerm];
 
+/** The pages above this one, as its header names them. */
+const pagesAbove = (el: Element) =>
+  [...el.querySelectorAll('app-page-header nav a')].map((a) => [
+    a.textContent!.trim(),
+    a.getAttribute('href'),
+  ]);
+
 describe("a guardian's page of their child's IEP", () => {
   it('has where the child is and what matters to the family first, then the goals, and the help after them', async () => {
     const page = await openMyIep();
@@ -225,7 +232,21 @@ describe("a guardian's page of their child's IEP", () => {
     await page.answer({ ...childIeps, ieps: [fullChildIep] });
     expect(page.el.querySelectorAll('button, input, form')).toHaveLength(0);
     expect([...page.el.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/my-children',
       '/my-children/s1',
+    ]);
+  });
+
+  it('stands under the page of the child, by name once the name is read', async () => {
+    const page = await openMyIep();
+    expect(pagesAbove(page.el)).toEqual([
+      ['nav.myChildren', '/my-children'],
+      ['layout.childPage', '/my-children/s1'],
+    ]);
+    await page.answer(childIeps);
+    expect(pagesAbove(page.el)).toEqual([
+      ['nav.myChildren', '/my-children'],
+      ['Reem', '/my-children/s1'],
     ]);
   });
 
@@ -396,7 +417,7 @@ describe("a guardian's page of their child's IEP", () => {
   });
 
   describe('the terms', () => {
-    const links = (el: HTMLElement) => [...el.querySelectorAll<HTMLAnchorElement>('nav a')];
+    const links = (el: HTMLElement) => [...el.querySelectorAll<HTMLAnchorElement>('.terms a')];
 
     it('are a choice of links that puts the term in the address, and Back works', async () => {
       const page = await openMyIep();
@@ -463,6 +484,14 @@ describe("a guardian's page of their child's IEP", () => {
     await page.render();
     expect(words(page.el.querySelector('[role=alert]'))).toBe(`${T}.notFound`);
     expect(page.el.querySelectorAll('.card')).toHaveLength(0);
+  });
+
+  it('says once that it loads', async () => {
+    const page = await openMyIep();
+    const says = [...page.el.querySelectorAll('[role=status]')].filter((s) =>
+      words(s)!.includes('common.loading'),
+    );
+    expect(says).toHaveLength(1);
   });
 
   it('can be tried again when it could not be loaded', async () => {

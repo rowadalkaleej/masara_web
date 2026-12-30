@@ -51,8 +51,8 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
           </button>
         </header>
         @for (layout of layouts(y); track layout) {
-          <div class="table-wrap">
-            <table class="results">
+          <div class="grid-frame">
+            <table class="grid-table">
               <caption>
                 {{
                   'students.layouts.' + layout | transloco
@@ -148,7 +148,9 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
                             'students.results.pass' | transloco
                           }}</app-tag>
                         } @else if (s.passed === false) {
-                          <app-tag tone="danger">{{ 'students.results.fail' | transloco }}</app-tag>
+                          <app-tag tone="problem">{{
+                            'students.results.fail' | transloco
+                          }}</app-tag>
                         } @else {
                           —
                         }
@@ -208,22 +210,15 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
     .grow {
       flex: 1;
     }
-    .table-wrap {
-      overflow-x: auto;
-    }
-    .results {
-      inline-size: 100%;
-      border-collapse: collapse;
-    }
     caption {
       text-align: start;
       font-weight: 600;
-      padding-block-end: 6px;
+      padding: 8px 12px;
     }
     th,
     td {
-      border: 1px solid var(--color-border-strong);
-      padding: 6px 8px;
+      border: 1px solid var(--color-border);
+      padding: 8px 12px;
       text-align: start;
       vertical-align: top;
     }
@@ -231,9 +226,6 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
     td.num {
       text-align: end;
       font-variant-numeric: tabular-nums;
-    }
-    thead th {
-      background: var(--color-surface-alt, #f4f6fa);
     }
     .en {
       display: block;

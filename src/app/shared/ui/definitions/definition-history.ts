@@ -10,8 +10,9 @@ import {
 import { EffectiveSettingsService, LanguageService } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
+import { idBatches } from '../../data/id-batches';
 import { listText } from '../../i18n/list-text';
-import { DefinitionApis } from '../../definitions/definition.api';
+import { DefinitionApis, GENERIC_ENTITY, auditEntityOf } from '../../definitions/definition.api';
 import {
   DefinitionField,
   DefinitionRecord,
@@ -28,12 +29,12 @@ import { AuditChange, AuditEntry, AuditSubject, AuditTable } from '../audit-tabl
 
 /** The definition itself. Who and when are the row's own columns. */
 const DEFINITION: DefinitionRecord = {
-  entity: 'ReferenceDefinition',
+  entity: GENERIC_ENTITY,
   hidden: ['CreatedAt', 'CreatedBy', 'ReviewedBy'],
 };
 
-/** Keeps a lookup's address well under the length a server accepts. */
-const IDS_PER_REQUEST = 100;
+/** Education keeps the parent of a grade in a column of its own. */
+const PARENT_OF_GRADE = 'StageId';
 
 type Values = Record<string, unknown>;
 
@@ -71,7 +72,11 @@ export class DefinitionHistoryReader {
     this.configs = configs;
     this.module = module;
     this.records = new Map(
-      [DEFINITION, ...configs.flatMap((c) => c.records ?? [])].map((r) => [r.entity, r]),
+      [
+        DEFINITION,
+        ...configs.map((c) => ({ ...DEFINITION, entity: auditEntityOf(c.type) })),
+        ...configs.flatMap((c) => c.records ?? []),
+      ].map((r) => [r.entity, r]),
     );
     const own = rows.filter((r) => this.records.has(r.entityName) && r.entityId);
     const subjects = new Ids();
@@ -80,7 +85,8 @@ export class DefinitionHistoryReader {
         // Only a created or deleted definition says its type.
         const type = (row.newValues ?? row.oldValues)?.['Type'];
         for (const config of configs) {
-          if (typeof type !== 'string' || type === config.type) {
+          const own = ownConfig(row, configs);
+          if (own ? own === config : typeof type !== 'string' || type === config.type) {
             subjects.add(config.type, idOf(row));
           }
         }
@@ -138,6 +144,7 @@ export class DefinitionHistoryReader {
       case 'NameEn':
         return config?.nameKeys ? [change(nameKeys(config).en, String)] : null;
       case 'ParentId':
+      case PARENT_OF_GRADE:
         return [
           change(config?.parent?.labelKey ?? 'audit.fields.ParentId', (v) =>
             this.nameOf(v as string),
@@ -197,14 +204,15 @@ export class DefinitionHistoryReader {
 
   private configOf(row: AuditEntry): DefinitionScreenConfig | undefined {
     if (this.configs.length === 1) return this.configs[0];
+    const own = ownConfig(row, this.configs);
+    if (own) return own;
     const type = this.known().get(idOf(row))?.type ?? (row.newValues ?? row.oldValues)?.['Type'];
     return this.configs.find((c) => c.type === type);
   }
 
   private nameOf(id: string): string {
     const found = this.known().get(id);
-    // Still being looked up, or gone: then its id is all there is to show.
-    return found ? this.name(found) : found === null ? id : '…';
+    return found ? this.name(found) : found === null ? this.t('audit.gone') : '…';
   }
 
   private name(d: Named): string {
@@ -253,7 +261,7 @@ export class DefinitionHistoryReader {
       sources.set(source, missing);
     }
     const requests = [...sources].flatMap(([source, missing]) =>
-      chunks([...missing], IDS_PER_REQUEST).map((asked) =>
+      idBatches([...missing]).map((asked) =>
         (source === this.module
           ? this.apis.lookupIn(source, asked)
           : this.apis.for(source).lookup({ ids: asked })
@@ -279,15 +287,19 @@ export class DefinitionHistoryReader {
   }
 }
 
+/** The type a row is of, when the audit names its entity after it, as Education's do. */
+function ownConfig(
+  row: AuditEntry,
+  configs: readonly DefinitionScreenConfig[],
+): DefinitionScreenConfig | undefined {
+  return row.entityName === GENERIC_ENTITY
+    ? undefined
+    : configs.find((c) => auditEntityOf(c.type) === row.entityName);
+}
+
 /** The definition a row is about. A record with a key of several parts starts it with the definition's id. */
 function idOf(row: AuditEntry): string {
   return row.entityId?.split(',')[0] ?? '';
-}
-
-function chunks<T>(all: readonly T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(all.length / size) }, (_, i) =>
-    all.slice(i * size, (i + 1) * size),
-  );
 }
 
 /** The history of one definition of any type. */
@@ -333,7 +345,10 @@ class Ids {
 /** The ids in a row's old and new values, by the type the config says they are of. */
 function collectIds(row: AuditEntry, config: DefinitionScreenConfig, ids: Ids): void {
   for (const values of [row.oldValues, row.newValues]) {
-    config.parent?.types.forEach((type) => ids.add(type, values?.['ParentId']));
+    config.parent?.types.forEach((type) => {
+      ids.add(type, values?.['ParentId']);
+      ids.add(type, values?.[PARENT_OF_GRADE]);
+    });
     const attributes = parse(values?.['Attributes']);
     const links = parse(values?.['Links']);
     for (const f of config.fields) {

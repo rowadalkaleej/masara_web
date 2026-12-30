@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ApiError, FORBIDDEN_PATH, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { personName } from '@modules/students';
@@ -28,7 +28,6 @@ import { showNotFoundOn404 } from '../ui/not-found';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     GuardianNamePipe,
-    RouterLink,
     TranslocoPipe,
     PageHeader,
     DataTable,
@@ -40,13 +39,11 @@ import { showNotFoundOn404 } from '../ui/not-found';
     <app-page-header
       [title]="'conversations.audit.title' | transloco"
       [subtitle]="'conversations.audit.subtitle' | transloco"
-    >
-      <div actions>
-        <a matButton="outlined" [routerLink]="['/conversations', id()]">{{
-          'conversations.audit.back' | transloco
-        }}</a>
-      </div>
-    </app-page-header>
+      [above]="[
+        { labelKey: 'nav.branchInbox', link: '/conversations/inbox' },
+        { labelKey: 'conversations.audit.conversation', link: ['/conversations', id()] },
+      ]"
+    />
     @if (failed()) {
       <div class="card">
         <p>{{ 'conversations.audit.failed' | transloco }}</p>

@@ -93,7 +93,6 @@ type StatusFilter = 'active' | 'inactive' | null;
           <mat-select
             [ngModel]="filters().status"
             (ngModelChange)="update({ status: $event })"
-            [placeholder]="'identity.common.status' | transloco"
             [aria-label]="'identity.common.status' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
@@ -108,7 +107,6 @@ type StatusFilter = 'active' | 'inactive' | null;
           <mat-select
             [ngModel]="filters().roleId"
             (ngModelChange)="update({ roleId: $event })"
-            [placeholder]="'identity.users.role' | transloco"
             [aria-label]="'identity.users.role' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.users.allRoles' | transloco }}</mat-option>
@@ -126,7 +124,6 @@ type StatusFilter = 'active' | 'inactive' | null;
           <mat-select
             [ngModel]="filters().branchId"
             (ngModelChange)="update({ branchId: $event })"
-            [placeholder]="'identity.users.branch' | transloco"
             [aria-label]="'identity.users.branch' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
@@ -154,11 +151,13 @@ type StatusFilter = 'active' | 'inactive' | null;
             @let name = lang() === 'en' && row.fullNameEn ? row.fullNameEn : row.fullName;
             <!-- The name goes along for the access-only page, which cannot ask the API for it. -->
             <a [routerLink]="row.id" [state]="{ name }">{{ name }}</a>
-            <div class="muted small" dir="ltr">
-              {{ row.email }}
-              @if (row.employeeCode) {
-                · {{ row.employeeCode }}
-              }
+            <div class="muted small">
+              <bdi dir="ltr">
+                {{ row.email }}
+                @if (row.employeeCode) {
+                  · {{ row.employeeCode }}
+                }
+              </bdi>
             </div>
           }
           @case ('roles') {
@@ -186,6 +185,7 @@ type StatusFilter = 'active' | 'inactive' | null;
   styles: `
     .small {
       font-size: 12px;
+      font-weight: 400;
     }
     .pending {
       display: block;
@@ -210,7 +210,7 @@ export class UsersList implements OnInit {
   readonly sort = input<string>();
 
   protected readonly P = P;
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
   protected readonly roles = signal<RoleListItem[]>([]);
   protected readonly branches = signal<BranchOption[]>([]);
   private readonly translations = translationChanges();

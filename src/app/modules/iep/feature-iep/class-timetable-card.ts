@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, viewChild } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, SectionTitle } from '@shared';
 import { Iep } from '../data-access/models';
 import { AttachedFile } from './attached-file';
 
@@ -8,11 +8,13 @@ import { AttachedFile } from './attached-file';
 @Component({
   selector: 'app-class-timetable-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AttachedFile],
+  imports: [TranslocoPipe, AttachedFile, SectionTitle],
   template: `
     @let i = iep();
     <section class="card">
-      <h2 class="card-title">{{ 'iep.classTimetable.title' | transloco }}</h2>
+      <h2 class="card-title" [appSectionTitle]="'iep.classTimetable.title' | transloco">
+        {{ 'iep.classTimetable.title' | transloco }}
+      </h2>
       <app-attached-file
         kind="classTimetable"
         [iepId]="i.id"

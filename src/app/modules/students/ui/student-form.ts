@@ -1,12 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, ListSelect, Loaded, LocalNamePipe } from '@shared';
+import { DateField, FormField, ListSelect, Loaded, LocalNamePipe, SectionTitle } from '@shared';
 import { shareReplay } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
@@ -19,7 +25,6 @@ import {
 } from '../data-access/models';
 import {
   AddressFields,
-  HijriPipe,
   NameFields,
   addressForm,
   addressValue,
@@ -29,11 +34,13 @@ import {
   resetName,
 } from './student-ui';
 
-let nationalities$: ReturnType<StudentsApi['nationalities']> | null = null;
+const lists = new WeakMap<StudentsApi, ReturnType<StudentsApi['nationalities']>>();
 
 /** The nationalities list (S17), loaded once per app session. A failure is not kept: whoever asks next loads it again. */
 export function nationalityList(api: StudentsApi) {
-  return (nationalities$ ??= api.nationalities().pipe(shareReplay(1)));
+  const list = lists.get(api) ?? api.nationalities().pipe(shareReplay(1));
+  lists.set(api, list);
+  return list;
 }
 
 const text = (max: number) =>
@@ -216,6 +223,24 @@ export function resetStudentForm(form: StudentForm, s: StudentDetails): void {
   });
 }
 
+/** Takes what the student has now, but leaves what somebody typed. */
+export function followStudentForm(form: StudentForm, s: StudentDetails): void {
+  const typed = typedIn(form).map((control) => ({ control, value: control.value as unknown }));
+  resetStudentForm(form, s);
+  for (const { control, value } of typed) {
+    control.setValue(value);
+    control.markAsDirty();
+  }
+}
+
+/** The single fields in it that somebody changed. */
+function typedIn(control: AbstractControl): AbstractControl[] {
+  if (!control.dirty) return [];
+  return control instanceof FormGroup
+    ? Object.values(control.controls).flatMap(typedIn)
+    : [control];
+}
+
 type TextKey =
   | 'birthCity'
   | 'birthRegion'
@@ -234,6 +259,20 @@ type TextKey =
   | 'noorFileStatus'
   | 'noorRecordStatus';
 
+/** The plain texts of some sections, in the order in which the form and the file show them. */
+export const BIRTH_FIELDS = ['birthCity', 'birthRegion', 'race'] as const;
+export const CONTACT_FIELDS = ['mobile', 'homePhone', 'workPhone', 'email', 'poBox'] as const;
+/** Their characters run from left to right. */
+export const LTR_FIELDS: readonly string[] = [
+  'mobile',
+  'homePhone',
+  'workPhone',
+  'email',
+  'poBox',
+  'passportNumber',
+  'noorUsername',
+];
+
 /**
  * The personal-data fields of the student file, in sections. The ID fields are read-only when `lockId` is set (a
  * student's ID changes only through the code sent to the primary guardian, G3).
@@ -245,32 +284,41 @@ type TextKey =
     NgTemplateOutlet,
     ReactiveFormsModule,
     TranslocoPipe,
+    DateField,
     FormField,
     LocalNamePipe,
     NameFields,
     AddressFields,
-    HijriPipe,
     MatFormField,
     MatInput,
     MatSelect,
     MatOption,
     MatCheckbox,
     ListSelect,
+    SectionTitle,
   ],
   template: `
     <div class="sections" [formGroup]="form()">
+      <h3 class="section" [appSectionTitle]="'students.sections.name' | transloco">
+        {{ 'students.sections.name' | transloco }}
+      </h3>
       <app-name-fields
         [group]="form().controls.nameAr"
         [legend]="'students.fields.nameAr' | transloco"
         prefix="nameAr"
-        [required]="true"
+        [hasPreview]="hasNamePreview()"
       />
       <app-name-fields
         [group]="form().controls.nameEn"
         [legend]="'students.fields.nameEn' | transloco"
         prefix="nameEn"
-        dir="ltr"
+        [hasPreview]="hasNamePreview()"
+        textDir="ltr"
       />
+
+      <h3 class="section" [appSectionTitle]="'students.sections.identity' | transloco">
+        {{ 'students.sections.identity' | transloco }}
+      </h3>
       <div class="form-grid">
         <app-form-field
           [label]="'students.fields.gender' | transloco"
@@ -322,25 +370,18 @@ type TextKey =
           </mat-form-field>
         </app-form-field>
         <app-form-field [label]="'students.fields.idIssueDate' | transloco" for="idIssueDate">
-          <mat-form-field>
-            <input matInput id="idIssueDate" type="date" formControlName="idIssueDate" />
-          </mat-form-field>
+          <app-date-field inputId="idIssueDate" formControlName="idIssueDate" />
         </app-form-field>
         <app-form-field [label]="'students.fields.idExpiryDate' | transloco" for="idExpiryDate">
-          <mat-form-field>
-            <input matInput id="idExpiryDate" type="date" formControlName="idExpiryDate" />
-          </mat-form-field>
+          <app-date-field inputId="idExpiryDate" formControlName="idExpiryDate" />
         </app-form-field>
         <app-form-field
           [label]="'students.fields.dateOfBirth' | transloco"
           for="dateOfBirth"
           [required]="true"
-          [hint]="form().controls.dateOfBirth.value | hijri"
           [control]="form().controls.dateOfBirth"
         >
-          <mat-form-field>
-            <input matInput id="dateOfBirth" type="date" formControlName="dateOfBirth" />
-          </mat-form-field>
+          <app-date-field inputId="dateOfBirth" formControlName="dateOfBirth" [showHijri]="true" />
         </app-form-field>
         <app-form-field [label]="'students.fields.birthCountry' | transloco" for="birthCountryId">
           <mat-form-field>
@@ -387,7 +428,9 @@ type TextKey =
         }
       </div>
 
-      <h3 class="section">{{ 'students.sections.passport' | transloco }}</h3>
+      <h3 class="section" [appSectionTitle]="'students.sections.passport' | transloco">
+        {{ 'students.sections.passport' | transloco }}
+      </h3>
       <div class="form-grid">
         <ng-container *ngTemplateOutlet="textField; context: { $implicit: 'passportNumber' }" />
         <ng-container *ngTemplateOutlet="textField; context: { $implicit: 'passportIssuePlace' }" />
@@ -395,31 +438,19 @@ type TextKey =
           [label]="'students.fields.passportIssueDate' | transloco"
           for="passportIssueDate"
         >
-          <mat-form-field>
-            <input
-              matInput
-              id="passportIssueDate"
-              type="date"
-              formControlName="passportIssueDate"
-            />
-          </mat-form-field>
+          <app-date-field inputId="passportIssueDate" formControlName="passportIssueDate" />
         </app-form-field>
         <app-form-field
           [label]="'students.fields.passportExpiryDate' | transloco"
           for="passportExpiryDate"
         >
-          <mat-form-field>
-            <input
-              matInput
-              id="passportExpiryDate"
-              type="date"
-              formControlName="passportExpiryDate"
-            />
-          </mat-form-field>
+          <app-date-field inputId="passportExpiryDate" formControlName="passportExpiryDate" />
         </app-form-field>
       </div>
 
-      <h3 class="section">{{ 'students.sections.contact' | transloco }}</h3>
+      <h3 class="section" [appSectionTitle]="'students.sections.contact' | transloco">
+        {{ 'students.sections.contact' | transloco }}
+      </h3>
       <div class="form-grid">
         @for (f of contactFields; track f) {
           <ng-container *ngTemplateOutlet="textField; context: { $implicit: f }" />
@@ -428,14 +459,18 @@ type TextKey =
       <h4 class="sub">{{ 'students.sections.address' | transloco }}</h4>
       <app-address-fields [group]="form().controls.address" prefix="student-address" />
 
-      <h3 class="section">{{ 'students.sections.noor' | transloco }}</h3>
+      <h3 class="section" [appSectionTitle]="'students.sections.noor' | transloco">
+        {{ 'students.sections.noor' | transloco }}
+      </h3>
       <div class="form-grid">
         @for (f of noorFields; track f) {
           <ng-container *ngTemplateOutlet="textField; context: { $implicit: f }" />
         }
       </div>
 
-      <h3 class="section">{{ 'students.sections.social' | transloco }}</h3>
+      <h3 class="section" [appSectionTitle]="'students.sections.social' | transloco">
+        {{ 'students.sections.social' | transloco }}
+      </h3>
       <div class="form-grid">
         <app-form-field [label]="'students.fields.livesWith' | transloco" for="livesWith">
           <mat-form-field
@@ -478,14 +513,12 @@ type TextKey =
           /></mat-form-field>
         </app-form-field>
         <app-form-field [label]="'students.fields.researchDate' | transloco" for="researchDate">
-          <mat-form-field
-            ><input matInput id="researchDate" type="date" formControlName="researchDate"
-          /></mat-form-field>
+          <app-date-field inputId="researchDate" formControlName="researchDate" />
         </app-form-field>
       </div>
       <mat-checkbox
         [checked]="form().controls.hasFriendsOfSameAge.value === true"
-        (change)="form().controls.hasFriendsOfSameAge.setValue($event.checked)"
+        (change)="setHasFriends($event.checked)"
         >{{ 'students.fields.hasFriendsOfSameAge' | transloco }}</mat-checkbox
       >
       <div class="form-grid wide">
@@ -542,18 +575,14 @@ export class StudentPersonalFields {
   readonly form = input.required<StudentForm>();
   /** The student number preview under the ID ("RA" + ID, S18); empty to hide it. */
   readonly numberPrefix = input<string>('');
+  /** Off where the title of the page has the name. */
+  readonly hasNamePreview = input(true);
 
   protected readonly nationalities = Loaded.now(() => nationalityList(this.api));
   protected readonly idTypes = ID_TYPES;
   protected readonly languages = LANGUAGES;
-  protected readonly birthFields = ['birthCity', 'birthRegion', 'race'] as const;
-  protected readonly contactFields = [
-    'mobile',
-    'homePhone',
-    'workPhone',
-    'email',
-    'poBox',
-  ] as const;
+  protected readonly birthFields = BIRTH_FIELDS;
+  protected readonly contactFields = CONTACT_FIELDS;
   protected readonly noorFields = [
     'noorUsername',
     'noorEducationOffice',
@@ -569,15 +598,13 @@ export class StudentPersonalFields {
     'socialWorkerObservations',
     'notes',
   ] as const;
-  protected readonly ltrFields: readonly string[] = [
-    'mobile',
-    'homePhone',
-    'workPhone',
-    'email',
-    'poBox',
-    'passportNumber',
-    'noorUsername',
-  ];
+  protected readonly ltrFields = LTR_FIELDS;
+
+  protected setHasFriends(value: boolean): void {
+    const control = this.form().controls.hasFriendsOfSameAge;
+    control.setValue(value);
+    control.markAsDirty();
+  }
 
   protected asText(f: string): TextKey {
     return f as TextKey;

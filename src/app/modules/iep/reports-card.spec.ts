@@ -132,8 +132,8 @@ describe('the progress reports on the page of an IEP', () => {
     const page = await open(activated);
     await page.click(page.button('iep.reports.create', page.card));
     // The IEP ended on 25/06, with seven days to finish the sessions.
-    expect(page.day('last').value).toBe('2026-07-02');
-    expect(page.day('first').value).toBe('2026-04-02');
+    expect(page.day('last').value).toBe('02/07/2026');
+    expect(page.day('first').value).toBe('02/04/2026');
     await page.type('#report-first-day', '2026-06-01');
     await page.type('#report-last-day', '2026-05-01');
     const send = () => page.click(page.card.querySelector<HTMLElement>('button[type=submit]'));
@@ -204,9 +204,9 @@ describe('the progress reports on the page of an IEP', () => {
   it('can be made of a Completed IEP, up to the day it ended', async () => {
     const page = await open(completed);
     await page.click(page.button('iep.reports.create', page.card));
-    expect(page.day('last').value).toBe('2026-06-01');
+    expect(page.day('last').value).toBe('01/06/2026');
     // It goes back to its start and not further.
-    expect(page.day('first').value).toBe('2026-03-12');
+    expect(page.day('first').value).toBe('12/03/2026');
   });
 
   it('are only read by who does not supervise', async () => {

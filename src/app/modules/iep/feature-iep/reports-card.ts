@@ -20,8 +20,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AppDatePipe,
   HasUnsavedChanges,
-  LoadFailed,
   Loaded,
+  LoadFailed,
+  SectionTitle,
   Tag,
   guardianNames,
   listText,
@@ -63,11 +64,19 @@ interface ListedReport extends ProgressReportSummary {
     RouterLink,
     Tag,
     TranslocoPipe,
+    SectionTitle,
   ],
   template: `
     <section class="card">
       <div class="title">
-        <h2 #heading class="card-title" tabindex="-1">{{ 'iep.reports.title' | transloco }}</h2>
+        <h2
+          #heading
+          class="card-title"
+          tabindex="-1"
+          [appSectionTitle]="'iep.reports.title' | transloco"
+        >
+          {{ 'iep.reports.title' | transloco }}
+        </h2>
         @if (canCreate() && !place.opened()) {
           <button matButton="outlined" type="button" (click)="open()">
             {{ 'iep.reports.create' | transloco }}
@@ -120,7 +129,7 @@ interface ListedReport extends ProgressReportSummary {
                   <app-tag>{{ 'iep.reports.olderVersion' | transloco }}</app-tag>
                 }
                 @if (r.dataChanged) {
-                  <app-tag tone="gold">{{ 'iep.report.dataChanged.title' | transloco }}</app-tag>
+                  <app-tag tone="waiting">{{ 'iep.report.dataChanged.title' | transloco }}</app-tag>
                 }
               </div>
               <div class="muted">

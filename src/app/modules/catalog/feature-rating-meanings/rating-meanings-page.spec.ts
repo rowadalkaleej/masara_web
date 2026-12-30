@@ -224,7 +224,7 @@ describe('RatingMeaningsPage', () => {
       [{ path: 'catalog/rating-meanings', component: RatingMeaningsPage }],
       READER,
     );
-    expect(el.querySelector('mat-progress-bar')).not.toBeNull();
+    expect(el.querySelector('app-skeleton')).not.toBeNull();
   });
 
   it('gives a reader no review action, and the history only with the audit permission', async () => {

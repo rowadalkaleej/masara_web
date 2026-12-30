@@ -19,6 +19,7 @@ import {
   PageQuery,
   StatusBadge,
   translationChanges,
+  Tag,
 } from '@shared';
 import { IdentityApi, RoleListQuery } from '../data-access/identity.api';
 import { AccessLevel, Page, RoleListItem } from '../data-access/models';
@@ -47,6 +48,7 @@ import { LocalNamePipe } from '../ui/local-name';
     MatInput,
     MatSelect,
     MatOption,
+    Tag,
   ],
   template: `
     <app-page-header
@@ -80,7 +82,6 @@ import { LocalNamePipe } from '../ui/local-name';
           <mat-select
             [ngModel]="level()"
             (ngModelChange)="setFilter(level, $event)"
-            [placeholder]="'identity.roles.level' | transloco"
             [aria-label]="'identity.roles.level' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.common.allLevels' | transloco }}</mat-option>
@@ -98,7 +99,6 @@ import { LocalNamePipe } from '../ui/local-name';
           <mat-select
             [ngModel]="status()"
             (ngModelChange)="setFilter(status, $event)"
-            [placeholder]="'identity.common.status' | transloco"
             [aria-label]="'identity.common.status' | transloco"
           >
             <mat-option [value]="null">{{ 'identity.common.allStatuses' | transloco }}</mat-option>
@@ -124,7 +124,7 @@ import { LocalNamePipe } from '../ui/local-name';
           @case ('name') {
             <a [routerLink]="row.id">{{ row | localName }}</a>
             @if (row.isSystem) {
-              <span class="tag">{{ 'identity.roles.system' | transloco }}</span>
+              <app-tag class="tag">{{ 'identity.roles.system' | transloco }}</app-tag>
             }
           }
           @case ('level') {
@@ -144,11 +144,6 @@ import { LocalNamePipe } from '../ui/local-name';
   styles: `
     .tag {
       margin-inline-start: 8px;
-      font-size: 12px;
-      color: var(--color-text-muted);
-      border: 1px solid var(--color-border);
-      border-radius: 4px;
-      padding-inline: 5px;
     }
   `,
 })
@@ -163,7 +158,7 @@ export class RolesList {
   protected readonly level = signal<AccessLevel | null>(null);
   protected readonly status = signal<'active' | 'inactive' | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(false);
+  protected readonly loading = signal(true);
 
   private readonly translations = translationChanges();
 

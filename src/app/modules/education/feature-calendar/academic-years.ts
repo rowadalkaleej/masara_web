@@ -6,31 +6,38 @@ import { MatIcon } from '@angular/material/icon';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, AuthService, NotificationService } from '@core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   AuditTable,
   ConfirmService,
+  DataTable,
+  DataTableColumn,
   EmptyState,
+  LoadFailed,
   LocalNamePipe,
   PageHeader,
+  Skeleton,
   Tag,
   TagTone,
   inlineApiErrorKey,
+  translationChanges,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { AcademicYearDetails, AcademicYearItem, TermItem, YearStatus } from '../data-access/models';
 import { P } from '../data-access/permissions';
+import { DayRangePipe } from '../ui/day';
 import { TermDialog, TermDialogData, YearDialog, YearDialogData } from '../ui/calendar-dialogs';
 import { TermTimeline } from '../ui/term-timeline';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 export const YEAR_TONE: Record<string, TagTone> = {
   Planned: 'neutral',
   Active: 'success',
-  Completed: 'primary',
+  Completed: 'information',
   Archived: 'neutral',
   Current: 'success',
-  Closed: 'primary',
+  Closed: 'information',
 };
 
 /** The academic years of the one calendar (FR-EDU-001), with their lifecycle states; one is Active at a time. */
@@ -44,6 +51,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
     EmptyState,
     Tag,
     LocalNamePipe,
+    DayRangePipe,
     MatButton,
     MatIcon,
     MatSlideToggle,
@@ -52,6 +60,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
     <app-page-header
       [title]="'education.years.title' | transloco"
       [subtitle]="'education.years.subtitle' | transloco"
+      [above]="above"
     >
       <div actions>
         @if (canManage()) {
@@ -70,7 +79,7 @@ export const YEAR_TONE: Record<string, TagTone> = {
       @for (y of years(); track y.id) {
         <a class="row" [routerLink]="y.id">
           <strong>{{ y | localName }}</strong>
-          <span class="muted" dir="ltr">{{ y.startDate }} → {{ y.endDate }}</span>
+          <span class="muted">{{ y.startDate | dayRange: y.endDate }}</span>
           <app-tag [tone]="tone[y.status]">{{
             'education.status.' + y.status | transloco
           }}</app-tag>
@@ -110,6 +119,7 @@ export class AcademicYears {
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly tone = YEAR_TONE;
   protected readonly archived = signal(false);
@@ -142,17 +152,26 @@ export class AcademicYears {
   imports: [
     TranslocoPipe,
     PageHeader,
+    DataTable,
+    EmptyState,
     Tag,
     LocalNamePipe,
+    DayRangePipe,
     TermTimeline,
     AuditTable,
+    LoadFailed,
+    Skeleton,
     MatButton,
     MatIconButton,
     MatIcon,
   ],
   template: `
     @if (year(); as y) {
-      <app-page-header [title]="y | localName" [subtitle]="y.startDate + ' → ' + y.endDate">
+      <app-page-header
+        [title]="y | localName"
+        [subtitle]="y.startDate | dayRange: y.endDate"
+        [above]="above"
+      >
         <div actions class="actions">
           @if (canManage()) {
             @if (y.status !== 'Archived') {
@@ -195,63 +214,52 @@ export class AcademicYears {
           }
         </div>
         <app-term-timeline [start]="y.startDate" [end]="y.endDate" [terms]="y.terms" />
-        <table class="terms">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>{{ 'definitions.fields.name' | transloco }}</th>
-              <th>{{ 'education.fields.kind' | transloco }}</th>
-              <th>{{ 'education.fields.dates' | transloco }}</th>
-              <th>{{ 'definitions.fields.status' | transloco }}</th>
-              <th>
-                <span class="sr-only">{{ 'common.actions' | transloco }}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of y.terms; track t.id) {
-              <tr>
-                <td>{{ t.sequence }}</td>
-                <td>{{ t | localName }}</td>
-                <td>{{ 'education.terms.kinds.' + t.kind | transloco }}</td>
-                <td dir="ltr">{{ t.startDate }} → {{ t.endDate }}</td>
-                <td>
-                  <app-tag [tone]="tone[t.status] ?? 'neutral'">{{
-                    'education.status.' + t.status | transloco
-                  }}</app-tag>
-                </td>
-                <td>
-                  @if (canManage() && y.status !== 'Archived') {
-                    <button
-                      matIconButton
-                      type="button"
-                      (click)="editTerm(y, t)"
-                      [attr.aria-label]="
-                        ('definitions.actions.edit' | transloco) + ' ' + (t | localName)
-                      "
-                    >
-                      <mat-icon svgIcon="edit" />
-                    </button>
-                    <button
-                      matIconButton
-                      type="button"
-                      (click)="deleteTerm(t)"
-                      [attr.aria-label]="
-                        ('definitions.actions.delete' | transloco) + ' ' + (t | localName)
-                      "
-                    >
-                      <mat-icon svgIcon="delete" />
-                    </button>
-                  }
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="6" class="muted">{{ 'education.terms.empty' | transloco }}</td>
-              </tr>
+        <app-data-table class="terms" [columns]="columns()" [items]="y.terms" [paginated]="false">
+          <ng-template #cell let-t let-column="column">
+            @switch (column.field) {
+              @case ('sequence') {
+                {{ t.sequence }}
+              }
+              @case ('name') {
+                {{ t | localName }}
+              }
+              @case ('kind') {
+                {{ 'education.terms.kinds.' + t.kind | transloco }}
+              }
+              @case ('dates') {
+                {{ t.startDate | dayRange: t.endDate }}
+              }
+              @case ('status') {
+                <app-tag [tone]="tone[t.status] ?? 'neutral'">{{
+                  'education.status.' + t.status | transloco
+                }}</app-tag>
+              }
+              @case ('actions') {
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="editTerm(y, t)"
+                  [attr.aria-label]="
+                    ('definitions.actions.edit' | transloco) + ' ' + (t | localName)
+                  "
+                >
+                  <mat-icon svgIcon="edit" />
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="deleteTerm(t)"
+                  [attr.aria-label]="
+                    ('definitions.actions.delete' | transloco) + ' ' + (t | localName)
+                  "
+                >
+                  <mat-icon svgIcon="delete" />
+                </button>
+              }
             }
-          </tbody>
-        </table>
+          </ng-template>
+          <app-empty-state empty [title]="'education.terms.empty' | transloco" />
+        </app-data-table>
       </section>
       @if (canViewHistory()) {
         <section class="card">
@@ -259,6 +267,10 @@ export class AcademicYears {
           <app-audit-table [load]="history" />
         </section>
       }
+    } @else if (failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -287,23 +299,8 @@ export class AcademicYears {
       font-weight: 600;
     }
     .terms {
-      inline-size: 100%;
-      border-collapse: collapse;
+      display: block;
       margin-block-start: 12px;
-    }
-    .terms th,
-    .terms td {
-      text-align: start;
-      padding: 6px 8px;
-      border-block-end: 1px solid var(--color-border);
-      font-size: 13px;
-    }
-    .sr-only {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
     }
   `,
 })
@@ -313,9 +310,16 @@ export class AcademicYearDetailsPage {
   private readonly dialog = inject(MatDialog);
   private readonly confirm = inject(ConfirmService);
   private readonly notifications = inject(NotificationService);
+  private readonly transloco = inject(TranslocoService);
+  private readonly translations = translationChanges();
 
   readonly id = input.required<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.years.title', link: '/education/academic-years' },
+  ];
   private readonly reload = signal(0);
+  protected readonly failed = signal(false);
 
   protected readonly tone = YEAR_TONE;
   protected readonly lifecycle: YearStatus[] = ['Planned', 'Active', 'Completed', 'Archived'];
@@ -324,13 +328,40 @@ export class AcademicYearDetailsPage {
 
   protected readonly year = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) => this.api.year(id).pipe(catchError(() => of(null)))),
+      switchMap(([id]) => {
+        this.failed.set(false);
+        return this.api.year(id).pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return of(null);
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
 
+  protected readonly columns = computed<DataTableColumn[]>(() => {
+    this.translations();
+    const t = (key: string) => this.transloco.translate(key);
+    return [
+      { field: 'sequence', header: '#', width: '4rem' },
+      { field: 'name', header: t('definitions.fields.name'), isTitle: true },
+      { field: 'kind', header: t('education.fields.kind'), noWrap: true },
+      { field: 'dates', header: t('education.fields.dates') },
+      { field: 'status', header: t('definitions.fields.status'), width: '8rem', noWrap: true },
+      ...(this.canManage() && this.year()?.status !== 'Archived'
+        ? [{ field: 'actions', header: t('common.actions'), width: '8rem', numeric: true }]
+        : []),
+    ];
+  });
+
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('AcademicYear', this.id(), page, pageSize);
+
+  protected tryAgain(): void {
+    this.reload.update((n) => n + 1);
+  }
 
   protected actionsFor(status: YearStatus): ('activate' | 'complete' | 'archive')[] {
     switch (status) {

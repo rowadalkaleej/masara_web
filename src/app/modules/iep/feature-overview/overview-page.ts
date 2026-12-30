@@ -6,8 +6,6 @@ import {
   input,
   linkedSignal,
 } from '@angular/core';
-import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { LanguageService, NavBadgesService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { PageHeader, localName } from '@shared';
@@ -18,13 +16,13 @@ import { Overview } from './overview';
 @Component({
   selector: 'app-overview-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, Overview, PageHeader, RouterLink, TranslocoPipe],
+  imports: [Overview, PageHeader, TranslocoPipe],
   template: `
-    <app-page-header [title]="'iep.overview.title' | transloco" [subtitle]="branch()">
-      <div actions>
-        <a matButton="outlined" routerLink="/home">{{ 'iep.overview.back' | transloco }}</a>
-      </div>
-    </app-page-header>
+    <app-page-header
+      [title]="'iep.overview.title' | transloco"
+      [subtitle]="branch()"
+      [above]="[{ labelKey: 'nav.home', link: '/home' }]"
+    />
     <app-overview
       [branchId]="branchId()"
       (opened)="shown.set($event)"
