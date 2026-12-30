@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { NotificationService } from '@core';
 import { ConfirmService } from '@shared';
@@ -38,6 +39,7 @@ describe('a report request', () => {
       published?: PublishedReport[];
       requests?: Partial<Record<keyof ReportRequestsApi, unknown>>;
       confirms?: boolean;
+      isPhone?: boolean;
     } = {},
   ) {
     const now = { stored };
@@ -65,6 +67,10 @@ describe('a report request', () => {
       providers: [
         { provide: ReportRequestsApi, useValue: requests },
         { provide: ConfirmService, useValue: { ask } },
+        {
+          provide: BreakpointObserver,
+          useValue: { observe: () => of({ matches: options.isPhone ?? false }) },
+        },
       ],
     });
     return {
@@ -141,6 +147,20 @@ describe('a report request', () => {
       expect(page.requests.remove).toHaveBeenCalledExactlyOnceWith('c1', 'r1');
       expect(page.line()).toBeNull();
       expect(page.success).toHaveBeenCalledWith('conversations.reportRequest.remove.done');
+    });
+
+    it.each([
+      ['conversations.conversation.refresh', { canClose: false }],
+      ['common.more', { canReadAudit: true, canActOnHistory: true }],
+    ])('gives the focus to %s on a phone once the line is gone', async (button, may) => {
+      const page = await open(
+        { ...forSupervisor, ...may, lines: [linkedReport] },
+        { isPhone: true },
+      );
+      buttonIn(page.line()!, NAME)!.focus();
+      await page.press(NAME);
+      expect(page.line()).toBeNull();
+      expect(document.activeElement).toBe(buttonIn(page.el, button));
     });
 
     it('names the report and what happens before it takes the report out', async () => {

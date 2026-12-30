@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { guardianOf, overflow, signInAsGuardian } from '../diagnosis/guardian-support';
-import { choose, dayFromNow, expect, expectNoViolations, run, test } from '../support';
+import { choose, dayFromNow, expect, expectNoViolations, openMore, run, test } from '../support';
 import {
   activate,
   sessionPaths,
@@ -167,6 +167,24 @@ test('a guardian asks for a progress report, and a Supervisor answers with a new
     await expect(report(guardian)).toHaveCount(0);
     // The status stays.
     await expect(guardian.locator('app-conversation-status')).toHaveText('بانتظار ردك');
+  });
+
+  await test.step('on a phone the menu that has "Refresh" gets the focus then', async () => {
+    await answers.getByRole('button', { name: 'Link a published report' }).click();
+    await choose(dialogOf(page).locator('#link-report'), /^Report from/);
+    await dialogOf(page).getByRole('button', { name: 'Link the report' }).click();
+    await expect(report(page)).toBeVisible();
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await report(page)
+      .getByRole('button', { name: /^Remove/ })
+      .click();
+    await dialogOf(page).getByRole('button', { name: 'Remove' }).click();
+    await expect(report(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
+    await expect((await openMore(page)).getByRole('menuitem', { name: 'Refresh' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.setViewportSize(size);
   });
 
   await test.step('the line of a withdrawn report says so, and does not open for the guardian', async () => {
