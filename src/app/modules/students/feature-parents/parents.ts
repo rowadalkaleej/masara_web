@@ -8,6 +8,7 @@ import { RouterLink } from '@angular/router';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
+  AppDatePipe,
   DataTable,
   DataTableColumn,
   EmptyState,
@@ -150,6 +151,7 @@ export class ParentsList {
   imports: [
     RouterLink,
     TranslocoPipe,
+    AppDatePipe,
     PageHeader,
     Tag,
     StudentNamePipe,
@@ -178,6 +180,14 @@ export class ParentsList {
           <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
           <dd>
             <bdi dir="ltr">{{ d.parent.nationalId ?? '—' }}</bdi>
+          </dd>
+          <dt>{{ 'students.fields.idIssueDate' | transloco }}</dt>
+          <dd>
+            <bdi>{{ d.parent.person.idIssueDate | appDate }}</bdi>
+          </dd>
+          <dt>{{ 'students.fields.idExpiryDate' | transloco }}</dt>
+          <dd>
+            <bdi>{{ d.parent.person.idExpiryDate | appDate }}</bdi>
           </dd>
           <dt>{{ 'students.guardians.occupation' | transloco }}</dt>
           <dd>{{ d.parent.occupation ?? '—' }}</dd>

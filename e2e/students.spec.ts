@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { faults } from './design-faults';
+import { guardianOf } from './diagnosis/guardian-support';
 import {
   AHMED,
   ApiAs,
@@ -221,6 +222,49 @@ test('a student is registered with a new father through the screens', async ({ p
   await expect(page.getByText(`RA${idNumber}`).first()).toBeVisible();
   await page.getByRole('tab', { name: 'Family', exact: true }).click();
   await expect(page.getByText(parentEmail).first()).toBeVisible();
+});
+
+test('the dates on the ID of a guardian outlive a save that does not touch them', async ({
+  page,
+  request,
+}) => {
+  const ahmed = await ApiAs.signIn(request, AHMED);
+  const studentId = await applicant(ahmed, 'GuardianDates');
+  await guardianOf(request, ahmed, studentId, 'guardian-dates', 410);
+  await signIn(page, AHMED);
+  await page.goto(`/students/${studentId}`);
+  await page.getByRole('tab', { name: 'Family', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const issued = dialog.getByLabel('ID issue date');
+  const expires = dialog.getByLabel('ID expiry date');
+  const edit = () => page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const save = async () => {
+    const saved = page.waitForResponse(
+      (r) => r.request().method() === 'PUT' && r.url().includes('/parents/'),
+    );
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    expect((await saved).status()).toBe(200);
+    await expect(dialog).toHaveCount(0);
+  };
+
+  await edit();
+  await expect(issued).toHaveValue('');
+  await fillDate(issued, '2020-03-01');
+  await fillDate(expires, '2020-02-29');
+  await expires.blur();
+  await expect(dialog.getByText(/^Choose .*01\/03\/2020.* or a later date\.$/)).toBeVisible();
+  await fillDate(expires, '2030-02-28');
+  await expectNoViolations(page, 'dialog of a guardian');
+  await save();
+
+  // Without a look at them.
+  await edit();
+  await dialog.getByLabel('Occupation').fill('Engineer');
+  await save();
+
+  await edit();
+  await expect(issued).toHaveValue('01/03/2020');
+  await expect(expires).toHaveValue('28/02/2030');
 });
 
 test('personal data opens as text, and a change is never lost without a word', async ({

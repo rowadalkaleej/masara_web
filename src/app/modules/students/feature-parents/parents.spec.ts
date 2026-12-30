@@ -48,8 +48,10 @@ describe('the page of a parent', () => {
         answers.at(-1)!.error({ status } as ApiError);
         await fixture.whenStable();
       },
-      answer: async () => {
-        answers.at(-1)!.next(details);
+      answer: async (person = {}) => {
+        answers
+          .at(-1)!
+          .next({ ...details, parent: { ...details.parent, person } } as ParentDetails);
         await fixture.whenStable();
       },
       retry: async () => {
@@ -79,5 +81,18 @@ describe('the page of a parent', () => {
     await page.fail(404);
     expect(page.el.textContent).toContain('students.parents.notFound');
     expect(page.el.querySelector('button')).toBeNull();
+  });
+
+  it('has the dates of the ID below its number, and a dash for one that is not known', async () => {
+    const page = await open();
+    await page.answer({ idIssueDate: '2020-03-01', idExpiryDate: null });
+    const labels = [...page.el.querySelectorAll('dt')].map((dt) => dt.textContent);
+    const at = labels.indexOf('students.fields.idNumber');
+    expect(labels.slice(at + 1, at + 3)).toEqual([
+      'students.fields.idIssueDate',
+      'students.fields.idExpiryDate',
+    ]);
+    const values = [...page.el.querySelectorAll('dd')].map((dd) => dd.textContent.trim());
+    expect(values.slice(at + 1, at + 3)).toEqual(['01/03/2020', '—']);
   });
 });
