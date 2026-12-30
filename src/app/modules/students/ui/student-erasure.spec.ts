@@ -1,16 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { StudentDetails } from '../data-access/models';
+import { Router } from '@angular/router';
 import { SP } from '../data-access/permissions';
-import { BASE, DECIDES, hands, pageOf, request, setUp } from '../feature-erasure/testing';
-import { StudentErasure } from './student-erasure';
-
-const student = (dateOfBirth = '2016-03-10') =>
-  ({
-    id: 's1',
-    fullNameAr: 'سالم خالد',
-    fullNameEn: 'Salem Khaled',
-    dateOfBirth,
-  }) as StudentDetails;
+import { BASE, DECIDES, openStudentFile, pageOf, request, setUp } from '../feature-erasure/testing';
 
 const RECORD = `${BASE}/s1/erasure-requests`;
 
@@ -19,38 +10,33 @@ describe('erasure on the student file', () => {
     permissions = DECIDES as readonly string[],
     requests = [] as (typeof request)[],
     holds = [] as object[],
-    dateOfBirth = undefined as string | undefined,
+    dateOfBirth = '2016-03-10',
   } = {}) {
     const { http, asked } = await setUp({ permissions });
-    const fixture = TestBed.createComponent(StudentErasure);
-    fixture.componentRef.setInput('student', student(dateOfBirth));
-    const el = fixture.nativeElement as HTMLElement;
-    const on = hands(
-      http,
-      () => el,
-      () => fixture.detectChanges(),
-    );
+    const on = await openStudentFile(http, { dateOfBirth });
     await on.answer(`${BASE}/erasure-requests`, pageOf(...requests));
     if (permissions.includes(SP.erasureDecide)) await on.answer(`${BASE}/erasure-holds`, holds);
-    return { ...on, el, http, asked };
+    return { ...on, http, asked };
   }
 
   it('offers who records a request nothing about holds', async () => {
-    const { button, http } = await open({ permissions: [SP.erasureRequest] });
-    expect(button('request.record')).toBeDefined();
-    expect(button('hold.action')).toBeUndefined();
+    const { offered, http } = await open({ permissions: [SP.erasureRequest] });
+    expect(await offered()).toEqual(['students.erasure.request.record']);
     http.expectNone(`${BASE}/erasure-holds`);
   });
 
   it('leads to the request that is open, in place of recording another', async () => {
-    const { el, button } = await open({ requests: [request] });
-    expect(button('request.record')).toBeUndefined();
-    expect(el.querySelector('a[href="/students/erasure"]')).not.toBeNull();
+    const { offered, choose } = await open({ requests: [request] });
+    expect(await offered()).toEqual([
+      ...['students.erasure.request.isOpen', 'students.erasure.hold.action'],
+    ]);
+    await choose('request.isOpen');
+    expect(TestBed.inject(Router).url).toBe('/students/erasure');
   });
 
   it('records a request of a guardian', async () => {
-    const { press, answer, tick, type, submit, sent, settle, dialog, http } = await open();
-    await press('request.record');
+    const { choose, answer, tick, type, submit, sent, settle, dialog, http } = await open();
+    await choose('request.record');
     await answer(`${BASE}/s1/parents`, [{ userId: 'g1', parent: { fullName: 'خالد محمد' } }]);
     await submit();
     http.expectNone(RECORD);
@@ -72,10 +58,10 @@ describe('erasure on the student file', () => {
   });
 
   it('asks for the proof of the guardianship once the student is 18, but not of the student', async () => {
-    const { press, answer, tick, type, submit, sent, dialog, http } = await open({
+    const { choose, answer, tick, type, submit, sent, dialog, http } = await open({
       dateOfBirth: '2005-01-01',
     });
-    await press('request.record');
+    await choose('request.record');
     await answer(`${BASE}/s1/parents`, []);
     await tick('input[value=Student]');
     expect(dialog().querySelector('#erasure-proof')).toBeNull();
@@ -96,7 +82,7 @@ describe('erasure on the student file', () => {
 
   it('asks for the proof when the API does, whatever age was counted here', async () => {
     const page = await open();
-    await page.press('request.record');
+    await page.choose('request.record');
     await page.answer(`${BASE}/s1/parents`, []);
     await page.tick('input[value=FormerGuardian]');
     await page.type('#erasure-name', 'Aunt Noura');
@@ -115,15 +101,31 @@ describe('erasure on the student file', () => {
   });
 
   it('shows the hold that stands, with its reason, and lifts it', async () => {
-    const { el, press, sent, answer, button, asked } = await open({
+    const { el, choose, sent, answer, offered, asked } = await open({
       holds: [{ reason: 'CourtCase' }],
     });
-    expect(el.textContent).toContain('hold.stands');
-    expect(button('hold.action')).toBeUndefined();
-    await press('hold.lift');
+    expect(el.querySelector('.meta')!.textContent).toContain('hold.stands');
+    expect(await offered()).toEqual([
+      'students.erasure.request.record',
+      'students.erasure.hold.lift',
+    ]);
+    await choose('hold.lift');
     expect(asked).toHaveLength(1);
     (await sent(`${BASE}/s1/erasure-hold/lift`)).flush(null);
     await answer(`${BASE}/erasure-holds`, []);
-    expect(button('hold.action')).toBeDefined();
+    expect(await offered()).toEqual([
+      'students.erasure.request.record',
+      'students.erasure.hold.action',
+    ]);
+    expect(el.textContent).not.toContain('hold.stands');
+  });
+
+  it('gives the focus back to the menu once a dialog is cancelled', async () => {
+    const { el, choose, press, dialog, settle } = await open();
+    await choose('hold.action');
+    expect(dialog().contains(document.activeElement)).toBe(true);
+    await press('common.cancel', dialog());
+    await settle();
+    expect(document.activeElement).toBe(el.querySelector('app-page-header [aria-haspopup=menu]'));
   });
 });

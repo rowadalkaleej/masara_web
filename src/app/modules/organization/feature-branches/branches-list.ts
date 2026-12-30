@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatFormField, MatPrefix } from '@angular/material/form-field';
@@ -10,11 +10,12 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, debounceTime, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  Loaded,
   HasPermissionDirective,
   LocalNamePipe,
   PageHeader,
@@ -22,7 +23,7 @@ import {
   StatusBadge,
   translationChanges,
 } from '@shared';
-import { BranchListItem, BranchListQuery, Page } from '../data-access/models';
+import { BranchListItem, BranchListQuery } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { P } from '../data-access/permissions';
 import { BranchStatusService } from '../ui/branch-status.service';
@@ -120,12 +121,14 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
 
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="paging().page"
       [pageSize]="paging().pageSize"
       [sort]="paging().sort"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       (pageChange)="paging.set($event)"
     >
       <ng-template #cell let-row let-column="column">
@@ -187,8 +190,6 @@ export class BranchesList {
   protected readonly city = signal<string | null>(null);
   protected readonly status = signal<'active' | 'inactive' | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20, sort: 'code' });
-  protected readonly loading = signal(true);
-  private readonly reload = signal(0);
 
   protected readonly cities = toSignal(this.api.cities().pipe(catchError(() => of<string[]>([]))), {
     initialValue: [],
@@ -217,7 +218,6 @@ export class BranchesList {
   });
 
   private readonly query = computed<BranchListQuery>(() => {
-    this.reload();
     const paging = this.paging();
     return {
       ...paging,
@@ -229,30 +229,7 @@ export class BranchesList {
     };
   });
 
-  protected readonly result = toSignal(
-    toObservable(this.query).pipe(
-      debounceTime(250),
-      switchMap((query) => {
-        this.loading.set(true);
-        return this.api.branches(query).pipe(
-          catchError(() =>
-            of<Page<BranchListItem>>({
-              items: [],
-              page: 1,
-              pageSize: query.pageSize,
-              totalCount: 0,
-            }),
-          ),
-          map((page) => {
-            this.loading.set(false);
-            return page;
-          }),
-        );
-      }),
-      startWith<Page<BranchListItem>>({ items: [], page: 1, pageSize: 20, totalCount: 0 }),
-    ),
-    { requireSync: true },
-  );
+  protected readonly list = Loaded.paged(() => this.api.branches(this.query()));
 
   protected setFilter<T>(target: { set(value: T): void }, value: T): void {
     target.set(value);
@@ -261,7 +238,7 @@ export class BranchesList {
 
   protected async toggle(row: BranchListItem): Promise<void> {
     if (await this.status$.toggle(row)) {
-      this.reload.update((n) => n + 1);
+      this.list.reload();
     }
   }
 }

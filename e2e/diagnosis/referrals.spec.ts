@@ -4,6 +4,7 @@ import {
   MOHAMED,
   applicant,
   expect,
+  openMore,
   run,
   signIn,
   switchBranch,
@@ -47,7 +48,9 @@ test('an administrator is not offered to refer a student', async ({ page, reques
   const studentId = await applicant(await ApiAs.signIn(request, AHMED), 'Referral');
   await signIn(page, AHMED);
   await page.goto(`/students/${studentId}`);
-  // The status button is in the same row, so the row is complete when it shows.
-  await expect(page.getByRole('button', { name: 'Change status', exact: true })).toBeVisible();
+  // The file is complete when its menu has the status.
+  const menu = await openMore(page);
+  await expect(menu.getByRole('menuitem', { name: 'Change status', exact: true })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Refer', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Refer', exact: true })).toHaveCount(0);
 });

@@ -5,19 +5,17 @@ import {
   ERASURE_REFUSALS,
   HOLD_REASONS,
 } from '@modules/students/data-access/erasure.models';
-import { StudentDetails } from '@modules/students/data-access/models';
 import {
   BASE,
   ended,
   erased,
-  hands,
   openErasure,
+  openStudentFile,
   preview,
   request,
   setUp,
 } from '@modules/students/feature-erasure/testing';
 import { studentsErrorKey } from '@modules/students/ui/student-ui';
-import { StudentErasure } from '@modules/students/ui/student-erasure';
 import { PermissionMatrix } from '@modules/identity/ui/permission-matrix';
 import arConfiguration from '../../public/i18n/configuration/ar.json';
 import enConfiguration from '../../public/i18n/configuration/en.json';
@@ -156,24 +154,15 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
 
   it('names everything on the student file', async () => {
     const { http } = await setUp({ language, translations });
-    const fixture = TestBed.createComponent(StudentErasure);
-    fixture.componentRef.setInput('student', {
-      id: 's1',
-      fullNameAr: 'سالم',
-      fullNameEn: 'Salem',
-      dateOfBirth: '2000-01-01',
-    } as StudentDetails);
-    const el = fixture.nativeElement as HTMLElement;
-    const on = hands(
-      http,
-      () => el,
-      () => fixture.detectChanges(),
-    );
+    const on = await openStudentFile(http, { dateOfBirth: '2000-01-01' });
     await on.answer(`${BASE}/erasure-requests`, { totalCount: 0 });
     await on.answer(`${BASE}/erasure-holds`, []);
-    expect(allTexts(el)).not.toMatch(KEY);
+    expect(allTexts(on.el)).not.toMatch(KEY);
     const text = translations.students.erasure;
-    await on.press(text.request.record);
+    const offered = await on.offered();
+    expect(offered.length).toBeGreaterThan(0);
+    for (const name of offered) expect(name).not.toMatch(KEY);
+    await on.choose(text.request.record);
     await on.answer(`${BASE}/s1/parents`, []);
     for (const asker of ERASURE_ASKERS) {
       await on.tick(`input[value=${asker}]`);
@@ -181,12 +170,12 @@ describe.each(LANGUAGES)('erasing student data in $language', ({ language, trans
     }
     await on.press(translations.common.cancel, on.dialog());
     await on.answer(`${BASE}/erasure-requests`, { totalCount: 1 });
-    await on.press(text.hold.action);
+    await on.choose(text.hold.action);
     expect(allTexts(on.dialog())).not.toMatch(KEY);
     await on.press(translations.common.cancel, on.dialog());
     await on.answer(`${BASE}/erasure-holds`, [{ reason: HOLD_REASONS[0] }]);
-    expect(el.textContent).toContain(text.hold.reasons.CourtCase);
-    expect(allTexts(el)).not.toMatch(KEY);
+    expect(on.el.textContent).toContain(text.hold.reasons.CourtCase);
+    expect(allTexts(on.el)).not.toMatch(KEY);
   });
 
   it.each([

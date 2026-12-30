@@ -1,19 +1,27 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
-  signal,
   viewChildren,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { MY_CHILD_CARDS } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, EmptyState, HasUnsavedChanges, HijriPipe, PageHeader } from '@shared';
-import { catchError, map, of, switchMap } from 'rxjs';
-import { FamilyDetails, MyChildDetails, MyChildItem, YearResults } from '../data-access/models';
+import {
+  AppDatePipe,
+  EmptyState,
+  HasUnsavedChanges,
+  HijriPipe,
+  LoadFailed,
+  Loaded,
+  PageHeader,
+  Skeleton,
+} from '@shared';
+import { answered } from '../data-access/answer';
+import { FamilyDetails, MyChildDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { GuardianCard } from '../feature-students/file-tabs';
 import { ExtensionOutlet } from '../ui/extension-outlet';
@@ -31,6 +39,8 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
     TranslocoPipe,
     PageHeader,
     EmptyState,
+    LoadFailed,
+    Skeleton,
     StudentPhoto,
     StudentNamePipe,
     LocalPairPipe,
@@ -40,7 +50,9 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
       [title]="'students.myChildren.title' | transloco"
       [subtitle]="'students.myChildren.subtitle' | transloco"
     />
-    @if (children(); as list) {
+    @if (children.failed()) {
+      <app-load-failed (retry)="children.reload()" />
+    } @else if (children.value(); as list) {
       <ul class="cards">
         @for (c of list; track c.studentId) {
           <li>
@@ -69,6 +81,8 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
       @if (!list.length) {
         <app-empty-state [title]="'students.myChildren.empty' | transloco" />
       }
+    } @else {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
@@ -98,10 +112,7 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
 })
 export class MyChildren {
   private readonly api = inject(StudentsApi);
-  protected readonly children = toSignal(
-    this.api.myChildren().pipe(catchError(() => of([] as MyChildItem[]))),
-    { initialValue: null },
-  );
+  protected readonly children = Loaded.now(() => this.api.myChildren());
 }
 
 /** A child's file for the parent (S7): Personal, Family, Enrolment and Grades (published only), read-only. */
@@ -119,6 +130,8 @@ export class MyChildren {
     StatusTag,
     StudentPhoto,
     GuardianCard,
+    LoadFailed,
+    Skeleton,
     ResultsView,
     MatTabGroup,
     MatTab,
@@ -132,6 +145,9 @@ export class MyChildren {
         <p>{{ 'students.myChildren.notFound' | transloco }}</p>
         <a routerLink="/my-children">{{ 'students.myChildren.title' | transloco }}</a>
       </div>
+    } @else if (file.failed()) {
+      <app-page-header [title]="'students.myChildren.title' | transloco" />
+      <app-load-failed (retry)="file.reload()" />
     }
     @if (child(); as d) {
       <app-page-header
@@ -231,9 +247,15 @@ export class MyChildren {
         </mat-tab>
         <mat-tab [label]="'students.tabs.grades' | transloco">
           <ng-template matTabContent>
-            <div class="tab has-gap">
+            <div class="tab has-gap grades">
               <p class="muted">{{ 'students.myChildren.publishedOnly' | transloco }}</p>
-              <app-results-view [results]="results()" [showStatus]="false" />
+              @if (results.value(); as known) {
+                <app-results-view [results]="known" [showStatus]="false" />
+              } @else if (results.failed()) {
+                <app-load-failed (retry)="results.reload()" />
+              } @else {
+                <app-skeleton kind="list" />
+              }
             </div>
           </ng-template>
         </mat-tab>
@@ -295,32 +317,13 @@ export class MyChild implements HasUnsavedChanges {
   protected readonly cards = (inject(MY_CHILD_CARDS, { optional: true }) ?? []).flat();
   private readonly outlets = viewChildren(ExtensionOutlet);
   readonly id = input.required<string>();
-  protected readonly missing = signal(false);
-  protected readonly child = toSignal(
-    toObservable(this.id).pipe(
-      switchMap((id) =>
-        this.api.myChild(id).pipe(
-          map((d) => {
-            this.missing.set(false);
-            return d;
-          }),
-          catchError(() => {
-            this.missing.set(true);
-            return of(null);
-          }),
-        ),
-      ),
-    ),
-    { initialValue: null },
+  protected readonly file = Loaded.following(
+    () => answered(this.api.myChild(this.id()), 404),
+    this.id,
   );
-  protected readonly results = toSignal(
-    toObservable(this.id).pipe(
-      switchMap((id) =>
-        this.api.myChildResults(id).pipe(catchError(() => of([] as YearResults[]))),
-      ),
-    ),
-    { initialValue: [] as YearResults[] },
-  );
+  protected readonly child = computed(() => this.file.value()?.given ?? null);
+  protected readonly missing = computed(() => this.file.value()?.given === null);
+  protected readonly results = Loaded.following(() => this.api.myChildResults(this.id()));
 
   hasUnsavedChanges(): boolean {
     return this.outlets().some((o) => o.hasUnsavedChanges());

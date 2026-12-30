@@ -85,6 +85,47 @@ describe('the board of a group', () => {
     expect(bar()).not.toContain('Omar');
   });
 
+  describe('the name on a tab', () => {
+    /** What can be seen on each tab, without how it stands. */
+    async function shownFor(...names: string[]) {
+      const page = await openGroup(...names.map((name, i) => sessionOf(`x${i}`, name)));
+      return {
+        ...page,
+        shown: page.tabs().map((t) => words(t.querySelector('bdi:not(.cdk-visually-hidden)'))),
+      };
+    }
+
+    it('is the first and the family name, which a screen reader hears too, with the full one after it', async () => {
+      const { shown, tabs } = await shownFor('Omar Khaled Ali Hassan', 'Omar Saad Ali Najjar');
+      expect(shown).toEqual(['Omar Hassan', 'Omar Najjar']);
+      const heard = tabs().map((t) => {
+        const copy = t.cloneNode(true) as HTMLElement;
+        copy.querySelectorAll('[aria-hidden=true], small').forEach((e) => e.remove());
+        // Each part is a line of its own.
+        return [...copy.children].map(words).join(' ');
+      });
+      expect(heard).toEqual([
+        'Omar Hassan (Omar Khaled Ali Hassan)',
+        'Omar Najjar (Omar Saad Ali Najjar)',
+      ]);
+    });
+
+    it('is the full one for those who share the first and the family name', async () => {
+      const { shown } = await shownFor('Omar Khaled Hassan', 'Omar Saad Hassan', 'Reem Ali Najjar');
+      expect(shown).toEqual(['Omar Khaled Hassan', 'Omar Saad Hassan', 'Reem Najjar']);
+    });
+
+    it.each([
+      ['عبد الله محمد سالم آل سعد', 'عبد الله آل سعد'],
+      ['نور الدين بن خالد أبو زيد', 'نور الدين أبو زيد'],
+      ['Abdul Aziz Khaled Al Otaibi', 'Abdul Aziz Al Otaibi'],
+      ['Omar', 'Omar'],
+      ['Omar Hassan', 'Omar Hassan'],
+    ])('keeps the parts of a name together: %s', async (full, short) => {
+      expect((await shownFor(full, 'Reem Ali Najjar')).shown[0]).toBe(short);
+    });
+  });
+
   it('records each student separately, and saves the one that goes out of sight at once', async () => {
     const page = await openGroup(omar, reem);
     await page.rate('7');

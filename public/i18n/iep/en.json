@@ -37,8 +37,7 @@
       "message": "It is made from the student's latest approved educational diagnosis, with what the catalog offers now. When the student has an active or a completed IEP, its placement, services and accommodations come along. Nothing comes from a cancelled or a deleted one.",
       "send": "Make the draft",
       "done": "The new draft is made."
-    },
-    "titleOf": "IEPs of {{student}}"
+    }
   },
   "next": {
     "preparedFrom": "Prepared from",

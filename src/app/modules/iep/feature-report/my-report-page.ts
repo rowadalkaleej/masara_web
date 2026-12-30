@@ -55,7 +55,7 @@ import { ReportReader } from './report-reader';
           <a
             matButton="filled"
             routerLink="/conversations/report-discussion"
-            [queryParams]="{ reportId: r.id }"
+            [queryParams]="{ reportId: r.id, studentId: studentId() }"
             >{{ 'iep.report.ask' | transloco }}</a
           >
         }

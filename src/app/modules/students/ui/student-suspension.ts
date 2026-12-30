@@ -1,7 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { ChangeDetectionStrategy, Component, Signal, computed, inject, input } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatIcon } from '@angular/material/icon';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, ConfirmService } from '@shared';
@@ -10,86 +8,84 @@ import { StudentDetails, SuspensionItem } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { isolate } from './erasure-ui';
+import { FileAction } from './file-action';
 import { personName, studentsErrorKey } from './student-ui';
 import { SuspendDialog } from './suspend-dialog';
 
-/** In the header of the student file: suspends an active student, and lifts what stands, also once the student left. For who has the permission. */
-@Component({
-  selector: 'app-student-suspension',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon],
-  template: `
-    @if (canSuspend()) {
-      @if (stands()) {
-        <button matButton="outlined" type="button" (click)="lift()">
-          <mat-icon svgIcon="play_circle" /> {{ 'students.suspension.lift' | transloco }}
-        </button>
-      } @else if (student().status === 'Active') {
-        <button matButton="outlined" type="button" (click)="suspend()">
-          <mat-icon svgIcon="pause_circle" /> {{ 'students.suspension.action' | transloco }}
-        </button>
-      }
-    }
-  `,
-  styles: `
-    :host {
-      display: contents;
-    }
-  `,
-})
-export class StudentSuspension {
-  private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
-  private readonly dialog = inject(MatDialog);
-  private readonly confirm = inject(ConfirmService);
-  private readonly language = inject(LanguageService);
-  private readonly notifications = inject(NotificationService);
-
-  readonly student = input.required<StudentDetails>();
+/** What the actions for a suspension are about. */
+export interface SuspensionTarget {
+  student: Signal<StudentDetails | null>;
   /** A suspension stands, whatever the status is. */
-  readonly stands = input.required<boolean>();
+  stands: Signal<boolean>;
   /** The file has to be read again. */
-  readonly changed = output<void>();
-  protected readonly canSuspend = computed(() => this.auth.hasPermission(SP.studentsSuspend));
+  changed: () => void;
+}
 
-  protected suspend(): void {
-    this.dialog
+/**
+ * On the student file, for who has the permission: suspends an active student, and lifts what stands, also once the student left. Call it
+ * in an injection context.
+ */
+export function suspensionActions({
+  student,
+  stands,
+  changed,
+}: SuspensionTarget): Signal<FileAction[]> {
+  const api = inject(StudentsApi);
+  const auth = inject(AuthService);
+  const dialog = inject(MatDialog);
+  const confirm = inject(ConfirmService);
+  const language = inject(LanguageService);
+  const notifications = inject(NotificationService);
+
+  const suspend = ({ id }: StudentDetails): void => {
+    dialog
       .open<SuspendDialog, string, boolean>(SuspendDialog, {
         width: '36rem',
         maxWidth: 'calc(100vw - 32px)',
         // A click outside must not lose what was typed.
         disableClose: true,
-        data: this.student().id,
+        data: id,
       })
       .afterClosed()
       .subscribe((suspended) => {
         if (!suspended) return;
-        this.notifications.success('students.suspension.done');
-        this.changed.emit();
+        notifications.success('students.suspension.done');
+        changed();
       });
-  }
+  };
 
-  protected async lift(): Promise<void> {
-    const { id, status, fullNameAr, fullNameEn } = this.student();
-    const ok = await this.confirm.ask({
+  const lift = async ({ id, status, fullNameAr, fullNameEn }: StudentDetails): Promise<void> => {
+    const ok = await confirm.ask({
       titleKey: 'students.suspension.liftTitle',
       messageKey:
         status === 'Suspended'
           ? 'students.suspension.liftMessage'
           : 'students.suspension.liftMessageLeft',
-      params: { name: isolate(personName(this.language.code(), fullNameAr, fullNameEn)) },
+      params: { name: isolate(personName(language.code(), fullNameAr, fullNameEn)) },
       acceptKey: 'students.suspension.lift',
     });
     if (!ok) return;
     try {
-      await firstValueFrom(this.api.liftSuspension(id));
-      this.notifications.success('students.suspension.lifted');
+      await firstValueFrom(api.liftSuspension(id));
+      notifications.success('students.suspension.lifted');
     } catch (e) {
-      this.notifications.error(studentsErrorKey(e as ApiError) ?? 'errors.unavailable');
+      notifications.error(studentsErrorKey(e as ApiError) ?? 'errors.unavailable');
     }
     // Also after a refusal: somebody else may have lifted it.
-    this.changed.emit();
-  }
+    changed();
+  };
+
+  return computed(() => {
+    const s = student();
+    if (!s || !auth.hasPermission(SP.studentsSuspend)) return [];
+    if (stands()) {
+      const labelKey = 'students.suspension.lift';
+      return [{ key: 'lift', labelKey, icon: 'play_circle', run: () => void lift(s) }];
+    }
+    if (s.status !== 'Active') return [];
+    const labelKey = 'students.suspension.action';
+    return [{ key: 'suspend', labelKey, icon: 'pause_circle', run: () => suspend(s) }];
+  });
 }
 
 /** Suspensions with who, when and why: under the header the one that stands, with what it means, and in the history all of them. */

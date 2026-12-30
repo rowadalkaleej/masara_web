@@ -81,4 +81,27 @@ describe('NotificationBell', () => {
     expect(bell.querySelector('.badge')!.textContent).toBe(shown);
     expect(bell.getAttribute('aria-label')).toBe(`Notifications, ${shown} unread`);
   });
+
+  it('says that there are none only once that is known, and that they could not be read', () => {
+    const { controller, fixture } = setUp();
+    const url = (r: { url: string }) => r.url === '/api/v1/notifications/me';
+    const first = controller.expectOne(url);
+    const bell = (fixture.nativeElement as HTMLElement).querySelector('button')!;
+    const menu = () => document.querySelector('.bell-menu')!.textContent;
+    fixture.detectChanges();
+    bell.click();
+    fixture.detectChanges();
+    expect(menu()).toContain('common.loading');
+    expect(menu()).not.toContain('layout.notifications.empty');
+
+    first.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    fixture.detectChanges();
+    expect(menu()).toContain('common.loadFailed');
+    expect(menu()).not.toContain('layout.notifications.empty');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    controller.expectOne(url).flush({ unreadCount: 0, page: { items: [] } });
+    fixture.detectChanges();
+    expect(menu()).toContain('layout.notifications.empty');
+  });
 });

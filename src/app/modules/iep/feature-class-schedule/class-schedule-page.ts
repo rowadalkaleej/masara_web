@@ -335,6 +335,7 @@ function addMonths(month: string, months: number): string {
             @if (teachers().length) {
               <app-teacher-week
                 [days]="w.days"
+                [today]="w.schedule.today"
                 [teachers]="teachers()"
                 [items]="w.items"
                 [schoolDayMinutes]="w.schedule.schoolDayMinutes"
@@ -375,6 +376,7 @@ function addMonths(month: string, months: number): string {
             <mat-tab-nav-panel #panel>
               <app-week-register
                 [days]="w.days"
+                [today]="w.schedule.today"
                 [students]="students()"
                 [items]="w.items"
                 [allStudents]="w.students"

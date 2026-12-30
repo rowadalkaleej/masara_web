@@ -1,10 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { signInError } from '@modules/identity/feature-auth/sign-in/sign-in-error';
-import { StudentDetails } from '@modules/students/data-access/models';
 import { SP } from '@modules/students/data-access/permissions';
-import { hands, setUp } from '@modules/students/feature-erasure/testing';
+import { openStudentFile, setUp } from '@modules/students/feature-erasure/testing';
 import { StatusTag } from '@modules/students/ui/status-tag';
-import { StudentSuspension, Suspensions } from '@modules/students/ui/student-suspension';
+import { Suspensions } from '@modules/students/ui/student-suspension';
 import { studentsErrorKey } from '@modules/students/ui/student-ui';
 import arRoot from '../../public/i18n/ar.json';
 import enRoot from '../../public/i18n/en.json';
@@ -38,24 +37,14 @@ describe.each(LANGUAGES)('suspending in $language', ({ language, translations, i
 
   it('names the status, the action with its form, and the history', async () => {
     const { http } = await setUp({ permissions: [SP.studentsSuspend], language, translations });
-    const student = { id: 's1', fullNameAr: 'سالم', fullNameEn: 'Salem' };
 
     const tag = TestBed.createComponent(StatusTag);
     tag.componentRef.setInput('status', 'Suspended');
     tag.detectChanges();
     expect((tag.nativeElement as HTMLElement).textContent).toMatch(words);
 
-    const action = TestBed.createComponent(StudentSuspension);
-    action.componentRef.setInput('student', { ...student, status: 'Active' } as StudentDetails);
-    action.componentRef.setInput('stands', false);
-    const el = action.nativeElement as HTMLElement;
-    const on = hands(
-      http,
-      () => el,
-      () => action.detectChanges(),
-    );
-    await on.settle();
-    await on.press(translations.students.suspension.action);
+    const on = await openStudentFile(http, { status: 'Active' });
+    await on.choose(translations.students.suspension.action);
     await on.submit();
     expect(on.dialog().textContent).toContain(translations.students.suspension.text);
     expect(on.dialog().textContent).not.toMatch(KEY);

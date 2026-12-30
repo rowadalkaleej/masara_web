@@ -7,6 +7,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { LoadFailed } from '../load-failed/load-failed';
 import { Skeleton } from '../skeleton/skeleton';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
@@ -45,6 +46,7 @@ export interface PageQuery {
  * it reacts to `pageChange` by calling the API and passes back `items` and `totalCount`. Custom cells:
  * `<ng-template #cell let-row let-column="column">…</ng-template>`; without it the field's value is shown.
  * Empty state: project an element with the `empty` attribute. The first load shows a skeleton, a later one a progress bar over the rows.
+ * After a failure (`failed`) the table says so and emits `retry`. What gives `loading`, `failed` and the rows is a `Loaded.paged`.
  *
  * Below 640 px a row is a card: its title, then each column with its header as a label, then the buttons of the column
  * `actions`. The elements stay those of a table, with the roles written out, because a browser takes them away from a table
@@ -60,6 +62,7 @@ export interface PageQuery {
     MatPaginator,
     MatProgressBar,
     NgTemplateOutlet,
+    LoadFailed,
     Skeleton,
     TranslocoPipe,
   ],
@@ -73,90 +76,94 @@ export interface PageQuery {
           [attr.aria-label]="'common.loading' | transloco"
         />
       }
-      <div class="scroll">
-        <table
-          mat-table
-          role="table"
-          [dataSource]="$any(items())"
-          [trackBy]="trackBy"
-          matSort
-          [matSortActive]="sortField()"
-          [matSortDirection]="sortDirection()"
-          (matSortChange)="onSort($event)"
-        >
-          @for (col of columns(); track col.field) {
-            <ng-container [matColumnDef]="col.field">
-              @if (col.sortable) {
-                <th
-                  mat-header-cell
-                  *matHeaderCellDef
-                  mat-sort-header
-                  [style.inline-size]="col.width"
-                  [style.min-inline-size]="col.minWidth"
+      @if (failed()) {
+        <app-load-failed (retry)="retry.emit()" />
+      } @else {
+        <div class="scroll">
+          <table
+            mat-table
+            role="table"
+            [dataSource]="$any(items())"
+            [trackBy]="trackBy"
+            matSort
+            [matSortActive]="sortField()"
+            [matSortDirection]="sortDirection()"
+            (matSortChange)="onSort($event)"
+          >
+            @for (col of columns(); track col.field) {
+              <ng-container [matColumnDef]="col.field">
+                @if (col.sortable) {
+                  <th
+                    mat-header-cell
+                    *matHeaderCellDef
+                    mat-sort-header
+                    [style.inline-size]="col.width"
+                    [style.min-inline-size]="col.minWidth"
+                    [class.num]="col.numeric"
+                  >
+                    {{ col.header }}
+                  </th>
+                } @else {
+                  <th
+                    mat-header-cell
+                    *matHeaderCellDef
+                    [style.inline-size]="col.width"
+                    [style.min-inline-size]="col.minWidth"
+                    [class.num]="col.numeric"
+                  >
+                    {{ col.header }}
+                  </th>
+                }
+                <td
+                  mat-cell
+                  *matCellDef="let row"
+                  role="cell"
                   [class.num]="col.numeric"
+                  [class.no-wrap]="col.noWrap"
+                  [class.title]="col.field === titleField()"
+                  [class.actions]="col.field === 'actions'"
+                  [attr.data-label]="col.header"
                 >
-                  {{ col.header }}
-                </th>
-              } @else {
-                <th
-                  mat-header-cell
-                  *matHeaderCellDef
-                  [style.inline-size]="col.width"
-                  [style.min-inline-size]="col.minWidth"
-                  [class.num]="col.numeric"
-                >
-                  {{ col.header }}
-                </th>
-              }
-              <td
-                mat-cell
-                *matCellDef="let row"
-                role="cell"
-                [class.num]="col.numeric"
-                [class.no-wrap]="col.noWrap"
-                [class.title]="col.field === titleField()"
-                [class.actions]="col.field === 'actions'"
-                [attr.data-label]="col.header"
-              >
-                <div class="value">
-                  @if (cell(); as tpl) {
-                    <ng-container
-                      *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }"
-                    />
-                  } @else {
-                    {{ row[col.field] }}
-                  }
-                </div>
+                  <div class="value">
+                    @if (cell(); as tpl) {
+                      <ng-container
+                        *ngTemplateOutlet="tpl; context: { $implicit: row, column: col }"
+                      />
+                    } @else {
+                      {{ row[col.field] }}
+                    }
+                  </div>
+                </td>
+              </ng-container>
+            }
+            <tr
+              mat-header-row
+              *matHeaderRowDef="fields()"
+              [class.sorts]="isSortable()"
+              [attr.data-label]="'table.sortBy' | transloco"
+            ></tr>
+            <tr mat-row *matRowDef="let row; columns: fields()"></tr>
+            <tr class="mat-row" *matNoDataRow>
+              <td class="empty" [attr.colspan]="fields().length">
+                @if (loading()) {
+                  <app-skeleton kind="list" />
+                } @else {
+                  <ng-content select="[empty]" />
+                }
               </td>
-            </ng-container>
-          }
-          <tr
-            mat-header-row
-            *matHeaderRowDef="fields()"
-            [class.sorts]="isSortable()"
-            [attr.data-label]="'table.sortBy' | transloco"
-          ></tr>
-          <tr mat-row *matRowDef="let row; columns: fields()"></tr>
-          <tr class="mat-row" *matNoDataRow>
-            <td class="empty" [attr.colspan]="fields().length">
-              @if (loading()) {
-                <app-skeleton kind="list" />
-              } @else {
-                <ng-content select="[empty]" />
-              }
-            </td>
-          </tr>
-        </table>
-      </div>
-      @if (paginated()) {
-        <mat-paginator
-          [length]="totalCount()"
-          [pageIndex]="page() - 1"
-          [pageSize]="pageSize()"
-          [pageSizeOptions]="[10, 20, 50, 100]"
-          [showFirstLastButtons]="true"
-          (page)="onPage($event)"
-        />
+            </tr>
+          </table>
+        </div>
+        @if (paginated()) {
+          <mat-paginator
+            [length]="totalCount()"
+            [pageIndex]="page() - 1"
+            [pageSize]="pageSize()"
+            [pageSizeOptions]="[10, 20, 50, 100]"
+            [showFirstLastButtons]="true"
+            (page)="onPage($event)"
+          />
+        }
       }
     </div>
   `,
@@ -174,6 +181,10 @@ export interface PageQuery {
       inset-inline: 0;
       inset-block-start: 0;
       z-index: 1;
+    }
+    app-load-failed {
+      display: block;
+      padding: 16px;
     }
     .scroll {
       overflow-x: auto;
@@ -295,11 +306,14 @@ export class DataTable<T> {
   /** Current sort in API syntax (`field` or `-field`), so the header arrow matches the query. */
   readonly sort = input<string | undefined>(undefined);
   readonly loading = input(false);
+  /** The list could not be read: that stands in place of the rows, never the empty state, with a button that asks for a `retry`. */
+  readonly failed = input(false);
   /** False for a complete list that needs no paginator. */
   readonly paginated = input(true);
   readonly dataKey = input('id');
 
   readonly pageChange = output<PageQuery>();
+  readonly retry = output<void>();
 
   protected readonly cell = contentChild<TemplateRef<unknown>>('cell');
   protected readonly isSortable = computed(() => this.columns().some((c) => c.sortable));

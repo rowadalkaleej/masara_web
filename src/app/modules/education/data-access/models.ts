@@ -91,6 +91,9 @@ export interface GradeSubjectTermItem {
 
 export type GroupStatus = 'Planned' | 'Active' | 'Closed';
 
+/** What a group is called, by its id. */
+export type GroupName = Pick<GroupItem, 'id' | 'nameAr' | 'nameEn'>;
+
 export interface GroupItem {
   id: string;
   branchId: string;

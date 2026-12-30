@@ -123,8 +123,13 @@ export function faults(page: Page): Promise<string[]> {
       const spare = tab.offsetWidth - text.getBoundingClientRect().width;
       if (spare > 34) found.push(`${Math.round(spare)} px to spare in ${name(tab)}`);
       if (tab.getAttribute('aria-selected') !== 'true') continue;
-      const line = getComputedStyle(tab.querySelector('.mdc-tab-indicator__content') ?? tab);
-      if (line.borderTopWidth !== '3px' || line.borderTopColor !== 'rgb(38, 64, 137)') {
+      // Material draws it with an element of its own, and the board of a group as the border of the tab.
+      const drawn = tab.querySelector('.mdc-tab-indicator__content');
+      const style = getComputedStyle(drawn ?? tab);
+      const [width, color] = drawn
+        ? [style.borderTopWidth, style.borderTopColor]
+        : [style.borderBottomWidth, style.borderBottomColor];
+      if (width !== '3px' || color !== 'rgb(38, 64, 137)') {
         found.push(`no navy line of 3 px under ${name(tab)}`);
       }
     }
@@ -164,6 +169,17 @@ export function faults(page: Page): Promise<string[]> {
       const gap = first.getBoundingClientRect().top - banner.bottom;
       if (gap > 17) found.push(`${gap} px between the header of the page and ${name(first)}`);
     }
+    const h1 = header?.querySelector('h1');
+    if (h1) {
+      const text = document.createRange();
+      text.selectNodeContents(h1);
+      const lines = new Set([...text.getClientRects()].map((line) => Math.round(line.bottom))).size;
+      if (lines > 2) found.push(`the title of the page has ${lines} lines`);
+    }
+    // Beside a menu stand the main actions alone.
+    const actions = [...(header?.querySelectorAll('.ph-actions :is(a, button)') ?? [])];
+    const beside = actions.filter((action) => !action.matches('[aria-haspopup=menu]')).length;
+    if (beside < actions.length && beside > 3) found.push(`${beside} buttons beside a menu`);
     for (const title of document.querySelectorAll('main .card > :is(h2, h3):first-child')) {
       const { color, fontWeight } = getComputedStyle(title);
       if (color !== 'rgb(27, 47, 107)' || fontWeight !== '700') {

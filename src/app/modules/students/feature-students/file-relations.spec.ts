@@ -53,6 +53,10 @@ describe('the relations of a student', () => {
       el: fixture.nativeElement as HTMLElement,
       answers,
       settle: () => fixture.whenStable(),
+      show: async (isSuspended: boolean | null) => {
+        fixture.componentRef.setInput('isSuspended', isSuspended);
+        await fixture.whenStable();
+      },
     };
   }
 
@@ -77,5 +81,18 @@ describe('the relations of a student', () => {
     answers[1].next(relations);
     await settle();
     expect(el.textContent).toContain('خالد');
+  });
+
+  it('says who has access only once it is known whether the student is suspended', async () => {
+    const { el, answers, show } = await open();
+    answers[0].next(relations);
+    await show(null);
+    const table = () => el.querySelector('app-data-table')!.textContent;
+    expect(table()).toContain('خالد');
+    expect(table()).not.toMatch(/students\.yes|noAccessWhileSuspended/);
+    await show(false);
+    expect(table()).toContain('students.yes');
+    await show(true);
+    expect(table()).toContain('students.guardians.noAccessWhileSuspended');
   });
 });

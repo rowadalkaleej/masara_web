@@ -1,7 +1,7 @@
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { Component, Provider, computed, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Translation, TranslocoTestingModule, provideTransloco } from '@jsverse/transloco';
 import {
   APP_CONFIG,
@@ -18,8 +18,14 @@ import {
   provideHttp,
   provideTheme,
 } from '@core';
-import { Observable, Subject, of } from 'rxjs';
-import { EnrolmentStatus, StudentDetails, SuspensionItem } from '../data-access/models';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import {
+  EnrolmentStatus,
+  GuardianItem,
+  StudentDetails,
+  SuspensionItem,
+  YearResults,
+} from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { FileEnrolment } from './file-tabs';
 import { StudentFile } from './student-file';
@@ -47,11 +53,29 @@ const student = {
   previousSchools: [],
 } as unknown as StudentDetails;
 
+/** What the file reads of the student, when nothing is there. */
+const reads = {
+  student: () => of({ ...student }),
+  guardians: () => of([]),
+  enrolments: () => of([]),
+  results: () => of([]),
+  suspensions: () => of([]),
+  listNames: () => of([]),
+  nationalities: () => of([]),
+  relations: () => of({ guardians: [], siblings: [] }),
+};
+
 describe('the student file', () => {
   /** Opens the file of student s1, of branch b1, with what other modules contribute to it. */
   const open = (...contributed: Provider[]) => openFile(student, ...contributed);
 
   async function openFile(shown: StudentDetails, ...contributed: Provider[]) {
+    const file = await create(shown, ...contributed);
+    expect(file.el.textContent).toContain('RA-1');
+    return file;
+  }
+
+  async function create(shown: StudentDetails, ...contributed: Provider[]) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -74,14 +98,7 @@ describe('the student file', () => {
         },
         {
           provide: StudentsApi,
-          useValue: {
-            student: () => of(shown),
-            guardians: () => of([]),
-            enrolments: () => of([]),
-            nationalities: () => of([]),
-            suspensions: () => of([]),
-            relations: () => of({ guardians: [], siblings: [] }),
-          },
+          useValue: { ...reads, student: () => of(shown) },
         },
         contributed,
       ],
@@ -89,9 +106,7 @@ describe('the student file', () => {
     const fixture = TestBed.createComponent(StudentFile);
     fixture.componentRef.setInput('id', 's1');
     await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('RA-1');
-    return { fixture, el };
+    return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
   it('has the name of the student as its title', async () => {
@@ -121,10 +136,12 @@ describe('the student file', () => {
       },
     };
 
-    it('changes the photo with a button like the others', async () => {
-      const { el } = await open(manager);
-      const button = [...el.querySelectorAll('button')].find((b) =>
-        b.textContent.includes('students.file.photo'),
+    it('changes the photo from the menu', async () => {
+      const { fixture, el } = await open(manager);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      const button = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')].find((b) =>
+        b.textContent!.includes('students.file.photo'),
       )!;
       const opened = vi.fn((event: Event) => event.preventDefault());
       el.querySelector('input[type=file]')!.addEventListener('click', opened);
@@ -143,6 +160,216 @@ describe('the student file', () => {
           'students.guardians.none',
         );
       });
+    });
+  });
+
+  describe('the title bar', () => {
+    const may = (...codes: string[]) => ({
+      provide: AuthService,
+      useValue: {
+        isAuthenticated: () => true,
+        permissions: () => new Set(),
+        hasPermission: (code: string) => codes.includes(code),
+        hasPermissionAny: (asked: readonly string[]) => asked.some((c) => codes.includes(c)),
+      },
+    });
+    const linkTo = (key: string): StudentLink => ({
+      ...{ key, labelKey: `studentLinks.${key}`, icon: 'forum' },
+      route: (id) => `/${key}/${id}`,
+      visible: () => signal(true),
+    });
+    const refer: StudentAction = {
+      ...{ key: 'refer', labelKey: 'studentActions.refer', icon: 'edit', scope: 'other' },
+      ...{ anyOf: ['other.send'], statuses: ['Active'], load: () => Promise.resolve(ReferStub) },
+    };
+    const contributed = (...links: string[]) => [
+      { provide: STUDENT_LINKS, multi: true, useValue: links.map(linkTo) },
+      { provide: STUDENT_ACTIONS, multi: true, useValue: [refer] },
+    ];
+    const textsOf = (root: ParentNode, selector: string) =>
+      [...root.querySelectorAll(selector)].map((e) => e.textContent!.trim().replace(/\s+/g, ' '));
+    const inBar = (el: HTMLElement) => textsOf(el, '[actions] :is(a, button)');
+
+    it('has the ways to other pages, and everything else in a menu', async () => {
+      const { fixture, el } = await open(
+        may('other.send', 'students.students.manage', 'students.id_number.change'),
+        contributed('one', 'two', 'three'),
+      );
+      expect(inBar(el)).toEqual([
+        ...['studentLinks.one', 'studentLinks.two', 'studentLinks.three', 'common.more'],
+      ]);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      expect(textsOf(document, '[mat-menu-item]')).toEqual([
+        'studentActions.refer',
+        'students.file.status',
+        'students.file.photo',
+        'students.idChange.title',
+      ]);
+    });
+
+    it('keeps the action of another module apart from its own, whatever its key is', async () => {
+      const { fixture, el } = await open(may('other.send', 'students.students.manage'), [
+        contributed('one', 'two', 'three')[0],
+        { provide: STUDENT_ACTIONS, multi: true, useValue: [{ ...refer, key: 'status' }] },
+      ]);
+      el.querySelector<HTMLElement>('[actions] [aria-haspopup=menu]')!.click();
+      await fixture.whenStable();
+      const items = [...document.querySelectorAll('[mat-menu-item]')];
+      expect(items.map((item) => item.getAttribute('aria-haspopup'))).toEqual([
+        null, // the action
+        'menu', // the statuses
+        null, // the photo
+      ]);
+    });
+
+    it('has what another module adds beside the links while there is room, and no empty menu', async () => {
+      const { el } = await open(may('other.send'), contributed('one'));
+      expect(inBar(el)).toEqual(['studentLinks.one', 'studentActions.refer']);
+    });
+  });
+
+  describe('the nationality in the overview', () => {
+    const jordan = { id: 'n1', nameAr: 'الأردن', nameEn: 'Jordan' };
+
+    async function shown(
+      nationalityId: string | null,
+      listNames: () => Observable<(typeof jordan)[]>,
+    ) {
+      const { el } = await create(student, {
+        provide: StudentsApi,
+        useValue: {
+          ...reads,
+
+          student: () => of({ ...student, nationalityId }),
+          listNames,
+        },
+      });
+      const label = [...el.querySelectorAll('dt')].find((dt) =>
+        dt.textContent.includes('students.fields.nationality'),
+      )!;
+      return label.nextElementSibling!.textContent!.trim();
+    }
+
+    it('has its name, also when it is no longer active', async () => {
+      expect(await shown('n1', () => of([jordan]))).toBe('الأردن');
+    });
+
+    it('is empty only when none is recorded', async () => {
+      expect(await shown(null, () => of([]))).toBe('—');
+    });
+
+    it('is nothing until the answer is there, and says when there is no name', async () => {
+      expect(await shown('n1', () => new Subject())).toBe('');
+      TestBed.resetTestingModule();
+      const failed = throwError(() => ({ status: 503, code: 'unexpected' }));
+      expect(await shown('n1', () => failed)).toBe('audit.nameUnavailable');
+      TestBed.resetTestingModule();
+      expect(await shown('n1', () => of([]))).toBe('audit.gone');
+    });
+  });
+
+  describe('that could not be read', () => {
+    const unavailable = { status: 503, code: 'unexpected' };
+
+    async function openRead() {
+      const answers: Subject<StudentDetails>[] = [];
+      const { fixture, el } = await create(
+        student,
+        {
+          provide: StudentsApi,
+          useValue: {
+            ...reads,
+
+            setStatus: () => of(student),
+            student: () => {
+              answers.push(new Subject());
+              return answers.at(-1)!;
+            },
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => true,
+            permissions: () => new Set(),
+            hasPermission: (code: string) => code === 'students.students.manage',
+            hasPermissionAny: () => false,
+          },
+        },
+      );
+      const settle = () => fixture.whenStable();
+      return {
+        ...{ fixture, el, answers, settle },
+        press: async (root: ParentNode, selector: string, text: string) => {
+          [...root.querySelectorAll<HTMLElement>(selector)]
+            .find((e) => e.textContent.includes(text))!
+            .click();
+          await settle();
+        },
+        retry: async () => {
+          el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+          await settle();
+        },
+      };
+    }
+
+    it('says so and tries again, and says "not found" only when the API does', async () => {
+      const { el, answers, settle, retry } = await openRead();
+      expect(el.querySelector('app-skeleton')).not.toBeNull();
+      answers[0].error(unavailable);
+      await settle();
+      expect(el.textContent).not.toContain('students.file.notFound');
+      expect(el.querySelector('app-skeleton')).toBeNull();
+      await retry();
+      answers[1].error({ status: 404, code: 'students.student.not_found' });
+      await settle();
+      expect(el.querySelector('app-load-failed')).toBeNull();
+      expect(el.textContent).toContain('students.file.notFound');
+    });
+
+    it('stays as it was after a change, with the form that is open', async () => {
+      const { fixture, el, answers, settle, press, retry } = await openRead();
+      answers[0].next(student);
+      await settle();
+      await press(el, '[role=tab]', 'students.tabs.personal');
+      await vi.waitFor(async () => {
+        await settle();
+        expect(el.querySelector('app-file-personal button')).not.toBeNull();
+      });
+      await press(el, 'button', 'students.file.edit');
+      const city = el.querySelector<HTMLInputElement>('#birthCity')!;
+      city.value = 'جدة';
+      city.dispatchEvent(new Event('input'));
+
+      await press(el, '[actions] [aria-haspopup=menu]', 'common.more');
+      await press(document, '[mat-menu-item]', 'students.file.status');
+      await press(document, '[mat-menu-item]', 'students.statuses.Withdrawn');
+      answers[1].error(unavailable);
+      await settle();
+      expect(el.textContent).not.toContain('students.file.notFound');
+      expect(el.querySelector('h1')!.textContent.trim()).toBe('طالب');
+      expect(el.querySelector<HTMLInputElement>('#birthCity')!.value).toBe('جدة');
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+
+      await retry();
+      answers[2].next({ ...student, status: 'Withdrawn' } as StudentDetails);
+      await settle();
+      expect(el.querySelector('app-load-failed')).toBeNull();
+      expect(el.querySelector('.meta')!.textContent).toContain('students.statuses.Withdrawn');
+      expect(el.querySelector<HTMLInputElement>('#birthCity')!.value).toBe('جدة');
+    });
+
+    it('does not show the student before', async () => {
+      const { fixture, el, answers, settle } = await openRead();
+      answers[0].next(student);
+      await settle();
+      fixture.componentRef.setInput('id', 's2');
+      await settle();
+      answers[1].error(unavailable);
+      await settle();
+      expect(el.textContent).not.toContain('RA-1');
+      expect(el.querySelector('app-load-failed')).not.toBeNull();
     });
   });
 
@@ -175,44 +402,230 @@ describe('the student file', () => {
   });
 
   describe('what the guardian can do', () => {
-    async function tagsWhile(...suspensions: Partial<SuspensionItem>[]) {
-      const guardian = {
-        userId: 'g1',
-        relation: 'Father',
-        isPrimary: true,
-        hasAccess: true,
-        isAlive: true,
-        parent: { fullName: 'خالد' },
-      };
-      const { el } = await open({
-        provide: StudentsApi,
-        useValue: {
-          student: () => of(student),
-          guardians: () => of([guardian]),
-          enrolments: () => of([]),
-          nationalities: () => of([]),
-          suspensions: () => of(suspensions),
+    const guardian = {
+      userId: 'g1',
+      relation: 'Father',
+      isPrimary: true,
+      hasAccess: true,
+      isAlive: true,
+      parent: { fullName: 'خالد' },
+    };
+    const lifted = { id: 'x1', reason: 'r', suspendedAt: '2026-12-01T08:00:00Z' };
+    const stands = { ...lifted, endedAt: null };
+
+    async function openWith(suspensions: () => Observable<Partial<SuspensionItem>[]>) {
+      const { fixture, el } = await open(
+        {
+          provide: StudentsApi,
+          useValue: {
+            ...reads,
+
+            guardians: () => of([guardian]),
+            setStatus: () => of(student),
+            suspensions,
+          },
         },
-      });
-      return el.querySelector('app-guardian-card')!.textContent;
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => true,
+            permissions: () => new Set(),
+            hasPermission: (code: string) => code === 'students.students.manage',
+            hasPermissionAny: () => false,
+          },
+        },
+      );
+      return { fixture, el, tags: () => el.querySelector('app-guardian-card')!.textContent };
     }
+    const tagsWhile = async (...suspensions: Partial<SuspensionItem>[]) =>
+      (await openWith(() => of(suspensions))).tags();
+
+    it('is not said while the suspensions load, nor when they could not be read', async () => {
+      const answers: Subject<Partial<SuspensionItem>[]>[] = [];
+      const { fixture, el, tags } = await openWith(() => {
+        answers.push(new Subject());
+        return answers.at(-1)!;
+      });
+      expect(tags()).toContain('خالد');
+      expect(tags()).not.toMatch(/hasAccess|noAccess/);
+      answers[0].error({ status: 503, code: 'unexpected' });
+      await fixture.whenStable();
+      expect(tags()).not.toMatch(/hasAccess|noAccess/);
+      el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      answers[1].next([stands]);
+      await fixture.whenStable();
+      expect(tags()).toContain('students.guardians.noAccessWhileSuspended');
+    });
+
+    it('stays while the file is read again after a change', async () => {
+      const answers: Subject<Partial<SuspensionItem>[]>[] = [];
+      const { fixture, el, tags } = await openWith(() => {
+        answers.push(new Subject());
+        return answers.at(-1)!;
+      });
+      answers[0].next([stands]);
+      await fixture.whenStable();
+      const press = async (root: ParentNode, selector: string, text: string) => {
+        [...root.querySelectorAll<HTMLElement>(selector)]
+          .find((e) => e.textContent.includes(text))!
+          .click();
+        await fixture.whenStable();
+      };
+      await press(el, '[actions] [aria-haspopup=menu]', 'common.more');
+      await press(document, '[mat-menu-item]', 'students.file.status');
+      await press(document, '[mat-menu-item]', 'students.statuses.Withdrawn');
+      expect(answers).toHaveLength(2);
+      expect(tags()).toContain('students.guardians.noAccessWhileSuspended');
+      expect(el.querySelector('app-suspensions')).not.toBeNull();
+    });
 
     it('is to sign in and see the student', async () => {
-      const lifted = { id: 'x1', reason: 'r', suspendedAt: '2026-12-01T08:00:00Z' };
       const tags = await tagsWhile({ ...lifted, endedAt: '2026-12-02T08:00:00Z' });
       expect(tags).toContain('students.guardians.hasAccess');
       expect(tags).not.toContain('students.guardians.noAccessWhileSuspended');
     });
 
     it('is not said while the student is suspended', async () => {
-      const tags = await tagsWhile({
-        id: 'x1',
-        reason: 'r',
-        suspendedAt: '2026-12-01T08:00:00Z',
-        endedAt: null,
-      });
+      const tags = await tagsWhile(stands);
       expect(tags).toContain('students.guardians.noAccessWhileSuspended');
       expect(tags).not.toContain('students.guardians.hasAccess');
+    });
+  });
+
+  it('says "no guardians" in the overview only when that was read', async () => {
+    const answers: Subject<GuardianItem[]>[] = [];
+    const { fixture, el } = await open({
+      provide: StudentsApi,
+      useValue: {
+        ...reads,
+
+        guardians: () => {
+          const answer = new Subject<GuardianItem[]>();
+          answers.push(answer);
+          return answer;
+        },
+      },
+    });
+    const overview = () => el.querySelector('.cards')!;
+    expect(overview().querySelector('app-skeleton')).not.toBeNull();
+    expect(overview().textContent).not.toContain('students.guardians.none');
+    answers[0].error({ status: 503, code: 'unexpected' });
+    await fixture.whenStable();
+    expect(overview().querySelector('app-skeleton')).toBeNull();
+    expect(overview().textContent).not.toContain('students.guardians.none');
+    overview().querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await fixture.whenStable();
+    answers[1].next([]);
+    await fixture.whenStable();
+    expect(overview().textContent).toContain('students.guardians.none');
+  });
+
+  describe('the grades', () => {
+    const tab: StudentFileTab = {
+      key: 'other',
+      labelKey: 'tabs.other',
+      anyOf: ['other.view'],
+      scope: 'other',
+      load: () => Promise.resolve(TabStub),
+    };
+    /** For somebody with these permissions in the branch they work in, who came by a link to a tab of another module. */
+    async function openTabs(results: () => Observable<YearResults[]>, ...permissions: string[]) {
+      const { fixture, el } = await open(
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => true,
+            permissions: () => new Set(),
+            hasPermission: (code: string) => permissions.includes(code),
+            hasPermissionAny: (codes: string[]) =>
+              codes.some((code) => code === 'other.view' || permissions.includes(code)),
+          },
+        },
+        {
+          provide: StudentsApi,
+          useValue: { ...reads, results },
+        },
+        { provide: STUDENT_FILE_TABS, multi: true, useValue: [tab] },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap: of(convertToParamMap({ tab: 'other' })) },
+        },
+      );
+      const settle = async () => {
+        await fixture.whenStable();
+        await new Promise<void>((resolve) => setTimeout(resolve));
+        await fixture.whenStable();
+      };
+      await settle();
+      const tabs = () => [...el.querySelectorAll<HTMLElement>('[role=tab]')];
+      return {
+        el,
+        settle,
+        names: () => tabs().map((t) => t.textContent.trim()),
+        opened: () =>
+          tabs()
+            .find((t) => t.ariaSelected === 'true')!
+            .textContent.trim(),
+        go: async (name: string) => {
+          tabs()
+            .find((t) => t.textContent.includes(name))!
+            .click();
+          await settle();
+        },
+      };
+    }
+    const GRADES = 'students.tabs.grades';
+    const refused = (status: number) => () => throwError(() => ({ status, code: 'x' }));
+
+    it.each([
+      { answer: 'given', relations: true, results: () => of([]), shown: true },
+      // Other roles in the branch of the student than in the one they work in.
+      { answer: 'given', relations: false, results: () => of([]), shown: true },
+      { answer: 'not found', relations: true, results: refused(404), shown: false },
+      { answer: 'not found', relations: false, results: refused(404), shown: false },
+      { answer: 'forbidden', relations: false, results: refused(403), shown: false },
+      { answer: 'unavailable', relations: false, results: refused(503), shown: true },
+    ])(
+      'have a tab as the API answers, and the tab of a link opens: $answer, relations $relations',
+      async ({ relations, results, shown }) => {
+        const own = relations ? ['students.relations.view'] : [];
+        const { names, opened } = await openTabs(results, ...own);
+        expect(names().includes(GRADES)).toBe(shown);
+        expect(names().includes('students.tabs.relations')).toBe(relations);
+        expect(opened()).toBe('tabs.other');
+      },
+    );
+
+    it('come late without moving anybody to another tab', async () => {
+      const answer = new Subject<YearResults[]>();
+      const { names, opened, settle, go } = await openTabs(() => answer);
+      expect(names()).not.toContain(GRADES);
+      expect(opened()).toBe('tabs.other');
+      await go('students.tabs.previousSchools');
+      answer.next([]);
+      await settle();
+      expect(names()).toContain(GRADES);
+      expect(opened()).toBe('students.tabs.previousSchools');
+      await go('tabs.other');
+      expect(opened()).toBe('tabs.other');
+    });
+
+    it('stay open while they are read again after a failure', async () => {
+      const answers: Subject<YearResults[]>[] = [];
+      const { el, opened, settle, go } = await openTabs(() => {
+        const answer = new Subject<YearResults[]>();
+        answers.push(answer);
+        return answer;
+      });
+      answers[0].error({ status: 503, code: 'unexpected' });
+      await settle();
+      await go(GRADES);
+      el.querySelector<HTMLButtonElement>('app-file-grades app-load-failed button')!.click();
+      await settle();
+      expect(opened()).toBe(GRADES);
+      answers[1].next([]);
+      await settle();
+      expect(el.querySelector('app-file-grades')!.textContent).toContain('students.results.none');
     });
   });
 
@@ -251,11 +664,9 @@ describe('the student file', () => {
       const { el } = await open({
         provide: StudentsApi,
         useValue: {
-          student: () => of(student),
-          guardians: () => of([]),
+          ...reads,
+
           enrolments: () => of(enrolments),
-          nationalities: () => of([]),
-          suspensions: () => of([]),
         },
       });
       return /G\d/.exec(el.querySelector('.meta')!.textContent)?.[0] ?? null;

@@ -1,8 +1,10 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { DataTable, toApiSort, toPageQuery } from './data-table';
 
 describe('DataTable', () => {
+  let fixture: ComponentFixture<DataTable<unknown>>;
+
   function open(inputs: Record<string, unknown>): HTMLElement {
     TestBed.configureTestingModule({
       imports: [
@@ -13,7 +15,7 @@ describe('DataTable', () => {
         }),
       ],
     });
-    const fixture = TestBed.createComponent(DataTable);
+    fixture = TestBed.createComponent(DataTable);
     for (const [name, value] of Object.entries({ paginated: false, ...inputs })) {
       fixture.componentRef.setInput(name, value);
     }
@@ -47,6 +49,17 @@ describe('DataTable', () => {
     expect(el.textContent).toContain('Riyadh');
     expect(el.querySelector('mat-progress-bar')!.getAttribute('aria-label')).toBe('common.loading');
     expect(el.querySelector('app-skeleton')).toBeNull();
+  });
+
+  it('says that the list could not be read, without a page or a count, and asks to try again', () => {
+    const el = open({ columns, items: [], paginated: true, failed: true });
+    expect(el.querySelector('[role=alert]')!.textContent).toBe('common.loadFailed');
+    expect(el.querySelector('table')).toBeNull();
+    expect(el.querySelector('mat-paginator')).toBeNull();
+    const retried = vi.fn();
+    fixture.componentInstance.retry.subscribe(retried);
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    expect(retried).toHaveBeenCalledOnce();
   });
 });
 

@@ -6,6 +6,8 @@ import { BASE, hands, setUp } from '../feature-erasure/testing';
 import { StudentFile } from '../feature-students/student-file';
 
 const T = 'students.suspension';
+/** What the menu has for who manages the file. */
+const MANAGE = ['students.file.status', 'students.file.photo'];
 const standing = {
   id: 'x2',
   reason: 'Waiting for the family',
@@ -71,9 +73,9 @@ describe('suspending on the student file', () => {
   }
 
   it('suspends an active student with a reason, and shows it with who and when', async () => {
-    const { el, press, button, submit, type, sent, read, dialog, http } = await open('Active');
-    expect(button(`${T}.lift`)).toBeUndefined();
-    await press(`${T}.action`);
+    const { el, choose, offered, submit, type, sent, read, dialog, http } = await open('Active');
+    expect(await offered()).toEqual([...MANAGE, `${T}.action`]);
+    await choose(`${T}.action`);
     expect(dialog().textContent).toContain(`${T}.text`);
     await submit();
     await type('#suspension-reason', '   ');
@@ -98,27 +100,27 @@ describe('suspending on the student file', () => {
   });
 
   it('lifts it after a question', async () => {
-    const { el, press, button, sent, read, asked } = await open('Suspended');
-    expect(button(`${T}.action`)).toBeUndefined();
-    await press(`${T}.lift`);
+    const { el, choose, offered, sent, read, asked } = await open('Suspended');
+    expect(await offered()).toEqual([...MANAGE, `${T}.lift`]);
+    await choose(`${T}.lift`);
     expect(asked).toHaveLength(1);
     (await sent(`${BASE}/s1/suspension/lift`)).flush({});
     await read('Active');
-    expect(button(`${T}.action`)).toBeDefined();
+    expect(await offered()).toEqual([...MANAGE, `${T}.action`]);
     expect(el.querySelector('app-suspensions')).toBeNull();
   });
 
   it('is still there once the student left, and is lifted then too', async () => {
-    const { el, press, sent, asked } = await open('Withdrawn', undefined, [standing]);
+    const { el, choose, sent, asked } = await open('Withdrawn', undefined, [standing]);
     expect(el.querySelector('app-suspensions')!.textContent).toContain('Waiting for the family');
-    await press(`${T}.lift`);
+    await choose(`${T}.lift`);
     expect(asked[0].messageKey).toBe(`${T}.liftMessageLeft`);
     await sent(`${BASE}/s1/suspension/lift`);
   });
 
   it('says that lifting failed, also without a reason of its own', async () => {
-    const { press, sent, settle } = await open('Suspended');
-    await press(`${T}.lift`);
+    const { choose, sent, settle } = await open('Suspended');
+    await choose(`${T}.lift`);
     (await sent(`${BASE}/s1/suspension/lift`)).flush(null, { status: 500, statusText: '' });
     await settle();
     const told = TestBed.inject(NotificationService).notifications();
@@ -127,8 +129,8 @@ describe('suspending on the student file', () => {
   });
 
   it('says in the dialog why the API refused', async () => {
-    const { press, type, submit, sent, settle, dialog } = await open('Active');
-    await press(`${T}.action`);
+    const { choose, type, submit, sent, settle, dialog } = await open('Active');
+    await choose(`${T}.action`);
     await type('#suspension-reason', 'x');
     await submit();
     (await sent(`${BASE}/s1/suspension`)).flush(
@@ -141,17 +143,17 @@ describe('suspending on the student file', () => {
 
   it('offers neither to who only manages the file, who still reads the reason', async () => {
     const active = await open('Active', [SP.studentsManage]);
-    expect(active.button(`${T}.action`)).toBeUndefined();
+    expect(await active.offered()).toEqual(MANAGE);
     TestBed.resetTestingModule();
     const suspended = await open('Suspended', [SP.studentsManage]);
-    expect(suspended.button(`${T}.lift`)).toBeUndefined();
+    expect(await suspended.offered()).toEqual(MANAGE);
     expect(suspended.el.textContent).toContain('Waiting for the family');
   });
 
   it('is not suspended before the student is active, and not by the menu of the statuses', async () => {
-    const { button, press, settle } = await open('Applicant');
-    expect(button(`${T}.action`)).toBeUndefined();
-    await press('students.file.status');
+    const { choose, offered, settle } = await open('Applicant');
+    expect(await offered()).toEqual(MANAGE);
+    await choose('students.file.status');
     expect(menu()).toEqual(['Applicant', 'Active', 'Withdrawn', 'Transferred', 'Graduated']);
     document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
     await settle();
@@ -159,7 +161,7 @@ describe('suspending on the student file', () => {
 
     // A suspended student only leaves by the menu.
     const suspended = await open('Suspended');
-    await suspended.press('students.file.status');
+    await suspended.choose('students.file.status');
     expect(menu()).toEqual(['Withdrawn', 'Transferred', 'Graduated']);
   });
 
@@ -179,8 +181,9 @@ describe('suspending on the student file', () => {
     expect(all.textContent).toContain('Ahmed');
   });
 
+  /** The statuses, in the menu that opened last. */
   const menu = () =>
-    [...document.querySelectorAll('[mat-menu-item]')].map((i) =>
-      i.textContent!.trim().replace('students.statuses.', ''),
-    );
+    [
+      ...[...document.querySelectorAll('[role=menu]')].at(-1)!.querySelectorAll('[role=menuitem]'),
+    ].map((i) => i.textContent!.trim().replace('students.statuses.', ''));
 });

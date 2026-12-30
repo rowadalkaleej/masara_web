@@ -11,6 +11,7 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  Loaded,
   LoadFailed,
   LocalNamePipe,
   LocalPhonePipe,
@@ -20,12 +21,10 @@ import {
   Tag,
   translationChanges,
 } from '@shared';
-import { catchError, combineLatest, debounceTime, map, of, startWith, switchMap } from 'rxjs';
-import { Page, ParentDetails, ParentListItem } from '../data-access/models';
+import { catchError, combineLatest, of, switchMap } from 'rxjs';
+import { ParentDetails, ParentListItem } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { LocalPairPipe, StudentNamePipe, addressLine, personName } from '../ui/student-ui';
-
-const EMPTY: Page<ParentListItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
 /** Parents of the branch's students: find by name, ID or phone (frontend.md). */
 @Component({
@@ -65,11 +64,13 @@ const EMPTY: Page<ParentListItem> = { items: [], page: 1, pageSize: 20, totalCou
     </div>
     <app-data-table
       [columns]="columns()"
-      [items]="result().items"
-      [totalCount]="result().totalCount"
+      [items]="list.value()?.items ?? []"
+      [totalCount]="list.value()?.totalCount ?? 0"
       [page]="paging().page"
       [pageSize]="paging().pageSize"
-      [loading]="loading()"
+      [loading]="list.loading()"
+      [failed]="list.failed()"
+      (retry)="list.reload()"
       dataKey="userId"
       (pageChange)="paging.set($event)"
     >
@@ -107,7 +108,6 @@ export class ParentsList {
   protected readonly branch = this.context.activeBranch;
   protected readonly search = signal('');
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly loading = signal(true);
   private readonly translations = translationChanges();
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),
@@ -131,28 +131,12 @@ export class ParentsList {
     ];
   });
 
-  protected readonly result = toSignal(
-    combineLatest([
-      toObservable(this.context.activeBranchId),
-      toObservable(this.search),
-      toObservable(this.paging),
-    ]).pipe(
-      debounceTime(250),
-      switchMap(([branchId, search, paging]) => {
-        this.loading.set(!!branchId);
-        if (!branchId) return of(EMPTY);
-        return this.api.parents(branchId, { search: search.trim(), ...paging }).pipe(
-          catchError(() => of(EMPTY)),
-          map((p) => {
-            this.loading.set(false);
-            return p;
-          }),
-        );
-      }),
-      startWith(EMPTY),
-    ),
-    { requireSync: true },
-  );
+  protected readonly list = Loaded.paged(() => {
+    const branchId = this.context.activeBranchId();
+    return branchId
+      ? this.api.parents(branchId, { search: this.search().trim(), ...this.paging() })
+      : null;
+  });
 
   protected name(row: ParentListItem): string {
     return personName(this.lang(), row.fullName, row.fullNameEn);

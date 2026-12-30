@@ -89,6 +89,7 @@
     "save": "Save",
     "search": "Search",
     "actions": "Actions",
+    "more": "More",
     "close": "Close",
     "loading": "Loading",
     "remove": "Remove",
@@ -127,7 +128,8 @@
   "errors": {
     "forbidden": "You don't have permission to do that.",
     "unavailable": "The service is unavailable. Try again in a moment.",
-    "concurrencyConflict": "Someone else changed this record. Reload to see the latest version."
+    "concurrencyConflict": "Someone else changed this record. Reload to see the latest version.",
+    "unexpected": "Something went wrong. Try again."
   },
   "calendar": {
     "calendar": "Calendar",
@@ -593,6 +595,7 @@
       "JobTitle": "Job title",
       "Qualification": "Qualification",
       "HireDate": "Hire date",
+      "FamilyId": "Family",
       "NationalityId": "Nationality",
       "IdType": "ID type",
       "IdNumber": "ID number",

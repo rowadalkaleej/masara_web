@@ -1,12 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -42,25 +43,28 @@ import {
   PageHeader,
   Tag,
   namesOfBranches,
-  namesOfList,
+  namesByIds,
   Skeleton,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
+import { Answer, answered, ifAllowed } from '../data-access/answer';
 import {
+  FamilyName,
   EnrolmentItem,
-  GuardianItem,
   STUDENT_STATUSES,
   StudentDetails,
   StudentStatus,
+  YearResults,
 } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { ExtensionOutlet } from '../ui/extension-outlet';
 import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
-import { StudentErasure } from '../ui/student-erasure';
-import { StudentSuspension, Suspensions } from '../ui/student-suspension';
-import { nationalityList } from '../ui/student-form';
+import { ErasureDialogs } from '../ui/erasure-dialogs';
+import { BarAction, FileAction, RunningAction } from '../ui/file-action';
+import { erasureOnFile } from '../ui/student-erasure';
+import { Suspensions, suspensionActions } from '../ui/student-suspension';
 import { StudentPhoto } from '../ui/student-photo';
 import { LocalPairPipe, StudentNamePipe, addressLine, studentsErrorKey } from '../ui/student-ui';
 import {
@@ -73,6 +77,9 @@ import {
 } from './file-tabs';
 import { FilePersonal } from './file-personal';
 import { STUDENTS_ABOVE } from '../ui/pages-above';
+
+/** How many buttons the title bar has at most beside "More". */
+const IN_BAR = 3;
 
 /**
  * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
@@ -95,8 +102,6 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     StudentNamePipe,
     LocalPairPipe,
     StatusTag,
-    StudentErasure,
-    StudentSuspension,
     Suspensions,
     Tag,
     StudentPhoto,
@@ -117,6 +122,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
     MatMenuTrigger,
     Skeleton,
   ],
+  providers: [ErasureDialogs],
   template: `
     @if (notFound()) {
       <div class="card">
@@ -124,27 +130,57 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         <a routerLink="/students">{{ 'students.list.title' | transloco }}</a>
       </div>
     }
+    @if (file.failed()) {
+      <app-load-failed (retry)="file.reload()" />
+    }
     @if (student(); as s) {
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber" [above]="above">
         <div actions class="actions">
-          @for (l of extraLinks(); track l.key) {
-            <a
+          @for (a of inBar(); track a.key) {
+            @if (a.run) {
+              <button matButton="outlined" type="button" (click)="a.run()">
+                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+              </button>
+            } @else {
+              <a matButton="outlined" [routerLink]="a.link" [queryParams]="a.queryParams">
+                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+              </a>
+            }
+          }
+          @if (inMenu().length) {
+            <button
+              #more="matMenuTrigger"
               matButton="outlined"
-              [routerLink]="l.route(s.id)"
-              [queryParams]="l.queryParams?.(s.id)"
+              type="button"
+              [matMenuTriggerFor]="moreMenu"
             >
-              <mat-icon [svgIcon]="l.icon" /> {{ l.labelKey | transloco }}
-            </a>
-          }
-          @for (a of extraActions(); track a.key) {
-            <button matButton="outlined" type="button" (click)="openAction(a, s)">
-              <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+              {{ 'common.more' | transloco }}
+              <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
             </button>
-          }
-          @if (canManage()) {
-            <button matButton="outlined" type="button" [matMenuTriggerFor]="statusMenu">
-              <mat-icon svgIcon="flag" /> {{ 'students.file.status' | transloco }}
-            </button>
+            <input
+              #photo
+              type="file"
+              hidden
+              accept="image/png,image/jpeg,image/webp"
+              (change)="upload(s, $event)"
+            />
+            <mat-menu #moreMenu="matMenu" xPosition="before">
+              @for (a of inMenu(); track a.key) {
+                @if (a.run) {
+                  <button mat-menu-item type="button" (click)="choose(a)">
+                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+                  </button>
+                } @else if (a.submenu) {
+                  <button mat-menu-item type="button" [matMenuTriggerFor]="statusMenu">
+                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+                  </button>
+                } @else {
+                  <a mat-menu-item [routerLink]="a.link" [queryParams]="a.queryParams">
+                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
+                  </a>
+                }
+              }
+            </mat-menu>
             <mat-menu #statusMenu="matMenu">
               @for (st of statuses(); track st) {
                 <button
@@ -157,29 +193,6 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                 </button>
               }
             </mat-menu>
-            <button matButton="outlined" type="button" (click)="photo.click()">
-              <mat-icon svgIcon="photo_camera" /> {{ 'students.file.photo' | transloco }}
-            </button>
-            <input
-              #photo
-              type="file"
-              hidden
-              accept="image/png,image/jpeg,image/webp"
-              (change)="upload(s, $event)"
-            />
-          }
-          <app-student-suspension
-            [student]="s"
-            [stands]="standing().length > 0"
-            (changed)="refresh()"
-          />
-          @if (canChangeId()) {
-            <button matButton="outlined" type="button" (click)="changeId(s)">
-              <mat-icon svgIcon="badge" /> {{ 'students.idChange.title' | transloco }}
-            </button>
-          }
-          @if (canAskErasure()) {
-            <app-student-erasure [student]="s" />
           }
         </div>
       </app-page-header>
@@ -203,6 +216,12 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           @for (m of extraMarks(); track m.key) {
             <app-tag tone="waiting">{{ m.labelKey | transloco }}</app-tag>
           }
+          @if (onHold(); as reason) {
+            <app-tag tone="information">{{
+              'students.erasure.hold.stands'
+                | transloco: { reason: 'students.erasure.hold.reasons.' + reason | transloco }
+            }}</app-tag>
+          }
           @if (current(); as e) {
             <span
               >{{ e.branchName }} · {{ e | localPair: 'grade' }} ·
@@ -218,33 +237,47 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         <app-suspensions [suspensions]="standing()" [isNotice]="true" />
       }
 
-      <mat-tab-group [selectedIndex]="tab()" (selectedIndexChange)="tab.set($event)">
+      <mat-tab-group [selectedIndex]="tabIndex()" (selectedIndexChange)="tab.set(tabs()[$event])">
         <mat-tab [label]="'students.tabs.overview' | transloco">
           <div class="tab has-gap">
             <div class="cards has-gap">
-              <section class="card">
-                <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
-                @if (primary(); as g) {
-                  <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
-                } @else {
-                  <p class="muted">{{ 'students.guardians.none' | transloco }}</p>
-                }
-              </section>
-              <section class="card">
-                <h2 class="card-title">{{ 'students.overview.emergency' | transloco }}</h2>
-                @for (g of emergency(); track g.userId) {
-                  <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
-                } @empty {
-                  <p class="muted">—</p>
-                }
-              </section>
+              @if (guardians.failed()) {
+                <app-load-failed (retry)="guardians.reload()" />
+              } @else if (!guardians.value()) {
+                <app-skeleton kind="list" />
+              } @else {
+                <section class="card">
+                  <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
+                  @if (primary(); as g) {
+                    <app-guardian-card [g]="g" [isSuspended]="isSuspended()" />
+                  } @else {
+                    <p class="muted">{{ 'students.guardians.none' | transloco }}</p>
+                  }
+                </section>
+                <section class="card">
+                  <h2 class="card-title">{{ 'students.overview.emergency' | transloco }}</h2>
+                  @for (g of emergency(); track g.userId) {
+                    <app-guardian-card [g]="g" [isSuspended]="isSuspended()" />
+                  } @empty {
+                    <p class="muted">—</p>
+                  }
+                </section>
+              }
               <section class="card">
                 <h2 class="card-title">{{ 'students.overview.basics' | transloco }}</h2>
                 <dl class="fields">
                   <dt>{{ 'students.fields.dateOfBirth' | transloco }}</dt>
                   <dd>{{ s.dateOfBirth | appDate }} · {{ s.dateOfBirth | hijri }}</dd>
                   <dt>{{ 'students.fields.nationality' | transloco }}</dt>
-                  <dd>{{ (nationality(s.nationalityId) | localName) || '—' }}</dd>
+                  <dd>
+                    @if (!s.nationalityId) {
+                      —
+                    } @else if (nationality.failed()) {
+                      {{ 'audit.nameUnavailable' | transloco }}
+                    } @else if (nationality.value(); as found) {
+                      {{ (found[0] | localName) || ('audit.gone' | transloco) }}
+                    }
+                  </dd>
                   <dt>{{ 'students.fields.idNumber' | transloco }}</dt>
                   <dd>
                     <bdi dir="ltr">{{ s.idNumber }}</bdi>
@@ -264,11 +297,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         <mat-tab [label]="'students.tabs.family' | transloco">
           <ng-template matTabContent>
             <div class="tab has-gap">
-              <app-file-family
-                [student]="s"
-                [isSuspended]="standing().length > 0"
-                (changed)="refresh()"
-              />
+              <app-file-family [student]="s" [isSuspended]="isSuspended()" (changed)="refresh()" />
             </div>
           </ng-template>
         </mat-tab>
@@ -276,7 +305,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           <mat-tab [label]="'students.tabs.relations' | transloco">
             <ng-template matTabContent>
               <div class="tab has-gap">
-                <app-file-relations [student]="s" [isSuspended]="standing().length > 0" />
+                <app-file-relations [student]="s" [isSuspended]="isSuspended()" />
               </div>
             </ng-template>
           </mat-tab>
@@ -288,11 +317,13 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
             </div>
           </ng-template>
         </mat-tab>
-        <mat-tab [label]="'students.tabs.grades' | transloco">
-          <ng-template matTabContent>
-            <div class="tab has-gap"><app-file-grades [student]="s" /></div>
-          </ng-template>
-        </mat-tab>
+        @if (hasGrades()) {
+          <mat-tab [label]="'students.tabs.grades' | transloco">
+            <ng-template matTabContent>
+              <div class="tab has-gap"><app-file-grades [results]="grades" /></div>
+            </ng-template>
+          </mat-tab>
+        }
         <mat-tab [label]="'students.tabs.previousSchools' | transloco">
           <ng-template matTabContent>
             <div class="tab has-gap">
@@ -320,7 +351,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           </mat-tab>
         }
       </mat-tab-group>
-    } @else if (!notFound()) {
+    } @else if (!notFound() && !file.failed()) {
       <app-skeleton kind="form" />
     }
   `,
@@ -368,6 +399,8 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
 })
 export class StudentFile implements HasUnsavedChanges {
   private readonly personal = viewChild(FilePersonal);
+  private readonly more = viewChild<MatMenuTrigger>('more');
+  private readonly photo = viewChild<ElementRef<HTMLInputElement>>('photo');
   private readonly api = inject(StudentsApi);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
@@ -377,9 +410,7 @@ export class StudentFile implements HasUnsavedChanges {
   readonly id = input.required<string>();
   protected readonly above = [STUDENTS_ABOVE];
   private readonly reload = signal(0);
-  protected readonly tab = signal(0);
   protected readonly photoVersion = signal(0);
-  protected readonly notFound = signal(false);
   /** Those that can be set by hand. Suspending has an action of its own, and so has lifting it: a suspended student only leaves here. */
   protected readonly statuses = computed(() =>
     STUDENT_STATUSES.filter(
@@ -388,11 +419,8 @@ export class StudentFile implements HasUnsavedChanges {
         (this.student()?.status !== 'Suspended' || !['Applicant', 'Active'].includes(st)),
     ),
   );
-  protected readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
-  protected readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
-  protected readonly canAskErasure = computed(() =>
-    this.auth.hasPermissionAny([SP.erasureRequest, SP.erasureDecide]),
-  );
+  private readonly canManage = computed(() => this.auth.hasPermission(SP.studentsManage));
+  private readonly canChangeId = computed(() => this.auth.hasPermission(SP.idNumberChange));
   protected readonly canViewRelations = computed(() => this.auth.hasPermission(SP.relationsView));
   protected readonly canViewHistory = computed(() => this.auth.hasPermission(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */
@@ -400,9 +428,9 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly extraTabs = computed(() =>
     this.contributedTabs.filter((t) => this.auth.hasPermissionAny(t.anyOf)),
   );
-  /** Header buttons other modules contribute, shown by permission and by the student's status. */
+  /** Actions other modules contribute, shown by permission and by the student's status. */
   private readonly contributedActions = (inject(STUDENT_ACTIONS, { optional: true }) ?? []).flat();
-  protected readonly extraActions = computed(() => {
+  private readonly extraActions = computed(() => {
     const status = this.student()?.status;
     return this.contributedActions.filter(
       (a) => !!status && a.statuses.includes(status) && this.auth.hasPermissionAny(a.anyOf),
@@ -410,11 +438,11 @@ export class StudentFile implements HasUnsavedChanges {
   });
   /** The student as the links and marks of other modules get it. */
   private readonly contributedFor = computed(() => this.student());
-  /** Header links other modules contribute, shown to whoever may open them for this student. */
+  /** Links other modules contribute, shown to whoever may open them for this student. */
   private readonly contributedLinks = (inject(STUDENT_LINKS, { optional: true }) ?? [])
     .flat()
     .map((link) => ({ link, visible: link.visible(this.contributedFor) }));
-  protected readonly extraLinks = computed(() =>
+  private readonly extraLinks = computed(() =>
     this.contributedLinks.filter(({ visible }) => visible()).map(({ link }) => link),
   );
   /** Marks other modules contribute, asked for by whoever may know them for this student. */
@@ -457,56 +485,148 @@ export class StudentFile implements HasUnsavedChanges {
     ),
     { initialValue: [] as StudentMark[] },
   );
-  private readonly loaded = computed(() => !!this.student());
   /** `?tab=<key>` opens a contributed tab (a notification's link). */
   private readonly openTab = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('tab'))),
     { initialValue: null },
   );
-  private readonly nationalities = toSignal(
-    nationalityList(this.api).pipe(catchError(() => of([]))),
-    {
-      initialValue: [],
+  /** After a failure the student that was read last stays, with a form that is open. */
+  protected readonly file = Loaded.following(
+    () => {
+      this.reload();
+      return answered(this.api.student(this.id()), 404);
     },
+    this.id,
+    true,
   );
+  protected readonly student = computed(() => this.file.value()?.given ?? null);
+  protected readonly notFound = computed(() => this.file.value()?.given === null);
 
-  protected readonly student = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) =>
-        this.api.student(id).pipe(
-          map((s) => {
-            this.notFound.set(false);
-            return s;
-          }),
-          catchError(() => {
-            this.notFound.set(true);
-            return of(null);
-          }),
-        ),
-      ),
-    ),
-    { initialValue: null },
-  );
+  private readonly nationalityId = computed(() => this.student()?.nationalityId ?? null);
+  /** By its id, as the history has it: the list to choose from leaves out one that is no longer active. */
+  protected readonly nationality = Loaded.following(() => {
+    const id = this.nationalityId();
+    return id ? this.api.listNames([id]) : null;
+  });
 
   /** The newest first. Read again with the file: each change of it gives another student. */
-  protected readonly suspensions = Loaded.following(() => {
-    const student = this.student();
-    return student && this.api.suspensions(student.id);
-  });
+  protected readonly suspensions = Loaded.following(
+    () => {
+      const student = this.student();
+      return student && this.api.suspensions(student.id);
+    },
+    () => this.student()?.id,
+  );
   /** The one that stands, or none. Leaving the school does not end it. */
   protected readonly standing = computed(() =>
     (this.suspensions.value() ?? []).filter((s) => !s.endedAt),
   );
 
-  private readonly guardians = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) => this.api.guardians(id).pipe(catchError(() => of([] as GuardianItem[])))),
-    ),
-    { initialValue: [] as GuardianItem[] },
+  /** Whether this person may read them is for the API to say, by their roles in the branch of the student. */
+  private readonly results = Loaded.following(
+    () => {
+      const student = this.student();
+      return student && ifAllowed(this.api.results(student.id));
+    },
+    () => this.student()?.id,
   );
-  protected readonly primary = computed(() => this.guardians().find((g) => g.isPrimary) ?? null);
+  protected readonly grades = this.results.map(({ given }) => given);
+  /** Once that is known. While they are read again after a failure, the tab stays. */
+  protected readonly hasGrades = linkedSignal<GradesState, boolean>({
+    source: () => ({
+      studentId: this.student()?.id,
+      answer: this.results.value(),
+      failed: this.results.failed(),
+    }),
+    computation: ({ studentId, answer, failed }, before) =>
+      answer
+        ? answer.given !== null
+        : failed || (before?.source.studentId === studentId && before?.value === true),
+  });
+
+  /** The tabs in their order. A tab can come later, so the one that is open is known by its key. */
+  protected readonly tabs = computed(() => [
+    ...['overview', 'personal', 'family'],
+    ...(this.canViewRelations() ? ['relations'] : []),
+    'enrolment',
+    ...(this.hasGrades() ? ['grades'] : []),
+    'previousSchools',
+    ...this.extraTabs().map(({ key }) => contributedTab(key)),
+    ...(this.canViewHistory() ? ['history'] : []),
+  ]);
+  protected readonly tab = signal('overview');
+  protected readonly tabIndex = computed(() => Math.max(0, this.tabs().indexOf(this.tab())));
+
+  /** Null until the suspensions were read: then nobody knows who can sign in. */
+  protected readonly isSuspended = computed(() =>
+    this.suspensions.value() ? this.standing().length > 0 : null,
+  );
+
+  /** What leads on from the file, before what is done with it: no menu entry leads to these pages of the student. */
+  private readonly fromModules = computed<BarAction[]>(() => {
+    const s = this.student();
+    if (!s) return [];
+    return [
+      ...this.extraLinks().map(({ key, labelKey, icon, route, queryParams }) => ({
+        key,
+        labelKey,
+        icon,
+        link: route(s.id),
+        queryParams: queryParams?.(s.id),
+      })),
+      ...this.extraActions().map((action) => ({
+        key: action.key,
+        labelKey: action.labelKey,
+        icon: action.icon,
+        run: () => void this.openAction(action, s),
+      })),
+    ];
+  });
+  private readonly suspending = suspensionActions({
+    student: this.student,
+    stands: computed(() => this.standing().length > 0),
+    changed: () => this.refresh(),
+  });
+  private readonly erasure = erasureOnFile(this.student);
+  protected readonly onHold = this.erasure.onHold;
+  /** The rest is in the menu "More", so that the title bar stays on one row. */
+  protected readonly inBar = computed(() => this.fromModules().slice(0, IN_BAR));
+  protected readonly inMenu = computed<FileAction[]>(() => {
+    const s = this.student();
+    if (!s) return [];
+    const manage: FileAction[] = [
+      { key: 'status', labelKey: 'students.file.status', icon: 'flag', submenu: 'statuses' },
+      {
+        key: 'photo',
+        labelKey: 'students.file.photo',
+        icon: 'photo_camera',
+        run: () => this.photo()?.nativeElement.click(),
+      },
+    ];
+    const changeId: FileAction = {
+      key: 'id',
+      labelKey: 'students.idChange.title',
+      icon: 'badge',
+      run: () => this.changeId(s),
+    };
+    return [
+      ...this.fromModules().slice(IN_BAR),
+      ...(this.canManage() ? manage : []),
+      ...this.suspending(),
+      ...(this.canChangeId() ? [changeId] : []),
+      ...this.erasure.actions(),
+    ];
+  });
+
+  protected readonly guardians = Loaded.following(() => {
+    this.reload();
+    return this.api.guardians(this.id());
+  }, this.id);
+  protected readonly primary = computed(
+    () => this.guardians.value()?.find((g) => g.isPrimary) ?? null,
+  );
   protected readonly emergency = computed(() =>
-    this.guardians().filter((g) => g.isEmergencyContact),
+    (this.guardians.value() ?? []).filter((g) => g.isEmergencyContact),
   );
 
   private readonly enrolments = toSignal(
@@ -528,23 +648,21 @@ export class StudentFile implements HasUnsavedChanges {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Student', this.id(), page, pageSize);
-  private readonly nationalityNames = namesOfList(() => nationalityList(this.api), {
-    leavesOutInactive: true,
-  });
+  private readonly nationalityNames = namesByIds((ids) => this.api.listNames(ids));
   protected readonly references: AuditReferences = {
     BranchId: namesOfBranches(),
     NationalityId: this.nationalityNames,
     BirthCountryId: this.nationalityNames,
+    FamilyId: namesByIds(
+      (ids) => this.api.familyNames(ids).pipe(map((families) => families.map(withCardNumber))),
+      { leavesOutHidden: true },
+    ),
   };
 
   constructor() {
     effect(() => {
       const key = this.openTab();
-      const index = this.extraTabs().findIndex((t) => t.key === key);
-      if (key && index >= 0 && this.loaded()) {
-        // Overview, personal, family, [relations], enrolment, grades, previous schools come first.
-        untracked(() => this.tab.set((this.canViewRelations() ? 7 : 6) + index));
-      }
+      if (key) this.tab.set(contributedTab(key));
     });
   }
 
@@ -556,15 +674,17 @@ export class StudentFile implements HasUnsavedChanges {
     if (this.hasUnsavedChanges()) event.preventDefault();
   }
 
-  protected nationality(id: string | null) {
-    return this.nationalities().find((x) => x.id === id) ?? null;
-  }
-
   protected line(s: StudentDetails): string {
     return addressLine(s.address);
   }
 
-  protected async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
+  /** From the menu. It closes first and gives the focus back to its button, where it returns to after a dialog. */
+  protected choose(action: RunningAction): void {
+    this.more()?.closeMenu();
+    action.run();
+  }
+
+  private async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
     const [component] = await Promise.all([
       action.load(),
       firstValueFrom(loadTexts(this.transloco, action.scope)),
@@ -619,7 +739,7 @@ export class StudentFile implements HasUnsavedChanges {
     });
   }
 
-  protected changeId(s: StudentDetails): void {
+  private changeId(s: StudentDetails): void {
     this.dialog
       .open<IdChangeDialog, StudentDetails, StudentDetails>(IdChangeDialog, {
         width: '36rem',
@@ -633,4 +753,19 @@ export class StudentFile implements HasUnsavedChanges {
         this.refresh();
       });
   }
+}
+
+interface GradesState {
+  studentId: string | undefined;
+  answer: Answer<YearResults[]> | null;
+  failed: boolean;
+}
+
+/** Another module may choose a key that a tab of the file has too. */
+const contributedTab = (key: string) => `other.${key}`;
+
+/** Two families can have the same name, so the card number stands after it. */
+function withCardNumber({ id, nameAr, nameEn, familyCardNumber }: FamilyName) {
+  const name = (text: string) => [text, familyCardNumber].filter(Boolean).join(' · ');
+  return { id, nameAr: name(nameAr), nameEn: name(nameEn || nameAr) };
 }

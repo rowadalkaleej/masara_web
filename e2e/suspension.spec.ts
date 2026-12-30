@@ -1,5 +1,15 @@
 import { GUARDIAN_PASSWORD, guardianOf } from './diagnosis/guardian-support';
-import { AHMED, ApiAs, applicant, expect, expectNoViolations, signIn, test } from './support';
+import {
+  AHMED,
+  ApiAs,
+  applicant,
+  chooseMore,
+  expect,
+  expectNoViolations,
+  openMore,
+  signIn,
+  test,
+} from './support';
 
 const STUDENTS = '/api/v1/students';
 
@@ -14,7 +24,7 @@ test('a student is suspended, the guardian is told only that the access is pause
   await signIn(page, AHMED);
 
   await page.goto(`/students/${id}`);
-  await page.getByRole('button', { name: 'Suspend', exact: true }).click();
+  await chooseMore(page, 'Suspend');
   const dialog = page.getByRole('dialog');
   await dialog.locator('#suspension-reason').fill('Waiting for the family');
   await expectNoViolations(page, 'suspend a student');
@@ -30,10 +40,11 @@ test('a student is suspended, the guardian is told only that the access is pause
   expect(refused.status()).toBe(401);
   expect(await refused.json()).toMatchObject({ code: 'auth.guardian_access_paused' });
 
-  await page.getByRole('button', { name: 'Lift the suspension' }).click();
+  await chooseMore(page, 'Lift the suspension');
   await dialog.getByRole('button', { name: 'Lift the suspension' }).click();
-  await expect(page.getByRole('button', { name: 'Suspend', exact: true })).toBeVisible();
   await expect(notice).toHaveCount(0);
+  const menu = await openMore(page);
+  await expect(menu.getByRole('menuitem', { name: 'Suspend', exact: true })).toBeVisible();
   const allowed = await request.post('/api/v1/identity/auth/login/phone', {
     data: { phone: guardian.phone, password: GUARDIAN_PASSWORD },
   });

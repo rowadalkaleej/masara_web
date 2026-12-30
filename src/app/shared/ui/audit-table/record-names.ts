@@ -19,15 +19,25 @@ export type NameSource = (ids: readonly string[]) => Observable<RecordNames>;
 /** Where the names behind the ids of a history come from, by its column. */
 export type AuditReferences = Readonly<Record<string, NameSource>>;
 
-/** Names from a list. One that is not in it is gone, unless the list leaves out what is `inactive`. */
+/** Names from a whole list. One that is not in it is gone. */
 export function namesOfList(
   list: () => Observable<readonly ({ id: string } & RecordName)[]>,
-  { leavesOutInactive = false } = {},
+): NameSource {
+  return (ids) => list().pipe(map((all) => named(ids, all)));
+}
+
+/**
+ * Names that the API looks up by ids, as many at once as it takes. One that the answer leaves out is gone, unless the API
+ * also `leavesOutHidden` what this person may not see.
+ */
+export function namesByIds(
+  ask: (ids: readonly string[]) => Observable<readonly ({ id: string } & RecordName)[]>,
+  { leavesOutHidden = false } = {},
 ): NameSource {
   return (ids) =>
-    list().pipe(
-      map((all) => named(ids, all)),
-      map((found) => (leavesOutInactive ? withoutGone(found) : found)),
+    forkJoin(idBatches(ids).map(ask)).pipe(
+      map((found) => named(ids, found.flat())),
+      map((found) => (leavesOutHidden ? withoutGone(found) : found)),
     );
 }
 
@@ -49,19 +59,13 @@ export function namesOneByOne(read: (id: string) => Observable<RecordName>): Nam
 /** Names of the definitions of one type. Call in an injection context. */
 export function namesOfType(type: string): NameSource {
   const api = inject(DefinitionApis).for(type);
-  return lookup((ids) => api.lookup({ ids }));
+  return namesByIds((ids) => api.lookup({ ids }, true));
 }
 
 /** Names of definitions of any type of a module whose API looks them up at once. Call in an injection context. */
 export function namesOfAnyType(module: string): NameSource {
   const apis = inject(DefinitionApis);
-  return lookup((ids) => apis.lookupIn(module, ids));
-}
-
-function lookup(
-  ask: (ids: readonly string[]) => Observable<readonly ({ id: string } & RecordName)[]>,
-): NameSource {
-  return (ids) => forkJoin(idBatches(ids).map(ask)).pipe(map((found) => named(ids, found.flat())));
+  return namesByIds((ids) => apis.lookupIn(module, ids));
 }
 
 /** Names of branches: those the person works in, and others as far as they may see them. Call in an injection context. */
@@ -78,20 +82,36 @@ export function namesOfBranches(): NameSource {
 }
 
 /**
- * Names of users. The API answers alike for an account that is gone and for one this person may not see, so neither is
- * said to be gone. Call in an injection context.
+ * Names of users. The API says which accounts were erased. About one that this person may not see it says nothing, and
+ * neither does this. Call in an injection context.
  */
 export function namesOfUsers(): NameSource {
   const http = inject(HttpClient);
-  const root = `${inject(APP_CONFIG).apiBaseUrl}/v1/identity/users`;
-  const read = namesOneByOne((id) =>
-    http
-      .get<{ fullName: string; fullNameEn?: string | null }>(`${root}/${id}`, {
-        context: silentErrors(),
-      })
-      .pipe(map((u) => ({ nameAr: u.fullName, nameEn: u.fullNameEn || u.fullName }))),
-  );
-  return (ids) => read(ids).pipe(map(withoutGone));
+  const url = `${inject(APP_CONFIG).apiBaseUrl}/v1/identity/users/names`;
+  return (ids) =>
+    forkJoin(
+      idBatches(ids).map((batch) =>
+        http.get<UserNames>(url, { params: { ids: batch }, context: silentErrors() }),
+      ),
+    ).pipe(
+      map(
+        (answers) =>
+          new Map<string, RecordName | null>(
+            answers.flatMap(({ names, gone }) => [
+              ...names.map((u): [string, RecordName] => [
+                u.id,
+                { nameAr: u.fullName, nameEn: u.fullNameEn || u.fullName },
+              ]),
+              ...gone.map((id): [string, null] => [id, null]),
+            ]),
+          ),
+      ),
+    );
+}
+
+interface UserNames {
+  names: { id: string; fullName: string; fullNameEn: string | null }[];
+  gone: string[];
 }
 
 /** For an answer in which a missing name does not say that the record is gone. */

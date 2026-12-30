@@ -106,7 +106,8 @@ import { SubstitutePart } from './substitute-part';
         [subtitle]="(s.service | localName) + ' · ' + (s | iepSessionName)"
         [above]="above()"
       >
-        @if (!s.canRecord && !change.isOpen()) {
+        <!-- It leads to the sessions on the page of the IEP. The other ways back are the page above. -->
+        @if (back().fragment && !s.canRecord && !change.isOpen()) {
           <a actions matButton="outlined" [routerLink]="back().link" [fragment]="back().fragment">
             {{ back().key | transloco }}
           </a>

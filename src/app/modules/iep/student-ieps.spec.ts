@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { IEP_STUDENT_LINKS } from './iep.extensions';
 import { draft, summary } from './testing/iep-data';
 import { API, TEAM, openIep, readOnlyTeam } from './testing/open-iep';
+import { arrivedAt } from './testing/page-actions';
 
 const LIST = `${API}/students/s1/ieps`;
 
@@ -23,14 +24,17 @@ describe("the student's IEPs", () => {
     expect(second.textContent).not.toContain('iep.activateBy');
   });
 
-  it('names the student in its title, and does without the name when it cannot be read', async () => {
+  it('names the student under its title, and does without the name when it cannot be read', async () => {
     const page = await openIep('/iep/students/s1');
     const title = () => page.el.querySelector('h1')!.textContent!.trim();
+    const subtitle = () => page.el.querySelector('header p')?.textContent?.trim();
     page.http.expectOne(LIST).flush([summary]);
     expect(title()).toBe('iep.list.title');
+    expect(subtitle()).toBeUndefined();
     page.http.expectOne(TEAM).flush({ ...readOnlyTeam, student: draft.student });
     await page.render();
-    expect(title()).toMatch(/^iep\.list\.titleOf .*Reem · .*RA-1/);
+    expect(title()).toBe('iep.list.title');
+    expect(subtitle()).toMatch(/^Reem · .*RA-1/);
     TestBed.resetTestingModule();
 
     const nameless = await openIep('/iep/students/s1');
@@ -89,8 +93,8 @@ describe("the student's IEPs", () => {
       expect(post.request.body).toBeNull();
       expect(page.button(NEW)!.disabled).toBe(true);
       post.flush({ ...draft, id: 'i7' }, { status: 201, statusText: 'Created' });
-      await page.render();
-      expect(page.router.url).toBe('/iep/ieps/i7');
+      // The page of the IEP is loaded first, which takes longer on a busy computer.
+      await arrivedAt(page, '/iep/ieps/i7');
     });
 
     it('makes none when the answer is no', async () => {

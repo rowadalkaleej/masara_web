@@ -28,7 +28,7 @@ import {
 import { IepApi } from '../data-access/iep.api';
 import { iepErrorKey } from '../data-access/iep.store';
 import { SessionGroup } from '../data-access/today-models';
-import { studentNames } from '../ui/group-text';
+import { shortStudentNames, studentNames } from '../ui/group-text';
 import { IepStudentNamePipe, studentName } from '../ui/iep-ui';
 import { GroupMember } from './group-member';
 import { FROM_TODAY, isFromToday, isJustStarted } from './just-started';
@@ -77,7 +77,16 @@ import { SESSION_LINE } from './session-line';
               (click)="open(one.session.id)"
               (keydown)="move($event)"
             >
-              <bdi>{{ one.student | iepStudentName }}</bdi>
+              @let name = one.student | iepStudentName;
+              @let short = shortNames()[$index];
+              <bdi>{{ short }}</bdi>
+              @if (short !== name) {
+                <!-- After what can be seen, so that who says that to their computer finds the tab too. -->
+                <span class="cdk-visually-hidden"
+                  >(<bdi>{{ name }}</bdi
+                  >)</span
+                >
+              }
               @if (marks()[$index]; as key) {
                 <small>{{ key | transloco }}</small>
               }
@@ -139,12 +148,13 @@ import { SESSION_LINE } from './session-line';
         overflow-x: auto;
       }
       .tabs button {
+        position: relative;
         display: grid;
         align-content: center;
         flex: 0 0 auto;
         max-inline-size: 14rem;
         min-block-size: 52px;
-        padding: 4px 16px;
+        padding: 0 16px;
         border: solid transparent;
         border-width: 0;
         border-block-end-width: 3px;
@@ -162,14 +172,14 @@ import { SESSION_LINE } from './session-line';
       .tabs button:focus-visible {
         outline-offset: -4px;
       }
+      /* Two lines of a name and the one below them have room in the 52 px. */
       .tabs bdi {
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        line-height: 16px;
+        overflow-wrap: anywhere;
       }
       .tabs small {
         font-size: 12px;
-        line-height: 18px;
+        line-height: 16px;
         font-weight: 400;
       }
     `,
@@ -198,6 +208,12 @@ export class GroupPage implements HasUnsavedChanges {
   protected readonly failed = signal(false);
   /** The id of the session whose board is open. */
   protected readonly opened = signal('');
+  protected readonly shortNames = computed(() =>
+    shortStudentNames(
+      this.group()?.sessions.map(({ student }) => student) ?? [],
+      this.language.code(),
+    ),
+  );
   protected readonly marks = computed(() => this.members().map((member) => member.mark()));
   /** What each board says to who does not see it, with the name: it can be about one that is not open. */
   protected readonly said = computed(() =>

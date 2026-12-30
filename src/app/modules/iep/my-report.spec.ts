@@ -171,7 +171,7 @@ describe('the letter of a progress report', () => {
   it('has one button to ask the Supervisor: to the discussion, or to the first message', async () => {
     const first = await open();
     const ask = (el: Element) => el.querySelector('.foot a')!.getAttribute('href');
-    expect(ask(first.el)).toBe('/conversations/report-discussion?reportId=r1');
+    expect(ask(first.el)).toBe('/conversations/report-discussion?reportId=r1&studentId=s1');
     TestBed.resetTestingModule();
     const second = await open(reportContent, PAGE, { discussionId: 'c1' });
     expect(ask(second.el)).toBe('/conversations/c1');

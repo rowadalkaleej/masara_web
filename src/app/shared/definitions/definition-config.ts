@@ -308,6 +308,8 @@ export function apiErrorKey(code: string): string {
   }
   const parts = code.split('.');
   const last = parts[parts.length - 1];
+  // An answer without a code of its own, such as a refusal that is no problem document.
+  if (parts.length === 1) return 'errors.unexpected';
   if (ENGINE_CODES.has(last) && parts.length === 3 && !MODULE_SPECIFIC.has(code)) {
     return `definitions.errors.${last}`;
   }

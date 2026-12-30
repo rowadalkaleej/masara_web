@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, toParams } from '@core';
+import { APP_CONFIG, silentErrors, toParams } from '@core';
 import { Observable } from 'rxjs';
 import { AuditPage } from '../ui/audit-table/audit-table';
 import {
@@ -50,10 +50,12 @@ export class DefinitionApi {
     return this.http.get<DefinitionPage>(this.base, { params: toParams(query) });
   }
 
-  lookup(query: LookupQuery = {}): Observable<DefinitionSummary[]> {
+  /** @param isSilent Raises no message: for the names of a history. */
+  lookup(query: LookupQuery = {}, isSilent = false): Observable<DefinitionSummary[]> {
     const { ids, ...rest } = query;
     return this.http.get<DefinitionSummary[]>(`${this.base}/lookup`, {
       params: toParams({ ...rest, ids: ids?.length ? ids.join(',') : null }),
+      ...(isSilent && { context: silentErrors() }),
     });
   }
 
@@ -121,10 +123,11 @@ export class DefinitionApis {
   private readonly types = inject(DefinitionTypes);
   private readonly cache = new Map<string, DefinitionApi>();
 
-  /** Definitions of any type of a module, for a module whose API has this lookup. */
+  /** Definitions of any type of a module, for the names of a history. For a module whose API has this lookup. */
   lookupIn(module: string, ids: readonly string[]): Observable<DefinitionSummary[]> {
     return this.http.get<DefinitionSummary[]>(`${this.root}/${module}/definitions/lookup`, {
       params: toParams({ ids: ids.join(',') }),
+      context: silentErrors(),
     });
   }
 

@@ -67,7 +67,6 @@ const SENTENCES: readonly (readonly [key: string, ...params: string[]])[] = [
   ['chart.changes.MasteryRule', 'value'],
   ['chart.changes.Baseline', 'value'],
   ['next.link', 'start', 'end'],
-  ['list.titleOf', 'student'],
   ['ending.completesOn', 'date'],
   ['activation.needed', 'n'],
   ['activation.endOf', 'term'],

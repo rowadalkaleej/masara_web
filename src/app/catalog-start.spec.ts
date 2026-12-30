@@ -106,6 +106,28 @@ describe('the start page of the catalog', () => {
     expect(link('/catalog/goals').trim()).toBe('الأهداف العامة');
   });
 
+  it('says how many entries a list has, also when that is none or its other number fails', async () => {
+    const { http, tick, link } = await open(READER);
+    const requests = http.match((r) => r.params.get('pageSize') === '1');
+    const request = (list: string, review: string | null) =>
+      requests.find(
+        (r) =>
+          r.request.url === `/api/v1/catalog/${list}` && r.request.params.get('review') === review,
+      )!;
+    const page = (totalCount: number) => ({ items: [], page: 1, pageSize: 1, totalCount });
+    request('skill-items', null).flush(page(340));
+    request('skill-items', 'needed').flush(page(220));
+    request('goals', null).flush(page(12));
+    request('goals', 'needed').flush(null, { status: 500, statusText: 'Error' });
+    request('services', null).flush(page(0));
+    request('tools', null).flush(null, { status: 500, statusText: 'Error' });
+    await tick();
+    expect(link('/catalog/skill-items')).toMatch(/340 عنصر\s*220 غير مراجَع/);
+    expect(link('/catalog/goals')).toMatch(/12 عنصر\s*$/);
+    expect(link('/catalog/services')).toContain('0 عنصر');
+    expect(link('/catalog/tools')).not.toContain('عنصر');
+  });
+
   it('finds a list by its name, also without the marks that people leave out', async () => {
     const { type, names, el } = await open(READER);
     type('catalog-search', 'الاهداف');

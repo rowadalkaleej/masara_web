@@ -318,6 +318,14 @@ export interface ParentDetails {
   children: ParentChild[];
 }
 
+/** What a family is called: the family name of its eldest child whom the reader may see, and its card number if it is known. */
+export interface FamilyName {
+  id: string;
+  nameAr: string;
+  nameEn: string | null;
+  familyCardNumber: string | null;
+}
+
 export interface FamilyInput {
   familyCardNumber: string | null;
   headUserId: string | null;
