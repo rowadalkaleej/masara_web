@@ -17,6 +17,12 @@ import { StudentDetails } from '../data-access/models';
 import { FilePersonal } from './file-personal';
 
 const LIST = '/api/v1/students/lists/nationalities';
+const NAMES = '/api/v1/students/lists/names';
+const saudi = { id: 'n1', nameAr: 'السعودية', nameEn: 'Saudi' };
+/** No longer to be chosen: only their names can be asked for. */
+const formerNationality = { id: 'n2', nameAr: 'جنسية سابقة', nameEn: 'Former nationality' };
+const formerCountry = { id: 'n3', nameAr: 'دولة سابقة', nameEn: 'Former country' };
+const named = [saudi, formerNationality, formerCountry];
 const student = {
   id: 's1',
   version: 3,
@@ -41,13 +47,13 @@ const student = {
   notes: null,
 } as unknown as StudentDetails;
 
-async function open({ manages = false } = {}) {
+async function open({ manages = false, own = {} as Partial<StudentDetails> } = {}) {
   const asked: string[] = [];
   const confirms = { answer: true };
   TestBed.configureTestingModule({
     imports: [
       TranslocoTestingModule.forRoot({
-        langs: { en: {} },
+        langs: { en: { students: { fields: { inactiveEntry: '{{name}} (inactive)' } } } },
         translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
       }),
     ],
@@ -85,10 +91,18 @@ async function open({ manages = false } = {}) {
   localStorage.removeItem('masara.lang');
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(FilePersonal);
-  fixture.componentRef.setInput('student', student);
+  fixture.componentRef.setInput('student', { ...student, ...own });
   await fixture.whenStable();
-  http.expectOne(LIST).flush([{ id: 'n1', code: 'SA', nameAr: 'السعودية', nameEn: 'Saudi' }]);
-  await fixture.whenStable();
+  /** Answers the names that are asked for, and the list to choose from. */
+  const answerLists = async () => {
+    for (const r of http.match((q) => q.url === NAMES)) {
+      if (r.cancelled) continue;
+      const ids = r.request.params.getAll('ids')!;
+      r.flush(named.filter(({ id }) => ids.includes(id)));
+    }
+    http.match(LIST).forEach((r) => r.flush([{ ...saudi, code: 'SA' }]));
+    await fixture.whenStable();
+  };
   const el = fixture.nativeElement as HTMLElement;
   const words = (e: Element | null | undefined) => e?.textContent?.replace(/\s+/g, ' ').trim();
   const valueOf = (label: string) =>
@@ -105,12 +119,26 @@ async function open({ manages = false } = {}) {
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
   };
-  return { fixture, el, http, asked, confirms, valueOf, button, click, type };
+  const optionsOf = async (id: string) => {
+    el.querySelector<HTMLElement>(`#${id}`)!.click();
+    await fixture.whenStable();
+    // The one that was closed before may still fade.
+    const list = [...document.querySelectorAll('[role=listbox]')].at(-1)!;
+    const options = [...list.querySelectorAll('mat-option')].map(words);
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    await fixture.whenStable();
+    return options;
+  };
+  return {
+    ...{ fixture, el, http, asked, confirms, answerLists },
+    ...{ valueOf, button, click, type, optionsOf, words },
+  };
 }
 
 describe('the personal data of a student', () => {
   it('is text for who may only view it, with a dash for what is empty', async () => {
-    const { el, valueOf, button } = await open();
+    const { el, valueOf, button, answerLists } = await open();
+    await answerLists();
     expect(el.querySelector('input, textarea, mat-select, mat-checkbox')).toBeNull();
     expect(button('students.file.edit')).toBeUndefined();
     expect(valueOf('students.fields.nameAr')).toBe('سالم خالد الحربي');
@@ -131,6 +159,64 @@ describe('the personal data of a student', () => {
     expect(valueOf('students.fields.hasFriendsOfSameAge')).toBe('students.yes');
     expect(valueOf('students.fields.leisureActivities')).toBe('Drawing and Swimming');
     expect(valueOf('students.fields.notes')).toBe('—');
+  });
+
+  it('names a nationality and a birth country that are no longer active', async () => {
+    const { valueOf, answerLists } = await open({
+      own: { nationalityId: 'n2', birthCountryId: 'n3' },
+    });
+    // A dash would say that nothing is recorded.
+    expect(valueOf('students.fields.nationality')).toBe('');
+    await answerLists();
+    expect(valueOf('students.fields.nationality')).toBe('Former nationality');
+    expect(valueOf('students.fields.birthCountry')).toBe('Former country');
+  });
+
+  it('says when a country has no name, and tries again', async () => {
+    const { fixture, el, http, valueOf } = await open({ own: { birthCountryId: 'n3' } });
+    const names = () => http.expectOne((r) => r.url === NAMES);
+    names().flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await fixture.whenStable();
+    expect(valueOf('students.fields.nationality')).toBe('audit.nameUnavailable');
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await fixture.whenStable();
+    names().flush([saudi]);
+    await fixture.whenStable();
+    expect(valueOf('students.fields.nationality')).toBe('Saudi');
+    expect(valueOf('students.fields.birthCountry')).toBe('audit.gone');
+  });
+
+  it('keeps an inactive nationality and birth country in the form, each in its own field', async () => {
+    const { el, http, answerLists, click, type, optionsOf, words } = await open({
+      manages: true,
+      own: { nationalityId: 'n2', birthCountryId: 'n3' },
+    });
+    await answerLists();
+    await click('students.file.edit');
+    await answerLists();
+    // Only now is it known which of them the list leaves out.
+    await answerLists();
+    expect(words(el.querySelector('#nationalityId'))).toBe('Former nationality (inactive)');
+    expect(words(el.querySelector('#birthCountryId'))).toBe('Former country (inactive)');
+    expect(await optionsOf('nationalityId')).toEqual(['Saudi', 'Former nationality (inactive)']);
+    expect(await optionsOf('birthCountryId')).toEqual([
+      ...['—', 'Saudi', 'Former country (inactive)'],
+    ]);
+    await type('#birthCity', 'Jeddah');
+    await click('common.save');
+    const sent = http.expectOne({ method: 'PUT', url: '/api/v1/students/s1' });
+    expect(sent.request.body).toMatchObject({ nationalityId: 'n2', birthCountryId: 'n3' });
+  });
+
+  it('marks nothing in the form when both are active', async () => {
+    const { answerLists, click, optionsOf } = await open({
+      manages: true,
+      own: { birthCountryId: 'n1' },
+    });
+    await click('students.file.edit');
+    await answerLists();
+    expect(await optionsOf('nationalityId')).toEqual(['Saudi']);
+    expect(await optionsOf('birthCountryId')).toEqual(['—', 'Saudi']);
   });
 
   it('opens as a form for who may change it, and is text again once it is saved', async () => {

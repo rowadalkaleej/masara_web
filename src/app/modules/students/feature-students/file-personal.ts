@@ -49,7 +49,11 @@ import { studentsErrorKey } from '../ui/student-ui';
           @if (error(); as e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
-          <app-student-personal-fields [form]="form" [hasNamePreview]="false" />
+          <app-student-personal-fields
+            [form]="form"
+            [recorded]="shown()"
+            [hasNamePreview]="false"
+          />
           <div class="form-actions in-reach">
             <button matButton type="button" (click)="cancel()">
               {{ 'common.cancel' | transloco }}
