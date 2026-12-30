@@ -594,6 +594,7 @@
       "JobTitle": "Job title",
       "Qualification": "Qualification",
       "HireDate": "Hire date",
+      "FamilyId": "Family",
       "NationalityId": "Nationality",
       "IdType": "ID type",
       "IdNumber": "ID number",

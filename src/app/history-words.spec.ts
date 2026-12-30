@@ -25,10 +25,25 @@ import organization from '../../public/i18n/organization/ar.json';
 import students from '../../public/i18n/students/ar.json';
 
 const id = (n: number) => `01a2c38a-2db8-7823-a8f7-0000000000${String(n).padStart(2, '0')}`;
-const [SELF, BRANCH, YEAR, GRADE, GONE, USER, ROLE, NATION, DOMAIN, STAGE] = Array.from(
-  { length: 10 },
-  (_, n) => id(n + 1),
-);
+const [
+  SELF,
+  BRANCH,
+  YEAR,
+  GRADE,
+  GONE,
+  USER,
+  ROLE,
+  NATION,
+  DOMAIN,
+  STAGE,
+  HIDDEN,
+  GROUP,
+  SUBJECT,
+  PROGRAM,
+  LINK,
+  FAMILY,
+  LEVEL,
+] = Array.from({ length: 17 }, (_, n) => id(n + 1));
 const named = (nameAr: string, extra = {}) => ({ nameAr, nameEn: 'English', ...extra });
 /** What a reader must not meet: an id, a time stamp, a list as code, a key without a text, the code of a permission. */
 const RAW =
@@ -221,13 +236,32 @@ describe('a history, in words', () => {
         row('Program', 'Update', { Links: '{}' }, { Links: `{"stages":["${STAGE}"]}` }),
         row('TeachingAssignment', 'Create', null, { ...FILLED_IN, UserId: USER, Kind: 2, Role: 1 }),
         row('BranchCalendarSettings', 'Create', null, { BranchId: BRANCH, SchoolDays: [0, 1] }),
+        row(
+          'TeachingAssignment',
+          'Update',
+          { UserId: GONE, GroupId: HIDDEN, GradeSubjectId: GONE },
+          { UserId: HIDDEN, GroupId: GROUP, GradeSubjectId: LINK },
+        ),
       ],
       {
         '/education/stages/lookup': [named('الابتدائية', { id: STAGE, type: 'education.stage' })],
         '/education/grades/lookup': [],
         '/education/programs/lookup': [],
         '/education/subjects/lookup': [],
-        [`/identity/users/${USER}`]: { fullName: 'هند سالم', fullNameEn: null },
+        '/education/groups/names': [named('فصل النجوم', { id: GROUP })],
+        // It has the subject for one program only.
+        '/education/grade-subjects': [
+          { id: LINK, gradeId: GRADE, subjectId: SUBJECT, programId: PROGRAM },
+        ],
+        '/education/definitions/lookup': [
+          named('الصف الأول', { id: GRADE }),
+          named('الرياضيات', { id: SUBJECT }),
+          named('برنامج الدمج', { id: PROGRAM }),
+        ],
+        '/identity/users/names': {
+          names: [{ id: USER, fullName: 'هند سالم', fullNameEn: null }],
+          gone: [GONE],
+        },
       },
     );
     expect(lines).toEqual([
@@ -240,6 +274,9 @@ describe('a history, in words', () => {
       'الدور | — | المعلم الأساسي',
       'الفرع | — | الدمام',
       'أيام الدراسة | — | الأحد والاثنين',
+      'المستخدم | لم يعد موجودًا | الاسم غير متاح',
+      'المجموعة | الاسم غير متاح | فصل النجوم',
+      'مادة الصف | لم يعد موجودًا | الرياضيات · الصف الأول · برنامج الدمج',
     ]);
   });
 
@@ -264,6 +301,8 @@ describe('a history, in words', () => {
           'Passport.Number': '***',
         }),
         row('Student', 'Update', { IdNumber: '***' }, { IdNumber: '***' }),
+        row('Student', 'Update', { FamilyId: null }, { FamilyId: FAMILY }),
+        row('Student', 'Update', { FamilyId: HIDDEN }, { FamilyId: null }),
       ],
       {
         [`/students/${SELF}`]: {
@@ -284,7 +323,12 @@ describe('a history, in words', () => {
           noor: {},
           previousSchools: [],
         },
-        '/students/lists/nationalities': [named('سعودي', { id: NATION, code: 'SA' })],
+        // Inactive, so the list to choose from does not have it.
+        '/students/lists/nationalities': [],
+        '/students/lists/names': [named('سعودي', { id: NATION })],
+        '/students/families/names': [
+          { id: FAMILY, nameAr: 'العتيبي', nameEn: null, familyCardNumber: '4455' },
+        ],
       },
     );
     expect(lines).toEqual([
@@ -296,6 +340,8 @@ describe('a history, in words', () => {
       'الجنسية | — | سعودي',
       'الفرع | — | لم يعد موجودًا',
       'رقم الهوية | تغيّر (لا تُعرض القيمة)',
+      'الأسرة | — | العتيبي · 4455',
+      'الأسرة | الاسم غير متاح | —',
     ]);
   });
 
@@ -303,7 +349,12 @@ describe('a history, in words', () => {
     const lines = await open(
       `/identity/users/${SELF}`,
       [
-        row('ApplicationUser', 'Update', { IsActive: true }, { IsActive: false }),
+        row(
+          'ApplicationUser',
+          'Update',
+          { IsActive: true, NationalityId: null, EducationLevelId: GONE },
+          { IsActive: false, NationalityId: NATION, EducationLevelId: LEVEL },
+        ),
         row('UserRoleAssignment', 'Create', null, {
           Id: id(40),
           UserId: SELF,
@@ -324,10 +375,15 @@ describe('a history, in words', () => {
           profile: {},
         },
         [`/identity/roles/${ROLE}`]: named('معلم', { id: ROLE }),
+        '/students/lists/nationalities': [],
+        '/students/lists/education-levels': [],
+        '/students/lists/names': [named('سعودي', { id: NATION }), named('ثانوي', { id: LEVEL })],
       },
     );
     expect(lines).toEqual([
       'نشط | نعم | لا',
+      'الجنسية | — | سعودي',
+      'المستوى التعليمي | لم يعد موجودًا | ثانوي',
       'الدور | — | معلم',
       'المستوى | — | الفرع',
       'الفرع | — | الدمام',
@@ -386,7 +442,7 @@ describe('a history, in words', () => {
         row(
           'Branch',
           'Update',
-          { ManagerUserId: GONE, DeactivatedAt: null, LogoKey: null },
+          { ManagerUserId: HIDDEN, DeactivatedAt: null, LogoKey: null },
           { ManagerUserId: USER, DeactivatedAt: '2026-12-29T20:50:00+00:00', LogoKey: 'logo/1' },
         ),
       ],
@@ -401,7 +457,10 @@ describe('a history, in words', () => {
           logoVersion: null,
           version: 1,
         },
-        [`/identity/users/${USER}`]: { fullName: 'هند سالم', fullNameEn: 'Hind Salem' },
+        '/identity/users/names': {
+          names: [{ id: USER, fullName: 'هند سالم', fullNameEn: 'Hind Salem' }],
+          gone: [],
+        },
       },
     );
     expect(lines).toEqual(['المدير | الاسم غير متاح | هند سالم']);

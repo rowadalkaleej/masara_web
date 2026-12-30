@@ -68,7 +68,6 @@ const HIDDEN_COLUMNS = new Set([
   // Put together from the parts of the name.
   'Student.FullNameAr',
   'Student.FullNameEn',
-  'Student.FamilyId',
   'Student.LeftAt',
   'Student.LastLeftAt',
   'Student.HasAttended',

@@ -43,11 +43,12 @@ import {
   PageHeader,
   Tag,
   namesOfBranches,
-  namesOfList,
+  namesByIds,
   Skeleton,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import {
+  FamilyName,
   EnrolmentItem,
   GuardianItem,
   STUDENT_STATUSES,
@@ -592,13 +593,15 @@ export class StudentFile implements HasUnsavedChanges {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('Student', this.id(), page, pageSize);
-  private readonly nationalityNames = namesOfList(() => nationalityList(this.api), {
-    leavesOutInactive: true,
-  });
+  private readonly nationalityNames = namesByIds((ids) => this.api.listNames(ids));
   protected readonly references: AuditReferences = {
     BranchId: namesOfBranches(),
     NationalityId: this.nationalityNames,
     BirthCountryId: this.nationalityNames,
+    FamilyId: namesByIds(
+      (ids) => this.api.familyNames(ids).pipe(map((families) => families.map(withCardNumber))),
+      { leavesOutHidden: true },
+    ),
   };
 
   constructor() {
@@ -703,4 +706,10 @@ export class StudentFile implements HasUnsavedChanges {
         this.refresh();
       });
   }
+}
+
+/** Two families can have the same name, so the card number stands after it. */
+function withCardNumber({ id, nameAr, nameEn, familyCardNumber }: FamilyName) {
+  const name = (text: string) => [text, familyCardNumber].filter(Boolean).join(' · ');
+  return { id, nameAr: name(nameAr), nameEn: name(nameEn || nameAr) };
 }

@@ -594,6 +594,7 @@
       "JobTitle": "المسمى الوظيفي",
       "Qualification": "المؤهل",
       "HireDate": "تاريخ التعيين",
+      "FamilyId": "الأسرة",
       "NationalityId": "الجنسية",
       "IdType": "نوع الهوية",
       "IdNumber": "رقم الهوية",
