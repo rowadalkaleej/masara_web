@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -13,8 +12,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, PageHeader, inlineApiErrorKey } from '@shared';
-import { catchError, of, switchMap } from 'rxjs';
+import { FormField, LoadFailed, Loaded, PageHeader, Skeleton, inlineApiErrorKey } from '@shared';
 import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifications.api';
 
 /**
@@ -31,6 +29,8 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
     TranslocoPipe,
     PageHeader,
     FormField,
+    LoadFailed,
+    Skeleton,
     MatFormField,
     MatInput,
     MatSelect,
@@ -51,7 +51,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
         <mat-form-field>
           <mat-select
             [ngModel]="channel()"
-            (ngModelChange)="channel.set($event)"
+            (ngModelChange)="show($event)"
             [aria-label]="'notifications.channel' | transloco"
           >
             @for (c of channels; track c) {
@@ -61,21 +61,28 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
         </mat-form-field>
       </div>
     </div>
-    <div class="layout">
-      <ul class="keys">
-        @for (t of shown(); track t.id) {
-          <li>
-            <button
-              type="button"
-              class="key"
-              [class.on]="t.id === selected()?.id"
-              (click)="pick(t)"
-            >
-              {{ 'notifications.keys.' + keyName(t.key) | transloco }}
-            </button>
-          </li>
-        }
-      </ul>
+    @if (templates.failed()) {
+      <app-load-failed (retry)="templates.reload()" />
+    } @else if (!templates.value()) {
+      <app-skeleton kind="list" />
+    }
+    <div class="layout has-gap">
+      @if (shown().length) {
+        <ul class="card keys">
+          @for (t of shown(); track t.id) {
+            <li>
+              <button
+                type="button"
+                class="key"
+                [attr.aria-current]="t.id === selected()?.id"
+                (click)="pick(t)"
+              >
+                {{ 'notifications.keys.' + keyName(t.key) | transloco }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
       @if (selected(); as t) {
         <form class="card" [formGroup]="form" (ngSubmit)="save(t)" novalidate>
           <h2 class="card-title">
@@ -154,14 +161,25 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
       gap: 16px;
       align-items: start;
     }
+    /* The list is long: the texts stay in view beside it. */
+    form {
+      position: sticky;
+      inset-block-start: 16px;
+    }
     @media (max-width: 800px) {
       .layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .keys {
+        max-block-size: 40vh;
+        overflow-y: auto;
+      }
+      form {
+        position: static;
       }
     }
     .keys {
       list-style: none;
-      padding: 0;
       margin: 0;
       display: grid;
       gap: 4px;
@@ -177,7 +195,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
       text-align: start;
       cursor: pointer;
     }
-    .key.on {
+    .key[aria-current='true'] {
       border-color: var(--color-primary);
       background: var(--color-primary-soft);
     }
@@ -191,7 +209,6 @@ export class TemplatesPage {
   protected readonly selected = signal<TemplateItem | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  private readonly reload = signal(0);
   protected readonly form = new FormGroup({
     titleAr: new FormControl('', { nonNullable: true, validators: Validators.maxLength(200) }),
     titleEn: new FormControl('', { nonNullable: true, validators: Validators.maxLength(200) }),
@@ -204,18 +221,36 @@ export class TemplatesPage {
       validators: [Validators.required, Validators.maxLength(1000)],
     }),
   });
-  private readonly templates = toSignal(
-    toObservable(this.reload).pipe(
-      switchMap(() => this.api.templates().pipe(catchError(() => of([] as TemplateItem[])))),
-    ),
-    { initialValue: [] as TemplateItem[] },
+  /** The last ones stay when they cannot be read again. */
+  protected readonly templates = new Loaded(
+    () => this.api.templates(),
+    () => {
+      if (!this.selected()) this.openFirst();
+    },
+    true,
   );
   protected readonly shown = computed(() =>
-    this.templates().filter((t) => t.channel === this.channel()),
+    (this.templates.value() ?? []).filter((t) => t.channel === this.channel()),
   );
+
+  constructor() {
+    this.templates.reload();
+  }
 
   protected keyName(key: string): string {
     return key.replace('.', '_');
+  }
+
+  /** Of another channel. What was typed and not saved stays open. */
+  protected show(channel: Channel): void {
+    this.channel.set(channel);
+    if (this.form.pristine) this.openFirst();
+  }
+
+  private openFirst(): void {
+    const [first] = this.shown();
+    if (first) this.pick(first);
+    else this.selected.set(null);
   }
 
   protected pick(t: TemplateItem): void {
@@ -238,7 +273,7 @@ export class TemplatesPage {
         this.busy.set(false);
         this.notifications.success('notifications.templates.saved');
         this.pick(saved);
-        this.reload.update((n) => n + 1);
+        this.templates.reload();
       },
       error: (e: ApiError) => {
         this.busy.set(false);
