@@ -57,7 +57,13 @@ const ENDS: [RegExp, Part][] = [
 
 describe('TeachingAssignmentsPage', () => {
   /** Opens the page while these parts cannot be read. */
-  async function open(...broken: Part[]) {
+  const open = (...broken: Part[]) => openAs(() => true, ANSWERS, broken);
+
+  async function openAs(
+    may: (permission: string) => boolean,
+    answers: Record<Part, unknown>,
+    broken: Part[] = [],
+  ) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -73,7 +79,7 @@ describe('TeachingAssignmentsPage', () => {
         { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
         { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
         { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
-        { provide: AuthService, useValue: { accessToken: () => null, hasPermission: () => true } },
+        { provide: AuthService, useValue: { accessToken: () => null, hasPermission: may } },
       ],
     });
     TestBed.inject(BranchContextService).replace({
@@ -93,7 +99,7 @@ describe('TeachingAssignmentsPage', () => {
           const part = ENDS.find(([end]) => end.test(r.request.url))![1];
           asked.push(part);
           if (failing.includes(part)) r.flush(null, { status: 503, statusText: 'Unavailable' });
-          else r.flush(ANSWERS[part]);
+          else r.flush(answers[part] as object);
         }
       }
       await fixture.whenStable();
@@ -158,6 +164,18 @@ describe('TeachingAssignmentsPage', () => {
     expect(notices()).toEqual([]);
     expect(button('Noura')!.disabled).toBe(false);
     expect(filter.querySelector('[role=status]')!.textContent).toBe('');
+  });
+
+  it('does not say "none" for a name that is not among those that were read', async () => {
+    const { rows } = await openAs(() => true, { ...ANSWERS, grades: [], subjects: [] });
+    const cells = [...rows()[0].querySelectorAll('td')].map((c) => c.textContent.trim());
+    expect(cells.slice(0, 2)).toEqual(['audit.nameUnavailable', 'audit.nameUnavailable']);
+  });
+
+  it('does not say for good that a group loads when it may not be asked for', async () => {
+    const { rows } = await openAs((p) => p !== 'education.groups.view', ANSWERS);
+    expect(rows()[0].textContent).toContain('audit.nameUnavailable');
+    expect(rows()[0].textContent).not.toContain('…');
   });
 
   it.each(['grades', 'subjects'] as const)(

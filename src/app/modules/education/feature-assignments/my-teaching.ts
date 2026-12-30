@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { BranchContextService } from '@core';
+import { AuthService, BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DataTable,
   DataTableColumn,
   DefinitionApis,
-  DefinitionSummary,
   EmptyState,
   ListSelect,
   LoadFailed,
@@ -19,10 +18,11 @@ import {
   localName,
   translationChanges,
 } from '@shared';
-import { catchError, combineLatest, map, of, switchMap } from 'rxjs';
+import { map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
-import { GradeSubjectTermItem, GroupItem } from '../data-access/models';
-import { definitionNames } from '../ui/branch-scope';
+import { GradeSubjectTermItem } from '../data-access/models';
+import { P } from '../data-access/permissions';
+import { groupNames, injectNameOf, partsOf, readDefinitionNames } from '../ui/branch-scope';
 import { defaultYearAndTerm } from './assignments';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
@@ -85,17 +85,20 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
       <section class="card">
         <h2 class="card-title">{{ 'education.myTeaching.assignments' | transloco }}</h2>
         @if (m.assignments.length) {
+          @if (names.failed()) {
+            <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
+          }
           <app-data-table [columns]="columns()" [items]="m.assignments" [paginated]="false">
             <ng-template #cell let-row let-column="column">
               @switch (column.field) {
                 @case ('grade') {
-                  {{ name(grades(), row.gradeId) }}
+                  {{ nameOf(grades, row.gradeId) }}
                 }
                 @case ('subject') {
                   @if (row.kind === 'ClassTeacher') {
                     <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
                   } @else {
-                    {{ name(subjects(), row.subjectId) }}
+                    {{ nameOf(subjects, row.subjectId) }}
                   }
                 }
                 @case ('group') {
@@ -126,6 +129,7 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
 export class MyTeachingPage {
   private readonly api = inject(EducationApi);
   private readonly apis = inject(DefinitionApis);
+  private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly transloco = inject(TranslocoService);
   protected readonly above = [EDUCATION_ABOVE];
@@ -145,12 +149,11 @@ export class MyTeachingPage {
   private readonly term = computed(
     () => this.terms.value()?.find((t) => t.id === this.termId()) ?? null,
   );
-  protected readonly grades = toSignal(definitionNames(this.apis, 'education.grade'), {
-    initialValue: new Map(),
-  });
-  protected readonly subjects = toSignal(definitionNames(this.apis, 'education.subject'), {
-    initialValue: new Map(),
-  });
+  protected readonly nameOf = injectNameOf();
+  protected readonly grades = Loaded.now(() => readDefinitionNames(this.apis, 'education.grade'));
+  protected readonly subjects = Loaded.now(() =>
+    readDefinitionNames(this.apis, 'education.subject'),
+  );
 
   protected readonly mine = Loaded.following(() => {
     const branchId = this.context.activeBranchId();
@@ -177,34 +180,24 @@ export class MyTeachingPage {
     ];
   });
 
-  private readonly groups = toSignal(
-    combineLatest([toObservable(this.context.activeBranchId), toObservable(this.term)]).pipe(
-      switchMap(([branchId, term]) =>
-        branchId && term
-          ? this.api
-              .groups({ branchId, academicYearId: term.academicYearId, page: 1, pageSize: 200 })
-              .pipe(
-                map((p) => new Map(p.items.map((g) => [g.id, g]))),
-                catchError(() => of(new Map<string, GroupItem>())),
-              )
-          : of(new Map<string, GroupItem>()),
-      ),
-    ),
-    { initialValue: new Map<string, GroupItem>() },
-  );
+  private readonly groups = Loaded.following(() => {
+    const branchId = this.context.activeBranchId();
+    const academicYearId = this.term()?.academicYearId;
+    return branchId && academicYearId && this.auth.hasPermission(P.groupsView)
+      ? this.api
+          .groups({ branchId, academicYearId, page: 1, pageSize: 200 })
+          .pipe(map(({ items }) => groupNames(items)))
+      : null;
+  });
+  protected readonly names = partsOf(this.grades, this.subjects, this.groups);
 
   protected yearName(t: GradeSubjectTermItem): string {
     return this.lang() === 'ar' ? t.yearNameAr : t.yearNameEn;
   }
 
-  protected name(names: Map<string, DefinitionSummary>, id: string | null): string {
-    const row = id ? names.get(id) : undefined;
-    return row ? (this.lang() === 'ar' ? row.nameAr : row.nameEn) : '—';
-  }
-
   protected groupName(id: string | null): string {
-    if (!id) return this.transloco.translate('education.assignments.wholeGrade');
-    const g = this.groups().get(id);
-    return g ? `${g.code} · ${this.lang() === 'ar' ? g.nameAr : g.nameEn}` : '…';
+    return id
+      ? this.nameOf(this.groups, id)
+      : this.transloco.translate('education.assignments.wholeGrade');
   }
 }

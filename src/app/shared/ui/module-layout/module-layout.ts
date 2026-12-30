@@ -10,6 +10,8 @@ export interface ModuleNavLink {
   route: string;
   /** Shown when the user holds any of these. */
   anyOf?: readonly string[];
+  /** Shown when the user holds all of these in the whole organization, and not only in the active branch. */
+  organizationWide?: readonly string[];
   /** Also shown to special education Supervisors; without `anyOf`, only to them. */
   supervisors?: boolean;
   /** Also shown to who holds one of these system roles in any branch; without `anyOf`, only to them. */

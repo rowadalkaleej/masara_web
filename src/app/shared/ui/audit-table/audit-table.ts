@@ -91,6 +91,8 @@ export interface AuditEntry {
   module: string | null;
   userId: string | null;
   userEmail: string | null;
+  /** Somebody whom the reader may not know. Without it, a row that names nobody was made by the platform. */
+  isActorHidden?: boolean;
   oldValues: Record<string, unknown> | null;
   newValues: Record<string, unknown> | null;
   changedColumns: string[];
@@ -178,7 +180,9 @@ export interface AuditSubject {
               </ul>
             }
             @default {
-              {{ row.userEmail ?? '—' }}
+              {{
+                row.isActorHidden ? ('audit.nameUnavailable' | transloco) : (row.userEmail ?? '—')
+              }}
             }
           }
         </ng-template>

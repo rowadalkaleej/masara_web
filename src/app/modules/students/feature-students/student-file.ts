@@ -1,4 +1,3 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,10 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatIcon } from '@angular/material/icon';
-import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -36,14 +32,17 @@ import {
   AppDatePipe,
   AuditReferences,
   AuditTable,
+  BarAction,
   HasUnsavedChanges,
   HijriPipe,
   LoadFailed,
   Loaded,
   LoadedView,
   LocalNamePipe,
+  MenuAction,
   PageHeader,
   Tag,
+  TitleActions,
   namesOfBranches,
   namesByIds,
   Skeleton,
@@ -72,7 +71,6 @@ import { ExtensionOutlet } from '../ui/extension-outlet';
 import { IdChangeDialog } from '../ui/id-change-dialog';
 import { StatusTag } from '../ui/status-tag';
 import { ErasureDialogs } from '../ui/erasure-dialogs';
-import { BarAction, FileAction, RunningAction } from '../ui/file-action';
 import { erasureOnFile } from '../ui/student-erasure';
 import { Suspensions, suspensionActions } from '../ui/student-suspension';
 import { StudentPermissions } from '../ui/student-permissions';
@@ -88,11 +86,6 @@ import {
 } from './file-tabs';
 import { FilePersonal } from './file-personal';
 import { STUDENTS_ABOVE } from '../ui/pages-above';
-
-/** How many buttons the title bar has at most beside "More": on a phone there is room for one. */
-const IN_BAR = { phone: 1, desktop: 3 };
-/** Where a row of a list becomes a card too. */
-const PHONE = '(max-width: 639.98px)';
 
 /**
  * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
@@ -128,12 +121,8 @@ const PHONE = '(max-width: 639.98px)';
     MatTabGroup,
     MatTab,
     MatTabContent,
-    MatButton,
-    MatIcon,
-    MatMenu,
-    MatMenuItem,
-    MatMenuTrigger,
     Skeleton,
+    TitleActions,
   ],
   providers: [
     ErasureDialogs,
@@ -151,66 +140,7 @@ const PHONE = '(max-width: 639.98px)';
     }
     @if (student(); as s) {
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber" [above]="above">
-        <div actions class="actions">
-          @for (a of inBar(); track a.key) {
-            @if (a.run) {
-              <button matButton="outlined" type="button" (click)="a.run()">
-                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-              </button>
-            } @else {
-              <a matButton="outlined" [routerLink]="a.link" [queryParams]="a.queryParams">
-                <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-              </a>
-            }
-          }
-          @if (inMenu().length) {
-            <button
-              #more="matMenuTrigger"
-              matButton="outlined"
-              type="button"
-              [matMenuTriggerFor]="moreMenu"
-            >
-              {{ 'common.more' | transloco }}
-              <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
-            </button>
-            <input
-              #photo
-              type="file"
-              hidden
-              accept="image/png,image/jpeg,image/webp"
-              (change)="upload(s, $event)"
-            />
-            <mat-menu #moreMenu="matMenu" xPosition="before">
-              @for (a of inMenu(); track a.key) {
-                @if (a.run) {
-                  <button mat-menu-item type="button" (click)="choose(a)">
-                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-                  </button>
-                } @else if (a.submenu) {
-                  <button mat-menu-item type="button" [matMenuTriggerFor]="statusMenu">
-                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-                  </button>
-                } @else {
-                  <a mat-menu-item [routerLink]="a.link" [queryParams]="a.queryParams">
-                    <mat-icon [svgIcon]="a.icon" /> {{ a.labelKey | transloco }}
-                  </a>
-                }
-              }
-            </mat-menu>
-            <mat-menu #statusMenu="matMenu">
-              @for (st of statuses(); track st) {
-                <button
-                  mat-menu-item
-                  type="button"
-                  [disabled]="st === s.status"
-                  (click)="setStatus(s, st)"
-                >
-                  {{ 'students.statuses.' + st | transloco }}
-                </button>
-              }
-            </mat-menu>
-          }
-        </div>
+        <app-title-actions actions [inBar]="fromModules()" [inMenu]="ownActions()" [room]="3" />
       </app-page-header>
       <section class="card hero">
         <app-student-photo
@@ -221,6 +151,15 @@ const PHONE = '(max-width: 639.98px)';
           [alt]="'students.file.photoAlt' | transloco: { name: s.fullNameAr }"
           [size]="72"
         />
+        @if (canManage()) {
+          <input
+            #photo
+            type="file"
+            hidden
+            accept="image/png,image/jpeg,image/webp"
+            (change)="upload(s, $event)"
+          />
+        }
         <div class="meta">
           <app-status-tag [status]="s.status" />
           @if (s.leftAt) {
@@ -374,7 +313,11 @@ const PHONE = '(max-width: 639.98px)';
               <div class="tab has-gap">
                 <app-suspensions [suspensions]="suspensions.value() ?? []" />
                 @if (hasLog()) {
-                  <app-audit-table [load]="history" [references]="references" />
+                  <app-audit-table
+                    [load]="history"
+                    [references]="references"
+                    (refused)="log.value.set({ given: null })"
+                  />
                 }
               </div>
             </ng-template>
@@ -386,11 +329,6 @@ const PHONE = '(max-width: 639.98px)';
     }
   `,
   styles: `
-    .actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
     .hero {
       display: flex;
       gap: 16px;
@@ -429,7 +367,6 @@ const PHONE = '(max-width: 639.98px)';
 })
 export class StudentFile implements HasUnsavedChanges {
   private readonly personal = viewChild(FilePersonal);
-  private readonly more = viewChild<MatMenuTrigger>('more');
   private readonly photo = viewChild<ElementRef<HTMLInputElement>>('photo');
   private readonly api = inject(StudentsApi);
   /** Its parts get it by injection. */
@@ -443,14 +380,14 @@ export class StudentFile implements HasUnsavedChanges {
   private readonly reload = signal(0);
   protected readonly photoVersion = signal(0);
   /** Those that can be set by hand. Suspending has an action of its own, and so has lifting it: a suspended student only leaves here. */
-  protected readonly statuses = computed(() =>
+  private readonly statuses = computed(() =>
     STUDENT_STATUSES.filter(
       (st) =>
         st !== 'Suspended' &&
         (this.student()?.status !== 'Suspended' || !['Applicant', 'Active'].includes(st)),
     ),
   );
-  private readonly canManage = computed(() => this.permissions.has(SP.studentsManage));
+  protected readonly canManage = computed(() => this.permissions.has(SP.studentsManage));
   private readonly canChangeId = computed(() => this.permissions.has(SP.idNumberChange));
   private readonly canViewHistory = computed(() => this.permissions.has(SP.auditView));
   /** Tabs other modules contribute, shown by permission. */
@@ -558,8 +495,11 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly hasGrades = this.tabOf(this.results);
   protected readonly relations = this.ifGiven((id) => this.api.relations(id));
   protected readonly hasRelations = this.tabOf(this.relations);
-  /** The least that tells whether the API gives the log: to who may read it in the whole organization, whatever they hold in a branch. */
-  private readonly log = this.ifGiven((id) =>
+  /**
+   * The least that tells whether the API gives the history. Who may not read it in the branch of the student does not ask. The API can refuse
+   * the table later, as after the student moved.
+   */
+  protected readonly log = this.ifGiven((id) =>
     this.canViewHistory() ? this.api.history(id, 1, 1) : null,
   );
   protected readonly hasLog = this.tabOf(this.log);
@@ -586,7 +526,7 @@ export class StudentFile implements HasUnsavedChanges {
   );
 
   /** What leads on from the file, before what is done with it: no menu entry leads to these pages of the student. */
-  private readonly fromModules = computed<BarAction[]>(() => {
+  protected readonly fromModules = computed<BarAction[]>(() => {
     const s = this.student();
     if (!s) return [];
     return [
@@ -613,19 +553,22 @@ export class StudentFile implements HasUnsavedChanges {
   });
   private readonly erasure = erasureOnFile(this.student, this.permissions);
   protected readonly onHold = this.erasure.onHold;
-  private readonly room = toSignal(
-    inject(BreakpointObserver)
-      .observe(PHONE)
-      .pipe(map(({ matches }) => (matches ? IN_BAR.phone : IN_BAR.desktop))),
-    { initialValue: IN_BAR.desktop },
-  );
-  /** The rest is in the menu "More", so that the title bar stays on one row. */
-  protected readonly inBar = computed(() => this.fromModules().slice(0, this.room()));
-  protected readonly inMenu = computed<FileAction[]>(() => {
+  /** What is rarely done with the file itself. */
+  protected readonly ownActions = computed<MenuAction[]>(() => {
     const s = this.student();
     if (!s) return [];
-    const manage: FileAction[] = [
-      { key: 'status', labelKey: 'students.file.status', icon: 'flag', submenu: 'statuses' },
+    const manage: MenuAction[] = [
+      {
+        key: 'status',
+        labelKey: 'students.file.status',
+        icon: 'flag',
+        submenu: this.statuses().map((status) => ({
+          key: status,
+          labelKey: `students.statuses.${status}`,
+          isDisabled: status === s.status,
+          run: () => this.setStatus(s, status),
+        })),
+      },
       {
         key: 'photo',
         labelKey: 'students.file.photo',
@@ -633,14 +576,13 @@ export class StudentFile implements HasUnsavedChanges {
         run: () => this.photo()?.nativeElement.click(),
       },
     ];
-    const changeId: FileAction = {
+    const changeId: MenuAction = {
       key: 'id',
       labelKey: 'students.idChange.title',
       icon: 'badge',
       run: () => this.changeId(s),
     };
     return [
-      ...this.fromModules().slice(this.room()),
       ...(this.canManage() ? manage : []),
       ...this.suspending(),
       ...(this.canChangeId() ? [changeId] : []),
@@ -735,12 +677,6 @@ export class StudentFile implements HasUnsavedChanges {
     return addressLine(s.address);
   }
 
-  /** From the menu. It closes first and gives the focus back to its button, where it returns to after a dialog. */
-  protected choose(action: RunningAction): void {
-    this.more()?.closeMenu();
-    action.run();
-  }
-
   private async openAction(action: StudentAction, s: StudentDetails): Promise<void> {
     const [component] = await Promise.all([
       action.load(),
@@ -765,7 +701,7 @@ export class StudentFile implements HasUnsavedChanges {
     this.reload.update((n) => n + 1);
   }
 
-  protected setStatus(s: StudentDetails, status: StudentStatus): void {
+  private setStatus(s: StudentDetails, status: StudentStatus): void {
     this.api.setStatus(s.id, status).subscribe({
       next: () => {
         this.notifications.success('students.saved');

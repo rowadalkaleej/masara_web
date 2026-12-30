@@ -4,7 +4,7 @@ import { MatFormField, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '@core';
+import { AuthService, injectNavViewer, isNavVisible } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DefinitionApis,
@@ -24,6 +24,7 @@ interface CatalogPage {
   labelKey: string;
   route: string;
   anyOf?: readonly string[];
+  organizationWide?: readonly string[];
 }
 
 /** Every list and page of the catalog, by what it is for. */
@@ -90,7 +91,11 @@ const GROUPS: readonly {
         route: '/catalog/own-text',
         anyOf: [P.specialEducationManage],
       },
-      { labelKey: 'definitions.history.title', route: '/catalog/history', anyOf: [P.auditView] },
+      {
+        labelKey: 'definitions.history.title',
+        route: '/catalog/history',
+        organizationWide: [P.auditView],
+      },
     ],
   },
 ];
@@ -230,6 +235,7 @@ const GROUPS: readonly {
 })
 export class CatalogStart {
   private readonly auth = inject(AuthService);
+  private readonly viewer = injectNavViewer();
   private readonly apis = inject(DefinitionApis);
   private readonly types = inject(DefinitionTypes);
   private readonly transloco = inject(TranslocoService);
@@ -250,9 +256,7 @@ export class CatalogStart {
       id: labelKey.replaceAll('.', '-'),
       entries: entries
         .filter((entry) =>
-          'type' in entry
-            ? this.lists.includes(entry)
-            : !entry.anyOf || this.auth.hasPermissionAny(entry.anyOf),
+          'type' in entry ? this.lists.includes(entry) : isNavVisible(entry, this.viewer),
         )
         .map((entry) => ({
           route: 'type' in entry ? this.types.get(entry.type).route : entry.route,

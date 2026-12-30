@@ -12,6 +12,7 @@ export * from './auth/auth.service';
 export * from './auth/idle-watch';
 export * from './auth/user-activity';
 export * from './auth/auth.guards';
+export * from './auth/organization-wide-permissions';
 export * from './auth/provide-auth';
 export * from './auth/permission.guard';
 export * from './auth/portal';

@@ -24,7 +24,7 @@ import { BASE, hands, pageOf } from '../feature-erasure/testing';
 import { PERMISSIONS, answerAccess, signIn } from '../testing';
 import { StudentFile } from './student-file';
 
-const AUDIT = '/api/v1/audit';
+const HISTORY = `${BASE}/s1/history`;
 const RELATIONS = `${BASE}/s1/relations`;
 
 const definition = (name: string) => ({
@@ -117,7 +117,7 @@ describe('the file of a student of another branch', () => {
       [`${BASE}/s1`]: student,
       [RELATIONS]: { guardians: [], family: null, siblings: [] },
       [`${BASE}/erasure-requests`]: pageOf(),
-      [AUDIT]: pageOf(),
+      [HISTORY]: pageOf(),
       ...answers,
     };
     /** The branch that each request was for, by its method and address. */
@@ -303,27 +303,24 @@ describe('the file of a student of another branch', () => {
       return file;
     };
 
-    it('is entered by who may enter scores there, and approved only by who may approve there', async () => {
-      const { press, dialog, button, http, settle } = await openGrades(EVERY, [SP.scoresEnter]);
+    it('is saved and approved by who may approve there', async () => {
+      const { press, dialog, changes, http, settle } = await openGrades([], [SP.resultsApprove]);
       await press('students.results.yearResult');
-      expect(button('common.save', dialog())).toBeDefined();
-      expect(button('students.scores.approve', dialog())).toBeUndefined();
       await press('common.save', dialog());
       const saved = http.expectOne({ method: 'PUT', url: `${BASE}/enrolments/e1/year-result` });
       expect(saved.request.headers.get('If-Match')).toBe('"4"');
       saved.flush({ ...result, version: 5 });
       await settle();
-    });
-
-    it('is approved by who may only approve there', async () => {
-      const { press, dialog, changes } = await openGrades([], [SP.resultsApprove]);
-      await press('students.results.yearResult');
       await press('students.scores.approve', dialog());
       await changes(`${BASE}/enrolments/e1/year-result/approve`);
     });
 
-    it('is only read by who may do neither there', async () => {
-      const { el, button } = await openGrades(EVERY, []);
+    // The API saves it for who may approve it, and refuses who only enters scores.
+    it.each([
+      ['may enter scores there', [SP.scoresEnter]],
+      ['has neither permission there', []],
+    ])('is only read by who %s', async (_, own) => {
+      const { el, button } = await openGrades(EVERY, own);
       expect(el.querySelector('app-file-grades')!.textContent).toContain('Grade');
       expect(button('students.results.yearResult')).toBeUndefined();
     });
@@ -376,26 +373,59 @@ describe('the file of a student of another branch', () => {
     expect(await held.changes(`${BASE}/s1/erasure-hold/lift`)).toBe('jed');
   });
 
-  it('has a History tab when the API gives the history', async () => {
-    const { openTab, el } = await open({ own: [SP.auditView] });
+  it('has the history in its tab for who may read it in the branch of the student', async () => {
+    const renamed = {
+      ...{ id: 'r1', timestamp: '2026-12-30T10:00:00Z', action: 'Update', entityName: 'Student' },
+      ...{ oldValues: { BirthCity: 'Dammam' }, newValues: { BirthCity: 'Jubail' } },
+      ...{ userEmail: 'sara@school.test', changedColumns: ['BirthCity'] },
+    };
+    const { openTab, el } = await open({
+      own: [SP.auditView],
+      answers: { [HISTORY]: pageOf(renamed) },
+    });
     await openTab('students.tabs.history');
-    expect(el.querySelector('app-audit-table')!.textContent).toContain('audit.empty');
+    const table = el.querySelector('app-audit-table')!;
+    for (const text of ['sara@school.test', 'Dammam', 'Jubail'])
+      expect(table.textContent).toContain(text);
   });
 
-  // As for who holds `audit.view` in branches only.
   it.each([403, 404])('has no History tab when the API refuses the history: %i', async (status) => {
-    const failures = { [AUDIT]: status };
+    const failures = { [HISTORY]: status };
     const { el, hasTab } = await open({ own: [SP.auditView], failures });
     expect(hasTab('students.tabs.history')).toBe(false);
     expect(el.querySelector('app-load-failed')).toBeNull();
     expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
   });
 
+  it('leaves out the History tab when the API refuses the history while the file is open', async () => {
+    const failures: Record<string, number> = {};
+    const { el, hasTab, openTab } = await open({ own: [SP.auditView], failures });
+    // The student moves to another branch before the tab is opened.
+    failures[HISTORY] = 404;
+    await openTab('students.tabs.history');
+    expect(hasTab('students.tabs.history')).toBe(false);
+    expect(el.querySelector('[role=tab][aria-selected=true]')!.textContent).toContain(
+      'students.tabs.overview',
+    );
+    expect(el.querySelector('app-audit-table, app-load-failed')).toBeNull();
+    expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
+  });
+
+  it('has no History tab for a past suspension either, without the permission for it', async () => {
+    const { el, hasTab, http } = await open({
+      own: [SP.studentsView],
+      answers: { [`${BASE}/s1/suspensions`]: [{ id: 'x1', reason: 'Waiting', endedAt: 'x' }] },
+    });
+    expect(el.textContent).toContain('RA-1');
+    expect(hasTab('students.tabs.history')).toBe(false);
+    http.expectNone(HISTORY);
+  });
+
   it('has the suspensions alone in the History tab when the API refuses the rest', async () => {
     const { el, openTab } = await open({
       own: [SP.auditView],
       answers: { [`${BASE}/s1/suspensions`]: [{ id: 'x1', reason: 'Waiting', endedAt: 'x' }] },
-      failures: { [AUDIT]: 403 },
+      failures: { [HISTORY]: 403 },
     });
     await openTab('students.tabs.history');
     expect(el.querySelector('app-suspensions')!.textContent).toContain('Waiting');
@@ -403,12 +433,12 @@ describe('the file of a student of another branch', () => {
   });
 
   it('says that the history could not be read, and tries again', async () => {
-    const failures: Record<string, number> = { [AUDIT]: 503 };
+    const failures: Record<string, number> = { [HISTORY]: 503 };
     const { el, openTab, press, read } = await open({ own: [SP.auditView], failures });
     await openTab('students.tabs.history');
     const table = el.querySelector('app-audit-table')!;
     expect(table.textContent).toContain('common.loadFailed');
-    delete failures[AUDIT];
+    delete failures[HISTORY];
     await press('common.retry', table);
     await read();
     expect(table.textContent).toContain('audit.empty');

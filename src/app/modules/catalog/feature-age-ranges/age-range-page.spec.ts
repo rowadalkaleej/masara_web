@@ -1,9 +1,11 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NotificationService } from '@core';
 import { DefinitionDetails, definitionRoutes } from '@shared';
 import { AGE_RANGES } from '../configs/catalog-configs';
+import { BehaviorSubject } from 'rxjs';
 import { MAINTAINER, READER, detailsOf, listItem, openCatalog } from '../testing/open-catalog';
 
 const API = '/api/v1/catalog/age-ranges';
@@ -443,6 +445,22 @@ describe('the page of an Age range', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/catalog/age-ranges/r2'));
   });
 
+  it('gives the focus back to "Edit" after Cancel and after Save', async () => {
+    const page = await edit();
+    page.button('common.cancel')!.focus();
+    await page.click('common.cancel');
+    expect(document.activeElement).toBe(page.button('definitions.actions.edit'));
+
+    await page.click('definitions.actions.edit');
+    page.type('nameAr', 'اسم آخر');
+    page.button('common.save')!.focus();
+    page.submit();
+    page.put().flush(saved(0, 36, { nameAr: 'اسم آخر', version: 8 }));
+    await page.flush();
+    expect(page.button('common.save')).toBeUndefined();
+    expect(document.activeElement).toBe(page.button('definitions.actions.edit'));
+  });
+
   it('has no state action while it is edited', async () => {
     const page = await open(MAINTAINER);
     const actions = ['deactivate', 'review', 'delete'].map((a) => `definitions.actions.${a}`);
@@ -494,6 +512,73 @@ describe('the page of an Age range', () => {
     };
     expect(await as(MAINTAINER)).toEqual([true, false]);
     expect(await as([...READER, 'catalog.delete'])).toEqual([false, true]);
+  });
+
+  describe('on a phone', () => {
+    const DELETES = 'catalog.delete';
+    const config = {
+      ...AGE_RANGES,
+      permissions: { ...AGE_RANGES.permissions, delete: DELETES },
+    };
+    const textsOf = (elements: Iterable<Element>) =>
+      [...elements].map((e) => e.textContent!.trim().replace('definitions.actions.', ''));
+
+    async function openOnAPhone(permissions: string[]) {
+      const width = new BehaviorSubject({ matches: true });
+      TestBed.overrideProvider(BreakpointObserver, { useValue: { observe: () => width } });
+      const page = await open(permissions, {}, { config });
+      return {
+        ...page,
+        width,
+        inBar: () => textsOf(page.el.querySelectorAll('app-page-header [actions] :is(a, button)')),
+        inMore: async () => {
+          await page.click('common.more');
+          return textsOf(document.querySelectorAll('[mat-menu-item]'));
+        },
+      };
+    }
+
+    it('keeps "Edit" in the title bar, and has the others in the menu "More" with "Delete" last', async () => {
+      const page = await openOnAPhone([...MAINTAINER, DELETES]);
+      expect(page.inBar()).toEqual(['edit', 'common.more']);
+      expect(await page.inMore()).toEqual(['review', 'deactivate', 'delete']);
+    });
+
+    it('keeps an open menu as it is while the phone is turned', async () => {
+      const page = await openOnAPhone([...MAINTAINER, DELETES]);
+      await page.inMore();
+      const items = () => [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+      const shown = () =>
+        items().map((item) => [item.textContent, !!item.querySelector('mat-icon')]);
+      const before = shown();
+      const [review] = items();
+      review.focus();
+      page.width.next({ matches: false });
+      await page.tick();
+      expect(shown()).toEqual(before);
+      expect(document.activeElement).toBe(review);
+    });
+
+    it('has the button focused after a question from the menu when the phone was turned', async () => {
+      const page = await openOnAPhone([...MAINTAINER, DELETES]);
+      await page.inMore();
+      const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+      items.find((item) => item.textContent!.includes('deactivate'))!.click();
+      await page.tick();
+      page.width.next({ matches: false });
+      await page.tick();
+      document.querySelector<HTMLElement>('mat-dialog-actions button')!.click();
+      await vi.waitFor(async () => {
+        await page.tick();
+        expect(document.querySelector('mat-dialog-container')).toBeNull();
+        expect(document.activeElement).toBe(page.button('definitions.actions.deactivate'));
+      });
+    });
+
+    it('needs no menu for who may only delete', async () => {
+      const page = await openOnAPhone([...READER, DELETES]);
+      expect(page.inBar()).toEqual(['delete']);
+    });
   });
 
   it('opens for editing at the address of the form, and leaves that address on cancel', async () => {

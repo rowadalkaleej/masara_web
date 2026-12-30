@@ -1,3 +1,4 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NavBadgesService, NotificationService } from '@core';
@@ -9,6 +10,9 @@ import { ConversationPage } from './conversation';
 
 const HIDE = 'conversations.history.hide.action';
 const MOVE = 'conversations.history.move.action';
+const AUDIT = 'conversations.audit.open';
+const CLOSE = 'conversations.close.action';
+const REFRESH = 'conversations.conversation.refresh';
 const refusal = (status: number, code: string, errors?: unknown) =>
   throwError(() => ({ status, code, title: '', errors }));
 
@@ -30,11 +34,17 @@ describe('history actions on a conversation', () => {
       }),
     };
   }
-  const open = async (fake: ReturnType<typeof api>) => {
+  const open = async (fake: ReturnType<typeof api>, { isPhone = false } = {}) => {
     const screen = await render(ConversationPage, {
       userId: 'head',
       inputs: { id: 'c1' },
       api: fake,
+      providers: [
+        {
+          provide: BreakpointObserver,
+          useValue: { observe: () => of({ matches: isPhone }) },
+        },
+      ],
     });
     document.body.append(screen.el);
     const { settle } = screen;
@@ -233,6 +243,51 @@ describe('history actions on a conversation', () => {
     live.send({ name: 'conversationGone', data: { conversationId: 'c1' } });
     await vi.advanceTimersByTimeAsync(300);
     expect(navigate).toHaveBeenCalledExactlyOnceWith('/not-found', { skipLocationChange: true });
+  });
+
+  describe('in the title bar of a phone', () => {
+    const textsOf = (elements: Iterable<Element>) =>
+      [...elements].map((e) => e.textContent!.trim());
+    /** What the Head Supervisor may do with a question. */
+    const all = { canReadAudit: true, canClose: true };
+
+    async function openOnAPhone(change: Partial<ConversationDetails>) {
+      const screen = await open(api(change), { isPhone: true });
+      return {
+        ...screen,
+        inBar: () =>
+          textsOf(screen.el.querySelectorAll('app-page-header [actions] :is(a, button)')),
+        inMore: async () => {
+          await screen.press('common.more');
+          return textsOf(document.querySelectorAll('[mat-menu-item]'));
+        },
+      };
+    }
+
+    it('are not there for a Supervisor, whose three buttons have room', async () => {
+      const { inBar } = await openOnAPhone({ ...all, canActOnHistory: false });
+      expect(inBar()).toEqual([AUDIT, CLOSE, REFRESH]);
+    });
+
+    it('stand in the menu "More", with all but "Refresh"', async () => {
+      const { inBar, inMore } = await openOnAPhone(all);
+      expect(inBar()).toEqual([REFRESH, 'common.more']);
+      expect(await inMore()).toEqual([AUDIT, MOVE, HIDE, CLOSE]);
+    });
+
+    it('give the focus to "Refresh" once the conversation is hidden, and need no menu any more', async () => {
+      const { el, inBar, inMore, settle, closed } = await openOnAPhone(all);
+      await inMore();
+      const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+      items.find((item) => item.textContent!.trim() === HIDE)!.click();
+      await settle();
+      const box = document.querySelector<HTMLElement>('mat-dialog-container')!;
+      write(box, 'Mistake');
+      submit(box).click();
+      await closed();
+      expect(inBar()).toEqual([AUDIT, CLOSE, REFRESH]);
+      expect(document.activeElement).toBe(el.querySelector('.refresh'));
+    });
   });
 });
 

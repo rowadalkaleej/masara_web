@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -18,12 +17,13 @@ import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   FormField,
-  LocalNamePipe,
+  ListSelect,
+  Loaded,
   LocalPhonePipe,
   applyDefinitionErrors,
   localPhone,
 } from '@shared';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
   Gender,
@@ -31,12 +31,12 @@ import {
   GuardianLinkInput,
   GuardianRelation,
   ID_TYPES,
-  NamedItem,
   ParentAccount,
   ParentAccountInput,
   ParentChild,
   RELATIONS,
 } from '../data-access/models';
+import { choiceName, listChoices } from './list-choices';
 import { nationalityList } from './student-form';
 import {
   AddressFields,
@@ -96,10 +96,10 @@ function parentForm() {
     gender: new FormControl<Gender | ''>('', { nonNullable: true }),
     nationalId: t(20),
     idType: new FormControl('NationalId', { nonNullable: true }),
-    nationalityId: new FormControl('', { nonNullable: true }),
+    nationalityId: new FormControl<string | null>(null),
     occupation: t(100),
     employer: t(100),
-    educationLevelId: new FormControl('', { nonNullable: true }),
+    educationLevelId: new FormControl<string | null>(null),
     alternatePhone: t(32),
     homePhone: t(32),
     workPhone: t(32),
@@ -134,7 +134,7 @@ function linkForm() {
     ReactiveFormsModule,
     TranslocoPipe,
     FormField,
-    LocalNamePipe,
+    ListSelect,
     LocalPhonePipe,
     StudentNamePipe,
     NameFields,
@@ -313,18 +313,13 @@ function linkForm() {
                 [label]="'students.fields.nationality' | transloco"
                 for="parent-nationality"
               >
-                <mat-form-field>
-                  <mat-select
-                    id="parent-nationality"
-                    aria-labelledby="parent-nationality-label"
-                    formControlName="nationalityId"
-                  >
-                    <mat-option value="">—</mat-option>
-                    @for (n of nationalities(); track n.id) {
-                      <mat-option [value]="n.id">{{ n | localName }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-list-select
+                  inputId="parent-nationality"
+                  formControlName="nationalityId"
+                  [list]="choices.nationalityId"
+                  [textOf]="nameOf()"
+                  allText="—"
+                />
               </app-form-field>
               <app-form-field
                 [label]="'students.guardians.occupation' | transloco"
@@ -346,18 +341,13 @@ function linkForm() {
                 [label]="'students.guardians.educationLevel' | transloco"
                 for="parent-education"
               >
-                <mat-form-field>
-                  <mat-select
-                    id="parent-education"
-                    aria-labelledby="parent-education-label"
-                    formControlName="educationLevelId"
-                  >
-                    <mat-option value="">—</mat-option>
-                    @for (l of educationLevels(); track l.id) {
-                      <mat-option [value]="l.id">{{ l | localName }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
+                <app-list-select
+                  inputId="parent-education"
+                  formControlName="educationLevelId"
+                  [list]="choices.educationLevelId"
+                  [textOf]="nameOf()"
+                  allText="—"
+                />
               </app-form-field>
               @for (f of phones; track f) {
                 <app-form-field
@@ -521,16 +511,18 @@ export class GuardianDialog {
   /** A staff member linked as a guardian: only the link is edited here (review fix C1). */
   protected readonly staffAccount = () => !!this.data.guardian?.parent.isStaff;
   protected readonly existingChildren = signal<ParentChild[]>([]);
-  protected readonly nationalities = toSignal(
-    nationalityList(this.api).pipe(catchError(() => of([]))),
-    {
-      initialValue: [],
+  private readonly person = this.data.guardian?.parent.person;
+  protected readonly choices = listChoices({
+    nationalityId: {
+      list: Loaded.now(() => nationalityList(this.api)),
+      recorded: () => this.person?.nationalityId,
     },
-  );
-  protected readonly educationLevels = toSignal(
-    this.api.educationLevels().pipe(catchError(() => of([] as NamedItem[]))),
-    { initialValue: [] as NamedItem[] },
-  );
+    educationLevelId: {
+      list: Loaded.now(() => this.api.educationLevels()),
+      recorded: () => this.person?.educationLevelId,
+    },
+  });
+  protected readonly nameOf = choiceName();
   protected readonly relations = RELATIONS;
   protected readonly idTypes = ID_TYPES;
   protected readonly phones = ['alternatePhone', 'homePhone', 'workPhone'] as const;
@@ -655,10 +647,10 @@ export class GuardianDialog {
       gender: p.gender ?? '',
       nationalId: p.nationalId ?? '',
       idType: person.idType ?? 'NationalId',
-      nationalityId: person.nationalityId ?? '',
+      nationalityId: person.nationalityId,
       occupation: p.occupation ?? '',
       employer: person.employer ?? '',
-      educationLevelId: person.educationLevelId ?? '',
+      educationLevelId: person.educationLevelId,
       alternatePhone: person.alternatePhone ?? '',
       homePhone: person.homePhone ?? '',
       workPhone: person.workPhone ?? '',
@@ -687,12 +679,12 @@ export class GuardianDialog {
         fatherNameEn: c(en.father),
         grandfatherNameEn: c(en.grandfather),
         familyNameEn: c(en.family),
-        nationalityId: v.nationalityId || null,
+        nationalityId: v.nationalityId,
         idType: v.idType || null,
         idIssueDate: null,
         idExpiryDate: null,
         employer: c(v.employer),
-        educationLevelId: v.educationLevelId || null,
+        educationLevelId: v.educationLevelId,
         alternatePhone: c(v.alternatePhone),
         homePhone: c(v.homePhone),
         workPhone: c(v.workPhone),

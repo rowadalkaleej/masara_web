@@ -266,7 +266,7 @@ export interface CatalogWork {
   notReviewed: number | null;
 }
 
-/** What the home page shows. A part that the user cannot have is null or empty, and so is one that is in `failed`. */
+/** What the home page shows. A part that the user cannot have is null, empty or zero, and so is one that is in `failed`. */
 export interface HomeParts {
   students: StudentsHome | null;
   education: EducationHome | null;
@@ -278,11 +278,11 @@ export interface HomeParts {
   unopenedConversations: UnopenedConversation[];
   /** One for a child at most. */
   nextSessions: NextSession[];
-  /** How many conversations wait for a Supervisor, in the branch of `supervisedBranch`. Zero for whoever is the Supervisor of none, and null when it could not be read. */
-  waitingConversations: number | null;
+  /** How many conversations wait for a Supervisor, in the branch of `supervisedBranch`. Zero for whoever is the Supervisor of none. */
+  waitingConversations: number;
   reportsOfWhoLeft: ReportOfWhoLeft[];
-  /** Null when they could not be read. Empty for whoever opens no overview. */
-  overviewBranches: OverviewBranch[] | null;
+  /** Empty for whoever opens no overview. */
+  overviewBranches: OverviewBranch[];
   myStudents: AssignedStudent[];
   uncoveredCareTeams: UncoveredCareTeam[];
   appointmentsToDecide: AppointmentToDecide[];
@@ -300,6 +300,6 @@ export interface HomeParts {
 export type HomePart = keyof HomeParts;
 
 export interface HomeData extends HomeParts {
-  /** The parts that could not be read, so that the page never says that there is nothing in them. */
+  /** The parts that could not be read, so that the page never says that there is nothing in them. This alone tells it. */
   failed: readonly HomePart[];
 }

@@ -1,6 +1,7 @@
 {
   "title": "Educational Management",
   "subtitle": "Academic calendar, structure and groups.",
+  "namesFailed": "Some names could not be loaded.",
   "nav": {
     "overview": "Overview",
     "calendar": "Calendar",

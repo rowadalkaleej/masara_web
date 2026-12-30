@@ -40,14 +40,13 @@ import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, combineLatest, of, startWith, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import {
-  AcademicYearItem,
   TeacherDetails,
   TeacherItem,
   TeacherRef,
   TeacherSpecializationInput,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { definitionNames } from '../ui/branch-scope';
+import { injectNameOf, readDefinitionNames } from '../ui/branch-scope';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** Identity answers some teacher errors (the account part); their keys live in the Education scope. */
@@ -160,11 +159,10 @@ function specializationValue(form: SpecializationForm): TeacherSpecializationInp
   `,
 })
 export class TeacherSpecializationFields {
-  private readonly transloco = inject(TranslocoService);
+  private readonly apis = inject(DefinitionApis);
+  private readonly nameOf = injectNameOf();
   readonly group = input.required<SpecializationForm>();
-  private readonly names = toSignal(definitionNames(inject(DefinitionApis), 'education.subject'), {
-    initialValue: new Map(),
-  });
+  private readonly subjects = Loaded.now(() => readDefinitionNames(this.apis, 'education.subject'));
   private readonly chosen = toSignal(
     toObservable(this.group).pipe(
       switchMap((g) =>
@@ -174,11 +172,7 @@ export class TeacherSpecializationFields {
     { initialValue: [] as string[] },
   );
   protected readonly subjectOptions = computed(() =>
-    this.chosen().map((id) => {
-      const row = this.names().get(id);
-      const name = row ? (this.transloco.getActiveLang() === 'ar' ? row.nameAr : row.nameEn) : '…';
-      return { id, name };
-    }),
+    this.chosen().map((id) => ({ id, name: this.nameOf(this.subjects, id) })),
   );
 }
 
@@ -279,6 +273,8 @@ export class TeacherSpecializationFields {
                 <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
                   s | localName
                 }}</app-tag>
+              } @empty {
+                —
               }
             </span>
           }
@@ -286,6 +282,8 @@ export class TeacherSpecializationFields {
             <span class="chips">
               @for (g of row.grades; track g.id) {
                 <app-tag tone="neutral">{{ g | localName }}</app-tag>
+              } @empty {
+                —
               }
             </span>
           }
@@ -780,11 +778,6 @@ export class TeacherDetailsPage {
       : null;
   });
 
-  protected readonly years = toSignal(
-    this.api.years().pipe(catchError(() => of([] as AcademicYearItem[]))),
-    { initialValue: [] as AcademicYearItem[] },
-  );
-
   protected tryAgain(): void {
     this.reload.update((n) => n + 1);
   }
@@ -793,9 +786,11 @@ export class TeacherDetailsPage {
     return this.lang() === 'en' && t.fullNameEn ? t.fullNameEn : t.fullName;
   }
 
+  /** The teacher can teach in a branch that this person does not work in: then its name is not known here. */
   protected branchName(id: string): string {
     const b = this.context.branches().find((x) => x.id === id);
-    return b ? (this.lang() === 'ar' ? b.nameAr : b.nameEn) : '…';
+    if (!b) return this.transloco.translate('audit.nameUnavailable');
+    return this.lang() === 'ar' ? b.nameAr : b.nameEn;
   }
 
   protected refTone(r: TeacherRef, primary: boolean): 'information' | 'neutral' {

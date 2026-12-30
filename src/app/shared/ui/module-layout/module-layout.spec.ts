@@ -1,12 +1,12 @@
-import { Component } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, SpecialEducationScopeService } from '@core';
+import { AuthService, OrganizationWidePermissions, SpecialEducationScopeService } from '@core';
 import { ModuleLayout, ModuleNavGroup } from './module-layout';
 
-@Component({ template: 'the page' })
+@Component({ template: 'the page <input />' })
 class Page {}
 
 const NAV: ModuleNavGroup[] = [
@@ -15,9 +15,14 @@ const NAV: ModuleNavGroup[] = [
     labelKey: 'more',
     links: [{ labelKey: 'erasure', route: '/students/erasure', anyOf: ['erase'] }],
   },
+  { links: [{ labelKey: 'history', route: '/students/history', organizationWide: ['audit'] }] },
 ];
 
 describe('ModuleLayout', () => {
+  /** Whether the API has said that they hold `audit` in the whole organization. */
+  const isKnown = signal(false);
+  beforeEach(() => isKnown.set(false));
+
   async function open(permissions: string[]): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       imports: [
@@ -47,6 +52,7 @@ describe('ModuleLayout', () => {
           },
         },
         { provide: SpecialEducationScopeService, useValue: { isSupervisor: () => false } },
+        { provide: OrganizationWidePermissions, useValue: { has: () => isKnown() } },
       ],
     });
     const harness = await RouterTestingHarness.create();
@@ -62,6 +68,18 @@ describe('ModuleLayout', () => {
       '/students/erasure',
     ]);
     expect(el.textContent).toContain('the page');
+  });
+
+  it('keeps the page and what was typed in it when the menu gets a link later', async () => {
+    const el = await open(['audit']);
+    expect(el.querySelector('nav')).toBeNull();
+    const field = el.querySelector('input')!;
+    field.value = 'half a word';
+    isKnown.set(true);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(el.querySelectorAll('nav a')).toHaveLength(2);
+    expect(el.querySelector('input')).toBe(field);
+    expect(field.value).toBe('half a word');
   });
 
   it('shows only the page when the menu would hold one link', async () => {

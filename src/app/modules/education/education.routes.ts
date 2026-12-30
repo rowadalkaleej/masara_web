@@ -73,7 +73,11 @@ const NAV: ModuleNavGroup[] = [
   },
   {
     links: [
-      { labelKey: 'definitions.history.title', route: '/education/history', anyOf: [AUDIT_VIEW] },
+      {
+        labelKey: 'definitions.history.title',
+        route: '/education/history',
+        organizationWide: [AUDIT_VIEW],
+      },
     ],
   },
 ];

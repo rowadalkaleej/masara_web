@@ -40,6 +40,7 @@ import {
   EnrolmentItem,
   PreviousSchoolInput,
   PreviousSchoolItem,
+  StudentInBranch,
   TermOption,
 } from '../data-access/models';
 import { studentsErrorKey } from './student-ui';
@@ -216,8 +217,7 @@ export type EnrolmentAction = 'enrol' | 'move' | 'withdraw' | 'transfer';
 
 export interface EnrolmentDialogData {
   action: EnrolmentAction;
-  studentId: string;
-  branchId: string;
+  student: StudentInBranch;
   enrolment?: EnrolmentItem;
 }
 
@@ -251,7 +251,7 @@ export interface EnrolmentDialogData {
         }
         @switch (data.action) {
           @case ('enrol') {
-            <app-enrolment-fields [form]="enrol" [branchId]="data.branchId" />
+            <app-enrolment-fields [form]="enrol" [branchId]="data.student.branchId" />
           }
           @default {
             <div class="form-grid" [formGroup]="change">
@@ -299,7 +299,7 @@ export interface EnrolmentDialogData {
                     type="education.grade"
                     formControlName="gradeId"
                     [label]="'students.fields.grade' | transloco"
-                    [branchId]="data.branchId"
+                    [branchId]="data.student.branchId"
                   />
                 </app-form-field>
                 <app-form-field [label]="'students.fields.program' | transloco" for="move-program">
@@ -308,7 +308,7 @@ export interface EnrolmentDialogData {
                     type="education.program"
                     formControlName="programId"
                     [label]="'students.fields.program' | transloco"
-                    [branchId]="data.branchId"
+                    [branchId]="data.student.branchId"
                   />
                 </app-form-field>
               }
@@ -353,14 +353,16 @@ export class EnrolmentDialog {
     termId: new FormControl('', { nonNullable: true }),
   });
   protected readonly otherBranches = computed(() =>
-    this.context.branches().filter((b) => b.id !== this.data.branchId),
+    this.context.branches().filter((b) => b.id !== this.data.student.branchId),
   );
   private readonly toBranch = toSignal(this.change.controls.toBranchId.valueChanges, {
     initialValue: '',
   });
   protected readonly groups = toSignal(
     toObservable(
-      computed(() => (this.data.action === 'transfer' ? this.toBranch() : this.data.branchId)),
+      computed(() =>
+        this.data.action === 'transfer' ? this.toBranch() : this.data.student.branchId,
+      ),
     ).pipe(
       switchMap((branchId) =>
         branchId && this.data.enrolment
@@ -373,7 +375,7 @@ export class EnrolmentDialog {
     { initialValue: [] as EnrolmentGroupOption[] },
   );
   protected readonly terms = Loaded.following(() =>
-    termsOf(this.api, this.data.enrolment?.academicYearId ?? '', this.data.branchId),
+    termsOf(this.api, this.data.enrolment?.academicYearId ?? '', this.data.student.branchId),
   );
 
   constructor() {
@@ -398,7 +400,7 @@ export class EnrolmentDialog {
       case 'enrol':
         this.enrol.markAllAsTouched();
         if (this.enrol.invalid) return;
-        request = this.api.enrol(this.data.studentId, enrolmentValue(this.enrol));
+        request = this.api.enrol(this.data.student.id, enrolmentValue(this.enrol));
         break;
       case 'move':
         request = this.api.move(e!.id, {
@@ -417,7 +419,7 @@ export class EnrolmentDialog {
           this.change.controls.toBranchId.setErrors({ required: true });
           return;
         }
-        request = this.api.transfer(this.data.studentId, {
+        request = this.api.transfer(this.data.student.id, {
           toBranchId: v.toBranchId,
           fromTermId: v.termId || null,
           gradeId: v.gradeId,

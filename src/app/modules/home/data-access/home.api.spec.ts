@@ -372,7 +372,9 @@ describe('the parts of the staff home that depend on who may fix or answer somet
   it('say so when that could not be read', () => {
     const { http, data } = setUp(['branch_special_education_supervisor']);
     http.expectOne(WAITING).flush(null, { status: 503, statusText: 'Unavailable' });
-    expect(data().waitingConversations).toBeNull();
+    const { failed, waitingConversations } = data();
+    expect(failed).toEqual(['waitingConversations']);
+    expect(waitingConversations).toBe(0);
   });
 
   it.each([
@@ -394,12 +396,12 @@ describe('the parts of the staff home that depend on who may fix or answer somet
       http
         .expectOne('/api/v1/iep/overview/branches')
         .flush(answer, answer ? {} : { status: 503, statusText: 'Unavailable' });
-      const { overviewBranches } = data();
+      const { overviewBranches, failed } = data();
       TestBed.resetTestingModule();
-      return overviewBranches;
+      return { overviewBranches, failed };
     };
-    expect(read(numbers)).toEqual(numbers);
-    expect(read(null)).toBeNull();
+    expect(read(numbers)).toEqual({ overviewBranches: numbers, failed: [] });
+    expect(read(null)).toEqual({ overviewBranches: [], failed: ['overviewBranches'] });
   });
 
   it('have the objectives that wait for a teacher, without those of the branch that they supervise', () => {

@@ -21,6 +21,18 @@ describe('isNavVisible', () => {
     expect(isNavVisible(item, viewer(['a', 'c'], true))).toBe(false);
   });
 
+  it('shows an `organizationWide` entry only to who holds it in the whole organization', () => {
+    const history = { organizationWide: ['audit'] };
+    const everywhere = (...held: string[]) => ({
+      ...viewer(['audit']),
+      holdsOrganizationWide: (p: readonly string[]) => p.every((code) => held.includes(code)),
+    });
+    expect(isNavVisible(history, everywhere('audit'))).toBe(true);
+    expect(isNavVisible(history, everywhere('catalog'))).toBe(false);
+    expect(isNavVisible(history, viewer(['audit']))).toBe(false);
+    expect(isNavVisible({ ...history, supervisors: true }, viewer(['audit']))).toBe(false);
+  });
+
   it('shows a `supervisors` entry to Supervisors, and to others only by permission', () => {
     const shared = { anyOf: ['send'], supervisors: true };
     expect(isNavVisible(shared, viewer([], true))).toBe(true);

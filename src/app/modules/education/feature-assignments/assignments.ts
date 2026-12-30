@@ -27,13 +27,11 @@ import {
   DataTable,
   DataTableColumn,
   DefinitionApis,
-  DefinitionSummary,
   EmptyState,
   FormField,
   ListSelect,
   LoadFailed,
   Loaded,
-  LoadedView,
   LocalNamePipe,
   PageHeader,
   Skeleton,
@@ -55,7 +53,7 @@ import {
   TeachingAssignmentItem,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { readDefinitionNames } from '../ui/branch-scope';
+import { groupNames, injectNameOf, partsOf, readDefinitionNames } from '../ui/branch-scope';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** The year whose term is current (else the first listed), and that term. */
@@ -66,8 +64,6 @@ export function defaultYearAndTerm(terms: GradeSubjectTermItem[]): {
   const current = terms.find((t) => t.isCurrent) ?? terms[0];
   return { yearId: current?.academicYearId ?? null, termId: current?.id ?? null };
 }
-
-type Names = LoadedView<Map<string, DefinitionSummary>>;
 
 export interface AssignmentDialogData {
   branchId: string;
@@ -442,7 +438,7 @@ export class CopyAssignmentsDialog {
           [ngModel]="teacherFilter.value()"
           (ngModelChange)="teacherFilter.set($event)"
           [list]="teachers"
-          [textOf]="nameOf"
+          [textOf]="teacherText"
           [label]="'education.assignments.teacher' | transloco"
           [allText]="'education.assignments.allTeachers' | transloco"
         />
@@ -453,8 +449,8 @@ export class CopyAssignmentsDialog {
     } @else if (coverage.failed()) {
       <app-load-failed (retry)="coverage.reload()" />
     } @else if (coverage.value(); as c) {
-      @if (partFailed()) {
-        <app-load-failed textKey="education.assignments.partFailed" (retry)="retryParts()" />
+      @if (parts.failed()) {
+        <app-load-failed textKey="education.assignments.partFailed" (retry)="parts.reload()" />
       }
       @if (c.unassigned) {
         <div class="alert alert-warning" role="status">
@@ -467,13 +463,13 @@ export class CopyAssignmentsDialog {
             @let r = asRow(row);
             @switch (column.field) {
               @case ('grade') {
-                {{ name(grades, r.gradeId) }}
+                {{ nameOf(grades, r.gradeId) }}
               }
               @case ('subject') {
                 @if (r.kind === 'ClassTeacher') {
                   <em>{{ 'education.assignments.kinds.ClassTeacher' | transloco }}</em>
                 } @else {
-                  {{ name(subjects, r.subjectId) }}
+                  {{ nameOf(subjects, r.subjectId) }}
                 }
               }
               @case ('group') {
@@ -571,6 +567,7 @@ export class TeachingAssignmentsPage {
   );
   private readonly years = computed(() => this.calendar.value()?.years ?? []);
   private readonly terms = computed(() => this.calendar.value()?.terms ?? []);
+  protected readonly nameOf = injectNameOf();
   protected readonly grades = Loaded.now(() => readDefinitionNames(this.apis, 'education.grade'));
   protected readonly subjects = Loaded.now(() =>
     readDefinitionNames(this.apis, 'education.subject'),
@@ -623,11 +620,10 @@ export class TeachingAssignmentsPage {
     this.auth.hasPermission(P.groupsView)
       ? this.api
           .groups({ branchId, academicYearId, page: 1, pageSize: 200 })
-          .pipe(map((page) => new Map(page.items.map((g) => [g.id, g]))))
+          .pipe(map(({ items }) => groupNames(items)))
       : null,
   );
-  private readonly parts = [this.assignments, this.groups, this.grades, this.subjects];
-  protected readonly partFailed = computed(() => this.parts.some((part) => part.failed()));
+  protected readonly parts = partsOf(this.assignments, this.groups, this.grades, this.subjects);
 
   protected readonly teachers = this.assignments.map((assignments) => {
     const seen = new Map(
@@ -639,7 +635,7 @@ export class TeachingAssignmentsPage {
     return [...seen].map(([id, name]) => ({ id, name }));
   });
   protected readonly mayEdit = computed(() => this.canManage() && !!this.assignments.value());
-  protected readonly nameOf = (teacher: { name: string }) => teacher.name;
+  protected readonly teacherText = (teacher: { name: string }) => teacher.name;
 
   protected readonly rows = computed(() => {
     const rows = this.coverage.value()?.rows ?? [];
@@ -681,23 +677,10 @@ export class TeachingAssignmentsPage {
     );
   }
 
-  protected retryParts(): void {
-    for (const part of this.parts) if (part.failed()) part.reload();
-  }
-
-  /** A name that could not be read is not "none". */
-  protected name(names: Names, id: string | null): string {
-    if (id && names.failed()) return this.transloco.translate('audit.nameUnavailable');
-    if (id && names.loading()) return '…';
-    const row = id ? names.value()?.get(id) : undefined;
-    return row ? (this.lang() === 'ar' ? row.nameAr : row.nameEn) : '—';
-  }
-
   protected groupName(id: string | null): string {
-    if (!id) return this.transloco.translate('education.assignments.wholeGrade');
-    if (this.groups.failed()) return this.transloco.translate('audit.nameUnavailable');
-    const g = this.groups.value()?.get(id);
-    return g ? `${g.code} · ${this.lang() === 'ar' ? g.nameAr : g.nameEn}` : '…';
+    return id
+      ? this.nameOf(this.groups, id)
+      : this.transloco.translate('education.assignments.wholeGrade');
   }
 
   protected personName(t: { fullName: string; fullNameEn: string | null }): string {

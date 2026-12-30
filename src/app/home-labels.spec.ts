@@ -47,6 +47,7 @@ async function open(
       user: () => ({ fullName: 'نورة', fullNameEn: 'Noura' }),
       portal: () => portal,
       permissions: () => new Set(),
+      permissionsBranchId: () => branches[0]?.id ?? null,
       hasPermission: () => true,
       hasPermissionAny: () => true,
     },

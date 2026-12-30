@@ -264,7 +264,7 @@ export class HomeDashboard {
     const mine = new Map(this.context.branches().map((b) => [b.id, b]));
     const education = new Map((d.education?.branches ?? []).map((b) => [b.branchId, b]));
     const special = new Map(
-      (hasSpecialEducation(d, this.context) ? d.overviewBranches! : []).map((b) => [b.branchId, b]),
+      (hasSpecialEducation(d, this.context) ? d.overviewBranches : []).map((b) => [b.branchId, b]),
     );
     return (d.students?.branches ?? [])
       .map((b) => {
@@ -277,8 +277,8 @@ export class HomeDashboard {
           id: b.branchId,
           code: o?.code ?? mine.get(b.branchId)?.code ?? '—',
           name: this.branchName(b.branchId),
-          manager:
-            o?.managerName ?? (this.isMissing('overview') ? this.t('audit.nameUnavailable') : '—'),
+          // Only the overview says who manages a branch. The API refuses it to who works in some branches alone.
+          manager: o ? (o.managerName ?? '—') : this.t('audit.nameUnavailable'),
           students: b.active,
           staff: o?.userCount ?? null,
           groups: education.get(b.branchId)?.groups ?? null,

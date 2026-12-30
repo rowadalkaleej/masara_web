@@ -146,14 +146,28 @@ describe("the Branch Manager's dashboard", () => {
     },
   );
 
-  it('does not say that a branch has no manager when that could not be read', async () => {
-    const managers = async (...failed: HomeData['failed']) => {
+  it('says that a branch has no manager only when that was read', async () => {
+    const managers = async (data: Partial<HomeData>) => {
       TestBed.resetTestingModule();
-      const { el } = await open({ ...empty, students: twoBranches, failed });
+      const { el } = await open({ ...empty, students: twoBranches, ...data });
       return [...el.querySelectorAll('tbody tr')].map((r) => words(r.children[2]));
     };
-    expect(await managers()).toEqual(['—', '—']);
-    expect(await managers('overview')).toEqual(['audit.nameUnavailable', 'audit.nameUnavailable']);
+    const read = (id: string, managerName: string | null) => ({
+      ...{ id, code: id, nameAr: id, nameEn: id, city: null, isActive: true, userCount: 3 },
+      managerName,
+    });
+    const overview = {
+      ...{ branchCount: 2, activeBranchCount: 2, userCount: 6, supervision: null },
+      branches: [read('b1', 'Sara'), read('b2', null)],
+    };
+    expect(await managers({ overview })).toEqual(['Sara', '—']);
+    expect(await managers({ failed: ['overview'] })).toEqual([
+      ...['audit.nameUnavailable', 'audit.nameUnavailable'],
+    ]);
+    // Refused, as to who manages these two branches alone: that is no failure.
+    expect(await managers({ overview: null })).toEqual([
+      ...['audit.nameUnavailable', 'audit.nameUnavailable'],
+    ]);
   });
 
   it('says that the students whose care team they are on could not be read', async () => {

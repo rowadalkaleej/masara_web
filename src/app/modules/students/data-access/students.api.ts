@@ -127,6 +127,14 @@ export class StudentsApi {
     return this.http.get<SuspensionItem[]>(`${this.base}/${id}/suspensions`);
   }
 
+  /** Raises no message of its own, as `relations`. The API goes by the branch of the student, whichever one is active. */
+  history(id: string, page: number, pageSize: number): Observable<AuditPage> {
+    return this.http.get<AuditPage>(`${this.base}/${id}/history`, {
+      params: toParams({ page, pageSize }),
+      context: silentErrors(),
+    });
+  }
+
   photoUrl(id: string): string {
     return `${this.base}/${id}/photo`;
   }
@@ -436,14 +444,6 @@ export class StudentsApi {
 
   myChildResults(id: string): Observable<YearResults[]> {
     return this.http.get<YearResults[]>(`${this.base}/my-children/${id}/results`);
-  }
-
-  /** Raises no message of its own, as `relations`. The API gives it to who may read the audit log in the whole organization, whatever the branch. */
-  history(id: string, page: number, pageSize: number): Observable<AuditPage> {
-    return this.http.get<AuditPage>(`${this.root}/audit`, {
-      params: toParams({ entity: 'Student', entityId: id, page, pageSize }),
-      context: silentErrors(),
-    });
   }
 
   // ------------------------------------------------------------ my contact (S7, Identity endpoints)

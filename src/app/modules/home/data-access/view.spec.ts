@@ -158,7 +158,7 @@ describe('home branch view', () => {
 
   it('has no count, not zero, at Home and the inbox when the numbers could not be read', () => {
     const counts = badgeCounts(
-      { ...data(), overviewBranches: null, waitingConversations: null },
+      { ...data(), failed: ['overviewBranches', 'waitingConversations'] },
       working({ b1: [SUPERVISOR] }),
     );
     expect([counts['/home'], counts['/conversations/inbox']]).toEqual([null, null]);

@@ -22,12 +22,12 @@ import { studentsErrorKey } from './student-ui';
 
 export interface YearResultDialogData {
   year: YearResults;
-  canApprove: boolean;
 }
 
 /**
  * The year's result for one enrolment: conduct, attendance note, outcome, session, note and issue date; the
- * totals are calculated from the approved marks. An approver approves, then publishes it to the parents (S16).
+ * totals are calculated from the approved marks. It is saved, approved and then published to the parents (S16), each by who may approve
+ * results: open it for them alone.
  */
 @Component({
   selector: 'app-year-result-dialog',
@@ -127,12 +127,12 @@ export interface YearResultDialogData {
       </mat-dialog-content>
       <mat-dialog-actions align="end">
         <button matButton type="button" mat-dialog-close>{{ 'common.close' | transloco }}</button>
-        @if (data.canApprove && item()) {
-          @if (item()!.status !== 'Approved') {
+        @if (item(); as r) {
+          @if (r.status !== 'Approved') {
             <button matButton="outlined" type="button" (click)="act('approve')" [disabled]="busy()">
               {{ 'students.scores.approve' | transloco }}
             </button>
-          } @else if (!item()!.publishedAt) {
+          } @else if (!r.publishedAt) {
             <button matButton="outlined" type="button" (click)="act('publish')" [disabled]="busy()">
               {{ 'students.scores.publish' | transloco }}
             </button>

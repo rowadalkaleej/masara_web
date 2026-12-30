@@ -24,7 +24,7 @@ import { NavBadgesService } from '../navigation/nav-badges';
 import { openAgain } from '../navigation/open-again';
 import { APP_CONFIG } from '../config/app-config';
 import { isApiError } from '../http/api-error';
-import { REQUEST_BRANCH_ID, inBranch, silentErrors, skipAuthRetry } from '../http/http-context';
+import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
 import { AUTH_ERROR, AuthResponse, AuthUser } from './auth.models';
 import { Portal, PortalSwitch } from './portal';
@@ -577,10 +577,11 @@ export class AuthService {
 
   /**
    * What the user may do in another of their branches, in the portal they work in; the active branch stays. For a record of that branch,
-   * which a link opened. Raises no message of its own.
+   * which a link opened. Null asks for the whole organization, without what a role in one branch gives. Raises no message of its own.
    */
-  permissionsIn(branchId: string): Observable<ReadonlySet<string>> {
-    return this.readAccess(this.portal() ?? 'staff', inBranch(branchId, silentErrors())).pipe(
+  permissionsIn(branchId: string | null): Observable<ReadonlySet<string>> {
+    const context = silentErrors().set(REQUEST_BRANCH_ID, branchId);
+    return this.readAccess(this.portal() ?? 'staff', context).pipe(
       map(({ permissions }) => new Set(permissions)),
     );
   }

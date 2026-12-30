@@ -153,6 +153,19 @@ describe('the student file', () => {
       expect(opened).toHaveBeenCalledOnce();
     });
 
+    it('saves the photo that was chosen', async () => {
+      const setPhoto = vi.fn(() => of(undefined));
+      const { el } = await open(manager, {
+        provide: StudentsApi,
+        useValue: { ...reads, student: () => of(student), setPhoto },
+      });
+      const input = el.querySelector<HTMLInputElement>('input[type=file]')!;
+      const photo = new File(['x'], 'photo.png', { type: 'image/png' });
+      Object.defineProperty(input, 'files', { value: [photo] });
+      input.dispatchEvent(new Event('change'));
+      expect(setPhoto).toHaveBeenCalledExactlyOnceWith('s1', photo);
+    });
+
     it('says that a student has no guardians among the relations', async () => {
       const { fixture, el } = await open(manager);
       [...el.querySelectorAll<HTMLElement>('[role=tab]')]
@@ -252,6 +265,8 @@ describe('the student file', () => {
         'students.file.status',
         'students.file.photo',
       ]);
+      document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+      await fixture.whenStable();
 
       // The phone is turned.
       width.next({ matches: false });

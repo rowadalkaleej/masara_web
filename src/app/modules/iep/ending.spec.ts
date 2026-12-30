@@ -1,5 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { objectiveFragment } from '@core';
 import { ConfirmService } from '@shared';
 import { BehaviorSubject, EMPTY } from 'rxjs';
@@ -241,6 +242,25 @@ describe('the title bar of an IEP on a phone', () => {
       'iep.ending.menu',
     ]);
   });
+
+  it.each([true, false])(
+    'keeps a dialog with its reason when it is turned: %s',
+    async (isPhone) => {
+      const { page, width } = await openOnAPhone(activated);
+      width.next({ matches: isPhone });
+      await page.render();
+      await choose(page, 'cancel');
+      await typeIn(page, 'cancel-reason', 'He moved to another school');
+      width.next({ matches: !isPhone });
+      await page.render();
+      // One that closes is still there until its animation has ended.
+      const { openDialogs } = TestBed.inject(MatDialog);
+      expect(openDialogs.map((d) => d.getState())).toEqual([MatDialogState.OPEN]);
+      expect(document.querySelector<HTMLTextAreaElement>('#cancel-reason')!.value).toBe(
+        'He moved to another school',
+      );
+    },
+  );
 
   it('asks for the next IEP from the button "More", which gets the focus back', async () => {
     const { page } = await openOnAPhone({ ...activated, canPrepareNext: true });

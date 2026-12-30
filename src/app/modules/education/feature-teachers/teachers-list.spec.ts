@@ -34,4 +34,12 @@ describe('the teachers of the active branch', () => {
     await answer(pageOf(), TEACHERS);
     expect(el.textContent).toContain('education.teachers.empty');
   });
+
+  it('say "—" for one without subjects and grades', async () => {
+    const { answer, rows } = await openEducation('/education/teachers', VIEW);
+    await answer(pageOf(huda), TEACHERS);
+    const cell = (column: string) =>
+      rows()[0].querySelector(`.mat-column-${column}`)!.textContent.trim();
+    expect([cell('subjects'), cell('grades')]).toEqual(['—', '—']);
+  });
 });

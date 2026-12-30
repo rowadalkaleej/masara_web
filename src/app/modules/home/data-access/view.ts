@@ -27,7 +27,7 @@ export function hasSpecialEducation(
     context.holdsRole(ORGANIZATION_ADMINISTRATOR) &&
     !!d.overview &&
     (d.students?.branches ?? []).length > 1 &&
-    !!d.overviewBranches?.length
+    d.overviewBranches.length > 0
   );
 }
 
@@ -42,9 +42,9 @@ export function badgeCounts(d: HomeData, context: WorkBranches): Record<string, 
     values.reduce<number>((n, v) => n + (v ?? 0), 0);
   const shown = supervisedBranch(context);
   const hasHome = shown && !context.holdsRole(HEAD_SUPERVISOR);
-  const home = d.overviewBranches?.find((b) => b.branchId === shown?.id);
+  const home = d.overviewBranches.find((b) => b.branchId === shown?.id);
   return {
-    '/home': hasHome ? d.overviewBranches && (home?.waitingForDecision ?? 0) : 0,
+    '/home': hasHome ? read('overviewBranches', home?.waitingForDecision ?? 0) : 0,
     '/students/scores': read(
       'students',
       (d.students?.teaching ?? []).filter((t) => t.entered < t.students).length +
@@ -60,6 +60,8 @@ export function badgeCounts(d: HomeData, context: WorkBranches): Record<string, 
     '/conversations': read('unopenedConversations', d.unopenedConversations.length),
     // The inbox is that of the active branch.
     '/conversations/inbox':
-      shown && shown.id === context.activeBranch()?.id ? d.waitingConversations : 0,
+      shown && shown.id === context.activeBranch()?.id
+        ? read('waitingConversations', d.waitingConversations)
+        : 0,
   };
 }
