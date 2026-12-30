@@ -303,27 +303,24 @@ describe('the file of a student of another branch', () => {
       return file;
     };
 
-    it('is entered by who may enter scores there, and approved only by who may approve there', async () => {
-      const { press, dialog, button, http, settle } = await openGrades(EVERY, [SP.scoresEnter]);
+    it('is saved and approved by who may approve there', async () => {
+      const { press, dialog, changes, http, settle } = await openGrades([], [SP.resultsApprove]);
       await press('students.results.yearResult');
-      expect(button('common.save', dialog())).toBeDefined();
-      expect(button('students.scores.approve', dialog())).toBeUndefined();
       await press('common.save', dialog());
       const saved = http.expectOne({ method: 'PUT', url: `${BASE}/enrolments/e1/year-result` });
       expect(saved.request.headers.get('If-Match')).toBe('"4"');
       saved.flush({ ...result, version: 5 });
       await settle();
-    });
-
-    it('is approved by who may only approve there', async () => {
-      const { press, dialog, changes } = await openGrades([], [SP.resultsApprove]);
-      await press('students.results.yearResult');
       await press('students.scores.approve', dialog());
       await changes(`${BASE}/enrolments/e1/year-result/approve`);
     });
 
-    it('is only read by who may do neither there', async () => {
-      const { el, button } = await openGrades(EVERY, []);
+    // The API saves it for who may approve it, and refuses who only enters scores.
+    it.each([
+      ['may enter scores there', [SP.scoresEnter]],
+      ['has neither permission there', []],
+    ])('is only read by who %s', async (_, own) => {
+      const { el, button } = await openGrades(EVERY, own);
       expect(el.querySelector('app-file-grades')!.textContent).toContain('Grade');
       expect(button('students.results.yearResult')).toBeUndefined();
     });

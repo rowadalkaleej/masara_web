@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, BranchContextService, provideTheme } from '@core';
+import { BranchContextService, provideTheme } from '@core';
 import { Subject, of } from 'rxjs';
 import { GroupResultRow } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -23,7 +23,6 @@ describe('the approval of results', () => {
       providers: [
         provideRouter([]),
         provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: () => true } },
         {
           provide: BranchContextService,
           useValue: { activeBranch: signal(null), activeBranchId: signal('b1') },

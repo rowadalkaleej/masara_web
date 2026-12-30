@@ -11,7 +11,7 @@ import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { AuthService, BranchContextService } from '@core';
+import { BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DataTable,
@@ -26,7 +26,6 @@ import {
 } from '@shared';
 import { map } from 'rxjs';
 import { YearResults } from '../data-access/models';
-import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
 import { StudentNamePipe } from '../ui/student-ui';
@@ -158,7 +157,6 @@ interface Row {
 })
 export class ResultsApproval {
   private readonly api = inject(StudentsApi);
-  private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
@@ -218,7 +216,7 @@ export class ResultsApproval {
       .open<YearResultDialog, YearResultDialogData>(YearResultDialog, {
         width: '44rem',
         maxWidth: 'calc(100vw - 32px)',
-        data: { year, canApprove: this.auth.hasPermission(SP.resultsApprove) },
+        data: { year },
       })
       .afterClosed()
       .subscribe(() => this.rows.reload());

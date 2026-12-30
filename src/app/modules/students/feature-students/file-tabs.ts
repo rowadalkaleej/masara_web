@@ -900,16 +900,15 @@ export class FileGrades {
   private readonly dialog = inject(MatDialog);
   /** Read by the file, which has this tab only for who may read them. */
   readonly results = input.required<LoadedView<YearResults[] | null>>();
-  protected readonly canEditYear = computed(
-    () => this.permissions.has(SP.scoresEnter) || this.permissions.has(SP.resultsApprove),
-  );
+  /** The API saves the result of a year for who may approve it. Entering scores is not enough. */
+  protected readonly canEditYear = computed(() => this.permissions.has(SP.resultsApprove));
 
   protected editYear(year: YearResults): void {
     this.dialog
       .open<YearResultDialog, YearResultDialogData>(YearResultDialog, {
         width: '44rem',
         maxWidth: 'calc(100vw - 32px)',
-        data: { year, canApprove: this.permissions.has(SP.resultsApprove) },
+        data: { year },
       })
       .afterClosed()
       .subscribe(() => this.results().reload());
