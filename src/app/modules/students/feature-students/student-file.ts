@@ -247,7 +247,7 @@ const IN_BAR = 3;
                 <section class="card">
                   <h2 class="card-title">{{ 'students.overview.legalGuardian' | transloco }}</h2>
                   @if (primary(); as g) {
-                    <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
+                    <app-guardian-card [g]="g" [isSuspended]="isSuspended()" />
                   } @else {
                     <p class="muted">{{ 'students.guardians.none' | transloco }}</p>
                   }
@@ -255,7 +255,7 @@ const IN_BAR = 3;
                 <section class="card">
                   <h2 class="card-title">{{ 'students.overview.emergency' | transloco }}</h2>
                   @for (g of emergency(); track g.userId) {
-                    <app-guardian-card [g]="g" [isSuspended]="standing().length > 0" />
+                    <app-guardian-card [g]="g" [isSuspended]="isSuspended()" />
                   } @empty {
                     <p class="muted">—</p>
                   }
@@ -287,11 +287,7 @@ const IN_BAR = 3;
         <mat-tab [label]="'students.tabs.family' | transloco">
           <ng-template matTabContent>
             <div class="tab has-gap">
-              <app-file-family
-                [student]="s"
-                [isSuspended]="standing().length > 0"
-                (changed)="refresh()"
-              />
+              <app-file-family [student]="s" [isSuspended]="isSuspended()" (changed)="refresh()" />
             </div>
           </ng-template>
         </mat-tab>
@@ -299,7 +295,7 @@ const IN_BAR = 3;
           <mat-tab [label]="'students.tabs.relations' | transloco">
             <ng-template matTabContent>
               <div class="tab has-gap">
-                <app-file-relations [student]="s" [isSuspended]="standing().length > 0" />
+                <app-file-relations [student]="s" [isSuspended]="isSuspended()" />
               </div>
             </ng-template>
           </mat-tab>
@@ -511,10 +507,13 @@ export class StudentFile implements HasUnsavedChanges {
   );
 
   /** The newest first. Read again with the file: each change of it gives another student. */
-  protected readonly suspensions = Loaded.following(() => {
-    const student = this.student();
-    return student && this.api.suspensions(student.id);
-  });
+  protected readonly suspensions = Loaded.following(
+    () => {
+      const student = this.student();
+      return student && this.api.suspensions(student.id);
+    },
+    () => this.student()?.id,
+  );
   /** The one that stands, or none. Leaving the school does not end it. */
   protected readonly standing = computed(() =>
     (this.suspensions.value() ?? []).filter((s) => !s.endedAt),
@@ -554,6 +553,11 @@ export class StudentFile implements HasUnsavedChanges {
   ]);
   protected readonly tab = signal('overview');
   protected readonly tabIndex = computed(() => Math.max(0, this.tabs().indexOf(this.tab())));
+
+  /** Null until the suspensions were read: then nobody knows who can sign in. */
+  protected readonly isSuspended = computed(() =>
+    this.suspensions.value() ? this.standing().length > 0 : null,
+  );
 
   /** What leads on from the file, before what is done with it: no menu entry leads to these pages of the student. */
   private readonly fromModules = computed<FileAction[]>(() => {

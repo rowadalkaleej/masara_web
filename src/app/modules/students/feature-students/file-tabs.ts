@@ -73,7 +73,7 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
         <app-tag tone="problem">{{
           'students.guardians.noAccessWhileSuspended' | transloco
         }}</app-tag>
-      } @else if (g().hasAccess) {
+      } @else if (g().hasAccess && isSuspended() === false) {
         <app-tag tone="success">{{ 'students.guardians.hasAccess' | transloco }}</app-tag>
       }
       @if (g().isEmergencyContact) {
@@ -116,8 +116,8 @@ const WIDE = { width: '56rem', maxWidth: 'calc(100vw - 32px)' };
 })
 export class GuardianCard {
   readonly g = input.required<GuardianItem>();
-  /** A suspension of the student stands: the guardian is kept out, whatever the link says. */
-  readonly isSuspended = input(false);
+  /** A suspension of the student stands: the guardian is kept out, whatever the link says. Null while that is not known. */
+  readonly isSuspended = input<boolean | null>(false);
 }
 
 /** Family tab: all family information in one place (S3, S5): guardians, the family record, brothers and sisters. */
@@ -315,7 +315,7 @@ export class FileFamily {
   private readonly notifications = inject(NotificationService);
 
   readonly student = input.required<StudentDetails>();
-  readonly isSuspended = input(false);
+  readonly isSuspended = input<boolean | null>(false);
   readonly changed = output<void>();
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
@@ -483,14 +483,13 @@ export class FileFamily {
                 {{ 'students.relations.' + row.relation | transloco }}
               }
               @case ('hasAccess') {
-                {{
-                  (!row.hasAccess
-                    ? 'students.no'
-                    : isSuspended()
-                      ? 'students.guardians.noAccessWhileSuspended'
-                      : 'students.yes'
-                  ) | transloco
-                }}
+                @if (!row.hasAccess) {
+                  {{ 'students.no' | transloco }}
+                } @else if (isSuspended()) {
+                  {{ 'students.guardians.noAccessWhileSuspended' | transloco }}
+                } @else if (isSuspended() === false) {
+                  {{ 'students.yes' | transloco }}
+                }
               }
               @default {
                 {{ row[column.field] }}
@@ -586,7 +585,7 @@ export class FileRelations {
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
-  readonly isSuspended = input(false);
+  readonly isSuspended = input<boolean | null>(false);
   protected readonly error = signal<string | null>(null);
   protected number = '';
   protected readonly canManage = computed(() => this.auth.hasPermission(SP.relationsManage));

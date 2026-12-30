@@ -55,7 +55,7 @@ const student = {
 
 /** What the file reads of the student, when nothing is there. */
 const reads = {
-  student: () => of(student),
+  student: () => of({ ...student }),
   guardians: () => of([]),
   enrolments: () => of([]),
   results: () => of([]),
@@ -238,41 +238,91 @@ describe('the student file', () => {
   });
 
   describe('what the guardian can do', () => {
-    async function tagsWhile(...suspensions: Partial<SuspensionItem>[]) {
-      const guardian = {
-        userId: 'g1',
-        relation: 'Father',
-        isPrimary: true,
-        hasAccess: true,
-        isAlive: true,
-        parent: { fullName: 'خالد' },
-      };
-      const { el } = await open({
-        provide: StudentsApi,
-        useValue: {
-          ...reads,
-          nationalities: () => of([]),
-          guardians: () => of([guardian]),
-          suspensions: () => of(suspensions),
+    const guardian = {
+      userId: 'g1',
+      relation: 'Father',
+      isPrimary: true,
+      hasAccess: true,
+      isAlive: true,
+      parent: { fullName: 'خالد' },
+    };
+    const lifted = { id: 'x1', reason: 'r', suspendedAt: '2026-12-01T08:00:00Z' };
+    const stands = { ...lifted, endedAt: null };
+
+    async function openWith(suspensions: () => Observable<Partial<SuspensionItem>[]>) {
+      const { fixture, el } = await open(
+        {
+          provide: StudentsApi,
+          useValue: {
+            ...reads,
+            nationalities: () => of([]),
+            guardians: () => of([guardian]),
+            setStatus: () => of(student),
+            suspensions,
+          },
         },
-      });
-      return el.querySelector('app-guardian-card')!.textContent;
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => true,
+            permissions: () => new Set(),
+            hasPermission: (code: string) => code === 'students.students.manage',
+            hasPermissionAny: () => false,
+          },
+        },
+      );
+      return { fixture, el, tags: () => el.querySelector('app-guardian-card')!.textContent };
     }
+    const tagsWhile = async (...suspensions: Partial<SuspensionItem>[]) =>
+      (await openWith(() => of(suspensions))).tags();
+
+    it('is not said while the suspensions load, nor when they could not be read', async () => {
+      const answers: Subject<Partial<SuspensionItem>[]>[] = [];
+      const { fixture, el, tags } = await openWith(() => {
+        answers.push(new Subject());
+        return answers.at(-1)!;
+      });
+      expect(tags()).toContain('خالد');
+      expect(tags()).not.toMatch(/hasAccess|noAccess/);
+      answers[0].error({ status: 503, code: 'unexpected' });
+      await fixture.whenStable();
+      expect(tags()).not.toMatch(/hasAccess|noAccess/);
+      el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      answers[1].next([stands]);
+      await fixture.whenStable();
+      expect(tags()).toContain('students.guardians.noAccessWhileSuspended');
+    });
+
+    it('stays while the file is read again after a change', async () => {
+      const answers: Subject<Partial<SuspensionItem>[]>[] = [];
+      const { fixture, el, tags } = await openWith(() => {
+        answers.push(new Subject());
+        return answers.at(-1)!;
+      });
+      answers[0].next([stands]);
+      await fixture.whenStable();
+      const press = async (root: ParentNode, selector: string, text: string) => {
+        [...root.querySelectorAll<HTMLElement>(selector)]
+          .find((e) => e.textContent.includes(text))!
+          .click();
+        await fixture.whenStable();
+      };
+      await press(el, '[actions] [aria-haspopup=menu]', 'common.more');
+      await press(document, '[mat-menu-item]', 'students.file.status');
+      await press(document, '[mat-menu-item]', 'students.statuses.Withdrawn');
+      expect(answers).toHaveLength(2);
+      expect(tags()).toContain('students.guardians.noAccessWhileSuspended');
+      expect(el.querySelector('app-suspensions')).not.toBeNull();
+    });
 
     it('is to sign in and see the student', async () => {
-      const lifted = { id: 'x1', reason: 'r', suspendedAt: '2026-12-01T08:00:00Z' };
       const tags = await tagsWhile({ ...lifted, endedAt: '2026-12-02T08:00:00Z' });
       expect(tags).toContain('students.guardians.hasAccess');
       expect(tags).not.toContain('students.guardians.noAccessWhileSuspended');
     });
 
     it('is not said while the student is suspended', async () => {
-      const tags = await tagsWhile({
-        id: 'x1',
-        reason: 'r',
-        suspendedAt: '2026-12-01T08:00:00Z',
-        endedAt: null,
-      });
+      const tags = await tagsWhile(stands);
       expect(tags).toContain('students.guardians.noAccessWhileSuspended');
       expect(tags).not.toContain('students.guardians.hasAccess');
     });
