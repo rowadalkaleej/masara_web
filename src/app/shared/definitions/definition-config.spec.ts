@@ -20,6 +20,12 @@ describe('apiErrorKey', () => {
     expect(en.definitions.errors.duplicate).toBeTruthy();
   });
 
+  it('has one message for an answer without a code of its own', () => {
+    expect(apiErrorKey('unexpected')).toBe('errors.unexpected');
+    expect(ar.errors.unexpected).toBeTruthy();
+    expect(en.errors.unexpected).toBeTruthy();
+  });
+
   it('maps a generic engine code of any type to one shared message', () => {
     expect(apiErrorKey('catalog.skills.code_taken')).toBe('definitions.errors.code_taken');
     expect(apiErrorKey('education.stages.in_use')).toBe('definitions.errors.in_use');
