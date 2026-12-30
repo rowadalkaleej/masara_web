@@ -563,7 +563,7 @@ test.describe('a page with all the buttons that it can have keeps the design rul
     ]);
   });
 
-  test('an educational diagnosis, and a template for the IEP that comes of it', async ({
+  test('an educational diagnosis, and a template for the IEP that comes of it, whose menu keeps the focus', async ({
     page,
     request,
     browser,
@@ -609,6 +609,28 @@ test.describe('a page with all the buttons that it can have keeps the design rul
       },
     ]);
     await deactivate(head, TEMPLATES, 'DSGT');
+
+    // The phone is turned while the menu of the IEP is open, and then while a dialog from it is.
+    await head.post(`/api/v1${iep}/start`, null);
+    await page.goto(iep);
+    const toEnd = page.getByRole('button', { name: 'End or delete this draft' });
+    const items = [
+      'Change the age range or template',
+      'Print',
+      'End as cancelled',
+      'Delete this draft',
+    ];
+    await openMore(page);
+    await page.setViewportSize({ width: 900, height: 390 });
+    await expect(page.getByRole('menuitem')).toHaveText(items);
+    await page.keyboard.press('Escape');
+    await expect(toEnd).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
+    await chooseMore(page, 'End as cancelled');
+    await page.setViewportSize({ width: 900, height: 390 });
+    await page.getByRole('dialog').getByRole('button', { name: 'Keep the IEP as it is' }).click();
+    await expect(toEnd).toBeFocused();
   });
 
   test('a progress report, as a Draft and published', async ({ page }) => {

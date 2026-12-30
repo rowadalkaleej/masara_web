@@ -22,7 +22,7 @@ import { BarAction, MenuAction, TitleMenu } from './title-menu';
 const PHONE = '(max-width: 639.98px)';
 
 /** Whether the screen is as narrow as that of a phone. Call it in an injection context. */
-export function onPhone(): Signal<boolean> {
+function onPhone(): Signal<boolean> {
   return toSignal(
     inject(BreakpointObserver)
       .observe(PHONE)
@@ -71,7 +71,7 @@ export function onPhone(): Signal<boolean> {
       }
     }
     @if (menu().length) {
-      <app-title-menu [actions]="menu()" />
+      <app-title-menu [actions]="menu()" [labelKey]="menuLabelKey()" />
     }
   `,
 })
@@ -80,6 +80,8 @@ export class TitleActions {
   readonly inBar = input.required<readonly BarAction[]>();
   /** What is always in the menu, after what finds no room. */
   readonly inMenu = input<readonly MenuAction[]>([]);
+  /** Translation key of the name that the menu has while it holds nothing else. With what finds no room it is "More". */
+  readonly inMenuLabelKey = input('common.more');
   /** The keys of those that find no room, in the order of the menu, where that is not the order of the bar. */
   readonly menuOrder = input<readonly string[]>([]);
   /** How many have room on a wide screen. */
@@ -117,6 +119,9 @@ export class TitleActions {
       .map((a) => ({ ...a, icon: a.menuIcon ?? a.icon }));
     return [...withoutRoom, ...this.inMenu()];
   });
+  protected readonly menuLabelKey = computed(() =>
+    this.menu().length > this.inMenu().length ? 'common.more' : this.inMenuLabelKey(),
+  );
 
   constructor() {
     const { buttons, menu, titleMenu, staying } = this;

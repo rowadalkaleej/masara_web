@@ -13,15 +13,15 @@ import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   AppDatePipe,
+  BarAction,
   HasUnsavedChanges,
-  LeadingAction,
   LocalNamePipe,
   PageHeader,
   SectionList,
   SectionTitle,
   StudentAbovePipe,
   Tag,
-  onPhone,
+  TitleActions,
 } from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { GuardianPart, Iep } from '../data-access/models';
@@ -46,7 +46,7 @@ import { CareTeamOutlet } from './care-team-outlet';
 import { CarriedOverCard } from './carried-over-card';
 import { ClassTimetableCard } from './class-timetable-card';
 import { EndCard } from './end-card';
-import { EndMenu } from './end-menu';
+import { EndActions } from './end-actions';
 import { GoalsCard } from './goals-card';
 import { GuardianViewCard } from './guardian-view-card';
 import { HistoryCard } from './history-card';
@@ -95,7 +95,6 @@ import { TeamMeetingCard } from './team-meeting-card';
     ClassTimetableCard,
     DraftRefusalAlert,
     EndCard,
-    EndMenu,
     GoalsCard,
     GuardianViewCard,
     HistoryCard,
@@ -117,8 +116,9 @@ import { TeamMeetingCard } from './team-meeting-card';
     MatButton,
     SectionList,
     SectionTitle,
+    TitleActions,
   ],
-  providers: [ActivationStanding, ObjectiveAdder],
+  providers: [ActivationStanding, EndActions, ObjectiveAdder],
   template: `
     @let i = iep();
     <app-page-header
@@ -131,15 +131,12 @@ import { TeamMeetingCard } from './team-meeting-card';
             : [{ labelKey: 'iep.list.title', link: ['/iep/students', i.student.id] }]
       "
     >
-      <div actions>
-        @for (page of isPhone() ? pages().slice(0, 1) : pages(); track page.key) {
-          <a matButton="outlined" [routerLink]="page.link">{{ page.labelKey | transloco }}</a>
-        }
-        @if (!isPhone()) {
-          <app-prepare-next />
-        }
-        <app-end-menu [pages]="isPhone() ? pages().slice(1) : null" />
-      </div>
+      <app-title-actions
+        actions
+        [inBar]="actions()"
+        [inMenu]="end.actions()"
+        [inMenuLabelKey]="end.menuKey()"
+      />
     </app-page-header>
     @if (store.error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -467,26 +464,38 @@ export class IepPlan implements HasUnsavedChanges {
   protected readonly store = inject(IepStore);
   protected readonly adder = inject(ObjectiveAdder);
   protected readonly drafts = inject(NewDrafts);
+  protected readonly end = inject(EndActions);
 
   readonly iep = input.required<Iep>();
   protected readonly titles = { about: ABOUT_TITLE, addObjective: ADD_OBJECTIVE_TITLE };
 
-  protected readonly isPhone = onPhone();
-  /** The pages that the title bar leads to. On a phone all but the first are in its menu, so that it stays on one row. */
-  protected readonly pages = computed<LeadingAction[]>(() => {
-    const { id, student, canEdit, canSwitchTemplate, canPrint } = this.iep();
-    const range = canSwitchTemplate ? 'iep.changeRangeOrTemplate' : 'iep.changeRange';
-    return [
+  /** What the title bar has a button for. The way to the diagnosis stays there on a phone. */
+  protected readonly actions = computed<BarAction[]>(() => {
+    const { id, student, canEdit, canSwitchTemplate, canPrint, canPrepareNext } = this.iep();
+    const all: (BarAction | false)[] = [
       {
         key: 'diagnosis',
         labelKey: 'iep.diagnosisPage',
         link: ['/diagnosis/students', student.id],
       },
-      ...(canEdit ? [{ key: 'set-up', labelKey: range, link: ['/iep/ieps', id, 'set-up'] }] : []),
-      ...(canPrint
-        ? [{ key: 'print', labelKey: 'iep.print.print', link: ['/iep/ieps', id, 'print'] }]
-        : []),
+      canEdit && {
+        key: 'set-up',
+        labelKey: canSwitchTemplate ? 'iep.changeRangeOrTemplate' : 'iep.changeRange',
+        link: ['/iep/ieps', id, 'set-up'],
+      },
+      canPrint && {
+        key: 'print',
+        labelKey: 'iep.print.print',
+        link: ['/iep/ieps', id, 'print'],
+      },
+      canPrepareNext && {
+        key: 'next',
+        labelKey: 'iep.next.prepare.open',
+        isDisabled: this.drafts.making() || this.store.busy(),
+        run: () => void this.drafts.prepareNext(id, () => this.store.refresh()),
+      },
     ];
+    return all.filter((action) => action !== false);
   });
 
   /** Whether a part is shown to the guardian now. The medical information is the note for staff and the medications. */
@@ -499,7 +508,6 @@ export class IepPlan implements HasUnsavedChanges {
   protected readonly teamReads = signal(0);
   protected readonly teamError = signal<string | null>(null);
 
-  private readonly end = viewChildren(EndMenu);
   private readonly endCard = viewChildren(EndCard);
   private readonly carriedOver = viewChildren(CarriedOverCard);
   private readonly activation = viewChildren(ActivationCard);
@@ -522,7 +530,7 @@ export class IepPlan implements HasUnsavedChanges {
   hasUnsavedChanges(): boolean {
     return [
       this.adder,
-      ...this.end(),
+      this.end,
       ...this.endCard(),
       ...this.carriedOver(),
       ...this.activation(),
