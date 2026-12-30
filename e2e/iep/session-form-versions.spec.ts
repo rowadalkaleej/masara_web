@@ -24,7 +24,7 @@ test('a question that is published for new IEPs only reaches a running session o
   test.setTimeout(480_000);
   const { head, theirs, iepId, service, category, specialistId } = await startedDraft(
     { page, request, browser },
-    { about: 'FormVersions', email: 'iep-form-versions', discipline: 'FV', service: 'E2EIEVA' },
+    { about: 'FormVersions', email: 'iep-form-versions', discipline: 'FV', service: 'E2EIEFV' },
   );
   await theirs.context().close();
   const { items } = await head.get<{ items: { id: string }[] }>(
@@ -98,5 +98,8 @@ test('a question that is published for new IEPs only reaches a running session o
     await expect(teacher.getByLabel(ADDED)).toBeVisible();
   });
 
+  // Mohamed is in other specs too, and a session that runs takes the place of his home page and of his lists.
+  await press(teacher, 'Undo start');
+  await expect(running(teacher)).toHaveCount(0);
   await teacher.context().close();
 });
