@@ -112,6 +112,8 @@ describe('a history that the API refuses', () => {
     const opened = TestBed.inject(Router).navigateByUrl(url);
     await settle();
     await opened;
+    // On a busy computer the code of the page comes later than that.
+    await settle();
     // The tab of a branch reads it once it is opened.
     [...el.querySelectorAll<HTMLElement>('[role=tab]')]
       .find((tab) => !refused && tab.textContent!.includes('audit.history'))
