@@ -51,7 +51,7 @@ test('a Supervisor groups two sessions, and the teacher starts them once and rec
     { page, request, browser },
     {
       ...{ about: FIRST, email: 'iep-group-first' },
-      ...{ discipline: 'GA', service: 'E2EGAA', mode: 'Group' as const },
+      ...{ discipline: 'GQ', service: 'E2EGAA', mode: 'Group' as const },
     },
   );
   const other = await newSession(browser);
