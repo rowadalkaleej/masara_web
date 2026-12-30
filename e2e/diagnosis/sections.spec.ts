@@ -310,5 +310,6 @@ test('a cancelled educational diagnosis has no form or button left', async ({
   const content = page.locator('app-educational-diagnosis-page');
   await expect(content.getByRole('button')).toHaveCount(0);
   await expect(content.locator('form')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await expectNoViolations(page, 'cancelled educational diagnosis');
 });

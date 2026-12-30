@@ -44,7 +44,8 @@ export interface PageAbove {
             </ol>
           </nav>
         }
-        <h1>
+        <!-- Has the focus when the last button of the bar goes away with what was done. -->
+        <h1 tabindex="-1">
           <bdi>{{ title() }}</bdi>
         </h1>
         @if (subtitle()) {
@@ -95,6 +96,7 @@ export interface PageAbove {
     li a:hover {
       color: #fff;
     }
+    h1:focus-visible,
     li a:focus-visible {
       outline-color: var(--color-gold);
     }
