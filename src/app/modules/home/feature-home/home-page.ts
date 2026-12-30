@@ -97,7 +97,7 @@ export type { HomeLayout };
             [text]="sessionsLeft() | countText: 'home.sessionsLeft'"
           />
         }
-        @if (d.waitingConversations === null) {
+        @if (d.failed.includes('waitingConversations')) {
           <app-load-failed class="block" textKey="home.failed.conversations" (retry)="load()" />
         } @else if (d.waitingConversations) {
           <app-home-line
@@ -152,8 +152,12 @@ export type { HomeLayout };
       }
       @if (data(); as d) {
         @if (isHead()) {
-          <app-head-supervisor [branches]="d.overviewBranches" (retry)="load()" />
-        } @else if (!d.overviewBranches) {
+          <app-head-supervisor
+            [branches]="d.overviewBranches"
+            [failed]="d.failed.includes('overviewBranches')"
+            (retry)="load()"
+          />
+        } @else if (d.failed.includes('overviewBranches')) {
           <app-load-failed class="block" textKey="home.failed.branches" (retry)="load()" />
         }
         @if (otherBranches().length) {
@@ -267,7 +271,7 @@ export class HomePage implements OnInit {
     const d = this.data();
     if (!d || hasSpecialEducation(d, this.context)) return [];
     const read = this.context.branches().filter(readsOverview);
-    return (d.overviewBranches ?? []).filter(
+    return d.overviewBranches.filter(
       (b) =>
         b.students &&
         b.branchId !== this.overviewOf() &&
@@ -383,12 +387,9 @@ export class HomePage implements OnInit {
       if (!d) return;
       // The count at Home is the number that stands on the page.
       const shown = this.overview();
-      const overviewBranches =
-        d.overviewBranches?.map((b) =>
-          b.branchId === shown?.branchId
-            ? { ...b, waitingForDecision: shown.waitingForDecision }
-            : b,
-        ) ?? null;
+      const overviewBranches = d.overviewBranches.map((b) =>
+        b.branchId === shown?.branchId ? { ...b, waitingForDecision: shown.waitingForDecision } : b,
+      );
       this.badges.set(badgeCounts({ ...d, overviewBranches }, this.context));
     });
   }

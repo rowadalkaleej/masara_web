@@ -750,11 +750,10 @@ export class FileEnrolment {
   );
 
   protected open(action: EnrolmentAction, enrolment?: EnrolmentItem): void {
-    const s = this.student();
     this.dialog
       .open<EnrolmentDialog, EnrolmentDialogData, EnrolmentItem>(EnrolmentDialog, {
         ...WIDE,
-        data: { action, studentId: s.id, branchId: s.branchId, enrolment },
+        data: { action, student: this.student(), enrolment },
       })
       .afterClosed()
       .subscribe((item) => {

@@ -264,7 +264,7 @@ export class HomeDashboard {
     const mine = new Map(this.context.branches().map((b) => [b.id, b]));
     const education = new Map((d.education?.branches ?? []).map((b) => [b.branchId, b]));
     const special = new Map(
-      (hasSpecialEducation(d, this.context) ? d.overviewBranches! : []).map((b) => [b.branchId, b]),
+      (hasSpecialEducation(d, this.context) ? d.overviewBranches : []).map((b) => [b.branchId, b]),
     );
     return (d.students?.branches ?? [])
       .map((b) => {

@@ -44,10 +44,10 @@ import { OverviewBranch } from '../data-access/models';
           <mat-icon svgIcon="chevron_left" class="flip" aria-hidden="true" />
         </a>
       } @empty {
-        @if (branches()) {
-          <p class="muted">{{ 'home.empty.branches' | transloco }}</p>
-        } @else {
+        @if (failed()) {
           <div class="failed"><app-load-failed (retry)="retry.emit()" /></div>
+        } @else {
+          <p class="muted">{{ 'home.empty.branches' | transloco }}</p>
         }
       }
     </section>
@@ -121,8 +121,9 @@ import { OverviewBranch } from '../data-access/models';
 export class HeadSupervisor {
   private readonly api = inject(HomeApi);
 
-  /** Null when they could not be read. */
-  readonly branches = input.required<readonly OverviewBranch[] | null>();
+  readonly branches = input.required<readonly OverviewBranch[]>();
+  /** They could not be read. */
+  readonly failed = input(false);
   readonly retry = output<void>();
 
   protected readonly catalog = Loaded.now(() => this.api.catalogWork());

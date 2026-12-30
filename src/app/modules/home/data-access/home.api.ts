@@ -273,11 +273,6 @@ export class HomeApi {
       map(gather),
       map((parts) => ({
         ...parts,
-        // Each stands alone on the page, with what is said in its place.
-        overviewBranches: parts.failed.includes('overviewBranches') ? null : parts.overviewBranches,
-        waitingConversations: parts.failed.includes('waitingConversations')
-          ? null
-          : parts.waitingConversations,
         children: [],
         parentItemsToAnswer: [],
         activitiesToDo: [],
