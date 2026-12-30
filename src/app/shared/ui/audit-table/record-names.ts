@@ -68,17 +68,21 @@ export function namesOfAnyType(module: string): NameSource {
   return namesByIds((ids) => apis.lookupIn(module, ids));
 }
 
-/** Names of branches: those the person works in, and others as far as they may see them. Call in an injection context. */
+/**
+ * Names of branches: those the person works in, and others as far as they may see them. A branch is never deleted, so when the API does not
+ * find one, this person may not see it, and it is not gone. Call in an injection context.
+ */
 export function namesOfBranches(): NameSource {
   const http = inject(HttpClient);
   const root = `${inject(APP_CONFIG).apiBaseUrl}/v1/organization/branches`;
   const context = inject(BranchContextService);
-  return namesOneByOne((id) => {
+  const names = namesOneByOne((id) => {
     const own = context.branches().find((b) => b.id === id);
     return own
       ? of(own)
       : http.get<{ nameAr: string; nameEn: string }>(`${root}/${id}`, { context: silentErrors() });
   });
+  return (ids) => names(ids).pipe(map(withoutGone));
 }
 
 /**
