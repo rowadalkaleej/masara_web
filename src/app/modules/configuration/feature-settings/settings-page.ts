@@ -30,6 +30,7 @@ import { P } from '../data-access/permissions';
 import { SettingEditorDialog, SettingEditorData } from '../ui/setting-editor-dialog';
 import { SettingValueText, valueKey } from '../ui/setting-value';
 import { SourceBadge } from '../ui/source-badge';
+import { CONFIGURATION_ABOVE } from '../ui/pages-above';
 
 /**
  * General (Global) and Branch Settings in one screen; the level and branch come from the route.
@@ -61,7 +62,7 @@ import { SourceBadge } from '../ui/source-badge';
     <app-page-header
       [title]="'configuration.screens.' + level() + '.title' | transloco"
       [subtitle]="'configuration.screens.' + level() + '.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.configuration', link: '/configuration' }]"
+      [above]="above"
     >
       <div actions>
         @if (canViewHistory()) {
@@ -252,6 +253,7 @@ export class SettingsPage {
   readonly level = input.required<SettingLevel>();
   /** From the route (`:branchId`) on Branch Settings. */
   readonly branchId = input<string>();
+  protected readonly above = [CONFIGURATION_ABOVE];
 
   protected readonly rows = signal<SettingRow[] | null>(null);
   protected readonly problem = signal<'notFound' | 'organizationWideOnly' | null>(null);

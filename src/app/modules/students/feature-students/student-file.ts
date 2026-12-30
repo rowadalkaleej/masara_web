@@ -72,6 +72,7 @@ import {
   GuardianCard,
 } from './file-tabs';
 import { FilePersonal } from './file-personal';
+import { STUDENTS_ABOVE } from '../ui/pages-above';
 
 /**
  * The student file (frontend.md): a header with photo, names, number, status, branch and current group, and tabs
@@ -124,11 +125,7 @@ import { FilePersonal } from './file-personal';
       </div>
     }
     @if (student(); as s) {
-      <app-page-header
-        [title]="s | studentName"
-        [subtitle]="s.studentNumber"
-        [above]="[{ labelKey: 'nav.students', link: '/students' }]"
-      >
+      <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber" [above]="above">
         <div actions class="actions">
           @for (l of extraLinks(); track l.key) {
             <a
@@ -385,6 +382,7 @@ export class StudentFile implements HasUnsavedChanges {
   private readonly notifications = inject(NotificationService);
 
   readonly id = input.required<string>();
+  protected readonly above = [STUDENTS_ABOVE];
   private readonly reload = signal(0);
   protected readonly tab = signal(0);
   protected readonly photoVersion = signal(0);

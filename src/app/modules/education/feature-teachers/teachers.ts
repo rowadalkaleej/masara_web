@@ -47,6 +47,7 @@ import {
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 const EMPTY: Page<TeacherItem> = { items: [], page: 1, pageSize: 20, totalCount: 0 };
 
@@ -207,7 +208,7 @@ export class TeacherSpecializationFields {
     <app-page-header
       [title]="'education.teachers.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
-      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
+      [above]="above"
     >
       <div actions>
         @if (canManage() && branch()) {
@@ -313,6 +314,7 @@ export class TeachersList {
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly branch = this.context.activeBranch;
   protected readonly search = signal('');
@@ -406,13 +408,7 @@ export class TeachersList {
     MatButton,
   ],
   template: `
-    <app-page-header
-      [title]="'education.teachers.new' | transloco"
-      [above]="[
-        { labelKey: 'nav.education', link: '/education' },
-        { labelKey: 'education.teachers.title', link: '/education/teachers' },
-      ]"
-    />
+    <app-page-header [title]="'education.teachers.new' | transloco" [above]="above" />
     @if (created(); as c) {
       <section class="card" role="status">
         <h2 class="card-title">{{ 'education.teachers.created' | transloco }}</h2>
@@ -518,6 +514,10 @@ export class TeacherForm {
   private readonly api = inject(EducationApi);
   private readonly context = inject(BranchContextService);
   private readonly notifications = inject(NotificationService);
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.teachers.title', link: '/education/teachers' },
+  ];
 
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -603,14 +603,7 @@ export class TeacherForm {
   ],
   template: `
     @if (teacher(); as t) {
-      <app-page-header
-        [title]="personName(t)"
-        [subtitle]="t.email"
-        [above]="[
-          { labelKey: 'nav.education', link: '/education' },
-          { labelKey: 'education.teachers.title', link: '/education/teachers' },
-        ]"
-      >
+      <app-page-header [title]="personName(t)" [subtitle]="t.email" [above]="above">
         <div actions class="actions">
           @if (canEditUser()) {
             <a matButton="outlined" [routerLink]="['/identity/users', t.userId]">
@@ -752,6 +745,10 @@ export class TeacherDetailsPage {
   private readonly router = inject(Router);
 
   readonly id = input.required<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.teachers.title', link: '/education/teachers' },
+  ];
   private readonly reload = signal(0);
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);

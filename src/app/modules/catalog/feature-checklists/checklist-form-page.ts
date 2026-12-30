@@ -39,6 +39,7 @@ import {
 } from './checklist-draft';
 import { ChecklistFields, checklistForm, checklistInput, showChecklist } from './checklist-fields';
 import { ChecklistItemsEditor } from './checklist-items-editor';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 /** Creates or edits a checklist together with its items: everything is saved at once, or nothing is. */
 @Component({
@@ -64,10 +65,7 @@ import { ChecklistItemsEditor } from './checklist-items-editor';
         ' · ' +
         ('catalog.checklists.singular' | transloco)
       "
-      [above]="[
-        { labelKey: 'nav.catalog', link: '/catalog' },
-        { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
-      ]"
+      [above]="above"
     />
     @switch (state()) {
       @case ('loading') {
@@ -172,6 +170,10 @@ export class ChecklistFormPage implements OnInit, HasUnsavedChanges {
   readonly config = input.required<DefinitionScreenConfig>();
   /** From the route; absent when creating. */
   readonly id = input<string>();
+  protected readonly above = [
+    CATALOG_ABOVE,
+    { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+  ];
 
   protected readonly state = signal<'loading' | 'failed' | 'ready'>('loading');
   protected readonly saving = signal(false);

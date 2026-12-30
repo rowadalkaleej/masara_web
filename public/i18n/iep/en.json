@@ -1849,7 +1849,6 @@
     "title": "Your child's IEP",
     "open": "Open the IEP",
     "linkIntro": "What your child learns, and how the school helps.",
-    "backToChild": "Your child's page",
     "notFound": "This page was not found, or you cannot see it.",
     "chooseTerm": "Term",
     "currentTerm": "now",
@@ -2945,7 +2944,6 @@
     },
     "objectiveLeftOut": "This report no longer has this objective, so nothing was saved. What you typed is below, to copy.",
     "notSaved": "What you typed and is not saved",
-    "backToChild": "Your child's page",
     "savedMeanwhile": "Somebody else saved this text meanwhile. If you save yours, it takes its place:",
     "removedMeanwhile": "Somebody else took the saved text away meanwhile. If you save yours, it is there again.",
     "drawing": "Results by held date, the oldest on the left. The arrow keys go from one result to the next."
@@ -2985,7 +2983,6 @@
   },
   "overview": {
     "title": "Branch overview",
-    "back": "To the home page",
     "decisions": {
       "zero": "{{n}} students wait for your decision",
       "one": "{{n}} student waits for your decision",

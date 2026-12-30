@@ -18,6 +18,7 @@ import {
 import { Observable } from 'rxjs';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { GuardianPortal } from '../data-access/models';
+import { CONFIGURATION_ABOVE } from '../ui/pages-above';
 
 const NOTE_MAX_LENGTH = 500;
 /** Somebody opened the portal while this page still showed it as closed. */
@@ -43,7 +44,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
     <app-page-header
       [title]="'configuration.guardianPortal.title' | transloco"
       [subtitle]="'configuration.guardianPortal.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.configuration', link: '/configuration' }]"
+      [above]="above"
     />
     @if (failed()) {
       <app-load-failed (retry)="load()" />
@@ -154,6 +155,7 @@ export class GuardianPortalPage {
     noteAr: ['', Validators.maxLength(NOTE_MAX_LENGTH)],
     noteEn: ['', Validators.maxLength(NOTE_MAX_LENGTH)],
   });
+  protected readonly above = [CONFIGURATION_ABOVE];
 
   constructor() {
     this.load();

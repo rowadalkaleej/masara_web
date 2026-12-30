@@ -15,6 +15,7 @@ import { DefinitionApis, DefinitionSummary, LocalNamePipe, PageHeader } from '@s
 import { MatrixSelection, SelectionMatrix } from '@shared/definitions-ui';
 import { catchError, combineLatest, forkJoin, map, of, switchMap } from 'rxjs';
 import { CatalogApi, ServiceKind, ServiceMatrix } from '../data-access/catalog.api';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 const KINDS: { kind: ServiceKind; type: string }[] = [
   { kind: 'AssessmentType', type: 'catalog.assessment_type' },
@@ -46,7 +47,7 @@ const KINDS: { kind: ServiceKind; type: string }[] = [
     <app-page-header
       [title]="'catalog.branchServices.title' | transloco"
       [subtitle]="'catalog.branchServices.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
+      [above]="above"
     />
     <div class="alert alert-info">{{ 'catalog.branchServices.note' | transloco }}</div>
     <div class="scope">
@@ -94,6 +95,7 @@ export class BranchServicesPage {
   private readonly apis = inject(DefinitionApis);
   private readonly branch = inject(BranchContextService);
   private readonly notifications = inject(NotificationService);
+  protected readonly above = [CATALOG_ABOVE];
   private readonly matrix = viewChild(SelectionMatrix);
 
   protected readonly kinds = KINDS;

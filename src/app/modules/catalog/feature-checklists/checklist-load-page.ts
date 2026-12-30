@@ -38,6 +38,7 @@ import {
 import { ChecklistFields, checklistForm, checklistInput, showChecklist } from './checklist-fields';
 import { Message } from './checklist-file';
 import { ChecklistLoadPreviewView } from './checklist-load-preview';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 const TOO_LARGE = 'catalog.errors.checklist_file.too_large';
 const TEMPLATE_NAME = 'checklist-template.xlsx';
@@ -71,10 +72,7 @@ const TEMPLATE_NAME = 'checklist-template.xlsx';
           | transloco
       "
       [subtitle]="checklist() ? (checklist()! | localName) : undefined"
-      [above]="[
-        { labelKey: 'nav.catalog', link: '/catalog' },
-        { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
-      ]"
+      [above]="above"
     />
     @switch (state()) {
       @case ('loading') {
@@ -269,6 +267,10 @@ export class ChecklistLoadPage implements OnInit, HasUnsavedChanges {
 
   /** From the route: the checklist that gets a new version; absent for a new one. */
   readonly id = input<string>();
+  protected readonly above = [
+    CATALOG_ABOVE,
+    { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+  ];
 
   protected readonly state = signal<'loading' | 'failed' | 'ready'>('loading');
   /** As it was read; null for a new one. */

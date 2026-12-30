@@ -41,6 +41,7 @@ import {
   Tag,
   guardianNames,
   PageAbove,
+  Skeleton,
 } from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -126,6 +127,7 @@ const SHOWN_PART = 0.5;
     ReportRequestAnswers,
     Tag,
     TypingLine,
+    Skeleton,
   ],
   template: `
     @if (conversation(); as c) {
@@ -366,7 +368,7 @@ const SHOWN_PART = 0.5;
         </button>
       </div>
     } @else {
-      <p class="muted">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
   providers: [Address],

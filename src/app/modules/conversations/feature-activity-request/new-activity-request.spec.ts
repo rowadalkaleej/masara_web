@@ -1,13 +1,14 @@
 import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { ActivityOffer } from '../data-access/models';
 import {
   activityOffer,
   activityRequest,
   openedFromAnotherPage,
   pageOf,
+  pagesAbove,
   render,
   student,
 } from '../testing';
@@ -38,12 +39,22 @@ describe('NewActivityRequest', () => {
   const alerts = (el: HTMLElement) =>
     [...el.querySelectorAll('[role="alert"]')].map((a) => a.textContent!.trim());
 
+  it('draws grey fields until the offer is read', async () => {
+    const { el } = await setUp({ offer: () => NEVER });
+    expect(el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
+  });
+
+  it('stands under the branch inbox', async () => {
+    const { el } = await setUp();
+    expect(pagesAbove(el)).toEqual([['nav.branchInbox', '/conversations/inbox']]);
+  });
+
   it('offers what the IEP has for the family, and marks what the catalog suggests', async () => {
     const { el, offer } = await setUp();
 
     expect(offer).toHaveBeenCalledExactlyOnceWith('s1');
     expect(el.querySelector('.student')!.textContent).toContain('Layan Ahmed');
-    const items = [...el.querySelectorAll('li')];
+    const items = [...el.querySelectorAll('form li')];
     expect(items.map((i) => i.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
       'Names thingsName things at dinner',
       'Looks at peopleconversations.activityRequest.suggestedLook at him',
@@ -152,7 +163,7 @@ describe('NewActivityRequest', () => {
     await submit();
 
     expect(alerts(el)).toEqual(['conversations.errors.activity_requests.not_offered']);
-    expect(el.querySelectorAll('li')).toHaveLength(1);
+    expect(el.querySelectorAll('form li')).toHaveLength(1);
     expect(el.querySelector<HTMLTextAreaElement>('#instruction-en-0')!.value).toBe('My words');
     expect(el.querySelector<HTMLInputElement>('#request-title')!.value).toBe('This week');
   });
@@ -184,6 +195,6 @@ describe('NewActivityRequest', () => {
     option.click();
     await settle();
     expect(offer).toHaveBeenCalledExactlyOnceWith('s1');
-    expect(el.querySelectorAll('li')).toHaveLength(2);
+    expect(el.querySelectorAll('form li')).toHaveLength(2);
   });
 });

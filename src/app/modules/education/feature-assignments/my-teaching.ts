@@ -22,6 +22,7 @@ import { EducationApi } from '../data-access/education.api';
 import { GradeSubjectTermItem, GroupItem, MyTeaching } from '../data-access/models';
 import { definitionNames } from '../ui/branch-scope';
 import { defaultYearAndTerm } from './assignments';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** "My teaching" (teachers plan WT4): the signed-in teacher's specialization and assignments in the active branch. */
 @Component({
@@ -41,7 +42,7 @@ import { defaultYearAndTerm } from './assignments';
     <app-page-header
       [title]="'education.myTeaching.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
-      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
+      [above]="above"
     />
     <div class="toolbar">
       <div class="filter">
@@ -119,6 +120,7 @@ export class MyTeachingPage {
   private readonly apis = inject(DefinitionApis);
   private readonly context = inject(BranchContextService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [EDUCATION_ABOVE];
   private readonly translations = translationChanges();
 
   protected readonly branch = this.context.activeBranch;

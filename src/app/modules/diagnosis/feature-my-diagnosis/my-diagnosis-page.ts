@@ -6,7 +6,16 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Tag, saveAs, Skeleton } from '@shared';
+import {
+  AppDatePipe,
+  ChildAbovePipe,
+  LoadFailed,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  saveAs,
+  Skeleton,
+} from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosisPage, GuardianFile } from '../data-access/guardian-models';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
@@ -25,6 +34,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
     RouterLink,
     TranslocoPipe,
     AppDatePipe,
+    ChildAbovePipe,
     DxNamePipe,
     LoadFailed,
     LocalNamePipe,
@@ -39,11 +49,8 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
     <app-page-header
       [title]="'diagnosis.studentPage.title' | transloco"
       [subtitle]="page() ? (page()!.student | dxName) : ''"
-    >
-      <a actions matButton="outlined" [routerLink]="['/my-children', studentId()]">
-        {{ 'diagnosis.myDiagnosis.backToChild' | transloco }}
-      </a>
-    </app-page-header>
+      [above]="studentId() | childAbove: (page() ? (page()!.student | dxName) : null)"
+    />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     }

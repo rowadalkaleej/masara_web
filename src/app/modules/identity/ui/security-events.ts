@@ -24,6 +24,7 @@ import {
   PageQuery,
   translationChanges,
   AppDatePipe,
+  wholeDays,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
 import { BranchOption, Page, SecurityEventItem } from '../data-access/models';
@@ -204,11 +205,7 @@ export class SecurityEvents implements OnInit {
     userId: this.userId(),
     type: this.type(),
     branchId: this.branchId(),
-    // Dates are local days: from the start of `from` to the end of `to`.
-    from: this.from() ? new Date(`${this.from()}T00:00:00`).toISOString() : null,
-    to: this.to()
-      ? new Date(new Date(`${this.to()}T00:00:00`).getTime() + 86_400_000).toISOString()
-      : null,
+    ...wholeDays(this.from(), this.to()),
   }));
 
   protected readonly result = toSignal(

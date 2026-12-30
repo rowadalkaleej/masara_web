@@ -8,7 +8,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { EmptyState, ErrorKey, FormField, PageHeader } from '@shared';
+import { EmptyState, ErrorKey, FormField, PageHeader, Skeleton } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { MyChild, TITLE_MAX_LENGTH } from '../data-access/models';
 import { AttachmentPicker } from '../ui/attachment-picker';
@@ -35,11 +35,13 @@ import { messageControls, textControl } from '../ui/text-control';
     MatOption,
     MatButton,
     AttachmentPicker,
+    Skeleton,
   ],
   template: `
     <app-page-header
       [title]="'conversations.ask.title' | transloco"
       [subtitle]="'conversations.ask.subtitle' | transloco"
+      [above]="[{ labelKey: 'nav.myConversations', link: '/conversations' }]"
     />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e.key | transloco: e.params }}</div>
@@ -116,7 +118,7 @@ import { messageControls, textControl } from '../ui/text-control';
         <app-empty-state [title]="'conversations.ask.noChildren' | transloco" />
       }
     } @else if (!error()) {
-      <p class="muted">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="form" />
     }
   `,
   styles: `

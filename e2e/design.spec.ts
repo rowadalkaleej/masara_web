@@ -7,6 +7,7 @@ import {
   applicant,
   expect,
   expectNoViolations,
+  openYear,
   signIn,
   test,
 } from './support';
@@ -157,12 +158,13 @@ test.describe('in Arabic', () => {
   test.use({ language: 'ar' });
 
   for (const width of [1440, 390]) {
-    test(`the main pages keep the design rules at ${width} px`, async ({ page }) => {
+    test(`the main pages keep the design rules at ${width} px`, async ({ page, request }) => {
       test.setTimeout(180_000);
+      const year = await openYear(await ApiAs.signIn(request, AHMED));
       await page.setViewportSize({ width, height: 900 });
       await signIn(page, AHMED);
       const wrong: string[] = [];
-      for (const path of PAGES) {
+      for (const path of [...PAGES, `/education/academic-years/${year.id}`]) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         // What the page still reads comes in now. A page that keeps a connection open never gets idle.

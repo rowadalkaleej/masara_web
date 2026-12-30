@@ -16,6 +16,7 @@ import { catchError, combineLatest, of, switchMap, tap } from 'rxjs';
 import { ChecklistsApi } from '../data-access/checklists.api';
 import { masteryRuleText } from '../ui/objective-defaults';
 import { ChecklistSections } from './checklist-sections';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 /** One version of a checklist, to read only: with the name, the mastery rule and the items it has or had. */
 @Component({
@@ -37,11 +38,7 @@ import { ChecklistSections } from './checklist-sections';
       <app-page-header
         [title]="v | localName"
         [subtitle]="'catalog.checklists.version' | transloco: { n: v.number }"
-        [above]="[
-          { labelKey: 'nav.catalog', link: '/catalog' },
-          { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
-          { labelKey: 'catalog.checklists.singular', link: ['/catalog/checklists', id()] },
-        ]"
+        [above]="above()"
       >
       </app-page-header>
       <div class="alert alert-info">
@@ -129,6 +126,11 @@ export class ChecklistVersionPage {
   /** From the route: the checklist, and the number of its version. */
   readonly id = input.required<string>();
   readonly number = input.required<string>();
+  protected readonly above = computed(() => [
+    CATALOG_ABOVE,
+    { labelKey: 'catalog.checklists.title', link: '/catalog/checklists' },
+    { labelKey: 'catalog.checklists.singular', link: ['/catalog/checklists', this.id()] },
+  ]);
 
   protected readonly reload = signal(0);
   protected readonly failed = signal(false);

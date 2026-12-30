@@ -16,7 +16,7 @@ import {
   LanguageService,
   NavBadgesService,
 } from '@core';
-import { CountTextPipe, LoadFailed, PageHeader, translationChanges } from '@shared';
+import { CountTextPipe, LoadFailed, PageHeader, translationChanges, Skeleton } from '@shared';
 import { Subject, switchMap } from 'rxjs';
 import {
   HEAD_SUPERVISOR,
@@ -63,6 +63,7 @@ export type { HomeLayout };
     OtherBranches,
     OverviewOutlet,
     TodayOutlet,
+    Skeleton,
   ],
   template: `
     @if (!isFilled()) {
@@ -182,16 +183,13 @@ export type { HomeLayout };
           }
         }
       } @else {
-        <p class="loading" role="status">{{ 'common.loading' | transloco }}</p>
+        <app-skeleton kind="list" />
       }
     }
   `,
   styles: `
-    .loading,
     .branch {
       color: var(--color-text-secondary);
-    }
-    .branch {
       font-weight: 400;
     }
     .block {

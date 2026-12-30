@@ -17,6 +17,7 @@ import {
 } from '@shared';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, CatalogGap } from '../data-access/catalog.api';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 /**
  * The catalog gaps: the links that are missing in the whole catalog. They block nothing. Each row opens the entry to
@@ -42,7 +43,7 @@ import { CatalogApi, CatalogGap } from '../data-access/catalog.api';
     <app-page-header
       [title]="'catalog.gaps.title' | transloco"
       [subtitle]="'catalog.gaps.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
+      [above]="above"
     />
     <div class="alert alert-info">{{ 'catalog.gaps.note' | transloco }}</div>
     @if (failed()) {
@@ -113,6 +114,7 @@ export class CatalogGapsPage {
 
   /** Query parameter: the one kind of gap shown. It is still there on the way back from an entry. */
   readonly gap = input<string>();
+  protected readonly above = [CATALOG_ABOVE];
 
   protected readonly reload = signal(0);
   protected readonly failed = signal(false);

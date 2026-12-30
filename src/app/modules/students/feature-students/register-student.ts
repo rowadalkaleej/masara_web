@@ -26,6 +26,7 @@ import {
   studentValue,
 } from '../ui/student-form';
 import { studentsErrorKey } from '../ui/student-ui';
+import { STUDENTS_ABOVE } from '../ui/pages-above';
 
 /**
  * Register a student in six steps (frontend.md): student, parents, family and social research, previous schools,
@@ -56,7 +57,7 @@ import { studentsErrorKey } from '../ui/student-ui';
     <app-page-header
       [title]="'students.register.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ''"
-      [above]="[{ labelKey: 'nav.students', link: '/students' }]"
+      [above]="above"
     />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -255,6 +256,7 @@ export class RegisterStudent {
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  protected readonly above = [STUDENTS_ABOVE];
 
   protected readonly branch = this.context.activeBranch;
   protected readonly branchId = this.context.activeBranchId;

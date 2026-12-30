@@ -31,6 +31,13 @@ const childWeek: GuardianWeek = {
   ],
 };
 
+/** The pages above this one, as its header names them. */
+const pagesAbove = (el: Element) =>
+  [...el.querySelectorAll('app-page-header nav a')].map((a) => [
+    a.textContent!.trim(),
+    a.getAttribute('href'),
+  ]);
+
 describe("the guardian's week", () => {
   async function open(answer: GuardianWeek, query = '') {
     const p = await openForGuardian(`/my-children/s1/week${query}`);
@@ -39,6 +46,23 @@ describe("the guardian's week", () => {
     await p.render();
     return { ...p, asked: asked.request.params.toString() };
   }
+
+  it('draws grey lines until the week is read', async () => {
+    const p = await openForGuardian('/my-children/s1/week');
+    expect(p.el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
+  });
+
+  it('stands under the page of the child, also when it could not be read', async () => {
+    const above = [
+      ['nav.myChildren', '/my-children'],
+      ['layout.childPage', '/my-children/s1'],
+    ];
+    const p = await openForGuardian('/my-children/s1/week');
+    expect(pagesAbove(p.el)).toEqual(above);
+    p.http.expectOne((r) => r.url === URL).flush(null, { status: 503, statusText: 'Unavailable' });
+    await p.render();
+    expect(pagesAbove(p.el)).toEqual(above);
+  });
 
   it('has one line for each day, with the services and a note at what was moved', async () => {
     const p = await open(childWeek);

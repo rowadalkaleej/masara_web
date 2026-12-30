@@ -508,6 +508,13 @@ export function descriptionOf(element: HTMLElement): string | undefined {
   return document.getElementById(element.getAttribute('aria-describedby') ?? '')?.textContent;
 }
 
+/** The pages above this one, as its header names them. */
+export const pagesAbove = (el: Element) =>
+  [...el.querySelectorAll('app-page-header nav a')].map((a) => [
+    a.textContent!.trim(),
+    a.getAttribute('href'),
+  ]);
+
 /** The button or link with this text or accessible name. */
 export function buttonIn(scope: ParentNode, label: string): HTMLElement | undefined {
   return [...scope.querySelectorAll<HTMLElement>('button, a')].find(

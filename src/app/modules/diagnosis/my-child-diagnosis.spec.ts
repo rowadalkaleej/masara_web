@@ -5,6 +5,13 @@ const PAGE = `${MY_CHILD}/diagnosis`;
 const T = 'diagnosis.myDiagnosis';
 const notFound = { status: 404, statusText: 'Not Found' };
 
+/** The pages above this one, as its header names them. */
+const pagesAbove = (el: Element) =>
+  [...el.querySelectorAll('app-page-header nav a')].map((a) => [
+    a.textContent!.trim(),
+    a.getAttribute('href'),
+  ]);
+
 describe("a guardian's page of their child's diagnosis", () => {
   async function open(answer: Partial<GuardianDiagnosisPage> | null = {}) {
     const opened = await openMyChild();
@@ -17,6 +24,14 @@ describe("a guardian's page of their child's diagnosis", () => {
       records: () => [...opened.el.querySelectorAll<HTMLElement>('.record')],
     };
   }
+
+  it('stands under the page of the child', async () => {
+    const { el } = await open();
+    expect(pagesAbove(el)).toEqual([
+      ['nav.myChildren', '/my-children'],
+      ['طالب', '/my-children/s1'],
+    ]);
+  });
 
   it('has the student information, also when there is nothing else', async () => {
     const { el } = await open({ medicalDiagnoses: [], educationalDiagnoses: [] });
@@ -131,6 +146,15 @@ describe("a guardian's page of an approved educational diagnosis", () => {
     const part = (selector: string) => opened.el.querySelector<HTMLElement>(selector)!;
     return { ...opened, part };
   }
+
+  it('stands under the diagnosis page of the child', async () => {
+    const { el } = await open();
+    expect(pagesAbove(el)).toEqual([
+      ['nav.myChildren', '/my-children'],
+      ['layout.childPage', '/my-children/s1'],
+      ['diagnosis.studentPage.title', '/my-children/s1/diagnosis'],
+    ]);
+  });
 
   it('starts with the result in plain words', async () => {
     const { part } = await open();

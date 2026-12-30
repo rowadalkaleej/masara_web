@@ -198,7 +198,6 @@
   "myDiagnosis": {
     "linkIntro": "What the school has on file: the medical diagnoses with their files, and the results it approved.",
     "open": "Open the diagnosis page",
-    "backToChild": "Your child's page",
     "student": "Student information",
     "approvedOn": "Approved on",
     "enteredOn": "Entered on",

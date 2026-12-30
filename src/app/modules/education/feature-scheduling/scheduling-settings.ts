@@ -10,6 +10,7 @@ import { RoomsCard } from './rooms-card';
 import { SchoolCalendarCard } from './school-calendar-card';
 import { TimeOffAdder } from './time-off-adder';
 import { TimeOffCard } from './time-off-card';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /**
  * What the active branch's schedule needs before a week is built (masara_docs#92): school days and their length, Rooms,
@@ -33,7 +34,7 @@ import { TimeOffCard } from './time-off-card';
     <app-page-header
       [title]="'education.scheduling.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
-      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
+      [above]="above"
     >
       <div actions>
         @if (branchIds().length && timeOffKinds().length) {
@@ -72,6 +73,7 @@ export class SchedulingSettings {
   private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly adder = inject(TimeOffAdder);
+  protected readonly above = [EDUCATION_ABOVE];
   private readonly timeOffCards = viewChildren(TimeOffCard);
 
   protected readonly branch = this.context.activeBranch;

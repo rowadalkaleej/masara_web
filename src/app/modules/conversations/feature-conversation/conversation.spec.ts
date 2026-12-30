@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AuthService, NotificationService } from '@core';
 import { ConfirmService } from '@shared';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, ConversationMessage } from '../data-access/models';
 import { CP } from '../data-access/permissions';
 import { buttonIn, conversation, fileOf, render } from '../testing';
@@ -27,6 +27,14 @@ describe('ConversationPage', () => {
     inputs: { id: 'c1' },
   };
   const myChildren = () => of([{ studentId: 's1', fullNameAr: '', fullNameEn: null }]);
+
+  it('draws grey lines until the conversation is read', async () => {
+    const { el } = await render(ConversationPage, {
+      ...asGuardian,
+      api: { conversation: () => NEVER, myChildren },
+    });
+    expect(el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
+  });
 
   it('shows each message in order with its author, role and time', async () => {
     const { el } = await render(ConversationPage, {

@@ -54,6 +54,7 @@ import {
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** The year whose term is current (else the first listed), and that term. */
 export function defaultYearAndTerm(terms: GradeSubjectTermItem[]): {
@@ -391,7 +392,7 @@ export class CopyAssignmentsDialog {
     <app-page-header
       [title]="'education.assignments.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
-      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
+      [above]="above"
     >
       <div actions>
         @if (canManage() && branch() && yearId()) {
@@ -546,6 +547,7 @@ export class TeachingAssignmentsPage {
 
   /** Query param: show only the rows of this teacher. */
   readonly teacher = input<string>();
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly branch = this.context.activeBranch;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.assignmentsManage));

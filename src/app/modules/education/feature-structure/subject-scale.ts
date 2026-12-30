@@ -23,6 +23,7 @@ import { RESULT_LAYOUTS } from '../configs/education-configs';
 import { EducationApi } from '../data-access/education.api';
 import { GradeSubjectScale, ResultLayout } from '../data-access/models';
 import { P } from '../data-access/permissions';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 type ComponentForm = FormGroup<{
   id: FormControl<string | null>;
@@ -57,10 +58,7 @@ type ComponentForm = FormGroup<{
     <app-page-header
       [title]="'education.scale.title' | transloco"
       [subtitle]="subtitle()"
-      [above]="[
-        { labelKey: 'nav.education', link: '/education' },
-        { labelKey: 'education.gradeSubjects.title', link: '/education/grade-subjects' },
-      ]"
+      [above]="above"
     ></app-page-header>
 
     @if (scale(); as s) {
@@ -300,6 +298,10 @@ export class SubjectScalePage {
 
   /** The grade subject id, from the route. */
   readonly id = input.required<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.gradeSubjects.title', link: '/education/grade-subjects' },
+  ];
 
   protected readonly layouts = RESULT_LAYOUTS;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.structureManage));

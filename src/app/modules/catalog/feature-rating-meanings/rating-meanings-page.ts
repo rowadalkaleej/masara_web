@@ -31,6 +31,7 @@ import { catchError, forkJoin, map, of } from 'rxjs';
 import { RATING_MEANINGS } from '../configs/catalog-configs';
 import { CatalogApi, RatingMeaning } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<string> }>;
 
@@ -61,7 +62,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
     <app-page-header
       [title]="'catalog.ratingMeanings.title' | transloco"
       [subtitle]="'catalog.ratingMeanings.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
+      [above]="above"
     />
     @if (!canManage()) {
       <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>
@@ -224,6 +225,7 @@ export class RatingMeaningsPage implements HasUnsavedChanges {
   private readonly auth = inject(AuthService);
   private readonly language = inject(LanguageService);
   private readonly notifications = inject(NotificationService);
+  protected readonly above = [CATALOG_ABOVE];
 
   protected readonly config = RATING_MEANINGS;
   protected readonly canManage = computed(() => this.auth.hasPermission(P.specialEducationManage));

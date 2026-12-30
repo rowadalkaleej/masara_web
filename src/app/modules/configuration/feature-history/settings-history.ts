@@ -17,11 +17,13 @@ import {
   PageHeader,
   PageQuery,
   translationChanges,
+  wholeDays,
 } from '@shared';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { Page, SettingCategory, SettingChange, SettingLevel } from '../data-access/models';
 import { SettingValueText } from '../ui/setting-value';
+import { CONFIGURATION_ABOVE } from '../ui/pages-above';
 
 const CATEGORIES: SettingCategory[] = ['general', 'localization', 'security'];
 const LEVELS: SettingLevel[] = ['global', 'branch'];
@@ -53,7 +55,7 @@ const LEVELS: SettingLevel[] = ['global', 'branch'];
     <app-page-header
       [title]="'configuration.history.title' | transloco"
       [subtitle]="'configuration.history.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.configuration', link: '/configuration' }]"
+      [above]="above"
     />
 
     <div class="toolbar">
@@ -207,6 +209,7 @@ export class SettingsHistory {
   readonly branchId = input<string>();
   readonly from = input<string>();
   readonly to = input<string>();
+  protected readonly above = [CONFIGURATION_ABOVE];
 
   protected readonly categoryOptions = CATEGORIES;
   protected readonly levelOptions = LEVELS;
@@ -237,11 +240,7 @@ export class SettingsHistory {
     category: this.category(),
     level: this.level(),
     branchId: this.branchId(),
-    // Whole days in the browser's time; the API compares instants.
-    from: this.from() ? new Date(`${this.from()}T00:00:00`).toISOString() : null,
-    to: this.to()
-      ? new Date(new Date(`${this.to()}T00:00:00`).getTime() + 86_400_000).toISOString()
-      : null,
+    ...wholeDays(this.from(), this.to()),
   }));
 
   protected readonly result = toSignal(

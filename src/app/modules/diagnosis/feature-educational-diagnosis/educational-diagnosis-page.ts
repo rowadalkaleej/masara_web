@@ -12,14 +12,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import {
-  AppDatePipe,
-  ConfirmService,
-  HasUnsavedChanges,
-  PageHeader,
-  Skeleton,
-  StudentAbovePipe,
-} from '@shared';
+import { AppDatePipe, ConfirmService, HasUnsavedChanges, PageHeader, Skeleton } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -30,6 +23,7 @@ import {
   DxNamePipe,
   diagnosisErrorKey,
   isOutdated,
+  diagnosisAbove,
 } from '../ui/diagnosis-ui';
 import { ReasonDialog, reasonDialog } from '../ui/reason-dialog';
 import { EducationalStateTag } from '../ui/section-ui';
@@ -53,7 +47,6 @@ import { WeakPointLineCard } from './weak-point-line-card';
     RouterLink,
     TranslocoPipe,
     PageHeader,
-    StudentAbovePipe,
     AppDatePipe,
     DxNamePipe,
     ConsentCard,
@@ -72,19 +65,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     <app-page-header
       [title]="'diagnosis.educational.title' | transloco"
       [subtitle]="diagnosis() ? (diagnosis()!.student | dxName) : ''"
-      [above]="
-        diagnosis()
-          ? (diagnosis()!.student.id
-            | studentAbove
-              : (diagnosis()!.student | dxName)
-              : [
-                  {
-                    labelKey: 'diagnosis.studentPage.title',
-                    link: ['/diagnosis/students', diagnosis()!.student.id],
-                  },
-                ])
-          : []
-      "
+      [above]="above()"
     >
       <div actions>
         @if (diagnosis()?.canEdit) {
@@ -265,6 +246,7 @@ export class EducationalDiagnosisPage implements HasUnsavedChanges {
 
   readonly id = input.required<string>();
   protected readonly diagnosis = signal<EducationalDiagnosis | null>(null);
+  protected readonly above = diagnosisAbove(() => this.diagnosis()?.student);
   protected readonly error = signal<string | null>(null);
   protected readonly guardianError = signal<string | null>(null);
   protected readonly busy = signal(false);

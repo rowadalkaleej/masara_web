@@ -63,6 +63,7 @@ describe('the Class Schedule', () => {
       context.setActiveBranch('jed');
       await render();
       expect(el.textContent).not.toContain('Omar');
+      expect(el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
       http
         .expectOne('/api/v1/iep/branches/jed/class-schedule')
         .flush({ ...week, students: [], items: [], grades: [] });
@@ -373,6 +374,7 @@ describe('the Class Schedule', () => {
 
     it('has each day with its sessions, the days off, and each week with where it stands', async () => {
       const { answer, el } = await openClassSchedule({ url: `${PAGE}?view=month` });
+      expect(el.querySelector('app-skeleton [role=status]')!.textContent).toBe('common.loading');
       await answer('GET', '/months/2026-04', MONTH);
       expect(words(el.querySelector('h2'))).toBe('April 2026');
       // No column for a day of the week without school.

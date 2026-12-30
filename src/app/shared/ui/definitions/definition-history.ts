@@ -10,6 +10,7 @@ import {
 import { EffectiveSettingsService, LanguageService } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
+import { idBatches } from '../../data/id-batches';
 import { listText } from '../../i18n/list-text';
 import { DefinitionApis, GENERIC_ENTITY, auditEntityOf } from '../../definitions/definition.api';
 import {
@@ -34,9 +35,6 @@ const DEFINITION: DefinitionRecord = {
 
 /** Education keeps the parent of a grade in a column of its own. */
 const PARENT_OF_GRADE = 'StageId';
-
-/** Keeps a lookup's address well under the length a server accepts. */
-const IDS_PER_REQUEST = 100;
 
 type Values = Record<string, unknown>;
 
@@ -263,7 +261,7 @@ export class DefinitionHistoryReader {
       sources.set(source, missing);
     }
     const requests = [...sources].flatMap(([source, missing]) =>
-      chunks([...missing], IDS_PER_REQUEST).map((asked) =>
+      idBatches([...missing]).map((asked) =>
         (source === this.module
           ? this.apis.lookupIn(source, asked)
           : this.apis.for(source).lookup({ ids: asked })
@@ -302,12 +300,6 @@ function ownConfig(
 /** The definition a row is about. A record with a key of several parts starts it with the definition's id. */
 function idOf(row: AuditEntry): string {
   return row.entityId?.split(',')[0] ?? '';
-}
-
-function chunks<T>(all: readonly T[], size: number): T[][] {
-  return Array.from({ length: Math.ceil(all.length / size) }, (_, i) =>
-    all.slice(i * size, (i + 1) * size),
-  );
 }
 
 /** The history of one definition of any type. */

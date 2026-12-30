@@ -30,6 +30,7 @@ import { forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { GradeSubjectItem, GradeSubjectTermItem, Requirement } from '../data-access/models';
 import { P } from '../data-access/permissions';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 type Cell = Requirement | 'none';
 const NEXT: Record<Cell, Cell> = { none: 'Mandatory', Mandatory: 'Elective', Elective: 'none' };
@@ -61,7 +62,7 @@ type Mode = 'grade' | 'subject';
     <app-page-header
       [title]="'education.gradeSubjects.title' | transloco"
       [subtitle]="'education.gradeSubjects.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
+      [above]="above"
     />
     <div class="toolbar">
       <mat-button-toggle-group
@@ -323,6 +324,7 @@ export class GradeSubjectMatrix {
   private readonly language = inject(LanguageService);
   private readonly transloco = inject(TranslocoService);
   protected readonly host = inject(ElementRef);
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly mode = signal<Mode>('grade');
   protected readonly programId = signal<string | null>(null);

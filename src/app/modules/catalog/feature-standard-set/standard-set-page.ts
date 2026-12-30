@@ -31,6 +31,7 @@ import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { CatalogApi, StandardEntry } from '../data-access/catalog.api';
 import { P } from '../data-access/permissions';
 import { SessionFormsApi } from '../data-access/session-forms.api';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 const DISCIPLINE = 'catalog.discipline';
 const SKILL_ITEM = 'catalog.skill_item';
@@ -70,7 +71,7 @@ const SKILL_ITEM = 'catalog.skill_item';
     <app-page-header
       [title]="'catalog.standardSet.title' | transloco"
       [subtitle]="'catalog.standardSet.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
+      [above]="above"
     />
     @if (!canManage()) {
       <div class="alert alert-info readonly">{{ 'definitions.readOnly' | transloco }}</div>
@@ -196,6 +197,7 @@ export class StandardSetPage {
   private readonly settings = inject(EffectiveSettingsService);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [CATALOG_ABOVE];
   private readonly translations = translationChanges();
   private readonly lang = toSignal(this.transloco.langChanges$, {
     initialValue: this.transloco.getActiveLang(),

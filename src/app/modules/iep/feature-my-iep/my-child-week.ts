@@ -2,10 +2,18 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, PageHeader, listText, localText } from '@shared';
+import {
+  AppDatePipe,
+  ChildAbovePipe,
+  LoadFailed,
+  PageHeader,
+  listText,
+  localText,
+  Skeleton,
+} from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { addDays, dayFrom } from '../data-access/days';
 import { GuardianWeek, GuardianWeekDay } from '../data-access/guardian-models';
@@ -23,6 +31,7 @@ import { IepMinutesPipe } from '../ui/service-text';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AppDatePipe,
+    ChildAbovePipe,
     IepDayPipe,
     IepIsolatedPipe,
     IepMinutesPipe,
@@ -32,15 +41,14 @@ import { IepMinutesPipe } from '../ui/service-text';
     MatButton,
     MatIcon,
     PageHeader,
-    RouterLink,
     TranslocoPipe,
+    Skeleton,
   ],
   template: `
-    <app-page-header [title]="'iep.myChildWeek.title' | transloco">
-      <a actions matButton="outlined" [routerLink]="['/my-children', studentId()]">
-        {{ 'iep.myIep.backToChild' | transloco }}
-      </a>
-    </app-page-header>
+    <app-page-header
+      [title]="'iep.myChildWeek.title' | transloco"
+      [above]="studentId() | childAbove"
+    />
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
     } @else if (failed()) {
@@ -113,7 +121,7 @@ import { IepMinutesPipe } from '../ui/service-text';
         }
       </section>
     } @else {
-      <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+      <app-skeleton kind="list" />
     }
   `,
   styles: `

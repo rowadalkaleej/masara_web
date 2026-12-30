@@ -34,6 +34,7 @@ import { P } from '../data-access/permissions';
 import { BranchStatusService } from '../ui/branch-status.service';
 import { BranchUsers } from '../ui/branch-users';
 import { ManagerDialog } from '../ui/manager-dialog';
+import { ORGANIZATION_ABOVE } from '../ui/pages-above';
 
 const USERS_VIEW = 'identity.users.view';
 const AUDIT_VIEW = 'audit.view';
@@ -73,14 +74,7 @@ const AUDIT_VIEW = 'audit.view';
         }}</a>
       </app-empty-state>
     } @else if (branch(); as b) {
-      <app-page-header
-        [title]="b | localName"
-        [subtitle]="b.code + ' · ' + b.city"
-        [above]="[
-          { labelKey: 'nav.organization', link: '/organization' },
-          { labelKey: 'organization.branches.title', link: '/organization/branches' },
-        ]"
-      >
+      <app-page-header [title]="b | localName" [subtitle]="b.code + ' · ' + b.city" [above]="above">
         <div actions>
           <a matButton="outlined" routerLink="edit" *appHasPermission="P.branchesUpdate">
             <mat-icon svgIcon="edit" />
@@ -257,6 +251,10 @@ export class BranchDetails implements OnInit {
 
   /** From the route (`:branchId`). */
   readonly branchId = input.required<string>();
+  protected readonly above = [
+    ORGANIZATION_ABOVE,
+    { labelKey: 'organization.branches.title', link: '/organization/branches' },
+  ];
 
   protected readonly branch = signal<Branch | null>(null);
   protected readonly notFound = signal(false);

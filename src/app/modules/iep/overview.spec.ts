@@ -67,6 +67,14 @@ async function openRow(page: Opened, name: string, answer: OverviewStudent) {
 }
 
 describe('the overview of a branch', () => {
+  it('stands under the home page', async () => {
+    const page = await open();
+    const above = page.el.querySelectorAll('app-page-header nav a');
+    expect([...above].map((a) => [words(a), a.getAttribute('href')])).toEqual([
+      ['nav.home', '/home'],
+    ]);
+  });
+
   it('opens with the two numbers, and has a row for each student in its group, with the reason, since when, and one button', async () => {
     const page = await open();
     expect(words(page.el.querySelector('header'))).toContain('iep.overview.title Riyadh');

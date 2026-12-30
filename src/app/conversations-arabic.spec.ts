@@ -288,7 +288,8 @@ describe('conversations screens in Arabic, with the real translations', () => {
     expect(rows[0]).toContain('أحمد علي');
     expect(rows[0]).toContain('تعديل');
     expect(rows[1]).toContain('إخفاء');
-    expect(buttonIn(el, 'العودة إلى المحادثة')).toBeDefined();
+    const above = [...el.querySelectorAll('app-page-header nav a')];
+    expect(above.map((a) => a.textContent!.trim())).toEqual(['صندوق محادثات الفرع', 'المحادثة']);
   });
 
   it('shows the branch inbox', async () => {

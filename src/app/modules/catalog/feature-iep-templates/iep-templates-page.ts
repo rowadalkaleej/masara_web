@@ -46,6 +46,7 @@ import { CatalogApi } from '../data-access/catalog.api';
 import { ageRangeNames } from '../ui/age-text';
 import { CARDS_STYLES } from '../ui/entry-card';
 import { TemplateCard } from '../ui/template-card';
+import { CATALOG_ABOVE } from '../ui/pages-above';
 
 const LIST = '/catalog/iep-templates';
 
@@ -87,7 +88,7 @@ const asked = <T>(read: Observable<T>): Observable<Asked<T>> =>
     <app-page-header
       [title]="'catalog.iepTemplates.title' | transloco"
       [subtitle]="'catalog.iepTemplates.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.catalog', link: '/catalog' }]"
+      [above]="above"
     >
       <div actions>
         @if (canManage()) {
@@ -222,6 +223,7 @@ export class IepTemplatesPage {
   readonly status = input<string>();
   readonly review = input<string>();
   readonly ageRange = input<string>();
+  protected readonly above = [CATALOG_ABOVE];
 
   protected readonly list = LIST;
   protected readonly canManage = computed(() =>

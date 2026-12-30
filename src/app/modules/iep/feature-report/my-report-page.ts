@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, PageHeader, Skeleton } from '@shared';
+import { ChildAbovePipe, LoadFailed, PageHeader, Skeleton } from '@shared';
 import { openedReport } from '../data-access/opened-report';
 import { IepStudentNamePipe } from '../ui/iep-ui';
 import { ReportReader } from './report-reader';
@@ -12,6 +12,7 @@ import { ReportReader } from './report-reader';
   selector: 'app-my-report-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ChildAbovePipe,
     IepStudentNamePipe,
     LoadFailed,
     MatButton,
@@ -26,11 +27,9 @@ import { ReportReader } from './report-reader';
     <app-page-header
       [title]="'iep.report.kinds.' + (r?.kind ?? 'OnDemand') | transloco"
       [subtitle]="r ? (r.content.student | iepStudentName) : ''"
+      [above]="studentId() | childAbove: (r ? (r.content.student | iepStudentName) : null)"
     >
       <div actions>
-        <a matButton="outlined" [routerLink]="['/my-children', studentId()]">
-          {{ 'iep.report.backToChild' | transloco }}
-        </a>
         @if (r) {
           <a
             matButton="outlined"

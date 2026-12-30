@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { APP_CONFIG, ApiError, BranchContextService, silentErrors } from '@core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { idBatches } from '../../data/id-batches';
 import { DefinitionApis } from '../../definitions/definition.api';
 
 /** What an id or a code stands for: its names, or the key of its name. */
@@ -17,9 +18,6 @@ export type NameSource = (ids: readonly string[]) => Observable<RecordNames>;
 
 /** Where the names behind the ids of a history come from, by its column. */
 export type AuditReferences = Readonly<Record<string, NameSource>>;
-
-/** Keeps a lookup's address well under the length a server accepts. */
-const IDS_PER_REQUEST = 100;
 
 /** Names from a list. One that is not in it is gone, unless the list leaves out what is `inactive`. */
 export function namesOfList(
@@ -63,12 +61,7 @@ export function namesOfAnyType(module: string): NameSource {
 function lookup(
   ask: (ids: readonly string[]) => Observable<readonly ({ id: string } & RecordName)[]>,
 ): NameSource {
-  return (ids) =>
-    forkJoin(
-      Array.from({ length: Math.ceil(ids.length / IDS_PER_REQUEST) }, (_, i) =>
-        ask(ids.slice(i * IDS_PER_REQUEST, (i + 1) * IDS_PER_REQUEST)),
-      ),
-    ).pipe(map((found) => named(ids, found.flat())));
+  return (ids) => forkJoin(idBatches(ids).map(ask)).pipe(map((found) => named(ids, found.flat())));
 }
 
 /** Names of branches: those the person works in, and others as far as they may see them. Call in an injection context. */

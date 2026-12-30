@@ -77,6 +77,7 @@ import {
 import { P } from '../data-access/permissions';
 import { definitionNames } from '../ui/branch-scope';
 import { educationReferences } from '../ui/history-references';
+import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 export const GROUP_TONE: Record<GroupStatus, TagTone> = {
   Planned: 'information',
@@ -232,7 +233,7 @@ export class CopyGroupsDialog {
     <app-page-header
       [title]="'education.groups.title' | transloco"
       [subtitle]="branch() ? (branch()! | localName) : ('education.noBranch' | transloco)"
-      [above]="[{ labelKey: 'nav.education', link: '/education' }]"
+      [above]="above"
     >
       <div actions class="actions">
         @if (canManage() && branch()) {
@@ -357,6 +358,7 @@ export class GroupsList {
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly transloco = inject(TranslocoService);
+  protected readonly above = [EDUCATION_ABOVE];
 
   protected readonly tone = GROUP_TONE;
   protected readonly statuses: GroupStatus[] = ['Planned', 'Active', 'Closed'];
@@ -492,10 +494,7 @@ export class GroupsList {
   template: `
     <app-page-header
       [title]="(id() ? 'education.groups.edit' : 'education.groups.new') | transloco"
-      [above]="[
-        { labelKey: 'nav.education', link: '/education' },
-        { labelKey: 'education.groups.title', link: '/education/groups' },
-      ]"
+      [above]="above"
     />
     <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
       @if (error(); as e) {
@@ -682,6 +681,10 @@ export class GroupForm implements OnInit {
   readonly id = input<string>();
   /** Pre-selected academic year (query param `year`). */
   readonly year = input<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.groups.title', link: '/education/groups' },
+  ];
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly warnings = signal<string[]>([]);
@@ -819,14 +822,7 @@ export class GroupForm implements OnInit {
   ],
   template: `
     @if (group(); as g) {
-      <app-page-header
-        [title]="g | localName"
-        [subtitle]="g.code"
-        [above]="[
-          { labelKey: 'nav.education', link: '/education' },
-          { labelKey: 'education.groups.title', link: '/education/groups' },
-        ]"
-      >
+      <app-page-header [title]="g | localName" [subtitle]="g.code" [above]="above">
         <div actions class="actions">
           @if (canManage()) {
             @if (g.status !== 'Closed') {
@@ -934,6 +930,10 @@ export class GroupDetailsPage {
   private readonly transloco = inject(TranslocoService);
 
   readonly id = input.required<string>();
+  protected readonly above = [
+    EDUCATION_ABOVE,
+    { labelKey: 'education.groups.title', link: '/education/groups' },
+  ];
   private readonly reload = signal(0);
   protected readonly tone = GROUP_TONE;
   protected readonly warningKey = apiErrorKey;

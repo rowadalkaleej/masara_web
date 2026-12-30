@@ -41,6 +41,7 @@ import {
   PageHeader,
   localName,
   todayIn,
+  Skeleton,
 } from '@shared';
 import { ScheduleNextStep } from '../data-access/class-schedule-models';
 import {
@@ -121,6 +122,7 @@ function addMonths(month: string, months: number): string {
     TeacherWeek,
     TranslocoPipe,
     WeekRegister,
+    Skeleton,
   ],
   providers: [ClassScheduleStore],
   template: `
@@ -386,7 +388,7 @@ function addMonths(month: string, months: number): string {
             <app-empty-state [title]="'iep.classSchedule.emptyFiltered' | transloco" />
           }
         } @else if (!store.failed()) {
-          <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
+          <app-skeleton kind="list" />
         }
       }
     }

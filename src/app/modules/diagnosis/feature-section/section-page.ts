@@ -28,7 +28,6 @@ import {
   Tag,
   clearApiErrors,
   todayIn,
-  StudentAbovePipe,
   Skeleton,
 } from '@shared';
 import { EMPTY, Subject, catchError, filter, map, merge, switchMap } from 'rxjs';
@@ -43,6 +42,7 @@ import {
   DxStudentLinePipe,
   diagnosisErrorKey,
   isOutdated,
+  diagnosisAbove,
 } from '../ui/diagnosis-ui';
 import { focusFirstInvalid } from '../ui/item-forms';
 import { NoteFields, NoteText } from '../ui/note-fields';
@@ -71,7 +71,6 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
     RouterLink,
     TranslocoPipe,
     PageHeader,
-    StudentAbovePipe,
     AppDatePipe,
     LocalNamePipe,
     DxNamePipe,
@@ -100,19 +99,7 @@ const TEXTS = ['observations', 'strengths', 'needs'] as const;
           : ('diagnosis.sections.one' | transloco)
       "
       [subtitle]="section()?.student | dxStudentLine"
-      [above]="
-        section()
-          ? (section()!.student.id
-            | studentAbove
-              : (section()!.student | dxName)
-              : [
-                  {
-                    labelKey: 'diagnosis.studentPage.title',
-                    link: ['/diagnosis/students', section()!.student.id],
-                  },
-                ])
-          : []
-      "
+      [above]="above()"
     >
       <div actions>
         @if (section()?.canAssign) {
@@ -373,6 +360,7 @@ export class SectionPage implements HasUnsavedChanges {
   private readonly items = viewChild(SectionItems);
   protected readonly texts = TEXTS;
   protected readonly section = signal<SectionDetails | null>(null);
+  protected readonly above = diagnosisAbove(() => this.section()?.student);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   /** Why the page is as it is now. */

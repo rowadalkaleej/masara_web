@@ -26,6 +26,7 @@ import { BranchListItem, BranchListQuery, Page } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { P } from '../data-access/permissions';
 import { BranchStatusService } from '../ui/branch-status.service';
+import { ORGANIZATION_ABOVE } from '../ui/pages-above';
 
 /** Branches (BR-ORG-002): the ones the user may see, with search, city and status filters on the server. */
 @Component({
@@ -57,7 +58,7 @@ import { BranchStatusService } from '../ui/branch-status.service';
     <app-page-header
       [title]="'organization.branches.title' | transloco"
       [subtitle]="'organization.branches.subtitle' | transloco"
-      [above]="[{ labelKey: 'nav.organization', link: '/organization' }]"
+      [above]="above"
     >
       <div actions>
         <a matButton="filled" routerLink="new" *appHasPermission="P.branchesCreate">
@@ -178,6 +179,7 @@ export class BranchesList {
   private readonly transloco = inject(TranslocoService);
   private readonly status$ = inject(BranchStatusService);
   private readonly auth = inject(AuthService);
+  protected readonly above = [ORGANIZATION_ABOVE];
 
   protected readonly P = P;
 
