@@ -10,8 +10,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatFormField } from '@angular/material/form-field';
-import { MatOption, MatSelect } from '@angular/material/select';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -19,6 +17,7 @@ import {
   DataTableColumn,
   DateField,
   EmptyState,
+  ListSelect,
   Loaded,
   LevelBadge,
   PageQuery,
@@ -27,8 +26,7 @@ import {
   wholeDays,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
-import { BranchOption, SecurityEventItem } from '../data-access/models';
-import { LocalNamePipe } from './local-name';
+import { SecurityEventItem } from '../data-access/models';
 import { SecurityEventDetails } from './security-event-details';
 
 /**
@@ -47,10 +45,7 @@ import { SecurityEventDetails } from './security-event-details';
     DateField,
     EmptyState,
     LevelBadge,
-    LocalNamePipe,
-    MatFormField,
-    MatSelect,
-    MatOption,
+    ListSelect,
     MatButton,
   ],
   template: `
@@ -60,35 +55,27 @@ import { SecurityEventDetails } from './security-event-details';
           <span class="filter-label" aria-hidden="true">{{
             'identity.events.type' | transloco
           }}</span>
-          <mat-form-field>
-            <mat-select
-              [ngModel]="type()"
-              (ngModelChange)="set(type, $event)"
-              [aria-label]="'identity.events.type' | transloco"
-            >
-              <mat-option [value]="null">{{ 'identity.events.allTypes' | transloco }}</mat-option>
-              @for (t of types(); track t) {
-                <mat-option [value]="t">{{ 'identity.events.types.' + t | transloco }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-list-select
+            [ngModel]="type()"
+            (ngModelChange)="set(type, $event)"
+            [list]="types"
+            [idOf]="itself"
+            [textOf]="typeText"
+            [label]="'identity.events.type' | transloco"
+            [allText]="'identity.events.allTypes' | transloco"
+          />
         </div>
         <div class="filter">
           <span class="filter-label" aria-hidden="true">{{
             'identity.users.branch' | transloco
           }}</span>
-          <mat-form-field>
-            <mat-select
-              [ngModel]="branchId()"
-              (ngModelChange)="set(branchId, $event)"
-              [aria-label]="'identity.users.branch' | transloco"
-            >
-              <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
-              @for (b of branches(); track b.id) {
-                <mat-option [value]="b.id">{{ b | localName }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-list-select
+            [ngModel]="branchId()"
+            (ngModelChange)="set(branchId, $event)"
+            [list]="branches"
+            [label]="'identity.users.branch' | transloco"
+            [allText]="'identity.users.allBranches' | transloco"
+          />
         </div>
         <div class="filter">
           <span class="filter-label" aria-hidden="true">{{
@@ -177,8 +164,13 @@ export class SecurityEvents implements OnInit {
   protected readonly from = signal<string | null>(null);
   protected readonly to = signal<string | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20 });
-  protected readonly types = signal<string[]>([]);
-  protected readonly branches = signal<BranchOption[]>([]);
+  protected readonly types = new Loaded(() => this.api.securityEventTypes());
+  protected readonly branches = new Loaded(() => this.api.branches());
+  protected readonly itself = (type: string) => type;
+  protected readonly typeText = (type: string) => {
+    this.translations();
+    return this.transloco.translate(`identity.events.types.${type}`);
+  };
   private readonly translations = translationChanges();
 
   private readonly lang = toSignal(this.transloco.langChanges$, {
@@ -211,12 +203,8 @@ export class SecurityEvents implements OnInit {
 
   ngOnInit(): void {
     if (this.filters()) {
-      this.api
-        .securityEventTypes()
-        .subscribe({ next: (types) => this.types.set(types), error: () => this.types.set([]) });
-      this.api
-        .branches()
-        .subscribe({ next: (b) => this.branches.set(b), error: () => this.branches.set([]) });
+      this.types.reload();
+      this.branches.reload();
     }
   }
 

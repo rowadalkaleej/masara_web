@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { LoadFailed, Loaded } from '@shared';
+import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { UserOption } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 
@@ -22,6 +23,7 @@ export const PICKER_DEBOUNCE_MS = 250;
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    LoadFailed,
     MatFormField,
     MatLabel,
     MatInput,
@@ -33,6 +35,7 @@ export const PICKER_DEBOUNCE_MS = 250;
     <mat-form-field class="picker">
       <mat-label>{{ label() }}</mat-label>
       <input
+        #input
         matInput
         [id]="inputId()"
         [formControl]="text"
@@ -45,18 +48,23 @@ export const PICKER_DEBOUNCE_MS = 250;
         [displayWith]="display"
         (optionSelected)="choose($event.option.value)"
       >
-        @for (user of options(); track user.id) {
-          <mat-option [value]="user">
-            <span class="name">{{ user.fullName }}</span>
-            <span class="muted email" dir="ltr">{{ user.email }}</span>
-          </mat-option>
-        } @empty {
-          @if (searched()) {
+        @if (found.value(); as page) {
+          @for (user of page.items; track user.id) {
+            <mat-option [value]="user">
+              <span class="name">{{ user.fullName }}</span>
+              <span class="muted email" dir="ltr">{{ user.email }}</span>
+            </mat-option>
+          } @empty {
             <mat-option disabled>{{ 'organization.pickers.noMatch' | transloco }}</mat-option>
           }
+        } @else if (found.loading()) {
+          <mat-option disabled>{{ 'common.loading' | transloco }}</mat-option>
         }
       </mat-autocomplete>
     </mat-form-field>
+    @if (found.failed()) {
+      <app-load-failed (retry)="input.focus(); found.reload()" />
+    }
   `,
   styles: `
     .picker {
@@ -88,34 +96,27 @@ export class UserPicker {
     map((v) => (typeof v === 'string' ? v.trim() : null)),
   );
 
-  protected readonly options = toSignal(
-    this.terms.pipe(
-      debounceTime(PICKER_DEBOUNCE_MS),
-      distinctUntilChanged(),
-      switchMap((term) =>
-        term === null || term.length < 2
-          ? of([] as UserOption[])
-          : this.api.searchUsers(term).pipe(
-              map((page) => page.items),
-              catchError(() => of([] as UserOption[])),
-            ),
-      ),
-    ),
-    { initialValue: [] as UserOption[] },
-  );
-
-  protected readonly searched = toSignal(
-    this.terms.pipe(map((term) => term !== null && term.length >= 2)),
-    { initialValue: false },
+  private term: string | null = null;
+  /** Who was found; nothing is asked for less than two letters. */
+  protected readonly found = new Loaded(() =>
+    this.term !== null && this.term.length >= 2 ? this.api.searchUsers(this.term) : null,
   );
 
   constructor() {
+    this.found.reload();
     this.terms.subscribe((term) => {
       if (term !== null && this.value() !== null) {
         this.value.set(null);
         this.picked.emit(null);
       }
     });
+    this.terms
+      .pipe(debounceTime(PICKER_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((term) => {
+        this.term = term;
+        this.found.value.set(null);
+        this.found.reload();
+      });
   }
 
   /** Shows an already chosen user, e.g. the current manager. */

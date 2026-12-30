@@ -10,11 +10,11 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { catchError, of } from 'rxjs';
 import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  ListSelect,
   Loaded,
   HasPermissionDirective,
   LocalNamePipe,
@@ -54,6 +54,7 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
     MatInput,
     MatSelect,
     MatOption,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -84,20 +85,15 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
         <span class="filter-label" aria-hidden="true">{{
           'organization.fields.city' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="city()"
-            (ngModelChange)="setFilter(city, $event)"
-            [aria-label]="'organization.fields.city' | transloco"
-          >
-            <mat-option [value]="null">{{
-              'organization.branches.allCities' | transloco
-            }}</mat-option>
-            @for (c of cities(); track c) {
-              <mat-option [value]="c">{{ c }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          [ngModel]="city()"
+          (ngModelChange)="setFilter(city, $event)"
+          [list]="cities"
+          [idOf]="itself"
+          [textOf]="itself"
+          [label]="'organization.fields.city' | transloco"
+          [allText]="'organization.branches.allCities' | transloco"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
@@ -191,9 +187,9 @@ export class BranchesList {
   protected readonly status = signal<'active' | 'inactive' | null>(null);
   protected readonly paging = signal<PageQuery>({ page: 1, pageSize: 20, sort: 'code' });
 
-  protected readonly cities = toSignal(this.api.cities().pipe(catchError(() => of<string[]>([]))), {
-    initialValue: [],
-  });
+  protected readonly cities = Loaded.now(() => this.api.cities());
+  /** A city is its own id and its own name. */
+  protected readonly itself = (city: string) => city;
 
   private readonly translations = translationChanges();
 

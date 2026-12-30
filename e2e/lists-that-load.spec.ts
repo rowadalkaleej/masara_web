@@ -162,6 +162,8 @@ const ANSWERS: Record<string, unknown> = {
       'students.scores.view',
       'students.scores.enter',
       'students.results.approve',
+      'identity.security_events.view',
+      'organization.branches.view',
     ],
     portal: 'staff',
     portals: ['staff'],
@@ -182,6 +184,10 @@ const ANSWERS: Record<string, unknown> = {
   '/assignments/coverage': COVERAGE,
   '/teachers/lookup': [TEACHER],
   '/me/teaching': { subjects: [], grades: [], assignments: [] },
+  '/identity/users': paged(),
+  '/security-events': paged(),
+  '/security-events/types': ['loginSucceeded'],
+  '/branches/cities': ['Jeddah'],
   '/identity/roles': paged(names('r1', 'Teacher', { level: 'branch', isActive: true })),
   '/organization/branches': paged(names(BRANCH, 'Riyadh', { isActive: true })),
   '/identity/users/u9': USER,
@@ -202,6 +208,8 @@ interface List {
   /** The end of the address that answers with the options. */
   source: string;
   option: string;
+  /** The entry for no choice, which a filter always has. */
+  all?: string;
   answers?: Record<string, unknown>;
 }
 
@@ -390,6 +398,46 @@ const LISTS: List[] = [
     answers: { '/students/st1/enrolments': [ENROLMENT] },
   },
   {
+    name: 'role to list the users of',
+    open: goto('/identity/users'),
+    select: labelled('Role'),
+    source: '/identity/roles',
+    option: 'Teacher',
+    all: 'All roles',
+  },
+  {
+    name: 'branch to list the users of',
+    open: goto('/identity/users'),
+    select: labelled('Branch'),
+    source: '/organization/branches',
+    option: 'Riyadh',
+    all: 'All branches',
+  },
+  {
+    name: 'type of the security activity',
+    open: goto('/identity/security-activity'),
+    select: labelled('Event'),
+    source: '/security-events/types',
+    option: 'Signed in',
+    all: 'All events',
+  },
+  {
+    name: 'city of the branches',
+    open: goto('/organization/branches'),
+    select: labelled('City'),
+    source: '/branches/cities',
+    option: 'Jeddah',
+    all: 'All cities',
+  },
+  {
+    name: 'year of the groups',
+    open: goto('/education/groups'),
+    select: labelled('Academic year'),
+    source: '/education/academic-years',
+    option: 'Year one',
+    all: 'All years',
+  },
+  {
     name: 'nationality of a new student',
     open: goto('/students/new'),
     select: byId('nationalityId'),
@@ -433,7 +481,7 @@ for (const list of LISTS) {
     await list.open(page);
     // One plain click, as a user does it: `choose` would click again and hide a list that ignores the first one.
     await list.select(page).click();
-    await expect(page.getByRole('option')).toHaveText(['Loading']);
+    await expect(page.getByRole('option')).toHaveText([...(list.all ? [list.all] : []), 'Loading']);
 
     release();
     const option = page.getByRole('option', { name: list.option, exact: true });
@@ -449,7 +497,10 @@ for (const list of LISTS) {
     );
     await list.open(page);
     await list.select(page).click();
-    await expect(page.getByRole('option')).toHaveText(['This could not be loaded.']);
+    await expect(page.getByRole('option')).toHaveText([
+      ...(list.all ? [list.all] : []),
+      'This could not be loaded.',
+    ]);
     await page.keyboard.press('Escape');
 
     fails = false;

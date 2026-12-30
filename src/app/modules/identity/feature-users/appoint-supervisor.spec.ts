@@ -87,16 +87,18 @@ async function open(url: string, systemKey: string, permissions: string[]) {
     harness.detectChanges();
   };
   const page = (items: unknown[]) => ({ items, page: 1, pageSize: 100, totalCount: items.length });
+  /** Those of a page that was left are cancelled. */
+  const answer = (url: string, body: object) =>
+    http
+      .match((r) => r.url === url)
+      .filter((r) => !r.cancelled)
+      .forEach((r) => r.flush(body));
   const answerLists = () => {
-    http
-      .match('/api/v1/identity/users/u1/access')
-      .forEach((r) =>
-        r.flush({ userId: 'u1', platform: [], branches: [], waitingAppointments: [] }),
-      );
-    http.match((r) => r.url === '/api/v1/identity/roles').forEach((r) => r.flush(page(roles)));
-    http
-      .match((r) => r.url === '/api/v1/organization/branches')
-      .forEach((r) => r.flush(page(branches)));
+    answer('/api/v1/identity/users/u1/access', {
+      ...{ userId: 'u1', platform: [], branches: [], waitingAppointments: [] },
+    });
+    answer('/api/v1/identity/roles', page(roles));
+    answer('/api/v1/organization/branches', page(branches));
   };
   return {
     ...{ context, router, http, el, settle, answerLists },
