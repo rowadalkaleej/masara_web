@@ -19,6 +19,7 @@ import { educationRoutes } from '@modules/education/education.routes';
 import { identityRoutes } from '@modules/identity/identity.routes';
 import { organizationRoutes } from '@modules/organization/organization.routes';
 import { studentsRoutes } from '@modules/students/students.routes';
+import { of } from 'rxjs';
 import root from '../../public/i18n/ar.json';
 import education from '../../public/i18n/education/ar.json';
 import identity from '../../public/i18n/identity/ar.json';
@@ -110,6 +111,7 @@ describe('a history, in words', () => {
             user: () => ({ id: USER, mustChangePassword: false }),
             permissions: () => new Set(['audit.view']),
             permissionsBranchId: () => BRANCH,
+            permissionsIn: () => of(new Set(['audit.view'])),
             hasPermission: () => true,
             hasPermissionAny: () => true,
           },

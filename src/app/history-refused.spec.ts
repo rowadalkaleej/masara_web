@@ -19,6 +19,7 @@ import { catalogRoutes } from '@modules/catalog/catalog.routes';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { educationRoutes } from '@modules/education/education.routes';
 import { organizationRoutes } from '@modules/organization/organization.routes';
+import { of } from 'rxjs';
 
 @Component({ template: 'forbidden' })
 class Forbidden {}
@@ -75,6 +76,8 @@ describe('a history that the API refuses', () => {
             portal: () => 'staff',
             user: () => ({ id: 'u1', mustChangePassword: false }),
             permissions: () => new Set(['audit.view']),
+            permissionsBranchId: () => 'b1',
+            permissionsIn: () => of(new Set<string>()),
             hasPermission: () => true,
             hasPermissionAny: () => true,
           },

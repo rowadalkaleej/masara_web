@@ -67,6 +67,8 @@ export async function openCatalog(
           accessToken: () => null,
           isAuthenticated: () => true,
           permissions: () => granted,
+          // They work in no branch, so they hold these in the whole organization.
+          permissionsBranchId: () => null,
           hasPermission: (p: string | string[]) => [p].flat().every((code) => granted.has(code)),
           hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
         },

@@ -8,6 +8,7 @@ import {
   choose,
   code,
   expect,
+  newSession,
   run,
   signIn,
   switchBranch,
@@ -187,5 +188,38 @@ test('a subject created once is listed in two branches', async ({ page, request 
     await page.goto('/education/subjects');
     await page.getByPlaceholder('Search by code or name').fill(subject);
     await expect(page.getByRole('link', { name: subject })).toBeVisible();
+  }
+});
+
+// The API gives the history of a module to who may read it in the whole organization. A Branch Manager holds the same permission in her
+// branch, where it would lead to the forbidden page.
+test('the history of a module is linked to for who may read it in the whole organization', async ({
+  page,
+  browser,
+}) => {
+  /** Opens the page, and waits until the app knows what this person may do in the whole organization. */
+  const open = async (as: Page, path: string, list: string) => {
+    const known = as.waitForResponse(
+      (r) => r.url().includes('/me/permissions') && !r.request().headers()['x-branch-id'],
+    );
+    await as.goto(path);
+    await known;
+    await expect(as.locator(`a[href="${path}/${list}"]`).first()).toBeVisible();
+    return as.locator(`a[href="${path}/history"]`);
+  };
+  const administrator = await newSession(browser);
+  await signIn(page, SARA);
+  // In Jeddah she is a teacher, who does not hold it at all.
+  await switchBranch(page, /Riyadh/);
+  await signIn(administrator, AHMED);
+
+  for (const [path, list] of [
+    ['/education', 'groups'],
+    ['/catalog', 'goals'],
+  ]) {
+    await expect(await open(page, path, list)).toHaveCount(0);
+    await (await open(administrator, path, list)).click();
+    await expect(administrator).toHaveURL(`${path}/history`);
+    await expect(administrator.locator('app-audit-table')).toBeVisible();
   }
 });

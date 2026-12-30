@@ -19,6 +19,8 @@ export interface NavItem {
   permissions?: readonly string[];
   /** Hide the item unless the user holds at least one of these (a page several roles reach differently). */
   anyOf?: readonly string[];
+  /** Hide the item unless the user holds all of these in the whole organization, and not only in the active branch. */
+  organizationWide?: readonly string[];
   /** Also show the item to special education Supervisors; without permissions above, only to them. */
   supervisors?: boolean;
   /**
@@ -39,6 +41,7 @@ export interface NavItem {
 export interface NavViewer {
   hasPermission: (permissions: readonly string[]) => boolean;
   hasPermissionAny: (permissions: readonly string[]) => boolean;
+  holdsOrganizationWide?: (permissions: readonly string[]) => boolean;
   isSupervisor: () => boolean;
   /** Whether they hold one of these system roles in any branch. */
   hasRole?: (systemKeys: readonly string[]) => boolean;
@@ -48,18 +51,22 @@ export interface NavViewer {
 
 /** Whether a menu entry (main menu or a module's own menu) is shown to `viewer`. */
 export function isNavVisible(
-  item: Pick<NavItem, 'permissions' | 'anyOf' | 'supervisors' | 'roles' | 'portal'>,
+  item: Pick<
+    NavItem,
+    'permissions' | 'anyOf' | 'organizationWide' | 'supervisors' | 'roles' | 'portal'
+  >,
   viewer: NavViewer,
 ): boolean {
   const portal = item.portal && viewer.portal?.();
   if (portal && portal !== item.portal) return false;
   if (item.supervisors && viewer.isSupervisor()) return true;
   if (item.roles && viewer.hasRole?.(item.roles)) return true;
-  const guarded = !!item.permissions?.length || !!item.anyOf?.length;
+  const guarded = [item.permissions, item.anyOf, item.organizationWide].some((p) => p?.length);
   if ((item.supervisors || item.roles) && !guarded) return false;
   return (
     (!item.permissions?.length || viewer.hasPermission(item.permissions)) &&
-    (!item.anyOf?.length || viewer.hasPermissionAny(item.anyOf))
+    (!item.anyOf?.length || viewer.hasPermissionAny(item.anyOf)) &&
+    (!item.organizationWide?.length || !!viewer.holdsOrganizationWide?.(item.organizationWide))
   );
 }
 

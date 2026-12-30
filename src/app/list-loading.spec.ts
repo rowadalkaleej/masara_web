@@ -76,6 +76,7 @@ describe('a list that is read for the first time', () => {
             portal: () => 'staff',
             user: () => ({ id: 'u1', mustChangePassword: false }),
             permissions: () => new Set<string>(),
+            permissionsBranchId: () => 'b1',
             hasPermission: () => true,
             hasPermissionAny: () => true,
           },
