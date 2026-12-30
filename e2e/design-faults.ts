@@ -169,6 +169,17 @@ export function faults(page: Page): Promise<string[]> {
       const gap = first.getBoundingClientRect().top - banner.bottom;
       if (gap > 17) found.push(`${gap} px between the header of the page and ${name(first)}`);
     }
+    const h1 = header?.querySelector('h1');
+    if (h1) {
+      const text = document.createRange();
+      text.selectNodeContents(h1);
+      const lines = new Set([...text.getClientRects()].map((line) => Math.round(line.bottom))).size;
+      if (lines > 2) found.push(`the title of the page has ${lines} lines`);
+    }
+    // Beside a menu stand the main actions alone.
+    const actions = [...(header?.querySelectorAll('.ph-actions :is(a, button)') ?? [])];
+    const beside = actions.filter((action) => !action.matches('[aria-haspopup=menu]')).length;
+    if (beside < actions.length && beside > 3) found.push(`${beside} buttons beside a menu`);
     for (const title of document.querySelectorAll('main .card > :is(h2, h3):first-child')) {
       const { color, fontWeight } = getComputedStyle(title);
       if (color !== 'rgb(27, 47, 107)' || fontWeight !== '700') {

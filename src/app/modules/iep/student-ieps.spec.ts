@@ -23,14 +23,17 @@ describe("the student's IEPs", () => {
     expect(second.textContent).not.toContain('iep.activateBy');
   });
 
-  it('names the student in its title, and does without the name when it cannot be read', async () => {
+  it('names the student under its title, and does without the name when it cannot be read', async () => {
     const page = await openIep('/iep/students/s1');
     const title = () => page.el.querySelector('h1')!.textContent!.trim();
+    const subtitle = () => page.el.querySelector('header p')?.textContent?.trim();
     page.http.expectOne(LIST).flush([summary]);
     expect(title()).toBe('iep.list.title');
+    expect(subtitle()).toBeUndefined();
     page.http.expectOne(TEAM).flush({ ...readOnlyTeam, student: draft.student });
     await page.render();
-    expect(title()).toMatch(/^iep\.list\.titleOf .*Reem · .*RA-1/);
+    expect(title()).toBe('iep.list.title');
+    expect(subtitle()).toMatch(/^Reem · .*RA-1/);
     TestBed.resetTestingModule();
 
     const nameless = await openIep('/iep/students/s1');

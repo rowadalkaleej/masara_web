@@ -22,13 +22,7 @@ import { NewDrafts } from '../data-access/new-drafts';
 import { PartDialog } from '../feature-iep/iep-dialog';
 import { ReopenDialog, ReopenResult } from '../feature-iep/reopen-dialog';
 import { DraftRefusalAlert } from '../ui/draft-refusal';
-import {
-  IEP_STYLES,
-  IepIsolatedPipe,
-  IepStatusTag,
-  IepStudentLinePipe,
-  IepStudentNamePipe,
-} from '../ui/iep-ui';
+import { IEP_STYLES, IepStatusTag, IepStudentLinePipe, IepStudentNamePipe } from '../ui/iep-ui';
 
 /** Every IEP of a student, the newest first, each linking to its own page. */
 @Component({
@@ -44,7 +38,6 @@ import {
     PageHeader,
     StudentAbovePipe,
     IepStudentNamePipe,
-    IepIsolatedPipe,
     IepStatusTag,
     IepStudentLinePipe,
     MatButton,
@@ -54,11 +47,8 @@ import {
   template: `
     @let who = student.value();
     <app-page-header
-      [title]="
-        who
-          ? ('iep.list.titleOf' | transloco: { student: (who | iepStudentLine | iepIsolated) })
-          : ('iep.list.title' | transloco)
-      "
+      [title]="'iep.list.title' | transloco"
+      [subtitle]="who ? (who | iepStudentLine) : ''"
       [above]="who ? (who.id | studentAbove: (who | iepStudentName)) : []"
     >
       <div actions>
