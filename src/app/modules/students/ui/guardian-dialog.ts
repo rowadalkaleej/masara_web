@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -16,14 +15,8 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import {
-  FormField,
-  LocalNamePipe,
-  LocalPhonePipe,
-  applyDefinitionErrors,
-  localPhone,
-} from '@shared';
-import { Observable, catchError, of } from 'rxjs';
+import { FormField, Loaded, LocalPhonePipe, applyDefinitionErrors, localPhone } from '@shared';
+import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
 import {
   Gender,
@@ -31,12 +24,12 @@ import {
   GuardianLinkInput,
   GuardianRelation,
   ID_TYPES,
-  NamedItem,
   ParentAccount,
   ParentAccountInput,
   ParentChild,
   RELATIONS,
 } from '../data-access/models';
+import { choiceName, listChoices } from './list-choices';
 import { nationalityList } from './student-form';
 import {
   AddressFields,
@@ -134,7 +127,6 @@ function linkForm() {
     ReactiveFormsModule,
     TranslocoPipe,
     FormField,
-    LocalNamePipe,
     LocalPhonePipe,
     StudentNamePipe,
     NameFields,
@@ -320,8 +312,8 @@ function linkForm() {
                     formControlName="nationalityId"
                   >
                     <mat-option value="">—</mat-option>
-                    @for (n of nationalities(); track n.id) {
-                      <mat-option [value]="n.id">{{ n | localName }}</mat-option>
+                    @for (n of choices.nationalityId.value(); track n.id) {
+                      <mat-option [value]="n.id">{{ nameOf()(n) }}</mat-option>
                     }
                   </mat-select>
                 </mat-form-field>
@@ -353,8 +345,8 @@ function linkForm() {
                     formControlName="educationLevelId"
                   >
                     <mat-option value="">—</mat-option>
-                    @for (l of educationLevels(); track l.id) {
-                      <mat-option [value]="l.id">{{ l | localName }}</mat-option>
+                    @for (l of choices.educationLevelId.value(); track l.id) {
+                      <mat-option [value]="l.id">{{ nameOf()(l) }}</mat-option>
                     }
                   </mat-select>
                 </mat-form-field>
@@ -521,16 +513,18 @@ export class GuardianDialog {
   /** A staff member linked as a guardian: only the link is edited here (review fix C1). */
   protected readonly staffAccount = () => !!this.data.guardian?.parent.isStaff;
   protected readonly existingChildren = signal<ParentChild[]>([]);
-  protected readonly nationalities = toSignal(
-    nationalityList(this.api).pipe(catchError(() => of([]))),
-    {
-      initialValue: [],
+  private readonly person = this.data.guardian?.parent.person;
+  protected readonly choices = listChoices({
+    nationalityId: {
+      list: Loaded.now(() => nationalityList(this.api)),
+      recorded: () => this.person?.nationalityId,
     },
-  );
-  protected readonly educationLevels = toSignal(
-    this.api.educationLevels().pipe(catchError(() => of([] as NamedItem[]))),
-    { initialValue: [] as NamedItem[] },
-  );
+    educationLevelId: {
+      list: Loaded.now(() => this.api.educationLevels()),
+      recorded: () => this.person?.educationLevelId,
+    },
+  });
+  protected readonly nameOf = choiceName();
   protected readonly relations = RELATIONS;
   protected readonly idTypes = ID_TYPES;
   protected readonly phones = ['alternatePhone', 'homePhone', 'workPhone'] as const;

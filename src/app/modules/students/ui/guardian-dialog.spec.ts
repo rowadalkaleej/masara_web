@@ -1,0 +1,139 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
+import { LanguageService } from '@core';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { of } from 'rxjs';
+import { GuardianItem } from '../data-access/models';
+import { UNAVAILABLE, overMockedApi } from '../testing';
+import { GuardianDialog, GuardianDialogData, GuardianDraft } from './guardian-dialog';
+
+const LISTS = '/api/v1/students/lists';
+const entry = (id: string, nameEn: string) => ({ id, nameAr: id, nameEn });
+/** What the lists offer, and what they no longer do: only the names of those can be asked for. */
+const saudi = { ...entry('n1', 'Saudi'), code: 'SA' };
+const university = { ...entry('l1', 'University'), code: 'UNI' };
+const FORMER = [entry('n2', 'Former nationality'), entry('l2', 'Former level')];
+
+const guardian = (person: { nationalityId: string | null; educationLevelId: string | null }) =>
+  ({
+    ...{ userId: 'g1', relation: 'Father', kinshipDegree: 1, hasAccess: true, isAlive: true },
+    parent: {
+      ...{ id: 'g1', fullName: 'Khalid', email: 'khalid@school.test', phone: '+966551234567' },
+      person: { firstNameAr: 'خالد', familyNameAr: 'الحربي', address: {}, ...person },
+    },
+  }) as unknown as GuardianItem;
+
+describe('the dialog of a guardian', () => {
+  async function open(person: { nationalityId: string | null; educationLevelId: string | null }) {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: { students: { fields: { inactiveEntry: '{{name}} (inactive)' } } } },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        ...overMockedApi().providers,
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+      ],
+    });
+    await TestBed.inject(LanguageService).use('en');
+    const http = TestBed.inject(HttpTestingController);
+    const saved: GuardianDraft[] = [];
+    const data: GuardianDialogData = {
+      branchId: 'ruh',
+      guardian: guardian(person),
+      linkedUserIds: [],
+      save: (draft) => of(saved.push(draft)),
+    };
+    TestBed.inject(MatDialog).open(GuardianDialog, { data });
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    await settle();
+    http.expectOne(`${LISTS}/nationalities`).flush([saudi]);
+    http.expectOne(`${LISTS}/education-levels`).flush([university]);
+    await settle();
+    const words = (e: Element) => e.textContent.replace(/\s+/g, ' ').trim();
+    const field = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!;
+    const listOf = async (id: string) => {
+      field(id).click();
+      await settle();
+      return [...document.querySelectorAll<HTMLElement>('mat-option')];
+    };
+    return {
+      ...{ http, settle, saved },
+      shows: (id: string) => words(field(id)),
+      choose: async (id: string, option: string) => {
+        (await listOf(id)).find((o) => words(o) === option)!.click();
+        await settle();
+      },
+      optionsOf: async (id: string) => {
+        const options = (await listOf(id)).map(words);
+        document.querySelector<HTMLElement>('.cdk-overlay-transparent-backdrop')!.click();
+        await settle();
+        return options;
+      },
+      submit: async () => {
+        document.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+        await settle();
+      },
+    };
+  }
+
+  it('keeps an inactive nationality and education level, and offers no other inactive one', async () => {
+    const { http, settle, saved, shows, optionsOf, submit } = await open({
+      nationalityId: 'n2',
+      educationLevelId: 'l2',
+    });
+    const names = http.expectOne((r) => r.url === `${LISTS}/names`);
+    expect(names.request.params.getAll('ids')).toEqual(['n2', 'l2']);
+    names.flush(FORMER);
+    await settle();
+    expect(shows('parent-nationality')).toBe('Former nationality (inactive)');
+    expect(shows('parent-education')).toBe('Former level (inactive)');
+    expect(await optionsOf('parent-nationality')).toEqual([
+      ...['—', 'Saudi', 'Former nationality (inactive)'],
+    ]);
+    expect(await optionsOf('parent-education')).toEqual([
+      ...['—', 'University', 'Former level (inactive)'],
+    ]);
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject({ nationalityId: 'n2', educationLevelId: 'l2' });
+  });
+
+  it('gives back an inactive entry after another one was chosen', async () => {
+    const { http, settle, saved, shows, choose, submit } = await open({
+      nationalityId: 'n2',
+      educationLevelId: null,
+    });
+    http.expectOne((r) => r.url === `${LISTS}/names`).flush([FORMER[0]]);
+    await settle();
+    await choose('parent-nationality', 'Saudi');
+    expect(shows('parent-nationality')).toBe('Saudi');
+    await choose('parent-nationality', 'Former nationality (inactive)');
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject({ nationalityId: 'n2', educationLevelId: null });
+  });
+
+  it('says that the name of an inactive entry could not be read, and keeps the entry', async () => {
+    const { http, settle, saved, shows, submit } = await open({
+      nationalityId: 'n1',
+      educationLevelId: 'l2',
+    });
+    http.expectOne((r) => r.url === `${LISTS}/names`).flush(null, UNAVAILABLE);
+    await settle();
+    expect(shows('parent-nationality')).toBe('Saudi');
+    expect(shows('parent-education')).toBe('audit.nameUnavailable (inactive)');
+    await submit();
+    expect(saved[0].parent!.person).toMatchObject({ nationalityId: 'n1', educationLevelId: 'l2' });
+  });
+
+  it('marks nothing and asks for no name when what is recorded is active', async () => {
+    const { http, optionsOf } = await open({ nationalityId: 'n1', educationLevelId: null });
+    http.expectNone((r) => r.url === `${LISTS}/names`);
+    expect(await optionsOf('parent-nationality')).toEqual(['—', 'Saudi']);
+    expect(await optionsOf('parent-education')).toEqual(['—', 'University']);
+  });
+});
