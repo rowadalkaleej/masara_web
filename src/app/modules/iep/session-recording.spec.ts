@@ -167,7 +167,9 @@ describe('a Planned session', () => {
     expect(words(page.el.querySelector('header p'))).toBe(
       'Speech therapy · iep.sessions.number 3 24',
     );
-    expect(page.link('iep.record.toMySessions')!.getAttribute('href')).toBe('/iep/sessions');
+    // The way back is the page above, and no button says it again.
+    expect(page.link('nav.sessionsWithStudents')!.getAttribute('href')).toBe('/iep/sessions');
+    expect(page.link('iep.record.toMySessions')).toBeUndefined();
     expect(page.el.textContent).toContain('06/04/2026');
     expect(page.el.textContent).toContain('iep.sessions.statuses.Planned');
     expect([...page.el.querySelectorAll('.card ul li')].map(words)).toEqual([ASKS, GREETS, NAMES]);
