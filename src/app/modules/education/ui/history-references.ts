@@ -1,7 +1,11 @@
 import { inject } from '@angular/core';
 import {
   AuditReferences,
-  DefinitionApis,
+  NameSource,
+  RecordName,
+  RecordNames,
+  namesByIds,
+  namesOfAnyType,
   namesOfBranches,
   namesOfList,
   namesOfType,
@@ -9,12 +13,10 @@ import {
 } from '@shared';
 import { forkJoin, map, of, switchMap } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
-import { definitionNames } from './branch-scope';
 
 /** Where the names in the history of Education's records come from. Call in an injection context. */
 export function educationReferences(): AuditReferences {
   const api = inject(EducationApi);
-  const apis = inject(DefinitionApis);
   const term = namesOfList(() =>
     api.years(true).pipe(
       switchMap((years) => (years.length ? forkJoin(years.map((y) => api.year(y.id))) : of([]))),
@@ -41,34 +43,43 @@ export function educationReferences(): AuditReferences {
     SubjectId: namesOfType('education.subject'),
     Domains: namesOfType('catalog.domain'),
     SpecializationId: namesOfType('catalog.specialization'),
-    // A name is missing here past the first 200 groups, and for a subject that a grade has for one program only.
-    GroupId: namesOfList(
-      () => api.groups({ page: 1, pageSize: 200 }).pipe(map((page) => page.items)),
-      { leavesOutInactive: true },
-    ),
-    GradeSubjectId: namesOfList(
-      () =>
-        forkJoin([
-          api.gradeSubjects(null),
-          definitionNames(apis, 'education.grade'),
-          definitionNames(apis, 'education.subject'),
-        ]).pipe(
-          map(([all, grades, subjects]) =>
-            all.flatMap(({ id, gradeId, subjectId }) => {
-              const [grade, subject] = [grades.get(gradeId), subjects.get(subjectId)];
-              return grade && subject
-                ? [
-                    {
-                      id,
-                      nameAr: `${subject.nameAr} · ${grade.nameAr}`,
-                      nameEn: `${subject.nameEn} · ${grade.nameEn}`,
-                    },
-                  ]
-                : [];
-            }),
-          ),
-        ),
-      { leavesOutInactive: true },
-    ),
+    GroupId: namesByIds((ids) => api.groupNames(ids), { leavesOutHidden: true }),
+    GradeSubjectId: gradeSubjectNames(api),
   };
+}
+
+/** A grade subject is called by its subject and its grade, and by its program when it holds for that one only. */
+function gradeSubjectNames(api: EducationApi): NameSource {
+  const definitionNames = namesOfAnyType('education');
+  return (ids) =>
+    api.allGradeSubjects().pipe(
+      switchMap((all) => {
+        const parts = new Map(
+          all
+            .filter((one) => ids.includes(one.id))
+            .map(({ id, subjectId, gradeId, programId }) => [
+              id,
+              [subjectId, gradeId, ...(programId ? [programId] : [])],
+            ]),
+        );
+        const wanted = [...new Set([...parts.values()].flat())];
+        const none: RecordNames = new Map();
+        return (wanted.length ? definitionNames(wanted) : of(none)).pipe(
+          map((names) => {
+            const found = new Map<string, RecordName | null>();
+            for (const id of ids) {
+              const its = parts.get(id)?.map((part) => names.get(part));
+              if (!its) found.set(id, null);
+              else if (its.every((name) => !!name && 'nameAr' in name)) {
+                found.set(id, {
+                  nameAr: its.map((name) => name.nameAr).join(' · '),
+                  nameEn: its.map((name) => name.nameEn).join(' · '),
+                });
+              }
+            }
+            return found;
+          }),
+        );
+      }),
+    );
 }

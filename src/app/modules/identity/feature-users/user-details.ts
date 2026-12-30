@@ -26,7 +26,7 @@ import {
   resetPersonProfile,
   localPhone,
   namesOfBranches,
-  namesOfList,
+  namesByIds,
   namesOneByOne,
   Skeleton,
   LoadFailed,
@@ -328,11 +328,12 @@ export class UserDetailsPage implements OnInit {
   protected readonly failed = signal(false);
   protected readonly history = (page: number, pageSize: number) =>
     this.api.userHistory(this.userId(), page, pageSize);
+  private readonly listNames = namesByIds((ids) => this.api.listNames(ids));
   protected readonly references: AuditReferences = {
     RoleId: namesOneByOne((id) => this.api.role(id)),
     ScopeId: namesOfBranches(),
-    NationalityId: namesOfList(() => this.api.nationalities(), { leavesOutInactive: true }),
-    EducationLevelId: namesOfList(() => this.api.educationLevels(), { leavesOutInactive: true }),
+    NationalityId: this.listNames,
+    EducationLevelId: this.listNames,
   };
   /** The user is the page. */
   protected readonly describe = (_: AuditEntry, column: string) =>

@@ -25,6 +25,7 @@ import {
   GroupDetails,
   GroupInput,
   GroupItem,
+  GroupName,
   GroupStatus,
   Page,
   Requirement,
@@ -100,6 +101,13 @@ export class EducationApi {
     });
   }
 
+  /** Those of every program, and those that hold for all. */
+  allGradeSubjects(): Observable<GradeSubjectItem[]> {
+    return this.http.get<GradeSubjectItem[]>(`${this.base}/grade-subjects`, {
+      params: { allPrograms: true },
+    });
+  }
+
   /** A grade subject's scale and term components (students plan S15). */
   gradeSubjectScale(id: string): Observable<GradeSubjectScale> {
     return this.http.get<GradeSubjectScale>(`${this.base}/grade-subjects/${id}/scale`);
@@ -158,6 +166,11 @@ export class EducationApi {
     pageSize: number;
   }): Observable<Page<GroupItem>> {
     return this.http.get<Page<GroupItem>>(`${this.base}/groups`, { params: toParams(query) });
+  }
+
+  /** Groups by their ids, without those of a branch that this person may not see. */
+  groupNames(ids: readonly string[]): Observable<GroupName[]> {
+    return this.http.get<GroupName[]>(`${this.base}/groups/names`, { params: { ids } });
   }
 
   group(branchId: string, id: string): Observable<GroupDetails> {

@@ -9,6 +9,7 @@ import {
   EnrolmentItem,
   FamilyDetails,
   FamilyInput,
+  FamilyName,
   GeneralGradeItem,
   GroupOption,
   GroupResultRow,
@@ -177,6 +178,18 @@ export class StudentsApi {
 
   educationLevels(): Observable<NamedItem[]> {
     return this.http.get<NamedItem[]>(`${this.base}/lists/education-levels`);
+  }
+
+  /** Nationalities and education levels by their ids, inactive ones too. */
+  listNames(ids: readonly string[]): Observable<Omit<NamedItem, 'code'>[]> {
+    return this.http.get<Omit<NamedItem, 'code'>[]>(`${this.base}/lists/names`, {
+      params: { ids },
+    });
+  }
+
+  /** Families by their ids, without those that this person may not read. */
+  familyNames(ids: readonly string[]): Observable<FamilyName[]> {
+    return this.http.get<FamilyName[]>(`${this.base}/families/names`, { params: { ids } });
   }
 
   masteryLevels(): Observable<MasteryLevelItem[]> {
