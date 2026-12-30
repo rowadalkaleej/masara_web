@@ -23,6 +23,20 @@ import {
 export const RANGES = '/api/v1/catalog/age-ranges';
 export const TEMPLATES = '/api/v1/catalog/iep-templates';
 
+export const templateSettings = (months: number, familyRole: string) => ({
+  length: 'Months',
+  lengthMonths: months,
+  noticeDays: 14,
+  graceDays: 7,
+  behaviourPlan: 'Hidden',
+  transitionPlan: 'Hidden',
+  familyRole,
+  consultation: 'Hidden',
+  masteryRule: { sessions: 3, consecutive: true },
+  guardianSees: ['Progress'],
+  whenToUse: { ar: `خطة مدتها ${months}`, en: `For an IEP of ${months} months` },
+});
+
 /** Active ranges never overlap, so those of an earlier run make room. Its templates go too. */
 export async function deactivate(api: ApiAs, segment: string, prefix: string) {
   const { items } = await api.get<{ items: { id: string }[] }>(

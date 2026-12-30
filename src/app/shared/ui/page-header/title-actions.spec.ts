@@ -290,6 +290,14 @@ describe('the actions of a title bar', () => {
     expect(await page.inMore()).toEqual(['Edit', 'Photo']);
   });
 
+  it('call the menu by the name of what is always in it, and "More" with what finds no room', async () => {
+    const page = await open({ inBar: [print, close], inMenu: [edit], inMenuLabelKey: 'Change' });
+    expect(page.inBar()).toEqual(['Print', 'Close', 'Change']);
+    page.width.next({ matches: true });
+    await page.fixture.whenStable();
+    expect(page.inBar()).toEqual(['Print', 'common.more']);
+  });
+
   it('can have a menu of their own in the menu', async () => {
     let focused: Element | null = null;
     const page = await open({

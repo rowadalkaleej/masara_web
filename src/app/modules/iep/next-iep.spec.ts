@@ -50,7 +50,7 @@ const valueOf = (root: ParentNode, label: string) =>
 const facts = (p: Page) => p.el.querySelector<HTMLElement>('.facts')!;
 const menuItems = () => [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
 async function fromMenu(p: Page, item: string) {
-  await p.click(p.el.querySelector<HTMLElement>('app-page-header app-end-menu button'));
+  await p.click(p.el.querySelector<HTMLElement>('app-page-header [aria-haspopup=menu]'));
   await p.click(menuItems().find((i) => words(i) === item));
 }
 
@@ -634,7 +634,7 @@ describe('deleting a Draft', () => {
   it('sits in the menu beside cancelling, and not among the main buttons', async () => {
     const page = await openPlan(mistake);
     expect(page.button('iep.deletion.open')).toBeUndefined();
-    const menu = page.el.querySelector<HTMLElement>('app-end-menu button');
+    const menu = page.el.querySelector<HTMLElement>('app-page-header [aria-haspopup=menu]');
     expect(words(menu)).toContain('iep.ending.menuOfDraftOrDelete');
     await page.click(menu);
     expect(menuItems().map(words)).toEqual(['iep.ending.cancel.open', 'iep.deletion.open']);

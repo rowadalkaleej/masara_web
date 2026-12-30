@@ -43,7 +43,7 @@ const valueOf = (root: ParentNode, label: string) =>
   );
 const card = (p: Page) => p.el.querySelector<HTMLElement>('app-end-card')!;
 const menuButton = (p: Page) =>
-  p.el.querySelector<HTMLButtonElement>('app-page-header app-end-menu button');
+  p.el.querySelector<HTMLButtonElement>('app-page-header [aria-haspopup=menu]');
 const menuItems = () => [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
 
 /** Two presses: the menu, and what is in it. */
@@ -216,6 +216,14 @@ describe('the title bar of an IEP on a phone', () => {
     return { page: await openPlan(iep), width };
   }
 
+  /** With the key Escape. */
+  async function closeMenu(page: Page) {
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    Object.defineProperty(escape, 'keyCode', { value: 27 });
+    document.activeElement!.dispatchEvent(escape);
+    await page.render();
+  }
+
   it('has one button beside "More", which has the others first', async () => {
     const { page, width } = await openOnAPhone({
       ...{ ...activated, canEdit: true, canPrint: true, canPrepareNext: true },
@@ -230,6 +238,8 @@ describe('the title bar of an IEP on a phone', () => {
       'iep.ending.complete.open',
       'iep.ending.cancel.open',
     ]);
+
+    await closeMenu(page);
 
     // The phone is turned.
     width.next({ matches: false });
@@ -272,6 +282,55 @@ describe('the title bar of an IEP on a phone', () => {
     await page.click(menuButton(page));
     await page.click(menuItems().find((i) => words(i) === 'iep.next.prepare.open'));
     expect(asksFrom).toBe(menuButton(page));
+  });
+
+  it('keeps its open menu when it is turned, and has the focus on its button after it', async () => {
+    const { page, width } = await openOnAPhone({ ...activated, canEdit: true, canPrint: true });
+    await page.click(menuButton(page));
+    const before = menuItems().map(words);
+    const print = menuItems().find((i) => words(i) === 'iep.print.print')!;
+    print.focus();
+    width.next({ matches: false });
+    await page.render();
+    expect(menuItems().map(words)).toEqual(before);
+    expect(document.activeElement).toBe(print);
+
+    await closeMenu(page);
+    expect(words(menuButton(page))).toContain('iep.ending.menu');
+    expect(document.activeElement).toBe(menuButton(page));
+  });
+
+  it('has the focus on "More" when it was turned while it asks for the next IEP', async () => {
+    // The question itself, in place of its answer.
+    TestBed.overrideProvider(ConfirmService, { useFactory: () => new ConfirmService() });
+    const { page, width } = await openOnAPhone({ ...activated, canPrepareNext: true });
+    width.next({ matches: false });
+    await page.render();
+    const next = page.button('iep.next.prepare.open', page.el.querySelector('app-page-header')!)!;
+    next.focus();
+    await page.click(next);
+    expect(dialog()).not.toBeNull();
+    width.next({ matches: true });
+    await page.render();
+    await page.click(page.button('common.cancel', dialog()!));
+    await dialogGone(page);
+    expect(document.activeElement).toBe(menuButton(page));
+  });
+
+  it('has the focus on the menu when the next IEP can no longer be prepared', async () => {
+    const page = await openPlan({ ...activated, canPrepareNext: true });
+    const next = page.button('iep.next.prepare.open', page.el.querySelector('app-page-header')!)!;
+    next.focus();
+    await page.click(next);
+    // A browser takes the focus from a button that is disabled.
+    next.blur();
+    page.http
+      .expectOne(`${IEP}/next`)
+      .flush({ code: 'iep.new_draft.draft_exists', draftIepId: 'i8' }, CONFLICT[1]);
+    await page.render();
+    page.http.expectOne(IEP).flush(activated);
+    await page.render();
+    expect(document.activeElement).toBe(menuButton(page));
   });
 });
 

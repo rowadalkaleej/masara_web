@@ -16,6 +16,7 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
 import {
   AppDatePipe,
+  BarAction,
   DataTable,
   DataTableColumn,
   EmptyState,
@@ -23,6 +24,7 @@ import {
   PageHeader,
   PageQuery,
   Tag,
+  TitleActions,
   translationChanges,
 } from '@shared';
 import { filter } from 'rxjs';
@@ -59,27 +61,14 @@ import { ResponseTimeDialog } from './response-time-dialog';
     LiveNotice,
     MatButton,
     Tag,
+    TitleActions,
   ],
   template: `
     <app-page-header
       [title]="'conversations.inbox.title' | transloco"
       [subtitle]="branch | localName"
     >
-      <div actions>
-        @if (branch && isSupervisor()) {
-          <button matButton="outlined" type="button" (click)="openResponseTime()">
-            {{ 'conversations.responseTime.title' | transloco }}
-          </button>
-        }
-        @if (branch && supervises()) {
-          <a matButton="outlined" routerLink="/conversations/new">{{
-            'conversations.start.title' | transloco
-          }}</a>
-          <a matButton="filled" routerLink="/conversations/activity-request">{{
-            'conversations.activityRequest.title' | transloco
-          }}</a>
-        }
-      </div>
+      <app-title-actions actions [inBar]="actions()" />
     </app-page-header>
     <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
     @if (!branch) {
@@ -154,16 +143,40 @@ export class BranchInbox {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly scope = inject(SupervisorScope);
-  /** The others who read the inbox may not know the response time. */
-  protected readonly isSupervisor = this.scope.isSupervisor;
-  /** Only they ask the guardians to do activities. */
-  protected readonly supervises = this.scope.supervisesActiveBranch;
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
 
   // Read once: switching branch opens the page again. Following the switch here would ask for the new branch's inbox
   // before that, and a 404 would replace the page the switcher is about to reopen.
   protected readonly branch = inject(BranchContextService).activeBranch();
+  protected readonly actions = computed<BarAction[]>(() => {
+    if (!this.branch) return [];
+    const all: (BarAction | false)[] = [
+      // The others who read the inbox may not know the response time.
+      this.scope.isSupervisor() && {
+        key: 'response-time',
+        labelKey: 'conversations.responseTime.title',
+        run: () => this.openResponseTime(),
+      },
+      // Only they ask the guardians to do activities.
+      ...(this.scope.supervisesActiveBranch()
+        ? [
+            {
+              key: 'new-conversation',
+              labelKey: 'conversations.start.title',
+              link: '/conversations/new',
+            },
+            {
+              key: 'activity-request',
+              labelKey: 'conversations.activityRequest.title',
+              isMain: true,
+              link: '/conversations/activity-request',
+            },
+          ]
+        : []),
+    ];
+    return all.filter((action) => action !== false);
+  });
   // Query parameters (component input binding).
   readonly page = input<string>();
   readonly pageSize = input<string>();
@@ -237,7 +250,7 @@ export class BranchInbox {
     });
   }
 
-  protected openResponseTime(): void {
+  private openResponseTime(): void {
     this.dialog
       .open<ResponseTimeDialog, void, boolean>(ResponseTimeDialog, {
         width: '28rem',

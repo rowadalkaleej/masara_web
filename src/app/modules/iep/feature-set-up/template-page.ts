@@ -3,14 +3,13 @@ import {
   Component,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
 } from '@angular/core';
-import { MatButton } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, PageHeader, Tag } from '@shared';
+import { BarAction, LocalNamePipe, PageHeader, Tag, TitleActions } from '@shared';
 import { IepStudent, OfferedTemplate } from '../data-access/models';
 import { IEP_STYLES, IepNamesPipe, IepStudentLinePipe, IepTextPipe } from '../ui/iep-ui';
 import { SettingGroup } from '../ui/setting-group';
@@ -21,7 +20,6 @@ import { SETTING_GROUPS } from '../ui/setting-text';
   selector: 'app-template-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink,
     TranslocoPipe,
     PageHeader,
     LocalNamePipe,
@@ -30,20 +28,13 @@ import { SETTING_GROUPS } from '../ui/setting-text';
     IepTextPipe,
     SettingGroup,
     Tag,
-    MatButton,
+    TitleActions,
   ],
   host: { tabindex: '-1' },
   template: `
     @let o = template();
     <app-page-header [title]="o | localName" [subtitle]="student() | iepStudentLine">
-      <div actions>
-        <a matButton="outlined" [routerLink]="[]">{{ 'iep.setUp.back' | transloco }}</a>
-        @if (!chosen()) {
-          <button matButton="filled" type="button" [disabled]="busy()" (click)="use.emit()">
-            {{ 'iep.setUp.use' | transloco }}
-          </button>
-        }
-      </div>
+      <app-title-actions actions [inBar]="actions()" />
     </app-page-header>
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -112,6 +103,20 @@ export class TemplatePage {
   readonly error = input<string | null>(null);
   readonly use = output<void>();
 
+  protected readonly actions = computed<BarAction[]>(() => {
+    const back: BarAction = { key: 'back', labelKey: 'iep.setUp.back', link: [] };
+    if (this.chosen()) return [back];
+    return [
+      back,
+      {
+        key: 'use',
+        labelKey: 'iep.setUp.use',
+        isMain: true,
+        isDisabled: this.busy(),
+        run: () => this.use.emit(),
+      },
+    ];
+  });
   protected readonly groups = SETTING_GROUPS;
 
   constructor() {
