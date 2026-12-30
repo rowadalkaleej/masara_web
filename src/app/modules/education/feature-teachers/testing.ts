@@ -40,14 +40,13 @@ export const pageOf = (...items: unknown[]) => ({
   totalCount: items.length,
 });
 
-/** Opens a page of the module for someone with these permissions in Riyadh, over a mocked API, with keys as texts. */
+/** Opens a page of the module for someone with these permissions in Riyadh: the real services over a mocked API, with keys as texts. */
 export async function openEducation(
   url: string,
   permissions: string[],
   language: 'ar' | 'en' = 'ar',
   inBranch = true,
 ) {
-  const granted = new Set(permissions);
   TestBed.configureTestingModule({
     imports: [
       TranslocoTestingModule.forRoot({
@@ -86,32 +85,32 @@ export async function openEducation(
           },
         ],
       },
-      {
-        provide: AuthService,
-        useValue: {
-          accessToken: () => null,
-          isAuthenticated: () => false,
-          user: () => null,
-          permissions: () => granted,
-          permissionsBranchId: () => (inBranch ? 'ruh' : null),
-          hasPermission: (p: string | string[]) => [p].flat().every((code) => granted.has(code)),
-          hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
-        },
-      },
     ],
   });
   await TestBed.inject(LanguageService).use(language);
+  const http = TestBed.inject(HttpTestingController);
   const context = TestBed.inject(BranchContextService);
-  context.replace({
-    userId: 'me',
-    branches: [branch('ruh', 'الرياض', 'Riyadh'), branch('jed', 'جدة', 'Jeddah')],
-    activeBranchId: inBranch ? 'ruh' : null,
+  localStorage.clear();
+  const restored = TestBed.inject(AuthService).restore();
+  http.expectOne('/api/v1/identity/auth/refresh').flush({
+    ...{ accessToken: 't', expiresAt: new Date(Date.now() + 900_000).toISOString() },
+    user: { id: 'me', fullName: 'Sara', mustChangePassword: false },
   });
+  for (const [address, body] of [
+    [
+      'branches',
+      inBranch ? [branch('ruh', 'الرياض', 'Riyadh'), branch('jed', 'جدة', 'Jeddah')] : [],
+    ],
+    ['permissions', { branchId: inBranch ? 'ruh' : null, permissions }],
+  ] as const) {
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne((r) => r.url === `/api/v1/identity/me/${address}`).flush(body);
+  }
+  await restored;
   const harness = await RouterTestingHarness.create();
   await TestBed.inject(Router).navigateByUrl(url);
   harness.detectChanges();
   const el = harness.fixture.nativeElement as HTMLElement;
-  const http = TestBed.inject(HttpTestingController);
   const tick = async () => {
     await new Promise((resolve) => setTimeout(resolve));
     harness.detectChanges();
