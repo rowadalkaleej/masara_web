@@ -136,6 +136,20 @@ describe("a child's page in the parent area", () => {
     expect(el.querySelector('a[href="/my-children"]')).not.toBeNull();
   });
 
+  it('says that the child could not be read, never that there is none, and tries again', async () => {
+    const { el, http, settle } = await open(false, (r) =>
+      r.flush(null, { status: 503, statusText: 'Service Unavailable' }),
+    );
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('students.myChildren.title');
+    expect(el.textContent).not.toContain('students.myChildren.notFound');
+    el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+    await settle();
+    http.expectOne('/api/v1/students/my-children/s1').flush(child);
+    await settle();
+    expect(el.querySelector('h1')!.textContent.trim()).toBe('ليان');
+    expect(el.querySelector('app-load-failed')).toBeNull();
+  });
+
   it('says that the grades could not be read, never that there are none, and tries again', async () => {
     const { el, http, settle } = await open(false);
     [...el.querySelectorAll<HTMLElement>('[role=tab]')]

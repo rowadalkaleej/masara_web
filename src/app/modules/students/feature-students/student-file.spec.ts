@@ -69,6 +69,12 @@ describe('the student file', () => {
   const open = (...contributed: Provider[]) => openFile(student, ...contributed);
 
   async function openFile(shown: StudentDetails, ...contributed: Provider[]) {
+    const file = await create(shown, ...contributed);
+    expect(file.el.textContent).toContain('RA-1');
+    return file;
+  }
+
+  async function create(shown: StudentDetails, ...contributed: Provider[]) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -99,9 +105,7 @@ describe('the student file', () => {
     const fixture = TestBed.createComponent(StudentFile);
     fixture.componentRef.setInput('id', 's1');
     await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('RA-1');
-    return { fixture, el };
+    return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
   it('has the name of the student as its title', async () => {
@@ -206,6 +210,110 @@ describe('the student file', () => {
     it('has what another module adds beside the links while there is room, and no empty menu', async () => {
       const { el } = await open(may('other.send'), contributed('one'));
       expect(inBar(el)).toEqual(['studentLinks.one', 'studentActions.refer']);
+    });
+  });
+
+  describe('that could not be read', () => {
+    const unavailable = { status: 503, code: 'unexpected' };
+
+    async function openRead() {
+      const answers: Subject<StudentDetails>[] = [];
+      const { fixture, el } = await create(
+        student,
+        {
+          provide: StudentsApi,
+          useValue: {
+            ...reads,
+            nationalities: () => of([]),
+            setStatus: () => of(student),
+            student: () => {
+              answers.push(new Subject());
+              return answers.at(-1)!;
+            },
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => true,
+            permissions: () => new Set(),
+            hasPermission: (code: string) => code === 'students.students.manage',
+            hasPermissionAny: () => false,
+          },
+        },
+      );
+      const settle = () => fixture.whenStable();
+      return {
+        ...{ fixture, el, answers, settle },
+        press: async (root: ParentNode, selector: string, text: string) => {
+          [...root.querySelectorAll<HTMLElement>(selector)]
+            .find((e) => e.textContent.includes(text))!
+            .click();
+          await settle();
+        },
+        retry: async () => {
+          el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+          await settle();
+        },
+      };
+    }
+
+    it('says so and tries again, and says "not found" only when the API does', async () => {
+      const { el, answers, settle, retry } = await openRead();
+      expect(el.querySelector('app-skeleton')).not.toBeNull();
+      answers[0].error(unavailable);
+      await settle();
+      expect(el.textContent).not.toContain('students.file.notFound');
+      expect(el.querySelector('app-skeleton')).toBeNull();
+      await retry();
+      answers[1].error({ status: 404, code: 'students.student.not_found' });
+      await settle();
+      expect(el.querySelector('app-load-failed')).toBeNull();
+      expect(el.textContent).toContain('students.file.notFound');
+    });
+
+    it('stays as it was after a change, with the form that is open', async () => {
+      const { fixture, el, answers, settle, press, retry } = await openRead();
+      answers[0].next(student);
+      await settle();
+      await press(el, '[role=tab]', 'students.tabs.personal');
+      await vi.waitFor(async () => {
+        await settle();
+        expect(el.querySelector('app-file-personal button')).not.toBeNull();
+      });
+      await press(el, 'button', 'students.file.edit');
+      const city = el.querySelector<HTMLInputElement>('#birthCity')!;
+      city.value = 'جدة';
+      city.dispatchEvent(new Event('input'));
+
+      await press(el, '[actions] [aria-haspopup=menu]', 'common.more');
+      await press(document, '[mat-menu-item]', 'students.file.status');
+      await press(document, '[mat-menu-item]', 'students.statuses.Withdrawn');
+      answers[1].error(unavailable);
+      await settle();
+      expect(el.textContent).not.toContain('students.file.notFound');
+      expect(el.querySelector('h1')!.textContent.trim()).toBe('طالب');
+      expect(el.querySelector<HTMLInputElement>('#birthCity')!.value).toBe('جدة');
+      expect(fixture.componentInstance.hasUnsavedChanges()).toBe(true);
+
+      await retry();
+      answers[2].next({ ...student, status: 'Withdrawn' } as StudentDetails);
+      await settle();
+      expect(el.querySelector('app-load-failed')).toBeNull();
+      expect(el.querySelector('.meta')!.textContent).toContain('students.statuses.Withdrawn');
+      expect(el.querySelector<HTMLInputElement>('#birthCity')!.value).toBe('جدة');
+    });
+
+    it('does not show the student before', async () => {
+      const { fixture, el, answers, settle } = await openRead();
+      answers[0].next(student);
+      await settle();
+      fixture.componentRef.setInput('id', 's2');
+      await settle();
+      answers[1].error(unavailable);
+      await settle();
+      expect(el.textContent).not.toContain('RA-1');
+      expect(el.querySelector('app-load-failed')).not.toBeNull();
     });
   });
 

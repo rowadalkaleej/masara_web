@@ -1,12 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
-  signal,
   viewChildren,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatTab, MatTabContent, MatTabGroup } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
 import { MY_CHILD_CARDS } from '@core';
@@ -21,7 +20,7 @@ import {
   PageHeader,
   Skeleton,
 } from '@shared';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { answered } from '../data-access/answer';
 import { FamilyDetails, MyChildDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { GuardianCard } from '../feature-students/file-tabs';
@@ -146,6 +145,9 @@ export class MyChildren {
         <p>{{ 'students.myChildren.notFound' | transloco }}</p>
         <a routerLink="/my-children">{{ 'students.myChildren.title' | transloco }}</a>
       </div>
+    } @else if (file.failed()) {
+      <app-page-header [title]="'students.myChildren.title' | transloco" />
+      <app-load-failed (retry)="file.reload()" />
     }
     @if (child(); as d) {
       <app-page-header
@@ -315,24 +317,12 @@ export class MyChild implements HasUnsavedChanges {
   protected readonly cards = (inject(MY_CHILD_CARDS, { optional: true }) ?? []).flat();
   private readonly outlets = viewChildren(ExtensionOutlet);
   readonly id = input.required<string>();
-  protected readonly missing = signal(false);
-  protected readonly child = toSignal(
-    toObservable(this.id).pipe(
-      switchMap((id) =>
-        this.api.myChild(id).pipe(
-          map((d) => {
-            this.missing.set(false);
-            return d;
-          }),
-          catchError(() => {
-            this.missing.set(true);
-            return of(null);
-          }),
-        ),
-      ),
-    ),
-    { initialValue: null },
+  protected readonly file = Loaded.following(
+    () => answered(this.api.myChild(this.id()), 404),
+    this.id,
   );
+  protected readonly child = computed(() => this.file.value()?.given ?? null);
+  protected readonly missing = computed(() => this.file.value()?.given === null);
   protected readonly results = Loaded.following(() => this.api.myChildResults(this.id()));
 
   hasUnsavedChanges(): boolean {

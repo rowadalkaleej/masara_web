@@ -62,9 +62,14 @@ export class Loaded<T> implements LoadedView<T> {
    * then, as it answers another question. `read` gives null while something that it needs is not chosen.
    *
    * @param about What the value is about, such as the id of a student: while it stays the same, the old value stays until the new one comes.
+   * @param keepsLast After a failure too, beside `failed`.
    */
-  static following<T>(read: () => Observable<T> | null, about?: () => unknown): Loaded<T> {
-    const loaded = new Loaded(read);
+  static following<T>(
+    read: () => Observable<T> | null,
+    about?: () => unknown,
+    keepsLast = false,
+  ): Loaded<T> {
+    const loaded = new Loaded(read, undefined, keepsLast);
     let last: unknown;
     effect(() => {
       const request = read();

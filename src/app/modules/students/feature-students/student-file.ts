@@ -47,7 +47,7 @@ import {
   Skeleton,
 } from '@shared';
 import { catchError, combineLatest, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
-import { Answer, ifAllowed } from '../data-access/answer';
+import { Answer, answered, ifAllowed } from '../data-access/answer';
 import {
   FamilyName,
   EnrolmentItem,
@@ -130,6 +130,9 @@ const IN_BAR = 3;
         <p>{{ 'students.file.notFound' | transloco }}</p>
         <a routerLink="/students">{{ 'students.list.title' | transloco }}</a>
       </div>
+    }
+    @if (file.failed()) {
+      <app-load-failed (retry)="file.reload()" />
     }
     @if (student(); as s) {
       <app-page-header [title]="s | studentName" [subtitle]="s.studentNumber" [above]="above">
@@ -341,7 +344,7 @@ const IN_BAR = 3;
           </mat-tab>
         }
       </mat-tab-group>
-    } @else if (!notFound()) {
+    } @else if (!notFound() && !file.failed()) {
       <app-skeleton kind="form" />
     }
   `,
@@ -401,7 +404,6 @@ export class StudentFile implements HasUnsavedChanges {
   protected readonly above = [STUDENTS_ABOVE];
   private readonly reload = signal(0);
   protected readonly photoVersion = signal(0);
-  protected readonly notFound = signal(false);
   /** Those that can be set by hand. Suspending has an action of its own, and so has lifting it: a suspended student only leaves here. */
   protected readonly statuses = computed(() =>
     STUDENT_STATUSES.filter(
@@ -488,23 +490,17 @@ export class StudentFile implements HasUnsavedChanges {
     },
   );
 
-  protected readonly student = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) =>
-        this.api.student(id).pipe(
-          map((s) => {
-            this.notFound.set(false);
-            return s;
-          }),
-          catchError(() => {
-            this.notFound.set(true);
-            return of(null);
-          }),
-        ),
-      ),
-    ),
-    { initialValue: null },
+  /** After a failure the student that was read last stays, with a form that is open. */
+  protected readonly file = Loaded.following(
+    () => {
+      this.reload();
+      return answered(this.api.student(this.id()), 404);
+    },
+    this.id,
+    true,
   );
+  protected readonly student = computed(() => this.file.value()?.given ?? null);
+  protected readonly notFound = computed(() => this.file.value()?.given === null);
 
   /** The newest first. Read again with the file: each change of it gives another student. */
   protected readonly suspensions = Loaded.following(
