@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  signal,
-  OnInit,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
@@ -20,6 +12,7 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  ListSelect,
   Loaded,
   HasPermissionDirective,
   PageHeader,
@@ -28,10 +21,10 @@ import {
   translationChanges,
   AppDatePipe,
 } from '@shared';
+import { map } from 'rxjs';
 import { IdentityApi, UserListQuery } from '../data-access/identity.api';
-import { BranchOption, RoleListItem, UserListItem } from '../data-access/models';
+import { UserListItem } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { LocalNamePipe } from '../ui/local-name';
 
 type StatusFilter = 'active' | 'inactive' | null;
 
@@ -52,7 +45,6 @@ type StatusFilter = 'active' | 'inactive' | null;
     EmptyState,
     StatusBadge,
     HasPermissionDirective,
-    LocalNamePipe,
     MatButton,
     MatIcon,
     MatFormField,
@@ -60,6 +52,7 @@ type StatusFilter = 'active' | 'inactive' | null;
     MatInput,
     MatSelect,
     MatOption,
+    ListSelect,
   ],
   template: `
     <app-page-header
@@ -103,35 +96,25 @@ type StatusFilter = 'active' | 'inactive' | null;
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{ 'identity.users.role' | transloco }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="filters().roleId"
-            (ngModelChange)="update({ roleId: $event })"
-            [aria-label]="'identity.users.role' | transloco"
-          >
-            <mat-option [value]="null">{{ 'identity.users.allRoles' | transloco }}</mat-option>
-            @for (role of roles(); track role.id) {
-              <mat-option [value]="role.id">{{ role | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          [ngModel]="filters().roleId"
+          (ngModelChange)="update({ roleId: $event })"
+          [list]="roles"
+          [label]="'identity.users.role' | transloco"
+          [allText]="'identity.users.allRoles' | transloco"
+        />
       </div>
       <div class="filter">
         <span class="filter-label" aria-hidden="true">{{
           'identity.users.branch' | transloco
         }}</span>
-        <mat-form-field>
-          <mat-select
-            [ngModel]="filters().branchId"
-            (ngModelChange)="update({ branchId: $event })"
-            [aria-label]="'identity.users.branch' | transloco"
-          >
-            <mat-option [value]="null">{{ 'identity.users.allBranches' | transloco }}</mat-option>
-            @for (branch of branches(); track branch.id) {
-              <mat-option [value]="branch.id">{{ branch | localName }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-list-select
+          [ngModel]="filters().branchId"
+          (ngModelChange)="update({ branchId: $event })"
+          [list]="branches"
+          [label]="'identity.users.branch' | transloco"
+          [allText]="'identity.users.allBranches' | transloco"
+        />
       </div>
     </div>
 
@@ -197,7 +180,7 @@ type StatusFilter = 'active' | 'inactive' | null;
     }
   `,
 })
-export class UsersList implements OnInit {
+export class UsersList {
   private readonly api = inject(IdentityApi);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
@@ -212,8 +195,10 @@ export class UsersList implements OnInit {
   readonly sort = input<string>();
 
   protected readonly P = P;
-  protected readonly roles = signal<RoleListItem[]>([]);
-  protected readonly branches = signal<BranchOption[]>([]);
+  protected readonly roles = Loaded.now(() =>
+    this.api.roles({ page: 1, pageSize: 100, status: 'active' }).pipe(map((page) => page.items)),
+  );
+  protected readonly branches = Loaded.now(() => this.api.branches());
   private readonly translations = translationChanges();
 
   protected readonly lang = toSignal(this.transloco.langChanges$, {
@@ -255,15 +240,6 @@ export class UsersList implements OnInit {
     const query = this.filters();
     return this.api.users({ ...query, search: query.search?.trim() });
   });
-
-  ngOnInit(): void {
-    this.api
-      .roles({ page: 1, pageSize: 100, status: 'active' })
-      .subscribe({ next: (page) => this.roles.set(page.items), error: () => this.roles.set([]) });
-    this.api
-      .branches()
-      .subscribe({ next: (b) => this.branches.set(b), error: () => this.branches.set([]) });
-  }
 
   protected roleNames(row: UserListItem): string {
     const ar = this.lang() === 'ar';

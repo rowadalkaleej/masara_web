@@ -31,6 +31,7 @@ describe('HomeQueue', () => {
       children: [],
       myStudents: [],
       careTeamStudents: { items: [], totalCount: 0 },
+      failed: [],
     });
     fixture.componentRef.setInput('tasks', []);
     await fixture.whenStable();
@@ -80,6 +81,7 @@ describe('HomeQueue', () => {
       waitingConversations: 0,
       overviewBranches: [],
       reportsOfWhoLeft: [],
+      failed: [],
       myStudents: [],
       uncoveredCareTeams: [],
       appointmentsToDecide: [],
@@ -117,6 +119,7 @@ describe('HomeQueue', () => {
     };
 
     async function open(shown: HomeData) {
+      TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         imports: [
           HomeQueue,
@@ -160,6 +163,51 @@ describe('HomeQueue', () => {
       expect(links[0].textContent).toContain('RA-1');
     });
 
+    const words = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
+    const failures = (el: Element) => [...el.querySelectorAll('[role=alert]')].map(words);
+
+    it.each([
+      'students',
+      'mySections',
+      'myPendingObjectives',
+      'sessionsNeedingAction',
+      'worthALook',
+      'reportsOfWhoLeft',
+      'overview',
+      'appointmentsToDecide',
+      'uncoveredCareTeams',
+    ] as const)(
+      'never says that nothing waits when a part that makes tasks failed: %s',
+      async (part) => {
+        const nothing = { ...data, students: null, mySections: [], myPendingObjectives: [] };
+        const el = await open({ ...nothing, failed: [part] });
+        expect(el.textContent).not.toContain('home.empty.tasks');
+        expect(failures(el.querySelector('.s8')!)).toEqual(['home.failed.tasks']);
+        expect(failures((await open(nothing)).querySelector('.s8')!)).toEqual([]);
+      },
+    );
+
+    it('keeps the tasks that were read below the failure, without counting them', async () => {
+      const el = await open({ ...data, failed: ['worthALook'] });
+      expect(el.querySelectorAll('app-task-row')).toHaveLength(3);
+      expect(el.querySelector('.count-badge')).toBeNull();
+      expect(failures(el)).toEqual(['home.failed.tasks']);
+    });
+
+    it('says in their place that the students and the numbers could not be read', async () => {
+      const el = await open({
+        ...{ ...data, students: null, careTeamStudents: { items: [], totalCount: 0 } },
+        failed: ['students', 'careTeamStudents', 'myStudents'],
+      });
+      expect(failures(el.querySelector('.side')!)).toEqual([
+        'common.loadFailed',
+        'common.loadFailed',
+        'common.loadFailed',
+      ]);
+      expect(words(el.querySelector('.care-team h2')!)).toBe('home.careTeamStudents');
+      expect(el.textContent).toContain('home.quickLook');
+    });
+
     it('has no such list for who is on no care team', async () => {
       const el = await open({ ...data, careTeamStudents: { items: [], totalCount: 0 } });
       expect(el.querySelector('.care-team')).toBeNull();
@@ -191,6 +239,7 @@ describe('HomeQueue', () => {
       waitingConversations: 0,
       overviewBranches: [],
       reportsOfWhoLeft: [],
+      failed: [],
       myStudents: [],
       uncoveredCareTeams: [],
       appointmentsToDecide: [],
@@ -282,6 +331,31 @@ describe('HomeQueue', () => {
       seen.querySelectorAll('.cdk-visually-hidden, mat-icon').forEach((e) => e.remove());
       expect(seen.textContent!.replace(/\s+/g, ' ').trim()).toMatch(/7 .+ · (Speech|النطق)$/);
       expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
+    });
+
+    it('never says that there are no children when these could not be read', async () => {
+      const el = await open({ ...data, children: [], failed: ['children'] });
+      expect(el.textContent).not.toContain('home.empty.children');
+      expect(el.textContent).not.toContain('home.empty.tasks');
+      expect(el.querySelector('app-child-cards [role=alert]')!.textContent).toBe(
+        'common.loadFailed',
+      );
+    });
+
+    it.each([
+      { part: 'parentItemsToAnswer', isTask: true },
+      { part: 'activitiesToDo', isTask: true },
+      { part: 'unopenedReports', isTask: true },
+      { part: 'unopenedConversations', isTask: false },
+      { part: 'nextSessions', isTask: false },
+    ] as const)('says that a line of the cards may be missing: $part', async ({ part, isTask }) => {
+      const el = await open({ ...data, parentItemsToAnswer: [], failed: [part] });
+      expect(el.querySelectorAll('.child')).toHaveLength(2);
+      expect(el.querySelector('app-child-cards [role=alert]')!.textContent).toBe(
+        'home.failed.cards',
+      );
+      expect(el.textContent!.includes('home.failed.tasks')).toBe(isTask);
+      expect(el.textContent!.includes('home.empty.tasks')).toBe(!isTask);
     });
 
     it('has the questions among what needs them', async () => {

@@ -40,6 +40,14 @@ describe('NavBadgesService', () => {
     expect([...service.counts()]).toEqual([['/b', 2]]);
   });
 
+  it('keeps a count that could not be read again, until it is known', () => {
+    service.set({ '/a': 3, '/b': 2 });
+    service.set({ '/a': null, '/b': 0, '/c': null });
+    expect([...service.counts()]).toEqual([['/a', 3]]);
+    service.set({ '/a': 0 });
+    expect(service.counts().size).toBe(0);
+  });
+
   it('forgets every count at sign-out', () => {
     service.set({ '/a': 3 });
     service.clear();

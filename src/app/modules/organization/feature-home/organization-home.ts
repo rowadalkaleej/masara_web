@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
@@ -17,12 +10,15 @@ import {
   DataTableColumn,
   EmptyState,
   HasPermissionDirective,
+  LoadFailed,
+  Loaded,
   LocalNamePipe,
   PageHeader,
+  Skeleton,
   StatusBadge,
   translationChanges,
 } from '@shared';
-import { OrganizationOverview } from '../data-access/models';
+import { NEVER, catchError } from 'rxjs';
 import { OrganizationApi } from '../data-access/organization.api';
 import { P } from '../data-access/permissions';
 
@@ -45,6 +41,8 @@ import { P } from '../data-access/permissions';
     EmptyState,
     StatusBadge,
     LocalNamePipe,
+    LoadFailed,
+    Skeleton,
   ],
   template: `
     <app-page-header
@@ -59,7 +57,7 @@ import { P } from '../data-access/permissions';
       </div>
     </app-page-header>
 
-    @if (overview(); as o) {
+    @if (overview.value(); as o) {
       <section class="overview" [attr.aria-label]="'organization.overview.title' | transloco">
         <div class="totals">
           <div class="card total">
@@ -119,6 +117,10 @@ import { P } from '../data-access/permissions';
           <app-empty-state empty [title]="'organization.overview.empty' | transloco" />
         </app-data-table>
       </section>
+    } @else if (overview.failed()) {
+      <app-load-failed (retry)="overview.reload()" />
+    } @else if (mayView) {
+      <app-skeleton kind="list" />
     }
   `,
   styles: `
@@ -168,14 +170,23 @@ import { P } from '../data-access/permissions';
     }
   `,
 })
-export class OrganizationHome implements OnInit {
+export class OrganizationHome {
   private readonly api = inject(OrganizationApi);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly transloco = inject(TranslocoService);
   protected readonly P = P;
 
-  protected readonly overview = signal<OrganizationOverview | null>(null);
+  protected readonly mayView = this.auth.hasPermission(P.branchesView);
+  protected readonly overview = new Loaded(() =>
+    this.api.overview().pipe(
+      catchError((error: ApiError) => {
+        if (error.code !== 'organization.overview.organization_wide_only') throw error;
+        void this.router.navigate(['/organization/branches'], { replaceUrl: true });
+        return NEVER;
+      }),
+    ),
+  );
 
   private readonly translations = translationChanges();
   private readonly lang = toSignal(this.transloco.langChanges$, {
@@ -201,17 +212,7 @@ export class OrganizationHome implements OnInit {
     ];
   });
 
-  ngOnInit(): void {
-    if (!this.auth.hasPermission(P.branchesView)) {
-      return;
-    }
-    this.api.overview().subscribe({
-      next: (o) => this.overview.set(o),
-      error: (error: ApiError) => {
-        if (error.code === 'organization.overview.organization_wide_only') {
-          void this.router.navigate(['/organization/branches'], { replaceUrl: true });
-        }
-      },
-    });
+  constructor() {
+    if (this.mayView) this.overview.reload();
   }
 }

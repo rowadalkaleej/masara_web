@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { IepDayPipe } from '@modules/iep';
 import { StudentNamePipe } from '@modules/students';
-import { AppDatePipe, CountTextPipe, EmptyState, localText } from '@shared';
-import { childCards } from '../data-access/child-cards';
+import { AppDatePipe, CountTextPipe, EmptyState, LoadFailed, localText } from '@shared';
+import { childCards, linesFailed } from '../data-access/child-cards';
 import { HomeData, MyChild, NextSession } from '../data-access/models';
 
 /** For a guardian: a card for each child, with what is new, what the school asks and what comes this week. */
@@ -21,10 +21,16 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
     CountTextPipe,
     EmptyState,
     IepDayPipe,
+    LoadFailed,
     StudentNamePipe,
   ],
   template: `
     <h2>{{ 'home.myChildren' | transloco }}</h2>
+    @if (childrenFailed()) {
+      <app-load-failed (retry)="retry.emit()" />
+    } @else if (linesFailed()) {
+      <app-load-failed textKey="home.failed.cards" (retry)="retry.emit()" />
+    }
     <div class="cards">
       @for (card of cards(); track card.child.studentId) {
         @let c = card.child;
@@ -65,9 +71,11 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
           }
         </section>
       } @empty {
-        <section class="card">
-          <app-empty-state [title]="'home.empty.children' | transloco" />
-        </section>
+        @if (!childrenFailed()) {
+          <section class="card">
+            <app-empty-state [title]="'home.empty.children' | transloco" />
+          </section>
+        }
       }
     </div>
   `,
@@ -82,6 +90,10 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
       line-height: 24px;
       font-weight: 700;
       color: var(--color-primary-ink);
+    }
+    app-load-failed {
+      display: block;
+      margin-block-end: 12px;
     }
     .cards {
       display: grid;
@@ -159,9 +171,12 @@ import { HomeData, MyChild, NextSession } from '../data-access/models';
 })
 export class ChildCards {
   readonly data = input.required<HomeData>();
+  readonly retry = output<void>();
 
   protected readonly lang = inject(LanguageService).code;
   protected readonly cards = computed(() => childCards(this.data()));
+  protected readonly childrenFailed = computed(() => this.data().failed.includes('children'));
+  protected readonly linesFailed = computed(() => linesFailed(this.data()));
 
   /** An applicant has no grade yet. */
   protected placeOf(child: MyChild): string {

@@ -407,6 +407,7 @@
       "Subject": "Subject",
       "ClassTeacher": "Class teacher"
     },
+    "partFailed": "Part of this list could not be loaded.",
     "unassigned": "{{count}} slots have no lead teacher in this term.",
     "none": "Unassigned",
     "needsTeacher": "Needs a new teacher",

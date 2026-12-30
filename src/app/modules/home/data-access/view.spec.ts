@@ -53,6 +53,7 @@ const data = (): HomeData => ({
   waitingConversations: 0,
   overviewBranches: [],
   reportsOfWhoLeft: [],
+  failed: [],
   myStudents: [],
   uncoveredCareTeams: [],
   appointmentsToDecide: [],
@@ -128,12 +129,39 @@ describe('home branch view', () => {
     expect([counts['/home'], counts['/conversations/inbox']]).toEqual([home, inbox]);
   });
 
-  it('counts nothing at Home or the inbox when the numbers could not be read', () => {
+  it('has no count, not zero, for each menu entry whose part could not be read', () => {
+    const counts = badgeCounts(
+      {
+        ...data(),
+        students: null,
+        failed: [
+          'students',
+          'mySections',
+          'sessionsNeedingAction',
+          'unopenedReports',
+          'unopenedConversations',
+        ],
+      },
+      nobody,
+    );
+    expect(counts).toEqual({
+      '/home': 0,
+      '/students/scores': null,
+      '/students/results': null,
+      '/diagnosis': null,
+      '/iep/sessions': null,
+      '/my-children': null,
+      '/conversations': null,
+      '/conversations/inbox': 0,
+    });
+  });
+
+  it('has no count, not zero, at Home and the inbox when the numbers could not be read', () => {
     const counts = badgeCounts(
       { ...data(), overviewBranches: null, waitingConversations: null },
       working({ b1: [SUPERVISOR] }),
     );
-    expect([counts['/home'], counts['/conversations/inbox']]).toEqual([0, 0]);
+    expect([counts['/home'], counts['/conversations/inbox']]).toEqual([null, null]);
   });
 
   it('counts the sections assigned or returned to the user at Diagnosis', () => {

@@ -4,7 +4,7 @@ import {
   WorkBranches,
   supervisedBranch,
 } from './home.api';
-import { HomeData } from './models';
+import { HomeData, HomePart } from './models';
 
 /**
  * The branches the dashboard's numbers and lists come from (review 2026-12-11, finding 3). The home reads every
@@ -34,27 +34,32 @@ export function hasSpecialEducation(
 /**
  * Counts for the menu, keyed by route: score entry, results, the diagnosis sections to fill, the sessions that wait, new reports, and the
  * conversations. For a Supervisor also the students who wait for a decision in the branch that the home page shows. A number
- * that could not be read is left out.
+ * that could not be read is null.
  */
-export function badgeCounts(d: HomeData, context: WorkBranches): Record<string, number> {
+export function badgeCounts(d: HomeData, context: WorkBranches): Record<string, number | null> {
+  const read = (part: HomePart, count: number) => (d.failed.includes(part) ? null : count);
   const sum = (values: (number | null | undefined)[]) =>
     values.reduce<number>((n, v) => n + (v ?? 0), 0);
   const shown = supervisedBranch(context);
-  const home = context.holdsRole(HEAD_SUPERVISOR)
-    ? undefined
-    : d.overviewBranches?.find((b) => b.branchId === shown?.id);
+  const hasHome = shown && !context.holdsRole(HEAD_SUPERVISOR);
+  const home = d.overviewBranches?.find((b) => b.branchId === shown?.id);
   return {
-    '/home': home?.waitingForDecision ?? 0,
-    '/students/scores':
+    '/home': hasHome ? d.overviewBranches && (home?.waitingForDecision ?? 0) : 0,
+    '/students/scores': read(
+      'students',
       (d.students?.teaching ?? []).filter((t) => t.entered < t.students).length +
-      sum((d.students?.branches ?? []).map((b) => b.sheetsToApprove)),
-    '/students/results': sum((d.students?.branches ?? []).map((b) => b.yearResultsToApprove)),
-    '/diagnosis': d.mySections.length,
-    '/iep/sessions': d.sessionsNeedingAction.totalCount,
-    '/my-children': d.unopenedReports.length,
-    '/conversations': d.unopenedConversations.length,
+        sum((d.students?.branches ?? []).map((b) => b.sheetsToApprove)),
+    ),
+    '/students/results': read(
+      'students',
+      sum((d.students?.branches ?? []).map((b) => b.yearResultsToApprove)),
+    ),
+    '/diagnosis': read('mySections', d.mySections.length),
+    '/iep/sessions': read('sessionsNeedingAction', d.sessionsNeedingAction.totalCount),
+    '/my-children': read('unopenedReports', d.unopenedReports.length),
+    '/conversations': read('unopenedConversations', d.unopenedConversations.length),
     // The inbox is that of the active branch.
     '/conversations/inbox':
-      shown && shown.id === context.activeBranch()?.id ? (d.waitingConversations ?? 0) : 0,
+      shown && shown.id === context.activeBranch()?.id ? d.waitingConversations : 0,
   };
 }

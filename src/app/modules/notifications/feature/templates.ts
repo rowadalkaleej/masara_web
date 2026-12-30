@@ -12,7 +12,17 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, PageHeader, Skeleton, inlineApiErrorKey } from '@shared';
+import {
+  ConfirmService,
+  FormField,
+  HasUnsavedChanges,
+  LoadFailed,
+  Loaded,
+  PageHeader,
+  Skeleton,
+  UNSAVED,
+  inlineApiErrorKey,
+} from '@shared';
 import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifications.api';
 
 /**
@@ -75,6 +85,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
                 type="button"
                 class="key"
                 [attr.aria-current]="t.id === selected()?.id"
+                [disabled]="busy()"
                 (click)="pick(t)"
               >
                 {{ 'notifications.keys.' + keyName(t.key) | transloco }}
@@ -201,9 +212,10 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
     }
   `,
 })
-export class TemplatesPage {
+export class TemplatesPage implements HasUnsavedChanges {
   private readonly api = inject(NotificationsApi);
   private readonly notifications = inject(NotificationService);
+  private readonly confirm = inject(ConfirmService);
   protected readonly channels: Channel[] = ['Sms', 'InApp', 'Email', 'WhatsApp'];
   protected readonly channel = signal<Channel>('Sms');
   protected readonly selected = signal<TemplateItem | null>(null);
@@ -237,6 +249,10 @@ export class TemplatesPage {
     this.templates.reload();
   }
 
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
   protected keyName(key: string): string {
     return key.replace('.', '_');
   }
@@ -249,11 +265,18 @@ export class TemplatesPage {
 
   private openFirst(): void {
     const [first] = this.shown();
-    if (first) this.pick(first);
+    if (first) this.open(first);
     else this.selected.set(null);
   }
 
-  protected pick(t: TemplateItem): void {
+  /** What was typed in the open one and not saved is lost, so that is asked first. */
+  protected async pick(t: TemplateItem): Promise<void> {
+    if (t.id === this.selected()?.id) return;
+    if (this.form.dirty && !(await this.confirm.ask(UNSAVED))) return;
+    this.open(t);
+  }
+
+  private open(t: TemplateItem): void {
     this.selected.set(t);
     this.error.set(null);
     this.form.reset({
@@ -268,11 +291,15 @@ export class TemplatesPage {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     this.busy.set(true);
-    this.api.updateTemplate(t, this.form.getRawValue()).subscribe({
+    const sent = this.form.getRawValue();
+    this.api.updateTemplate(t, sent).subscribe({
       next: (saved) => {
         this.busy.set(false);
         this.notifications.success('notifications.templates.saved');
-        this.pick(saved);
+        // What was typed while it was saved stays, to be saved next.
+        const now = this.form.getRawValue();
+        if (JSON.stringify(now) === JSON.stringify(sent)) this.open(saved);
+        else this.selected.set(saved);
         this.templates.reload();
       },
       error: (e: ApiError) => {

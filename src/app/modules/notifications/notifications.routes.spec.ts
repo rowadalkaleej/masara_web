@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Translation, provideTransloco } from '@jsverse/transloco';
-import { EffectiveSettingsService, PortalLinks } from '@core';
+import { AuthService, EffectiveSettingsService, PortalLinks } from '@core';
+import { ConfirmService } from '@shared';
 import { Observable, Subject, config, of, throwError } from 'rxjs';
 import { NotificationsApi } from './data-access/notifications.api';
 import { notificationsRoutes } from './notifications.routes';
@@ -72,5 +73,55 @@ describe('notifications routes', () => {
     } finally {
       config.onUnhandledError = onUnhandledError;
     }
+  });
+
+  it('asks before typed texts of a template are left behind', async () => {
+    const ask = vi.fn(() => Promise.resolve(false));
+    const template = { id: 't1', key: 'iep.edited', channel: 'Sms', version: 1 };
+    const texts = { titleAr: 'ع', titleEn: 'T', bodyAr: 'نص', bodyEn: 'Text' };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'notifications', children: notificationsRoutes },
+          { path: 'home', children: [] },
+        ]),
+        provideTransloco({
+          config: {
+            availableLangs: ['en'],
+            defaultLang: 'en',
+            missingHandler: { logMissingKey: false },
+          },
+          loader: class {
+            getTranslation = () => of({});
+          },
+        }),
+        {
+          provide: AuthService,
+          useValue: {
+            hasBothPortals: () => false,
+            isAuthenticated: () => true,
+            hasPermission: () => true,
+            hasAnyPermission: () => true,
+          },
+        },
+        {
+          provide: NotificationsApi,
+          useValue: { templates: () => of([{ ...template, ...texts }]) },
+        },
+        { provide: ConfirmService, useValue: { ask } },
+      ],
+    });
+    const harness = await RouterTestingHarness.create('/notifications/templates');
+    const body = harness.routeNativeElement!.querySelector<HTMLTextAreaElement>('#tpl-bodyEn')!;
+    body.value = 'Our words';
+    body.dispatchEvent(new Event('input'));
+
+    await harness.navigateByUrl('/home');
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).url).toBe('/notifications/templates');
+
+    ask.mockResolvedValueOnce(true);
+    await harness.navigateByUrl('/home');
+    expect(TestBed.inject(Router).url).toBe('/home');
   });
 });

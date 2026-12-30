@@ -43,17 +43,20 @@ import { localName } from '../../pipes/local-name';
         [disabled]="disabled()"
         [errorStateMatcher]="errors"
         [value]="value()"
-        [canSelectNullableOptions]="false"
+        [canSelectNullableOptions]="!!allText()"
         (selectionChange)="choose($event.value)"
         (openedChange)="open.set($event)"
         (closed)="touched()"
         (blur)="open() || touched()"
       >
+        @if (allText(); as all) {
+          <mat-option [value]="null">{{ all }}</mat-option>
+        }
         <!-- The notice has no value, and must not be chosen.
              By index, so that the first entry takes over the option of the notice: when the active option of an open list
              goes away, the arrow keys skip the first entry. -->
         @for (item of options(); track $index) {
-          <mat-option [value]="item && idOf()(item)" [disabled]="!item">{{
+          <mat-option [value]="item ? idOf()(item) : undefined" [disabled]="!item">{{
             item ? textOf()(item) : notice
           }}</mat-option>
         }
@@ -93,6 +96,8 @@ export class ListSelect<T> implements ControlValueAccessor, DoCheck {
   readonly label = input('');
   /** Shown while nothing is chosen; the label when it is not given. */
   readonly placeholder = input('');
+  /** For a filter: the entry that stands for no choice, such as "All". It is always there, with the value null. */
+  readonly allText = input('');
   /** What to say when the list has no entries. */
   readonly emptyKey = input('common.nothingToChoose');
   readonly idOf = input<(item: T) => string>((item) => (item as { id: string }).id);
@@ -107,7 +112,7 @@ export class ListSelect<T> implements ControlValueAccessor, DoCheck {
   protected readonly value = signal<string | null>(null);
   protected readonly disabled = signal(false);
   protected readonly open = signal(false);
-  private changed: (value: string) => void = () => undefined;
+  private changed: (value: string | null) => void = () => undefined;
   protected touched: () => void = () => undefined;
 
   /** Why there is nothing to choose; empty when there are entries. */
@@ -149,7 +154,7 @@ export class ListSelect<T> implements ControlValueAccessor, DoCheck {
     this.value.set(value);
   }
 
-  registerOnChange(changed: (value: string) => void): void {
+  registerOnChange(changed: (value: string | null) => void): void {
     this.changed = changed;
   }
 
@@ -161,7 +166,7 @@ export class ListSelect<T> implements ControlValueAccessor, DoCheck {
     this.disabled.set(disabled);
   }
 
-  protected choose(id: string): void {
+  protected choose(id: string | null): void {
     this.value.set(id);
     this.changed(id);
     const item = this.list()

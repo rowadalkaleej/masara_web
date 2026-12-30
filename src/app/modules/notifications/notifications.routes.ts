@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { moduleTexts, permissionGuard, portalGuard } from '@core';
+import { unsavedChangesGuard } from '@shared';
 import { NP } from './data-access/notifications.api';
 
 /**
@@ -24,6 +25,7 @@ export const notificationsRoutes: Routes = [
           {
             path: '',
             canMatch: [permissionGuard(NP.templatesManage)],
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: () => import('./feature/templates').then((c) => c.TemplatesPage),
           },
         ],

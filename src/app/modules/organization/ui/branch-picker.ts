@@ -1,21 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { localName } from '@shared';
-import {
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  map,
-  of,
-  startWith,
-  switchMap,
-} from 'rxjs';
+import { LoadFailed, Loaded, localName } from '@shared';
+import { debounceTime, distinctUntilChanged, map, startWith } from 'rxjs';
 import { BranchListItem } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { PICKER_DEBOUNCE_MS } from './user-picker';
@@ -30,6 +22,7 @@ import { PICKER_DEBOUNCE_MS } from './user-picker';
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
+    LoadFailed,
     MatFormField,
     MatLabel,
     MatInput,
@@ -41,6 +34,7 @@ import { PICKER_DEBOUNCE_MS } from './user-picker';
     <mat-form-field class="picker">
       <mat-label>{{ label() }}</mat-label>
       <input
+        #input
         matInput
         [id]="inputId()"
         [formControl]="text"
@@ -53,15 +47,22 @@ import { PICKER_DEBOUNCE_MS } from './user-picker';
         [displayWith]="display"
         (optionSelected)="choose($event.option.value)"
       >
-        @for (branch of options(); track branch.id) {
-          <mat-option [value]="branch">
-            <span dir="ltr" class="code">{{ branch.code }}</span> {{ display(branch) }}
-          </mat-option>
-        } @empty {
-          <mat-option disabled>{{ 'organization.pickers.noMatch' | transloco }}</mat-option>
+        @if (found.value(); as page) {
+          @for (branch of page.items; track branch.id) {
+            <mat-option [value]="branch">
+              <span dir="ltr" class="code">{{ branch.code }}</span> {{ display(branch) }}
+            </mat-option>
+          } @empty {
+            <mat-option disabled>{{ 'organization.pickers.noMatch' | transloco }}</mat-option>
+          }
+        } @else if (found.loading()) {
+          <mat-option disabled>{{ 'common.loading' | transloco }}</mat-option>
         }
       </mat-autocomplete>
     </mat-form-field>
+    @if (found.failed()) {
+      <app-load-failed (retry)="input.focus(); found.reload()" />
+    }
   `,
   styles: `
     .picker {
@@ -86,30 +87,18 @@ export class BranchPicker {
 
   protected readonly text = new FormControl<string | BranchListItem>('', { nonNullable: true });
 
-  protected readonly options = toSignal(
-    this.text.valueChanges.pipe(
-      map((v) => (typeof v === 'string' ? v.trim() : null)),
-      startWith(''),
-      debounceTime(PICKER_DEBOUNCE_MS),
-      distinctUntilChanged(),
-      switchMap((term) =>
-        term === null
-          ? of([] as BranchListItem[])
-          : this.api
-              .branches({
-                page: 1,
-                pageSize: 20,
-                search: term,
-                status: this.includeInactive() ? null : 'active',
-                sort: 'code',
-              })
-              .pipe(
-                map((page) => page.items),
-                catchError(() => of([] as BranchListItem[])),
-              ),
-      ),
-    ),
-    { initialValue: [] as BranchListItem[] },
+  /** What is typed; null once a branch is chosen. */
+  private term: string | null = '';
+  protected readonly found = new Loaded(() =>
+    this.term === null
+      ? null
+      : this.api.branches({
+          page: 1,
+          pageSize: 20,
+          search: this.term,
+          status: this.includeInactive() ? null : 'active',
+          sort: 'code',
+        }),
   );
 
   constructor() {
@@ -119,6 +108,19 @@ export class BranchPicker {
         this.picked.emit(null);
       }
     });
+    this.text.valueChanges
+      .pipe(
+        map((v) => (typeof v === 'string' ? v.trim() : null)),
+        startWith(''),
+        debounceTime(PICKER_DEBOUNCE_MS),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((term) => {
+        this.term = term;
+        this.found.value.set(null);
+        this.found.reload();
+      });
   }
 
   protected display = (v: BranchListItem | string | null): string =>
