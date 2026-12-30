@@ -13,7 +13,6 @@ import {
   TitleActions,
   usageLabel,
   listAbove,
-  onPhone,
   Skeleton,
 } from '@shared';
 import { DefinitionHistory } from '@shared/definitions-ui';
@@ -92,7 +91,11 @@ export const ENTRY_STYLES = `
       <app-skeleton kind="form" />
     } @else {
       <app-page-header [title]="p.title()" [subtitle]="subtitle()" [above]="above()">
-        <app-title-actions actions [inBar]="actions()" />
+        <app-title-actions
+          actions
+          [inBar]="actions()"
+          [menuOrder]="['review', 'toggle', 'delete']"
+        />
       </app-page-header>
       <div class="alert alert-info">{{ i18n + '.note' | transloco }}</div>
       @if (!p.canManage()) {
@@ -211,14 +214,12 @@ export class EntryFrame {
   readonly subtitle = input<string>();
 
   protected readonly above = computed(() => listAbove(this.page().config(), this.types));
-  private readonly isPhone = onPhone();
-  /** The main one stands last. In the menu of a phone "Delete" does. */
+  /** The main one stands last. */
   protected readonly actions = computed<BarAction[]>(() => {
     const p = this.page();
     const entry = p.entry();
     if (!entry || p.editing()) return [];
     const isDisabled = p.busy();
-    const stateIcon = entry.isActive ? 'block' : 'check_circle';
     const all: (BarAction | false)[] = [
       p.canDelete() &&
         p.usageTotal() === 0 && {
@@ -234,8 +235,7 @@ export class EntryFrame {
           labelKey: entry.isActive
             ? 'definitions.actions.deactivate'
             : 'definitions.actions.activate',
-          // In the menu the others have one too.
-          icon: this.isPhone() ? stateIcon : undefined,
+          menuIcon: entry.isActive ? 'block' : 'check_circle',
           isDisabled,
           run: () => void p.toggle(entry),
         },
@@ -256,8 +256,7 @@ export class EntryFrame {
         run: () => p.edit(),
       },
     ];
-    const allowed = all.filter((action) => action !== false);
-    return this.isPhone() ? allowed.reverse() : allowed;
+    return all.filter((action) => action !== false);
   });
   protected readonly showHistory = signal(false);
   /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */

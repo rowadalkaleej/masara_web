@@ -44,7 +44,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
 import { LoadFailed } from '../load-failed/load-failed';
 import { BarAction } from '../page-header/title-menu';
 import { PageHeader } from '../page-header/page-header';
-import { TitleActions, onPhone } from '../page-header/title-actions';
+import { TitleActions } from '../page-header/title-actions';
 import { ReviewBadge } from '../review-badge/review-badge';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
@@ -91,7 +91,12 @@ type Child = DefinitionSummary & Pick<DefinitionListItem, 'links'>;
   template: `
     @if (details(); as d) {
       <app-page-header [title]="(d | localName) || d.code" [subtitle]="other(d)" [above]="above()">
-        <app-title-actions actions class="actions" [inBar]="titleActions()" />
+        <app-title-actions
+          actions
+          class="actions"
+          [inBar]="titleActions()"
+          [menuOrder]="['review', 'own', 'toggle']"
+        />
       </app-page-header>
 
       <div class="summary card">
@@ -624,15 +629,13 @@ export class DefinitionDetailsPage {
     const review = this.config().permissions.review;
     return !!review && this.auth.hasPermission(review);
   });
-  private readonly isPhone = onPhone();
-  /** The main one first. In the menu of a phone the review comes before the others. */
+  /** The main one first. */
   protected readonly titleActions = computed<BarAction[]>(() => {
     const d = this.details();
     if (!d) return [];
     const canManage = this.canManage();
     const { alwaysActive, moreActions } = this.config();
     const own = moreActions?.details;
-    const stateIcon = d.isActive ? 'block' : 'check_circle';
     const edit = canManage && {
       key: 'edit',
       labelKey: 'definitions.actions.edit',
@@ -646,8 +649,7 @@ export class DefinitionDetailsPage {
       !(d.isActive && alwaysActive?.(d)) && {
         key: 'toggle',
         labelKey: d.isActive ? 'definitions.actions.deactivate' : 'definitions.actions.activate',
-        // In the menu the others have one too.
-        icon: this.isPhone() ? stateIcon : undefined,
+        menuIcon: d.isActive ? 'block' : 'check_circle',
         run: () => void this.toggle(d),
       };
     const review = this.canReview() &&
@@ -657,9 +659,7 @@ export class DefinitionDetailsPage {
         icon: 'verified',
         run: () => void this.markReviewed(d),
       };
-    const all: (BarAction | false)[] = this.isPhone()
-      ? [edit, review, ofItsOwn, toggle]
-      : [edit, ofItsOwn, toggle, review];
+    const all: (BarAction | false)[] = [edit, ofItsOwn, toggle, review];
     return all.filter((action) => action !== false);
   });
   /** By the answer of the API: it asks for the permission in the whole organization, not in a branch. */

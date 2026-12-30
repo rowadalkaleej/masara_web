@@ -11,9 +11,11 @@ import {
   MOHAMED,
   applicant,
   asHeadSupervisor,
+  chooseMore,
   expect,
   expectNoViolations,
   newSession,
+  openMore,
   openYear,
   run,
   signIn,
@@ -137,21 +139,29 @@ function reportFor(status: string) {
   };
 }
 
-/** A page on a phone, with every button that it can have: those that stay in its title bar, and those in its menu "More". */
-interface OnAPhone {
+/** A page with every button that it can have: those that stay in its title bar on a phone, and those in its menu "More" there. */
+interface WithAllButtons {
   path: string;
   stays: string[];
   inMenu?: string[];
 }
 
-/** No fault in both languages, also with the menu open: the longer words of one can need a second row alone. The names are in English. */
-async function keepsTheRules(page: Page, pages: readonly OnAPhone[]): Promise<void> {
-  await page.setViewportSize({ width: 390, height: 900 });
+/**
+ * No fault in both languages, on a desktop, where all have room, and then on a phone, also with the menu open: the longer words of one
+ * can need a second row alone. The names are in English.
+ */
+async function keepsTheRules(page: Page, pages: readonly WithAllButtons[]): Promise<void> {
+  const buttons = page.locator('app-page-header [actions] :is(a, button)');
   for (const language of ['ar', 'en']) {
     await page.evaluate((lang) => localStorage.setItem('masara.lang', lang), language);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const { path, stays, inMenu = [] } of pages) {
+      expect(await faultsOf(page, [path]), `${language} at 1440 px`).toEqual([]);
+      await expect(buttons).toHaveCount(stays.length + inMenu.length);
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
     for (const { path, stays, inMenu } of pages) {
       expect(await faultsOf(page, [path]), language).toEqual([]);
-      const buttons = page.locator('app-page-header [actions] :is(a, button)');
       if (language === 'en') {
         await expect(buttons).toHaveText(inMenu ? [...stays, 'More'] : stays);
       }
@@ -462,9 +472,9 @@ test.describe('in Arabic', () => {
   });
 });
 
-test.describe('on a phone, a page with all the buttons that it can have keeps the design rules', () => {
+test.describe('a page with all the buttons that it can have keeps the design rules', () => {
   test('a catalog entry, whose menu gets the focus back', async ({ page, request }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const head = await asHeadSupervisor(page, request, 'design-entries');
     const { items } = await head.get<{ items: { id: string }[] }>(
       '/api/v1/catalog/checklists?status=active&page=1&pageSize=1',
@@ -495,6 +505,19 @@ test.describe('on a phone, a page with all the buttons that it can have keeps th
     await page.getByRole('menuitem', { name: 'Deactivate' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
+
+    // The phone is turned while the menu is open, and then while the question is.
+    await openMore(page);
+    await page.setViewportSize({ width: 900, height: 390 });
+    await expect(page.getByRole('menuitem')).toHaveText(['Mark reviewed', 'Deactivate', 'Delete']);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Mark reviewed' })).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
+    await chooseMore(page, 'Deactivate');
+    await page.setViewportSize({ width: 900, height: 390 });
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('button', { name: 'Deactivate' })).toBeFocused();
     await deactivate(head, RANGES, 'DSGA');
   });
 
@@ -503,7 +526,7 @@ test.describe('on a phone, a page with all the buttons that it can have keeps th
     request,
     browser,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const { conversation: path } = await askedByAFather(request, {
       ...{ about: 'DesignActions', father: 'design-actions-father', offset: 300 },
     });
@@ -519,6 +542,7 @@ test.describe('on a phone, a page with all the buttons that it can have keeps th
   });
 
   test('a progress report, as a Draft and published', async ({ page }) => {
+    test.setTimeout(120_000);
     await page.route('**/api/v1/iep/reports/*', (route) =>
       route.fulfill({ json: reportFor(route.request().url().split('/').at(-1)!) }),
     );
@@ -535,9 +559,14 @@ test.describe('on a phone, a page with all the buttons that it can have keeps th
         inMenu: ['Withdraw', 'Publish an updated version'],
       },
     ]);
+
+    await page.goto('/iep/reports/Draft?view=guardian');
+    await page.getByRole('link', { name: 'Back to the report' }).press('Enter');
+    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
   });
 
   test('a group and a teacher, whose two have room', async ({ page, request }) => {
+    test.setTimeout(120_000);
     const [group, teacher] = await pagesOfGroupAndTeacher(await ApiAs.signIn(request, AHMED));
     await signIn(page, AHMED);
     await switchBranch(page, /Riyadh/);

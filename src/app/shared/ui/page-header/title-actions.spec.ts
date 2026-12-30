@@ -1,10 +1,15 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
 import { BehaviorSubject, EMPTY } from 'rxjs';
 import { TitleActions } from './title-actions';
+
+@Component({ template: '<button>Yes</button>' })
+class Question {}
 
 /** The buttons of a title bar on a wide screen, or on a phone that can be turned. */
 async function open(inputs: Record<string, unknown>, { isPhone = false } = {}) {
@@ -43,14 +48,26 @@ async function open(inputs: Record<string, unknown>, { isPhone = false } = {}) {
       await fixture.whenStable();
       return textsOf(document.querySelectorAll('[mat-menu-item]'));
     },
+    /** With the key Escape. */
+    closeMenu: async () => {
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+      Object.defineProperty(escape, 'keyCode', { value: 27 });
+      document.activeElement!.dispatchEvent(escape);
+      await fixture.whenStable();
+    },
     /** From the open menu. */
     choose: async (text: string) => {
-      const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
-      items.find((item) => item.textContent!.trim() === text)!.click();
+      itemOf(text).click();
       await fixture.whenStable();
     },
   };
 }
+
+/** In the open menu. */
+const itemOf = (text: string) =>
+  [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')].find(
+    (item) => item.textContent!.trim() === text,
+  )!;
 
 const print = { key: 'print', labelKey: 'Print', icon: 'print', link: '/print' };
 const close = { key: 'close', labelKey: 'Close', run: () => undefined };
@@ -70,12 +87,13 @@ describe('the actions of a title bar', () => {
   });
 
   it('leave the main one beside "More" on a phone, which has the others in their order', async () => {
-    const { fixture, width, inBar, inMore } = await open(
+    const { fixture, width, inBar, inMore, closeMenu } = await open(
       { inBar: [print, close, edit] },
       { isPhone: true },
     );
     expect(inBar()).toEqual(['Edit', 'common.more']);
     expect(await inMore()).toEqual(['Print', 'Close']);
+    await closeMenu();
 
     // The phone is turned.
     width.next({ matches: false });
@@ -138,6 +156,106 @@ describe('the actions of a title bar', () => {
     await fixture.whenStable();
     expect(more()).toBeNull();
     expect(document.activeElement).toBe(el.querySelector('.print'));
+  });
+
+  it('give the focus to "More" when the button that had it moves into the menu', async () => {
+    const back = { key: 'view', labelKey: 'Back', run: () => undefined };
+    const { fixture, el, more } = await open({ inBar: [back] }, { isPhone: true });
+    el.querySelector('button')!.focus();
+    fixture.componentRef.setInput('inBar', [back, edit]);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(more());
+  });
+
+  it('take the focus from an open menu when nothing is left for it', async () => {
+    const { fixture, el, more, inMore } = await open({ inBar: [print, close] }, { isPhone: true });
+    await inMore();
+    itemOf('Close').focus();
+    fixture.componentRef.setInput('inBar', [print]);
+    await fixture.whenStable();
+    expect(more()).toBeNull();
+    expect(document.activeElement).toBe(el.querySelector('.print'));
+  });
+
+  it('stay in an open menu until it is closed, also when they have room again', async () => {
+    const page = await open({ inBar: [print, close, edit], roomOnPhone: 2 }, { isPhone: true });
+    await page.inMore();
+    itemOf('Close').focus();
+    page.fixture.componentRef.setInput('inBar', [print, close]);
+    await page.fixture.whenStable();
+    expect(page.inBar()).toEqual(['Print', 'common.more']);
+    expect(document.activeElement).toBe(itemOf('Close'));
+
+    await page.closeMenu();
+    expect(page.inBar()).toEqual(['Print', 'Close']);
+    expect(document.activeElement).toBe(page.el.querySelector('.close'));
+  });
+
+  it('stay in an open menu while the phone is turned, and take the focus after it', async () => {
+    const page = await open({ inBar: [print, close, edit] }, { isPhone: true });
+    await page.inMore();
+    itemOf('Close').focus();
+    page.width.next({ matches: false });
+    await page.fixture.whenStable();
+    expect(page.inBar()).toEqual(['Edit', 'common.more']);
+    expect(document.activeElement).toBe(itemOf('Close'));
+
+    await page.closeMenu();
+    expect(page.inBar()).toEqual(['Print', 'Close', 'Edit']);
+    expect(document.activeElement).toBe(page.el.querySelector('.close'));
+  });
+
+  it.each([
+    ['its own button', { isPhone: true, after: '.close' }],
+    ['"More"', { isPhone: false, after: '[aria-haspopup=menu]' }],
+  ])('have %s focused after a dialog when the phone was turned', async (_, { isPhone, after }) => {
+    let dialog!: MatDialogRef<Question>;
+    const run = () => (dialog = TestBed.inject(MatDialog).open(Question));
+    const page = await open({ inBar: [print, { ...close, run }, edit] }, { isPhone });
+    if (isPhone) {
+      await page.inMore();
+      // As with a finger: not every browser gives the focus to what is pressed.
+      await page.choose('Close');
+    } else {
+      const button = page.el.querySelector<HTMLElement>('.close')!;
+      button.focus();
+      button.click();
+    }
+    await vi.waitFor(() => expect(document.activeElement!.textContent).toBe('Yes'));
+    page.width.next({ matches: !isPhone });
+    await page.fixture.whenStable();
+    expect(document.activeElement!.textContent).toBe('Yes');
+
+    dialog.close();
+    await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
+    expect(document.activeElement).toBe(page.el.querySelector(after));
+  });
+
+  it('keep the focus in an open menu whose focused one goes away', async () => {
+    const page = await open({ inBar: [print, close, edit] }, { isPhone: true });
+    await page.inMore();
+    itemOf('Close').focus();
+    page.fixture.componentRef.setInput('inBar', [print, edit]);
+    await page.fixture.whenStable();
+    expect(document.activeElement).toBe(itemOf('Print'));
+  });
+
+  it('give the focus to the main one when the button that had it goes away', async () => {
+    const { fixture, el } = await open({ inBar: [print, close, edit] });
+    el.querySelector<HTMLElement>('.close')!.focus();
+    fixture.componentRef.setInput('inBar', [print, edit]);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('.edit'));
+  });
+
+  it('leave the focus alone when somebody pressed another place of the page since', async () => {
+    const { fixture, el } = await open({ inBar: [print, close, edit] });
+    el.querySelector<HTMLElement>('.close')!.focus();
+    el.querySelector<HTMLElement>('.close')!.blur();
+    document.body.click();
+    fixture.componentRef.setInput('inBar', [print, edit]);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('leave the focus alone when somebody is elsewhere on the page', async () => {

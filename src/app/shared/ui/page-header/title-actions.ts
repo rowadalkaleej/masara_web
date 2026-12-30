@@ -2,14 +2,12 @@ import { BreakpointObserver } from '@angular/cdk/layout';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  Injector,
   Signal,
-  afterNextRender,
   computed,
-  effect,
   inject,
   input,
+  linkedSignal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
@@ -17,6 +15,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { map } from 'rxjs';
+import { keepFocus } from './title-focus';
 import { BarAction, MenuAction, TitleMenu } from './title-menu';
 
 /** Where a row of a list becomes a card too. */
@@ -47,6 +46,7 @@ export function onPhone(): Signal<boolean> {
           [matButton]="a.isMain ? 'filled' : 'outlined'"
           type="button"
           [class]="a.key"
+          [attr.data-action]="a.key"
           [disabled]="a.isDisabled"
           (click)="a.run()"
         >
@@ -59,6 +59,7 @@ export function onPhone(): Signal<boolean> {
         <a
           [matButton]="a.isMain ? 'filled' : 'outlined'"
           [class]="a.key"
+          [attr.data-action]="a.key"
           [routerLink]="a.link"
           [queryParams]="a.queryParams"
         >
@@ -79,6 +80,8 @@ export class TitleActions {
   readonly inBar = input.required<readonly BarAction[]>();
   /** What is always in the menu, after what finds no room. */
   readonly inMenu = input<readonly MenuAction[]>([]);
+  /** The keys of those that find no room, in the order of the menu, where that is not the order of the bar. */
+  readonly menuOrder = input<readonly string[]>([]);
   /** How many have room on a wide screen. */
   readonly room = input(Infinity);
   /** The key of the one that stays beside the menu on a phone, where that is not the main one or else the first. */
@@ -86,29 +89,37 @@ export class TitleActions {
   /** So many have room on a phone when there is nothing for the menu. */
   readonly roomOnPhone = input(1);
 
-  private readonly isPhone = onPhone();
+  private readonly titleMenu = viewChild(TitleMenu);
+  private readonly staying = computed<BarAction | undefined>(() => {
+    const all = this.inBar();
+    const named = all.find(({ key }) => key === this.stays());
+    return named ?? all.find(({ isMain }) => isMain) ?? all[0];
+  });
+  /** An open menu stays until it is closed, with the bar as it is. */
+  private readonly isMenuOpen = computed(() => this.titleMenu()?.isOpen() ?? false);
+  private readonly isNarrow = onPhone();
+  private readonly isPhone = linkedSignal<{ now: boolean; stays: boolean }, boolean>({
+    source: () => ({ now: this.isNarrow(), stays: this.isMenuOpen() }),
+    computation: ({ now, stays }, before) => (stays && before ? before.value : now),
+  });
   protected readonly buttons = computed(() => {
     const all = this.inBar();
     if (!this.isPhone()) return all.slice(0, this.room());
-    if (all.length <= this.roomOnPhone() && !this.inMenu().length) return all;
-    const named = all.find(({ key }) => key === this.stays());
-    const stays = named ?? all.find(({ isMain }) => isMain) ?? all[0];
-    return all.filter((a) => a === stays);
+    const isEnough = all.length <= this.roomOnPhone() && !this.inMenu().length;
+    if (isEnough && !this.isMenuOpen()) return all;
+    return all.filter((a) => a === this.staying());
   });
-  protected readonly menu = computed<MenuAction[]>(() => [
-    ...this.inBar().filter((a) => !this.buttons().includes(a)),
-    ...this.inMenu(),
-  ]);
+  protected readonly menu = computed<MenuAction[]>(() => {
+    const order = this.menuOrder();
+    const withoutRoom = this.inBar()
+      .filter((a) => !this.buttons().includes(a))
+      .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+      .map((a) => ({ ...a, icon: a.menuIcon ?? a.icon }));
+    return [...withoutRoom, ...this.inMenu()];
+  });
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const injector = inject(Injector);
-    // What was chosen in the menu can leave nothing there. Then the menu goes away with the focus, and the button beside it takes it.
-    effect(() => {
-      const hasMenu = this.menu().length > 0;
-      const menu = host.querySelector('app-title-menu');
-      if (hasMenu || !menu?.contains(document.activeElement)) return;
-      afterNextRender(() => (host.lastElementChild as HTMLElement | null)?.focus(), { injector });
-    });
+    const { buttons, menu, titleMenu, staying } = this;
+    keepFocus({ buttons, menu, titleMenu, staying });
   }
 }
