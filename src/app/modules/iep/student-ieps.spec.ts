@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { IEP_STUDENT_LINKS } from './iep.extensions';
 import { draft, summary } from './testing/iep-data';
 import { API, TEAM, openIep, readOnlyTeam } from './testing/open-iep';
+import { arrivedAt } from './testing/page-actions';
 
 const LIST = `${API}/students/s1/ieps`;
 
@@ -92,8 +93,8 @@ describe("the student's IEPs", () => {
       expect(post.request.body).toBeNull();
       expect(page.button(NEW)!.disabled).toBe(true);
       post.flush({ ...draft, id: 'i7' }, { status: 201, statusText: 'Created' });
-      await page.render();
-      expect(page.router.url).toBe('/iep/ieps/i7');
+      // The page of the IEP is loaded first, which takes longer on a busy computer.
+      await arrivedAt(page, '/iep/ieps/i7');
     });
 
     it('makes none when the answer is no', async () => {
