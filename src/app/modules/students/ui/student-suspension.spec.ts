@@ -99,6 +99,29 @@ describe('suspending on the student file', () => {
     expect(notice.textContent).not.toContain('An older reason');
   });
 
+  it('says of who set and who lifted it that the name is not available when the reader may not know, and nothing when nobody did', async () => {
+    const hidden = { ...over, suspendedByName: null, endedByName: null };
+    const { el } = await open(
+      'Suspended',
+      [SP.auditView],
+      [
+        { ...standing, suspendedByName: null, isSuspendedByHidden: true },
+        { ...hidden, isEndedByHidden: true },
+      ],
+    );
+    const who = (list: Element) =>
+      [...list.querySelectorAll('.muted')].map((p) =>
+        p.textContent.includes('audit.nameUnavailable'),
+      );
+    expect(who(el.querySelector('app-suspensions')!)).toEqual([true]);
+
+    [...el.querySelectorAll<HTMLElement>('[role=tab]')]
+      .find((tab) => tab.textContent.includes('students.tabs.history'))!
+      .click();
+    await vi.waitFor(() => expect(el.querySelectorAll('app-suspensions')).toHaveLength(2));
+    expect(who([...el.querySelectorAll('app-suspensions')].at(-1)!)).toEqual([true, false, true]);
+  });
+
   it('lifts it after a question', async () => {
     const { el, choose, offered, sent, read, asked } = await open('Suspended');
     expect(await offered()).toEqual([...MANAGE, `${T}.lift`]);

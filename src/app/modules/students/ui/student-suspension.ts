@@ -112,7 +112,9 @@ export function suspensionActions({
               <p class="muted">
                 {{ 'students.suspension.from' | transloco }}
                 <bdi dir="ltr">{{ s.suspendedAt | appDate: 'datetime' }}</bdi>
-                @if (s.suspendedByName) {
+                @if (s.isSuspendedByHidden) {
+                  · {{ 'audit.nameUnavailable' | transloco }}
+                } @else if (s.suspendedByName) {
                   · <bdi>{{ s.suspendedByName }}</bdi>
                 }
               </p>
@@ -120,7 +122,9 @@ export function suspensionActions({
                 <p class="muted">
                   {{ 'students.suspension.ended' | transloco }}
                   <bdi dir="ltr">{{ s.endedAt | appDate: 'datetime' }}</bdi>
-                  @if (s.endedByName) {
+                  @if (s.isEndedByHidden) {
+                    · {{ 'audit.nameUnavailable' | transloco }}
+                  } @else if (s.endedByName) {
                     · <bdi>{{ s.endedByName }}</bdi>
                   }
                 </p>
