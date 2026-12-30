@@ -149,18 +149,16 @@ describe('a report request', () => {
       expect(page.success).toHaveBeenCalledWith('conversations.reportRequest.remove.done');
     });
 
-    it.each([
-      ['conversations.conversation.refresh', { canClose: false }],
-      ['common.more', { canReadAudit: true, canActOnHistory: true }],
-    ])('gives the focus to %s on a phone once the line is gone', async (button, may) => {
+    it('gives the focus to "Refresh" on a phone once the line is gone, also beside the menu', async () => {
       const page = await open(
-        { ...forSupervisor, ...may, lines: [linkedReport] },
+        { ...forSupervisor, canReadAudit: true, canActOnHistory: true, lines: [linkedReport] },
         { isPhone: true },
       );
       buttonIn(page.line()!, NAME)!.focus();
       await page.press(NAME);
       expect(page.line()).toBeNull();
-      expect(document.activeElement).toBe(buttonIn(page.el, button));
+      expect(buttonIn(page.el, 'common.more')).toBeDefined();
+      expect(document.activeElement).toBe(buttonIn(page.el, 'conversations.conversation.refresh'));
     });
 
     it('names the report and what happens before it takes the report out', async () => {

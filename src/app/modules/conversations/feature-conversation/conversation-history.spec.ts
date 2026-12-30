@@ -269,10 +269,10 @@ describe('history actions on a conversation', () => {
       expect(inBar()).toEqual([AUDIT, CLOSE, REFRESH]);
     });
 
-    it('stand in the menu "More", with all but the first', async () => {
+    it('stand in the menu "More", with all but "Refresh"', async () => {
       const { inBar, inMore } = await openOnAPhone(all);
-      expect(inBar()).toEqual([AUDIT, 'common.more']);
-      expect(await inMore()).toEqual([MOVE, HIDE, CLOSE, REFRESH]);
+      expect(inBar()).toEqual([REFRESH, 'common.more']);
+      expect(await inMore()).toEqual([AUDIT, MOVE, HIDE, CLOSE]);
     });
 
     it('give the focus to "Refresh" once the conversation is hidden, and need no menu any more', async () => {

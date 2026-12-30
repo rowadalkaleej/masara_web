@@ -99,8 +99,6 @@ const MY_CHILDREN_TIMEOUT_MS = 30_000;
 const READ_TIMEOUT_MS = 30_000;
 /** Enough of a message to have been shown: half of it, or half of the screen for a long one. */
 const SHOWN_PART = 0.5;
-/** "Refresh" is always there to take the focus. On a phone it can be in the menu of the title bar. */
-const REFRESH = '.refresh, app-title-menu button';
 
 /** A conversation, for the guardians and the Supervisors alike: its messages, oldest first, and a box to reply for those
  * who may. What the others do shows by itself, and leaves the person where they are. */
@@ -142,7 +140,7 @@ const REFRESH = '.refresh, app-title-menu button';
         [above]="above()"
       >
         <!-- A phone has room for the three of a Supervisor, and not for the five of the Head Supervisor. -->
-        <app-title-actions actions stays="audit" [inBar]="actions()" [roomOnPhone]="3" />
+        <app-title-actions actions stays="refresh" [inBar]="actions()" [roomOnPhone]="3" />
       </app-page-header>
       <app-live-notice [problem]="liveProblem()" (resumed)="live.resume()" />
       @if (failed()) {
@@ -891,7 +889,7 @@ export class ConversationPage {
         if (visit === this.visit) {
           this.closing.set(false);
           // The button that had the focus goes away.
-          this.moveFocusFrom('.close', REFRESH);
+          this.moveFocusFrom('.close', '.refresh');
         }
         if (this.id() === id) this.refresh();
       },
@@ -943,7 +941,7 @@ export class ConversationPage {
           this.actionError.set(silentErrorKey(result.error));
         }
         // The button that opened the dialog may go away.
-        this.moveFocusFrom(`.${action}-conversation`, REFRESH);
+        this.moveFocusFrom(`.${action}-conversation`, '.refresh');
         this.refresh();
       });
   }
@@ -1002,7 +1000,7 @@ export class ConversationPage {
   protected reportRemoved({ id }: ReportLine): void {
     this.conversation.update((c) => c && { ...c, lines: c.lines.filter((l) => l.id !== id) });
     // The button that had the focus went with the line.
-    this.moveFocusFrom('.remove-report', REFRESH);
+    this.moveFocusFrom('.remove-report', '.refresh');
     this.refresh();
   }
 

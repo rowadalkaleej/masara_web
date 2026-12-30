@@ -514,10 +514,8 @@ test.describe('on a phone, a page with all the buttons that it can have keeps th
     await hessa.context().close();
 
     await asHeadSupervisor(page, request, 'design-actions');
-    const history = ['Move to another student', 'Hide conversation'];
-    await keepsTheRules(page, [
-      { path, stays: ['Audit'], inMenu: [...history, 'Close conversation', 'Refresh'] },
-    ]);
+    const inMenu = ['Audit', 'Move to another student', 'Hide conversation', 'Close conversation'];
+    await keepsTheRules(page, [{ path, stays: ['Refresh'], inMenu }]);
   });
 
   test('a progress report, as a Draft and published', async ({ page }) => {

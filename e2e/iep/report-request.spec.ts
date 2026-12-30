@@ -169,7 +169,7 @@ test('a guardian asks for a progress report, and a Supervisor answers with a new
     await expect(guardian.locator('app-conversation-status')).toHaveText('بانتظار ردك');
   });
 
-  await test.step('on a phone the menu that has "Refresh" gets the focus then', async () => {
+  await test.step('on a phone "Refresh" stays beside the menu, and gets the focus then', async () => {
     await answers.getByRole('button', { name: 'Link a published report' }).click();
     await choose(dialogOf(page).locator('#link-report'), /^Report from/);
     await dialogOf(page).getByRole('button', { name: 'Link the report' }).click();
@@ -181,8 +181,8 @@ test('a guardian asks for a progress report, and a Supervisor answers with a new
       .click();
     await dialogOf(page).getByRole('button', { name: 'Remove' }).click();
     await expect(report(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'More', exact: true })).toBeFocused();
-    await expect((await openMore(page)).getByRole('menuitem', { name: 'Refresh' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refresh' })).toBeFocused();
+    await expect((await openMore(page)).getByRole('menuitem', { name: 'Audit' })).toBeVisible();
     await page.keyboard.press('Escape');
     await page.setViewportSize(size);
   });
