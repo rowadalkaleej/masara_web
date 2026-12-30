@@ -59,7 +59,7 @@ export function namesOneByOne(read: (id: string) => Observable<RecordName>): Nam
 /** Names of the definitions of one type. Call in an injection context. */
 export function namesOfType(type: string): NameSource {
   const api = inject(DefinitionApis).for(type);
-  return namesByIds((ids) => api.lookup({ ids }));
+  return namesByIds((ids) => api.lookup({ ids }, true));
 }
 
 /** Names of definitions of any type of a module whose API looks them up at once. Call in an injection context. */

@@ -9,6 +9,7 @@ import {
   BranchContextService,
   DEFINITION_TYPES,
   LanguageService,
+  NotificationService,
   provideHttp,
   provideTheme,
 } from '@core';
@@ -62,6 +63,8 @@ const row = (entityName: string, action: string, from: object | null, to: object
   newValues: to,
   changedColumns: from && to ? Object.keys(to) : [],
 });
+/** For an address that cannot answer. */
+const UNAVAILABLE = 503;
 /** What the system adds to every record. */
 const FILLED_IN = { Id: SELF, CreatedAt: '2026-12-29T20:50:00.349063+00:00', CreatedBy: USER };
 
@@ -132,6 +135,8 @@ describe('a history, in words', () => {
           answered = true;
           const path = request.request.url.replace('/v1', '');
           if (path === '/audit' || path.endsWith('/history')) request.flush(history);
+          else if (answers[path] === UNAVAILABLE)
+            request.flush(null, { status: 503, statusText: 'Service Unavailable' });
           else if (path in answers) request.flush(answers[path] as object);
           else request.flush(null, { status: 404, statusText: 'Not Found' });
         }
@@ -343,6 +348,71 @@ describe('a history, in words', () => {
       'الأسرة | — | العتيبي · 4455',
       'الأسرة | الاسم غير متاح | —',
     ]);
+  });
+
+  it('raises no message when only names could not be read', async () => {
+    const shownOnTheFile = {
+      id: SELF,
+      status: 'Active',
+      idType: 'NationalId',
+      dateOfBirth: '2016-03-10',
+      previousSchools: [],
+      studentNumber: 'RA-1',
+      fullNameAr: 'سعد',
+      nationalityId: NATION,
+      ...{ address: {}, passport: {}, social: {}, noor: {}, nameAr: { first: 'سعد' } },
+    };
+    const student = await open(
+      `/students/${SELF}`,
+      [row('Student', 'Create', null, { NationalityId: NATION, FamilyId: FAMILY })],
+      {
+        [`/students/${SELF}`]: shownOnTheFile,
+        '/students/lists/nationalities': [],
+        '/students/lists/names': UNAVAILABLE,
+        '/students/families/names': UNAVAILABLE,
+      },
+    );
+    expect(student).toEqual(['الجنسية | — | الاسم غير متاح', 'الأسرة | — | الاسم غير متاح']);
+    expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
+
+    TestBed.resetTestingModule();
+    const user = await open(
+      `/identity/users/${SELF}`,
+      [row('ApplicationUser', 'Create', null, { NationalityId: NATION })],
+      {
+        [`/identity/users/${SELF}`]: { id: SELF, fullName: 'سارة', isActive: true, profile: {} },
+        '/students/lists/nationalities': [],
+        '/students/lists/education-levels': [],
+        '/students/lists/names': UNAVAILABLE,
+      },
+    );
+    expect(user).toEqual(['الجنسية | — | الاسم غير متاح']);
+    expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
+
+    TestBed.resetTestingModule();
+    const education = await open(
+      '/education/history',
+      [
+        row('TeachingAssignment', 'Create', null, {
+          UserId: USER,
+          GroupId: GROUP,
+          GradeSubjectId: LINK,
+          SpecializationId: DOMAIN,
+        }),
+      ],
+      {
+        '/education/groups/names': UNAVAILABLE,
+        '/education/grade-subjects': [
+          { id: LINK, gradeId: GRADE, subjectId: SUBJECT, programId: null },
+        ],
+        '/education/definitions/lookup': UNAVAILABLE,
+        '/catalog/specializations/lookup': UNAVAILABLE,
+        '/identity/users/names': UNAVAILABLE,
+      },
+    );
+    expect(education).toHaveLength(4);
+    for (const line of education) expect(line).toMatch(/ \| — \| الاسم غير متاح$/);
+    expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
   });
 
   it('of a user', async () => {

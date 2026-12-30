@@ -170,7 +170,10 @@ export class EducationApi {
 
   /** Groups by their ids, without those of a branch that this person may not see. */
   groupNames(ids: readonly string[]): Observable<GroupName[]> {
-    return this.http.get<GroupName[]>(`${this.base}/groups/names`, { params: { ids } });
+    return this.http.get<GroupName[]>(`${this.base}/groups/names`, {
+      params: { ids },
+      context: silentErrors(),
+    });
   }
 
   group(branchId: string, id: string): Observable<GroupDetails> {

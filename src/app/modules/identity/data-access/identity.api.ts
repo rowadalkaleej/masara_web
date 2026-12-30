@@ -126,7 +126,10 @@ export class IdentityApi {
 
   /** Nationalities and education levels by their ids, inactive ones too. The Students module keeps these lists, and any signed-in user may read them. */
   listNames(ids: readonly string[]): Observable<ListName[]> {
-    return this.http.get<ListName[]>(`${this.root}/students/lists/names`, { params: { ids } });
+    return this.http.get<ListName[]>(`${this.root}/students/lists/names`, {
+      params: { ids },
+      context: silentErrors(),
+    });
   }
 
   roleHistory(id: string, page: number, pageSize: number): Observable<Page<AuditEntry>> {

@@ -264,7 +264,7 @@ export class DefinitionHistoryReader {
       idBatches([...missing]).map((asked) =>
         (source === this.module
           ? this.apis.lookupIn(source, asked)
-          : this.apis.for(source).lookup({ ids: asked })
+          : this.apis.for(source).lookup({ ids: asked }, true)
         ).pipe(
           map((found) => asked.map((id) => [id, found.find((d) => d.id === id) ?? null] as const)),
           // Not known to be missing: the next page asks again.

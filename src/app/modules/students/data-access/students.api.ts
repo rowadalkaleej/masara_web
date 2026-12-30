@@ -180,16 +180,20 @@ export class StudentsApi {
     return this.http.get<NamedItem[]>(`${this.base}/lists/education-levels`);
   }
 
-  /** Nationalities and education levels by their ids, inactive ones too. */
+  /** Nationalities and education levels by their ids, inactive ones too. The names of a history raise no message. */
   listNames(ids: readonly string[]): Observable<Omit<NamedItem, 'code'>[]> {
     return this.http.get<Omit<NamedItem, 'code'>[]>(`${this.base}/lists/names`, {
       params: { ids },
+      context: silentErrors(),
     });
   }
 
   /** Families by their ids, without those that this person may not read. */
   familyNames(ids: readonly string[]): Observable<FamilyName[]> {
-    return this.http.get<FamilyName[]>(`${this.base}/families/names`, { params: { ids } });
+    return this.http.get<FamilyName[]>(`${this.base}/families/names`, {
+      params: { ids },
+      context: silentErrors(),
+    });
   }
 
   masteryLevels(): Observable<MasteryLevelItem[]> {
