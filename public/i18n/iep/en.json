@@ -1737,6 +1737,7 @@
     "ready": "Nothing is missing: this IEP can be activated.",
     "studentLeft": "The student is no longer an applicant or enrolled, so this IEP cannot be activated now. The draft can still be read and edited.",
     "needed": "Needed before activation: {{n}}",
+    "listedAbove": "What is needed before activation stands at the top of the page.",
     "stillNeeded": "Still needed before it can be activated:",
     "missing": {
       "Placement": "No placement is chosen.",

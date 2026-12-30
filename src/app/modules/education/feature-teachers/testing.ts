@@ -78,6 +78,12 @@ export async function openEducation(
             route: '/catalog/specializations',
             labelKey: 'definitions.types.catalog_specialization',
           },
+          {
+            type: 'catalog.domain',
+            api: '/catalog/domains',
+            route: '/catalog/domains',
+            labelKey: 'definitions.types.catalog_domain',
+          },
         ],
       },
       {

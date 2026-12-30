@@ -70,7 +70,7 @@ const REPORT_NOT_FOUND = 'conversations.report_requests.report_not_found';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton="outlined" type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [disabled]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
         <button matButton="filled" class="send" type="submit" [disabled]="busy()">

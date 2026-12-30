@@ -32,6 +32,8 @@ const valueOf = (root: ParentNode, label: string) =>
     [...root.querySelectorAll('dt')].find((dt) => words(dt) === label)?.nextElementSibling ?? null,
   );
 const card = (p: Opened) => p.el.querySelector<HTMLElement>('app-activation-card')!;
+/** What is needed, above the list of the sections. */
+const needs = (p: Opened) => p.el.querySelector<HTMLElement>('app-activation-needs')!;
 const facts = (p: Opened) => p.el.querySelector<HTMLElement>('.facts')!;
 
 const openDraft = (standing: Partial<IepActivation> = {}, iep: Iep = started) =>
@@ -64,7 +66,7 @@ describe('what a Draft still needs', () => {
     const page = await openDraft({
       missing: ['Placement', 'ApprovedObjective', 'SessionService'],
     });
-    const leads = [...card(page).querySelectorAll<HTMLElement>('li button')];
+    const leads = [...needs(page).querySelectorAll<HTMLElement>('li button')];
     expect(leads.map(words)).toEqual([
       'iep.activation.missing.Placement',
       'iep.activation.missing.ApprovedObjective',
@@ -92,7 +94,7 @@ describe('what a Draft still needs', () => {
       { missing: ['ApprovedObjective'] },
       { ...started, academicServices: [{ ...goal, objectives }] },
     );
-    await page.click(card(page).querySelector<HTMLElement>('li button'));
+    await page.click(needs(page).querySelector<HTMLElement>('li button'));
     expect(words(document.activeElement)).toBe(place);
   });
 
@@ -105,7 +107,7 @@ describe('what a Draft still needs', () => {
         sections: { ...noSections, transitionPlan: { ...noSections.transitionPlan, section } },
       },
     );
-    await page.click(card(page).querySelector<HTMLElement>('li button'));
+    await page.click(needs(page).querySelector<HTMLElement>('li button'));
     expect(words(document.activeElement)).toBe('iep.sections.names.TransitionPlan');
   });
 
@@ -278,7 +280,7 @@ describe('activating an IEP', () => {
 
   it('is held back when the student left, which is said on the page and in the dialog and leads nowhere', async () => {
     const page = await openDialog({ missing: ['StudentLeft', 'Placement'] });
-    for (const root of [card(page), dialog()!]) {
+    for (const root of [needs(page), dialog()!]) {
       const obstacles = root.querySelector('app-activation-obstacles')!;
       expect(words(obstacles.querySelector('.alert'))).toBe('iep.activation.studentLeft');
       expect(obstacles.querySelector('.alert')!.querySelector('button, a')).toBeNull();
@@ -295,7 +297,7 @@ describe('activating an IEP', () => {
 
   it('does not say that something is still needed when only the student left, and the Draft stays open to edits', async () => {
     const page = await openDraft({ missing: ['StudentLeft'] });
-    expect(words(card(page))).toContain('iep.activation.studentLeft');
+    expect(words(needs(page))).toContain('iep.activation.studentLeft');
     expect(words(card(page))).not.toContain('iep.activation.stillNeeded');
     expect(words(card(page))).not.toContain('iep.activation.ready');
     const placement = page.el.querySelector<HTMLElement>('app-placement-card')!;

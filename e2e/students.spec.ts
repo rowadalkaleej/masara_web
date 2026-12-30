@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { faults } from './design-faults';
 import {
   AHMED,
   ApiAs,
@@ -193,7 +194,11 @@ test('a student is registered with a new father through the screens', async ({ p
 
   await page.getByRole('button', { name: 'Add parent or guardian' }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('#find-nid')).toBeVisible();
+  expect(await faults(page), 'the dialog that looks for a parent').toEqual([]);
   await dialog.getByRole('button', { name: 'New parent' }).click();
+  await expect(dialog.locator('#parent-email')).toBeVisible();
+  expect(await faults(page), 'the dialog of a new parent').toEqual([]);
   await dialog.locator('#parent-nameAr-first').fill('سعد');
   await dialog.locator('#parent-nameAr-family').fill(`التجريبي ${run}`);
   const parentEmail = uniqueEmail('saad', 'parents.test');
@@ -314,20 +319,25 @@ test.describe('the student file, scores and the parent area', () => {
     // A parent lands on their home (role dashboards), which lists their children.
     await expect(page).toHaveURL(/\/home$/);
     await expectNoViolations(page, 'parent home');
+    expect(await faults(page), 'parent home').toEqual([]);
     await page.goto('/my-children');
     await expect(page.getByText(world.studentNumber)).toBeVisible();
     await expect(page.getByRole('button', { name: /Notifications, \d+ unread/ })).toBeVisible();
     await expectNoViolations(page, 'my children');
+    expect(await faults(page), 'my children').toEqual([]);
     await page.getByText(world.studentNumber).click();
     await expect(page).toHaveURL(new RegExp(`/my-children/${world.studentId}$`));
     await expectNoViolations(page, 'my child');
+    expect(await faults(page), 'my child').toEqual([]);
     await page.goto('/my-children/contact');
     await expect(page.getByText(world.fatherPhone.slice(-4)).first()).toBeVisible();
     await expectNoViolations(page, 'my contact');
+    expect(await faults(page), 'my contact').toEqual([]);
     await page.goto('/notifications');
     // The list comes from the API, not from the page's texts, so texts that come late still fail the check.
     await expect(page.locator('app-my-notifications li').first()).toBeVisible();
     await expectNoViolations(page, 'notifications');
+    expect(await faults(page), 'notifications').toEqual([]);
   });
 });
 

@@ -2,8 +2,15 @@
   "greeting": "مرحباً، {{name}}",
   "allBranches": "كل الفروع",
   "noTasks": "لا شيء بانتظارك",
-  "tasksCount": "لديك {{count}} مهام",
-  "tasksLate": "لديك {{count}} مهام، {{late}} متأخرة",
+  "tasksCount": {
+    "zero": "لديك {{n}} مهمة",
+    "one": "لديك مهمة واحدة",
+    "two": "لديك مهمتان",
+    "few": "لديك {{n}} مهام",
+    "many": "لديك {{n}} مهمة",
+    "other": "لديك {{n}} مهمة"
+  },
+  "tasksLate": "{{tasks}}، {{late}} متأخرة",
   "needsAction": "يحتاج إجرائي",
   "whatNeedsMe": "المطلوب مني",
   "searchStudent": "بحث عن طالب",
@@ -177,8 +184,8 @@
   },
   "notes": {
     "left": "بقي {{left}} من {{total}}",
-    "sheets": "{{n}} كشف",
-    "yearResults": "{{n}} نتيجة",
+    "sheets": "عدد الكشوف: {{n}}",
+    "yearResults": "عدد النتائج: {{n}}",
     "uncovered": "غير مغطى: {{n}}",
     "questions": "عدد الأسئلة: {{n}}",
     "activities": "عدد الأنشطة: {{n}}",

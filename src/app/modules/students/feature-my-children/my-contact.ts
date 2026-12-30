@@ -24,7 +24,6 @@ import {
 @Component({
   selector: 'app-my-contact',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'has-gap' },
   imports: [
     ReactiveFormsModule,
     TranslocoPipe,
@@ -42,7 +41,7 @@ import {
     />
 
     <section class="card" aria-labelledby="phone-title">
-      <h2 id="phone-title">{{ 'students.myContact.phoneTitle' | transloco }}</h2>
+      <h2 id="phone-title" class="card-title">{{ 'students.myContact.phoneTitle' | transloco }}</h2>
       <p class="muted">
         {{ 'students.myContact.currentPhone' | transloco }}:
         <span dir="ltr" class="mono">{{ contact()?.phone ?? '—' }}</span>
@@ -97,7 +96,9 @@ import {
       novalidate
       aria-labelledby="contact-title"
     >
-      <h2 id="contact-title">{{ 'students.myContact.contactTitle' | transloco }}</h2>
+      <h2 id="contact-title" class="card-title">
+        {{ 'students.myContact.contactTitle' | transloco }}
+      </h2>
       @if (error(); as e) {
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
@@ -146,15 +147,6 @@ import {
     </form>
   `,
   styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    h2 {
-      margin: 0 0 8px;
-      font-size: 16px;
-    }
     h3 {
       margin: 16px 0 8px;
       font-size: 14px;

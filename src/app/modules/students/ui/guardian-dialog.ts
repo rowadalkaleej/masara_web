@@ -484,6 +484,9 @@ function linkForm() {
       flex-wrap: wrap;
       align-items: center;
     }
+    .form-grid + .row {
+      margin-block-start: 16px;
+    }
     .grid {
       display: grid;
       gap: 12px;

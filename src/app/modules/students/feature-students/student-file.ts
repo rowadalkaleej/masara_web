@@ -157,14 +157,16 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
                 </button>
               }
             </mat-menu>
-            <label matButton="outlined" class="file-button">
+            <button matButton="outlined" type="button" (click)="photo.click()">
               <mat-icon svgIcon="photo_camera" /> {{ 'students.file.photo' | transloco }}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                (change)="upload(s, $event)"
-              />
-            </label>
+            </button>
+            <input
+              #photo
+              type="file"
+              hidden
+              accept="image/png,image/jpeg,image/webp"
+              (change)="upload(s, $event)"
+            />
           }
           <app-student-suspension
             [student]="s"
@@ -201,7 +203,6 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           @for (m of extraMarks(); track m.key) {
             <app-tag tone="waiting">{{ m.labelKey | transloco }}</app-tag>
           }
-          <span dir="ltr" class="mono">{{ s.studentNumber }}</span>
           @if (current(); as e) {
             <span
               >{{ e.branchName }} · {{ e | localPair: 'grade' }} ·
@@ -328,16 +329,6 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-    }
-    .file-button {
-      position: relative;
-      cursor: pointer;
-    }
-    .file-button input {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
     }
     .hero {
       display: flex;

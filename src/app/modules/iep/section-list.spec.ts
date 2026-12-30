@@ -71,6 +71,14 @@ describe('the list of the sections of an IEP', () => {
       );
     });
 
+    it('says each thing that is needed once, and the Activation card says where it stands', async () => {
+      const page = await openPlan(started, [], undefined, { ...ready, missing: ['Placement'] });
+      expect(page.el.textContent.split('iep.activation.missing.Placement')).toHaveLength(2);
+      expect(page.el.querySelector('app-activation-card')!.textContent).toContain(
+        'iep.activation.listedAbove',
+      );
+    });
+
     it('says nothing above the list once nothing is missing, nor to who may not activate it', async () => {
       const page = await openPlan(started);
       expect(needs(page).textContent).toBe('');

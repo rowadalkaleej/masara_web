@@ -162,6 +162,11 @@ html {
   @include mat.dialog-overrides(
     (
       container-shape: 8px,
+      // Like the title of a card (design rules §4).
+      subhead-color: #1b2f6b,
+      subhead-size: 17px,
+      subhead-line-height: 24px,
+      subhead-weight: 700,
     )
   );
 }
@@ -361,9 +366,11 @@ a {
   }
 }
 
-/* A value stands at the start of its page, under the label. `dir` on an input orders its characters only. */
+/* A value stands at the start of its page, under the label. `dir` orders its characters only. */
 input,
-textarea {
+textarea,
+bdi,
+:is(div, dd, p, h1, h2, h3, span, strong)[dir] {
   text-align: -webkit-match-parent;
   text-align: match-parent;
 }
@@ -439,6 +446,11 @@ textarea {
     flex: 1 1 100%;
     inline-size: 100%;
   }
+  /* A switch is as wide as its options. */
+  .toolbar > mat-button-toggle-group {
+    flex: none;
+    inline-size: fit-content;
+  }
 }
 
 .form-grid {
@@ -450,6 +462,51 @@ textarea {
 .form-grid .mat-mdc-form-field,
 .form-grid mat-form-field {
   inline-size: 100%;
+}
+
+/* Material stands an invisible box before the title, which shows a space at the start of the text as an indent. */
+.mat-mdc-dialog-container .mat-mdc-dialog-title {
+  padding-block-start: 16px;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-title::before {
+  content: none;
+}
+
+/* The names of the steps of a long form fit beside each other, also in English. */
+.mat-horizontal-stepper-header-container {
+  .mat-horizontal-stepper-header {
+    padding-inline: 4px;
+  }
+  .mat-stepper-horizontal-line {
+    min-inline-size: 8px;
+    margin-inline: 0;
+  }
+  /* A phone has room for the name of the open step. A screen reader still says the others. */
+  @media (max-width: 760px) {
+    .mat-step-header:not([aria-selected='true']) .mat-step-label {
+      position: absolute;
+      inline-size: 1px;
+      min-inline-size: 0;
+      block-size: 1px;
+      clip-path: inset(50%);
+    }
+  }
+}
+
+/* Fields under each other in a dialog. */
+mat-dialog-content > app-form-field + app-form-field {
+  display: block;
+  margin-block-start: 16px;
+}
+
+/* A browser keeps room for its arrows at the right of a number, which is the start of the field in Arabic. The arrow keys still work. */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .form-actions {

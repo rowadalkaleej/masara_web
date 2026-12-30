@@ -13,8 +13,10 @@ import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  LoadFailed,
   LocalNamePipe,
   PageHeader,
+  Skeleton,
   Tag,
   TagTone,
   inlineApiErrorKey,
@@ -157,6 +159,8 @@ export class AcademicYears {
     DayRangePipe,
     TermTimeline,
     AuditTable,
+    LoadFailed,
+    Skeleton,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -263,6 +267,10 @@ export class AcademicYears {
           <app-audit-table [load]="history" />
         </section>
       }
+    } @else if (failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -311,6 +319,7 @@ export class AcademicYearDetailsPage {
     { labelKey: 'education.years.title', link: '/education/academic-years' },
   ];
   private readonly reload = signal(0);
+  protected readonly failed = signal(false);
 
   protected readonly tone = YEAR_TONE;
   protected readonly lifecycle: YearStatus[] = ['Planned', 'Active', 'Completed', 'Archived'];
@@ -319,7 +328,15 @@ export class AcademicYearDetailsPage {
 
   protected readonly year = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) => this.api.year(id).pipe(catchError(() => of(null)))),
+      switchMap(([id]) => {
+        this.failed.set(false);
+        return this.api.year(id).pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return of(null);
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
@@ -330,9 +347,9 @@ export class AcademicYearDetailsPage {
     return [
       { field: 'sequence', header: '#', width: '4rem' },
       { field: 'name', header: t('definitions.fields.name'), isTitle: true },
-      { field: 'kind', header: t('education.fields.kind') },
+      { field: 'kind', header: t('education.fields.kind'), noWrap: true },
       { field: 'dates', header: t('education.fields.dates') },
-      { field: 'status', header: t('definitions.fields.status'), width: '8rem' },
+      { field: 'status', header: t('definitions.fields.status'), width: '8rem', noWrap: true },
       ...(this.canManage() && this.year()?.status !== 'Archived'
         ? [{ field: 'actions', header: t('common.actions'), width: '8rem', numeric: true }]
         : []),
@@ -341,6 +358,10 @@ export class AcademicYearDetailsPage {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('AcademicYear', this.id(), page, pageSize);
+
+  protected tryAgain(): void {
+    this.reload.update((n) => n + 1);
+  }
 
   protected actionsFor(status: YearStatus): ('activate' | 'complete' | 'archive')[] {
     switch (status) {

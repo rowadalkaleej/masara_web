@@ -2,8 +2,15 @@
   "greeting": "Welcome, {{name}}",
   "allBranches": "All branches",
   "noTasks": "Nothing is waiting for you",
-  "tasksCount": "You have {{count}} tasks",
-  "tasksLate": "You have {{count}} tasks, {{late}} late",
+  "tasksCount": {
+    "zero": "You have {{n}} tasks",
+    "one": "You have {{n}} task",
+    "two": "You have {{n}} tasks",
+    "few": "You have {{n}} tasks",
+    "many": "You have {{n}} tasks",
+    "other": "You have {{n}} tasks"
+  },
+  "tasksLate": "{{tasks}}, {{late}} late",
   "needsAction": "Needs my action",
   "whatNeedsMe": "What needs me",
   "searchStudent": "Find a student",
@@ -177,8 +184,8 @@
   },
   "notes": {
     "left": "{{left}} of {{total}} left",
-    "sheets": "{{n}} sheets",
-    "yearResults": "{{n}} results",
+    "sheets": "Sheets: {{n}}",
+    "yearResults": "Results: {{n}}",
     "uncovered": "Not covered: {{n}}",
     "questions": "Questions: {{n}}",
     "activities": "Activities: {{n}}",

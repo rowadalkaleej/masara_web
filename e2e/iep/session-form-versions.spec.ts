@@ -24,7 +24,7 @@ test('a question that is published for new IEPs only reaches a running session o
   test.setTimeout(480_000);
   const { head, theirs, iepId, service, category, specialistId } = await startedDraft(
     { page, request, browser },
-    { about: 'FormVersions', email: 'iep-form-versions', discipline: 'IV', service: 'E2EIEVA' },
+    { about: 'FormVersions', email: 'iep-form-versions', discipline: 'FV', service: 'E2EIEVA' },
   );
   await theirs.context().close();
   const { items } = await head.get<{ items: { id: string }[] }>(
