@@ -562,12 +562,13 @@ describe('an updated version', () => {
 });
 
 describe('the title bar of a report on a phone', () => {
-  async function openOnAPhone(report: ProgressReport, isSupervisor = true) {
+  async function openOnAPhone(report: ProgressReport, options: Parameters<typeof open>[1] = {}) {
     TestBed.overrideProvider(BreakpointObserver, {
       useValue: { observe: () => of({ matches: true }) },
     });
-    const page = await open(report, { isSupervisor });
+    const page = await open(report, options);
     return {
+      page,
       inBar: () => [...header(page.el).querySelectorAll('[actions] :is(a, button)')].map(words),
       inMore: async () => {
         await page.click(page.button('common.more'));
@@ -588,8 +589,18 @@ describe('the title bar of a report on a phone', () => {
     expect(await inMore()).toEqual(['iep.report.withdraw.open', 'iep.report.newVersion.open']);
   });
 
+  it('gives the focus to "More" on the way back from the letter, which the menu has then', async () => {
+    const { page, inBar } = await openOnAPhone(draftReport, { query: '?view=guardian' });
+    expect(inBar()).toEqual(['iep.report.preview.close']);
+    const back = header(page.el).querySelector<HTMLElement>('[actions] a')!;
+    back.focus();
+    await page.click(back);
+    expect(inBar()).toEqual(['iep.report.publish.open', 'common.more']);
+    expect(document.activeElement).toBe(page.button('common.more'));
+  });
+
   it('needs no menu for who only reads it', async () => {
-    const { inBar } = await openOnAPhone(publishedReport, false);
+    const { inBar } = await openOnAPhone(publishedReport, { isSupervisor: false });
     expect(inBar()).toEqual(['iep.report.preview.open']);
   });
 });

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  afterRenderEffect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
@@ -48,21 +58,38 @@ export type MenuAction = BarAction | SubmenuAction;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButton, MatIcon, MatMenu, MatMenuItem, MatMenuTrigger, RouterLink, TranslocoPipe],
   template: `
-    <button matButton="outlined" type="button" [matMenuTriggerFor]="menu">
+    <button
+      matButton="outlined"
+      type="button"
+      [matMenuTriggerFor]="menu"
+      (menuOpened)="open.set(true)"
+      (menuClosed)="open.set(false)"
+    >
       {{ labelKey() | transloco }}
       <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
     </button>
     <mat-menu #menu="matMenu" xPosition="before">
       @for (a of actions(); track a.key) {
         @if (a.run) {
-          <button mat-menu-item type="button" [disabled]="a.isDisabled" (click)="choose(a)">
+          <button
+            mat-menu-item
+            type="button"
+            [attr.data-action]="a.key"
+            [disabled]="a.isDisabled"
+            (click)="choose(a)"
+          >
             @if (a.icon; as icon) {
               <mat-icon [svgIcon]="icon" />
             }
             {{ a.labelKey | transloco }}
           </button>
         } @else if (a.submenu) {
-          <button mat-menu-item type="button" [matMenuTriggerFor]="submenu">
+          <button
+            mat-menu-item
+            type="button"
+            [attr.data-action]="a.key"
+            [matMenuTriggerFor]="submenu"
+          >
             @if (a.icon; as icon) {
               <mat-icon [svgIcon]="icon" />
             }
@@ -81,7 +108,12 @@ export type MenuAction = BarAction | SubmenuAction;
             }
           </mat-menu>
         } @else {
-          <a mat-menu-item [routerLink]="a.link" [queryParams]="a.queryParams">
+          <a
+            mat-menu-item
+            [attr.data-action]="a.key"
+            [routerLink]="a.link"
+            [queryParams]="a.queryParams"
+          >
             @if (a.icon; as icon) {
               <mat-icon [svgIcon]="icon" />
             }
@@ -95,7 +127,20 @@ export type MenuAction = BarAction | SubmenuAction;
 export class TitleMenu {
   readonly actions = input.required<readonly MenuAction[]>();
   readonly labelKey = input('common.more');
+  protected readonly open = signal(false);
+  readonly isOpen = this.open.asReadonly();
   private readonly trigger = viewChild.required(MatMenuTrigger);
+  private readonly menu = viewChild.required(MatMenu);
+
+  constructor() {
+    const document = inject(DOCUMENT);
+    // The one that had the focus in the open menu can go away.
+    afterRenderEffect(() => {
+      this.actions();
+      const isLost = !document.activeElement || document.activeElement === document.body;
+      if (untracked(this.isOpen) && isLost) untracked(this.menu).focusFirstItem();
+    });
+  }
 
   /** Its button gets the focus. */
   focus(): void {

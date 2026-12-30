@@ -252,6 +252,8 @@ describe('the student file', () => {
         'students.file.status',
         'students.file.photo',
       ]);
+      document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+      await fixture.whenStable();
 
       // The phone is turned.
       width.next({ matches: false });
