@@ -96,8 +96,8 @@ const GROUPS: readonly {
 ];
 
 /**
- * The first page of the catalog: its lists and pages in groups, with a search by name. A list says how many of its
- * entries are not reviewed yet, once its API has answered.
+ * The first page of the catalog: its lists and pages in groups, with a search by name. A list says how many
+ * entries it has, and how many of them are not reviewed yet, once its API has answered.
  */
 @Component({
   selector: 'app-catalog-start',
@@ -147,14 +147,20 @@ const GROUPS: readonly {
               <li>
                 <a [routerLink]="entry.route">
                   <span class="name">{{ entry.name }}</span>
-                  @if (counts().get(entry.route); as n) {
-                    <span class="count">{{
-                      (entry.isPlain
-                        ? 'definitions.overview.notReviewed'
-                        : 'definitions.overview.needsReview'
-                      ) | transloco: { n }
-                    }}</span>
-                  }
+                  <span class="counts">
+                    @let total = totals().get(entry.route);
+                    @if (total !== undefined) {
+                      <span>{{ 'definitions.overview.count' | transloco: { n: total } }}</span>
+                    }
+                    @if (unreviewed().get(entry.route); as n) {
+                      <span>{{
+                        (entry.isPlain
+                          ? 'definitions.overview.notReviewed'
+                          : 'definitions.overview.needsReview'
+                        ) | transloco: { n }
+                      }}</span>
+                    }
+                  </span>
                 </a>
               </li>
             }
@@ -211,8 +217,11 @@ const GROUPS: readonly {
     a:focus-visible {
       outline-offset: -2px;
     }
-    .count {
+    .counts {
       flex: none;
+      display: grid;
+      justify-items: end;
+      line-height: 18px;
       font-size: 12px;
       color: var(--color-text-muted);
       font-variant-numeric: tabular-nums;
@@ -261,26 +270,28 @@ export class CatalogStart {
     this.groups().reduce((sum, group) => sum + group.entries.length, 0),
   );
 
-  /** How many entries are not reviewed, by the address of the list. A count that cannot be read is left out. */
-  protected readonly counts = toSignal(
-    merge(
-      ...this.lists
-        .filter((config) => config.permissions.review)
-        .map((config) =>
+  protected readonly totals = this.countsOf(this.lists);
+  protected readonly unreviewed = this.countsOf(
+    this.lists.filter((config) => config.permissions.review),
+    { review: 'needed' },
+  );
+
+  /** How many entries each list has of this kind, by its address. A count that cannot be read is left out. */
+  private countsOf(lists: readonly DefinitionScreenConfig[], filter: { review?: 'needed' } = {}) {
+    const none: ReadonlyMap<string, number> = new Map();
+    return toSignal(
+      merge(
+        ...lists.map((config) =>
           this.apis
             .for(config.type)
-            .list({ page: 1, pageSize: 1, review: 'needed' })
+            .list({ page: 1, pageSize: 1, ...filter })
             .pipe(
               map((page) => [this.types.get(config.type).route, page.totalCount] as const),
               catchError(() => of(null)),
             ),
         ),
-    ).pipe(
-      scan(
-        (counts, one) => (one ? new Map([...counts, one]) : counts),
-        new Map<string, number>() as ReadonlyMap<string, number>,
-      ),
-    ),
-    { initialValue: new Map<string, number>() as ReadonlyMap<string, number> },
-  );
+      ).pipe(scan((counts, one) => (one ? new Map([...counts, one]) : counts), none)),
+      { initialValue: none },
+    );
+  }
 }
