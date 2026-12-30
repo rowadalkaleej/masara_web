@@ -445,6 +445,22 @@ describe('the page of an Age range', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/catalog/age-ranges/r2'));
   });
 
+  it('gives the focus back to "Edit" after Cancel and after Save', async () => {
+    const page = await edit();
+    page.button('common.cancel')!.focus();
+    await page.click('common.cancel');
+    expect(document.activeElement).toBe(page.button('definitions.actions.edit'));
+
+    await page.click('definitions.actions.edit');
+    page.type('nameAr', 'اسم آخر');
+    page.button('common.save')!.focus();
+    page.submit();
+    page.put().flush(saved(0, 36, { nameAr: 'اسم آخر', version: 8 }));
+    await page.flush();
+    expect(page.button('common.save')).toBeUndefined();
+    expect(document.activeElement).toBe(page.button('definitions.actions.edit'));
+  });
+
   it('has no state action while it is edited', async () => {
     const page = await open(MAINTAINER);
     const actions = ['deactivate', 'review', 'delete'].map((a) => `definitions.actions.${a}`);
@@ -541,6 +557,22 @@ describe('the page of an Age range', () => {
       await page.tick();
       expect(shown()).toEqual(before);
       expect(document.activeElement).toBe(review);
+    });
+
+    it('has the button focused after a question from the menu when the phone was turned', async () => {
+      const page = await openOnAPhone([...MAINTAINER, DELETES]);
+      await page.inMore();
+      const items = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+      items.find((item) => item.textContent!.includes('deactivate'))!.click();
+      await page.tick();
+      page.width.next({ matches: false });
+      await page.tick();
+      document.querySelector<HTMLElement>('mat-dialog-actions button')!.click();
+      await vi.waitFor(async () => {
+        await page.tick();
+        expect(document.querySelector('mat-dialog-container')).toBeNull();
+        expect(document.activeElement).toBe(page.button('definitions.actions.deactivate'));
+      });
     });
 
     it('needs no menu for who may only delete', async () => {
