@@ -148,21 +148,38 @@ test('a Supervisor groups two sessions, and the teacher starts them once and rec
 
     await test.step('each student is recorded separately', async () => {
       const card = board(phone).locator('app-objective-card').filter({ hasText: COUNTS });
+      // A tab says "Saved" before anything is recorded too, so the test waits for the answer itself. A reload before it would lose the score.
+      const recorded = () =>
+        phone.waitForResponse(
+          (r) => r.request().method() === 'PUT' && r.url().endsWith('/record') && r.ok(),
+        );
+      // The address follows the open tab a moment later, and a reload comes back to the student of the address.
+      const inAddress = async (about: string) => {
+        const id = (await tab(phone, about).getAttribute('id'))!.replace(/^tab-/, '');
+        await expect(phone).toHaveURL(new RegExp(`[?&]session=${id}$`));
+      };
       await expect(tab(phone, FIRST)).toHaveAttribute('aria-selected', 'true');
+      let saved = recorded();
       await press(card, '7');
+      // The board that goes out of sight is saved.
       await tab(phone, SECOND).tap();
+      await saved;
       await expect(board(phone).locator('app-record-bar')).toContainText(`${SECOND} ${run}`);
       await expect(card).toContainText('Not worked on');
+      saved = recorded();
       await press(card, '3');
+      await saved;
       await expect(tab(phone, FIRST)).toContainText('Saved');
       await expect(tab(phone, SECOND)).toContainText(/Saved$/);
       // A reload comes back to the same student.
+      await inAddress(SECOND);
       await phone.reload();
       await expect(tab(phone, SECOND)).toHaveAttribute('aria-selected', 'true');
       await expect(board(phone).locator('app-record-bar')).toContainText(`${SECOND} ${run}`);
       await expect(card).toContainText('3 / 10');
       await tab(phone, FIRST).tap();
       await expect(card).toContainText('7 / 10');
+      await inAddress(FIRST);
       await phone.reload();
       await expect(card).toContainText('7 / 10');
     });
