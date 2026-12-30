@@ -1,16 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '@core';
-import { LoadFailed, Loaded, localName } from '@shared';
-import { debounceTime, distinctUntilChanged, map, startWith } from 'rxjs';
+import { LoadFailed, localName } from '@shared';
 import { BranchListItem } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
-import { PICKER_DEBOUNCE_MS } from './user-picker';
+import { foundByText } from './found-by-text';
 
 /**
  * Pick a branch the user can see, by code or name (server search, debounced). `value` is the branch id;
@@ -87,18 +85,12 @@ export class BranchPicker {
 
   protected readonly text = new FormControl<string | BranchListItem>('', { nonNullable: true });
 
-  /** What is typed; null once a branch is chosen. */
-  private term: string | null = '';
-  protected readonly found = new Loaded(() =>
-    this.term === null
-      ? null
-      : this.api.branches({
-          page: 1,
-          pageSize: 20,
-          search: this.term,
-          status: this.includeInactive() ? null : 'active',
-          sort: 'code',
-        }),
+  protected readonly found = foundByText(this.text, (search) =>
+    this.api.branches({
+      ...{ page: 1, pageSize: 20, search },
+      status: this.includeInactive() ? null : 'active',
+      sort: 'code',
+    }),
   );
 
   constructor() {
@@ -108,19 +100,6 @@ export class BranchPicker {
         this.picked.emit(null);
       }
     });
-    this.text.valueChanges
-      .pipe(
-        map((v) => (typeof v === 'string' ? v.trim() : null)),
-        startWith(''),
-        debounceTime(PICKER_DEBOUNCE_MS),
-        distinctUntilChanged(),
-        takeUntilDestroyed(),
-      )
-      .subscribe((term) => {
-        this.term = term;
-        this.found.value.set(null);
-        this.found.reload();
-      });
   }
 
   protected display = (v: BranchListItem | string | null): string =>

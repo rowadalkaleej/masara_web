@@ -1,17 +1,15 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatAutocomplete, MatAutocompleteTrigger, MatOption } from '@angular/material/autocomplete';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded } from '@shared';
-import { debounceTime, distinctUntilChanged, map } from 'rxjs';
+import { LoadFailed } from '@shared';
 import { UserOption } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
+import { foundByText } from './found-by-text';
 
-/** How long typing must pause before the server is asked. */
-export const PICKER_DEBOUNCE_MS = 250;
+export { PICKER_DEBOUNCE_MS } from './found-by-text';
 
 /**
  * Pick an active user by name or email (server search, debounced). `value` is the user id; `picked` gives the
@@ -92,31 +90,20 @@ export class UserPicker {
 
   protected readonly text = new FormControl<string | UserOption>('', { nonNullable: true });
 
-  private readonly terms = this.text.valueChanges.pipe(
-    map((v) => (typeof v === 'string' ? v.trim() : null)),
-  );
-
-  private term: string | null = null;
   /** Who was found; nothing is asked for less than two letters. */
-  protected readonly found = new Loaded(() =>
-    this.term !== null && this.term.length >= 2 ? this.api.searchUsers(this.term) : null,
+  protected readonly found = foundByText(this.text, (term) =>
+    term.length >= 2 ? this.api.searchUsers(term) : null,
   );
 
   constructor() {
+    // Nothing is searched yet, so the list does not say that it loads.
     this.found.reload();
-    this.terms.subscribe((term) => {
-      if (term !== null && this.value() !== null) {
+    this.text.valueChanges.subscribe((v) => {
+      if (typeof v === 'string' && this.value() !== null) {
         this.value.set(null);
         this.picked.emit(null);
       }
     });
-    this.terms
-      .pipe(debounceTime(PICKER_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed())
-      .subscribe((term) => {
-        this.term = term;
-        this.found.value.set(null);
-        this.found.reload();
-      });
   }
 
   /** Shows an already chosen user, e.g. the current manager. */

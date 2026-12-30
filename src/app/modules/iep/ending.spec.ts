@@ -1,4 +1,8 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { TestBed } from '@angular/core/testing';
 import { objectiveFragment } from '@core';
+import { ConfirmService } from '@shared';
+import { BehaviorSubject, EMPTY } from 'rxjs';
 import { IepEnding } from './data-access/ending-models';
 import { HistoryItem, Iep } from './data-access/models';
 import {
@@ -191,6 +195,63 @@ describe('the menu to end or extend an IEP', () => {
     await page.click(page.button('iep.ending.keep', dialog()!));
     await dialogGone(page);
     expect(document.activeElement).toBe(menuButton(page));
+  });
+});
+
+describe('the title bar of an IEP on a phone', () => {
+  /** What leads to a page has its address behind it. */
+  const actionsOf = (elements: Iterable<HTMLElement>) =>
+    [...elements].map((el) => [words(el), el.getAttribute('href')].filter(Boolean).join(' '));
+  const inBar = (p: Page) =>
+    actionsOf(p.el.querySelectorAll<HTMLElement>('app-page-header [actions] :is(a, button)'));
+
+  async function openOnAPhone(iep: Iep) {
+    const width = new BehaviorSubject({ matches: true });
+    TestBed.overrideProvider(BreakpointObserver, {
+      useValue: {
+        observe: (query: string) => (query === '(max-width: 639.98px)' ? width : EMPTY),
+      },
+    });
+    return { page: await openPlan(iep), width };
+  }
+
+  it('has one button beside "More", which has the others first', async () => {
+    const { page, width } = await openOnAPhone({
+      ...{ ...activated, canEdit: true, canPrint: true, canPrepareNext: true },
+    });
+    expect(inBar(page)).toEqual(['iep.diagnosisPage /diagnosis/students/s1', 'common.more']);
+    await page.click(menuButton(page));
+    expect(actionsOf(menuItems())).toEqual([
+      'iep.changeRange /iep/ieps/i1/set-up',
+      'iep.print.print /iep/ieps/i1/print',
+      'iep.next.prepare.open',
+      'iep.ending.extend.open',
+      'iep.ending.complete.open',
+      'iep.ending.cancel.open',
+    ]);
+
+    // The phone is turned.
+    width.next({ matches: false });
+    await page.render();
+    expect(inBar(page)).toEqual([
+      'iep.diagnosisPage /diagnosis/students/s1',
+      'iep.changeRange /iep/ieps/i1/set-up',
+      'iep.print.print /iep/ieps/i1/print',
+      'iep.next.prepare.open',
+      'iep.ending.menu',
+    ]);
+  });
+
+  it('asks for the next IEP from the button "More", which gets the focus back', async () => {
+    const { page } = await openOnAPhone({ ...activated, canPrepareNext: true });
+    let asksFrom: Element | null = null;
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockImplementation(() => {
+      asksFrom = document.activeElement;
+      return Promise.resolve(false);
+    });
+    await page.click(menuButton(page));
+    await page.click(menuItems().find((i) => words(i) === 'iep.next.prepare.open'));
+    expect(asksFrom).toBe(menuButton(page));
   });
 });
 
