@@ -80,6 +80,8 @@ export class TitleActions {
   readonly inBar = input.required<readonly BarAction[]>();
   /** What is always in the menu, after what finds no room. */
   readonly inMenu = input<readonly MenuAction[]>([]);
+  /** The keys of those that find no room, in the order of the menu, where that is not the order of the bar. */
+  readonly menuOrder = input<readonly string[]>([]);
   /** How many have room on a wide screen. */
   readonly room = input(Infinity);
   /** The key of the one that stays beside the menu on a phone, where that is not the main one or else the first. */
@@ -107,10 +109,14 @@ export class TitleActions {
     if (isEnough && !this.isMenuOpen()) return all;
     return all.filter((a) => a === this.staying());
   });
-  protected readonly menu = computed<MenuAction[]>(() => [
-    ...this.inBar().filter((a) => !this.buttons().includes(a)),
-    ...this.inMenu(),
-  ]);
+  protected readonly menu = computed<MenuAction[]>(() => {
+    const order = this.menuOrder();
+    const withoutRoom = this.inBar()
+      .filter((a) => !this.buttons().includes(a))
+      .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+      .map((a) => ({ ...a, icon: a.menuIcon ?? a.icon }));
+    return [...withoutRoom, ...this.inMenu()];
+  });
 
   constructor() {
     const { buttons, menu, titleMenu, staying } = this;

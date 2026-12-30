@@ -46,8 +46,13 @@ export interface SubmenuAction extends Named {
   run?: never;
 }
 
-/** Something that has a button in a title bar. The main one is filled. */
-export type BarAction = (LeadingAction | RunningAction) & { isMain?: boolean };
+/** Something that has a button in a title bar. */
+export type BarAction = (LeadingAction | RunningAction) & {
+  /** Its button is filled. */
+  isMain?: boolean;
+  /** For one whose button has no icon, while the others in the menu have one. */
+  menuIcon?: string;
+};
 
 /** Something that can be done from the menu of a title bar. */
 export type MenuAction = BarAction | SubmenuAction;

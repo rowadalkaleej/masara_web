@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { NotificationService } from '@core';
 import { DefinitionDetails, definitionRoutes } from '@shared';
 import { AGE_RANGES } from '../configs/catalog-configs';
-import { of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { MAINTAINER, READER, detailsOf, listItem, openCatalog } from '../testing/open-catalog';
 
 const API = '/api/v1/catalog/age-ranges';
@@ -508,12 +508,12 @@ describe('the page of an Age range', () => {
       [...elements].map((e) => e.textContent!.trim().replace('definitions.actions.', ''));
 
     async function openOnAPhone(permissions: string[]) {
-      TestBed.overrideProvider(BreakpointObserver, {
-        useValue: { observe: () => of({ matches: true }) },
-      });
+      const width = new BehaviorSubject({ matches: true });
+      TestBed.overrideProvider(BreakpointObserver, { useValue: { observe: () => width } });
       const page = await open(permissions, {}, { config });
       return {
         ...page,
+        width,
         inBar: () => textsOf(page.el.querySelectorAll('app-page-header [actions] :is(a, button)')),
         inMore: async () => {
           await page.click('common.more');
@@ -526,6 +526,21 @@ describe('the page of an Age range', () => {
       const page = await openOnAPhone([...MAINTAINER, DELETES]);
       expect(page.inBar()).toEqual(['edit', 'common.more']);
       expect(await page.inMore()).toEqual(['review', 'deactivate', 'delete']);
+    });
+
+    it('keeps an open menu as it is while the phone is turned', async () => {
+      const page = await openOnAPhone([...MAINTAINER, DELETES]);
+      await page.inMore();
+      const items = () => [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')];
+      const shown = () =>
+        items().map((item) => [item.textContent, !!item.querySelector('mat-icon')]);
+      const before = shown();
+      const [review] = items();
+      review.focus();
+      page.width.next({ matches: false });
+      await page.tick();
+      expect(shown()).toEqual(before);
+      expect(document.activeElement).toBe(review);
     });
 
     it('needs no menu for who may only delete', async () => {
