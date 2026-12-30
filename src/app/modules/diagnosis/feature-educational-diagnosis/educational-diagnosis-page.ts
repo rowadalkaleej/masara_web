@@ -132,16 +132,22 @@ import { WeakPointLineCard } from './weak-point-line-card';
           <dt>{{ 'diagnosis.educational.startedBy' | transloco }}</dt>
           <dd>{{ d.startedBy | dxName }}</dd>
           <dt>{{ 'diagnosis.educational.startedAt' | transloco }}</dt>
-          <dd>{{ d.startedAt | appDate: 'datetime' }}</dd>
+          <dd>
+            <bdi>{{ d.startedAt | appDate: 'datetime' }}</bdi>
+          </dd>
           @if (d.submittedAt) {
             <dt>{{ 'diagnosis.educational.submittedAt' | transloco }}</dt>
-            <dd>{{ d.submittedAt | appDate: 'datetime' }}</dd>
+            <dd>
+              <bdi>{{ d.submittedAt | appDate: 'datetime' }}</bdi>
+            </dd>
           }
           @if (d.cancelledAt) {
             <dt>{{ 'diagnosis.educational.cancel.by' | transloco }}</dt>
             <dd>{{ d.cancelledBy | dxName }}</dd>
             <dt>{{ 'diagnosis.educational.cancel.at' | transloco }}</dt>
-            <dd>{{ d.cancelledAt | appDate: 'datetime' }}</dd>
+            <dd>
+              <bdi>{{ d.cancelledAt | appDate: 'datetime' }}</bdi>
+            </dd>
             <dt>{{ 'diagnosis.educational.cancel.reason' | transloco }}</dt>
             <dd class="text" [attr.dir]="d.cancelReason ? 'auto' : null">
               {{ d.cancelReason || '—' }}

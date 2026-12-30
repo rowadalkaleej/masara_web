@@ -27,6 +27,7 @@ import {
   PageHeader,
   PageQuery,
   PersonProfileFields,
+  Skeleton,
   Tag,
   applyDefinitionErrors,
   inlineApiErrorKey,
@@ -598,6 +599,9 @@ export class TeacherForm {
     Tag,
     LocalNamePipe,
     TeacherSpecializationFields,
+    LoadFailed,
+    Skeleton,
+    EmptyState,
     MatButton,
     MatIcon,
   ],
@@ -711,6 +715,12 @@ export class TeacherForm {
           }
         </ul>
       </section>
+    } @else if (failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else if (branchId()) {
+      <app-skeleton kind="form" />
+    } @else {
+      <app-empty-state [title]="'education.noBranch' | transloco" />
     }
   `,
   styles: `
@@ -753,6 +763,8 @@ export class TeacherDetailsPage {
 
   readonly id = input.required<string>();
   private readonly reload = signal(0);
+  protected readonly failed = signal(false);
+  protected readonly branchId = this.context.activeBranchId;
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -772,9 +784,16 @@ export class TeacherDetailsPage {
       toObservable(this.context.activeBranchId),
       toObservable(this.reload),
     ]).pipe(
-      switchMap(([id, branchId]) =>
-        branchId ? this.api.teacher(branchId, id).pipe(catchError(() => of(null))) : of(null),
-      ),
+      switchMap(([id, branchId]) => {
+        this.failed.set(false);
+        if (!branchId) return of(null);
+        return this.api.teacher(branchId, id).pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return of(null);
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
@@ -794,6 +813,10 @@ export class TeacherDetailsPage {
     this.api.years().pipe(catchError(() => of([] as AcademicYearItem[]))),
     { initialValue: [] as AcademicYearItem[] },
   );
+
+  protected tryAgain(): void {
+    this.reload.update((n) => n + 1);
+  }
 
   protected personName(t: TeacherDetails): string {
     return this.lang() === 'en' && t.fullNameEn ? t.fullNameEn : t.fullName;

@@ -390,7 +390,11 @@ export class DefinitionListPage {
       columns.push({ field: 'parent', header: t(config.parent.labelKey) });
     }
     for (const f of this.columnFields()) {
-      columns.push({ field: f.key, header: t(f.columnKey ?? f.labelKey) });
+      columns.push({
+        field: f.key,
+        header: t(f.columnKey ?? f.labelKey),
+        noWrap: f.kind === 'enum',
+      });
     }
     if (config.childCountKey) {
       columns.push({

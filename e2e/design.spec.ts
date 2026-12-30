@@ -1,4 +1,6 @@
 import { Page } from '@playwright/test';
+import { faults } from './design-faults';
+import { guardianOf, signInAsGuardian } from './diagnosis/guardian-support';
 import { startedDraft } from './iep/iep-support';
 import {
   AHMED,
@@ -7,13 +9,15 @@ import {
   applicant,
   expect,
   expectNoViolations,
+  openYear,
+  run,
   signIn,
   test,
 } from './support';
 
 /**
- * The design rules that only a browser can see, on the main pages in Arabic, at the width of a desktop and of a phone. Each fault that
- * is found is named with its place on the page.
+ * The design rules that only a browser can see, on the main pages: in Arabic at the width of a desktop and of a phone, and in English
+ * at that of a desktop. `faults` names each fault with its place on the page.
  */
 const PAGES = [
   '/home',
@@ -46,117 +50,14 @@ const PAGES = [
   '/me/sessions',
 ];
 
-/** What is wrong on the page as it stands. */
-function faults(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
-    const found: string[] = [];
-    const name = (el: Element) =>
-      `${el.tagName.toLowerCase()}.${el.className?.toString().split(' ')[0] ?? ''} «${(el.textContent ?? '').trim().slice(0, 40)}»`;
-    const root = document.documentElement;
-    if (root.scrollWidth > root.clientWidth + 1) {
-      found.push(`the page is ${root.scrollWidth - root.clientWidth} px too wide`);
-    }
-    // Material draws a field for the direction of the page: another one around it tears the border.
-    for (const field of document.querySelectorAll('mat-form-field')) {
-      if (getComputedStyle(field).direction !== root.dir) found.push(`direction of ${name(field)}`);
-    }
-    // A value stands under its label. Only its characters run left to right where they are English, numbers or codes.
-    const typed = 'input:not([type=checkbox], [type=radio], [type=file], [type=hidden]), textarea';
-    for (const input of document.querySelectorAll<HTMLElement>(typed)) {
-      const { direction, textAlign } = getComputedStyle(input);
-      const side = { start: ['left', 'right'], end: ['right', 'left'] }[textAlign];
-      const stands = side ? side[direction === 'rtl' ? 1 : 0] : textAlign;
-      if (stands !== (root.dir === 'rtl' ? 'right' : 'left')) {
-        found.push(`text at the ${stands} of ${input.id || input.getAttribute('aria-label')}`);
-      }
-    }
-    for (const card of document.querySelectorAll('.card + .card')) {
-      const box = getComputedStyle(card.parentElement!);
-      if (
-        /grid|flex/.test(box.display) &&
-        parseFloat(box.rowGap) > 0 &&
-        parseFloat(getComputedStyle(card).marginBlockStart) > 0
-      ) {
-        found.push(`margin and gap above ${name(card)}`);
-      }
-    }
-    // Such as `notifications.keys.parents_invited`: a text that has no translation.
-    const key = /^[a-z][A-Za-z]+(\.[A-Za-z][\w-]*){2,}$/;
-    const codes = 'code, .mono, [dir=ltr], bdi, input';
-    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (texts.nextNode()) {
-      const text = texts.currentNode.textContent!.trim();
-      if (key.test(text) && !texts.currentNode.parentElement!.closest(codes)) {
-        found.push(`no text for ${text}`);
-      }
-    }
-    if (document.querySelectorAll('app-sidebar a.on').length > 1) found.push('two active entries');
+for (const { language, width } of [
+  { language: 'ar', width: 1440 },
+  { language: 'ar', width: 390 },
+  { language: 'en', width: 1440 },
+] as const) {
+  test.describe(`in the language ${language}`, () => {
+    test.use({ language });
 
-    for (const table of document.querySelectorAll('table')) {
-      const head = table.querySelector('thead th');
-      const navy = 'rgb(38, 64, 137)';
-      const drawn = (el: Element) => getComputedStyle(el).backgroundColor;
-      if (head && drawn(head) !== navy && drawn(head.parentElement!) !== navy) {
-        found.push(`another header on ${name(table)}`);
-      }
-      if (table.offsetWidth > root.clientWidth && !table.matches('.grid-table')) {
-        found.push(`cut off: ${name(table)}`);
-      }
-      const cells = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
-      while (cells.nextNode()) {
-        if (!/^\D{0,3}\d+\D.*\d\d:\d\d/.test(cells.currentNode.textContent!.trim())) continue;
-        const range = document.createRange();
-        range.selectNodeContents(cells.currentNode);
-        if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) {
-          found.push(`a time on two lines: ${name(cells.currentNode.parentElement!)}`);
-        }
-      }
-    }
-
-    // A search box says with its icon what it is. Every other field of a filter bar has its name above it.
-    for (const field of document.querySelectorAll('.toolbar mat-form-field')) {
-      if (field.querySelector('mat-icon[svgicon=search]')) continue;
-      const label = field.closest('.filter')?.querySelector<HTMLElement>('.filter-label');
-      const text = label?.innerText.trim() ?? '';
-      if (!text || label!.getBoundingClientRect().bottom > field.getBoundingClientRect().top) {
-        found.push(`no label above ${name(field)}`);
-        continue;
-      }
-      const input = field.querySelector('input');
-      const said = input
-        ? input.type === 'date' || input.value || input.placeholder
-        : field.querySelector('.mat-mdc-select-value')?.textContent?.trim();
-      if (!said || said === text) found.push(`«${text}» does not say what it shows`);
-    }
-
-    // The open tab has a line under it, and a tab is as wide as its text. The steps of a form are something else.
-    for (const tab of document.querySelectorAll<HTMLElement>(
-      'main [role=tab]:not(mat-step-header)',
-    )) {
-      const text = document.createRange();
-      text.selectNodeContents(tab.querySelector('.mdc-tab__text-label') ?? tab);
-      const spare = tab.offsetWidth - text.getBoundingClientRect().width;
-      if (spare > 34) found.push(`${Math.round(spare)} px to spare in ${name(tab)}`);
-      if (tab.getAttribute('aria-selected') !== 'true') continue;
-      const line = getComputedStyle(tab.querySelector('.mdc-tab-indicator__content') ?? tab);
-      if (line.borderTopWidth !== '3px' || line.borderTopColor !== 'rgb(38, 64, 137)') {
-        found.push(`no navy line of 3 px under ${name(tab)}`);
-      }
-    }
-
-    for (const part of document.querySelectorAll('mat-paginator *')) {
-      const isText = [...part.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
-      const size = parseFloat(getComputedStyle(part).fontSize);
-      if (isText && size < 12) found.push(`${size} px in the paging bar: ${name(part)}`);
-    }
-    return found;
-  });
-}
-
-test.describe('in Arabic', () => {
-  test.use({ language: 'ar' });
-
-  for (const width of [1440, 390]) {
     test(`the main pages keep the design rules at ${width} px`, async ({ page }) => {
       test.setTimeout(180_000);
       await page.setViewportSize({ width, height: 900 });
@@ -171,7 +72,43 @@ test.describe('in Arabic', () => {
       }
       expect(wrong).toEqual([]);
     });
-  }
+  });
+}
+
+test.describe('in Arabic', () => {
+  test.use({ language: 'ar' });
+
+  test('the page of an academic year keeps the design rules', async ({ page, request }) => {
+    const { id } = await openYear(await ApiAs.signIn(request, AHMED));
+    await signIn(page, AHMED);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/education/academic-years/${id}`);
+      await expect(page.getByRole('table').first()).toBeVisible();
+      expect(await faults(page), `at ${width} px`).toEqual([]);
+    }
+  });
+
+  test('the pages of a guardian keep the design rules', async ({ page, request }) => {
+    test.setTimeout(90_000);
+    const ahmed = await ApiAs.signIn(request, AHMED);
+    const studentId = await applicant(ahmed, 'DesignChild');
+    await signInAsGuardian(page, await guardianOf(request, ahmed, studentId, 'design-father', 294));
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [path, text] of [
+        ['/home', `DesignChild ${run}`],
+        ['/my-children', `DesignChild ${run}`],
+        [`/my-children/${studentId}`, 'رقم الهوية'],
+        ['/my-children/contact', 'البريد والهواتف والعنوان'],
+        ['/conversations', 'محادثاتي'],
+      ]) {
+        await page.goto(path);
+        await expect(page.getByRole('main').getByText(text).first()).toBeVisible();
+        expect(await faults(page), `${path} at ${width} px`).toEqual([]);
+      }
+    }
+  });
 
   test('the English name stands in the order of the Arabic one, below it', async ({ page }) => {
     await signIn(page, AHMED);

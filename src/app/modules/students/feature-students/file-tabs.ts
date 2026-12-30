@@ -433,6 +433,7 @@ export class FileFamily {
     MatFormField,
     MatInput,
     DataTable,
+    EmptyState,
   ],
   template: `
     <section class="card">
@@ -444,6 +445,7 @@ export class FileFamily {
         [loading]="!relations()"
         [paginated]="false"
       >
+        <app-empty-state empty [title]="'students.guardians.none' | transloco" />
         <ng-template #cell let-row let-column="column">
           @switch (column.field) {
             @case ('name') {

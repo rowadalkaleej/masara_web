@@ -5,16 +5,18 @@ import { MatFormField, MatPrefix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
-import { BranchContextService } from '@core';
+import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DataTable,
   DataTableColumn,
   EmptyState,
+  LoadFailed,
   LocalNamePipe,
   LocalPhonePipe,
   PageHeader,
   PageQuery,
+  Skeleton,
   Tag,
   translationChanges,
 } from '@shared';
@@ -161,7 +163,17 @@ export class ParentsList {
 @Component({
   selector: 'app-parent-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, TranslocoPipe, PageHeader, Tag, StudentNamePipe, LocalPairPipe],
+  imports: [
+    RouterLink,
+    TranslocoPipe,
+    PageHeader,
+    Tag,
+    StudentNamePipe,
+    LocalPairPipe,
+    LoadFailed,
+    Skeleton,
+    EmptyState,
+  ],
   template: `
     @if (details(); as d) {
       <app-page-header
@@ -219,6 +231,12 @@ export class ParentsList {
       </section>
     } @else if (missing()) {
       <p class="card">{{ 'students.parents.notFound' | transloco }}</p>
+    } @else if (failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else if (branchId()) {
+      <app-skeleton kind="form" />
+    } @else {
+      <app-empty-state [title]="'students.noBranch' | transloco" />
     }
   `,
   styles: `
@@ -259,22 +277,34 @@ export class ParentDetailsPage {
   private readonly api = inject(StudentsApi);
   private readonly context = inject(BranchContextService);
   readonly id = input.required<string>();
+  protected readonly branchId = this.context.activeBranchId;
   protected readonly missing = signal(false);
+  protected readonly failed = signal(false);
+  private readonly reload = signal(0);
   protected readonly details = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.context.activeBranchId)]).pipe(
-      switchMap(([id, branchId]) =>
-        branchId
-          ? this.api.parent(branchId, id).pipe(
-              catchError(() => {
-                this.missing.set(true);
-                return of(null);
-              }),
-            )
-          : of(null),
-      ),
+    combineLatest([
+      toObservable(this.id),
+      toObservable(this.context.activeBranchId),
+      toObservable(this.reload),
+    ]).pipe(
+      switchMap(([id, branchId]) => {
+        this.missing.set(false);
+        this.failed.set(false);
+        if (!branchId) return of(null);
+        return this.api.parent(branchId, id).pipe(
+          catchError((e: ApiError) => {
+            (e.status === 404 ? this.missing : this.failed).set(true);
+            return of(null);
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
+
+  protected tryAgain(): void {
+    this.reload.update((n) => n + 1);
+  }
 
   protected line(d: ParentDetails): string {
     return addressLine(d.parent.person.address);

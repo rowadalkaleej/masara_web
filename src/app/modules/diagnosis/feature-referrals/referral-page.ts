@@ -77,12 +77,16 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
           <dt>{{ 'diagnosis.referrals.fields.sentBy' | transloco }}</dt>
           <dd>{{ r.sentBy | dxName }}</dd>
           <dt>{{ 'diagnosis.referrals.fields.sentAt' | transloco }}</dt>
-          <dd>{{ r.sentAt | appDate: 'datetime' }}</dd>
+          <dd>
+            <bdi>{{ r.sentAt | appDate: 'datetime' }}</bdi>
+          </dd>
           @if (r.decidedAt) {
             <dt>{{ 'diagnosis.referrals.fields.decidedBy' | transloco }}</dt>
             <dd>{{ r.decidedBy | dxName }}</dd>
             <dt>{{ 'diagnosis.referrals.fields.decidedAt' | transloco }}</dt>
-            <dd>{{ r.decidedAt | appDate: 'datetime' }}</dd>
+            <dd>
+              <bdi>{{ r.decidedAt | appDate: 'datetime' }}</bdi>
+            </dd>
           }
         </dl>
       </section>

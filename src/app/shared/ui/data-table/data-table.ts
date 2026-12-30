@@ -25,6 +25,8 @@ export interface DataTableColumn {
   width?: string;
   /** The width a column of names keeps when the others are wide. */
   minWidth?: string;
+  /** Short words of a fixed list stay on one line. Below 640 px, where a row is a card, they may break. */
+  noWrap?: boolean;
   /** Counts, amounts and scores: the header and cells align to the end (design rules §3). */
   numeric?: boolean;
   /** The title of the card that a row is on a phone. Without it, that is the first column. */
@@ -111,6 +113,7 @@ export interface PageQuery {
                 *matCellDef="let row"
                 role="cell"
                 [class.num]="col.numeric"
+                [class.no-wrap]="col.noWrap"
                 [class.title]="col.field === titleField()"
                 [class.actions]="col.field === 'actions'"
                 [attr.data-label]="col.header"
@@ -185,6 +188,9 @@ export interface PageQuery {
     .value {
       display: contents;
     }
+    .no-wrap {
+      white-space: nowrap;
+    }
     mat-paginator {
       border-block-start: 1px solid var(--color-border);
       padding-block: 4px;
@@ -217,6 +223,7 @@ export interface PageQuery {
         border: 0;
         text-align: start;
         overflow-wrap: anywhere;
+        white-space: normal;
       }
       /* The column header says the same to a screen reader. */
       .mat-mdc-cell:not(.empty)::before {

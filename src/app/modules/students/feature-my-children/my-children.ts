@@ -58,7 +58,9 @@ import { LocalPairPipe, StudentNamePipe, addressLine } from '../ui/student-ui';
                   >{{ c | localPair: 'grade' }} · {{ c | localPair: 'group' }}</span
                 >
                 <span class="muted">{{ c.branchName }}</span>
-                <span dir="ltr" class="mono">{{ c.studentNumber }}</span>
+                <span
+                  ><bdi dir="ltr" class="mono">{{ c.studentNumber }}</bdi></span
+                >
               </span>
             </a>
           </li>

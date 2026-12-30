@@ -62,7 +62,7 @@ import { focusMover, returnTo } from '../ui/focus';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton="outlined" type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [disabled]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
         <button matButton="filled" class="send" type="submit" [disabled]="busy()">

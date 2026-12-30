@@ -47,9 +47,9 @@ import { StudentNamePipe } from '../ui/student-ui';
             <li>
               <strong
                 ><bdi>{{ s | studentName }}</bdi></strong
-              >
-              <bdi dir="ltr" class="mono">{{ s.studentNumber }}</bdi>
-              <br />{{ 'students.erasure.confirm.goes.' + partsKey(s.parts) | transloco }}
+              >&ngsp;<bdi dir="ltr" class="mono">{{ s.studentNumber }}</bdi> <br />{{
+                'students.erasure.confirm.goes.' + partsKey(s.parts) | transloco
+              }}
             </li>
           }
         </ul>

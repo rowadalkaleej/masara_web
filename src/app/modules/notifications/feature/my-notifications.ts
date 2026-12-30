@@ -48,7 +48,7 @@ const EMPTY: MyNotifications = {
           <button #item type="button" class="item" (click)="open(n)">
             <strong>{{ title(n) }}</strong>
             <span>{{ body(n) }}</span>
-            <span class="muted">{{ n.createdAt | appDate: 'datetime' }}</span>
+            <bdi class="muted">{{ n.createdAt | appDate: 'datetime' }}</bdi>
             @if (n.handledAt) {
               <app-tag>{{ 'notifications.handled' | transloco }}</app-tag>
             }

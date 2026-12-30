@@ -11,8 +11,10 @@ import {
   AuditTable,
   ConfirmService,
   EmptyState,
+  LoadFailed,
   LocalNamePipe,
   PageHeader,
+  Skeleton,
   Tag,
   TagTone,
   inlineApiErrorKey,
@@ -150,6 +152,8 @@ export class AcademicYears {
     DayRangePipe,
     TermTimeline,
     AuditTable,
+    LoadFailed,
+    Skeleton,
     MatButton,
     MatIconButton,
     MatIcon,
@@ -206,63 +210,65 @@ export class AcademicYears {
           }
         </div>
         <app-term-timeline [start]="y.startDate" [end]="y.endDate" [terms]="y.terms" />
-        <table class="terms">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>{{ 'definitions.fields.name' | transloco }}</th>
-              <th>{{ 'education.fields.kind' | transloco }}</th>
-              <th>{{ 'education.fields.dates' | transloco }}</th>
-              <th>{{ 'definitions.fields.status' | transloco }}</th>
-              <th>
-                <span class="sr-only">{{ 'common.actions' | transloco }}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of y.terms; track t.id) {
+        <div class="grid-frame terms">
+          <table class="grid-table">
+            <thead>
               <tr>
-                <td>{{ t.sequence }}</td>
-                <td>{{ t | localName }}</td>
-                <td>{{ 'education.terms.kinds.' + t.kind | transloco }}</td>
-                <td>{{ t.startDate | dayRange: t.endDate }}</td>
-                <td>
-                  <app-tag [tone]="tone[t.status] ?? 'neutral'">{{
-                    'education.status.' + t.status | transloco
-                  }}</app-tag>
-                </td>
-                <td>
-                  @if (canManage() && y.status !== 'Archived') {
-                    <button
-                      matIconButton
-                      type="button"
-                      (click)="editTerm(y, t)"
-                      [attr.aria-label]="
-                        ('definitions.actions.edit' | transloco) + ' ' + (t | localName)
-                      "
-                    >
-                      <mat-icon svgIcon="edit" />
-                    </button>
-                    <button
-                      matIconButton
-                      type="button"
-                      (click)="deleteTerm(t)"
-                      [attr.aria-label]="
-                        ('definitions.actions.delete' | transloco) + ' ' + (t | localName)
-                      "
-                    >
-                      <mat-icon svgIcon="delete" />
-                    </button>
-                  }
-                </td>
+                <th>#</th>
+                <th>{{ 'definitions.fields.name' | transloco }}</th>
+                <th>{{ 'education.fields.kind' | transloco }}</th>
+                <th>{{ 'education.fields.dates' | transloco }}</th>
+                <th>{{ 'definitions.fields.status' | transloco }}</th>
+                <th>
+                  <span class="sr-only">{{ 'common.actions' | transloco }}</span>
+                </th>
               </tr>
-            } @empty {
-              <tr>
-                <td colspan="6" class="muted">{{ 'education.terms.empty' | transloco }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (t of y.terms; track t.id) {
+                <tr>
+                  <td>{{ t.sequence }}</td>
+                  <td>{{ t | localName }}</td>
+                  <td>{{ 'education.terms.kinds.' + t.kind | transloco }}</td>
+                  <td>{{ t.startDate | dayRange: t.endDate }}</td>
+                  <td>
+                    <app-tag [tone]="tone[t.status] ?? 'neutral'">{{
+                      'education.status.' + t.status | transloco
+                    }}</app-tag>
+                  </td>
+                  <td>
+                    @if (canManage() && y.status !== 'Archived') {
+                      <button
+                        matIconButton
+                        type="button"
+                        (click)="editTerm(y, t)"
+                        [attr.aria-label]="
+                          ('definitions.actions.edit' | transloco) + ' ' + (t | localName)
+                        "
+                      >
+                        <mat-icon svgIcon="edit" />
+                      </button>
+                      <button
+                        matIconButton
+                        type="button"
+                        (click)="deleteTerm(t)"
+                        [attr.aria-label]="
+                          ('definitions.actions.delete' | transloco) + ' ' + (t | localName)
+                        "
+                      >
+                        <mat-icon svgIcon="delete" />
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="muted">{{ 'education.terms.empty' | transloco }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </section>
       @if (canViewHistory()) {
         <section class="card">
@@ -270,6 +276,10 @@ export class AcademicYears {
           <app-audit-table [load]="history" />
         </section>
       }
+    } @else if (failed()) {
+      <app-load-failed (retry)="tryAgain()" />
+    } @else {
+      <app-skeleton kind="form" />
     }
   `,
   styles: `
@@ -298,16 +308,7 @@ export class AcademicYears {
       font-weight: 600;
     }
     .terms {
-      inline-size: 100%;
-      border-collapse: collapse;
       margin-block-start: 12px;
-    }
-    .terms th,
-    .terms td {
-      text-align: start;
-      padding: 6px 8px;
-      border-block-end: 1px solid var(--color-border);
-      font-size: 13px;
     }
     .sr-only {
       position: absolute;
@@ -327,6 +328,7 @@ export class AcademicYearDetailsPage {
 
   readonly id = input.required<string>();
   private readonly reload = signal(0);
+  protected readonly failed = signal(false);
 
   protected readonly tone = YEAR_TONE;
   protected readonly lifecycle: YearStatus[] = ['Planned', 'Active', 'Completed', 'Archived'];
@@ -335,13 +337,25 @@ export class AcademicYearDetailsPage {
 
   protected readonly year = toSignal(
     combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) => this.api.year(id).pipe(catchError(() => of(null)))),
+      switchMap(([id]) => {
+        this.failed.set(false);
+        return this.api.year(id).pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return of(null);
+          }),
+        );
+      }),
     ),
     { initialValue: null },
   );
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('AcademicYear', this.id(), page, pageSize);
+
+  protected tryAgain(): void {
+    this.reload.update((n) => n + 1);
+  }
 
   protected actionsFor(status: YearStatus): ('activate' | 'complete' | 'archive')[] {
     switch (status) {

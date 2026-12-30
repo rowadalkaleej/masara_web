@@ -154,6 +154,23 @@ describe('the home pages, with the real translations', () => {
       },
     );
 
+    it.each([
+      { ...arabic, waiting: ['jed'], count: 'لديك مهمة واحدة' },
+      { ...arabic, waiting: ['jed', 'ruh'], count: 'لديك مهمتان' },
+      { ...english, waiting: ['jed'], count: 'You have 1 task' },
+      { ...english, waiting: ['jed', 'ruh'], count: 'You have 2 tasks' },
+    ])('counts what waits as one says it ($language, $count)', async (given) => {
+      const el = await open('/home', given, 'staff', {
+        '/organization/overview': overview({
+          hasHeadSupervisor: true,
+          branchIdsWithoutSupervisor: given.waiting,
+          branchIdsWithWaitingAppointment: [],
+        }),
+      });
+      const subtitle = words(el.querySelector('app-page-header')!);
+      expect(subtitle.endsWith(`· ${given.count}`), subtitle).toBe(true);
+    });
+
     it('says nothing of it to who is not told', async () => {
       const el = await open('/home', english, 'staff', {
         '/organization/overview': overview(null),
