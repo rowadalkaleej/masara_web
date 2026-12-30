@@ -185,6 +185,14 @@ export function faults(page: Page): Promise<string[]> {
     // What finds no room in the row goes into the menu "More".
     const below = actions.find(({ place }) => place.top >= actions[0].place.bottom);
     if (below) found.push(`on a second row of the title bar: ${name(below.action)}`);
+    // An entry of a menu without an icon would start before the others.
+    for (const menu of document.querySelectorAll('[role=menu]')) {
+      const starts = [...menu.querySelectorAll('.mat-mdc-menu-item-text')].map((text) => {
+        const { left, right } = text.getBoundingClientRect();
+        return Math.round(root.dir === 'rtl' ? right : left);
+      });
+      if (new Set(starts).size > 1) found.push(`not under each other: ${name(menu)}`);
+    }
     for (const title of document.querySelectorAll('main .card > :is(h2, h3):first-child')) {
       const { color, fontWeight } = getComputedStyle(title);
       if (color !== 'rgb(27, 47, 107)' || fontWeight !== '700') {
