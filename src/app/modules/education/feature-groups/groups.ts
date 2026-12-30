@@ -66,7 +66,7 @@ import {
   GroupStatus,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { injectNameOf, readDefinitionNames } from '../ui/branch-scope';
+import { injectNameOf, partsOf, readDefinitionNames, readIfAllowed } from '../ui/branch-scope';
 import { educationReferences } from '../ui/history-references';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
@@ -214,6 +214,7 @@ export class CopyGroupsDialog {
     MatSelect,
     MatOption,
     ListSelect,
+    LoadFailed,
   ],
   template: `
     <app-page-header
@@ -280,6 +281,9 @@ export class CopyGroupsDialog {
         </mat-form-field>
       </div>
     </div>
+    @if (names.failed() && !list.failed()) {
+      <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
+    }
     <app-data-table
       [columns]="columns()"
       [items]="list.value()?.items ?? []"
@@ -364,6 +368,11 @@ export class GroupsList {
   );
   protected readonly stages = Loaded.now(() => readDefinitionNames(this.apis, 'education.stage'));
   protected readonly grades = Loaded.now(() => readDefinitionNames(this.apis, 'education.grade'));
+  /** The years only for who may read them: nobody else can try that again. */
+  protected readonly names = partsOf(
+    ...(this.auth.hasPermission(P.calendarView) ? [this.allYears] : []),
+    ...[this.programs, this.stages, this.grades],
+  );
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.lang();
@@ -803,6 +812,9 @@ export class GroupForm implements OnInit {
           {{ warningKey(w) | transloco }}
         </div>
       }
+      @if (names.failed()) {
+        <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
+      }
       <dl class="card fields">
         <dt>{{ 'definitions.fields.status' | transloco }}</dt>
         <dd>
@@ -915,7 +927,7 @@ export class GroupDetailsPage {
   );
 
   protected readonly nameOf = injectNameOf();
-  protected readonly years = Loaded.now(() =>
+  protected readonly years = readIfAllowed(P.calendarView, () =>
     this.api.years(true).pipe(map((years) => new Map(years.map((y) => [y.id, y])))),
   );
   protected readonly programs = Loaded.now(() =>
@@ -923,7 +935,12 @@ export class GroupDetailsPage {
   );
   protected readonly stages = Loaded.now(() => readDefinitionNames(this.apis, 'education.stage'));
   protected readonly grades = Loaded.now(() => readDefinitionNames(this.apis, 'education.grade'));
-  protected readonly domains = Loaded.now(() => readDefinitionNames(this.apis, 'catalog.domain'));
+  protected readonly domains = readIfAllowed('catalog.view', () =>
+    readDefinitionNames(this.apis, 'catalog.domain'),
+  );
+  protected readonly names = partsOf(
+    ...[this.years, this.programs, this.stages, this.grades, this.domains],
+  );
 
   protected readonly group = toSignal(
     combineLatest([

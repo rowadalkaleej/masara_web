@@ -273,6 +273,8 @@ export class TeacherSpecializationFields {
                 <app-tag [tone]="s.id === row.primarySubjectId ? 'information' : 'neutral'">{{
                   s | localName
                 }}</app-tag>
+              } @empty {
+                —
               }
             </span>
           }
@@ -280,6 +282,8 @@ export class TeacherSpecializationFields {
             <span class="chips">
               @for (g of row.grades; track g.id) {
                 <app-tag tone="neutral">{{ g | localName }}</app-tag>
+              } @empty {
+                —
               }
             </span>
           }

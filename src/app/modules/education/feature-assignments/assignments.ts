@@ -53,7 +53,7 @@ import {
   TeachingAssignmentItem,
 } from '../data-access/models';
 import { P } from '../data-access/permissions';
-import { groupNames, injectNameOf, readDefinitionNames } from '../ui/branch-scope';
+import { groupNames, injectNameOf, partsOf, readDefinitionNames } from '../ui/branch-scope';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
 /** The year whose term is current (else the first listed), and that term. */
@@ -449,8 +449,8 @@ export class CopyAssignmentsDialog {
     } @else if (coverage.failed()) {
       <app-load-failed (retry)="coverage.reload()" />
     } @else if (coverage.value(); as c) {
-      @if (partFailed()) {
-        <app-load-failed textKey="education.assignments.partFailed" (retry)="retryParts()" />
+      @if (parts.failed()) {
+        <app-load-failed textKey="education.assignments.partFailed" (retry)="parts.reload()" />
       }
       @if (c.unassigned) {
         <div class="alert alert-warning" role="status">
@@ -623,8 +623,7 @@ export class TeachingAssignmentsPage {
           .pipe(map(({ items }) => groupNames(items)))
       : null,
   );
-  private readonly parts = [this.assignments, this.groups, this.grades, this.subjects];
-  protected readonly partFailed = computed(() => this.parts.some((part) => part.failed()));
+  protected readonly parts = partsOf(this.assignments, this.groups, this.grades, this.subjects);
 
   protected readonly teachers = this.assignments.map((assignments) => {
     const seen = new Map(
@@ -676,10 +675,6 @@ export class TeachingAssignmentsPage {
       this.grades.failed() ||
       (r.subjectId && this.subjects.failed())
     );
-  }
-
-  protected retryParts(): void {
-    for (const part of this.parts) if (part.failed()) part.reload();
   }
 
   protected groupName(id: string | null): string {

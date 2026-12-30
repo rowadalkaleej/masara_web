@@ -93,6 +93,7 @@ export async function openEducation(
           isAuthenticated: () => false,
           user: () => null,
           permissions: () => granted,
+          permissionsBranchId: () => (inBranch ? 'ruh' : null),
           hasPermission: (p: string | string[]) => [p].flat().every((code) => granted.has(code)),
           hasPermissionAny: (p: string[]) => p.some((code) => granted.has(code)),
         },

@@ -21,6 +21,7 @@ type Part = keyof typeof NAMES;
 interface Held {
   broken?: Part;
   late?: Part;
+  may?: string[];
 }
 
 const group = {
@@ -31,13 +32,24 @@ const group = {
 const withoutGrade = { ...group, id: 'g2', gradeId: null };
 const alone = { ...withoutGrade, id: 'g3', programId: null, stageId: null };
 
+const MAY = [
+  ...['education.structure.view', 'education.groups.view', 'education.groups.manage'],
+  ...['education.calendar.view', 'catalog.view'],
+];
+
 /** Opens a page of the groups. The names of `broken` cannot be read, and those of `late` are not there yet. */
-async function open(path: string, address: string, body: object, { broken, late }: Held) {
-  const may = ['education.structure.view', 'education.groups.view', 'education.groups.manage'];
+async function open(
+  path: string,
+  address: string,
+  body: object,
+  { broken, late, may = MAY }: Held,
+) {
   const page = await openEducation(path, may, 'en');
   (await page.requestTo(address)).flush(body);
+  const read = new Set<string>();
   for (const [part, [from, names]] of Object.entries(NAMES)) {
     for (const request of page.http.match((r) => r.url === from)) {
+      read.add(part);
       const leftOut = request.request.params.get('includeArchived') === 'false' ? 'Archived' : null;
       if (part === broken) request.flush(null, { status: 503, statusText: 'Unavailable' });
       else if (part !== late) {
@@ -46,7 +58,23 @@ async function open(path: string, address: string, body: object, { broken, late 
     }
   }
   await page.tick();
-  return page;
+  const { el } = page;
+  return {
+    ...page,
+    /** The parts whose names were asked for. */
+    read,
+    notices: () =>
+      [...el.querySelectorAll('app-load-failed [role=alert]')].map((n) => n.textContent.trim()),
+    /** Presses "Try again". The addresses that were asked, and the names of this part are there. */
+    retry: async (part: Part) => {
+      el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      await page.tick();
+      const asked = page.http.match((r) => r.url.startsWith('/api/')).filter((r) => !r.cancelled);
+      for (const request of asked) request.flush([...NAMES[part][1]]);
+      await page.tick();
+      return asked.map((r) => r.request.url);
+    },
+  };
 }
 
 describe('the list of groups', () => {
@@ -152,16 +180,31 @@ describe('the list of groups', () => {
   it.each(without)('does not say "—" while the names of the %s load', async (late, rows) => {
     expect(await names({ late })).toEqual(rows('…'));
   });
+
+  it.each(without.map(([part]) => part))(
+    'reads the names of the %s again when asked to',
+    async (broken) => {
+      const { el, notices, retry } = await openList({ broken }, [group, withoutGrade]);
+      expect(notices()).toEqual(['education.namesFailed']);
+      expect(await retry(broken)).toEqual([NAMES[broken][0]]);
+      expect(notices()).toEqual([]);
+      expect(el.querySelector('app-data-table')!.textContent).not.toContain(
+        'audit.nameUnavailable',
+      );
+    },
+  );
 });
 
 describe('the page of a group', () => {
+  const PAGE = '/education/groups/g1';
+  const ADDRESS = `${EDUCATION}/branches/ruh/groups/g1`;
+  const whole = { ...group, domainIds: ['d1'], ageMinMonths: null, ageMaxMonths: null };
+
   const NAMED = ['academicYear', 'program', 'stage', 'grade', 'domains'];
 
   /** What stands beside each of these. */
   async function names(held: Held = {}, own: object = {}) {
-    const body = { ...group, domainIds: ['d1'], ...{ ageMinMonths: null, ageMaxMonths: null } };
-    const address = `${EDUCATION}/branches/ruh/groups/g1`;
-    const { el } = await open('/education/groups/g1', address, { ...body, ...own }, held);
+    const { el } = await open(PAGE, ADDRESS, { ...whole, ...own }, held);
     const texts = new Map(
       [...el.querySelectorAll('dt')].map((dt) => [
         dt.textContent.trim(),
@@ -194,4 +237,32 @@ describe('the page of a group', () => {
   it.each(without)('does not say "—" while the names of the %s load', async (late, texts) => {
     expect(await names({ late })).toEqual(texts('…'));
   });
+
+  it.each(Object.keys(NAMES) as Part[])(
+    'reads the names of the %s again when asked to',
+    async (broken) => {
+      const { el, notices, retry } = await open(PAGE, ADDRESS, whole, { broken });
+      expect(notices()).toEqual(['education.namesFailed']);
+      expect(await retry(broken)).toEqual([NAMES[broken][0]]);
+      expect(notices()).toEqual([]);
+      expect(el.textContent).not.toContain('audit.nameUnavailable');
+    },
+  );
+
+  it.each([
+    ['domains', 'catalog.view', 'domains'],
+    ['years', 'education.calendar.view', 'academicYear'],
+  ] as const)(
+    'offers no "Try again" for the names of the %s to who may not read them',
+    async (part, permission, field) => {
+      const may = MAY.filter((p) => p !== permission);
+      const { el, read, notices } = await open(PAGE, ADDRESS, whole, { may, broken: part });
+      expect(notices()).toEqual([]);
+      expect(read.has(part)).toBe(false);
+      const label = [...el.querySelectorAll('dt')].find(
+        (dt) => dt.textContent.trim() === `education.fields.${field}`,
+      )!;
+      expect(label.nextElementSibling!.textContent.trim()).toBe('audit.nameUnavailable');
+    },
+  );
 });

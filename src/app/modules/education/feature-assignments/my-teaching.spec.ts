@@ -23,30 +23,59 @@ const PARTS = {
   groups: [/\/groups$/, { items: [named('g1', 'فصل أ')], page: 1, pageSize: 200, totalCount: 1 }],
 } as const;
 type Part = keyof typeof PARTS;
+interface Held {
+  broken?: Part;
+  late?: Part;
+  may?: string[];
+}
 
 describe('My teaching', () => {
-  /** Opens the page. `broken` cannot be read, and `late` is not answered yet. */
-  async function open({ broken, late }: { broken?: Part; late?: Part } = {}) {
+  const GROUPS_VIEW = 'education.groups.view';
+
+  /** Opens the page. `broken` cannot be read until "Try again", and `late` is not answered yet. */
+  async function openPage({ broken, late, may = [GROUPS_VIEW] }: Held = {}) {
     const page = await openEducation('/education/my-teaching', [
-      ...['education.structure.view', 'education.groups.view'],
-      'education.assignments.view_assigned',
+      ...['education.structure.view', 'education.assignments.view_assigned'],
+      ...may,
     ]);
-    for (let i = 0; i < 4; i++) {
-      for (const [part, [address, answer]] of Object.entries(PARTS)) {
-        if (part === late) continue;
-        for (const request of page.http.match((r) => address.test(r.url))) {
-          if (request.cancelled) continue;
-          if (part === broken) request.flush(null, { status: 503, statusText: 'Unavailable' });
-          else request.flush(answer as object);
+    let asked: string[] = [];
+    const answer = async (broken?: Part) => {
+      asked = [];
+      for (let i = 0; i < 4; i++) {
+        for (const [part, [address, answer]] of Object.entries(PARTS)) {
+          if (part === late) continue;
+          for (const request of page.http.match((r) => address.test(r.url))) {
+            if (request.cancelled) continue;
+            asked.push(part);
+            if (part === broken) request.flush(null, { status: 503, statusText: 'Unavailable' });
+            else request.flush(answer as object);
+          }
         }
+        await page.tick();
       }
-      await page.tick();
-    }
-    /** The cells of each assignment: the grade, the subject and the group. */
-    return page
-      .rows()
-      .map((row) => [...row.querySelectorAll('td')].slice(0, 3).map((c) => c.textContent.trim()));
+      return asked;
+    };
+    const { el } = page;
+    return {
+      asked: await answer(broken),
+      /** The cells of each assignment: the grade, the subject and the group. */
+      cells: () =>
+        page
+          .rows()
+          .map((row) =>
+            [...row.querySelectorAll('td')].slice(0, 3).map((c) => c.textContent.trim()),
+          ),
+      notices: () =>
+        [...el.querySelectorAll('app-load-failed [role=alert]')].map((n) => n.textContent.trim()),
+      /** Presses "Try again", and gives the parts that were asked. */
+      retry: async () => {
+        el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+        return answer();
+      },
+    };
   }
+
+  const open = async (held?: Held) => (await openPage(held)).cells();
 
   it('names the grade, the subject and the group of each assignment', async () => {
     expect(await open()).toEqual([
@@ -72,5 +101,23 @@ describe('My teaching', () => {
     ['groups', ['الصف الأول', 'القراءة', '…']],
   ])('does not say that there are no %s while their names load', async (part, row) => {
     expect((await open({ late: part }))[0]).toEqual(row);
+  });
+
+  it.each<Part>(['grades', 'subjects', 'groups'])(
+    'reads the names of the %s again when asked to',
+    async (broken) => {
+      const { cells, notices, retry } = await openPage({ broken });
+      expect(notices()).toEqual(['education.namesFailed']);
+      expect(await retry()).toEqual([broken]);
+      expect(notices()).toEqual([]);
+      expect(cells()[0]).toEqual(['الصف الأول', 'القراءة', 'g1 · فصل أ']);
+    },
+  );
+
+  it('offers no "Try again" for the names of the groups to who may not read them', async () => {
+    const { asked, cells, notices } = await openPage({ broken: 'groups', may: [] });
+    expect(cells()[0]).toEqual(['الصف الأول', 'القراءة', 'audit.nameUnavailable']);
+    expect(notices()).toEqual([]);
+    expect(asked).not.toContain('groups');
   });
 });

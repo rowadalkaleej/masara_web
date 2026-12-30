@@ -1,9 +1,10 @@
-import { inject } from '@angular/core';
-import { BranchContextService, LanguageService } from '@core';
+import { Signal, computed, inject } from '@angular/core';
+import { AuthService, BranchContextService, LanguageService } from '@core';
 import { TranslocoService } from '@jsverse/transloco';
 import {
   DefinitionApis,
   DefinitionSummary,
+  Loaded,
   LoadedView,
   localName,
   translationChanges,
@@ -40,6 +41,31 @@ export function injectNameOf(): (names: Names, id: string | null) => string {
     const found = names.value()?.get(id);
     if (found) return localName(code, found.nameAr, found.nameEn);
     return names.loading() ? '…' : transloco.translate<string>('audit.nameUnavailable');
+  };
+}
+
+/**
+ * Reads something for who holds this permission in the active branch. Nobody else asks, because the API would refuse them: a name of it "is not
+ * available" then, and there is nothing to try again. Call it in an injection context.
+ */
+export function readIfAllowed<T>(permission: string, read: () => Observable<T>): Loaded<T> {
+  const auth = inject(AuthService);
+  const isAllowed = computed(() => auth.hasPermission(permission));
+  return Loaded.following(() => (isAllowed() ? read() : null));
+}
+
+/** What a page reads beside its content, such as the names for its cells: one notice says that some of it failed, and reads that again. */
+export interface Parts {
+  readonly failed: Signal<boolean>;
+  reload(): void;
+}
+
+export function partsOf(...parts: readonly LoadedView<unknown>[]): Parts {
+  return {
+    failed: computed(() => parts.some((part) => part.failed())),
+    reload: () => {
+      for (const part of parts) if (part.failed()) part.reload();
+    },
   };
 }
 

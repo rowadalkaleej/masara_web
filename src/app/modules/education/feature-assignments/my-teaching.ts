@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { BranchContextService } from '@core';
+import { AuthService, BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DataTable,
@@ -21,7 +21,8 @@ import {
 import { map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { GradeSubjectTermItem } from '../data-access/models';
-import { groupNames, injectNameOf, readDefinitionNames } from '../ui/branch-scope';
+import { P } from '../data-access/permissions';
+import { groupNames, injectNameOf, partsOf, readDefinitionNames } from '../ui/branch-scope';
 import { defaultYearAndTerm } from './assignments';
 import { EDUCATION_ABOVE } from '../ui/pages-above';
 
@@ -84,6 +85,9 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
       <section class="card">
         <h2 class="card-title">{{ 'education.myTeaching.assignments' | transloco }}</h2>
         @if (m.assignments.length) {
+          @if (names.failed()) {
+            <app-load-failed textKey="education.namesFailed" (retry)="names.reload()" />
+          }
           <app-data-table [columns]="columns()" [items]="m.assignments" [paginated]="false">
             <ng-template #cell let-row let-column="column">
               @switch (column.field) {
@@ -125,6 +129,7 @@ import { EDUCATION_ABOVE } from '../ui/pages-above';
 export class MyTeachingPage {
   private readonly api = inject(EducationApi);
   private readonly apis = inject(DefinitionApis);
+  private readonly auth = inject(AuthService);
   private readonly context = inject(BranchContextService);
   private readonly transloco = inject(TranslocoService);
   protected readonly above = [EDUCATION_ABOVE];
@@ -178,12 +183,13 @@ export class MyTeachingPage {
   private readonly groups = Loaded.following(() => {
     const branchId = this.context.activeBranchId();
     const academicYearId = this.term()?.academicYearId;
-    return branchId && academicYearId
+    return branchId && academicYearId && this.auth.hasPermission(P.groupsView)
       ? this.api
           .groups({ branchId, academicYearId, page: 1, pageSize: 200 })
           .pipe(map(({ items }) => groupNames(items)))
       : null;
   });
+  protected readonly names = partsOf(this.grades, this.subjects, this.groups);
 
   protected yearName(t: GradeSubjectTermItem): string {
     return this.lang() === 'ar' ? t.yearNameAr : t.yearNameEn;
