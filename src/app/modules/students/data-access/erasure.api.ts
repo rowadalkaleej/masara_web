@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { APP_CONFIG, silentErrors, toParams } from '@core';
+import { APP_CONFIG, inBranch, silentErrors, toParams } from '@core';
 import { Observable } from 'rxjs';
 import {
   EndedPeriods,
@@ -14,7 +14,7 @@ import {
   ErasureRequestItem,
   HoldReason,
 } from './erasure.models';
-import { Page } from './models';
+import { Page, StudentInBranch } from './models';
 
 /** Requests for erasure, holds, and the students whose period has ended. */
 @Injectable({ providedIn: 'root' })
@@ -22,19 +22,24 @@ export class ErasureApi {
   private readonly http = inject(HttpClient);
   private readonly base = `${inject(APP_CONFIG).apiBaseUrl}/v1/students`;
 
-  requests(query: {
-    open?: boolean | null;
-    studentId?: string;
-    page: number;
-    pageSize: number;
-  }): Observable<Page<ErasureRequestItem>> {
+  /** Those of all students, or of one. */
+  requests(
+    query: { open?: boolean | null; page: number; pageSize: number },
+    student?: StudentInBranch,
+  ): Observable<Page<ErasureRequestItem>> {
     return this.http.get<Page<ErasureRequestItem>>(`${this.base}/erasure-requests`, {
-      params: toParams(query),
+      params: toParams({ ...query, studentId: student?.id }),
+      context: inBranch(student?.branchId),
     });
   }
 
-  record(studentId: string, input: ErasureRequestInput): Observable<ErasureRequestItem> {
-    return this.http.post<ErasureRequestItem>(`${this.base}/${studentId}/erasure-requests`, input);
+  record(
+    { id, branchId }: StudentInBranch,
+    input: ErasureRequestInput,
+  ): Observable<ErasureRequestItem> {
+    return this.http.post<ErasureRequestItem>(`${this.base}/${id}/erasure-requests`, input, {
+      context: inBranch(branchId),
+    });
   }
 
   preview(requestId: string): Observable<ErasurePreview> {
@@ -77,21 +82,26 @@ export class ErasureApi {
   }
 
   /** The holds that stand, of all students or of one. */
-  holds(studentId?: string): Observable<ErasureHoldItem[]> {
+  holds(student?: StudentInBranch): Observable<ErasureHoldItem[]> {
     return this.http.get<ErasureHoldItem[]>(`${this.base}/erasure-holds`, {
-      params: toParams({ studentId }),
+      params: toParams({ studentId: student?.id }),
+      context: inBranch(student?.branchId),
     });
   }
 
   placeHold(
-    studentId: string,
+    { id, branchId }: StudentInBranch,
     body: { reason: HoldReason; note: string | null },
   ): Observable<ErasureHoldItem> {
-    return this.http.post<ErasureHoldItem>(`${this.base}/${studentId}/erasure-hold`, body);
+    return this.http.post<ErasureHoldItem>(`${this.base}/${id}/erasure-hold`, body, {
+      context: inBranch(branchId),
+    });
   }
 
-  liftHold(studentId: string): Observable<void> {
-    return this.http.post<void>(`${this.base}/${studentId}/erasure-hold/lift`, null);
+  liftHold({ id, branchId }: StudentInBranch): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/erasure-hold/lift`, null, {
+      context: inBranch(branchId),
+    });
   }
 
   endedPeriods(): Observable<EndedPeriods> {

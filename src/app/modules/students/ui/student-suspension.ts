@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, Signal, computed, inject, input } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
+import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { AppDatePipe, ConfirmService } from '@shared';
 import { firstValueFrom } from 'rxjs';
-import { StudentDetails, SuspensionItem } from '../data-access/models';
+import { StudentDetails, StudentInBranch, SuspensionItem } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { isolate } from './erasure-ui';
 import { FileAction } from './file-action';
+import { StudentPermissions } from './student-permissions';
 import { personName, studentsErrorKey } from './student-ui';
 import { SuspendDialog } from './suspend-dialog';
 
@@ -23,7 +24,7 @@ export interface SuspensionTarget {
 
 /**
  * On the student file, for who has the permission: suspends an active student, and lifts what stands, also once the student left. Call it
- * in an injection context.
+ * in an injection context of a page that provides `StudentPermissions`.
  */
 export function suspensionActions({
   student,
@@ -31,20 +32,20 @@ export function suspensionActions({
   changed,
 }: SuspensionTarget): Signal<FileAction[]> {
   const api = inject(StudentsApi);
-  const auth = inject(AuthService);
+  const permissions = inject(StudentPermissions);
   const dialog = inject(MatDialog);
   const confirm = inject(ConfirmService);
   const language = inject(LanguageService);
   const notifications = inject(NotificationService);
 
-  const suspend = ({ id }: StudentDetails): void => {
+  const suspend = ({ id, branchId }: StudentDetails): void => {
     dialog
-      .open<SuspendDialog, string, boolean>(SuspendDialog, {
+      .open<SuspendDialog, StudentInBranch, boolean>(SuspendDialog, {
         width: '36rem',
         maxWidth: 'calc(100vw - 32px)',
         // A click outside must not lose what was typed.
         disableClose: true,
-        data: id,
+        data: { id, branchId },
       })
       .afterClosed()
       .subscribe((suspended) => {
@@ -54,7 +55,8 @@ export function suspensionActions({
       });
   };
 
-  const lift = async ({ id, status, fullNameAr, fullNameEn }: StudentDetails): Promise<void> => {
+  const lift = async (s: StudentDetails): Promise<void> => {
+    const { status, fullNameAr, fullNameEn } = s;
     const ok = await confirm.ask({
       titleKey: 'students.suspension.liftTitle',
       messageKey:
@@ -66,7 +68,7 @@ export function suspensionActions({
     });
     if (!ok) return;
     try {
-      await firstValueFrom(api.liftSuspension(id));
+      await firstValueFrom(api.liftSuspension(s));
       notifications.success('students.suspension.lifted');
     } catch (e) {
       notifications.error(studentsErrorKey(e as ApiError) ?? 'errors.unavailable');
@@ -77,7 +79,7 @@ export function suspensionActions({
 
   return computed(() => {
     const s = student();
-    if (!s || !auth.hasPermission(SP.studentsSuspend)) return [];
+    if (!s || !permissions.has(SP.studentsSuspend)) return [];
     if (stands()) {
       const labelKey = 'students.suspension.lift';
       return [{ key: 'lift', labelKey, icon: 'play_circle', run: () => void lift(s) }];

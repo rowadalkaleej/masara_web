@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, provideTheme } from '@core';
+import { provideTheme } from '@core';
+import { Loaded } from '@shared';
 import { Subject } from 'rxjs';
+import { ifAllowed } from '../data-access/answer';
 import { StudentDetails, StudentRelations } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
+import { StudentPermissions } from '../ui/student-permissions';
 import { FileRelations } from './file-tabs';
 
 const guardian = {
@@ -33,20 +36,19 @@ describe('the relations of a student', () => {
       providers: [
         provideRouter([]),
         provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: () => false } },
-        {
-          provide: StudentsApi,
-          useValue: {
-            relations: () => {
-              const answer = new Subject<StudentRelations>();
-              answers.push(answer);
-              return answer;
-            },
-          },
-        },
+        { provide: StudentPermissions, useValue: { has: () => false } },
+        { provide: StudentsApi, useValue: {} },
       ],
     });
     const fixture = TestBed.createComponent(FileRelations);
+    const read = TestBed.runInInjectionContext(() =>
+      Loaded.now(() => {
+        const answer = new Subject<StudentRelations>();
+        answers.push(answer);
+        return ifAllowed(answer);
+      }),
+    );
+    fixture.componentRef.setInput('relations', read);
     fixture.componentRef.setInput('student', { id: 's1' } as StudentDetails);
     await fixture.whenStable();
     return {

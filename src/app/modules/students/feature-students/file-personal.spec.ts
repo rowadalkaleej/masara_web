@@ -14,6 +14,7 @@ import {
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { ConfirmService } from '@shared';
 import { StudentDetails } from '../data-access/models';
+import { StudentPermissions } from '../ui/student-permissions';
 import { FilePersonal } from './file-personal';
 
 const LIST = '/api/v1/students/lists/nationalities';
@@ -65,8 +66,9 @@ async function open({ manages = false, own = {} as Partial<StudentDetails> } = {
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
       {
         provide: AuthService,
-        useValue: { accessToken: signal(null), hasPermission: () => manages },
+        useValue: { accessToken: signal(null) },
       },
+      { provide: StudentPermissions, useValue: { has: () => manages } },
       {
         provide: EffectiveSettingsService,
         useValue: {

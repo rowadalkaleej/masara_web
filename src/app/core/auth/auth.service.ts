@@ -24,7 +24,7 @@ import { NavBadgesService } from '../navigation/nav-badges';
 import { openAgain } from '../navigation/open-again';
 import { APP_CONFIG } from '../config/app-config';
 import { isApiError } from '../http/api-error';
-import { REQUEST_BRANCH_ID, silentErrors, skipAuthRetry } from '../http/http-context';
+import { REQUEST_BRANCH_ID, inBranch, silentErrors, skipAuthRetry } from '../http/http-context';
 import { NotificationService } from '../notifications/notification.service';
 import { AUTH_ERROR, AuthResponse, AuthUser } from './auth.models';
 import { Portal, PortalSwitch } from './portal';
@@ -424,12 +424,14 @@ export class AuthService {
   }
 
   private fetchAccess(portal: Portal, context: HttpContext): Promise<Access> {
-    return firstValueFrom(
-      this.http.get<Access>(`${this.config.apiBaseUrl}/v1/identity/me/permissions`, {
-        params: { portal },
-        context,
-      }),
-    );
+    return firstValueFrom(this.readAccess(portal, context));
+  }
+
+  private readAccess(portal: Portal, context: HttpContext): Observable<Access> {
+    return this.http.get<Access>(`${this.config.apiBaseUrl}/v1/identity/me/permissions`, {
+      params: { portal },
+      context,
+    });
   }
 
   private useAccess(access: Access): void {
@@ -566,6 +568,16 @@ export class AuthService {
     void this.router.navigate([SIGN_IN_PATH], {
       queryParams: returnUrl && returnUrl !== '/' ? { returnUrl } : {},
     });
+  }
+
+  /**
+   * What the user may do in another of their branches, in the portal they work in; the active branch stays. For a record of that branch,
+   * which a link opened. Raises no message of its own.
+   */
+  permissionsIn(branchId: string): Observable<ReadonlySet<string>> {
+    return this.readAccess(this.portal() ?? 'staff', inBranch(branchId, silentErrors())).pipe(
+      map(({ permissions }) => new Set(permissions)),
+    );
   }
 
   hasPermission(permission: string | readonly string[]): boolean {

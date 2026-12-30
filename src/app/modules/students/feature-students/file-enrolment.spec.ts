@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, provideTheme } from '@core';
+import { provideTheme } from '@core';
 import { Subject } from 'rxjs';
 import { EnrolmentItem, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
+import { StudentPermissions } from '../ui/student-permissions';
 import { FileEnrolment } from './file-tabs';
 
 describe('the enrolments of a student', () => {
@@ -18,7 +19,7 @@ describe('the enrolments of a student', () => {
       ],
       providers: [
         provideTheme(),
-        { provide: AuthService, useValue: { hasPermission: () => true } },
+        { provide: StudentPermissions, useValue: { has: () => true } },
         {
           provide: StudentsApi,
           useValue: {
