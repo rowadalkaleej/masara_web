@@ -231,6 +231,27 @@ describe('StandardSetPage', () => {
     expect(codes()).toEqual(['SLT']);
   });
 
+  it('gives the focus of a removed entry to the next one, and after the last one to the title of the page', async () => {
+    const { http, el, flushSet, openSkillItems } = await open(MAINTAINER);
+    await openSkillItems();
+    const remove = (code: string) =>
+      el.querySelector<HTMLButtonElement>(`button[aria-label="common.remove ${code}"]`)!;
+    const deleted = () =>
+      http
+        .expectOne((r) => r.method === 'DELETE')
+        .flush(null, { status: 204, statusText: 'No Content' });
+    remove('I1').focus();
+    remove('I1').click();
+    deleted();
+    await flushSet(kinds([entry('i2', { discipline: 'ot' })]));
+    expect(document.activeElement).toBe(remove('I2'));
+
+    remove('I2').click();
+    deleted();
+    await flushSet(kinds([]));
+    expect(document.activeElement).toBe(el.querySelector('h1'));
+  });
+
   it('removes an entry and reads the set again', async () => {
     const { http, el, codes, flushSet } = await open(MAINTAINER);
     el.querySelector<HTMLButtonElement>('button[aria-label="common.remove SLT"]')!.click();

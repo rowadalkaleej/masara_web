@@ -27,6 +27,7 @@ import {
   StatusBadge,
   Tag,
   apiErrorKey,
+  focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
@@ -246,6 +247,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
             matButton="filled"
             type="button"
             class="add"
+            data-after-removal="add"
             [disabled]="links.saving() || !chosen().length"
             (click)="add()"
           >
@@ -287,6 +289,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
                 <button
                   matIconButton
                   type="button"
+                  data-removes
                   [disabled]="links.saving()"
                   (click)="remove(row)"
                   [attr.aria-label]="('common.remove' | transloco) + ' ' + row.code"
@@ -359,6 +362,10 @@ export class MedicalLinksTab {
       ...(this.canManage() ? [{ field: 'actions', header: '', width: '4rem' }] : []),
     ];
   });
+
+  constructor() {
+    focusAfterRemoval(() => this.entries());
+  }
 
   protected add(): void {
     this.links

@@ -166,6 +166,21 @@ describe('RatingMeaningsPage', () => {
     expect(value('full-nameEn')).toBe('theirs');
   });
 
+  it('gives the focus to the title of a meaning once it is reviewed, because its button goes', async () => {
+    const { http, harness, el, accept, tick } = await open(MAINTAINER);
+    const [, review] = button(el, 'definitions.actions.review');
+    review.focus();
+    review.click();
+    await accept();
+    http.expectOne({ method: 'POST', url: `${API}/rating-meanings/full/review` }).flush({});
+    await tick();
+    const next = scale();
+    next.meanings[1] = meaning('full', 1, 3, { isReviewed: true, version: 4 });
+    http.expectOne(`${API}/rating-scale`).flush(next);
+    harness.detectChanges();
+    expect(document.activeElement).toBe(el.querySelectorAll('legend')[1]);
+  });
+
   it('saves and reviews nothing more until the new versions are read, and keeps the focus', async () => {
     const { http, harness, el, type, submit, put } = await open(MAINTAINER);
     const [save] = button(el, 'common.save');

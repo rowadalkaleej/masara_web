@@ -22,6 +22,7 @@ import {
   PageHeader,
   ReviewBadge,
   clearApiErrors,
+  focusAfterRemoval,
   localName,
   refuseDefinition,
   Skeleton,
@@ -81,7 +82,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
         }
         @for (m of meanings(); track m.id) {
           <fieldset [formGroupName]="m.id">
-            <legend>
+            <legend tabindex="-1" data-after-removal="title" [attr.data-removal-list]="m.id">
               <bdi dir="ltr" class="range">{{ range(m) }}</bdi>
               @if (!m.isReviewed) {
                 <app-review-badge />
@@ -152,6 +153,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
         <button
           matButton="outlined"
           type="button"
+          [attr.data-removes]="m.id"
           [appWaits]="waits()"
           (click)="markReviewed(m)"
           [attr.aria-label]="('definitions.actions.review' | transloco) + ' ' + range(m)"
@@ -251,6 +253,7 @@ export class RatingMeaningsPage implements HasUnsavedChanges {
   protected readonly historyOf = signal<string | null>(null);
 
   constructor() {
+    focusAfterRemoval(() => this.meanings());
     this.load();
   }
 

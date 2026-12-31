@@ -251,6 +251,27 @@ describe('OwnTextPage', () => {
     expect(page.dialog()).not.toBeNull();
   });
 
+  it('gives the focus to the next text once one is decided, and to the title of the page after the last one', async () => {
+    const page = await open([waiting('w1'), waiting('w2')]);
+    const keep = async (id: string) => {
+      page.el.querySelector<HTMLElement>('button[data-decision="keep"]')!.focus();
+      await page.decide('keep');
+      await page.accept();
+      page.decision(id).flush({ objectiveId: null });
+      await page.tick();
+    };
+    await keep('w1');
+    const tooLong = { ...written, performance: { ar: 'ا'.repeat(201), en: 'Tells' } };
+    await page.flushList([waiting('w2', { wording: tooLong })]);
+    // "Add as it is" is not offered for this one, so it cannot have the focus.
+    expect(document.activeElement).toBe(
+      page.el.querySelector('tbody button[data-decision="editAndAdd"]'),
+    );
+    await keep('w2');
+    await page.flushList([]);
+    expect(document.activeElement).toBe(page.el.querySelector('h1'));
+  });
+
   it('reads the list again when someone else decided first', async () => {
     const page = await open();
     await page.decide('keep');
