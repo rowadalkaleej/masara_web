@@ -10,6 +10,7 @@ import {
   EmptyState,
   Loaded,
   LocalNamePipe,
+  focusAfterRemoval,
   localName,
   translationChanges,
 } from '@shared';
@@ -75,6 +76,7 @@ const isolateDate = (text: string) => `\u2066${text}\u2069`;
               <button
                 matIconButton
                 type="button"
+                data-removes
                 [attr.aria-label]="
                   text('removeNamed')
                     | transloco: { name: row | localName, from: row.startDate | day }
@@ -114,6 +116,10 @@ export class TimeOffCard implements OnInit {
       { field: 'actions', header: t('common.actions'), width: '6rem', numeric: true },
     ];
   });
+
+  constructor() {
+    focusAfterRemoval(() => this.rows.value());
+  }
 
   ngOnInit(): void {
     this.rows.reload();

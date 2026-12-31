@@ -20,6 +20,7 @@ import {
   Tag,
   TagTone,
   WaitsDirective,
+  focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
@@ -193,6 +194,9 @@ export class AcademicYears {
               <button
                 matButton="filled"
                 type="button"
+                data-removes="status"
+                data-after-removal="add"
+                data-removal-list="status"
                 [appWaits]="year.loading()"
                 (click)="act(y, a)"
               >
@@ -226,6 +230,7 @@ export class AcademicYears {
             <button
               matButton="filled"
               type="button"
+              data-after-removal="add"
               [appWaits]="year.loading()"
               (click)="addTerm(y)"
             >
@@ -269,6 +274,7 @@ export class AcademicYears {
                 <button
                   matIconButton
                   type="button"
+                  data-removes
                   [appWaits]="year.loading()"
                   (click)="deleteTerm(t)"
                   [attr.aria-label]="
@@ -370,6 +376,10 @@ export class AcademicYearDetailsPage {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('AcademicYear', this.id(), page, pageSize);
+
+  constructor() {
+    focusAfterRemoval(() => this.year.value());
+  }
 
   protected actionsFor(status: YearStatus): ('activate' | 'complete' | 'archive')[] {
     switch (status) {

@@ -11,7 +11,14 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButton } from '@angular/material/button';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, DateField, FormField, applyDefinitionErrors, todayIn } from '@shared';
+import {
+  AppDatePipe,
+  DateField,
+  FormField,
+  applyDefinitionErrors,
+  focusAfterRemoval,
+  todayIn,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, ReportExpectation } from '../data-access/models';
 import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/diagnosis-ui';
@@ -38,7 +45,7 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
         <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
       }
       @if (editing()) {
-        <form [formGroup]="form" (ngSubmit)="saveDate()" novalidate>
+        <form data-removes="date" [formGroup]="form" (ngSubmit)="saveDate()" novalidate>
           <app-form-field
             [label]="'diagnosis.report.expected.date' | transloco"
             [for]="'report-expected-' + r.id"
@@ -46,6 +53,8 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
             [control]="form.controls.expectedOn"
           >
             <app-date-field
+              data-after-removal="add"
+              data-removal-list="date"
               [inputId]="'report-expected-' + r.id"
               [min]="today()"
               formControlName="expectedOn"
@@ -63,11 +72,27 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
       } @else if (canEdit()) {
         <div class="buttons">
           @if (r.report === 'NotRequired') {
-            <button matButton type="button" [disabled]="busy()" (click)="takeBack()">
+            <button
+              matButton
+              type="button"
+              data-removes="date"
+              data-after-removal="add"
+              data-removal-list="not-required"
+              [disabled]="busy()"
+              (click)="takeBack()"
+            >
               {{ 'diagnosis.report.notRequired.undo' | transloco }}
             </button>
           } @else {
-            <button matButton type="button" [disabled]="busy()" (click)="edit()">
+            <button
+              matButton
+              type="button"
+              data-removes="date"
+              data-after-removal="add"
+              data-removal-list="date"
+              [disabled]="busy()"
+              (click)="edit()"
+            >
               {{
                 (r.reportExpectedOn
                   ? 'diagnosis.report.expected.change'
@@ -76,11 +101,23 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
               }}
             </button>
             @if (r.reportExpectedOn) {
-              <button matButton type="button" [disabled]="busy()" (click)="takeBack()">
+              <button
+                matButton
+                type="button"
+                data-removes="date"
+                [disabled]="busy()"
+                (click)="takeBack()"
+              >
                 {{ 'diagnosis.report.expected.remove' | transloco }}
               </button>
             }
-            <button matButton type="button" [disabled]="busy()" (click)="notRequired()">
+            <button
+              matButton
+              type="button"
+              data-removes="not-required"
+              [disabled]="busy()"
+              (click)="notRequired()"
+            >
               {{ 'diagnosis.report.notRequired.action' | transloco }}
             </button>
           }
@@ -135,6 +172,10 @@ export class ReportExpectationControl {
       validators: [Validators.required, notBefore(() => this.today())],
     }),
   });
+
+  constructor() {
+    focusAfterRemoval(() => [this.record(), this.editing()]);
+  }
 
   protected edit(): void {
     this.form.reset({ expectedOn: this.record().reportExpectedOn ?? '' });

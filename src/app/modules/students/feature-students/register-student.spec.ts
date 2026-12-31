@@ -6,7 +6,7 @@ import { addNewGuardian, overMockedApi, signIn, typeIn } from '../testing';
 import { RegisterStudent } from './register-student';
 
 describe('registering a student', () => {
-  it('sends the issue and the expiry date of the ID of a new guardian', async () => {
+  async function open() {
     const { imports, providers } = overMockedApi();
     TestBed.configureTestingModule({
       imports,
@@ -44,6 +44,11 @@ describe('registering a student', () => {
         .click();
       await fixture.whenStable();
     };
+    return { el, http, press, choose, settle: () => fixture.whenStable() };
+  }
+
+  it('sends the issue and the expiry date of the ID of a new guardian', async () => {
+    const { http, press, choose } = await open();
     await typeIn('nameAr-first', 'سالم');
     await typeIn('nameAr-family', 'الحربي');
     await typeIn('idNumber', '1098765432');
@@ -58,6 +63,48 @@ describe('registering a student', () => {
     expect(sent.request.body.guardians).toHaveLength(1);
     expect(sent.request.body.guardians[0].parent.person).toMatchObject({
       ...{ firstNameAr: 'خالد', idIssueDate: '2021-04-02', idExpiryDate: '2031-04-01' },
+    });
+  });
+
+  describe('gives the focus of a removed one to the next one, and after the last one to "Add"', () => {
+    async function removeBoth({ el, settle }: Awaited<ReturnType<typeof open>>, addName: string) {
+      const add = [...el.querySelectorAll('button')].find((b) => b.textContent.includes(addName))!;
+      const removes = () => [
+        ...el.querySelectorAll<HTMLButtonElement>('button[aria-label="common.remove"]'),
+      ];
+      const press = async () => {
+        removes()[0].focus();
+        removes()[0].click();
+        await settle();
+      };
+      expect(removes()).toHaveLength(2);
+      await press();
+      expect(removes()).toHaveLength(1);
+      expect(document.activeElement).toBe(removes()[0]);
+      await press();
+      expect(document.activeElement).toBe(add);
+    }
+
+    it('guardians', async () => {
+      const page = await open();
+      for (let i = 0; i < 2; i++) {
+        await page.press('students.guardians.add');
+        await addNewGuardian({ issued: '2021-04-02', expires: '2031-04-01' });
+      }
+      await removeBoth(page, 'students.guardians.add');
+    });
+
+    it('previous schools', async () => {
+      const page = await open();
+      for (const name of ['النور', 'الأمل']) {
+        await page.press('students.previousSchools.add');
+        await typeIn('school-schoolName', name);
+        document
+          .querySelector('app-previous-school-dialog form')!
+          .dispatchEvent(new Event('submit', { cancelable: true }));
+        await page.settle();
+      }
+      await removeBoth(page, 'students.previousSchools.add');
     });
   });
 });

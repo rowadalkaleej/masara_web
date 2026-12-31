@@ -22,6 +22,7 @@ import {
   LoadFailed,
   Tag,
   Skeleton,
+  focusAfterRemoval,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, UserAccess, WaitingAppointment } from '../data-access/models';
@@ -65,7 +66,9 @@ import { PersonNamePipe } from '../ui/person-name';
 
     @if (canAssign()) {
       <div class="card">
-        <h2 class="card-title">{{ 'identity.access.add' | transloco }}</h2>
+        <h2 class="card-title" tabindex="-1" data-after-removal="title">
+          {{ 'identity.access.add' | transloco }}
+        </h2>
         <div class="add">
           <app-list-select
             [(ngModel)]="roleId"
@@ -114,7 +117,13 @@ import { PersonNamePipe } from '../ui/person-name';
                 <bdi>{{ w.appointedAt | appDate }}</bdi>
               </span>
               @if (canAppoint()) {
-                <button matButton type="button" [disabled]="busy()" (click)="withdraw(w)">
+                <button
+                  matButton
+                  type="button"
+                  data-removes
+                  [disabled]="busy()"
+                  (click)="withdraw(w)"
+                >
                   {{ 'identity.access.withdraw' | transloco }}
                 </button>
               }
@@ -150,6 +159,7 @@ import { PersonNamePipe } from '../ui/person-name';
                 <button
                   matIconButton
                   type="button"
+                  data-removes
                   [disabled]="busy()"
                   (click)="remove(item)"
                   [attr.aria-label]="'identity.access.remove' | transloco"
@@ -249,6 +259,10 @@ export class UserAccessTab implements OnInit {
   protected readonly needsBranch = () => this.options.role(this.roleId)?.level === 'branch';
   protected readonly canAdd = () => !!this.roleId && (!this.needsBranch() || !!this.branchId);
   private readonly language = inject(LanguageService);
+
+  constructor() {
+    focusAfterRemoval(() => this.access());
+  }
 
   ngOnInit(): void {
     this.options.load();

@@ -221,3 +221,52 @@ describe('appointing a supervisor from the home page', () => {
     expect(await page.offered()).toEqual(offered);
   });
 });
+
+describe('creating a user', () => {
+  const press = async (page: Awaited<ReturnType<typeof open>>, button: HTMLElement) => {
+    button.focus();
+    button.click();
+    await page.settle();
+  };
+  const named = (page: Awaited<ReturnType<typeof open>>, name: string) =>
+    [...page.el.querySelectorAll('button')].find(
+      (b) => b.textContent!.includes(name) || b.getAttribute('aria-label') === name,
+    )!;
+
+  it('gives the focus of a removed role to the next one, and after the last one to "Add"', async () => {
+    const page = await open('/identity/users/new', 'company_admin', [
+      'identity.users.view',
+      'identity.users.create',
+    ]);
+    await page.settle();
+    for (let i = 0; i < 2; i++) await press(page, named(page, 'identity.users.addRole'));
+    await press(page, named(page, 'identity.users.removeRole'));
+    expect(document.activeElement).toBe(named(page, 'identity.users.removeRole'));
+    await press(page, named(page, 'identity.users.removeRole'));
+    expect(document.activeElement).toBe(named(page, 'identity.users.addRole'));
+  });
+
+  it('gives the focus to the title once the user is there, because the form goes', async () => {
+    const page = await open('/identity/users/new', 'company_admin', [
+      'identity.users.view',
+      'identity.users.create',
+    ]);
+    await page.settle();
+    for (const [id, text] of [
+      ['fullName', 'Huda'],
+      ['email', 'huda@example.test'],
+    ]) {
+      const input = page.el.querySelector<HTMLInputElement>(`#${id}`)!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    }
+    const create = named(page, 'identity.users.create');
+    await press(page, create);
+    page.http
+      .expectOne((r) => r.method === 'POST')
+      .flush({ user: { id: 'u5', email: 'huda@example.test' }, temporaryPassword: null });
+    await page.settle();
+    expect(create.isConnected).toBe(false);
+    expect(document.activeElement).toBe(page.el.querySelector('h1'));
+  });
+});

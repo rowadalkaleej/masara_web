@@ -329,6 +329,25 @@ describe('SchedulingSettings', () => {
       },
     );
 
+    it('gives the focus of a removed one to the next one, and after the last one to the title', async () => {
+      const later = { ...nationalDay, id: 'd2' };
+      const daysOff = vi
+        .fn()
+        .mockReturnValueOnce(of([nationalDay, later]))
+        .mockReturnValueOnce(of([later]))
+        .mockReturnValue(of([]));
+      const { el, press } = await open({
+        permissions: [P.branchCalendarManage],
+        api: { daysOff },
+      });
+      const NAME = 'education.scheduling.daysOff.removeNamed';
+      buttonIn(el, NAME)!.focus();
+      await press(NAME);
+      expect(document.activeElement).toBe(buttonIn(el, NAME));
+      await press(NAME);
+      expect(document.activeElement).toBe(el.querySelector(`${TIME_OFF} h2`));
+    });
+
     it('removes nothing when it is not confirmed', async () => {
       const { api, press } = await open({ confirmed: false });
       await press('education.scheduling.daysOff.removeNamed');

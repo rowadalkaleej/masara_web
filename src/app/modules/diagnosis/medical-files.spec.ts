@@ -548,6 +548,41 @@ describe('the files of a medical diagnosis', () => {
       expect(tags(records()[0])).toContain('diagnosis.report.states.Missing');
     });
 
+    it('keeps the focus while its buttons and its form take turns', async () => {
+      await openWith(autism);
+      const press = async (key: string) => {
+        button(key)!.focus();
+        button(key)!.click();
+        await render();
+      };
+      const answer = async (change: Partial<MedicalDiagnosisItem>) => {
+        http.expectOne(EXPECT).flush({ ...autism, ...change });
+        await render();
+      };
+      await press(SET);
+      expect(document.activeElement).toBe(date());
+      await press('common.cancel');
+      expect(document.activeElement).toBe(button(SET));
+
+      await press(SET);
+      fill('2999-05-06');
+      // With the Enter key, so that the focus is still in the field.
+      el.querySelector('app-report-expectation form')!.dispatchEvent(new Event('submit'));
+      await answer({ reportExpectedOn: '2999-05-06' });
+      expect(document.activeElement).toBe(button(CHANGE));
+
+      await press(REMOVE);
+      await answer({});
+      expect(document.activeElement).toBe(button(SET));
+
+      await press(NOT_REQUIRED);
+      await answer({ report: 'NotRequired' });
+      expect(document.activeElement).toBe(button(REQUIRE));
+      await press(REQUIRE);
+      await answer({});
+      expect(document.activeElement).toBe(button(SET));
+    });
+
     it('takes today or a later date, and no earlier one', async () => {
       vi.useFakeTimers({ now: new Date('2026-01-01T22:00:00Z'), toFake: ['Date'] });
       try {
@@ -711,6 +746,23 @@ describe('the files of a medical diagnosis', () => {
       http.expectOne(PAGE).flush(asthma, created);
       await closed('app-add-medical-diagnosis-dialog');
       expect(records()).toHaveLength(2);
+    });
+
+    it('gives the focus of a removed file to the next one, and after the last one to "Add"', async () => {
+      await openForm();
+      button(ADD_FILE, dialog())!.click();
+      button(ADD_FILE, dialog())!.click();
+      await render();
+      const press = async () => {
+        const remove = button('common.remove', dialog())!;
+        remove.focus();
+        remove.click();
+        await render();
+      };
+      await press();
+      expect(document.activeElement).toBe(button('common.remove', dialog()));
+      await press();
+      expect(document.activeElement).toBe(button(ADD_FILE, dialog()));
     });
 
     it('keeps the record when a file fails, says which one, and lets it be attached again', async () => {

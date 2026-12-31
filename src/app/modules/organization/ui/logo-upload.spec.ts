@@ -27,7 +27,7 @@ describe('LogoUpload', () => {
       fixture.detectChanges();
       return (fixture.nativeElement as HTMLElement).textContent ?? '';
     }
-    return { emitted, pick };
+    return { fixture, emitted, pick };
   }
 
   it('refuses a file of the wrong type or over 1 MB before uploading', () => {
@@ -46,5 +46,23 @@ describe('LogoUpload', () => {
     const { emitted, pick } = setUp();
     pick(new File([new Uint8Array(10)], 'logo.png', { type: 'image/png' }));
     expect(emitted.map((f) => f.name)).toEqual(['logo.png']);
+  });
+
+  it('gives the focus to "Upload" once the logo is removed, because its button goes', () => {
+    const { fixture } = setUp();
+    const show = (inputs: Record<string, unknown>) => {
+      for (const [name, value] of Object.entries(inputs))
+        fixture.componentRef.setInput(name, value);
+      fixture.detectChanges();
+    };
+    const button = (name: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((b) =>
+        b.textContent.includes(name),
+      )!;
+    show({ src: 'data:image/png;base64,AA' });
+    button('organization.logo.remove').focus();
+    show({ busy: true });
+    show({ busy: false, src: null });
+    expect(document.activeElement).toBe(button('organization.logo.upload'));
   });
 });

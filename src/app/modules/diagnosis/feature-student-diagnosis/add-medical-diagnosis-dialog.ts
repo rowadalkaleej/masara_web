@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import {
@@ -12,7 +13,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { applyDefinitionErrors, todayIn } from '@shared';
+import { applyDefinitionErrors, focusAfterRemoval, todayIn } from '@shared';
 import { Observable, catchError, concatMap, from, map, of, reduce, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, MedicalFileKind } from '../data-access/models';
@@ -70,13 +71,25 @@ export type AddMedicalDiagnosisResult = AddedMedicalDiagnosis | { error: ApiErro
         @for (file of form.controls.files.controls; track file; let i = $index) {
           <div class="file">
             <app-medical-file-fields [form]="file" [idPrefix]="'medical-file-' + i" />
-            <button matButton type="button" [disabled]="busy()" (click)="removeFile(i)">
+            <button
+              matButton
+              type="button"
+              data-removes
+              [disabled]="busy()"
+              (click)="removeFile(i)"
+            >
               <mat-icon svgIcon="delete" /> {{ 'common.remove' | transloco }}
               <span class="cdk-visually-hidden">{{ file.controls.file.value?.name }}</span>
             </button>
           </div>
         }
-        <button matButton="outlined" type="button" [disabled]="busy()" (click)="addFile()">
+        <button
+          matButton="outlined"
+          type="button"
+          data-after-removal="add"
+          [disabled]="busy()"
+          (click)="addFile()"
+        >
           <mat-icon svgIcon="attach_file" /> {{ 'diagnosis.files.add' | transloco }}
         </button>
         <p class="muted" role="status">
@@ -125,6 +138,10 @@ export class AddMedicalDiagnosisDialog {
     details: medicalDiagnosisForm(() => todayIn(this.settings.timeZone())),
     files: new FormArray<MedicalFileForm>([]),
   });
+
+  constructor() {
+    focusAfterRemoval(toSignal(this.form.controls.files.valueChanges));
+  }
 
   protected addFile(): void {
     this.form.controls.files.push(medicalFileForm());

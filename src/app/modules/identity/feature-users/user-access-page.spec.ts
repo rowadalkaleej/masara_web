@@ -201,6 +201,30 @@ describe('UserAccessPage', () => {
     expect(said()).toEqual(['identity.access.withdrawn']);
   });
 
+  it('gives the focus of a removed role to the next one, and after the last one to the title of "Add"', async () => {
+    const { http, el, settle, press, withdraw } = await open(undefined, [waiting]);
+    const remove = el.querySelector<HTMLButtonElement>('.assignments button')!;
+    remove.focus();
+    remove.click();
+    await settle();
+    await press(document.querySelector('app-confirm-dialog')!, 'common.confirm');
+    const sent = await vi.waitFor(() => http.expectOne((r) => r.method === 'DELETE'));
+    sent.flush(null);
+    await settle();
+    const [branch] = access.branches;
+    const left = { ...branch, assignments: [branch.assignments[0]] };
+    http.expectOne(ACCESS).flush({ ...access, branches: [left], waitingAppointments: [waiting] });
+    await settle();
+    expect(document.activeElement).toBe(el.querySelector('.waiting button'));
+
+    (await withdraw()).flush(null);
+    await settle();
+    http.expectOne(ACCESS).flush({ ...access, branches: [left], waitingAppointments: [] });
+    await settle();
+    expect(document.activeElement!.tagName).toBe('H2');
+    expect(document.activeElement!.textContent).toContain('identity.access.add');
+  });
+
   it('says so and reads again when it was decided meanwhile', async () => {
     const { el, answer, settle, withdraw } = await open(undefined, [waiting]);
     (await withdraw()).flush(

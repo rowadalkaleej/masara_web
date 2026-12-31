@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Loaded } from '@shared';
 import { ifAllowed } from '../data-access/answer';
+import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
 import { UNAVAILABLE, openPart } from '../testing';
 import { FileRelations } from './file-tabs';
@@ -19,8 +20,8 @@ const relations = {
 };
 
 describe('the relations of a student', () => {
-  async function open() {
-    const part = await openPart(FileRelations, [], () => {
+  async function open(permissions: string[] = []) {
+    const part = await openPart(FileRelations, permissions, () => {
       const api = inject(StudentsApi);
       return { student: { id: 's1' }, relations: Loaded.now(() => ifAllowed(api.relations('s1'))) };
     });
@@ -61,5 +62,29 @@ describe('the relations of a student', () => {
     expect(table()).toContain('students.yes');
     await show({ isSuspended: true });
     expect(table()).toContain('students.guardians.noAccessWhileSuspended');
+  });
+
+  it('give the focus of a sibling that is unlinked to the next one, and after the last one to "Add"', async () => {
+    const sibling = (studentId: string) => ({
+      ...{ studentId, studentNumber: studentId, fullNameAr: studentId, fullNameEn: null },
+      ...{ relation: 'Brother', source: 'Added', branchName: 'الرياض', isLimited: false },
+      ...{ gradeNameAr: null, gradeNameEn: null, status: null },
+    });
+    const { el, http, answer, settle } = await open([SP.relationsManage]);
+    answer().flush({ ...relations, siblings: [sibling('s2'), sibling('s3')] });
+    await settle();
+    const remove = () => el.querySelector<HTMLButtonElement>('button[aria-label="common.remove"]')!;
+    const unlink = async (left: object[]) => {
+      remove().focus();
+      remove().click();
+      http.expectOne((r) => r.method === 'DELETE').flush(null);
+      await settle();
+      answer().flush({ ...relations, siblings: left });
+      await settle();
+    };
+    await unlink([sibling('s3')]);
+    expect(document.activeElement).toBe(remove());
+    await unlink([]);
+    expect(document.activeElement).toBe(el.querySelector('form button[type=submit]'));
   });
 });

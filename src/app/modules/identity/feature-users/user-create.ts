@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal, OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormArray,
   FormControl,
@@ -22,6 +23,7 @@ import {
   PageHeader,
   PersonProfileFields,
   applyApiErrors,
+  focusAfterRemoval,
   personProfileForm,
   personProfileValue,
 } from '@shared';
@@ -176,6 +178,7 @@ type AssignmentRow = FormGroup<{
               <button
                 matIconButton
                 type="button"
+                data-removes
                 (click)="assignments.removeAt(i)"
                 [attr.aria-label]="'identity.users.removeRole' | transloco"
               >
@@ -189,7 +192,7 @@ type AssignmentRow = FormGroup<{
             </div>
           }
         </div>
-        <button matButton type="button" (click)="addRow()">
+        <button matButton type="button" data-after-removal="add" (click)="addRow()">
           <mat-icon svgIcon="add" />
           {{ 'identity.users.addRole' | transloco }}
         </button>
@@ -210,7 +213,7 @@ type AssignmentRow = FormGroup<{
 
         <div class="form-actions">
           <a matButton routerLink="..">{{ 'common.cancel' | transloco }}</a>
-          <button matButton="filled" type="submit" [disabled]="saving()">
+          <button matButton="filled" type="submit" data-removes="form" [disabled]="saving()">
             {{ 'identity.users.create' | transloco }}
           </button>
         </div>
@@ -279,6 +282,11 @@ export class UserCreate implements OnInit {
     profile: personProfileForm(),
     assignments: this.assignments,
   });
+
+  constructor() {
+    const rows = toSignal(this.assignments.valueChanges);
+    focusAfterRemoval(() => [rows(), this.created()]);
+  }
 
   ngOnInit(): void {
     this.options.load();

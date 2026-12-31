@@ -6,7 +6,7 @@ import { MatStep, MatStepper, MatStepperNext, MatStepperPrevious } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, BranchContextService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, PageHeader, Tag, applyDefinitionErrors } from '@shared';
+import { LocalNamePipe, PageHeader, Tag, applyDefinitionErrors, focusAfterRemoval } from '@shared';
 import { concat, concatMap, last, of, switchMap, toArray } from 'rxjs';
 import { PreviousSchoolInput, STUDENT_NUMBER_PREFIX, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
@@ -103,6 +103,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
               <button
                 matIconButton
                 type="button"
+                data-removes="guardians"
                 (click)="removeGuardian($index)"
                 [attr.aria-label]="'common.remove' | transloco"
               >
@@ -117,7 +118,13 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           <div class="alert alert-warning" role="alert">{{ e | transloco }}</div>
         }
         <div class="form-actions">
-          <button matButton="outlined" type="button" (click)="addGuardian()">
+          <button
+            matButton="outlined"
+            type="button"
+            data-after-removal="add"
+            data-removal-list="guardians"
+            (click)="addGuardian()"
+          >
             <mat-icon svgIcon="person_add" /> {{ 'students.guardians.add' | transloco }}
           </button>
           <span class="grow"></span>
@@ -152,6 +159,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
               <button
                 matIconButton
                 type="button"
+                data-removes="schools"
                 (click)="removeSchool($index)"
                 [attr.aria-label]="'common.remove' | transloco"
               >
@@ -163,7 +171,13 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
           }
         </ul>
         <div class="form-actions">
-          <button matButton="outlined" type="button" (click)="addSchool()">
+          <button
+            matButton="outlined"
+            type="button"
+            data-after-removal="add"
+            data-removal-list="schools"
+            (click)="addSchool()"
+          >
             <mat-icon svgIcon="add" /> {{ 'students.previousSchools.add' | transloco }}
           </button>
           <span class="grow"></span>
@@ -274,6 +288,7 @@ export class RegisterStudent {
 
   constructor() {
     requireArabicName(this.student);
+    focusAfterRemoval(() => [this.guardians(), this.schools()]);
   }
 
   protected previewName(): string {

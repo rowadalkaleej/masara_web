@@ -191,4 +191,73 @@ describe('academic years', () => {
       expect(button('education.terms.new').getAttribute('aria-disabled')).toBeNull();
     });
   });
+
+  describe('gives the focus, once the year is read again,', () => {
+    const [term] = year.terms;
+    const planned = { ...year, status: 'Planned' };
+
+    /** Presses the button in a year that is `before`, confirms, and reads the year that is `after`. */
+    async function press(name: string, before: object, after: object) {
+      const read = vi.fn().mockReturnValueOnce(of(before)).mockReturnValue(of(after));
+      const done = () => of(undefined);
+      const el = await open(
+        AcademicYearDetailsPage,
+        { id: 'y1' },
+        {
+          canManage: true,
+          providers: [
+            { provide: EducationApi, useValue: { year: read, yearAction: done, deleteTerm: done } },
+            { provide: ConfirmService, useValue: { ask: async () => true } },
+            { provide: NotificationService, useValue: { success: vi.fn() } },
+          ],
+        },
+      );
+      const button = [...el.querySelectorAll('button')].find(
+        (b) => b.textContent.includes(name) || b.getAttribute('aria-label') === name,
+      )!;
+      button.focus();
+      button.click();
+      const settle = () => TestBed.inject(ApplicationRef).whenStable();
+      await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+      await settle();
+      expect(button.isConnected).toBe(false);
+      return document.activeElement!;
+    }
+
+    it.each([
+      ['activate', 'Planned', 'Active', 'complete'],
+      ['complete', 'Active', 'Completed', 'activate'],
+      ['activate', 'Completed', 'Active', 'complete'],
+    ])('from "%s" of a %s year that is now %s to "%s"', async (action, from, to, next) => {
+      const focused = await press(
+        `education.years.actions.${action}`,
+        { ...year, status: from },
+        { ...year, status: to },
+      );
+      expect(focused.tagName).toBe('BUTTON');
+      expect(focused.textContent).toContain(`education.years.actions.${next}`);
+    });
+
+    it('from "Archive" to the title of the page, because nothing can be done any more', async () => {
+      const focused = await press(
+        'education.years.actions.archive',
+        { ...year, status: 'Completed' },
+        { ...year, status: 'Archived' },
+      );
+      expect(focused.tagName).toBe('H1');
+    });
+
+    it.each([
+      ['the next one', [{ ...term, id: 't2', nameAr: 'ثان' }], 'en.definitions.actions.delete ثان'],
+      ['"Add" after the last one', [], 'education.terms.new'],
+    ])('of a term that is deleted to %s', async (_, left, name) => {
+      const focused = await press(
+        'en.definitions.actions.delete فصل',
+        { ...planned, terms: [term, ...left] },
+        { ...planned, terms: left },
+      );
+      expect(focused.tagName).toBe('BUTTON');
+      expect(focused.getAttribute('aria-label') ?? focused.textContent).toContain(name);
+    });
+  });
 });

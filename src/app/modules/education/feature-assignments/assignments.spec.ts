@@ -251,4 +251,41 @@ describe('TeachingAssignmentsPage', () => {
     await stable();
     expect(dialog.open).toHaveBeenCalledTimes(2);
   });
+
+  describe('gives the focus of an assignment that is removed', () => {
+    const co = { ...lead, assignmentId: 'a2', userId: 'u3', fullName: 'Hind' };
+    const row = (more: object) => ({
+      ...ANSWERS.coverage,
+      rows: [{ ...ANSWERS.coverage.rows[0], ...more }, ANSWERS.coverage.rows[1]],
+    });
+
+    async function remove(before: object, after: object) {
+      const dialog = { open: vi.fn(() => ({ afterClosed: () => of(true) })) };
+      const page = await openAs(
+        () => true,
+        { ...ANSWERS, coverage: row(before) },
+        [],
+        [{ provide: MatDialog, useValue: dialog }],
+      );
+      // The dialog removes it, and gives the focus back to the name that opened it.
+      const name = page.button('Noura')!;
+      name.focus();
+      name.click();
+      await page.stable();
+      page.http.expectOne((r) => /coverage$/.test(r.url)).flush(row(after));
+      page.http.expectOne((r) => /assignments$/.test(r.url)).flush(ANSWERS.assignments);
+      await page.stable();
+      return page;
+    }
+
+    it('to the button that assigns somebody to the same place', async () => {
+      const { rows, assign } = await remove({}, { lead: null });
+      expect(document.activeElement).toBe(assign(rows()[0]));
+    });
+
+    it('to the next teacher of the same place', async () => {
+      const { button } = await remove({ coTeachers: [co] }, { lead: null, coTeachers: [co] });
+      expect(document.activeElement).toBe(button('Hind'));
+    });
+  });
 });
