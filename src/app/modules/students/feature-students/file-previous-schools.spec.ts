@@ -35,4 +35,39 @@ describe('the previous schools of a student', () => {
       expect(document.querySelector(dialog)).not.toBeNull();
     },
   );
+
+  it.each([
+    [0, 'the button to remove the next one', 'common.remove'],
+    [1, '"Add" after the last one', 'students.previousSchools.add'],
+  ])('gives the focus of a removed one (%i) to %s', async (index, _, name) => {
+    const school = (id: string) => ({ ...student(80).previousSchools[0], id });
+    const all = [school('p1'), school('p2')];
+    const { el, http, settle, show } = await openPart(
+      FilePreviousSchools,
+      [SP.studentsManage],
+      () => ({ student: { id: 's1', previousSchools: all }, loading: false }),
+    );
+    const removed = el.querySelectorAll<HTMLButtonElement>('button[aria-label="common.remove"]')[
+      index
+    ];
+    removed.focus();
+    removed.click();
+    await settle();
+    document
+      .querySelector<HTMLButtonElement>('app-confirm-dialog button[matButton="filled"]')!
+      .click();
+    await vi.waitFor(() => expect(document.querySelector('app-confirm-dialog')).toBeNull());
+    await settle();
+    http.expectOne((r) => r.method === 'DELETE').flush(null);
+    await show({ loading: true });
+    expect(document.activeElement).toBe(removed);
+
+    await show({
+      student: { id: 's1', previousSchools: all.filter((_, i) => i !== index) },
+      loading: false,
+    });
+    const focused = document.activeElement!;
+    expect(el.contains(focused)).toBe(true);
+    expect(focused.getAttribute('aria-label') ?? focused.textContent).toContain(name);
+  });
 });

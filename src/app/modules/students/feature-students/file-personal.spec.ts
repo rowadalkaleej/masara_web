@@ -90,6 +90,7 @@ async function open({ manages = false, own = {} as Partial<StudentDetails> } = {
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(FilePersonal);
   fixture.componentRef.setInput('student', { ...student, ...own });
+  fixture.componentRef.setInput('loading', false);
   await fixture.whenStable();
   /** Answers the names that are asked for, and the list to choose from. */
   const answerLists = async () => {
@@ -134,6 +135,30 @@ async function open({ manages = false, own = {} as Partial<StudentDetails> } = {
 }
 
 describe('the personal data of a student', () => {
+  it('is not edited while the file is read again, and then over the version that was read', async () => {
+    const { fixture, el, http, button, click, type, answerLists } = await open({ manages: true });
+    await answerLists();
+    const edit = button('students.file.edit')!;
+    edit.focus();
+    fixture.componentRef.setInput('loading', true);
+    await fixture.whenStable();
+    await click('students.file.edit');
+    expect(el.querySelector('form')).toBeNull();
+    expect(document.activeElement).toBe(edit);
+    expect(edit.getAttribute('aria-disabled')).toBe('true');
+
+    fixture.componentRef.setInput('student', { ...student, version: 4 });
+    fixture.componentRef.setInput('loading', false);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(edit);
+    await click('students.file.edit');
+    await answerLists();
+    await type('#birthCity', 'جدة');
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    const sent = http.expectOne({ method: 'PUT', url: '/api/v1/students/s1' });
+    expect(sent.request.headers.get('If-Match')).toBe('"4"');
+  });
+
   it('is text for who may only view it, with a dash for what is empty', async () => {
     const { el, valueOf, button, answerLists } = await open();
     await answerLists();

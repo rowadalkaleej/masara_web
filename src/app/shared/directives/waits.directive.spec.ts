@@ -20,44 +20,74 @@ import { WaitsDirective } from './waits.directive';
     >
       <span></span>
     </button>
+    <button id="plain" type="button" [appWaits]="reading()" (click)="open('plain')">
+      <span>Noura</span>
+    </button>
+    <button
+      matButton
+      id="own"
+      type="button"
+      [disabled]="refused()"
+      [appWaits]="reading()"
+      (click)="open('own')"
+    >
+      <span>Add</span>
+    </button>
+    <button
+      id="plain-own"
+      type="button"
+      [disabled]="refused()"
+      [appWaits]="reading()"
+      (click)="open('plain-own')"
+    >
+      <span>Sami</span>
+    </button>
   `,
 })
 class Page {
   readonly reading = signal(false);
+  readonly refused = signal(false);
   readonly opened: string[] = [];
   open(button: string): void {
     this.opened.push(button);
   }
 }
 
+async function openPage(id: string) {
+  TestBed.configureTestingModule({
+    imports: [
+      TranslocoTestingModule.forRoot({
+        langs: { en: { common: { loading: 'Loading…' } } },
+        translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+      }),
+    ],
+  });
+  const fixture = TestBed.createComponent(Page);
+  document.body.append(fixture.nativeElement as HTMLElement);
+  await fixture.whenStable();
+  const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`)!;
+  return {
+    button,
+    opened: fixture.componentInstance.opened,
+    read: async (reading: boolean) => {
+      fixture.componentInstance.reading.set(reading);
+      await fixture.whenStable();
+    },
+    refuse: async (refused: boolean) => {
+      fixture.componentInstance.refused.set(refused);
+      await fixture.whenStable();
+    },
+    description: () =>
+      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent,
+  };
+}
+
 describe.each([
   ['text', null],
   ['icon', 'Edit'],
+  ['plain', null],
 ])('a button that waits: %s', (id, name) => {
-  async function open() {
-    TestBed.configureTestingModule({
-      imports: [
-        TranslocoTestingModule.forRoot({
-          langs: { en: { common: { loading: 'Loading…' } } },
-          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
-        }),
-      ],
-    });
-    const fixture = TestBed.createComponent(Page);
-    document.body.append(fixture.nativeElement as HTMLElement);
-    await fixture.whenStable();
-    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`)!;
-    return {
-      button,
-      opened: fixture.componentInstance.opened,
-      read: async (reading: boolean) => {
-        fixture.componentInstance.reading.set(reading);
-        await fixture.whenStable();
-      },
-      description: () =>
-        document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent,
-    };
-  }
+  const open = () => openPage(id);
 
   it('does nothing while it waits, wherever it is pressed, and keeps the focus and its name', async () => {
     const { button, opened, read, description } = await open();
@@ -82,5 +112,27 @@ describe.each([
     expect(opened).toEqual([id, id]);
     expect(button.getAttribute('aria-disabled')).toBeNull();
     expect(description()).toBeUndefined();
+  });
+});
+
+describe.each(['own', 'plain-own'])('a button that has a `disabled` of its own: %s', (id) => {
+  it('stays disabled when it no longer waits, and waits when it is no longer disabled', async () => {
+    const { button, opened, read, refuse } = await openPage(id);
+    await refuse(true);
+    await read(true);
+    expect(button.hasAttribute('disabled')).toBe(true);
+    await read(false);
+    expect(button.hasAttribute('disabled')).toBe(true);
+
+    await read(true);
+    await refuse(false);
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    button.click();
+    expect(opened).toEqual([]);
+
+    await read(false);
+    button.click();
+    expect(opened).toEqual([id]);
   });
 });

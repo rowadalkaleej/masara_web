@@ -1,5 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
@@ -13,6 +15,7 @@ import {
   provideTheme,
 } from '@core';
 import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
+import { of } from 'rxjs';
 import { TeachingAssignmentsPage } from './assignments';
 
 const named = (id: string, name: string) => ({ id, code: id, nameAr: name, nameEn: name });
@@ -63,6 +66,7 @@ describe('TeachingAssignmentsPage', () => {
     may: (permission: string) => boolean,
     answers: Record<Part, unknown>,
     broken: Part[] = [],
+    provided: Provider[] = [],
   ) {
     TestBed.configureTestingModule({
       imports: [
@@ -80,6 +84,7 @@ describe('TeachingAssignmentsPage', () => {
         { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
         { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
         { provide: AuthService, useValue: { accessToken: () => null, hasPermission: may } },
+        provided,
       ],
     });
     TestBed.inject(BranchContextService).replace({
@@ -111,7 +116,7 @@ describe('TeachingAssignmentsPage', () => {
         (b) => b.textContent.trim() === name || b.getAttribute('aria-label') === name,
       );
     return {
-      ...{ el, settle, button },
+      ...{ el, http, settle, button, stable: () => fixture.whenStable() },
       rows: () => [...el.querySelectorAll<HTMLElement>('tbody tr')],
       assign: (row: HTMLElement) =>
         row.querySelector('button[aria-label="education.assignments.assign"]'),
@@ -191,4 +196,37 @@ describe('TeachingAssignmentsPage', () => {
       expect(assign(rows()[1])).not.toBeNull();
     },
   );
+
+  it('opens an assignment again only once the coverage and the assignments are read again', async () => {
+    const dialog = { open: vi.fn(() => ({ afterClosed: () => of(true) })) };
+    const { button, stable, http, assign, rows } = await openAs(
+      () => true,
+      ANSWERS,
+      [],
+      [{ provide: MatDialog, useValue: dialog }],
+    );
+    const name = button('Noura')!;
+    const waits = async () => {
+      name.click();
+      (assign(rows()[0]) as HTMLElement).click();
+      await stable();
+      return dialog.open.mock.calls.length === 1 && name.getAttribute('aria-disabled') === 'true';
+    };
+    name.focus();
+    name.click();
+    await stable();
+    expect(await waits()).toBe(true);
+    const asked = (end: RegExp) => http.expectOne((r) => end.test(r.url));
+    asked(/coverage$/).flush(ANSWERS.coverage);
+    await stable();
+    expect(await waits()).toBe(true);
+    asked(/assignments$/).flush(ANSWERS.assignments);
+    await stable();
+    expect(button('Noura')).toBe(name);
+    expect(document.activeElement).toBe(name);
+    expect(name.getAttribute('aria-disabled')).toBeNull();
+    name.click();
+    await stable();
+    expect(dialog.open).toHaveBeenCalledTimes(2);
+  });
 });

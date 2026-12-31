@@ -197,6 +197,79 @@ describe('the family of a student', () => {
     expect((await submit()).request.body.parentVersion).toBe(2);
   });
 
+  describe('after a guardian was removed', () => {
+    const REMOVE = 'button[aria-label="common.remove"]';
+    const guardian = (userId: string) => ({ ...khalid, userId });
+
+    /** The guardians g1, g2 and g3, of whom this one was removed with the keyboard. The list is not read again yet. */
+    async function remove(index: number) {
+      const page = await open();
+      page.guardians().flush([guardian('g1'), guardian('g2'), guardian('g3')]);
+      await page.settle();
+      const shown = page.card('students.tabs.guardians');
+      const buttons = () => [...shown.querySelectorAll<HTMLButtonElement>(REMOVE)];
+      const removed = buttons()[index];
+      removed.focus();
+      removed.click();
+      await page.settle();
+      document
+        .querySelector<HTMLButtonElement>('app-confirm-dialog button[matButton="filled"]')!
+        .click();
+      await vi.waitFor(() => expect(document.querySelector('app-confirm-dialog')).toBeNull());
+      await page.settle();
+      page.http
+        .expectOne({ method: 'DELETE', url: `/api/v1/students/s1/parents/g${index + 1}` })
+        .flush(null);
+      await page.settle();
+      expect(document.activeElement).toBe(removed);
+      const left = ['g1', 'g2', 'g3'].filter((_, i) => i !== index).map(guardian);
+      return { ...page, shown, buttons, left };
+    }
+
+    it('the focus goes to "Remove" of the next one', async () => {
+      const { guardians, settle, buttons, left } = await remove(1);
+      guardians().flush(left);
+      await settle();
+      expect(buttons()).toHaveLength(2);
+      expect(document.activeElement).toBe(buttons()[1]);
+    });
+
+    it('the focus goes to "Add" when it was the last one in the list', async () => {
+      const { guardians, settle, shown, left } = await remove(2);
+      guardians().flush(left);
+      await settle();
+      expect(document.activeElement!.textContent).toContain('students.guardians.add');
+      expect(shown.contains(document.activeElement)).toBe(true);
+    });
+
+    it('the focus goes to the title of the card when nothing can be added', async () => {
+      const { guardians, settle, shown } = await remove(0);
+      guardians().flush(null, UNAVAILABLE);
+      await settle();
+      expect(document.activeElement).toBe(shown.querySelector('h2'));
+    });
+
+    it('the focus stays with who went elsewhere meanwhile', async () => {
+      const { guardians, settle, shown, left } = await remove(1);
+      const add = [...shown.querySelectorAll('button')].find((b) =>
+        b.textContent.includes('students.guardians.add'),
+      )!;
+      add.focus();
+      guardians().flush(left);
+      await settle();
+      expect(document.activeElement).toBe(add);
+    });
+
+    it('who pressed on the page meanwhile gets no focus', async () => {
+      const { guardians, settle, left } = await remove(1);
+      (document.activeElement as HTMLElement).blur();
+      document.body.click();
+      guardians().flush(left);
+      await settle();
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
   describe('the family record', () => {
     async function openRecord() {
       let read!: () => void;
@@ -228,6 +301,13 @@ describe('the family of a student', () => {
           edit().click();
           await settle();
         },
+        cancel: async () => {
+          [...el.querySelectorAll('button')]
+            .find((b) => b.textContent.includes('common.cancel'))!
+            .click();
+          await settle();
+        },
+        nothingAsked: () => http.expectNone('/api/v1/students/s1/relations'),
         housing: () => el.querySelector<HTMLInputElement>('#family-housing')?.value,
         save: async (housing: string) => {
           await typeIn('family-housing', housing);
@@ -256,6 +336,26 @@ describe('the family of a student', () => {
       await press();
       expect(housing()).toBe('فيلا');
       expect((await save('دور')).request.headers.get('If-Match')).toBe('"2"');
+    });
+
+    it('is read again by "Cancel" after somebody else had changed it, and only then', async () => {
+      const { answer, edit, press, cancel, nothingAsked, housing, save, settle } =
+        await openRecord();
+      await press();
+      await cancel();
+      nothingAsked();
+
+      await press();
+      (await save('دور')).flush(...CHANGED_MEANWHILE);
+      await settle();
+      nothingAsked();
+      await cancel();
+      expect(edit().getAttribute('aria-disabled')).toBe('true');
+      await answer(family(2, 'فيلا'));
+      await press();
+      expect(housing()).toBe('فيلا');
+      await cancel();
+      nothingAsked();
     });
 
     it('is saved over the version that filled the form, also when a newer one is there by then', async () => {

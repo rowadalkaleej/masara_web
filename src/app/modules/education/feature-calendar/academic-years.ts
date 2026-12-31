@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
@@ -20,10 +19,11 @@ import {
   Skeleton,
   Tag,
   TagTone,
+  WaitsDirective,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
-import { catchError, combineLatest, firstValueFrom, of, switchMap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { AcademicYearDetails, TermItem, YearStatus } from '../data-access/models';
 import { P } from '../data-access/permissions';
@@ -168,9 +168,10 @@ export class AcademicYears {
     MatButton,
     MatIconButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
-    @if (year(); as y) {
+    @if (year.value(); as y) {
       <app-page-header
         [title]="y | localName"
         [subtitle]="y.startDate | dayRange: y.endDate"
@@ -179,12 +180,22 @@ export class AcademicYears {
         <div actions class="actions">
           @if (canManage()) {
             @if (y.status !== 'Archived') {
-              <button matButton="outlined" type="button" (click)="edit(y)">
+              <button
+                matButton="outlined"
+                type="button"
+                [appWaits]="year.loading()"
+                (click)="edit(y)"
+              >
                 <mat-icon svgIcon="edit" /> {{ 'definitions.actions.edit' | transloco }}
               </button>
             }
             @for (a of actionsFor(y.status); track a) {
-              <button matButton="filled" type="button" (click)="act(y, a)">
+              <button
+                matButton="filled"
+                type="button"
+                [appWaits]="year.loading()"
+                (click)="act(y, a)"
+              >
                 {{ 'education.years.actions.' + a | transloco }}
               </button>
             }
@@ -212,7 +223,12 @@ export class AcademicYears {
         <div class="section-head">
           <h2 class="card-title">{{ 'education.terms.title' | transloco }}</h2>
           @if (canManage() && y.status !== 'Archived') {
-            <button matButton="filled" type="button" (click)="addTerm(y)">
+            <button
+              matButton="filled"
+              type="button"
+              [appWaits]="year.loading()"
+              (click)="addTerm(y)"
+            >
               <mat-icon svgIcon="add" /> {{ 'education.terms.new' | transloco }}
             </button>
           }
@@ -242,6 +258,7 @@ export class AcademicYears {
                 <button
                   matIconButton
                   type="button"
+                  [appWaits]="year.loading()"
                   (click)="editTerm(y, t)"
                   [attr.aria-label]="
                     ('definitions.actions.edit' | transloco) + ' ' + (t | localName)
@@ -252,6 +269,7 @@ export class AcademicYears {
                 <button
                   matIconButton
                   type="button"
+                  [appWaits]="year.loading()"
                   (click)="deleteTerm(t)"
                   [attr.aria-label]="
                     ('definitions.actions.delete' | transloco) + ' ' + (t | localName)
@@ -271,8 +289,8 @@ export class AcademicYears {
           <app-audit-table [load]="history" (refused)="historyRefused.set(true)" />
         </section>
       }
-    } @else if (failed()) {
-      <app-load-failed (retry)="tryAgain()" />
+    } @else if (year.failed()) {
+      <app-load-failed (retry)="year.reload()" />
     } @else {
       <app-skeleton kind="form" />
     }
@@ -322,8 +340,6 @@ export class AcademicYearDetailsPage {
     EDUCATION_ABOVE,
     { labelKey: 'education.years.title', link: '/education/academic-years' },
   ];
-  private readonly reload = signal(0);
-  protected readonly failed = signal(false);
 
   protected readonly tone = YEAR_TONE;
   protected readonly lifecycle: YearStatus[] = ['Planned', 'Active', 'Completed', 'Archived'];
@@ -334,20 +350,8 @@ export class AcademicYearDetailsPage {
     () => this.auth.permissions().has('audit.view') && !this.historyRefused(),
   );
 
-  protected readonly year = toSignal(
-    combineLatest([toObservable(this.id), toObservable(this.reload)]).pipe(
-      switchMap(([id]) => {
-        this.failed.set(false);
-        return this.api.year(id).pipe(
-          catchError(() => {
-            this.failed.set(true);
-            return of(null);
-          }),
-        );
-      }),
-    ),
-    { initialValue: null },
-  );
+  /** What the page shows stays while the same year is read again after a change. */
+  protected readonly year = Loaded.following(() => this.api.year(this.id()), this.id);
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
@@ -358,7 +362,7 @@ export class AcademicYearDetailsPage {
       { field: 'kind', header: t('education.fields.kind'), noWrap: true },
       { field: 'dates', header: t('education.fields.dates') },
       { field: 'status', header: t('definitions.fields.status'), width: '8rem', noWrap: true },
-      ...(this.canManage() && this.year()?.status !== 'Archived'
+      ...(this.canManage() && this.year.value()?.status !== 'Archived'
         ? [{ field: 'actions', header: t('common.actions'), width: '8rem', numeric: true }]
         : []),
     ];
@@ -366,10 +370,6 @@ export class AcademicYearDetailsPage {
 
   protected readonly history = (page: number, pageSize: number) =>
     this.api.history('AcademicYear', this.id(), page, pageSize);
-
-  protected tryAgain(): void {
-    this.reload.update((n) => n + 1);
-  }
 
   protected actionsFor(status: YearStatus): ('activate' | 'complete' | 'archive')[] {
     switch (status) {
@@ -398,7 +398,7 @@ export class AcademicYearDetailsPage {
     this.api.yearAction(y.id, action).subscribe({
       next: () => {
         this.notifications.success('education.years.saved');
-        this.reload.update((n) => n + 1);
+        this.year.reload();
       },
       error: (e: ApiError) => this.fail(e),
     });
@@ -412,7 +412,7 @@ export class AcademicYearDetailsPage {
     });
     if (await firstValueFrom(ref.afterClosed())) {
       this.notifications.success('education.years.saved');
-      this.reload.update((n) => n + 1);
+      this.year.reload();
     }
   }
 
@@ -435,7 +435,7 @@ export class AcademicYearDetailsPage {
     this.api.deleteTerm(t).subscribe({
       next: () => {
         this.notifications.success('education.terms.deleted');
-        this.reload.update((n) => n + 1);
+        this.year.reload();
       },
       error: (e: ApiError) => this.fail(e),
     });
@@ -456,13 +456,13 @@ export class AcademicYearDetailsPage {
     });
     if (await firstValueFrom(ref.afterClosed())) {
       this.notifications.success('education.terms.saved');
-      this.reload.update((n) => n + 1);
+      this.year.reload();
     }
   }
 
   private fail(e: ApiError): void {
     const key = inlineApiErrorKey(e);
     if (key) this.notifications.error(key, e.args);
-    this.reload.update((n) => n + 1);
+    this.year.reload();
   }
 }

@@ -1,11 +1,13 @@
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import { ApplicationRef, Provider, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of } from 'rxjs';
+import { ConfirmService } from '@shared';
+import { Subject, of } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
 import { AcademicYearDetailsPage, AcademicYears } from './academic-years';
 
@@ -35,7 +37,7 @@ describe('academic years', () => {
   const open = async <T>(
     page: new () => T,
     inputs: Record<string, unknown> = {},
-    { canManage = false } = {},
+    { canManage = false, providers = [] as Provider[] } = {},
   ) => {
     TestBed.configureTestingModule({
       imports: [TranslocoTestingModule.forRoot({ langs: { en: {} } })],
@@ -56,6 +58,7 @@ describe('academic years', () => {
           provide: EffectiveSettingsService,
           useValue: { dateFormat: signal('dd/MM/yyyy'), calendar: signal('gregorian') },
         },
+        providers,
       ],
     });
     const fixture = TestBed.createComponent(page);
@@ -105,5 +108,87 @@ describe('academic years', () => {
     const el = await open(AcademicYearDetailsPage, { id: 'y1' });
     expect(el.querySelectorAll('app-data-table th')).toHaveLength(5);
     expect(el.querySelector('app-data-table button')).toBeNull();
+  });
+
+  describe('while a year is read again after a save', () => {
+    async function openYear() {
+      const answers: Subject<object>[] = [];
+      const dialog = { open: vi.fn(() => ({ afterClosed: () => of({}) })) };
+      const ask = vi.fn(async () => false);
+      const el = await open(
+        AcademicYearDetailsPage,
+        { id: 'y1' },
+        {
+          canManage: true,
+          providers: [
+            {
+              provide: EducationApi,
+              useValue: {
+                year: () => {
+                  answers.push(new Subject());
+                  return answers.at(-1)!;
+                },
+              },
+            },
+            { provide: MatDialog, useValue: dialog },
+            { provide: ConfirmService, useValue: { ask } },
+            { provide: NotificationService, useValue: { success: vi.fn() } },
+          ],
+        },
+      );
+      const settle = () => TestBed.inject(ApplicationRef).whenStable();
+      const answer = async (version: number) => {
+        answers.at(-1)!.next({ ...year, version });
+        await settle();
+      };
+      const button = (name: string) =>
+        [...el.querySelectorAll('button')].find(
+          (b) => b.textContent.includes(name) || b.getAttribute('aria-label') === name,
+        )!;
+      await answer(1);
+      button('education.terms.new').click();
+      await settle();
+      return { el, answers, answer, settle, button, opened: () => [dialog, ask] as const };
+    }
+
+    it.each([
+      'en.definitions.actions.edit',
+      'en.education.years.actions.complete',
+      'en.education.terms.new',
+      'en.definitions.actions.edit فصل',
+      'en.definitions.actions.delete فصل',
+    ])('"%s" waits, with the focus on it and the page as it was', async (name) => {
+      const { el, answer, settle, button, opened } = await openYear();
+      const calls = () => {
+        const [dialog, ask] = opened();
+        return dialog.open.mock.calls.length + ask.mock.calls.length;
+      };
+      expect(calls()).toBe(1);
+      const pressed = button(name);
+      pressed.focus();
+      pressed.click();
+      await settle();
+      expect(calls()).toBe(1);
+      expect(el.textContent).toContain('30/08/2026');
+      expect(pressed.getAttribute('aria-disabled')).toBe('true');
+
+      await answer(2);
+      expect(button(name)).toBe(pressed);
+      expect(document.activeElement).toBe(pressed);
+      pressed.click();
+      await settle();
+      expect(calls()).toBe(2);
+    });
+
+    it('says that it could not be read, and tries again', async () => {
+      const { el, answers, answer, settle, button } = await openYear();
+      answers.at(-1)!.error({ status: 503 });
+      await settle();
+      expect(el.querySelector('app-data-table')).toBeNull();
+      el.querySelector<HTMLButtonElement>('app-load-failed button')!.click();
+      await settle();
+      await answer(2);
+      expect(button('education.terms.new').getAttribute('aria-disabled')).toBeNull();
+    });
   });
 });

@@ -36,6 +36,7 @@ import {
   PageHeader,
   Skeleton,
   Tag,
+  WaitsDirective,
   apiErrorKey,
   inlineApiErrorKey,
   translationChanges,
@@ -386,6 +387,7 @@ export class CopyAssignmentsDialog {
     DataTable,
     LoadFailed,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -477,7 +479,13 @@ export class CopyAssignmentsDialog {
               }
               @case ('lead') {
                 @if (r.lead; as l) {
-                  <button type="button" class="link" [disabled]="!mayEdit()" (click)="edit(l)">
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="!mayEdit()"
+                    [appWaits]="rereads()"
+                    (click)="edit(l)"
+                  >
                     {{ personName(l) }}
                   </button>
                   @if (!l.stillTeacher) {
@@ -491,7 +499,13 @@ export class CopyAssignmentsDialog {
               }
               @case ('coTeachers') {
                 @for (t of r.coTeachers; track t.assignmentId) {
-                  <button type="button" class="link" [disabled]="!mayEdit()" (click)="edit(t)">
+                  <button
+                    type="button"
+                    class="link"
+                    [disabled]="!mayEdit()"
+                    [appWaits]="rereads()"
+                    (click)="edit(t)"
+                  >
                     {{ personName(t) }}
                   </button>
                 } @empty {
@@ -503,6 +517,7 @@ export class CopyAssignmentsDialog {
                   <button
                     matIconButton
                     type="button"
+                    [appWaits]="rereads()"
                     (click)="assign(r)"
                     [attr.aria-label]="'education.assignments.assign' | transloco"
                   >
@@ -531,6 +546,9 @@ export class CopyAssignmentsDialog {
       cursor: pointer;
       font: inherit;
       text-decoration: underline;
+    }
+    .link[aria-disabled] {
+      cursor: default;
     }
     .link:disabled {
       color: inherit;
@@ -635,6 +653,10 @@ export class TeachingAssignmentsPage {
     return [...seen].map(([id, name]) => ({ id, name }));
   });
   protected readonly mayEdit = computed(() => this.canManage() && !!this.assignments.value());
+  /** After a save the rows and the assignments are what they were before, until both are read again. */
+  protected readonly rereads = computed(
+    () => this.coverage.loading() || (!!this.assignments.value() && this.assignments.loading()),
+  );
   protected readonly teacherText = (teacher: { name: string }) => teacher.name;
 
   protected readonly rows = computed(() => {

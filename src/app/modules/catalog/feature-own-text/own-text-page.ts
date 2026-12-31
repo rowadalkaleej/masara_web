@@ -24,6 +24,7 @@ import {
   LocalNamePipe,
   PageHeader,
   PageQuery,
+  WaitsDirective,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
@@ -52,6 +53,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
     LoadFailed,
     OwnTextWording,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -97,7 +99,8 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
                   matButton="filled"
                   type="button"
                   data-decision="addAsIs"
-                  [disabled]="saving() || !canJoinAsIs(row.wording)"
+                  [disabled]="!canJoinAsIs(row.wording)"
+                  [appWaits]="waits()"
                   [attr.aria-describedby]="canJoinAsIs(row.wording) ? null : row.id + '-reason'"
                   (click)="add(row, false)"
                 >
@@ -112,7 +115,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
                   matButton="outlined"
                   type="button"
                   data-decision="editAndAdd"
-                  [disabled]="saving()"
+                  [appWaits]="waits()"
                   (click)="add(row, true)"
                 >
                   {{ 'catalog.ownText.editAndAdd' | transloco }}
@@ -121,7 +124,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
                   matButton
                   type="button"
                   data-decision="keep"
-                  [disabled]="saving()"
+                  [appWaits]="waits()"
                   (click)="keep(row)"
                 >
                   {{ 'catalog.ownText.keep' | transloco }}
@@ -178,7 +181,8 @@ export class OwnTextPage implements HasUnsavedChanges {
   protected readonly reload = signal(0);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
-  protected readonly saving = signal(false);
+  private readonly saving = signal(false);
+  protected readonly waits = computed(() => this.saving() || this.loading());
 
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();

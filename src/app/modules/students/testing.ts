@@ -1,5 +1,5 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationRef, Type, signal } from '@angular/core';
+import { ApplicationRef, Provider, Type, signal } from '@angular/core';
 import { TestBed, TestModuleMetadata } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
@@ -120,6 +120,7 @@ export async function openPart<T>(
   part: Type<T>,
   permissions: readonly string[],
   inputs: () => Record<string, unknown>,
+  more: Provider[] = [],
 ) {
   const { imports, providers } = overMockedApi();
   TestBed.configureTestingModule({
@@ -129,6 +130,7 @@ export async function openPart<T>(
       providePermissions(),
       // A dialog is gone at once, so that one which closes is not taken for one that stays.
       { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+      more,
     ],
   });
   await signIn(permissions);

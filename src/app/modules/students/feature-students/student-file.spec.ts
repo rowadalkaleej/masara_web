@@ -319,6 +319,7 @@ describe('the student file', () => {
 
   describe('that could not be read', () => {
     const unavailable = { status: 503, code: 'unexpected' };
+    const CHANGES_FILE = ['students.students.manage', 'students.id_number.change'];
 
     async function openRead() {
       const answers: Subject<StudentDetails>[] = [];
@@ -342,7 +343,7 @@ describe('the student file', () => {
             isAuthenticated: () => true,
             permissions: () => new Set(),
             permissionsBranchId: () => 'b1',
-            hasPermissionAny: (codes: string[]) => codes.includes('students.students.manage'),
+            hasPermissionAny: (codes: string[]) => codes.some((c) => CHANGES_FILE.includes(c)),
           },
         },
       );
@@ -406,6 +407,31 @@ describe('the student file', () => {
       expect(el.querySelector('app-load-failed')).toBeNull();
       expect(el.querySelector('.meta')!.textContent).toContain('students.statuses.Withdrawn');
       expect(el.querySelector<HTMLInputElement>('#birthCity')!.value).toBe('جدة');
+    });
+
+    it('changes the ID only once the file is read again, or could not be', async () => {
+      const { el, answers, settle, press, retry } = await openRead();
+      answers[0].next(student);
+      await settle();
+      const menu = () => press(el, '[actions] [aria-haspopup=menu]', 'common.more');
+      const changeId = () =>
+        [...document.querySelectorAll<HTMLButtonElement>('[mat-menu-item]')].find((b) =>
+          b.textContent.includes('students.idChange.title'),
+        )!;
+      await menu();
+      await press(document, '[mat-menu-item]', 'students.file.status');
+      await press(document, '[mat-menu-item]', 'students.statuses.Withdrawn');
+      await menu();
+      expect(changeId().disabled).toBe(true);
+      answers[1].error(unavailable);
+      await settle();
+      expect(changeId().disabled).toBe(false);
+
+      await retry();
+      expect(changeId().disabled).toBe(true);
+      answers[2].next(student);
+      await settle();
+      expect(changeId().disabled).toBe(false);
     });
 
     it('does not show the student before', async () => {

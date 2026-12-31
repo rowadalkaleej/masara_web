@@ -166,6 +166,37 @@ describe('RatingMeaningsPage', () => {
     expect(value('full-nameEn')).toBe('theirs');
   });
 
+  it('saves and reviews nothing more until the new versions are read, and keeps the focus', async () => {
+    const { http, harness, el, type, submit, put } = await open(MAINTAINER);
+    const [save] = button(el, 'common.save');
+    const [review] = button(el, 'definitions.actions.review');
+    const waits = () => [save, review].map((b) => b.getAttribute('aria-disabled'));
+    type('full-nameEn', 'first');
+    save.focus();
+    submit();
+    expect(waits()).toEqual(['true', 'true']);
+    put('full').flush({});
+    harness.detectChanges();
+    expect(waits()).toEqual(['true', 'true']);
+    expect(document.activeElement).toBe(save);
+    type('full-nameEn', 'second');
+    submit();
+    save.click();
+    review.click();
+    http.expectNone((r) => r.method !== 'GET');
+    expect(document.querySelector('mat-dialog-container')).toBeNull();
+
+    const next = scale();
+    next.meanings[1] = meaning('full', 1, 3, { nameEn: 'first', version: 4 });
+    http.expectOne(`${API}/rating-scale`).flush(next);
+    harness.detectChanges();
+    expect(waits()).toEqual([null, null]);
+    expect(document.activeElement).toBe(save);
+    type('full-nameEn', 'third');
+    submit();
+    expect(put('full').request.headers.get('If-Match')).toBe('"4"');
+  });
+
   it('keeps a refused text when another meaning is marked reviewed', async () => {
     const { http, harness, el, accept, tick, type, submit, put, value } = await open(MAINTAINER);
     type('full-nameEn', 'refused');

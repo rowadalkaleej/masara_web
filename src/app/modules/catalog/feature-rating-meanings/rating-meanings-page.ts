@@ -25,6 +25,7 @@ import {
   localName,
   refuseDefinition,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionActions, DefinitionHistory } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of } from 'rxjs';
@@ -57,6 +58,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
     MatFormField,
     MatInput,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -123,7 +125,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
           </fieldset>
         }
         <div class="form-actions">
-          <button matButton="filled" type="submit" [disabled]="saving()">
+          <button matButton="filled" type="submit" [appWaits]="waits()">
             {{ 'common.save' | transloco }}
           </button>
         </div>
@@ -150,7 +152,7 @@ type MeaningForm = FormGroup<{ nameAr: FormControl<string>; nameEn: FormControl<
         <button
           matButton="outlined"
           type="button"
-          [disabled]="saving()"
+          [appWaits]="waits()"
           (click)="markReviewed(m)"
           [attr.aria-label]="('definitions.actions.review' | transloco) + ' ' + range(m)"
         >
@@ -239,7 +241,10 @@ export class RatingMeaningsPage implements HasUnsavedChanges {
   /** The texts of each meaning, by its id. */
   protected readonly form = new FormGroup<Record<string, MeaningForm>>({});
   protected readonly errors = signal<string[]>([]);
-  protected readonly saving = signal(false);
+  private readonly saving = signal(false);
+  private readonly reading = signal(false);
+  /** Until the scale is read again, the page has the versions from before the last save. */
+  protected readonly waits = computed(() => this.saving() || this.reading());
   /** The scale could not be read: how to read it again. */
   protected readonly retry = signal<(() => void) | null>(null);
   /** The meaning whose history is open. */
@@ -269,7 +274,7 @@ export class RatingMeaningsPage implements HasUnsavedChanges {
     const form = this.form;
     clearApiErrors(form);
     form.markAllAsTouched();
-    if (form.invalid || this.saving()) {
+    if (form.invalid || this.waits()) {
       return;
     }
     const text = (m: RatingMeaning) => {
@@ -319,8 +324,10 @@ export class RatingMeaningsPage implements HasUnsavedChanges {
 
   /** `keepTyped` leaves a text the user is editing in its field, unless someone else changed it meanwhile. */
   private load(options: { keepTyped?: boolean; then?: () => void } = {}): void {
+    this.reading.set(true);
     this.api.ratingScale().subscribe({
       next: ({ meanings }) => {
+        this.reading.set(false);
         this.retry.set(null);
         for (const m of meanings) {
           const group = this.form.controls[m.id];
@@ -335,7 +342,10 @@ export class RatingMeaningsPage implements HasUnsavedChanges {
         this.meanings.set(meanings);
         options.then?.();
       },
-      error: () => this.retry.set(() => this.load(options)),
+      error: () => {
+        this.reading.set(false);
+        this.retry.set(() => this.load(options));
+      },
     });
   }
 }
