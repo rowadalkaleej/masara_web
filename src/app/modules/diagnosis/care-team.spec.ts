@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import {
   CareTeamCandidate,
   CareTeamPage,
@@ -140,8 +140,8 @@ describe('the care team of a student', () => {
       'diagnosis.careTeam.uncoveredHint',
     );
     expect(card().querySelector('[role=alert]')).toBeNull();
-    expect(button('diagnosis.careTeam.add.action', card())!.disabled).toBe(false);
-    expect(button('diagnosis.medical.add')!.disabled).toBe(false);
+    expect(canBePressed(button('diagnosis.careTeam.add.action', card())!)).toBe(true);
+    expect(canBePressed(button('diagnosis.medical.add')!)).toBe(true);
   });
 
   it('gives no warning when every required specialization is covered', async () => {

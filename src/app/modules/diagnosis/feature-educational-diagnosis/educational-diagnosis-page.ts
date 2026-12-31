@@ -264,7 +264,7 @@ export class EducationalDiagnosisPage implements HasUnsavedChanges {
       !!diagnosis?.canEdit && {
         key: 'cancel',
         labelKey: 'diagnosis.educational.cancel.action',
-        isDisabled: this.busy(),
+        waits: this.busy(),
         run: () => this.cancel(),
       },
       !!diagnosis?.canApprove && {

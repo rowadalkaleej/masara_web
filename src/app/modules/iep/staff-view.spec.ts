@@ -1,4 +1,4 @@
-import { expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { ProgressReport } from './data-access/report-models';
 import { API, CONFLICT, openIep } from './testing/open-iep';
 import { arrivedAt } from './testing/page-actions';
@@ -217,7 +217,7 @@ describe('the staff view of a report', () => {
     expect(page.button(`${D}.accept`, page.card())).toBeUndefined();
     // What nobody decided on yet can still be decided.
     expect(page.lines()).toHaveLength(1);
-    expect(page.button('iep.actions.confirm.open', page.card())!.disabled).toBe(false);
+    expect(canBePressed(page.button('iep.actions.confirm.open', page.card())!)).toBe(true);
   });
 
   it('has the updated version as a decision, and opens its Draft', async () => {

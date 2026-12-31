@@ -539,7 +539,7 @@ export class ConversationPage {
         !this.isWithdrawn() && {
           key: 'close',
           labelKey: 'conversations.close.action',
-          isDisabled: this.closing(),
+          waits: this.closing(),
           run: () => void this.close(c.id),
         },
       {
@@ -901,8 +901,6 @@ export class ConversationPage {
         showNotFoundOn404(this.router, e);
         if (e.status === 404) return;
         this.actionError.set(silentErrorKey(e));
-        // It lost the focus while it was disabled.
-        this.moveFocusFrom('.close', '.close');
       },
     });
   }

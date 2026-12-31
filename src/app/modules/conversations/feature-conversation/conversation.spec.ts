@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthService, NotificationService } from '@core';
 import { ConfirmService } from '@shared';
 import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { ConversationDetails, ConversationMessage } from '../data-access/models';
 import { CP } from '../data-access/permissions';
 import { buttonIn, conversation, fileOf, render } from '../testing';
@@ -523,8 +524,10 @@ describe('ConversationPage', () => {
 
     it('cannot be asked for twice while it is on its way', async () => {
       const { el, close, press } = await open({ close: () => new Subject<void>() });
+      buttonIn(el, CLOSE)!.focus();
       await press(CLOSE);
-      expect((buttonIn(el, CLOSE) as HTMLButtonElement).disabled).toBe(true);
+      expectFocusWaitsOn(CLOSE);
+      await press(CLOSE);
       expect(close).toHaveBeenCalledTimes(1);
     });
 
@@ -541,7 +544,7 @@ describe('ConversationPage', () => {
       });
       await press(CLOSE);
       expect(el.querySelector('[role="alert"]')!.textContent!.trim()).toBe(key);
-      expect((buttonIn(el, CLOSE) as HTMLButtonElement).disabled).toBe(false);
+      expect(canBePressed(buttonIn(el, CLOSE)!)).toBe(true);
 
       await press('conversations.conversation.refresh');
       expect(el.querySelector('[role="alert"]')).toBeNull();
@@ -559,7 +562,7 @@ describe('ConversationPage', () => {
     });
 
     describe('the focus', () => {
-      /** Closes from the Close button; a browser takes the focus away from it once it is disabled. */
+      /** Closes from the Close button, which keeps the focus while it waits. */
       async function closeFromButton() {
         const answered = new Subject<void>();
         const screen = await open({ close: () => answered });
@@ -567,7 +570,7 @@ describe('ConversationPage', () => {
         const button = buttonIn(el, CLOSE)!;
         button.focus();
         await press(CLOSE);
-        button.blur();
+        expectFocusWaitsOn(CLOSE);
         return {
           ...screen,
           box: el.querySelector<HTMLTextAreaElement>('#reply')!,
@@ -582,29 +585,16 @@ describe('ConversationPage', () => {
         };
       }
 
-      it('goes to Refresh when it was lost with the button', async () => {
+      it('goes to Refresh when the button goes away', async () => {
         const { el, succeed } = await closeFromButton();
         await succeed();
         expect(document.activeElement).toBe(buttonIn(el, 'conversations.conversation.refresh'));
       });
 
-      it('goes to Refresh when it is still on the button', async () => {
-        const answered = new Subject<void>();
-        const { el, press, settle } = await open({ close: () => answered });
-        buttonIn(el, CLOSE)!.focus();
-        await press(CLOSE);
-        expect(document.activeElement).toBe(buttonIn(el, CLOSE));
-        answered.next();
-        await settle();
-        expect(document.activeElement).toBe(buttonIn(el, 'conversations.conversation.refresh'));
-      });
-
-      it('returns to the button once it can be pressed again after a failure', async () => {
-        const { el, fail } = await closeFromButton();
+      it('stays on the button, which can be pressed again after a failure', async () => {
+        const { fail } = await closeFromButton();
         await fail();
-        const button = buttonIn(el, CLOSE) as HTMLButtonElement;
-        expect(button.disabled).toBe(false);
-        expect(document.activeElement).toBe(button);
+        expect(canBePressed(expectFocusOn(CLOSE))).toBe(true);
       });
 
       it.each(['succeed', 'fail'] as const)(
@@ -624,7 +614,7 @@ describe('ConversationPage', () => {
       await press(CLOSE);
       fixture.componentRef.setInput('id', 'c2');
       await settle();
-      expect((buttonIn(el, CLOSE) as HTMLButtonElement).disabled).toBe(false);
+      expect(canBePressed(buttonIn(el, CLOSE)!)).toBe(true);
 
       load.mockClear();
       answered.error({ status: 403, code: 'x', title: '' });

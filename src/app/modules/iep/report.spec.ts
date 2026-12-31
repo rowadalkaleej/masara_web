@@ -1,7 +1,7 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { ProgressReport, ReportContent } from './data-access/report-models';
 import { sara } from './testing/iep-data';
 import { API, CONFLICT, openIep } from './testing/open-iep';
@@ -331,6 +331,22 @@ describe('a Draft of a progress report', () => {
       await press(page);
       expect((await page.answer('publish', publishedReport)).body).toEqual({ fingerprint: 'f2' });
       expect(words(page.el.querySelector('[role=status]'))).toBe('');
+    });
+
+    it('once at a time, and again after an error, with the focus on its button', async () => {
+      const page = await open(draftReport);
+      page.button('iep.report.publish.open')!.focus();
+      await press(page);
+      expectFocusWaitsOn('iep.report.publish.open');
+      await press(page);
+      expect(page.asked).toHaveLength(1);
+      page.http
+        .expectOne(`${REPORT}/publish`)
+        .flush(null, { status: 503, statusText: 'Unavailable' });
+      await page.render();
+      expect(canBePressed(expectFocusOn('iep.report.publish.open'))).toBe(true);
+      await press(page);
+      await page.answer('publish', publishedReport);
     });
 
     it('not while the guardians see nothing of the IEP', async () => {

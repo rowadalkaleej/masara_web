@@ -4,7 +4,7 @@ import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { objectiveFragment } from '@core';
 import { ConfirmService } from '@shared';
 import { BehaviorSubject, EMPTY } from 'rxjs';
-import { expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { IepEnding } from './data-access/ending-models';
 import { HistoryItem, Iep } from './data-access/models';
 import {
@@ -628,7 +628,7 @@ describe('completing an IEP by hand', () => {
       expect(words(link)).toBe(`iep.ending.unfinished.${kind} Speech therapy 4`);
       expect(link.getAttribute('href')).toBe('/iep/sessions/x4');
       // Somebody can have decided since, which the IEP does not say.
-      expect(send(page, 'complete').disabled).toBe(false);
+      expect(canBePressed(send(page, 'complete'))).toBe(true);
     },
   );
 

@@ -1,3 +1,4 @@
+import { canBePressed } from '@shared/testing';
 import {
   EducationalDiagnosis,
   EducationalDiagnosisSummary,
@@ -227,8 +228,7 @@ describe('what a later medical diagnosis links to', () => {
     http.expectOne(`${API}/sections/sec1`).flush(null, { status: 503, statusText: 'Unavailable' });
     await render();
     expect(boxes().map((b) => b.checked)).toEqual([true, false]);
-    expect(button(`${T}.addItems`, card())!.disabled).toBe(false);
-    expect(button(`${T}.addItems`, card())!.getAttribute('aria-disabled')).toBeNull();
+    expect(canBePressed(button(`${T}.addItems`, card())!)).toBe(true);
   });
 });
 

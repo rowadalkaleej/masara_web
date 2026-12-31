@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { NotificationService } from '@core';
-import { expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ResponseTime } from '../data-access/models';
 import { buttonIn, render } from '../testing';
@@ -136,8 +136,7 @@ describe('ResponseTimeDialog', () => {
     await submit();
     expect(el.querySelector('.alert')!.textContent).toBe(key);
     expect(field().value).toBe('4');
-    expect(save().disabled).toBe(false);
-    expect(save().getAttribute('aria-disabled')).toBeNull();
+    expect(canBePressed(save())).toBe(true);
     expect(ref.disableClose).toBe(false);
     expect(ref.close).not.toHaveBeenCalled();
   });
@@ -160,8 +159,7 @@ describe('ResponseTimeDialog', () => {
       expect(read).toHaveBeenCalledTimes(2);
       expect(field().value).toBe('9');
       expect(el.querySelector('.alert')!.textContent).toBe(CHANGED);
-      expect(save().disabled).toBe(false);
-      expect(save().getAttribute('aria-disabled')).toBeNull();
+      expect(canBePressed(save())).toBe(true);
       expect(ref.disableClose).toBe(false);
       expect(ref.close).not.toHaveBeenCalled();
 

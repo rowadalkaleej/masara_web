@@ -327,8 +327,8 @@ import { WrittenField } from './section-form';
         <button
           matButton="filled"
           type="submit"
-          [disabled]="isHeldBack() || isFlagGone()"
-          [appWaits]="store.busy()"
+          [disabled]="hasUnknown() || isFlagGone()"
+          [appWaits]="store.busy() || isReadingOffer()"
           [attr.aria-describedby]="
             isFlagGone() ? 'gone-' + id : hasUnknown() ? 'unknown-' + id : null
           "
@@ -437,9 +437,7 @@ export class ObjectiveForm implements HasUnsavedChanges {
   });
 
   /** Nobody knows yet which points it can cover. */
-  protected readonly isHeldBack = computed(
-    () => this.isWhole() && (this.offer.loading() || this.hasUnknown()),
-  );
+  protected readonly isReadingOffer = computed(() => this.isWhole() && this.offer.loading());
 
   constructor() {
     const { minimumAttempts, trials } = this.form.controls;
@@ -491,7 +489,7 @@ export class ObjectiveForm implements HasUnsavedChanges {
   }
 
   protected save(): void {
-    if (this.isHeldBack()) return;
+    if (this.isReadingOffer() || this.hasUnknown()) return;
     this.form.markAllAsTouched();
     const needsReason = this.needsReason();
     if (needsReason) this.reason.markAsTouched();

@@ -1,5 +1,5 @@
 import { objectiveFragment } from '@core';
-import { expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { HistoryItem, Iep } from './data-access/models';
 import { IepCarryOver, IepToSettle, ObjectiveToCarry } from './data-access/next-models';
 import {
@@ -437,7 +437,7 @@ describe('the objectives that go on', () => {
     const page = await openTicklist(next(), offer([]));
     expect(dialog()!.textContent).toContain('iep.carriedOver.objectives.empty');
     expect(page.button(SEND, dialog()!)!.disabled).toBe(true);
-    expect(page.button(NONE, dialog()!)!.disabled).toBe(false);
+    expect(canBePressed(page.button(NONE, dialog()!)!)).toBe(true);
   });
 
   it('can be added to later, with nothing ticked that was left out before', async () => {

@@ -460,20 +460,21 @@ export class ReportPage implements HasUnsavedChanges {
       r.canEdit && {
         key: 'discard',
         labelKey: 'iep.report.discard.open',
-        isDisabled: isBusy,
+        waits: isBusy,
         run: () => this.reasoning.open('discard'),
       },
       r.canEdit && {
         key: 'publish',
         labelKey: 'iep.report.publish.open',
         isMain: true,
-        isDisabled: isBusy || !r.isShownToGuardians,
+        isDisabled: !r.isShownToGuardians,
+        waits: isBusy,
         run: () => void this.publish(),
       },
       r.canWithdraw && {
         key: 'withdraw',
         labelKey: 'iep.report.withdraw.open',
-        isDisabled: isBusy,
+        waits: isBusy,
         run: () => this.reasoning.open('withdraw'),
       },
       // With changed data it stands among the decisions.
@@ -481,7 +482,7 @@ export class ReportPage implements HasUnsavedChanges {
         !r.dataChanged && {
           key: 'new-version',
           labelKey: 'iep.report.newVersion.open',
-          isDisabled: isBusy,
+          waits: isBusy,
           run: () => this.makeNewVersion(),
         },
     ];

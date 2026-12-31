@@ -1,4 +1,4 @@
-import { expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import {
   ScheduleDayChoice,
   ScheduleToPlace,
@@ -188,7 +188,7 @@ describe('choosing the remaining days of the Class Schedule', () => {
     const p = await open([toPlace(SALEM, null)]);
     expect(words(p.dialog())).toContain(`${OF}.noSuggestion`);
     expect(p.buttonIn(p.dialog()!, ACCEPT)).toBeUndefined();
-    expect(p.day('Thursday')!.disabled).toBe(false);
+    expect(canBePressed(p.day('Thursday')!)).toBe(true);
   });
 
   it('says at the end how many were placed and left, and the next step is the approval', async () => {

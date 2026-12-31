@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, DEFINITION_TYPES, provideHttp, provideTheme } from '@core';
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
-import { expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
 import { MedicalDiagnosisItem, MedicalFile, StudentDiagnosisPage } from './data-access/models';
 import { StudentDiagnosisPageView } from './feature-student-diagnosis/student-diagnosis-page';
 
@@ -245,8 +245,7 @@ describe('the files of a medical diagnosis', () => {
         await render();
         expect(urls.createObjectURL).toHaveBeenCalledWith(content);
         expect(saved).toEqual(['blob:1 hearing.pdf']);
-        expect(button('hearing.pdf')!.disabled).toBe(false);
-        expect(button('hearing.pdf')!.getAttribute('aria-disabled')).toBeNull();
+        expect(canBePressed(button('hearing.pdf')!)).toBe(true);
       } finally {
         click.mockRestore();
         vi.unstubAllGlobals();

@@ -499,7 +499,7 @@ export class IepPlan implements HasUnsavedChanges {
       canPrepareNext && {
         key: 'next',
         labelKey: 'iep.next.prepare.open',
-        isDisabled: this.drafts.making() || this.store.busy(),
+        waits: this.drafts.making() || this.store.busy(),
         run: () => void this.drafts.prepareNext(id, () => this.store.refresh()),
       },
     ];

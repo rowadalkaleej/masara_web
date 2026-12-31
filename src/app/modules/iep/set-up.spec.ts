@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { IepEntry } from './data-access/models';
 import {
   draft,
@@ -51,7 +51,7 @@ describe('the first screen of a new Draft IEP', () => {
     // Gold is for what waits.
     expect(cards(page)[0].querySelector('.chosen .tag-information')).not.toBeNull();
     expect(cards(page)[0].textContent).toContain('For most children before school');
-    expect(start(page).disabled).toBe(false);
+    expect(canBePressed(start(page))).toBe(true);
     expect(question(page)).toBeNull();
   });
 
@@ -85,7 +85,7 @@ describe('the first screen of a new Draft IEP', () => {
     const page = await openSetUp({ ...draft, ageRange: null, template: standard }, options);
     expect(age(page)).toContain('iep.setUp.noRange');
     expect(page.button('iep.setUp.chooseRange')).toBeDefined();
-    expect(start(page).disabled).toBe(false);
+    expect(canBePressed(start(page))).toBe(true);
   });
 
   it('has the focus on the button of the age ranges again once one was chosen', async () => {
@@ -127,13 +127,13 @@ describe('the first screen of a new Draft IEP', () => {
     page.http.expectOne(SET_UP).flush({ ...primaryOptions, ageRangeTemplateId: 't1' });
     await page.render();
     expect(question(page)).toBeNull();
-    expect(start(page).disabled).toBe(false);
+    expect(canBePressed(start(page))).toBe(true);
   });
 
   it('does not ask about an age range that nobody chose', async () => {
     const page = await openSetUp({ ...draft, template: standard }, options);
     expect(question(page)).toBeNull();
-    expect(start(page).disabled).toBe(false);
+    expect(canBePressed(start(page))).toBe(true);
   });
 
   it('does not start before what is offered for the new age range is read', async () => {
@@ -185,7 +185,7 @@ describe('the question about the template of another age range', () => {
     await page.render();
     expect(question(page)).toBeNull();
     expect(chosen(page)).toEqual(['Primary template']);
-    expect(start(page).disabled).toBe(false);
+    expect(canBePressed(start(page))).toBe(true);
     expectFocusOn('iep.setUp.title');
   });
 
@@ -204,7 +204,7 @@ describe('the question about the template of another age range', () => {
     page.http.expectNone(`${IEP}/template`);
     expect(question(page)).toBeNull();
     expect(chosen(page)).toEqual(['Early years template']);
-    expect(start(page).disabled).toBe(false);
+    expect(canBePressed(start(page))).toBe(true);
   });
 
   it('stays after the page of a template was opened and left', async () => {
@@ -232,7 +232,7 @@ describe('the question about the template of another age range', () => {
     expect(page.el.querySelector('app-template-page')).toBeNull();
     expect(question(page)).toBeNull();
     expect(chosen(page)).toEqual(['Standard template']);
-    expect(start(page).disabled).toBe(false);
+    expect(canBePressed(start(page))).toBe(true);
   });
 
   it('is asked again when the page was left before the start', async () => {
