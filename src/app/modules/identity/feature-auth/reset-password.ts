@@ -29,7 +29,7 @@ import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
     MatButton,
   ],
   template: `
-    <h1 class="title">
+    <h1 class="title" tabindex="-1">
       {{
         (purpose() === 'invite' ? 'identity.reset.inviteTitle' : 'identity.reset.title') | transloco
       }}

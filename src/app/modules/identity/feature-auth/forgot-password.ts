@@ -26,7 +26,7 @@ import { IdentityApi } from '../data-access/identity.api';
     MatButton,
   ],
   template: `
-    <h1 class="title">{{ 'identity.forgot.title' | transloco }}</h1>
+    <h1 class="title" tabindex="-1">{{ 'identity.forgot.title' | transloco }}</h1>
     @if (sent()) {
       <div class="alert alert-success" role="status">{{ 'identity.forgot.sent' | transloco }}</div>
       <a matButton routerLink="../sign-in">{{ 'identity.forgot.backToSignIn' | transloco }}</a>

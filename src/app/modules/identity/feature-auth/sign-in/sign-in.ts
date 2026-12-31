@@ -34,7 +34,7 @@ import { PAUSED, SignInMessage, signInError } from './sign-in-error';
     MatButtonToggle,
   ],
   template: `
-    <h1 class="title">{{ 'identity.signIn.title' | transloco }}</h1>
+    <h1 class="title" tabindex="-1">{{ 'identity.signIn.title' | transloco }}</h1>
     <p class="subtitle">
       {{
         (method() === 'email' ? 'identity.signIn.subtitle' : 'identity.signIn.subtitlePhone')
