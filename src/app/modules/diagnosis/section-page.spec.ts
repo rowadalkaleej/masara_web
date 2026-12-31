@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NavBadgesService, SpecialEducationScope, SpecialEducationScopeService } from '@core';
+import { expectFocusOn } from '@shared/testing';
 import { SectionDetails } from './data-access/section-models';
 import { openDiagnosis } from './testing/open-diagnosis';
 import { SECTION, openSectionPage as open, putSection as put } from './testing/open-section';
@@ -553,6 +554,35 @@ describe('the item list of a section', () => {
     request.flush({ ...editor, items: [quantityItem, yesNoItem], version: 5 });
     await render();
     expect(items()).toHaveLength(2);
+  });
+
+  it('gives the focus of a removed item to the next one, also in another area or unfolded above the age, and of the last one to "Add"', async () => {
+    const above = { ...quantityItem, id: 'i4', nameAr: 'يحكي قصة', isAboveAge: true };
+    let latest = { ...editor, items: [ratingItem, yesNoItem, quantityItem, above] };
+    const { http, items, button, render } = await open(latest);
+    const REMOVE = 'diagnosis.sections.items.remove';
+    const remove = async (name: string) => {
+      const row = items().find((i) => i.textContent!.includes(name))!;
+      const { id } = latest.items.find(({ nameAr }) => nameAr === name)!;
+      button(REMOVE, row)!.focus();
+      button(REMOVE, row)!.click();
+      await render();
+      const left = latest.items.filter((i) => i.id !== id);
+      latest = { ...latest, items: left, version: latest.version + 1 };
+      http.expectOne(`${SECTION}/items/${id}/remove`).flush(latest);
+      await render();
+    };
+    button('diagnosis.sections.items.aboveAgeItems')!.click();
+    await render();
+    await remove('يسمي الصور');
+    expectFocusOn('يلتفت لاسمه');
+    // The only one that was left in its area.
+    await remove('يلتفت لاسمه');
+    expectFocusOn('يركز');
+    await remove('يركز');
+    expectFocusOn('يحكي قصة');
+    await remove('يحكي قصة');
+    expect(document.activeElement).toBe(button('diagnosis.sections.items.add'));
   });
 
   it('says why when an item could not be removed, and shows the latest', async () => {

@@ -21,7 +21,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, DefinitionApis, LocalNamePipe } from '@shared';
+import { ConfirmService, DefinitionApis, LocalNamePipe, focusAfterRemoval } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { forkJoin } from 'rxjs';
 import { LocalTextPipe } from '../ui/local-text';
@@ -145,6 +145,7 @@ const NONE: readonly Problem[] = [];
             <button
               matIconButton
               type="button"
+              data-removes="sections"
               [attr.aria-label]="('common.remove' | transloco) + ' · ' + name"
               (click)="removeSection(section, name)"
             >
@@ -233,6 +234,7 @@ const NONE: readonly Problem[] = [];
                       matIconButton
                       type="button"
                       class="item-menu"
+                      [attr.data-removes]="section.key"
                       [matMenuTriggerFor]="menu"
                       [matMenuTriggerData]="{
                         key: item.key,
@@ -270,7 +272,14 @@ const NONE: readonly Problem[] = [];
               }
             </ol>
             @if (!full()) {
-              <button matButton type="button" class="add-item" (click)="addItem(section.key)">
+              <button
+                matButton
+                type="button"
+                class="add-item"
+                data-after-removal="add"
+                [attr.data-removal-list]="section.key"
+                (click)="addItem(section.key)"
+              >
                 <mat-icon svgIcon="add" /> {{ 'catalog.checklists.addItem' | transloco }}
               </button>
               <button
@@ -323,7 +332,14 @@ const NONE: readonly Problem[] = [];
         <p class="muted">{{ 'catalog.checklists.startHint' | transloco }}</p>
       }
     </div>
-    <button matButton="outlined" type="button" class="add-section" (click)="addSection()">
+    <button
+      matButton="outlined"
+      type="button"
+      class="add-section"
+      data-after-removal="add"
+      data-removal-list="sections"
+      (click)="addSection()"
+    >
       <mat-icon svgIcon="add" /> {{ 'catalog.checklists.addSection' | transloco }}
     </button>
 
@@ -495,6 +511,10 @@ export class ChecklistItemsEditor {
     }
     return byKey;
   });
+
+  constructor() {
+    focusAfterRemoval(this.draft);
+  }
 
   /** Opens the item or section a problem is about, at the field at fault. */
   show(problem: Problem): void {

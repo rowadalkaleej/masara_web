@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { DefinitionSummary } from '@shared';
+import { expectFocusOn } from '@shared/testing';
 import { catalogRoutes } from '../catalog.routes';
 import {
   MAINTAINER,
@@ -523,6 +524,32 @@ describe('editing the items of a checklist', () => {
     await page.accept();
     await answer(page);
     expect(page.items()).toEqual([sent(names)]);
+  });
+
+  it('gives the focus of a removed item to the next one of its section, and of the last one to its "Add"', async () => {
+    const page = await edit([points, waves, names]);
+    const menuOf = (name: string) => page.row(name).querySelector('.item-menu');
+    await page.menu('Points', 'common.remove');
+    expect(document.activeElement).toBe(menuOf('Waves'));
+    await page.menu('Waves', 'common.remove');
+    expect(document.activeElement).toBe(page.sections()[0].querySelector('.add-item'));
+  });
+
+  it('gives the focus of a removed section to the next one, and of the last one to "Add"', async () => {
+    const page = await edit([points, names]);
+    const remove = async () => {
+      const [first] = page.sections();
+      const button = first.querySelector<HTMLElement>('[aria-label^="common.remove"]')!;
+      button.focus();
+      await page.click(button);
+      await page.accept();
+      await answer(page);
+    };
+    await remove();
+    expect(expectFocusOn('common.remove').closest('.section')).toBe(page.sections()[0]);
+    await remove();
+    expect(page.sections()).toHaveLength(0);
+    expect(document.activeElement).toBe(page.el.querySelector('.add-section'));
   });
 
   it('refuses what the API would, marks the items at fault and opens the first', async () => {
