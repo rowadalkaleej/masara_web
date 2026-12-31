@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NotificationService } from '@core';
 import { ConfirmService } from '@shared';
-import { of, throwError } from 'rxjs';
+import { expectFocusWaitsOn } from '@shared/testing';
+import { Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, ConversationMember } from '../data-access/models';
 import { CP } from '../data-access/permissions';
 import { buttonIn, conversation, omar, omarAdded, omarRemoved, render } from '../testing';
@@ -155,6 +156,21 @@ describe('care team members of a conversation', () => {
     expect(fake.setMemberPermission).toHaveBeenCalledExactlyOnceWith('c1', 'u5', 'ReadAndWrite');
     expect(list(el).textContent).toContain('conversations.members.permissions.ReadAndWrite');
     expect(buttonIn(list(el), 'conversations.members.change.Read')).toBe(document.activeElement);
+  });
+
+  it('keeps the focus on the button while it waits and after a failure', async () => {
+    const answer = new Subject<ConversationMember>();
+    const fake = api();
+    fake.setMemberPermission.mockReturnValue(answer);
+    const { el, press, settle } = await open(fake);
+    const button = list(el).querySelector<HTMLElement>('.permission')!;
+    button.focus();
+    await press('conversations.members.change.ReadAndWrite');
+    expectFocusWaitsOn('conversations.members.change.ReadAndWrite');
+
+    answer.error({ status: 503, code: 'unexpected', title: '' });
+    await settle();
+    expect(document.activeElement).toBe(button);
   });
 
   it('removes a member only when it is confirmed, and moves the focus to what is left', async () => {

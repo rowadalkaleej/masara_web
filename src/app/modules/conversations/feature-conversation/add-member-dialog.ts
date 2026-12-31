@@ -13,11 +13,10 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { ErrorKey, FormField, ListSelect, Loaded } from '@shared';
+import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMember, ConversationPerson, MemberPermission } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
 
 /** Closes with the added member, or with `outdated` when the conversation can no longer be found. */
 export type AddMemberResult = ConversationMember | 'outdated';
@@ -38,6 +37,7 @@ export type AddMemberResult = ConversationMember | 'outdated';
     MatRadioGroup,
     MatRadioButton,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'conversations.members.add.title' | transloco }}</h2>
@@ -83,10 +83,10 @@ export type AddMemberResult = ConversationMember | 'outdated';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" class="save" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'conversations.members.add.submit' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -112,7 +112,6 @@ export class AddMemberDialog {
   private readonly language = inject(LanguageService);
   private readonly ref = inject<MatDialogRef<AddMemberDialog, AddMemberResult>>(MatDialogRef);
   private readonly conversationId = inject<string>(MAT_DIALOG_DATA);
-  private readonly moveFocus = focusMover();
 
   protected readonly permissions: readonly MemberPermission[] = ['Read', 'ReadAndWrite'];
   protected readonly candidates = Loaded.now(() => this.api.memberCandidates(this.conversationId));
@@ -147,8 +146,6 @@ export class AddMemberDialog {
           this.form.controls.userId.reset();
           this.candidates.reload();
         }
-        // It lost the focus while it was disabled.
-        this.moveFocus(returnTo('.save'));
       },
     });
   }

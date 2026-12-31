@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { ConversationDetails, MB } from '../data-access/models';
 import { buttonIn, conversation, descriptionOf, fileOf, pagesAbove, render } from '../testing';
@@ -108,6 +109,26 @@ describe('AskQuestion', () => {
     expect(el.textContent).toContain('conversations.errors.questions.student_not_found');
     expect(el.querySelector<HTMLInputElement>('#question-title')!.value).toBe('Homework help');
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('sends once while it waits, and keeps the focus on Send after a failure', async () => {
+    const answer = new Subject<ConversationDetails>();
+    const { el, type, settle, ask } = await setUp(vi.fn(() => answer));
+    type('#question-title', 'Homework help');
+    type('#question-message', 'How can I help?');
+    const send = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    send.focus();
+    send.click();
+    await settle();
+    expectFocusWaitsOn('conversations.ask.send');
+    send.click();
+    expect(ask).toHaveBeenCalledTimes(1);
+
+    answer.error({ status: 503, code: 'unexpected', title: '' });
+    await settle();
+    expect(document.activeElement).toBe(send);
+    send.click();
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 
   it('sends the files picked and not removed, with no message needed beside them', async () => {

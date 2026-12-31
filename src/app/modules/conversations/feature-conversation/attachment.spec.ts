@@ -1,5 +1,6 @@
 import { MatDialogRef } from '@angular/material/dialog';
-import { of, throwError } from 'rxjs';
+import { expectFocusWaitsOn } from '@shared/testing';
+import { Subject, of, throwError } from 'rxjs';
 import { ConversationAttachment, ConversationMessage } from '../data-access/models';
 import {
   buttonIn,
@@ -142,6 +143,24 @@ describe('The files of a message', () => {
     await press(DOWNLOAD);
     expect(attachment).toHaveBeenCalledExactlyOnceWith('c1', 'a2');
     expect(saved).toEqual(['blob:1', 'report.pdf']);
+  });
+
+  it('keeps the focus on Download while the file is loaded and when that failed', async () => {
+    const answer = new Subject<Blob>();
+    const { el, press, settle, attachment } = await open(
+      [report],
+      vi.fn(() => answer),
+    );
+    const button = buttonIn(el, DOWNLOAD)!;
+    button.focus();
+    await press(DOWNLOAD);
+    expectFocusWaitsOn(DOWNLOAD);
+
+    answer.error({ status: 503, code: 'unexpected', title: '' });
+    await settle();
+    expect(document.activeElement).toBe(button);
+    await press(DOWNLOAD);
+    expect(attachment).toHaveBeenCalledTimes(2);
   });
 
   it('says when a file cannot be loaded and tries again', async () => {

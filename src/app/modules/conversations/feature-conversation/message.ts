@@ -23,6 +23,7 @@ import {
   FormField,
   GuardianNamePipe,
   guardianNames,
+  WaitsDirective,
 } from '@shared';
 import { Observable, map, pairwise } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -59,6 +60,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
     MatInput,
     MatButton,
     Attachment,
+    WaitsDirective,
   ],
   template: `
     @let m = message();
@@ -117,7 +119,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
             <button matButton="outlined" type="button" (click)="closeEdit()">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="busy()">
+            <button matButton="filled" type="submit" [appWaits]="busy()">
               {{ 'common.save' | transloco }}
             </button>
           </div>
@@ -139,7 +141,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
               matButton
               class="edit"
               type="button"
-              [disabled]="busy()"
+              [appWaits]="busy()"
               [attr.aria-describedby]="'by-' + m.id"
               (click)="edit()"
             >
@@ -148,7 +150,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
             <button
               matButton
               type="button"
-              [disabled]="busy()"
+              [appWaits]="busy()"
               [attr.aria-describedby]="'by-' + m.id"
               (click)="delete()"
             >
@@ -159,7 +161,7 @@ function isSame(before: ConversationMessage, now: ConversationMessage): boolean 
             <button
               matButton
               type="button"
-              [disabled]="busy()"
+              [appWaits]="busy()"
               [attr.aria-describedby]="'by-' + m.id"
               (click)="hide()"
             >

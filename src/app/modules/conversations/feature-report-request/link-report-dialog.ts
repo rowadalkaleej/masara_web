@@ -11,11 +11,18 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ErrorKey, FormField, ListSelect, Loaded, appDateText, localText } from '@shared';
+import {
+  ErrorKey,
+  FormField,
+  ListSelect,
+  Loaded,
+  appDateText,
+  localText,
+  WaitsDirective,
+} from '@shared';
 import { map } from 'rxjs';
 import { PublishedReport, ReportRequestsApi } from '../data-access/report-requests.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
-import { focusMover, returnTo } from '../ui/focus';
 import { isolated } from '../ui/isolated';
 
 export interface LinkReportData {
@@ -44,6 +51,7 @@ const REPORT_NOT_FOUND = 'conversations.report_requests.report_not_found';
     MatDialogTitle,
     ReactiveFormsModule,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     @let texts = 'conversations.reportRequest.answer.dialog.';
@@ -70,10 +78,10 @@ const REPORT_NOT_FOUND = 'conversations.report_requests.report_not_found';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" class="send" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ texts + 'submit' | transloco }}
         </button>
       </mat-dialog-actions>
@@ -92,7 +100,6 @@ export class LinkReportDialog {
   private readonly language = inject(LanguageService);
   private readonly ref = inject<MatDialogRef<LinkReportDialog, LinkReportResult>>(MatDialogRef);
   private readonly transloco = inject(TranslocoService);
-  private readonly moveFocus = focusMover();
 
   protected readonly reports = Loaded.now(() =>
     this.api
@@ -131,8 +138,6 @@ export class LinkReportDialog {
           this.form.controls.reportId.reset();
           this.reports.reload();
         }
-        // It lost the focus while it was disabled.
-        this.moveFocus(returnTo('.send'));
       },
     });
   }

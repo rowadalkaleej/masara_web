@@ -23,7 +23,15 @@ import { Router } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { DateField, FormField, HasUnsavedChanges, PageHeader, Tag, Skeleton } from '@shared';
+import {
+  DateField,
+  FormField,
+  HasUnsavedChanges,
+  PageHeader,
+  Tag,
+  Skeleton,
+  WaitsDirective,
+} from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import {
   ActivityOffer,
@@ -85,6 +93,7 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
     StudentNamePipe,
     Tag,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -204,10 +213,10 @@ type ActivityGroup = ReturnType<typeof activityGroup>;
           </mat-form-field>
         </app-form-field>
         <div class="form-actions">
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="choice.leave()">
+          <button matButton="outlined" type="button" [appWaits]="busy()" (click)="choice.leave()">
             {{ 'common.cancel' | transloco }}
           </button>
-          <button matButton="filled" type="submit" [disabled]="busy()">
+          <button matButton="filled" type="submit" [appWaits]="busy()">
             {{ 'conversations.activityRequest.send' | transloco }}
           </button>
         </div>

@@ -13,6 +13,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { WaitsDirective } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationAttachment } from '../data-access/models';
 import { AddressedPipe } from '../ui/address';
@@ -27,7 +28,7 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
 @Component({
   selector: 'app-conversation-attachment',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AddressedPipe, TranslocoPipe, MatButton, MatIcon, FileSize],
+  imports: [AddressedPipe, TranslocoPipe, MatButton, MatIcon, FileSize, WaitsDirective],
   template: `
     @let file = attachment();
     @if (url(); as u) {
@@ -69,7 +70,7 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
           <button
             matButton
             type="button"
-            [disabled]="loading()"
+            [appWaits]="loading()"
             [attr.aria-describedby]="'file-' + file.id"
             (click)="play()"
           >
@@ -80,7 +81,7 @@ import { ImageDialog, ImageDialogData } from './image-dialog';
           matButton
           class="download"
           type="button"
-          [disabled]="loading()"
+          [appWaits]="loading()"
           [attr.aria-describedby]="'file-' + file.id"
           (click)="download()"
         >

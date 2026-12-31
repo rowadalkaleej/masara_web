@@ -8,7 +8,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { EmptyState, ErrorKey, FormField, PageHeader, Skeleton } from '@shared';
+import { EmptyState, ErrorKey, FormField, PageHeader, Skeleton, WaitsDirective } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { MyChild, TITLE_MAX_LENGTH } from '../data-access/models';
 import { AttachmentPicker } from '../ui/attachment-picker';
@@ -36,6 +36,7 @@ import { messageControls, textControl } from '../ui/text-control';
     MatButton,
     AttachmentPicker,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -109,7 +110,7 @@ import { messageControls, textControl } from '../ui/text-control';
             <a matButton="outlined" routerLink="/conversations">{{
               'common.cancel' | transloco
             }}</a>
-            <button matButton="filled" type="submit" [disabled]="busy()">
+            <button matButton="filled" type="submit" [appWaits]="busy()">
               {{ 'conversations.ask.send' | transloco }}
             </button>
           </div>

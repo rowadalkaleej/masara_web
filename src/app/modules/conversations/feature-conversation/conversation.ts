@@ -44,6 +44,7 @@ import {
   guardianNames,
   PageAbove,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { Subscription, catchError, of, timeout } from 'rxjs';
 import { ConversationsApi } from '../data-access/conversations.api';
@@ -131,6 +132,7 @@ const SHOWN_PART = 0.5;
     TitleActions,
     TypingLine,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     @if (conversation(); as c) {
@@ -306,7 +308,7 @@ const SHOWN_PART = 0.5;
             [disabled]="busy()"
           />
           <div class="form-actions">
-            <button matButton="filled" type="submit" [disabled]="busy()">
+            <button matButton="filled" type="submit" [appWaits]="busy()">
               {{ 'conversations.conversation.send' | transloco }}
             </button>
           </div>

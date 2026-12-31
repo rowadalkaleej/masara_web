@@ -279,14 +279,15 @@ describe('ConversationPage', () => {
       ...asGuardian,
       api: { conversation: (id: string) => of({ ...conversation, id }), myChildren, reply },
     });
-    const send = () => el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const waits = () =>
+      el.querySelector('button[type="submit"]')!.getAttribute('aria-disabled') === 'true';
     type('#reply', 'To the first');
     await submit();
-    expect(send().disabled).toBe(true);
+    expect(waits()).toBe(true);
 
     fixture.componentRef.setInput('id', 'c2');
     await settle();
-    expect(send().disabled).toBe(false);
+    expect(waits()).toBe(false);
     expect(el.querySelector('form')!.classList).not.toContain('ng-submitted');
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('');
 
@@ -298,7 +299,7 @@ describe('ConversationPage', () => {
     first.next(answer);
     first.complete();
     await settle();
-    expect(send().disabled).toBe(true);
+    expect(waits()).toBe(true);
     expect(el.querySelector<HTMLTextAreaElement>('#reply')!.value).toBe('To the second');
     expect(el.querySelectorAll('.messages > li')).toHaveLength(2);
   });

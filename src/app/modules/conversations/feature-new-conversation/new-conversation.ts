@@ -14,7 +14,14 @@ import { Router } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { StudentNamePipe } from '@modules/students';
-import { ErrorKey, FormField, HasUnsavedChanges, PageHeader, Skeleton } from '@shared';
+import {
+  ErrorKey,
+  FormField,
+  HasUnsavedChanges,
+  PageHeader,
+  Skeleton,
+  WaitsDirective,
+} from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, TITLE_MAX_LENGTH } from '../data-access/models';
 import { StudentChoice, StudentChooser } from '../feature-student-choice/student-choice';
@@ -52,6 +59,7 @@ function startErrorKey(error: ApiError): ErrorKey {
     StudentChooser,
     StudentNamePipe,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -107,10 +115,10 @@ function startErrorKey(error: ApiError): ErrorKey {
         </app-form-field>
         <app-attachment-picker [control]="form.controls.files" [disabled]="busy()" />
         <div class="form-actions">
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="choice.leave()">
+          <button matButton="outlined" type="button" [appWaits]="busy()" (click)="choice.leave()">
             {{ 'common.cancel' | transloco }}
           </button>
-          <button matButton="filled" type="submit" [disabled]="busy()">
+          <button matButton="filled" type="submit" [appWaits]="busy()">
             {{ 'conversations.start.send' | transloco }}
           </button>
         </div>
