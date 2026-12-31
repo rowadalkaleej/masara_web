@@ -198,7 +198,7 @@ export class ResultsApproval {
   });
   protected readonly groups = Loaded.following(() => {
     const [branchId, yearId] = [this.context.activeBranchId(), this.yearId()];
-    return branchId && yearId ? this.api.groups(branchId, yearId).pipe(map((p) => p.items)) : null;
+    return branchId && yearId ? this.api.groups(branchId, yearId) : null;
   });
   /** The one in the address, when the branch has such a group in that year. */
   protected readonly groupId = computed(

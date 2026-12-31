@@ -25,7 +25,7 @@ import {
   translationChanges,
   Skeleton,
 } from '@shared';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import {
   MasteryLevelItem,
   ScoreEntry,
@@ -358,7 +358,7 @@ export class ScoreSheetPage {
   protected readonly terms = Loaded.following(() => termsOf(this.api, this.yearId()));
   protected readonly groups = Loaded.following(() => {
     const [branchId, yearId] = [this.context.activeBranchId(), this.yearId()];
-    return branchId && yearId ? this.api.groups(branchId, yearId).pipe(map((p) => p.items)) : null;
+    return branchId && yearId ? this.api.groups(branchId, yearId) : null;
   });
   protected readonly subjects = Loaded.following(() => {
     const [groupId, termId] = [this.groupId(), this.termId()];

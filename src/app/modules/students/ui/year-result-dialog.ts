@@ -12,7 +12,7 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { ApiError } from '@core';
+import { ApiError, NavBadgesService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DateField, FormField } from '@shared';
 import { Observable, catchError, of } from 'rxjs';
@@ -163,6 +163,7 @@ const valuesOf = (r: YearResultItem | null) => ({
 export class YearResultDialog {
   private readonly api = inject(StudentsApi);
   private readonly ref = inject<MatDialogRef<YearResultDialog>>(MatDialogRef);
+  private readonly badges = inject(NavBadgesService);
   protected readonly data = inject<YearResultDialogData>(MAT_DIALOG_DATA);
   protected readonly outcomes = OUTCOMES;
   protected readonly busy = signal(false);
@@ -217,6 +218,8 @@ export class YearResultDialog {
     request.subscribe({
       next: (r) => {
         this.setBusy(false);
+        // The menu counts the results that wait for approval.
+        if (r.status !== this.item()?.status) this.badges.refresh(true);
         this.show(r);
       },
       error: (e: ApiError) => {

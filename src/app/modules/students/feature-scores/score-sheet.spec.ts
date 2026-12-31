@@ -60,7 +60,7 @@ describe('the entry of scores', () => {
               of({
                 terms: [{ id: 't1', kind: 'Regular', nameAr: 'ف', nameEn: 'T', status: 'Active' }],
               }),
-            groups: () => of({ items: [{ id: 'g1', nameAr: 'فصل', nameEn: 'Class' }] }),
+            groups: () => of([{ id: 'g1', nameAr: 'فصل', nameEn: 'Class' }]),
             sheetSubjects: () => of([{ scale, canEnter: true }]),
             masteryLevels: () => of([]),
             saveSheet: () => of(sheet),

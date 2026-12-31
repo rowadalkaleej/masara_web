@@ -24,6 +24,7 @@ import {
   LocalPhonePipe,
   Tag,
   WaitsDirective,
+  focusAfterRemoval,
   translationChanges,
   Skeleton,
 } from '@shared';
@@ -52,7 +53,6 @@ import {
 } from '../ui/enrolment-dialogs';
 import { FamilyFields, familyForm, familyValue, resetFamily } from '../ui/family-form';
 import { GuardianDialog, GuardianDialogData } from '../ui/guardian-dialog';
-import { focusAfterRemoval } from '../ui/removal-focus';
 import { ResultsView } from '../ui/results-view';
 import { StatusTag } from '../ui/status-tag';
 import { StudentPermissions } from '../ui/student-permissions';
@@ -151,9 +151,11 @@ export class GuardianCard {
   template: `
     <section class="card">
       <header class="head">
-        <h2 class="card-title" tabindex="-1">{{ 'students.tabs.guardians' | transloco }}</h2>
+        <h2 class="card-title" tabindex="-1" data-after-removal="title">
+          {{ 'students.tabs.guardians' | transloco }}
+        </h2>
         @if (canManageParents() && guardians.value()) {
-          <button matButton="outlined" type="button" class="add" (click)="add()">
+          <button matButton="outlined" type="button" data-after-removal="add" (click)="add()">
             <mat-icon svgIcon="person_add" /> {{ 'students.guardians.add' | transloco }}
           </button>
         }
@@ -176,7 +178,7 @@ export class GuardianCard {
                 <button
                   matIconButton
                   type="button"
-                  class="remove"
+                  data-removes
                   [appWaits]="guardians.loading()"
                   (click)="remove(g)"
                   [attr.aria-label]="'common.remove' | transloco"
@@ -198,8 +200,9 @@ export class GuardianCard {
 
     @if (relations().failed()) {
       <app-load-failed (retry)="relations().reload()" />
-    } @else if (!isRefused()) {
-      @if (known()?.family; as f) {
+    }
+    @if (!isRefused()) {
+      @if (editing() ?? known()?.family; as f) {
         <section class="card">
           <header class="head">
             <h2 class="card-title">{{ 'students.tabs.family' | transloco }}</h2>
@@ -256,7 +259,8 @@ export class GuardianCard {
           }
         </section>
       }
-
+    }
+    @if (!relations().failed() && !isRefused()) {
       <section class="card">
         <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
         @if (known(); as r) {
@@ -338,8 +342,6 @@ export class FileFamily {
   readonly changed = output<void>();
   /** The family record that filled the form. It is saved over that one, whatever is read meanwhile. */
   protected readonly editing = signal<FamilyDetails | null>(null);
-  /** Somebody else saved it while the form was open. */
-  private changedMeanwhile = false;
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = familyForm();
@@ -355,7 +357,7 @@ export class FileFamily {
   protected readonly isRefused = computed(() => this.relations().value()?.given === null);
 
   constructor() {
-    focusAfterRemoval(() => this.guardians.value(), ['.add', '.card-title']);
+    focusAfterRemoval(() => this.guardians.value());
   }
 
   protected headName(f: FamilyDetails): string {
@@ -437,13 +439,11 @@ export class FileFamily {
   protected startEdit(f: FamilyDetails): void {
     resetFamily(this.form, f);
     this.error.set(null);
-    this.changedMeanwhile = false;
     this.editing.set(f);
   }
 
   protected cancelEdit(): void {
     this.editing.set(null);
-    if (this.changedMeanwhile) this.relations().reload();
   }
 
   protected saveFamily(f: FamilyDetails): void {
@@ -458,8 +458,9 @@ export class FileFamily {
       },
       error: (e: ApiError) => {
         this.saving.set(false);
-        this.changedMeanwhile ||= e.code === 'common.concurrency_conflict';
         this.error.set(studentsErrorKey(e));
+        // At once, and not only by "Cancel": who leaves the tab comes back to what is stored now. The form stays as it is.
+        if (e.code === 'common.concurrency_conflict') this.relations().reload();
       },
     });
   }
@@ -838,11 +839,11 @@ export class FileEnrolment {
   template: `
     <section class="card">
       <header class="head">
-        <h2 class="card-title" tabindex="-1">
+        <h2 class="card-title" tabindex="-1" data-after-removal="title">
           {{ 'students.tabs.previousSchools' | transloco }}
         </h2>
         @if (canManage()) {
-          <button matButton="outlined" type="button" class="add" (click)="edit()">
+          <button matButton="outlined" type="button" data-after-removal="add" (click)="edit()">
             <mat-icon svgIcon="add" /> {{ 'students.previousSchools.add' | transloco }}
           </button>
         }
@@ -866,7 +867,7 @@ export class FileEnrolment {
               <button
                 matIconButton
                 type="button"
-                class="remove"
+                data-removes
                 [appWaits]="loading()"
                 (click)="remove(row)"
                 [attr.aria-label]="'common.remove' | transloco"
@@ -920,7 +921,7 @@ export class FilePreviousSchools {
   });
 
   constructor() {
-    focusAfterRemoval(() => this.student(), ['.add', '.card-title']);
+    focusAfterRemoval(() => this.student());
   }
 
   protected edit(item?: PreviousSchoolItem): void {

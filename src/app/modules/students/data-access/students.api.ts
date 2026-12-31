@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, inBranch, silentErrors, toParams } from '@core';
-import { AuditPage } from '@shared';
+import { AuditPage, allPages } from '@shared';
 import { Observable } from 'rxjs';
 import {
   EnrolmentGroupOption,
@@ -366,10 +366,13 @@ export class StudentsApi {
     });
   }
 
-  groups(branchId: string, academicYearId: string): Observable<Page<GroupOption>> {
-    return this.http.get<Page<GroupOption>>(`${this.root}/education/groups`, {
-      params: toParams({ branchId, academicYearId, page: 1, pageSize: 200 }),
-    });
+  /** All groups of the branch in that year. */
+  groups(branchId: string, academicYearId: string): Observable<GroupOption[]> {
+    return allPages((page, pageSize) =>
+      this.http.get<Page<GroupOption>>(`${this.root}/education/groups`, {
+        params: toParams({ branchId, academicYearId, page, pageSize }),
+      }),
+    );
   }
 
   // ------------------------------------------------------------ scores and results (ST5)

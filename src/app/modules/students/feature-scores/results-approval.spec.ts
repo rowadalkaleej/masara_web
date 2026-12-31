@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { BranchContextService, NotificationService } from '@core';
+import { BranchContextService, NavBadgesService, NotificationService } from '@core';
 import { GroupResultRow } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { PERMISSIONS, UNAVAILABLE, overMockedApi, signIn } from '../testing';
@@ -255,6 +255,25 @@ describe('the approval of results', () => {
       expect(el.querySelector('#results-group')!.textContent).toContain('فصل');
     });
 
+    it('opens a group that is beyond the first page of the groups', async () => {
+      const { el, http, results, settle } = await open(YEARS, '?year=y1&group=g1');
+      const many = Array.from({ length: 100 }, (_, i) => ({ ...CLASS, id: `a${i}` }));
+      for (const [page, items] of [
+        ['1', many],
+        ['2', [CLASS]],
+      ] as const) {
+        const asked = http.expectOne((r) => r.url === '/api/v1/education/groups');
+        expect(asked.request.params.get('page')).toBe(page);
+        expect(asked.request.params.get('pageSize')).toBe('100');
+        asked.flush({ items, totalCount: 101 });
+        await settle();
+      }
+      results().flush([row]);
+      await settle();
+      expect(el.textContent).toContain('سالم');
+      expect(el.querySelector('#results-group')!.textContent).toContain('فصل');
+    });
+
     it('keeps the year and the group that are chosen, and drops the group with the year', async () => {
       const { address, offered, groupsOf, settle } = await openGroup();
       expect(address()).toBe('/students/results?year=y1&group=g1');
@@ -298,6 +317,36 @@ describe('the approval of results', () => {
     await opened;
     expect(TestBed.inject(BranchContextService).activeBranchId()).toBe('jed');
     expect(router.url).toBe('/students/results?year=y1&group=g1');
+  });
+
+  it('has the menu count again after a result was approved, and not when the dialog only closes', async () => {
+    const { results, settle, openOf, dialog, http } = await openGroup();
+    const refresh = vi.spyOn(TestBed.inject(NavBadgesService), 'refresh');
+    results().flush([saved(row, 1, 90)]);
+    await settle();
+    const close = async () => {
+      dialog()!.querySelector<HTMLButtonElement>('[mat-dialog-close]')!.click();
+      await settle();
+      results().flush([saved(row, 1, 90)]);
+      await settle();
+    };
+    openOf('سالم').click();
+    await settle();
+    await close();
+    expect(refresh).not.toHaveBeenCalled();
+
+    openOf('سالم').click();
+    await settle();
+    [...dialog()!.querySelectorAll('button')]
+      .find((b) => b.textContent.includes('students.scores.approve'))!
+      .click();
+    await settle();
+    http
+      .expectOne('/api/v1/students/enrolments/e1/year-result/approve')
+      .flush({ ...saved(row, 2, 90).year.result, status: 'Approved' });
+    await settle();
+    expect(refresh).toHaveBeenCalledExactlyOnceWith(true);
+    await close();
   });
 
   describe('how many results wait', () => {

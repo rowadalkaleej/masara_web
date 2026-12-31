@@ -1,4 +1,6 @@
 import { inject } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { NotificationService } from '@core';
 import { Loaded } from '@shared';
 import { ifAllowed } from '../data-access/answer';
 import { SP } from '../data-access/permissions';
@@ -271,6 +273,11 @@ describe('the family of a student', () => {
   });
 
   describe('the family record', () => {
+    const told = () =>
+      TestBed.inject(NotificationService)
+        .notifications()
+        .map((n) => n.messageKey);
+
     async function openRecord() {
       let read!: () => void;
       const part = await openPart(FileFamily, [SP.parentsManage], () => {
@@ -291,7 +298,7 @@ describe('the family of a student', () => {
           b.textContent.includes('students.family.edit'),
         )!;
       return {
-        ...{ answer, edit, settle },
+        ...{ el, http, answer, edit, settle },
         /** Somebody or something else has it read again. */
         readAgain: async () => {
           read();
@@ -338,9 +345,8 @@ describe('the family of a student', () => {
       expect((await save('دور')).request.headers.get('If-Match')).toBe('"2"');
     });
 
-    it('is read again by "Cancel" after somebody else had changed it, and only then', async () => {
-      const { answer, edit, press, cancel, nothingAsked, housing, save, settle } =
-        await openRecord();
+    it('is read again as soon as a save is refused because somebody else had changed it', async () => {
+      const { answer, press, cancel, nothingAsked, housing, save, settle } = await openRecord();
       await press();
       await cancel();
       nothingAsked();
@@ -348,14 +354,32 @@ describe('the family of a student', () => {
       await press();
       (await save('دور')).flush(...CHANGED_MEANWHILE);
       await settle();
-      nothingAsked();
-      await cancel();
-      expect(edit().getAttribute('aria-disabled')).toBe('true');
       await answer(family(2, 'فيلا'));
+      // What was typed stays, and so does the message. It is still saved over the version that filled the form, which the API refuses.
+      expect(housing()).toBe('دور');
+      expect(told()).toEqual(['errors.concurrencyConflict']);
+      const again = await save('دور');
+      expect(again.request.headers.get('If-Match')).toBe('"1"');
+      again.flush(...CHANGED_MEANWHILE);
+      await settle();
+      await answer(family(2, 'فيلا'));
+
+      await cancel();
+      nothingAsked();
       await press();
       expect(housing()).toBe('فيلا');
-      await cancel();
-      nothingAsked();
+      expect((await save('دور')).request.headers.get('If-Match')).toBe('"2"');
+    });
+
+    it('keeps what was typed when it cannot be read again after that', async () => {
+      const { el, press, housing, save, settle, http } = await openRecord();
+      await press();
+      (await save('دور')).flush(...CHANGED_MEANWHILE);
+      await settle();
+      http.expectOne('/api/v1/students/s1/relations').flush(null, UNAVAILABLE);
+      await settle();
+      expect(housing()).toBe('دور');
+      expect(el.querySelector('app-load-failed')).not.toBeNull();
     });
 
     it('is saved over the version that filled the form, also when a newer one is there by then', async () => {
