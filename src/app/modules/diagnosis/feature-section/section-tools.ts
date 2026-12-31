@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
@@ -15,7 +16,15 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, DateField, FormField, LoadFailed, LocalNamePipe } from '@shared';
+import {
+  AppDatePipe,
+  DateField,
+  FormField,
+  LoadFailed,
+  LocalNamePipe,
+  focusAfterRemoval,
+} from '@shared';
+import { of, switchMap } from 'rxjs';
 import { CatalogName } from '../data-access/models';
 import { SCORES_MAX, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
@@ -110,7 +119,12 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
                   </mat-form-field>
                 </app-form-field>
                 @if (tool.controls.scores.length > 1) {
-                  <button matButton type="button" (click)="remove(tool.controls.scores, s)">
+                  <button
+                    matButton
+                    type="button"
+                    [attr.data-removes]="'scores-' + t"
+                    (click)="remove(tool.controls.scores, s)"
+                  >
                     {{ 'diagnosis.sections.tools.removeScore' | transloco }}
                     <span class="cdk-visually-hidden">{{ score.value.name }}</span>
                   </button>
@@ -119,11 +133,17 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
             }
             <div class="actions">
               @if (tool.controls.scores.length < scoresMax) {
-                <button matButton type="button" (click)="addScore(tool)">
+                <button
+                  matButton
+                  type="button"
+                  data-after-removal="add"
+                  [attr.data-removal-list]="'scores-' + t"
+                  (click)="addScore(tool)"
+                >
                   <mat-icon svgIcon="add" /> {{ 'diagnosis.sections.tools.addScore' | transloco }}
                 </button>
               }
-              <button matButton type="button" (click)="remove(tools, t)">
+              <button matButton type="button" data-removes (click)="remove(tools, t)">
                 {{ 'diagnosis.sections.tools.removeTool' | transloco }}
                 <span class="cdk-visually-hidden">{{ t + 1 }}</span>
               </button>
@@ -132,7 +152,7 @@ import { ToolForm, scoreForm, toolForm } from './section-form';
         } @empty {
           <p class="muted">{{ 'diagnosis.sections.tools.empty' | transloco }}</p>
         }
-        <button matButton="outlined" type="button" (click)="add(tools)">
+        <button matButton="outlined" type="button" data-after-removal="add" (click)="add(tools)">
           <mat-icon svgIcon="add" /> {{ 'diagnosis.sections.tools.addTool' | transloco }}
         </button>
       } @else {
@@ -224,6 +244,10 @@ export class SectionTools {
   private readonly toAsk = computed(() => (this.section().canFill ? this.section().id : null));
 
   constructor() {
+    const changes = toObservable(this.form).pipe(
+      switchMap((form) => form?.valueChanges ?? of(null)),
+    );
+    focusAfterRemoval(toSignal(changes));
     effect(() => {
       if (this.toAsk()) untracked(() => this.load());
     });

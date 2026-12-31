@@ -311,6 +311,48 @@ describe('filling a diagnosis section', () => {
     expect(http.expectOne(put).request.body.tools).toHaveLength(1);
   });
 
+  it('gives the focus of a removed score to the next one of its tool, and of the last but one to "Add"', async () => {
+    const { el, button, render } = await open();
+    button('diagnosis.sections.tools.addTool')!.click();
+    button('diagnosis.sections.tools.addTool')!.click();
+    await render();
+    const [first, , third] = el.querySelectorAll<HTMLElement>('app-section-tools .tool');
+    for (const tool of [first, first, third]) {
+      button('diagnosis.sections.tools.addScore', tool)!.click();
+    }
+    await render();
+    const REMOVE = 'diagnosis.sections.tools.removeScore';
+    const press = async () => {
+      const remove = button(REMOVE, first)!;
+      remove.focus();
+      remove.click();
+      await render();
+    };
+    await press();
+    expect(document.activeElement).toBe(button(REMOVE, first));
+    // One score has to stay, so nothing here removes it. The scores of the other tool are not next.
+    await press();
+    expect(button(REMOVE, first)).toBeUndefined();
+    expect(document.activeElement).toBe(button('diagnosis.sections.tools.addScore', first));
+  });
+
+  it('gives the focus of a removed tool to the next one, and after the last one to "Add"', async () => {
+    const { button, render } = await open();
+    button('diagnosis.sections.tools.addTool')!.click();
+    await render();
+    const REMOVE = 'diagnosis.sections.tools.removeTool';
+    const press = async () => {
+      const remove = button(REMOVE)!;
+      remove.focus();
+      remove.click();
+      await render();
+    };
+    await press();
+    expect(document.activeElement).toBe(button(REMOVE));
+    await press();
+    expect(document.activeElement).toBe(button('diagnosis.sections.tools.addTool'));
+  });
+
   it('puts what the API refused on its field', async () => {
     const { http, items, el, button, render, save } = await open();
     const quantity = items().find((i) => i.textContent!.includes('يركز'))!;

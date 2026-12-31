@@ -563,6 +563,7 @@ export class FileFamily {
                   <button
                     matIconButton
                     type="button"
+                    data-removes
                     (click)="unlink(s.studentId)"
                     [attr.aria-label]="'common.remove' | transloco"
                   >
@@ -589,7 +590,7 @@ export class FileFamily {
                 [placeholder]="'students.siblings.byNumber' | transloco"
               />
             </mat-form-field>
-            <button matButton="outlined" type="submit">
+            <button matButton="outlined" type="submit" data-after-removal="add">
               <mat-icon svgIcon="add_link" /> {{ 'students.siblings.add' | transloco }}
             </button>
           </form>
@@ -641,6 +642,10 @@ export class FileRelations {
       { field: 'hasAccess', header: t('students.guardians.hasAccess') },
     ];
   });
+
+  constructor() {
+    focusAfterRemoval(() => this.known());
+  }
 
   /** Finds the other student by number in the branch of this one, then links them. */
   protected link(): void {

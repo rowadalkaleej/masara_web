@@ -22,6 +22,7 @@ import {
   ReviewBadge,
   StatusBadge,
   Tag,
+  focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
   Skeleton,
@@ -105,6 +106,7 @@ const SKILL_ITEM = 'catalog.skill_item';
                     matButton="filled"
                     type="button"
                     class="add"
+                    data-after-removal="add"
                     [disabled]="saving() || !chosen()[k.type]?.length"
                     (click)="add(k.type)"
                   >
@@ -166,6 +168,7 @@ const SKILL_ITEM = 'catalog.skill_item';
                       <button
                         matIconButton
                         type="button"
+                        data-removes
                         [disabled]="saving()"
                         (click)="remove(row)"
                         [attr.aria-label]="('common.remove' | transloco) + ' ' + row.code"
@@ -260,6 +263,10 @@ export class StandardSetPage {
       };
     });
   });
+
+  constructor() {
+    focusAfterRemoval(() => this.kinds());
+  }
 
   protected disciplineOf(entry: StandardEntry): DefinitionSummary | undefined {
     return this.disciplines().find((d) => d.id === entry.attributes['discipline']);

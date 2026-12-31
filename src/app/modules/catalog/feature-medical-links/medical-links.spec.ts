@@ -186,6 +186,22 @@ describe('the links of a category or diagnosis', () => {
     expect(page.tabs()).toContain(`${TOOLS} (0)`);
   });
 
+  it('give the focus of a removed one to the next one, and after the last one to the title of the page', async () => {
+    const page = await open(MAINTAINER, links({ tool: [linked('t1'), linked('t2')] }));
+    await page.openTab(TOOLS);
+    const remove = (code: string) => page.row(code)!.querySelector<HTMLButtonElement>('button')!;
+    remove('T1').focus();
+    remove('T1').click();
+    page.linkRequest('DELETE', 't1').flush(links({ tool: [linked('t2')] }));
+    await page.flushEntry();
+    expect(document.activeElement).toBe(remove('T2'));
+
+    remove('T2').click();
+    page.linkRequest('DELETE', 't2').flush(links());
+    await page.flushEntry();
+    expect(document.activeElement).toBe(page.el.querySelector('h1'));
+  });
+
   it('say who a session form is already linked to, and keep it chosen', async () => {
     const page = await open(MAINTAINER, links(), 'medical-diagnoses', [], {
       language: 'ar',

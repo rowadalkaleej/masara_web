@@ -12,7 +12,7 @@ import { AbstractControl } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, focusAfterRemoval } from '@shared';
 
 /** A sub-type of a medical diagnosis: a label only, with no cut-off value. */
 export interface Subtype {
@@ -133,6 +133,7 @@ export function errorRow(path: string | undefined): number | null {
                   <button
                     matIconButton
                     type="button"
+                    data-removes
                     (click)="remove(i)"
                     [attr.aria-label]="('common.remove' | transloco) + ' ' + (i + 1)"
                   >
@@ -145,7 +146,7 @@ export function errorRow(path: string | undefined): number | null {
         </table>
       </div>
     }
-    <button matButton type="button" class="add" (click)="add()">
+    <button matButton type="button" class="add" data-after-removal="add" (click)="add()">
       <mat-icon svgIcon="add" /> {{ 'catalog.medicalDiagnoses.addSubtype' | transloco }}
     </button>
   `,
@@ -197,6 +198,10 @@ export class SubtypesField implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   /** What this editor last wrote, to tell its own changes from a value loaded by the form. */
   private written: Subtype[] | null = null;
+
+  constructor() {
+    focusAfterRemoval(() => this.rows());
+  }
 
   ngOnInit(): void {
     const control = this.control();

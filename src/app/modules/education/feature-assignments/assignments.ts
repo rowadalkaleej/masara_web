@@ -38,6 +38,7 @@ import {
   Tag,
   WaitsDirective,
   apiErrorKey,
+  focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
@@ -483,6 +484,7 @@ export class CopyAssignmentsDialog {
                     type="button"
                     class="link"
                     [disabled]="!mayEdit()"
+                    [attr.data-removes]="slotOf(r)"
                     [appWaits]="rereads()"
                     (click)="edit(l)"
                   >
@@ -503,6 +505,7 @@ export class CopyAssignmentsDialog {
                     type="button"
                     class="link"
                     [disabled]="!mayEdit()"
+                    [attr.data-removes]="slotOf(r)"
                     [appWaits]="rereads()"
                     (click)="edit(t)"
                   >
@@ -517,6 +520,8 @@ export class CopyAssignmentsDialog {
                   <button
                     matIconButton
                     type="button"
+                    data-after-removal="add"
+                    [attr.data-removal-list]="slotOf(r)"
                     [appWaits]="rereads()"
                     (click)="assign(r)"
                     [attr.aria-label]="'education.assignments.assign' | transloco"
@@ -636,9 +641,7 @@ export class TeachingAssignmentsPage {
   );
   protected readonly groups = this.about((branchId, academicYearId) =>
     this.auth.hasPermission(P.groupsView)
-      ? this.api
-          .groups({ branchId, academicYearId, page: 1, pageSize: 200 })
-          .pipe(map(({ items }) => groupNames(items)))
+      ? this.api.allGroups(branchId, academicYearId).pipe(map(groupNames))
       : null,
   );
   protected readonly parts = partsOf(this.assignments, this.groups, this.grades, this.subjects);
@@ -681,6 +684,15 @@ export class TeachingAssignmentsPage {
         : []),
     ];
   });
+
+  constructor() {
+    focusAfterRemoval(() => this.coverage.value());
+  }
+
+  /** Tells the teachers of one row from those of the others. */
+  protected slotOf(r: CoverageRow): string {
+    return [r.kind, r.gradeSubjectId ?? r.gradeId, r.groupId].join();
+  }
 
   /** The template of a cell does not know the type of its row. */
   protected readonly asRow = (row: CoverageRow) => row;

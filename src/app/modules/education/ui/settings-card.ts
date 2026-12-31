@@ -13,7 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   template: `
     <section class="card" [attr.aria-label]="title()">
       <div class="head">
-        <h2>{{ title() }}</h2>
+        <h2 tabindex="-1" data-after-removal="title">{{ title() }}</h2>
         <ng-content select="[actions]" />
       </div>
       @if (failed()) {

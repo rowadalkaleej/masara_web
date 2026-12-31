@@ -49,6 +49,34 @@ test('a diagnosis shows the links of its category and adds its own from a tab', 
   await expect(inherited).toBeVisible();
 });
 
+// The list is read again after each removal. With the keyboard nobody loses their place in it.
+test('the focus stays in the list of links when one is removed with the keyboard', async ({
+  page,
+  request,
+}) => {
+  const api = await asHeadSupervisor(page, request, 'linkfocus');
+  const [first, second] = [code('DFA'), code('DFB')];
+  const links = { disciplines: [await make(api, 'disciplines', first)] };
+  links.disciplines.push(await make(api, 'disciplines', second));
+  const category = await make(api, 'medical-categories', code('CTF'), { links });
+
+  await page.goto(`/catalog/medical-categories/${category}`);
+  await expect(page.getByRole('tab', { name: 'Disciplines (2)' })).toBeVisible();
+  const [one, other] = [first, second].map((name) =>
+    page.getByRole('button', { name: `Remove ${name}` }),
+  );
+  await page.getByRole('tab', { name: 'Disciplines (2)' }).click();
+  await one.focus();
+  await page.keyboard.press('Enter');
+  await expect(one).toHaveCount(0);
+  await expect(other).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(other).toHaveCount(0);
+  // "Add links" waits for a choice, so the title of the page is next.
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
 // The catalog gaps list: a gap opens the entry to fix, and is gone once the link is there.
 test('a catalog gap is closed from the entry it opens', async ({ page, request }) => {
   const api = await asHeadSupervisor(page, request, 'gaps');

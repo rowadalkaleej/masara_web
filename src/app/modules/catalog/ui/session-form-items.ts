@@ -17,7 +17,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Tag, Translate, listText } from '@shared';
+import { Tag, Translate, focusAfterRemoval, listText } from '@shared';
 import {
   FILE_KINDS,
   QUESTION_TIMINGS,
@@ -86,6 +86,10 @@ abstract class ItemsField<T> implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   /** What this editor last wrote, to tell its own changes from a value loaded by the form. */
   private written: unknown = null;
+
+  constructor() {
+    focusAfterRemoval(() => this.rows());
+  }
 
   ngOnInit(): void {
     const control = this.control();
@@ -176,6 +180,7 @@ abstract class ItemsField<T> implements OnInit {
             <button
               matIconButton
               type="button"
+              data-removes
               (click)="remove(i)"
               [attr.aria-label]="('common.remove' | transloco) + ' · ' + name"
             >
@@ -237,7 +242,13 @@ abstract class ItemsField<T> implements OnInit {
       </div>
     }
     @if (rows().length < max) {
-      <button matButton type="button" class="add-question" (click)="add(empty)">
+      <button
+        matButton
+        type="button"
+        class="add-question"
+        data-after-removal="add"
+        (click)="add(empty)"
+      >
         <mat-icon svgIcon="add" /> {{ 'catalog.sessionForms.addQuestion' | transloco }}
       </button>
     } @else {
@@ -317,6 +328,7 @@ export class SessionQuestionsField extends ItemsField<SessionQuestion> {
             <button
               matIconButton
               type="button"
+              data-removes
               (click)="remove(i)"
               [attr.aria-label]="('common.remove' | transloco) + ' ' + (i + 1) + ' · ' + name"
             >
@@ -329,7 +341,13 @@ export class SessionQuestionsField extends ItemsField<SessionQuestion> {
     @if (rows().length < max) {
       <div role="group" [attr.aria-label]="'catalog.sessionForms.addAttachment' | transloco">
         @for (kind of kinds; track kind) {
-          <button matButton type="button" class="add-attachment" (click)="add({ fileKind: kind })">
+          <button
+            matButton
+            type="button"
+            class="add-attachment"
+            data-after-removal="add"
+            (click)="add({ fileKind: kind })"
+          >
             <mat-icon svgIcon="add" /> {{ 'catalog.values.fileKinds.' + kind | transloco }}
           </button>
         }

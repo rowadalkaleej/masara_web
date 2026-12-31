@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { focusAfterRemoval } from '@shared';
 
 /** The API's limits (`LogoLimits`), checked here first so a wrong file never leaves the browser. */
 export const MAX_LOGO_BYTES = 1024 * 1024;
@@ -37,11 +38,23 @@ const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
             hidden
             (change)="pick(file)"
           />
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="file.click()">
+          <button
+            matButton="outlined"
+            type="button"
+            data-after-removal="add"
+            [disabled]="busy()"
+            (click)="file.click()"
+          >
             {{ 'organization.logo.upload' | transloco }}
           </button>
           @if (src()) {
-            <button matButton type="button" [disabled]="busy()" (click)="remove.emit()">
+            <button
+              matButton
+              type="button"
+              data-removes
+              [disabled]="busy()"
+              (click)="remove.emit()"
+            >
               {{ 'organization.logo.remove' | transloco }}
             </button>
           }
@@ -90,6 +103,10 @@ export class LogoUpload {
   readonly remove = output<void>();
 
   protected readonly localError = signal<string | null>(null);
+
+  constructor() {
+    focusAfterRemoval(() => this.src());
+  }
 
   protected pick(input: HTMLInputElement): void {
     const file = input.files?.[0];

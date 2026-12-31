@@ -1,4 +1,8 @@
-import { ScaleLevel, scaleLevelsError } from './scale-levels';
+import { TestBed } from '@angular/core/testing';
+import { FormControl } from '@angular/forms';
+import { provideHttp, provideTheme } from '@core';
+import { TranslocoTestingModule } from '@jsverse/transloco';
+import { ScaleLevel, ScaleLevelsField, scaleLevelsError } from './scale-levels';
 
 const level = (value: number, code: string, meetsMastery = false): ScaleLevel =>
   ({ value, code, nameAr: 'م', nameEn: 'L', meetsMastery }) as ScaleLevel;
@@ -30,5 +34,38 @@ describe('scaleLevelsError', () => {
     expect(scaleLevelsError([level(1, 'A'), level(2, 'B')])).toBe(
       'catalog.errors.evaluation_scales.mastery_required',
     );
+  });
+});
+
+describe('ScaleLevelsField', () => {
+  it('gives the focus of a removed level to the next one, and to "Add" after the last one', () => {
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [provideHttp(), provideTheme()],
+    });
+    const fixture = TestBed.createComponent(ScaleLevelsField);
+    fixture.componentRef.setInput(
+      'control',
+      new FormControl([level(1, 'A'), level(2, 'B'), level(3, 'C', true)]),
+    );
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const remove = (row: number) =>
+      el.querySelector<HTMLButtonElement>(`button[aria-label="common.remove ${row}"]`)!;
+    const press = (row: number) => {
+      remove(row).focus();
+      remove(row).click();
+      fixture.detectChanges();
+    };
+    press(1);
+    expect(document.activeElement).toBe(remove(1));
+    press(2);
+    expect(document.activeElement!.tagName).toBe('BUTTON');
+    expect(document.activeElement!.textContent).toContain('catalog.scales.addLevel');
   });
 });

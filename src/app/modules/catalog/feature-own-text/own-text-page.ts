@@ -25,6 +25,7 @@ import {
   PageHeader,
   PageQuery,
   WaitsDirective,
+  focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
@@ -98,6 +99,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
                 <button
                   matButton="filled"
                   type="button"
+                  data-removes
                   data-decision="addAsIs"
                   [disabled]="!canJoinAsIs(row.wording)"
                   [appWaits]="waits()"
@@ -114,6 +116,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
                 <button
                   matButton="outlined"
                   type="button"
+                  data-removes
                   data-decision="editAndAdd"
                   [appWaits]="waits()"
                   (click)="add(row, true)"
@@ -123,6 +126,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
                 <button
                   matButton
                   type="button"
+                  data-removes
                   data-decision="keep"
                   [appWaits]="waits()"
                   (click)="keep(row)"
@@ -220,6 +224,7 @@ export class OwnTextPage implements HasUnsavedChanges {
   );
 
   constructor() {
+    focusAfterRemoval(() => this.result());
     inject(DestroyRef).onDestroy(() => this.form?.close());
   }
 

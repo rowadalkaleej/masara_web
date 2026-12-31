@@ -238,6 +238,28 @@ describe('the care team of a student', () => {
       expect(members()[0].textContent).toContain('منى');
     });
 
+    it.each([
+      ['the next member', team, 'common.remove'],
+      ['"Add" after the last one', { ...team, members: [team.members[0]] }, 'careTeam.add.action'],
+      [
+        'the title when nobody can be added',
+        { ...team, members: [team.members[0]], canAddAnyone: false, canAddMatching: false },
+        'diagnosis.careTeam.title',
+      ],
+    ])('gives the focus to %s', async (_, answer, name) => {
+      const { http, render, button, members, card } = await open(answer);
+      const remove = button('common.remove', members()[0])!;
+      remove.focus();
+      remove.click();
+      await render();
+      http
+        .expectOne(`${TEAM}/u2/remove`)
+        .flush({ ...answer, members: answer.members.filter(({ user }) => user !== mona) });
+      await render();
+      expect(card().contains(document.activeElement)).toBe(true);
+      expect(document.activeElement!.textContent).toContain(name);
+    });
+
     it('is not offered to someone who may only add', async () => {
       const { members } = await open({ ...team, canAddAnyone: false, canRemove: false });
       expect(members().flatMap((m) => [...m.querySelectorAll('button')])).toEqual([]);

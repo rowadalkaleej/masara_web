@@ -89,6 +89,21 @@ describe('SubtypesField', () => {
     expect(control.valid).toBe(true);
   });
 
+  it('gives the focus of a removed row to the next one, and to "Add" after the last one', () => {
+    const { fixture, el } = setup([subtype('A'), subtype('B'), subtype('C')]);
+    const remove = (row: number) =>
+      el.querySelector<HTMLButtonElement>(`button[aria-label="common.remove ${row}"]`)!;
+    const press = (row: number) => {
+      remove(row).focus();
+      remove(row).click();
+      fixture.detectChanges();
+    };
+    press(1);
+    expect(document.activeElement).toBe(remove(1));
+    press(2);
+    expect(document.activeElement).toBe(el.querySelector('.add'));
+  });
+
   it('adds a row that must be completed, and trims what is typed', () => {
     const { control, fixture, el } = setup(null);
     el.querySelector<HTMLButtonElement>('.add')!.click();

@@ -31,3 +31,25 @@ test('Ahmed creates a user, finds them, and edits their profile', async ({ page 
   await page.reload();
   await expect(page.locator('#phoneNumber')).toHaveValue(phone);
 });
+
+// The rows stand in the form only. With the keyboard nobody loses their place among them.
+test('the focus stays among the first roles of a new user when one is removed with the keyboard', async ({
+  page,
+}) => {
+  await signIn(page, AHMED);
+  await page.goto('/identity/users/new');
+  const add = page.getByRole('button', { name: 'Add role' });
+  const remove = page.getByRole('button', { name: 'Remove role' });
+  await add.click();
+  await add.click();
+  await expect(remove).toHaveCount(2);
+
+  await remove.first().focus();
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(1);
+  await expect(remove).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(0);
+  await expect(add).toBeFocused();
+});

@@ -4,7 +4,7 @@ import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, focusAfterRemoval } from '@shared';
 
 export interface ScaleLevel {
   value: number;
@@ -124,6 +124,7 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
                 <button
                   matIconButton
                   type="button"
+                  data-removes
                   (click)="remove(i)"
                   [attr.aria-label]="('common.remove' | transloco) + ' ' + (i + 1)"
                 >
@@ -135,7 +136,13 @@ export function scaleLevelsError(levels: readonly ScaleLevel[]): string | null {
         </tbody>
       </table>
     </div>
-    <button matButton type="button" (click)="add()" [disabled]="levels().length >= 10">
+    <button
+      matButton
+      type="button"
+      data-after-removal="add"
+      (click)="add()"
+      [disabled]="levels().length >= 10"
+    >
       <mat-icon svgIcon="add" /> {{ 'catalog.scales.addLevel' | transloco }}
     </button>
     @if (error(); as e) {
@@ -193,6 +200,10 @@ export class ScaleLevelsField implements OnInit {
   protected readonly error = computed(() =>
     this.touched() ? scaleLevelsError(this.levels()) : null,
   );
+
+  constructor() {
+    focusAfterRemoval(() => this.levels());
+  }
 
   ngOnInit(): void {
     const control = this.control();
