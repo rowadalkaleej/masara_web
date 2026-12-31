@@ -13,6 +13,7 @@ import {
   PageHeader,
   Tag,
   applyApiErrors,
+  focusAfterRemoval,
   localText,
 } from '@shared';
 import { Observable } from 'rxjs';
@@ -117,11 +118,24 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
             <button matButton="outlined" type="submit" [disabled]="saving()">
               {{ 'configuration.guardianPortal.saveNote' | transloco }}
             </button>
-            <button matButton="filled" type="button" [disabled]="saving()" (click)="open()">
+            <button
+              matButton="filled"
+              type="button"
+              data-removes
+              data-after-removal="add"
+              [disabled]="saving()"
+              (click)="open()"
+            >
               {{ 'configuration.guardianPortal.openIt' | transloco }}
             </button>
           } @else {
-            <button matButton="filled" type="submit" [disabled]="saving()">
+            <button
+              matButton="filled"
+              type="submit"
+              data-removes
+              data-after-removal="add"
+              [disabled]="saving()"
+            >
               {{ 'configuration.guardianPortal.closeIt' | transloco }}
             </button>
           }
@@ -158,6 +172,7 @@ export class GuardianPortalPage {
   protected readonly above = [CONFIGURATION_ABOVE];
 
   constructor() {
+    focusAfterRemoval(this.portal);
     this.load();
   }
 

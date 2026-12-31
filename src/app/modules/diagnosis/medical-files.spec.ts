@@ -583,6 +583,17 @@ describe('the files of a medical diagnosis', () => {
       expect(document.activeElement).toBe(button(SET));
     });
 
+    it('keeps the focus in its own record beside another one', async () => {
+      const dated = { ...autism, reportExpectedOn: '2999-05-06' };
+      await openWith({ ...dated, id: 'm0' }, dated);
+      const remove = button(REMOVE, records()[1])!;
+      remove.focus();
+      remove.click();
+      http.expectOne(EXPECT).flush(autism);
+      await render();
+      expect(document.activeElement).toBe(button(SET, records()[1]));
+    });
+
     it('takes today or a later date, and no earlier one', async () => {
       vi.useFakeTimers({ now: new Date('2026-01-01T22:00:00Z'), toFake: ['Date'] });
       try {
@@ -763,6 +774,26 @@ describe('the files of a medical diagnosis', () => {
       expect(document.activeElement).toBe(button('common.remove', dialog()));
       await press();
       expect(document.activeElement).toBe(button(ADD_FILE, dialog()));
+    });
+
+    it('gives the focus to the title of the page when the files that failed are closed', async () => {
+      await openForm();
+      await addFile(0, pdf('broken.pdf'), '.Report');
+      submit();
+      http.expectOne(PAGE).flush(asthma, created);
+      http
+        .expectOne(FILES)
+        .flush(
+          { code: 'diagnosis.medical_files.file_type' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await closed('app-add-medical-diagnosis-dialog');
+      const close = button('common.close', el.querySelector('[role=alert]')!)!;
+      close.focus();
+      close.click();
+      await render();
+      expect(close.isConnected).toBe(false);
+      expect(document.activeElement).toBe(el.querySelector('app-page-header h1'));
     });
 
     it('keeps the record when a file fails, says which one, and lets it be attached again', async () => {

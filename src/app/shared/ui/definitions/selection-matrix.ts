@@ -14,6 +14,7 @@ import { DefinitionSummary } from '../../definitions/definition.models';
 import { HasUnsavedChanges } from '../../guards/unsaved-changes.guard';
 import { LocalNamePipe } from '../../pipes/local-name';
 import { ConfirmService } from '../confirm-dialog/confirm.service';
+import { focusAfterRemoval } from '../removal-focus/removal-focus';
 
 export type SelectionStatus = 'Available' | 'TemporarilyUnavailable' | 'Discontinued';
 
@@ -53,7 +54,12 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
   imports: [TranslocoPipe, LocalNamePipe, MatButton],
   template: `
     <div class="grid-frame">
-      <table class="matrix grid-table" role="grid" [attr.aria-label]="label()">
+      <table
+        data-after-removal="add"
+        class="matrix grid-table"
+        role="grid"
+        [attr.aria-label]="label()"
+      >
         <thead>
           <tr>
             <th scope="col" class="sticky">{{ 'definitions.matrix.definition' | transloco }}</th>
@@ -127,10 +133,16 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
     @if (changes().length) {
       <div class="bar" role="status">
         <span>{{ 'definitions.matrix.summary' | transloco: summary() }}</span>
-        <button matButton type="button" (click)="discard()">
+        <button matButton type="button" data-removes (click)="discard()">
           {{ 'definitions.matrix.discard' | transloco }}
         </button>
-        <button matButton="filled" type="button" [disabled]="saving()" (click)="confirmSave()">
+        <button
+          matButton="filled"
+          type="button"
+          data-removes
+          [disabled]="saving()"
+          (click)="confirmSave()"
+        >
           {{ 'common.save' | transloco }}
         </button>
       </div>
@@ -320,6 +332,10 @@ export class SelectionMatrix implements HasUnsavedChanges {
       `[data-row="${row + move[0]}"][data-col="${col + move[1]}"]`,
     );
     target?.focus();
+  }
+
+  constructor() {
+    focusAfterRemoval(this.pending);
   }
 
   protected discard(): void {

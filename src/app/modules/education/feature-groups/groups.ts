@@ -52,6 +52,7 @@ import {
   TagTone,
   apiErrorKey,
   applyDefinitionErrors,
+  focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
 } from '@shared';
@@ -795,12 +796,24 @@ export class GroupForm implements OnInit {
               >
             }
             @if (g.status === 'Planned') {
-              <button matButton="outlined" type="button" (click)="setStatus(g, 'Active')">
+              <button
+                matButton="outlined"
+                type="button"
+                data-removes
+                data-after-removal="add"
+                (click)="setStatus(g, 'Active')"
+              >
                 {{ 'education.groups.activate' | transloco }}
               </button>
             }
             @if (g.status === 'Active') {
-              <button matButton="outlined" type="button" (click)="setStatus(g, 'Closed')">
+              <button
+                matButton="outlined"
+                type="button"
+                data-removes
+                data-after-removal="add"
+                (click)="setStatus(g, 'Closed')"
+              >
                 {{ 'education.groups.close' | transloco }}
               </button>
             }
@@ -965,6 +978,10 @@ export class GroupDetailsPage {
   protected readonly history = (page: number, pageSize: number) =>
     this.api.groupHistory(this.id(), page, pageSize);
   protected readonly references = educationReferences();
+
+  constructor() {
+    focusAfterRemoval(this.group);
+  }
 
   protected tryAgain(): void {
     this.reload.update((n) => n + 1);

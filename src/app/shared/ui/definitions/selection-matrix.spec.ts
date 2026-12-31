@@ -83,4 +83,18 @@ describe('SelectionMatrix', () => {
     fixture.detectChanges();
     expect(el.textContent).not.toContain('common.save');
   });
+
+  it('gives the focus to the first cell when the changes are discarded', async () => {
+    const { fixture, el, cell } = await setup([]);
+    cell('OT').click();
+    fixture.detectChanges();
+    const discard = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('definitions.matrix.discard'),
+    )!;
+    discard.focus();
+    discard.click();
+    await fixture.whenStable();
+    expect(discard.isConnected).toBe(false);
+    expect(document.activeElement).toBe(cell('SPEECH'));
+  });
 });

@@ -22,6 +22,7 @@ import {
   StudentAbovePipe,
   Tag,
   TitleActions,
+  focusAfterRemoval,
 } from '@shared';
 import { IepStore, iepErrorKey } from '../data-access/iep.store';
 import { GuardianPart, Iep } from '../data-access/models';
@@ -262,7 +263,7 @@ import { TeamMeetingCard } from './team-meeting-card';
               <button matButton="outlined" type="button" (click)="adder.write(chosen)">
                 {{ 'iep.ownText.writeForChosen' | transloco }}
               </button>
-              <button matButton type="button" (click)="adder.clear()">
+              <button matButton type="button" data-removes="chosen" (click)="adder.clear()">
                 {{ 'iep.offer.clear' | transloco }}
               </button>
             </div>
@@ -281,7 +282,13 @@ import { TeamMeetingCard } from './team-meeting-card';
           </h2>
           <p class="muted">{{ 'iep.offer.addHint' | transloco }}</p>
           <div class="actions">
-            <button matButton="outlined" type="button" (click)="adder.pick()">
+            <button
+              matButton="outlined"
+              type="button"
+              data-after-removal="add"
+              data-removal-list="chosen"
+              (click)="adder.pick()"
+            >
               {{ 'iep.offer.fromCatalog' | transloco }}
             </button>
             <button matButton="outlined" type="button" (click)="adder.write()">
@@ -503,6 +510,10 @@ export class IepPlan implements HasUnsavedChanges {
   protected guardianReads(part: GuardianPart): boolean {
     const view = this.iep().guardianView;
     return !!view?.parts.includes(part) && view.isCancelledShown !== false;
+  }
+
+  constructor() {
+    focusAfterRemoval(this.adder.chosen);
   }
 
   /** Raised to have the care team read again. */

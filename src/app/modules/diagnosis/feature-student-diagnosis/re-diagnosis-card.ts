@@ -11,7 +11,14 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButton } from '@angular/material/button';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, DateField, FormField, applyDefinitionErrors, todayIn } from '@shared';
+import {
+  AppDatePipe,
+  DateField,
+  FormField,
+  applyDefinitionErrors,
+  focusAfterRemoval,
+  todayIn,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosis, StudentRef } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, mustReload, notBefore } from '../ui/diagnosis-ui';
@@ -91,7 +98,13 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
           @if (canEdit()) {
             <div class="buttons">
               @if (!hasLeft()) {
-                <button matButton type="button" [disabled]="busy()" (click)="edit()">
+                <button
+                  matButton
+                  type="button"
+                  data-after-removal="add"
+                  [disabled]="busy()"
+                  (click)="edit()"
+                >
                   {{
                     (r.dueOn ? 'diagnosis.reDiagnosis.changeDate' : 'diagnosis.reDiagnosis.setDate')
                       | transloco
@@ -99,7 +112,13 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
                 </button>
               }
               @if (r.dueOn) {
-                <button matButton type="button" [disabled]="busy()" (click)="save(null, r)">
+                <button
+                  matButton
+                  type="button"
+                  data-removes
+                  [disabled]="busy()"
+                  (click)="save(null, r)"
+                >
                   {{ 'diagnosis.reDiagnosis.clearDate' | transloco }}
                 </button>
               }
@@ -167,6 +186,10 @@ export class ReDiagnosisCard {
       validators: [Validators.required, notBefore(() => this.today())],
     }),
   });
+
+  constructor() {
+    focusAfterRemoval(this.reDiagnosis);
+  }
 
   /** Goes on to the new diagnosis. */
   protected start(): void {

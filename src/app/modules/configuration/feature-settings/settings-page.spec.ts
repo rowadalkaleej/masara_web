@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, provideHttp, provideTheme } from '@core';
 import { ConfirmService } from '@shared';
+import { expectFocusOn } from '@shared/testing';
 import { of } from 'rxjs';
 import { row } from '../testing';
 import { SettingsPage } from './settings-page';
@@ -138,5 +139,26 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
 
     expect(el.textContent).toContain('configuration.problems.organizationWideOnly');
+  });
+
+  it('gives the focus to "Customize" of the same setting once its value is restored', async () => {
+    const { fixture, http, el } = setUp('branch', 'b1');
+    const own = { isOverridden: true, value: 'en', source: 'branch', version: 9 } as const;
+    http
+      .expectOne('/api/v1/configuration/settings/branches/b1')
+      .flush([row(own), row({ ...own, key: 'localization.timeZone' })]);
+    fixture.detectChanges();
+    const restore = [...card(el, 'localization.defaultLanguage').querySelectorAll('button')].find(
+      (b) => b.textContent!.includes('configuration.actions.restore'),
+    )!;
+    restore.focus();
+    restore.click();
+    await fixture.whenStable();
+    http
+      .expectOne('/api/v1/configuration/settings/localization.defaultLanguage/branches/b1')
+      .flush(row());
+    await fixture.whenStable();
+    const focused = expectFocusOn('configuration.actions.customize');
+    expect(card(el, 'localization.defaultLanguage').contains(focused)).toBe(true);
   });
 });

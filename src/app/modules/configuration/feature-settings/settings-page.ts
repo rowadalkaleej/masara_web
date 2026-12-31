@@ -23,7 +23,14 @@ import {
   EffectiveSettingsService,
   NotificationService,
 } from '@core';
-import { ConfirmService, EmptyState, LocalNamePipe, PageHeader, Skeleton } from '@shared';
+import {
+  ConfirmService,
+  EmptyState,
+  LocalNamePipe,
+  PageHeader,
+  Skeleton,
+  focusAfterRemoval,
+} from '@shared';
 import { ConfigurationApi } from '../data-access/configuration.api';
 import { SettingCategory, SettingLevel, SettingRow, SettingsTarget } from '../data-access/models';
 import { P } from '../data-access/permissions';
@@ -145,7 +152,13 @@ import { CONFIGURATION_ABOVE } from '../ui/pages-above';
                   </div>
                   <div class="actions">
                     @if (row.canEdit) {
-                      <button matButton="outlined" type="button" (click)="edit(row)">
+                      <button
+                        matButton="outlined"
+                        type="button"
+                        data-after-removal="add"
+                        [attr.data-removal-list]="row.key"
+                        (click)="edit(row)"
+                      >
                         {{
                           (row.isOverridden || level() === 'global'
                             ? 'configuration.actions.edit'
@@ -154,7 +167,12 @@ import { CONFIGURATION_ABOVE } from '../ui/pages-above';
                         }}
                       </button>
                       @if (row.isOverridden && level() !== 'global') {
-                        <button matButton type="button" (click)="restore(row)">
+                        <button
+                          matButton
+                          type="button"
+                          [attr.data-removes]="row.key"
+                          (click)="restore(row)"
+                        >
                           {{ 'configuration.actions.restore' | transloco }}
                         </button>
                       }
@@ -279,6 +297,7 @@ export class SettingsPage {
   }));
 
   constructor() {
+    focusAfterRemoval(this.rows);
     effect(() => {
       const target = this.target();
       untracked(() => this.load(target));

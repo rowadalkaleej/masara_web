@@ -3,8 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { MatIconRegistry } from '@angular/material/icon';
 import { FakeMatIconRegistry } from '@angular/material/icon/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { AuthService, BranchContextService, MyBranch, Portal, provideTheme } from '@core';
-import { of } from 'rxjs';
+import { AuthService, AuthUser, BranchContextService, MyBranch, Portal, provideTheme } from '@core';
+import { expectFocusOn } from '@shared/testing';
+import { of, throwError } from 'rxjs';
 import { IdentityApi } from '../data-access/identity.api';
 import { MyProfile } from './my-profile';
 
@@ -95,5 +96,61 @@ describe('MyProfile branches', () => {
 
   it('leaves it out in their Guardian portal without branches, though they have some as staff', () => {
     expect(open(true, [riyadh], 'guardian', []).text).not.toContain('identity.me.branches');
+  });
+});
+
+describe('the own picture', () => {
+  it('gives the focus to "Upload" once it is removed', async () => {
+    const sara: AuthUser = {
+      id: 'u1',
+      fullName: 'سارة',
+      email: 'sara@example.test',
+      phoneNumber: null,
+      preferredLanguage: 'ar',
+      hasProfileImage: true,
+      mustChangePassword: false,
+    };
+    const user = signal(sara);
+    TestBed.configureTestingModule({
+      imports: [
+        TranslocoTestingModule.forRoot({
+          langs: { en: {} },
+          translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
+        }),
+      ],
+      providers: [
+        provideTheme(),
+        { provide: MatIconRegistry, useClass: FakeMatIconRegistry },
+        {
+          provide: IdentityApi,
+          useValue: {
+            myBranches: () => of([]),
+            myImage: () => throwError(() => ({ status: 404 })),
+            removeMyImage: () => of({ ...sara, hasProfileImage: false }),
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            user,
+            updateUser: (u: AuthUser) => user.set(u),
+            isGuardian: signal(false),
+            portal: signal(null),
+            hasBothPortals: signal(false),
+          },
+        },
+        { provide: BranchContextService, useValue: { branches: signal([]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(MyProfile);
+    await fixture.whenStable();
+    const remove = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (b) => b.textContent.includes('identity.me.removeImage'),
+    )!;
+    remove.focus();
+    remove.click();
+    await fixture.whenStable();
+    expect(remove.isConnected).toBe(false);
+    expectFocusOn('identity.me.uploadImage');
   });
 });

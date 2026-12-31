@@ -23,6 +23,7 @@ import {
   PageQuery,
   translationChanges,
   AppDatePipe,
+  focusAfterRemoval,
   wholeDays,
 } from '@shared';
 import { IdentityApi, SecurityEventQuery } from '../data-access/identity.api';
@@ -56,6 +57,7 @@ import { SecurityEventDetails } from './security-event-details';
             'identity.events.type' | transloco
           }}</span>
           <app-list-select
+            data-after-removal="add"
             [ngModel]="type()"
             (ngModelChange)="set(type, $event)"
             [list]="types"
@@ -100,7 +102,7 @@ import { SecurityEventDetails } from './security-event-details';
           />
         </div>
         @if (type() || branchId() || from() || to()) {
-          <button matButton type="button" (click)="clear()">
+          <button matButton type="button" data-removes (click)="clear()">
             {{ 'identity.events.clear' | transloco }}
           </button>
         }
@@ -200,6 +202,10 @@ export class SecurityEvents implements OnInit {
   }));
 
   protected readonly list = Loaded.paged(() => this.api.securityEvents(this.query()));
+
+  constructor() {
+    focusAfterRemoval(() => [this.type(), this.branchId(), this.from(), this.to()]);
+  }
 
   ngOnInit(): void {
     if (this.filters()) {

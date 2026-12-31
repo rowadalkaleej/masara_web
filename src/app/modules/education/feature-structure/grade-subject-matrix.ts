@@ -22,6 +22,7 @@ import {
   Loaded,
   LocalNamePipe,
   PageHeader,
+  focusAfterRemoval,
   inlineApiErrorKey,
   localName,
 } from '@shared';
@@ -127,6 +128,7 @@ type Mode = 'grade' | 'subject';
     @if (data(); as d) {
       <div class="grid-frame">
         <table
+          data-after-removal="add"
           class="matrix grid-table"
           role="grid"
           [attr.aria-label]="'education.gradeSubjects.title' | transloco"
@@ -204,10 +206,16 @@ type Mode = 'grade' | 'subject';
           <span>{{
             'education.gradeSubjects.pending' | transloco: { n: changes(d.items).length }
           }}</span>
-          <button matButton type="button" (click)="discard()">
+          <button matButton type="button" data-removes (click)="discard()">
             {{ 'definitions.matrix.discard' | transloco }}
           </button>
-          <button matButton="filled" type="button" [disabled]="saving()" (click)="save(d)">
+          <button
+            matButton="filled"
+            type="button"
+            data-removes
+            [disabled]="saving()"
+            (click)="save(d)"
+          >
             {{ 'common.save' | transloco }}
           </button>
         </div>
@@ -375,6 +383,7 @@ export class GradeSubjectMatrix {
     `${s.code} · ${localName(this.language.code(), s.nameAr, s.nameEn)}`;
 
   constructor() {
+    focusAfterRemoval(this.pending);
     // What is shown stays until the new answer is there.
     effect(() => {
       this.programId();

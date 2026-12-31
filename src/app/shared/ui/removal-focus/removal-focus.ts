@@ -14,7 +14,7 @@ const TAKES_FOCUS = 'button, input, [tabindex]';
  * be used once. Whoever had it there gets it on the button of the next row, else on the button that adds one or took its
  * place, else on the title, else on the title of the page. Somebody who went elsewhere meanwhile is left alone. Call it in
  * the constructor of the component around it, and mark in its template:
- * - `data-removes`: the button of each row that removes it, or a form that closes;
+ * - `data-removes`: the button of each row that removes it, or that opens the menu to do so, or a form that closes;
  * - `data-after-removal="add"`: the button that adds a row, or what takes the place of the one that goes;
  * - `data-after-removal="title"`: the title, with `tabindex="-1"`.
  *

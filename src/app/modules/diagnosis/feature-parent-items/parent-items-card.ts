@@ -5,7 +5,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, LoadFailed, LocalNamePipe, Tag } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  LoadFailed,
+  LocalNamePipe,
+  Tag,
+  focusAfterRemoval,
+} from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { EducationalDiagnosis } from '../data-access/models';
 import { ParentItems } from '../data-access/parent-item-models';
@@ -45,11 +52,23 @@ import { ParentAnswerText } from '../ui/parent-answer';
           @if (p.canChoose) {
             <div class="actions">
               @if (p.isOn) {
-                <button matButton type="button" [disabled]="busy()" (click)="turnOff(p)">
+                <button
+                  matButton
+                  type="button"
+                  data-removes
+                  [disabled]="busy()"
+                  (click)="turnOff(p)"
+                >
                   {{ 'diagnosis.parentItems.turnOff' | transloco }}
                 </button>
               }
-              <button matButton="outlined" type="button" [disabled]="busy()" (click)="choose(p)">
+              <button
+                matButton="outlined"
+                type="button"
+                data-after-removal="add"
+                [disabled]="busy()"
+                (click)="choose(p)"
+              >
                 {{ 'diagnosis.parentItems.choose' | transloco }}
               </button>
             </div>
@@ -198,6 +217,7 @@ export class ParentItemsCard {
   });
 
   constructor() {
+    focusAfterRemoval(this.parentItems);
     merge(toObservable(this.basis).pipe(map(() => null)), this.again)
       .pipe(
         switchMap((message) => {
