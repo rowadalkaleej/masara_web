@@ -10,14 +10,16 @@ const OTHERS = ['add', 'title'];
 const TAKES_FOCUS = 'button, input, [tabindex]';
 
 /**
- * Keeps the focus when the button that had it goes away with what was done: a row that was removed, or an action that can be used
- * once. Whoever had it there gets it on the button of the next row, else on the button that adds one or took its place, else on the
- * title, else on the title of the page. Somebody who went elsewhere meanwhile is left alone. Call it in the constructor of the component around it, and mark in its template:
+ * Keeps the focus when the button that had it goes away with what was done: a row that was removed, or an action that can
+ * be used once. Whoever had it there gets it on the button of the next row, else on the button that adds one or took its
+ * place, else on the title, else on the title of the page. Somebody who went elsewhere meanwhile is left alone. Call it in
+ * the constructor of the component around it, and mark in its template:
  * - `data-removes`: the button of each row that removes it, or a form that closes;
  * - `data-after-removal="add"`: the button that adds a row, or what takes the place of the one that goes;
  * - `data-after-removal="title"`: the title, with `tabindex="-1"`.
  *
- * A component with several lists names each: `data-removes="schools"`, and `data-removal-list="schools"` beside `data-after-removal`.
+ * A component with several lists names each: `data-removes="schools"`, and `data-removal-list="schools"` beside
+ * `data-after-removal`.
  *
  * @param list Reads the signal of the rows, or of what decides which buttons there are.
  */
