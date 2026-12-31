@@ -1,6 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef, Type, signal } from '@angular/core';
 import { TestBed, TestModuleMetadata } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG, AuthService, MyBranch, provideHttp, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -77,6 +78,16 @@ export async function typeIn(id: string, text: string): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();
 }
 
+/** Tries to leave the open dialog in each way there is: its button to close, Escape, and a click beside it. */
+export async function tryToClose(): Promise<void> {
+  document.querySelector<HTMLButtonElement>('mat-dialog-container [mat-dialog-close]')!.click();
+  document.body.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+  document.querySelector<HTMLElement>('.cdk-overlay-dark-backdrop')?.click();
+  await TestBed.inject(ApplicationRef).whenStable();
+}
+
 /** Fills the open dialog of a guardian for a person who has no account yet, with the dates of their ID, and saves it. */
 export async function addNewGuardian(id: { issued: string; expires: string }): Promise<void> {
   const settle = () => TestBed.inject(ApplicationRef).whenStable();
@@ -111,7 +122,15 @@ export async function openPart<T>(
   inputs: () => Record<string, unknown>,
 ) {
   const { imports, providers } = overMockedApi();
-  TestBed.configureTestingModule({ imports, providers: [...providers, providePermissions()] });
+  TestBed.configureTestingModule({
+    imports,
+    providers: [
+      ...providers,
+      providePermissions(),
+      // A dialog is gone at once, so that one which closes is not taken for one that stays.
+      { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+    ],
+  });
   await signIn(permissions);
   const fixture = TestBed.createComponent(part);
   const show = async (given: Record<string, unknown>) => {

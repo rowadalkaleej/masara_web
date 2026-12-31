@@ -23,13 +23,14 @@ import {
   LoadedView,
   LocalPhonePipe,
   Tag,
+  WaitsDirective,
   translationChanges,
   Skeleton,
 } from '@shared';
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { switchMap } from 'rxjs';
+import { map, switchMap, tap } from 'rxjs';
 import {
   EnrolmentItem,
   FamilyDetails,
@@ -144,6 +145,7 @@ export class GuardianCard {
     MatButton,
     MatIconButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
@@ -164,6 +166,7 @@ export class GuardianCard {
                 <button
                   matIconButton
                   type="button"
+                  [appWaits]="guardians.loading()"
                   (click)="edit(g)"
                   [attr.aria-label]="'students.guardians.edit' | transloco"
                 >
@@ -172,6 +175,7 @@ export class GuardianCard {
                 <button
                   matIconButton
                   type="button"
+                  [appWaits]="guardians.loading()"
                   (click)="remove(g)"
                   [attr.aria-label]="'common.remove' | transloco"
                 >
@@ -198,7 +202,12 @@ export class GuardianCard {
           <header class="head">
             <h2 class="card-title">{{ 'students.tabs.family' | transloco }}</h2>
             @if (canManageParents() && !editing()) {
-              <button matButton="outlined" type="button" (click)="startEdit(f)">
+              <button
+                matButton="outlined"
+                type="button"
+                [appWaits]="relations().loading()"
+                (click)="startEdit(f)"
+              >
                 <mat-icon svgIcon="edit" /> {{ 'students.family.edit' | transloco }}
               </button>
             }
@@ -206,11 +215,11 @@ export class GuardianCard {
           @if (error(); as e) {
             <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
           }
-          @if (editing()) {
-            <form (submit)="$event.preventDefault(); saveFamily(f)" novalidate>
+          @if (editing(); as edited) {
+            <form (submit)="$event.preventDefault(); saveFamily(edited)" novalidate>
               <app-family-fields [form]="form" [guardians]="known()?.guardians ?? []" />
               <div class="form-actions">
-                <button matButton type="button" (click)="editing.set(false)">
+                <button matButton type="button" (click)="editing.set(null)">
                   {{ 'common.cancel' | transloco }}
                 </button>
                 <button matButton="filled" type="submit" [disabled]="saving()">
@@ -325,7 +334,8 @@ export class FileFamily {
   readonly relations = input.required<LoadedView<Answer<StudentRelations>>>();
   readonly isSuspended = input<boolean | null>(false);
   readonly changed = output<void>();
-  protected readonly editing = signal(false);
+  /** The family record that filled the form. It is saved over that one, whatever is read meanwhile. */
+  protected readonly editing = signal<FamilyDetails | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = familyForm();
@@ -375,6 +385,7 @@ export class FileFamily {
 
   protected edit(g: GuardianItem): void {
     const s = this.student();
+    let changedMeanwhile = false;
     this.dialog
       .open<GuardianDialog, GuardianDialogData, boolean>(GuardianDialog, {
         ...WIDE,
@@ -382,11 +393,20 @@ export class FileFamily {
           branchId: s.branchId,
           guardian: g,
           linkedUserIds: [],
-          save: (d) => this.api.updateGuardian(s.id, g, d.parent, d.link),
+          save: (d) =>
+            this.api.updateGuardian(s.id, g, d.parent, d.link).pipe(
+              tap({
+                error: (e: ApiError) =>
+                  (changedMeanwhile ||= e.code === 'common.concurrency_conflict'),
+              }),
+            ),
         },
       })
       .afterClosed()
-      .subscribe((ok) => ok && this.done());
+      .subscribe((ok) => {
+        if (ok) this.done();
+        else if (changedMeanwhile) this.guardians.reload();
+      });
   }
 
   protected async remove(g: GuardianItem): Promise<void> {
@@ -409,7 +429,7 @@ export class FileFamily {
   protected startEdit(f: FamilyDetails): void {
     resetFamily(this.form, f);
     this.error.set(null);
-    this.editing.set(true);
+    this.editing.set(f);
   }
 
   protected saveFamily(f: FamilyDetails): void {
@@ -419,7 +439,7 @@ export class FileFamily {
     this.api.updateFamily(f, familyValue(this.form)).subscribe({
       next: () => {
         this.saving.set(false);
-        this.editing.set(false);
+        this.editing.set(null);
         this.done();
       },
       error: (e: ApiError) => {
@@ -769,7 +789,15 @@ export class FileEnrolment {
 @Component({
   selector: 'app-file-previous-schools',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIconButton, MatIcon, DataTable, EmptyState],
+  imports: [
+    TranslocoPipe,
+    MatButton,
+    MatIconButton,
+    MatIcon,
+    WaitsDirective,
+    DataTable,
+    EmptyState,
+  ],
   template: `
     <section class="card">
       <header class="head">
@@ -790,6 +818,7 @@ export class FileEnrolment {
               <button
                 matIconButton
                 type="button"
+                [appWaits]="loading()"
                 (click)="edit(row)"
                 [attr.aria-label]="'students.previousSchools.edit' | transloco"
               >
@@ -798,6 +827,7 @@ export class FileEnrolment {
               <button
                 matIconButton
                 type="button"
+                [appWaits]="loading()"
                 (click)="remove(row)"
                 [attr.aria-label]="'common.remove' | transloco"
               >
@@ -829,6 +859,8 @@ export class FilePreviousSchools {
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   readonly student = input.required<StudentDetails>();
+  /** The file is read again, so the schools can be what they were before a save. */
+  readonly loading = input.required<boolean>();
   readonly changed = output<void>();
   protected readonly canManage = computed(() => this.permissions.has(SP.studentsManage));
 
@@ -886,7 +918,12 @@ export class FilePreviousSchools {
   imports: [ResultsView, LoadFailed, Skeleton],
   template: `
     @if (results().value(); as r) {
-      <app-results-view [results]="r" [showActions]="canEditYear()" (editYear)="editYear($event)" />
+      <app-results-view
+        [results]="r"
+        [showActions]="canEditYear()"
+        [loading]="results().loading()"
+        (editYear)="editYear($event)"
+      />
     } @else if (results().failed()) {
       <app-load-failed (retry)="results().reload()" />
     } @else {
@@ -895,19 +932,26 @@ export class FilePreviousSchools {
   `,
 })
 export class FileGrades {
+  private readonly api = inject(StudentsApi);
   private readonly permissions = inject(StudentPermissions);
   private readonly dialog = inject(MatDialog);
   /** Read by the file, which has this tab only for who may read them. */
   readonly results = input.required<LoadedView<YearResults[] | null>>();
+  readonly studentId = input.required<string>();
   /** The API saves the result of a year for who may approve it. Entering scores is not enough. */
   protected readonly canEditYear = computed(() => this.permissions.has(SP.resultsApprove));
 
   protected editYear(year: YearResults): void {
+    const studentId = this.studentId();
+    const readLatest = () =>
+      this.api
+        .results(studentId, year.academicYearId)
+        .pipe(map((years) => years.find((y) => y.academicYearId === year.academicYearId)));
     this.dialog
       .open<YearResultDialog, YearResultDialogData>(YearResultDialog, {
         width: '44rem',
         maxWidth: 'calc(100vw - 32px)',
-        data: { year },
+        data: { year, readLatest },
       })
       .afterClosed()
       .subscribe(() => this.results().reload());

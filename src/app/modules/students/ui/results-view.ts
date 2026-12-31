@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, Tag } from '@shared';
+import { LocalNamePipe, Tag, WaitsDirective } from '@shared';
 import { ComponentMark, SubjectResult, YearResults } from '../data-access/models';
 import { LocalPairPipe } from './student-ui';
 import { StatusTag } from './status-tag';
@@ -31,6 +31,7 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
     StatusTag,
     MatButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     @for (y of years(); track y.enrolmentId) {
@@ -42,7 +43,13 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
           }
           <span class="grow"></span>
           @if (showActions()) {
-            <button matButton="outlined" type="button" class="no-print" (click)="editYear.emit(y)">
+            <button
+              matButton="outlined"
+              type="button"
+              class="no-print"
+              [appWaits]="loading()"
+              (click)="editYear.emit(y)"
+            >
               <mat-icon svgIcon="edit_note" /> {{ 'students.results.yearResult' | transloco }}
             </button>
           }
@@ -264,6 +271,8 @@ export class ResultsView {
   /** Staff see entry statuses; parents see only what was published. */
   readonly showStatus = input(true);
   readonly showActions = input(false);
+  /** The results are read again: "Year result" waits, because it would open what they were before. */
+  readonly loading = input(false);
   readonly editYear = output<YearResults>();
 
   protected readonly years = computed(() => this.results());

@@ -242,13 +242,8 @@ test('the dates on the ID of a guardian outlive a save that does not touch them'
     const saved = page.waitForResponse(
       (r) => r.request().method() === 'PUT' && r.url().includes('/parents/'),
     );
-    // The guardians are read again after it. Until then "Edit" opens what they were before.
-    const readAgain = page.waitForResponse(
-      (r) => r.request().method() === 'GET' && r.url().endsWith(`/students/${studentId}/parents`),
-    );
     await dialog.getByRole('button', { name: 'Save' }).click();
     expect((await saved).status()).toBe(200);
-    await readAgain;
     await expect(dialog).toHaveCount(0);
   };
 

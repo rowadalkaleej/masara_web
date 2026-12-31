@@ -354,6 +354,7 @@
   "approval": {
     "title": "النتائج السنوية",
     "pick": "اختر العام والفصل.",
+    "archivedYear": "{{name}} (مؤرشف)",
     "open": "فتح"
   },
   "results": {

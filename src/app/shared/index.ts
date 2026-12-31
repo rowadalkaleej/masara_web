@@ -1,6 +1,7 @@
 export * from './data/loaded';
 export * from './data/whole-days';
 export * from './directives/has-permission.directive';
+export * from './directives/waits.directive';
 export * from './guards/unsaved-changes.guard';
 export * from './ui/page-header/page-header';
 export * from './ui/page-header/title-menu';

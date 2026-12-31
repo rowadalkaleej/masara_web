@@ -5,9 +5,9 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { LanguageService } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
-import { of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import { GuardianItem } from '../data-access/models';
-import { UNAVAILABLE, overMockedApi } from '../testing';
+import { UNAVAILABLE, overMockedApi, tryToClose } from '../testing';
 import { GuardianDialog, GuardianDialogData, GuardianDraft } from './guardian-dialog';
 
 const LISTS = '/api/v1/students/lists';
@@ -35,7 +35,11 @@ const guardian = (person: Recorded) =>
 
 describe('the dialog of a guardian', () => {
   /** The lists that these addresses give cannot be read the first time. */
-  async function open(person: Recorded, failing: string[] = []) {
+  async function open(
+    person: Recorded,
+    failing: string[] = [],
+    answered: Observable<unknown> = of(null),
+  ) {
     TestBed.configureTestingModule({
       imports: [
         TranslocoTestingModule.forRoot({
@@ -55,7 +59,10 @@ describe('the dialog of a guardian', () => {
       branchId: 'ruh',
       guardian: guardian(person),
       linkedUserIds: [],
-      save: (draft) => of(saved.push(draft)),
+      save: (draft) => {
+        saved.push(draft);
+        return answered;
+      },
     };
     TestBed.inject(MatDialog).open(GuardianDialog, { data });
     const settle = () => TestBed.inject(ApplicationRef).whenStable();
@@ -180,6 +187,22 @@ describe('the dialog of a guardian', () => {
       expect(await optionsOf(id)).toEqual(['—', name]);
     },
   );
+
+  it('stays open while it is saved, and can be closed again after a refusal', async () => {
+    const answer = new Subject<unknown>();
+    const recorded = { nationalityId: 'n1', educationLevelId: 'l1' };
+    const { saved, submit, settle } = await open(recorded, [], answer);
+    const dialog = () => document.querySelector('app-guardian-dialog');
+    await submit();
+    expect(saved).toHaveLength(1);
+    await tryToClose();
+    expect(dialog()).not.toBeNull();
+
+    answer.error({ status: 409, code: 'common.concurrency_conflict' });
+    await settle();
+    await tryToClose();
+    expect(dialog()).toBeNull();
+  });
 
   it('keeps what is recorded when the lists could not be read', async () => {
     const recorded = { nationalityId: 'n1', educationLevelId: 'l1' };

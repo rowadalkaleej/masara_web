@@ -352,6 +352,13 @@ export class StudentsApi {
     });
   }
 
+  /** The archived ones too, whose results can still be saved, approved and published. */
+  allYears(): Observable<YearOption[]> {
+    return this.http.get<YearOption[]>(`${this.root}/education/academic-years`, {
+      params: toParams({ includeArchived: true }),
+    });
+  }
+
   year(id: string, branchId?: string): Observable<YearWithTerms> {
     return this.http.get<YearWithTerms>(`${this.root}/education/academic-years/${id}`, {
       context: inBranch(branchId),
@@ -422,10 +429,15 @@ export class StudentsApi {
     );
   }
 
-  yearResultAction(enrolmentId: string, action: 'approve' | 'publish'): Observable<YearResultItem> {
+  yearResultAction(
+    enrolmentId: string,
+    action: 'approve' | 'publish',
+    version: number,
+  ): Observable<YearResultItem> {
     return this.http.post<YearResultItem>(
       `${this.base}/enrolments/${enrolmentId}/year-result/${action}`,
       null,
+      { headers: ifMatch(version) },
     );
   }
 
