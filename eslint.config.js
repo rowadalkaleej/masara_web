@@ -25,6 +25,10 @@ const noSpecImports = {
   message:
     "Move what both specs need to a file of its own. When a spec that imports another runs first in the same worker, the imported one fails with 'No test suite found'.",
 };
+const noTestingImports = {
+  selector: '[source.value=/(^|\\/)testing(\\/|$)/]',
+  message: 'What helps a test must not get into the app. Only specs and testing helpers import it.',
+};
 // Typing into an autocomplete right before the click is fine: its list opens when the options arrive.
 const noOptionClicks = {
   selector:
@@ -124,6 +128,13 @@ module.exports = defineConfig([
   },
   {
     files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', noSpecImports, noTestingImports],
+    },
+  },
+  {
+    // The rule is replaced as a whole, so what holds here too is repeated.
+    files: ['src/**/*.spec.ts', 'src/**/testing.ts', 'src/**/testing/**/*.ts'],
     rules: {
       'no-restricted-syntax': ['error', noSpecImports],
     },
