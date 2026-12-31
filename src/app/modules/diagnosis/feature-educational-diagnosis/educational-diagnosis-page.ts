@@ -21,6 +21,7 @@ import {
   PageHeader,
   Skeleton,
   TitleActions,
+  WaitsDirective,
 } from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
@@ -69,6 +70,7 @@ import { WeakPointLineCard } from './weak-point-line-card';
     MatButton,
     Skeleton,
     TitleActions,
+    WaitsDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -213,11 +215,11 @@ import { WeakPointLineCard } from './weak-point-line-card';
         @if (d.canEdit && d.tellGuardian !== true) {
           <div class="form-actions">
             @if (d.tellGuardian === null) {
-              <button matButton="outlined" type="button" [disabled]="busy()" (click)="tell(false)">
+              <button matButton="outlined" type="button" [appWaits]="busy()" (click)="tell(false)">
                 {{ 'diagnosis.guardian.no' | transloco }}
               </button>
             }
-            <button matButton="filled" type="button" [disabled]="busy()" (click)="tell(true)">
+            <button matButton="filled" type="button" [appWaits]="busy()" (click)="tell(true)">
               {{ 'diagnosis.guardian.yes' | transloco }}
             </button>
           </div>

@@ -483,6 +483,10 @@ describe('the care team of a student', () => {
     it('stays open when the API could not be reached, so that it can be tried again', async () => {
       const { http, dialog, button, render } = await openForm();
       const add = () => button('diagnosis.careTeam.add.one', dialog)!;
+      add().focus();
+      add().click();
+      await render();
+      expectFocusWaitsOn('diagnosis.careTeam.add.one');
       add().click();
       http.expectOne(TEAM).flush(null, { status: 503, statusText: 'Unavailable' });
       await render();

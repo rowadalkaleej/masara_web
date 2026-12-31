@@ -338,6 +338,7 @@ describe("a student's diagnosis page", () => {
       ]);
       type('facts-noor-category', ' Autism spectrum ');
       type('facts-card-expiry', '2027-05-06');
+      button('common.save', card())!.focus();
       submit();
       const request = http.expectOne(FACTS);
       expect(request.request.method).toBe('PUT');
@@ -352,6 +353,7 @@ describe("a student's diagnosis page", () => {
       expect(card().querySelector('form')).toBeNull();
       expect(card().textContent).toContain('DC-77');
       expect(card().textContent).toContain('سارة');
+      expectFocusOn('definitions.actions.edit');
     });
 
     it('sends the version it changes, and can clear a fact', async () => {

@@ -25,6 +25,7 @@ import {
   LoadFailed,
   Tag,
   applyDefinitionErrors,
+  WaitsDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
@@ -48,6 +49,7 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
     MatButton,
     FilePicker,
     Tag,
+    WaitsDirective,
   ],
   providers: [provideTranslocoScope('diagnosis')],
   template: `
@@ -76,7 +78,7 @@ import { guardianErrorKey, reportUploadError } from '../ui/diagnosis-ui';
               />
             </app-form-field>
             <div class="form-actions">
-              <button matButton="filled" type="submit" [disabled]="sending()">
+              <button matButton="filled" type="submit" [appWaits]="sending()">
                 {{ 'diagnosis.myUploads.send' | transloco }}
               </button>
             </div>

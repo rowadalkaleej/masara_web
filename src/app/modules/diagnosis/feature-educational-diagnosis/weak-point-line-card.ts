@@ -13,7 +13,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, wholeNumber } from '@shared';
+import { FormField, HasUnsavedChanges, wholeNumber, WaitsDirective } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { EducationalDiagnosis, WEAK_POINT_LINE_MAX } from '../data-access/models';
 import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
@@ -25,7 +25,15 @@ import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
 @Component({
   selector: 'app-weak-point-line-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, FormField, MatFormField, MatInput, MatButton],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    FormField,
+    MatFormField,
+    MatInput,
+    MatButton,
+    WaitsDirective,
+  ],
   template: `
     @let d = diagnosis();
     <section class="card">
@@ -66,11 +74,11 @@ import { diagnosisErrorKey, isOutdated } from '../ui/diagnosis-ui';
           </app-form-field>
           <div class="form-actions">
             @if (d.isLineOverridden) {
-              <button matButton type="button" [disabled]="busy()" (click)="change(null)">
+              <button matButton type="button" [appWaits]="busy()" (click)="change(null)">
                 {{ 'diagnosis.weakPointLine.useSchool' | transloco }}
               </button>
             }
-            <button matButton="outlined" type="submit" [disabled]="busy()">
+            <button matButton="outlined" type="submit" [appWaits]="busy()">
               {{ 'diagnosis.weakPointLine.save' | transloco }}
             </button>
           </div>

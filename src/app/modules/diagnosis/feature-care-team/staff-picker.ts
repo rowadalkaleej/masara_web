@@ -16,7 +16,7 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Tag } from '@shared';
+import { FormField, LoadFailed, Tag, WaitsDirective } from '@shared';
 import {
   EMPTY,
   Observable,
@@ -54,6 +54,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-form-field
@@ -123,7 +124,7 @@ type Candidate = CareTeamCandidate & { isMember?: boolean };
                 }}</app-tag>
               }
             </div>
-            <button matButton="outlined" type="button" [disabled]="busy()" (click)="chosen.emit(c)">
+            <button matButton="outlined" type="button" [appWaits]="busy()" (click)="chosen.emit(c)">
               {{ actionKey() | transloco }}
               <span class="cdk-visually-hidden">{{ c.user | dxName }}</span>
             </button>

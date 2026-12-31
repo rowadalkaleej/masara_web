@@ -3,7 +3,7 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, Tag } from '@shared';
+import { ConfirmService, Tag, WaitsDirective } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { HideableKind } from '../data-access/models';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
@@ -16,13 +16,13 @@ import { diagnosisErrorKey } from '../ui/diagnosis-ui';
 @Component({
   selector: 'app-guardian-visibility',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon, Tag],
+  imports: [TranslocoPipe, MatButton, MatIcon, Tag, WaitsDirective],
   template: `
     @if (isHidden()) {
       <app-tag>{{ 'diagnosis.visibility.hidden.' + kind() | transloco }}</app-tag>
     }
     @if (canHide()) {
-      <button matButton type="button" [disabled]="busy()" (click)="toggle()">
+      <button matButton type="button" [appWaits]="busy()" (click)="toggle()">
         <mat-icon [svgIcon]="isHidden() ? 'visibility' : 'visibility_off'" />
         {{ 'diagnosis.visibility.' + (isHidden() ? 'show' : 'hide') | transloco }}
         <span class="cdk-visually-hidden">{{ name() }}</span>

@@ -13,7 +13,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { DECLINE_REASON_MAX, Referral } from '../data-access/models';
 import { diagnosisErrorKey, mustReload, requiredText } from '../ui/diagnosis-ui';
@@ -36,6 +36,7 @@ export type DeclineResult = { referral: Referral } | { error: ApiError };
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.referrals.decline.title' | transloco }}</h2>
@@ -64,10 +65,10 @@ export type DeclineResult = { referral: Referral } | { error: ApiError };
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'diagnosis.referrals.decline.action' | transloco }}
         </button>
       </mat-dialog-actions>

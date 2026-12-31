@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { applyDefinitionErrors } from '@shared';
+import { applyDefinitionErrors, WaitsDirective } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem } from '../data-access/models';
 import { diagnosisErrorKey, isOutOfReach } from '../ui/diagnosis-ui';
@@ -39,6 +39,7 @@ export type AttachFileResult = AttachedFile | { error: ApiError };
     MatDialogActions,
     MatDialogClose,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.files.attach' | transloco }}</h2>
@@ -50,10 +51,10 @@ export type AttachFileResult = AttachedFile | { error: ApiError };
         <app-medical-file-fields [form]="form" idPrefix="attach" />
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'diagnosis.files.attach' | transloco }}
         </button>
       </mat-dialog-actions>

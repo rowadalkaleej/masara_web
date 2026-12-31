@@ -10,6 +10,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { WaitsDirective } from '@shared';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { CareTeamCandidate, CareTeamPage, PersonRef } from '../data-access/models';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
@@ -39,6 +40,7 @@ export type AddCareTeamMemberResult =
     MatDialogActions,
     MatDialogClose,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.careTeam.add.title' | transloco }}</h2>
@@ -58,7 +60,7 @@ export type AddCareTeamMemberResult =
       />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
     </mat-dialog-actions>

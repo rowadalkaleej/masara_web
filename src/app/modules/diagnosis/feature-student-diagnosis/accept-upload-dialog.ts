@@ -15,7 +15,14 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError, EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, LocalNamePipe, applyDefinitionErrors, todayIn } from '@shared';
+import {
+  AppDatePipe,
+  FormField,
+  LocalNamePipe,
+  applyDefinitionErrors,
+  todayIn,
+  WaitsDirective,
+} from '@shared';
 import { ReportUploadsApi } from '../data-access/report-uploads.api';
 import {
   MEDICAL_FILE_KINDS,
@@ -68,6 +75,7 @@ const NEW = 'new';
     MatRadioGroup,
     MatRadioButton,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.uploads.accept.title' | transloco }}</h2>
@@ -138,10 +146,10 @@ const NEW = 'new';
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'diagnosis.uploads.accept.action' | transloco }}
         </button>
       </mat-dialog-actions>

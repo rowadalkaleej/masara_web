@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe } from '@shared';
+import { LoadFailed, LocalNamePipe, WaitsDirective } from '@shared';
 import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { SectionDetails } from '../data-access/section-models';
@@ -52,6 +52,7 @@ export function openReassign(
     MatDialogActions,
     MatDialogClose,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -68,7 +69,7 @@ export function openReassign(
         <p class="muted">{{ 'diagnosis.sections.give.joins' | transloco }}</p>
         @if (s.assignee) {
           <p>
-            <button matButton="outlined" type="button" [disabled]="busy()" (click)="give(null)">
+            <button matButton="outlined" type="button" [appWaits]="busy()" (click)="give(null)">
               {{ 'diagnosis.sections.give.keep' | transloco }}
             </button>
           </p>
@@ -89,7 +90,7 @@ export function openReassign(
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
     </mat-dialog-actions>

@@ -10,7 +10,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe } from '@shared';
+import { LoadFailed, LocalNamePipe, WaitsDirective } from '@shared';
 import { ChecklistOption, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
 import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
@@ -28,6 +28,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
     MatDialogActions,
     MatDialogClose,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.sections.checklists.add' | transloco }}</h2>
@@ -51,7 +52,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
                     {{ 'diagnosis.sections.checklists.itemCount' | transloco: { n: o.itemCount } }}
                   </div>
                 </div>
-                <button matButton="outlined" type="button" [disabled]="busy()" (click)="add(o)">
+                <button matButton="outlined" type="button" [appWaits]="busy()" (click)="add(o)">
                   {{ 'diagnosis.sections.checklists.addOne' | transloco }}
                   <span class="cdk-visually-hidden">{{ o | localName }}</span>
                 </button>
@@ -70,7 +71,7 @@ import { DialogResult, diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui'
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="busy()">
         {{ 'common.cancel' | transloco }}
       </button>
     </mat-dialog-actions>

@@ -246,14 +246,19 @@ describe('the files of a medical diagnosis', () => {
         expect(urls.createObjectURL).toHaveBeenCalledWith(content);
         expect(saved).toEqual(['blob:1 hearing.pdf']);
         expect(button('hearing.pdf')!.disabled).toBe(false);
+        expect(button('hearing.pdf')!.getAttribute('aria-disabled')).toBeNull();
       } finally {
         click.mockRestore();
         vi.unstubAllGlobals();
       }
     });
 
-    it('says when the file is no longer within reach', async () => {
+    it('says when the file is no longer within reach, with the focus still on its name', async () => {
       await openWith({ ...autism, files: [scan] });
+      button('hearing.pdf')!.focus();
+      button('hearing.pdf')!.click();
+      await render();
+      expectFocusWaitsOn('hearing.pdf');
       button('hearing.pdf')!.click();
       http.expectOne(FILE).flush(new Blob(), { status: 404, statusText: 'Not Found' });
       await render();

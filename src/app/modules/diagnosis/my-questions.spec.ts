@@ -304,6 +304,7 @@ describe("the questions of the school on a child's page", () => {
       expect(alert()).toContain('diagnosis.errors.parent_items.answer_does_not_fit');
       expect(radios(rows()[0])[4].checked).toBe(true);
       expect(button('common.save')!.disabled).toBe(false);
+      expect(button('common.save')!.getAttribute('aria-disabled')).toBeNull();
     });
 
     it('show an error of a field at that field', async () => {

@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LocalNamePipe } from '@shared';
+import { AppDatePipe, LocalNamePipe, WaitsDirective } from '@shared';
 import { switchMap } from 'rxjs';
 import {
   CatalogName,
@@ -34,6 +34,7 @@ import { SectionStateTag } from '../ui/section-ui';
     SectionStateTag,
     MatButton,
     MatCheckbox,
+    WaitsDirective,
   ],
   template: `
     @let l = linked();
@@ -60,7 +61,7 @@ import { SectionStateTag } from '../ui/section-ui';
           @for (d of l.disciplines; track d.id) {
             <div class="discipline">
               <span class="name">{{ d | localName }}</span>
-              <button matButton="outlined" type="button" [disabled]="busy()" (click)="pick(d)">
+              <button matButton="outlined" type="button" [appWaits]="busy()" (click)="pick(d)">
                 {{ 'diagnosis.newlyLinked.addSection' | transloco }}
                 <span class="cdk-visually-hidden">{{ d | localName }}</span>
               </button>
@@ -107,7 +108,8 @@ import { SectionStateTag } from '../ui/section-ui';
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="busy() || !chosenOf(s).length"
+                [disabled]="!chosenOf(s).length"
+                [appWaits]="busy()"
                 (click)="addItems(s)"
               >
                 {{ 'diagnosis.newlyLinked.addItems' | transloco }}

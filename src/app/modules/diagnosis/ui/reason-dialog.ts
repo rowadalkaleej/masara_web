@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { REASON_MAX } from '../data-access/section-models';
 import {
@@ -60,6 +60,7 @@ export function reasonDialog<T>(data: ReasonDialogData<T>): MatDialogConfig<Reas
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ data.titleKey | transloco: data.params }}</h2>
@@ -89,10 +90,10 @@ export function reasonDialog<T>(data: ReasonDialogData<T>): MatDialogConfig<Reas
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'diagnosis.sections.back' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [class.danger]="data.danger" [disabled]="busy()">
+        <button matButton="filled" type="submit" [class.danger]="data.danger" [appWaits]="busy()">
           {{ data.actionKey | transloco }}
         </button>
       </mat-dialog-actions>

@@ -23,6 +23,7 @@ import {
   FileOpeningsData,
   FileOpeningsDialog,
   saveAs,
+  WaitsDirective,
 } from '@shared';
 import { SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
@@ -33,13 +34,13 @@ import { OutsideReportDialog } from './outside-report-dialog';
 @Component({
   selector: 'app-outside-report-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, MatButton],
+  imports: [TranslocoPipe, AppDatePipe, DxNamePipe, MatButton, WaitsDirective],
   template: `
     <section class="card">
       <div class="title">
         <h2 class="card-title">{{ 'diagnosis.sections.outside.title' | transloco }}</h2>
         @if (section().canCompleteFromOutsideReport) {
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="edit()">
+          <button matButton="outlined" type="button" [appWaits]="busy()" (click)="edit()">
             {{
               'diagnosis.sections.outside.' + (section().outsideReport ? 'change' : 'complete')
                 | transloco
@@ -59,7 +60,7 @@ import { OutsideReportDialog } from './outside-report-dialog';
           @if (section().canOpenOutsideReport) {
             <dt>{{ 'diagnosis.sections.outside.file' | transloco }}</dt>
             <dd>
-              <button type="button" class="link-button" [disabled]="opening()" (click)="open()">
+              <button type="button" class="link-button" [appWaits]="opening()" (click)="open()">
                 <span class="cdk-visually-hidden">{{
                   'diagnosis.files.download' | transloco
                 }}</span>

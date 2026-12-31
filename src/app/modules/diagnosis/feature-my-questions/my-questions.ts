@@ -15,7 +15,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, clearApiErrors } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, clearApiErrors, WaitsDirective } from '@shared';
 import { MyChildDiagnosisApi } from '../data-access/my-child-diagnosis.api';
 import { Question, Questions } from '../data-access/parent-item-models';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
@@ -39,7 +39,14 @@ const OUTDATED = new Set([
 @Component({
   selector: 'app-my-questions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, LocalNamePipe, MatButton, QuestionRow],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    LocalNamePipe,
+    MatButton,
+    QuestionRow,
+    WaitsDirective,
+  ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -67,7 +74,7 @@ const OUTDATED = new Set([
         </div>
       }
       <div class="form-actions">
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </div>

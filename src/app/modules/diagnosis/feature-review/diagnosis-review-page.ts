@@ -30,6 +30,7 @@ import {
   localName,
   todayIn,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
@@ -82,6 +83,7 @@ const ITEMS_CHANGED = [
     MatOption,
     MatButton,
     Skeleton,
+    WaitsDirective,
   ],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   template: `
@@ -228,7 +230,7 @@ const ITEMS_CHANGED = [
               (closed() ? 'diagnosis.referrals.openDiagnosis' : 'common.cancel') | transloco
             }}</a>
             @if (!closed()) {
-              <button matButton="filled" type="submit" [disabled]="busy() || loading()">
+              <button matButton="filled" type="submit" [appWaits]="busy() || loading()">
                 {{ 'diagnosis.approval.approve' | transloco }}
               </button>
             }

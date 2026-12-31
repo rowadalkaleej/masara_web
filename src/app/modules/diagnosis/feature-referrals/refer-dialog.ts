@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { ApiError, NotificationService, StudentActionTarget } from '@core';
 import { TranslocoPipe, provideTranslocoScope } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { REPORT_MAX } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, requiredText } from '../ui/diagnosis-ui';
@@ -38,6 +38,7 @@ import { DxNamePipe, diagnosisErrorKey, requiredText } from '../ui/diagnosis-ui'
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   providers: [provideTranslocoScope('diagnosis')],
   template: `
@@ -70,10 +71,10 @@ import { DxNamePipe, diagnosisErrorKey, requiredText } from '../ui/diagnosis-ui'
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'diagnosis.refer.send' | transloco }}
         </button>
       </mat-dialog-actions>

@@ -15,6 +15,7 @@ import {
   Tag,
   saveAs,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { GuardianDiagnosisPage, GuardianFile } from '../data-access/guardian-models';
@@ -44,6 +45,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
     PageHeader,
     Tag,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -121,7 +123,7 @@ import { MedicalDiagnosisDetails } from '../ui/medical-diagnosis-details';
                       matButton="outlined"
                       type="button"
                       class="file"
-                      [disabled]="opening() === f.id"
+                      [appWaits]="opening() === f.id"
                       (click)="open(f)"
                     >
                       <mat-icon svgIcon="download" />

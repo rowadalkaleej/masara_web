@@ -5,7 +5,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, PageHeader, Skeleton } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  PageHeader,
+  Skeleton,
+  WaitsDirective,
+  focusAfterRemoval,
+} from '@shared';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { Referral } from '../data-access/models';
@@ -42,6 +49,7 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
     DxStudentStatusTag,
     MatButton,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -51,10 +59,22 @@ import { DeclineDialog, DeclineResult } from './decline-dialog';
     >
       <div actions>
         @if (referral()?.canDecide) {
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="decline()">
+          <button
+            matButton="outlined"
+            type="button"
+            data-removes
+            [appWaits]="busy()"
+            (click)="decline()"
+          >
             {{ 'diagnosis.referrals.decline.action' | transloco }}
           </button>
-          <button matButton="filled" type="button" [disabled]="busy()" (click)="accept()">
+          <button
+            matButton="filled"
+            type="button"
+            data-removes
+            [appWaits]="busy()"
+            (click)="accept()"
+          >
             {{ 'diagnosis.referrals.accept.action' | transloco }}
           </button>
         }
@@ -127,6 +147,7 @@ export class ReferralPage {
   protected readonly loading = signal(true);
 
   constructor() {
+    focusAfterRemoval(this.referral);
     toObservable(this.id)
       .pipe(
         switchMap((id) => {

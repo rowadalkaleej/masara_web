@@ -228,6 +228,7 @@ describe('what a later medical diagnosis links to', () => {
     await render();
     expect(boxes().map((b) => b.checked)).toEqual([true, false]);
     expect(button(`${T}.addItems`, card())!.disabled).toBe(false);
+    expect(button(`${T}.addItems`, card())!.getAttribute('aria-disabled')).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import {
   MedicalFile,
   StudentDiagnosisPage,
 } from './data-access/models';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { openDiagnosis } from './testing/open-diagnosis';
 import { openSectionPage } from './testing/open-section';
 import { API, diagnosis, motor, openSection, sara, section, student } from './testing/sections';
@@ -184,7 +185,10 @@ describe('what a Supervisor hides from the guardian on the diagnosis page', () =
   it('says beside the button why the API refused, until it is tried again', async () => {
     const { http, button, render, head } = await open();
     const alert = () => head().querySelector('[role=alert]');
+    button(HIDE, head())!.focus();
     button(HIDE, head())!.click();
+    await render();
+    expectFocusWaitsOn(HIDE);
     http
       .expectOne(RECORD)
       .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
