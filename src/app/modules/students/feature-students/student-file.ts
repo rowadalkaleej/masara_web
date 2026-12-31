@@ -287,14 +287,20 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         @if (hasGrades()) {
           <mat-tab [label]="'students.tabs.grades' | transloco">
             <ng-template matTabContent>
-              <div class="tab has-gap"><app-file-grades [results]="grades" /></div>
+              <div class="tab has-gap">
+                <app-file-grades [studentId]="s.id" [results]="grades" />
+              </div>
             </ng-template>
           </mat-tab>
         }
         <mat-tab [label]="'students.tabs.previousSchools' | transloco">
           <ng-template matTabContent>
             <div class="tab has-gap">
-              <app-file-previous-schools [student]="s" (changed)="refresh()" />
+              <app-file-previous-schools
+                [student]="s"
+                [loading]="file.loading()"
+                (changed)="refresh()"
+              />
             </div>
           </ng-template>
         </mat-tab>

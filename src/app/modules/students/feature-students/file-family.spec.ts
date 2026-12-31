@@ -3,7 +3,7 @@ import { Loaded } from '@shared';
 import { ifAllowed } from '../data-access/answer';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
-import { UNAVAILABLE, addNewGuardian, openPart } from '../testing';
+import { UNAVAILABLE, addNewGuardian, openPart, typeIn } from '../testing';
 import { FileFamily } from './file-tabs';
 
 const khalid = {
@@ -24,6 +24,15 @@ const editable = (version: number) => ({
   },
 });
 const none = { guardians: [], family: null, siblings: [] };
+/** The family record after so many saves, with the housing that was saved last. */
+const family = (version: number, housingType: string) => ({
+  ...none,
+  family: { id: 'f1', address: {}, members: [], housingType, version },
+});
+const CHANGED_MEANWHILE = [
+  { code: 'common.concurrency_conflict' },
+  { status: 409, statusText: 'Conflict' },
+] as const;
 
 describe('the family of a student', () => {
   async function open(permissions: string[] = [SP.parentsManage]) {
@@ -146,6 +155,116 @@ describe('the family of a student', () => {
       remove.click();
       await settle();
       expect(question()).not.toBeNull();
+    });
+  });
+
+  it('reads the guardians again when the dialog closes after somebody else had changed that one', async () => {
+    const { el, guardians, http, settle } = await open();
+    guardians().flush([editable(1)]);
+    await settle();
+    const edit = el.querySelector<HTMLButtonElement>(
+      'button[aria-label="students.guardians.edit"]',
+    )!;
+    const dialog = () => document.querySelector('app-guardian-dialog');
+    const submit = async () => {
+      dialog()!
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { cancelable: true }));
+      await settle();
+      return http.expectOne({ method: 'PUT', url: '/api/v1/students/s1/parents/g1' });
+    };
+    const cancel = async () => {
+      dialog()!.querySelector<HTMLButtonElement>('[mat-dialog-close]')!.click();
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+      await settle();
+    };
+    edit.click();
+    await settle();
+    await cancel();
+    http.expectNone('/api/v1/students/s1/parents');
+
+    edit.click();
+    await settle();
+    (await submit()).flush(...CHANGED_MEANWHILE);
+    await settle();
+    expect(dialog()).not.toBeNull();
+    await cancel();
+    expect(edit.getAttribute('aria-disabled')).toBe('true');
+    guardians().flush([editable(2)]);
+    await settle();
+    edit.click();
+    await settle();
+    expect((await submit()).request.body.parentVersion).toBe(2);
+  });
+
+  describe('the family record', () => {
+    async function openRecord() {
+      let read!: () => void;
+      const part = await openPart(FileFamily, [SP.parentsManage], () => {
+        const api = inject(StudentsApi);
+        const relations = Loaded.now(() => ifAllowed(api.relations('s1')));
+        read = () => relations.reload();
+        return { student: { id: 's1' }, relations };
+      });
+      const { el, http, settle } = part;
+      http.expectOne('/api/v1/students/s1/parents').flush([]);
+      const answer = async (body: object) => {
+        http.expectOne('/api/v1/students/s1/relations').flush(body);
+        await settle();
+      };
+      await answer(family(1, 'شقة'));
+      const edit = () =>
+        [...el.querySelectorAll('button')].find((b) =>
+          b.textContent.includes('students.family.edit'),
+        )!;
+      return {
+        ...{ answer, edit, settle },
+        /** Somebody or something else has it read again. */
+        readAgain: async () => {
+          read();
+          await settle();
+        },
+        press: async () => {
+          edit().click();
+          await settle();
+        },
+        housing: () => el.querySelector<HTMLInputElement>('#family-housing')?.value,
+        save: async (housing: string) => {
+          await typeIn('family-housing', housing);
+          el.querySelector('app-family-fields')!
+            .closest('form')!
+            .dispatchEvent(new Event('submit', { cancelable: true }));
+          await settle();
+          return http.expectOne({ method: 'PUT', url: '/api/v1/students/families/f1' });
+        },
+      };
+    }
+
+    it('is edited again only once it is read again, and then from what was saved', async () => {
+      const { answer, edit, press, housing, save, settle } = await openRecord();
+      await press();
+      const first = await save('فيلا');
+      expect(first.request.headers.get('If-Match')).toBe('"1"');
+      first.flush({ ...family(2, 'فيلا').family });
+      await settle();
+      expect(edit().getAttribute('aria-disabled')).toBe('true');
+      await press();
+      expect(housing()).toBeUndefined();
+
+      await answer(family(2, 'فيلا'));
+      expect(edit().getAttribute('aria-disabled')).toBeNull();
+      await press();
+      expect(housing()).toBe('فيلا');
+      expect((await save('دور')).request.headers.get('If-Match')).toBe('"2"');
+    });
+
+    it('is saved over the version that filled the form, also when a newer one is there by then', async () => {
+      const { answer, press, housing, save, readAgain } = await openRecord();
+      await press();
+      await readAgain();
+      await answer(family(2, 'فيلا'));
+      expect(housing()).toBe('شقة');
+      expect((await save('دور')).request.headers.get('If-Match')).toBe('"1"');
     });
   });
 

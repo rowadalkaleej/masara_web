@@ -479,7 +479,9 @@ function linkForm() {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
+        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+          {{ 'common.cancel' | transloco }}
+        </button>
         @if (mode() !== 'find' || data.guardian) {
           <button matButton="filled" type="submit" [disabled]="busy()">
             {{ 'common.save' | transloco }}
@@ -527,6 +529,7 @@ export class GuardianDialog {
 
   protected readonly mode = signal<'find' | 'existing' | 'new'>('find');
   protected readonly busy = signal(false);
+  protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notFound = signal(false);
   protected readonly existing = signal<ParentAccount | null>(null);
@@ -752,12 +755,12 @@ export class GuardianDialog {
       link: this.linkValue(),
       displayName: this.data.guardian?.parent.fullName ?? name,
     };
-    this.busy.set(true);
+    this.setSaving(true);
     this.error.set(null);
     this.data.save(draft).subscribe({
       next: () => this.ref.close(true),
       error: (e: ApiError) => {
-        this.busy.set(false);
+        this.setSaving(false);
         if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.parent, e)[0] ?? 'validation.failed');
         } else {
@@ -765,5 +768,12 @@ export class GuardianDialog {
         }
       },
     });
+  }
+
+  /** Stays open while it is being saved, so that the page behind it learns of it. */
+  private setSaving(saving: boolean): void {
+    this.busy.set(saving);
+    this.saving.set(saving);
+    this.ref.disableClose = saving;
   }
 }

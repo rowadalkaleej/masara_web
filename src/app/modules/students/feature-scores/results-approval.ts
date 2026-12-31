@@ -10,9 +10,8 @@ import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
-import { BranchContextService } from '@core';
+import { BranchContextService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   DataTable,
@@ -23,17 +22,22 @@ import {
   Loaded,
   LocalNamePipe,
   PageHeader,
+  WaitsDirective,
+  localName,
   translationChanges,
 } from '@shared';
 import { map } from 'rxjs';
-import { YearResults } from '../data-access/models';
+import { YearOption, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
 import { StudentNamePipe } from '../ui/student-ui';
 import { YearResultDialog, YearResultDialogData } from '../ui/year-result-dialog';
 
 interface Row {
-  student: { id: string; fullNameAr: string; fullNameEn: string | null };
+  /** Of the student, so that a row stays the same one when the list is read again. */
+  id: string;
+  fullNameAr: string;
+  fullNameEn: string | null;
   canOpenFile: boolean;
   year: YearResults;
 }
@@ -56,7 +60,7 @@ interface Row {
     StatusTag,
     MatButton,
     MatIcon,
-    MatTooltip,
+    WaitsDirective,
     ListSelect,
     DataTable,
     EmptyState,
@@ -77,6 +81,7 @@ interface Row {
           [ngModel]="yearId()"
           (ngModelChange)="yearId.set($event)"
           [list]="years"
+          [textOf]="yearText()"
           [label]="'students.fields.year' | transloco"
           [placeholder]="'common.choose' | transloco"
         />
@@ -112,9 +117,9 @@ interface Row {
           @switch (column.field) {
             @case ('name') {
               @if (r.canOpenFile) {
-                <a [routerLink]="['/students', r.student.id]">{{ r.student | studentName }}</a>
+                <a [routerLink]="['/students', r.id]">{{ r | studentName }}</a>
               } @else {
-                {{ r.student | studentName }}
+                {{ r | studentName }}
               }
             }
             @case ('average') {
@@ -144,14 +149,7 @@ interface Row {
               }
             }
             @case ('actions') {
-              <button
-                matButton
-                type="button"
-                disabledInteractive
-                [disabled]="rows.loading()"
-                [matTooltip]="rows.loading() ? ('common.loading' | transloco) : ''"
-                (click)="rows.loading() || open(r.year)"
-              >
+              <button matButton type="button" [appWaits]="rows.loading()" (click)="open(r)">
                 {{ 'students.approval.open' | transloco }}
               </button>
             }
@@ -172,12 +170,24 @@ export class ResultsApproval {
   private readonly context = inject(BranchContextService);
   private readonly dialog = inject(MatDialog);
   private readonly transloco = inject(TranslocoService);
+  private readonly language = inject(LanguageService);
   private readonly translations = translationChanges();
   protected readonly branch = this.context.activeBranch;
   protected readonly yearId = signal('');
   protected readonly groupId = signal('');
 
-  protected readonly years = Loaded.now(() => this.api.years());
+  /** The archived ones too: the home page counts their results that are not approved. */
+  protected readonly years = Loaded.now(() => this.api.allYears());
+  protected readonly yearText = computed(() => {
+    this.translations();
+    const code = this.language.code();
+    return ({ nameAr, nameEn, status }: YearOption) => {
+      const name = localName(code, nameAr, nameEn);
+      return status === 'Archived'
+        ? this.transloco.translate<string>('students.approval.archivedYear', { name })
+        : name;
+    };
+  });
   protected readonly groups = Loaded.following(() => {
     const [branchId, yearId] = [this.context.activeBranchId(), this.yearId()];
     return branchId && yearId ? this.api.groups(branchId, yearId).pipe(map((p) => p.items)) : null;
@@ -189,7 +199,9 @@ export class ResultsApproval {
     return this.api.groupResults(groupId).pipe(
       map((list) =>
         list.map((r): Row => ({
-          student: { id: r.studentId, fullNameAr: r.fullNameAr, fullNameEn: r.fullNameEn },
+          id: r.studentId,
+          fullNameAr: r.fullNameAr,
+          fullNameEn: r.fullNameEn,
           canOpenFile: r.canOpenFile,
           year: r.year,
         })),
@@ -215,7 +227,10 @@ export class ResultsApproval {
   constructor() {
     effect(() => {
       const years = this.years.value() ?? [];
-      const active = years.find((y) => y.status === 'Active') ?? years[0];
+      const active =
+        years.find((y) => y.status === 'Active') ??
+        years.find((y) => y.status !== 'Archived') ??
+        years[0];
       if (active && !this.yearId()) this.yearId.set(active.id);
     });
   }
@@ -224,12 +239,18 @@ export class ResultsApproval {
     return v === null ? '—' : String(Math.round(v * 100) / 100);
   }
 
-  protected open(year: YearResults): void {
+  protected open({ id, year }: Row): void {
+    // Not from the file, which who approves only in the branch where the year ended cannot open.
+    const groupId = this.groupId();
+    const readLatest = () =>
+      this.api
+        .groupResults(groupId)
+        .pipe(map((rows) => rows.find((r) => r.studentId === id)?.year));
     this.dialog
       .open<YearResultDialog, YearResultDialogData>(YearResultDialog, {
         width: '44rem',
         maxWidth: 'calc(100vw - 32px)',
-        data: { year },
+        data: { year, readLatest },
       })
       .afterClosed()
       .subscribe(() => this.rows.reload());

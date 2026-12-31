@@ -680,7 +680,8 @@ export interface GroupResultRow {
   studentNumber: string;
   fullNameAr: string;
   fullNameEn: string | null;
-  status: StudentStatus;
+  /** Null when the reader may not open the file. */
+  status: StudentStatus | null;
   /** False for a student whose file belongs to another branch now, or whom the reader does not teach. */
   canOpenFile: boolean;
   year: YearResults;

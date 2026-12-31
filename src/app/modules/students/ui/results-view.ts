@@ -2,9 +2,8 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatTooltip } from '@angular/material/tooltip';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, Tag } from '@shared';
+import { LocalNamePipe, Tag, WaitsDirective } from '@shared';
 import { ComponentMark, SubjectResult, YearResults } from '../data-access/models';
 import { LocalPairPipe } from './student-ui';
 import { StatusTag } from './status-tag';
@@ -32,7 +31,7 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
     StatusTag,
     MatButton,
     MatIcon,
-    MatTooltip,
+    WaitsDirective,
   ],
   template: `
     @for (y of years(); track y.enrolmentId) {
@@ -48,10 +47,8 @@ export function marksByTerm(s: SubjectResult): { term: number; marks: ComponentM
               matButton="outlined"
               type="button"
               class="no-print"
-              disabledInteractive
-              [disabled]="loading()"
-              [matTooltip]="loading() ? ('common.loading' | transloco) : ''"
-              (click)="loading() || editYear.emit(y)"
+              [appWaits]="loading()"
+              (click)="editYear.emit(y)"
             >
               <mat-icon svgIcon="edit_note" /> {{ 'students.results.yearResult' | transloco }}
             </button>

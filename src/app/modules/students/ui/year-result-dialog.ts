@@ -6,6 +6,7 @@ import {
   MatDialogActions,
   MatDialogClose,
   MatDialogContent,
+  MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatFormField } from '@angular/material/form-field';
@@ -14,7 +15,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { DateField, FormField } from '@shared';
-import { Observable } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { OUTCOMES, YearOutcome, YearResultItem, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from './status-tag';
@@ -22,7 +23,19 @@ import { studentsErrorKey } from './student-ui';
 
 export interface YearResultDialogData {
   year: YearResults;
+  /** Reads that year again, after somebody else changed its result. The API gives it to a branch through the file or through the list of a group. */
+  readLatest: () => Observable<YearResults | undefined>;
 }
+
+/** What the form shows of a result. */
+const valuesOf = (r: YearResultItem | null) => ({
+  conductMark: r?.conductMark ?? null,
+  result: r?.result ?? null,
+  session: r?.session ?? null,
+  issuedOn: r?.issuedOn ?? '',
+  attendanceNote: r?.attendanceNote ?? '',
+  generalNote: r?.generalNote ?? '',
+});
 
 /**
  * The year's result for one enrolment: conduct, attendance note, outcome, session, note and issue date; the
@@ -126,7 +139,9 @@ export interface YearResultDialogData {
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>{{ 'common.close' | transloco }}</button>
+        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+          {{ 'common.close' | transloco }}
+        </button>
         @if (item(); as r) {
           @if (r.status !== 'Approved') {
             <button matButton="outlined" type="button" (click)="act('approve')" [disabled]="busy()">
@@ -147,25 +162,27 @@ export interface YearResultDialogData {
 })
 export class YearResultDialog {
   private readonly api = inject(StudentsApi);
+  private readonly ref = inject<MatDialogRef<YearResultDialog>>(MatDialogRef);
   protected readonly data = inject<YearResultDialogData>(MAT_DIALOG_DATA);
   protected readonly outcomes = OUTCOMES;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly item = signal<YearResultItem | null>(this.data.year.result);
 
+  private readonly first = valuesOf(this.data.year.result);
   protected readonly form = new FormGroup({
-    conductMark: new FormControl<number | null>(this.item()?.conductMark ?? null, [
+    conductMark: new FormControl<number | null>(this.first.conductMark, [
       Validators.min(0),
       Validators.max(100),
     ]),
-    result: new FormControl<YearOutcome | null>(this.item()?.result ?? null),
-    session: new FormControl<number | null>(this.item()?.session ?? null, [
+    result: new FormControl<YearOutcome | null>(this.first.result),
+    session: new FormControl<number | null>(this.first.session, [
       Validators.min(1),
       Validators.max(2),
     ]),
-    issuedOn: new FormControl(this.item()?.issuedOn ?? '', { nonNullable: true }),
-    attendanceNote: new FormControl(this.item()?.attendanceNote ?? '', { nonNullable: true }),
-    generalNote: new FormControl(this.item()?.generalNote ?? '', { nonNullable: true }),
+    issuedOn: new FormControl(this.first.issuedOn, { nonNullable: true }),
+    attendanceNote: new FormControl(this.first.attendanceNote, { nonNullable: true }),
+    generalNote: new FormControl(this.first.generalNote, { nonNullable: true }),
   });
 
   protected save(): void {
@@ -189,21 +206,53 @@ export class YearResultDialog {
   }
 
   protected act(action: 'approve' | 'publish'): void {
-    this.run(this.api.yearResultAction(this.data.year.enrolmentId, action));
+    const item = this.item();
+    if (!item) return;
+    this.run(this.api.yearResultAction(this.data.year.enrolmentId, action, item.version));
   }
 
   private run(request: Observable<YearResultItem>): void {
-    this.busy.set(true);
+    this.setBusy(true);
     this.error.set(null);
     request.subscribe({
       next: (r) => {
-        this.busy.set(false);
-        this.item.set(r);
+        this.setBusy(false);
+        this.show(r);
       },
       error: (e: ApiError) => {
-        this.busy.set(false);
+        if (e.code === 'common.concurrency_conflict') {
+          this.showLatest();
+          return;
+        }
+        this.setBusy(false);
         this.error.set(studentsErrorKey(e));
       },
     });
+  }
+
+  /** Somebody else changed it: what they saved is shown before anything is done with it. Until it is, the version stays the old one, which the API refuses. */
+  private showLatest(): void {
+    this.data
+      .readLatest()
+      .pipe(catchError(() => of(undefined)))
+      .subscribe((latest) => {
+        this.setBusy(false);
+        if (latest) this.show(latest.result);
+        this.error.set(
+          latest ? 'definitions.errors.concurrency_conflict' : 'errors.concurrencyConflict',
+        );
+      });
+  }
+
+  /** The form always has the values of the version that it is saved over. */
+  private show(item: YearResultItem | null): void {
+    this.item.set(item);
+    this.form.reset(valuesOf(item));
+  }
+
+  /** Stays open while it is being saved, so that the page behind it learns of it. */
+  private setBusy(busy: boolean): void {
+    this.busy.set(busy);
+    this.ref.disableClose = busy;
   }
 }
