@@ -31,6 +31,7 @@ import {
   Skeleton,
   LoadFailed,
   Loaded,
+  focusAfterRemoval,
 } from '@shared';
 import { Router } from '@angular/router';
 import { IdentityApi } from '../data-access/identity.api';
@@ -92,6 +93,8 @@ import { UserAccessTab } from './user-access';
               matButton="filled"
               type="button"
               class="danger"
+              data-removes
+              data-after-removal="add"
               (click)="setActive(u, false)"
             >
               {{ 'identity.users.deactivate' | transloco }}
@@ -101,15 +104,23 @@ import { UserAccessTab } from './user-access';
               *appHasPermission="P.usersActivate"
               matButton="outlined"
               type="button"
+              data-removes
+              data-after-removal="add"
               (click)="setActive(u, true)"
             >
               {{ 'identity.users.activate' | transloco }}
             </button>
           }
-          <button matButton="outlined" type="button" [matMenuTriggerFor]="more">
+          <button
+            matButton="outlined"
+            type="button"
+            #moreMenu="matMenuTrigger"
+            [matMenuTriggerFor]="more"
+          >
             {{ 'common.actions' | transloco }}
             <mat-icon svgIcon="arrow_drop_down" iconPositionEnd />
           </button>
+          <!-- Closed first, so that the focus comes back to its button after the question. -->
           <mat-menu #more="matMenu" xPosition="before">
             @if (u.invitationPending) {
               <button
@@ -126,7 +137,7 @@ import { UserAccessTab } from './user-access';
                 *appHasPermission="P.usersResetPassword"
                 mat-menu-item
                 type="button"
-                (click)="resetPassword(u, true)"
+                (click)="moreMenu.closeMenu(); resetPassword(u, true)"
               >
                 {{ 'identity.users.resetWithLink' | transloco }}
               </button>
@@ -134,7 +145,7 @@ import { UserAccessTab } from './user-access';
                 *appHasPermission="P.usersResetPassword"
                 mat-menu-item
                 type="button"
-                (click)="resetPassword(u, false)"
+                (click)="moreMenu.closeMenu(); resetPassword(u, false)"
               >
                 {{ 'identity.users.resetWithTemporary' | transloco }}
               </button>
@@ -143,7 +154,7 @@ import { UserAccessTab } from './user-access';
               *appHasPermission="P.sessionsManage"
               mat-menu-item
               type="button"
-              (click)="revokeAccess(u)"
+              (click)="moreMenu.closeMenu(); revokeAccess(u)"
             >
               {{ 'identity.users.revokeAccess' | transloco }}
             </button>
@@ -338,6 +349,10 @@ export class UserDetailsPage implements OnInit {
   /** The user is the page. */
   protected readonly describe = (_: AuditEntry, column: string) =>
     column === 'UserId' ? [] : null;
+
+  constructor() {
+    focusAfterRemoval(this.user);
+  }
 
   ngOnInit(): void {
     this.load();

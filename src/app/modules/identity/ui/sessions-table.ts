@@ -8,6 +8,7 @@ import {
   LoadFailed,
   LoadedView,
   StatusBadge,
+  focusAfterRemoval,
   translationChanges,
 } from '@shared';
 import { SessionItem } from '../data-access/models';
@@ -44,7 +45,7 @@ import { SessionItem } from '../data-access/models';
             }
             @case ('actions') {
               @if (!row.isCurrent || allowEndCurrent()) {
-                <button matButton type="button" (click)="end.emit(row)">
+                <button matButton type="button" data-removes (click)="end.emit(row)">
                   {{ 'identity.sessions.end' | transloco }}
                 </button>
               }
@@ -85,6 +86,10 @@ export class SessionsTable {
       { field: 'actions', header: t('common.actions'), numeric: true },
     ];
   });
+
+  constructor() {
+    focusAfterRemoval(() => this.sessions().value());
+  }
 
   /** A short device label from the user agent: browser on system. */
   protected device(agent: string | null): string {
