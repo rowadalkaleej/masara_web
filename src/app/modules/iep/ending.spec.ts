@@ -4,6 +4,7 @@ import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { objectiveFragment } from '@core';
 import { ConfirmService } from '@shared';
 import { BehaviorSubject, EMPTY } from 'rxjs';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { IepEnding } from './data-access/ending-models';
 import { HistoryItem, Iep } from './data-access/models';
 import {
@@ -446,7 +447,11 @@ describe('changing the end date', () => {
     const page = await openPlan(activated);
     await choose(page, 'extend');
     await typeIn(page, 'new-end-date', '2999-01-31');
+    send(page, 'extend').focus();
     await page.click(send(page, 'extend'));
+    expectFocusWaitsOn('iep.ending.extend.send');
+    await page.click(page.button('common.cancel', dialog()!));
+    expect(dialog()).not.toBeNull();
     page.http.expectOne(`${IEP}/end-date`).flush(...CONFLICT);
     await page.render();
     page.http.expectOne(IEP).flush({ ...activated, endDate: '2998-01-31', version: 9 });

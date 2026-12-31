@@ -17,7 +17,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, SectionTitle } from '@shared';
+import { FormField, HasUnsavedChanges, SectionTitle, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepSettings } from '../data-access/models';
@@ -48,6 +48,7 @@ import {
     MatOption,
     MatSelect,
     SectionTitle,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
@@ -124,10 +125,10 @@ import {
             </div>
           }
           <div class="form-actions">
-            <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+            <button matButton type="button" [appWaits]="store.busy()" (click)="close()">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="store.busy()">
+            <button matButton="filled" type="submit" [appWaits]="store.busy()">
               {{ 'common.save' | transloco }}
             </button>
           </div>

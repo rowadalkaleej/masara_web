@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TestRequest } from '@angular/common/http/testing';
+import { expectFocusWaitsOn } from '@shared/testing';
 import {
   ReschedulingChoice,
   ReschedulingItem,
@@ -159,7 +160,9 @@ describe('the sessions that need rescheduling', () => {
   it('get a substitute with one tap, and then the next one is shown', async () => {
     const p = await open();
     await p.start();
+    p.buttonIn(p.dialog()!, 'Rami')!.focus();
     await p.press('Rami');
+    expectFocusWaitsOn('Rami');
     const sent = p.session('PUT', 'x1/substitute');
     expect(sent.request.body).toEqual({ userId: rami.id });
     expect(sent.request.headers.get('If-Match')).toBe('"7"');
@@ -238,6 +241,12 @@ describe('the sessions that need rescheduling', () => {
     await p.click(next);
     expect(document.activeElement).toBe(next);
     expect(isOff(next)).toBe(true);
+    // Nor can what is offered for the week before be chosen until then.
+    await p.press(`${OF}.notHeld`);
+    await p.press('Rami');
+    await p.click(p.day('Thursday'));
+    expect(p.dialog()!.querySelector('app-not-held-form')).toBeNull();
+    p.http.expectNone((r) => r.method === 'PUT');
     // A second press while it loads asks for nothing.
     await p.click(next);
     p.asked('GET', `${LIST}/x1`).flush(choice('x1', { startDate: '2026-04-12' }));

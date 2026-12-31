@@ -11,6 +11,7 @@ import {
   SCAN_FILE_ACCEPT,
   StoredFile,
   scanFileProblem,
+  WaitsDirective,
 } from '@shared';
 import { IepFile } from '../data-access/accommodation-models';
 import { FileKind, IepApi } from '../data-access/iep.api';
@@ -99,7 +100,15 @@ export class AttachedFileRecord {
 @Component({
   selector: 'app-attached-file',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AttachedFileRecord, FilePicker, FormField, IepNonePipe, MatButton],
+  imports: [
+    TranslocoPipe,
+    AttachedFileRecord,
+    FilePicker,
+    FormField,
+    IepNonePipe,
+    MatButton,
+    WaitsDirective,
+  ],
   template: `
     @let now = file();
     @let texts = keys().texts;
@@ -136,7 +145,7 @@ export class AttachedFileRecord {
           />
         </app-form-field>
         <div class="form-actions">
-          <button matButton="outlined" type="submit" [disabled]="store.busy()">
+          <button matButton="outlined" type="submit" [appWaits]="store.busy()">
             {{ texts + (now ? '.replace' : '.attach') | transloco }}
           </button>
         </div>

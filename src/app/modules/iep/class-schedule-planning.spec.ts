@@ -1,3 +1,4 @@
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { ScheduleDayChoice, ScheduleItem } from './data-access/class-schedule-models';
 import { OpenOptions, PAGE, openClassSchedule, words } from './testing/open-class-schedule';
 import {
@@ -111,8 +112,12 @@ describe('planning in the Class Schedule', () => {
 
     it('says why a session was refused after all, and offers anew', async () => {
       const p = await openCell(salem.id, [choice('v-salem-speech')]);
-      await p.click(p.buttonIn(p.dialog()!, 'Speech therapy'));
+      const service = p.buttonIn(p.dialog()!, 'Speech therapy')!;
+      service.focus();
+      await p.click(service);
+      expectFocusWaitsOn('Speech therapy');
       await p.answer('POST', '/places', { code: 'iep.sessions.teacher_full' }, 400);
+      expectFocusOn('Speech therapy');
       expect(words(p.dialog()!.querySelector('[role="alert"]'))).toBe(
         'iep.errors.sessions.teacher_full',
       );

@@ -15,7 +15,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, BranchContextService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
 import {
   ScheduleGroupChoice,
   ScheduleGroupSession,
@@ -44,6 +44,7 @@ import { IepRefusalParamsPipe } from '../ui/session-text';
     LocalNamePipe,
     MatIcon,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     <h3 #title tabindex="-1">{{ 'iep.classSchedule.group.title' | transloco }}</h3>
@@ -66,7 +67,7 @@ import { IepRefusalParamsPipe } from '../ui/session-text';
               @if (canChange()) {
                 <button
                   type="button"
-                  [disabled]="disabled()"
+                  [appWaits]="waits()"
                   [attr.aria-label]="
                     'iep.classSchedule.group.remove'
                       | transloco
@@ -104,7 +105,7 @@ import { IepRefusalParamsPipe } from '../ui/session-text';
                 </span>
                 <button
                   type="button"
-                  [disabled]="disabled()"
+                  [appWaits]="waits()"
                   [attr.aria-label]="
                     'iep.classSchedule.group.add'
                       | transloco
@@ -178,7 +179,7 @@ import { IepRefusalParamsPipe } from '../ui/session-text';
       color: var(--color-primary);
       cursor: pointer;
     }
-    button:disabled {
+    button[aria-disabled='true'] {
       border-color: transparent;
       background: var(--color-neutral-soft);
       color: var(--color-neutral);
@@ -197,7 +198,7 @@ export class PlacedGroup {
 
   readonly item = input.required<ScheduleItem>();
   /** Something else of the session is being saved. */
-  readonly disabled = input.required<boolean>();
+  readonly waits = input.required<boolean>();
   /** Something of the group is being saved, or no longer. */
   readonly saving = output<boolean>();
 

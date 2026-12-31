@@ -13,7 +13,13 @@ import { FormGroup } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, HasUnsavedChanges, translationChanges } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  HasUnsavedChanges,
+  translationChanges,
+  WaitsDirective,
+} from '@shared';
 import { Observable } from 'rxjs';
 import { IepGuardianView } from '../data-access/activation-models';
 import { IepApi } from '../data-access/iep.api';
@@ -102,7 +108,15 @@ export class GuardianViewForm extends SectionForm {
 @Component({
   selector: 'app-guardian-view-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, EditCard, GuardianViewForm, IepPersonPipe, MatButton],
+  imports: [
+    TranslocoPipe,
+    AppDatePipe,
+    EditCard,
+    GuardianViewForm,
+    IepPersonPipe,
+    MatButton,
+    WaitsDirective,
+  ],
   template: `
     @let v = view();
     <app-edit-card #card titleKey="iep.guardianView.title" [canEdit]="v.canChange">
@@ -130,7 +144,7 @@ export class GuardianViewForm extends SectionForm {
             <button
               matButton="outlined"
               type="button"
-              [disabled]="store.busy()"
+              [appWaits]="store.busy()"
               (click)="toggle(!v.isCancelledShown)"
             >
               {{

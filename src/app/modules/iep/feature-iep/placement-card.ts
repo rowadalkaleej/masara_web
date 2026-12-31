@@ -17,7 +17,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, HasUnsavedChanges, SectionTitle } from '@shared';
+import { FormField, HasUnsavedChanges, SectionTitle, WaitsDirective } from '@shared';
 import {
   IepPlacement,
   MAX_PERIODS_PER_WEEK,
@@ -48,6 +48,7 @@ import { PLACEMENT_TITLE } from './iep-titles';
     MatRadioButton,
     MatRadioGroup,
     SectionTitle,
+    WaitsDirective,
   ],
   template: `
     @let p = placement();
@@ -125,10 +126,10 @@ import { PLACEMENT_TITLE } from './iep-titles';
             </div>
           }
           <div class="form-actions">
-            <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+            <button matButton type="button" [appWaits]="store.busy()" (click)="close()">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="store.busy()">
+            <button matButton="filled" type="submit" [appWaits]="store.busy()">
               {{ 'common.save' | transloco }}
             </button>
           </div>

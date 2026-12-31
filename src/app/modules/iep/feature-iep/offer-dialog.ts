@@ -16,7 +16,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Loaded, LocalNamePipe } from '@shared';
+import { Loaded, LocalNamePipe, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
@@ -42,6 +42,7 @@ import { objectiveWords } from './offer-search';
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -76,10 +77,10 @@ import { objectiveWords } from './offer-search';
       </app-offer-finder>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
+      <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
         {{ 'common.cancel' | transloco }}
       </button>
-      <button matButton="outlined" type="button" mat-dialog-close="write" [disabled]="store.busy()">
+      <button matButton="outlined" type="button" mat-dialog-close="write" [appWaits]="store.busy()">
         {{ 'iep.ownText.write' | transloco }}
       </button>
     </mat-dialog-actions>

@@ -1,4 +1,5 @@
 import { objectiveFragment } from '@core';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { HistoryItem, Iep } from './data-access/models';
 import { IepCarryOver, IepToSettle, ObjectiveToCarry } from './data-access/next-models';
 import {
@@ -84,7 +85,10 @@ describe('preparing the next IEP', () => {
     const post = page.http.expectOne(NEXT);
     expect(post.request.method).toBe('POST');
     expect(post.request.body).toBeNull();
-    expect(page.button(PREPARE)!.disabled).toBe(true);
+    page.button(PREPARE)!.focus();
+    expectFocusWaitsOn(PREPARE);
+    await page.click(page.button(PREPARE));
+    expect(page.asked).toHaveLength(1);
     post.flush({ ...draft, id: 'i7' }, { status: 201, statusText: 'Created' });
     await page.render();
     expect(page.router.url).toBe('/iep/ieps/i7');

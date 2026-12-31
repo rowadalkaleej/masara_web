@@ -13,6 +13,7 @@ import {
   PageHeader,
   StudentAbovePipe,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -42,6 +43,7 @@ import { IEP_STYLES, IepStatusTag, IepStudentLinePipe, IepStudentNamePipe } from
     IepStudentLinePipe,
     MatButton,
     Skeleton,
+    WaitsDirective,
   ],
   providers: [IepStore, NewDrafts],
   template: `
@@ -97,7 +99,7 @@ import { IEP_STYLES, IepStatusTag, IepStudentLinePipe, IepStudentNamePipe } from
                 <button
                   matButton="outlined"
                   type="button"
-                  [disabled]="drafts.making()"
+                  [appWaits]="drafts.making()"
                   (click)="makeDraft()"
                 >
                   {{ 'iep.list.newDraft.open' | transloco }}
@@ -107,7 +109,7 @@ import { IEP_STYLES, IepStatusTag, IepStudentLinePipe, IepStudentNamePipe } from
                 <button
                   matButton="outlined"
                   type="button"
-                  [disabled]="drafts.making()"
+                  [appWaits]="drafts.making()"
                   (click)="drafts.prepareNext(i.id, outdated)"
                 >
                   {{ 'iep.next.prepare.open' | transloco }}
@@ -132,7 +134,7 @@ import { IEP_STYLES, IepStatusTag, IepStudentLinePipe, IepStudentNamePipe } from
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="drafts.making()"
+                [appWaits]="drafts.making()"
                 (click)="makeDraft()"
               >
                 {{ 'iep.list.newDraft.open' | transloco }}

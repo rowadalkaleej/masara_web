@@ -9,7 +9,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialogRef } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed, Loaded, LocalNamePipe, Tag } from '@shared';
+import { HasUnsavedChanges, LoadFailed, Loaded, LocalNamePipe, Tag, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { ObjectiveToCarry } from '../data-access/next-models';
@@ -38,6 +38,7 @@ import { Ticklist } from './ticklist';
     StopFacts,
     Tag,
     Ticklist,
+    WaitsDirective,
   ],
   template: `
     <app-dialog-frame
@@ -116,7 +117,7 @@ import { Ticklist } from './ticklist';
           extraAction
           matButton="outlined"
           type="button"
-          [disabled]="store.busy()"
+          [appWaits]="store.busy()"
           (click)="send([])"
         >
           {{ 'iep.carriedOver.objectives.none' | transloco }}

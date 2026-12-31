@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { IepSessionRecord, SessionChange } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import { CONFLICT } from './testing/open-iep';
@@ -144,7 +145,9 @@ describe('a change of a Complete session', () => {
   it('is sent to a Supervisor with the whole record, and then waits on top of the page', async () => {
     const page = await readyToSend(mine);
     expect(rows(dialog()!)).toEqual([`${ASKS}: ${CHANGE}before 7 / 10, ${CHANGE}after 8 / 10`]);
+    sendButton().focus();
     await page.click(sendButton());
+    expectFocusWaitsOn(`${CHANGE}propose.send`);
     const sent = page.http.expectOne(CHANGE_URL);
     expect(sent.request.method).toBe('POST');
     expect(sent.request.headers.get('If-Match')).toBe('"20"');

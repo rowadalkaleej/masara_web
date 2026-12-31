@@ -9,7 +9,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { ProgressReport } from '../data-access/report-models';
 import { ReportStore } from '../data-access/report.store';
@@ -38,6 +38,7 @@ const MAY: Record<ReasonedAct, (report: ProgressReport) => boolean> = {
     MatDialogTitle,
     TranslocoPipe,
     WrittenField,
+    WaitsDirective,
   ],
   template: `
     @let texts = 'iep.report.' + act + '.';
@@ -63,10 +64,10 @@ const MAY: Record<ReasonedAct, (report: ProgressReport) => boolean> = {
         />
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
           {{ texts + 'keep' | transloco }}
         </button>
-        <button matButton="filled" type="submit" class="danger" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" class="danger" [appWaits]="store.busy()">
           {{ texts + 'send' | transloco }}
         </button>
       </mat-dialog-actions>

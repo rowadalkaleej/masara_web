@@ -18,7 +18,7 @@ import {
 } from '@angular/material/dialog';
 import { NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { SessionChangeStore } from '../data-access/session-change.store';
 import { textControl } from '../feature-iep/controls';
@@ -47,6 +47,7 @@ import { LooseNotes, MissingParts } from './record-gaps';
     RecordFields,
     TranslocoPipe,
     WrittenField,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">{{ key() + 'title' | transloco }}</h2>
@@ -85,13 +86,14 @@ import { LooseNotes, MissingParts } from './record-gaps';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="!!store.step()">
+      <button matButton type="button" mat-dialog-close [appWaits]="!!store.step()">
         {{ 'iep.record.finish.back' | transloco }}
       </button>
       <button
         matButton="filled"
         type="button"
-        [disabled]="!store.count() || !!store.missing().length || !!store.step()"
+        [disabled]="!store.count() || !!store.missing().length"
+        [appWaits]="!!store.step()"
         [attr.aria-describedby]="store.count() ? null : 'nothing-differs'"
         (click)="send()"
       >

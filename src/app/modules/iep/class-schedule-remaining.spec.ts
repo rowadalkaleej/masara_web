@@ -1,3 +1,4 @@
+import { expectFocusWaitsOn } from '@shared/testing';
 import {
   ScheduleDayChoice,
   ScheduleToPlace,
@@ -133,7 +134,9 @@ describe('choosing the remaining days of the Class Schedule', () => {
       [true, 'classSchedule.why.dayOff'],
       [false, undefined],
     ]);
+    p.day('Tuesday')!.focus();
     await p.click(p.day('Tuesday'));
+    expectFocusWaitsOn('Tuesday');
     expect(p.asked('POST', '/places').request.body).toEqual({
       sessionServiceId: SALEM,
       day: TUESDAY,

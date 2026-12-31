@@ -13,7 +13,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { LanguageService, objectiveFragment } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { ConfirmService, HasUnsavedChanges, localText } from '@shared';
+import { ConfirmService, HasUnsavedChanges, localText, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -66,6 +66,7 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
     ReviewFlagForm,
     ReviewFlagView,
     RewordForm,
+    WaitsDirective,
   ],
   template: `
     @let o = objective();
@@ -132,13 +133,13 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
     } @else if (buttons().length || confirmsRule() || o.canDecide || o.canReopen || o.canRemove) {
       <div class="actions">
         @if (o.canDecide) {
-          <button matButton="filled" type="button" [disabled]="store.busy()" (click)="approve()">
+          <button matButton="filled" type="button" [appWaits]="store.busy()" (click)="approve()">
             {{ 'iep.ownText.approve' | transloco }}
             <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
           </button>
         }
         @if (confirmsRule()) {
-          <button matButton="filled" type="button" [disabled]="store.busy()" (click)="master()">
+          <button matButton="filled" type="button" [appWaits]="store.busy()" (click)="master()">
             {{ 'iep.actions.confirm.open' | transloco }}
             <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
           </button>
@@ -150,13 +151,13 @@ const BUTTONS: readonly { form: FormKind; key: string }[] = [
           </button>
         }
         @if (o.canReopen) {
-          <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="reopen()">
+          <button matButton="outlined" type="button" [appWaits]="store.busy()" (click)="reopen()">
             {{ 'iep.actions.reopen.open' | transloco }}
             <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
           </button>
         }
         @if (o.canRemove) {
-          <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="remove()">
+          <button matButton="outlined" type="button" [appWaits]="store.busy()" (click)="remove()">
             {{ (o.isPending ? 'iep.ownText.withdraw' : 'common.remove') | transloco }}
             <span class="cdk-visually-hidden">{{ o.performance | iepText }}</span>
           </button>

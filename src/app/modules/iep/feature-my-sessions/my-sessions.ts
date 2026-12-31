@@ -13,7 +13,14 @@ import { MatButton } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, PageHeader, Skeleton } from '@shared';
+import {
+  AppDatePipe,
+  LoadFailed,
+  LocalNamePipe,
+  PageHeader,
+  Skeleton,
+  WaitsDirective,
+} from '@shared';
 import { MySessionsStore } from '../data-access/my-sessions.store';
 import { IepSession, MyStudentSessions } from '../data-access/session-models';
 import { TodayStore } from '../data-access/today.store';
@@ -57,6 +64,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
     SessionsNeedingAction,
     StartRefusalAlert,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     @if (todayStore.running(); as running) {
@@ -113,7 +121,7 @@ import { SessionsNeedingAction } from './sessions-needing-action';
                             class="start"
                             [matButton]="way.alreadyHeld ? 'text' : 'outlined'"
                             type="button"
-                            [disabled]="!!todayStore.sending()"
+                            [appWaits]="!!todayStore.sending()"
                             (click)="start(one, way.alreadyHeld)"
                           >
                             {{ way.key | transloco }}

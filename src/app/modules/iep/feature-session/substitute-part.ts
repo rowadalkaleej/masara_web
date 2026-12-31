@@ -9,7 +9,7 @@ import {
 import { FormControl, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, Loaded, LoadFailed } from '@shared';
+import { HasUnsavedChanges, Loaded, LoadFailed, WaitsDirective } from '@shared';
 import { NotificationService } from '@core';
 import { IepApi } from '../data-access/iep.api';
 import { IepSessionRecord } from '../data-access/session-models';
@@ -22,7 +22,15 @@ import { IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
 @Component({
   selector: 'app-substitute-part',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IepIsolatedPipe, IepPersonPipe, LoadFailed, MatButton, MemberSelect, TranslocoPipe],
+  imports: [
+    IepIsolatedPipe,
+    IepPersonPipe,
+    LoadFailed,
+    MatButton,
+    MemberSelect,
+    TranslocoPipe,
+    WaitsDirective,
+  ],
   template: `
     @let s = session();
     <h3 #title tabindex="-1">{{ 'iep.record.substitute.title' | transloco }}</h3>
@@ -49,17 +57,22 @@ import { IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
           <p class="muted" role="status">{{ 'common.loading' | transloco }}</p>
         }
         <div class="actions">
-          <button matButton="outlined" type="button" [disabled]="!!store.step()" (click)="close()">
+          <button matButton="outlined" type="button" [appWaits]="!!store.step()" (click)="close()">
             {{ 'common.cancel' | transloco }}
           </button>
-          <button matButton="filled" type="submit" [disabled]="!iep.value() || !!store.step()">
+          <button
+            matButton="filled"
+            type="submit"
+            [disabled]="!iep.value()"
+            [appWaits]="!!store.step()"
+          >
             {{ 'common.save' | transloco }}
           </button>
         </div>
       </form>
     } @else {
       <div class="actions">
-        <button matButton="outlined" type="button" [disabled]="!!store.step()" (click)="open()">
+        <button matButton="outlined" type="button" [appWaits]="!!store.step()" (click)="open()">
           {{
             (s.substitute ? 'iep.record.substitute.change' : 'iep.record.substitute.set')
               | transloco
@@ -69,7 +82,7 @@ import { IepIsolatedPipe, IepPersonPipe } from '../ui/iep-ui';
           <button
             matButton="outlined"
             type="button"
-            [disabled]="!!store.step()"
+            [appWaits]="!!store.step()"
             (click)="send(null)"
           >
             {{ 'iep.record.substitute.takeOff' | transloco }}

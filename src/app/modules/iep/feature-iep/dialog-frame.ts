@@ -18,6 +18,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { WaitsDirective } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { leadTo } from '../ui/iep-ui';
 
@@ -35,6 +36,7 @@ import { leadTo } from '../ui/iep-ui';
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">{{ titleKey() | transloco }}</h2>
@@ -52,14 +54,15 @@ import { leadTo } from '../ui/iep-ui';
           <span id="dialog-blocked">{{ why | transloco }}</span>
         }
         <ng-content select="[extraAction]" />
-        <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
           {{ dismissKey() | transloco }}
         </button>
         <button
           matButton="filled"
           type="submit"
           [class.danger]="danger()"
-          [disabled]="!ready() || !!blockedKey() || store.busy()"
+          [disabled]="!ready() || !!blockedKey()"
+          [appWaits]="store.busy()"
           [attr.aria-describedby]="blockedKey() ? 'dialog-blocked' : null"
         >
           {{ sendKey() | transloco }}

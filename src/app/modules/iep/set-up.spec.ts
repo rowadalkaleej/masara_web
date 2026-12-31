@@ -1,3 +1,4 @@
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { IepEntry } from './data-access/models';
 import {
   draft,
@@ -87,6 +88,21 @@ describe('the first screen of a new Draft IEP', () => {
     expect(start(page).disabled).toBe(false);
   });
 
+  it('has the focus on the button of the age ranges again once one was chosen', async () => {
+    const page = await openSetUp(draft, options);
+    await page.click(page.button('iep.setUp.changeRange'));
+    const primary = page.button('Primary', page.el.querySelector('.ranges')!)!;
+    primary.focus();
+    await page.click(primary);
+    expectFocusWaitsOn('iep.setUp.changeRange');
+    page.http.expectOne(`${IEP}/age-range`).flush({ iep: inPrimary, otherTemplate: null });
+    await page.render();
+    expectFocusWaitsOn('iep.setUp.changeRange');
+    page.http.expectOne(SET_UP).flush(primaryOptions);
+    await page.render();
+    expectFocusOn('iep.setUp.changeRange');
+  });
+
   it('marks another age range as the choice of a Supervisor', async () => {
     const page = await openSetUp(draft, options);
     const request = await choosePrimary(page, null);
@@ -159,7 +175,9 @@ describe('the question about the template of another age range', () => {
 
   it('switches the template when the answer is yes', async () => {
     const page = await openAsking();
+    page.button('iep.setUp.question.yes')!.focus();
     await page.click(page.button('iep.setUp.question.yes'));
+    expectFocusWaitsOn('iep.setUp.question.yes');
     const put = page.http.expectOne(`${IEP}/template`);
     expect(put.request.body).toEqual({ templateId: 't2' });
     expect(put.request.headers.get('If-Match')).toBe('"6"');
@@ -168,6 +186,7 @@ describe('the question about the template of another age range', () => {
     expect(question(page)).toBeNull();
     expect(chosen(page)).toEqual(['Primary template']);
     expect(start(page).disabled).toBe(false);
+    expectFocusOn('iep.setUp.title');
   });
 
   it('still asks when the switch failed', async () => {
@@ -224,13 +243,15 @@ describe('the question about the template of another age range', () => {
 
   it('is worked out again when somebody else changed the IEP meanwhile', async () => {
     const page = await openSetUp(draft, options);
+    start(page).focus();
     await page.click(start(page));
     page.http.expectOne(`${IEP}/start`).flush(...CONFLICT);
     await page.render();
     page.http.expectOne(IEP).flush(inPrimary);
     await page.render();
     expect(page.el.querySelector('[role=alert]')!.textContent).toContain('iep.errors.conflict');
-    expect(start(page).disabled).toBe(true);
+    // What is offered is read again.
+    expectFocusWaitsOn('iep.setUp.start');
     page.http.expectOne(SET_UP).flush(primaryOptions);
     await page.render();
     expect(question(page)).not.toBeNull();

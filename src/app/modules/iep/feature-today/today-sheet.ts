@@ -23,7 +23,7 @@ import { MatIcon } from '@angular/material/icon';
 import { Router } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LocalNamePipe } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, WaitsDirective } from '@shared';
 import { IepSession, NotHeldReason } from '../data-access/session-models';
 import { StartRefusal, blockedOf } from '../data-access/start-refusal';
 import { TodayRow } from '../data-access/today-models';
@@ -65,6 +65,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
     NotHeldForm,
     StartRefusalAlert,
     TranslocoPipe,
+    WaitsDirective,
   ],
   providers: [{ provide: NotHeldStep, useExisting: forwardRef(() => TodaySheet) }],
   template: `
@@ -132,7 +133,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
           class="start"
           matButton="filled"
           type="button"
-          [disabled]="!!step()"
+          [appWaits]="!!step()"
           (click)="start()"
         >
           <mat-icon svgIcon="play_arrow" aria-hidden="true" />
@@ -158,7 +159,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="!!step()"
+                [appWaits]="!!step()"
                 (click)="enterAsHeld(one.session)"
               >
                 {{ 'iep.record.alreadyHeld' | transloco }}
@@ -172,7 +173,7 @@ export type TodaySheetResult = 'started' | 'notHeld';
                 matButton="outlined"
                 type="button"
                 [id]="notHeldId(one.session.id)"
-                [disabled]="!!step()"
+                [appWaits]="!!step()"
                 (click)="openNotHeld(one.session.id)"
               >
                 {{ 'iep.record.notHeld.open' | transloco }}

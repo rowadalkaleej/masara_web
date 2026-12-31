@@ -26,6 +26,8 @@ import {
   translationChanges,
   StudentAbovePipe,
   Skeleton,
+  WaitsDirective,
+  focusAfterRemoval,
 } from '@shared';
 import { map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -77,6 +79,7 @@ interface Card {
     MatButton,
     Skeleton,
     TitleActions,
+    WaitsDirective,
   ],
   providers: [EndActions],
   template: `
@@ -132,8 +135,11 @@ interface Card {
           <button
             matButton="outlined"
             type="button"
+            data-after-removal="add"
+            data-removal-list="ranges"
             [attr.aria-expanded]="choosing()"
-            [disabled]="!ready() || store.busy()"
+            [disabled]="offered.failed()"
+            [appWaits]="offered.loading() || store.busy()"
             (click)="choosing.set(!choosing())"
           >
             {{ rangeButton() | transloco }}
@@ -145,6 +151,7 @@ interface Card {
               <button
                 [matButton]="r.id === i.ageRange?.id ? 'filled' : 'outlined'"
                 type="button"
+                data-removes="ranges"
                 [attr.aria-pressed]="r.id === i.ageRange?.id"
                 (click)="chooseRange(r)"
               >
@@ -177,7 +184,8 @@ interface Card {
               <button
                 matButton="filled"
                 type="button"
-                [disabled]="store.busy()"
+                [appWaits]="store.busy()"
+                data-removes
                 (click)="useTemplate(other.id)"
               >
                 {{ 'iep.setUp.question.yes' | transloco: { name: nameOf(other) } }}
@@ -185,7 +193,8 @@ interface Card {
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="store.busy()"
+                [appWaits]="store.busy()"
+                data-removes
                 (click)="question.set(null)"
               >
                 {{ 'iep.setUp.question.no' | transloco: { name: nameOf(i.template) } }}
@@ -225,7 +234,8 @@ interface Card {
           <button
             matButton="filled"
             type="button"
-            [disabled]="!ready() || !!question() || store.busy()"
+            [disabled]="offered.failed() || !!question()"
+            [appWaits]="offered.loading() || store.busy()"
             [attr.aria-describedby]="question() ? 'answer-first' : null"
             (click)="start()"
           >
@@ -323,7 +333,6 @@ export class IepSetUp implements HasUnsavedChanges {
       this.question.set(this.openQuestion(options));
     },
   );
-  protected readonly ready = computed(() => !this.offered.loading() && !this.offered.failed());
 
   /** Nobody has pressed start yet. */
   protected readonly isNew = computed(() => {
@@ -369,6 +378,7 @@ export class IepSetUp implements HasUnsavedChanges {
   });
 
   constructor() {
+    focusAfterRemoval(() => [this.choosing(), this.question()]);
     effect(() => {
       this.store.outdated();
       untracked(() => {

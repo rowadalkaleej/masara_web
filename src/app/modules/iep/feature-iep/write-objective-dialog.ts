@@ -26,6 +26,7 @@ import {
   ListSelect,
   Loaded,
   LocalNamePipe,
+  WaitsDirective,
 } from '@shared';
 import { merge } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
@@ -56,6 +57,7 @@ const ACADEMIC = 'ACD';
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -108,10 +110,10 @@ const ACADEMIC = 'ACD';
         <app-wording-fields [form]="wording" idSuffix="new" [showsMissing]="sent()" />
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="store.busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ 'iep.ownText.send' | transloco }}
         </button>
       </mat-dialog-actions>

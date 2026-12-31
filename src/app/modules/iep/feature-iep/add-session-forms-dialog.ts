@@ -15,7 +15,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, Loaded, LocalNamePipe } from '@shared';
+import { HasUnsavedChanges, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
 import { OfferedSessionForm } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -38,6 +38,7 @@ import { OFFERED_STYLES } from './ticklist';
     MatDialogClose,
     MatDialogContent,
     MatDialogTitle,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'iep.sessionForms.add.title' | transloco }}</h2>
@@ -69,7 +70,7 @@ import { OFFERED_STYLES } from './ticklist';
                   <button
                     matButton="outlined"
                     type="button"
-                    [disabled]="store.busy()"
+                    [appWaits]="store.busy()"
                     (click)="add(f, name)"
                   >
                     {{ 'iep.sessionForms.add.send' | transloco }}

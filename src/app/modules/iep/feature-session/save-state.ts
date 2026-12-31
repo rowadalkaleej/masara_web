@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, output } from '@a
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { WaitsDirective } from '@shared';
 import { SessionRecordStore } from '../data-access/session-record.store';
 
 /** Whether all is saved while a session is recorded, and what there is to do when it is not. */
 @Component({
   selector: 'app-save-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, MatIcon, TranslocoPipe],
+  imports: [MatButton, MatIcon, TranslocoPipe, WaitsDirective],
   template: `
     <span class="saved" [class.failing]="problem()">
       <mat-icon class="masara-icon-sm" [svgIcon]="icon()" aria-hidden="true" />
@@ -22,7 +23,7 @@ import { SessionRecordStore } from '../data-access/session-record.store';
         {{ 'iep.record.conflict.show' | transloco }}
       </button>
     } @else if (store.failing()) {
-      <button matButton type="button" [disabled]="store.saving()" (click)="store.tryNow()">
+      <button matButton type="button" [appWaits]="store.saving()" (click)="store.tryNow()">
         {{ 'iep.record.saveNow' | transloco }}
       </button>
     }

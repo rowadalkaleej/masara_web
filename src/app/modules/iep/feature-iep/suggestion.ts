@@ -12,7 +12,15 @@ import { MatButton } from '@angular/material/button';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, ConfirmService, FormField, HasUnsavedChanges, Tag, TagTone } from '@shared';
+import {
+  AppDatePipe,
+  ConfirmService,
+  FormField,
+  HasUnsavedChanges,
+  Tag,
+  TagTone,
+  WaitsDirective,
+} from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep, NOTE_MAX, OwnTextState } from '../data-access/models';
@@ -100,7 +108,15 @@ export class SuggestionFacts {
 @Component({
   selector: 'app-suggestion-decision',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, FormField, MatButton, MatFormField, MatInput],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    FormField,
+    MatButton,
+    MatFormField,
+    MatInput,
+    WaitsDirective,
+  ],
   template: `
     @if (error(); as e) {
       <div class="alert alert-danger" role="alert">{{ e | transloco }}</div>
@@ -127,17 +143,17 @@ export class SuggestionFacts {
           </mat-form-field>
         </app-form-field>
         <div class="form-actions">
-          <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+          <button matButton type="button" [appWaits]="store.busy()" (click)="close()">
             {{ 'common.cancel' | transloco }}
           </button>
-          <button matButton="filled" type="submit" class="danger" [disabled]="store.busy()">
+          <button matButton="filled" type="submit" class="danger" [appWaits]="store.busy()">
             {{ 'iep.services.actions.reject.send' | transloco }}
           </button>
         </div>
       </form>
     } @else {
       <div class="actions">
-        <button matButton="filled" type="button" [disabled]="store.busy()" (click)="approve()">
+        <button matButton="filled" type="button" [appWaits]="store.busy()" (click)="approve()">
           {{ textKey() + '.approve' | transloco }}
           <span class="cdk-visually-hidden">{{ name() }}</span>
         </button>

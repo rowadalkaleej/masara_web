@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { LanguageService } from '@core';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { IepCalendar, IepPrint, IepWeek } from './data-access/print-models';
 import {
   activated,
@@ -118,8 +119,9 @@ describe('printing an IEP', () => {
     page.http.expectNone(PRINT);
     page.http.expectNone(IEP);
 
+    page.button('iep.print.prepare')!.focus();
     await page.click(page.button('iep.print.prepare'));
-    expect(page.button('iep.print.prepare')!.disabled).toBe(true);
+    expectFocusWaitsOn('iep.print.prepare');
     page.http.expectOne(PRINT).flush(onPaper);
     await page.render();
     expect(document.activeElement).toBe(page.el.querySelector('.head h2'));
@@ -170,13 +172,16 @@ describe('printing an IEP', () => {
 
   it('says why it was refused, and can be asked again', async () => {
     const page = await openIep('/iep/ieps/i1/print');
+    page.button('iep.print.prepare')!.focus();
     await page.click(page.button('iep.print.prepare'));
     page.http
       .expectOne(PRINT)
       .flush({ code: 'iep.ieps.supervisor_only' }, { status: 403, statusText: 'Forbidden' });
     await page.render();
     expect(words(page.el.querySelector('[role=alert]'))).toBe('iep.print.supervisorOnly');
-    expect(page.button('iep.print.prepare')!.disabled).toBe(false);
+    expectFocusOn('iep.print.prepare');
+    await page.click(page.button('iep.print.prepare'));
+    page.http.expectOne(PRINT);
   });
 
   it('has the head, and every part with something in it in the order of the IEP', async () => {

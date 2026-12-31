@@ -1,6 +1,7 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { ProgressReport, ReportContent } from './data-access/report-models';
 import { sara } from './testing/iep-data';
 import { API, CONFLICT, openIep } from './testing/open-iep';
@@ -720,6 +721,25 @@ describe('a published report is withdrawn', () => {
     // What was written about it can still be read.
     expect(page.el.querySelector('.discussion a')!.getAttribute('href')).toBe('/conversations/c1');
     expect(page.button(OPEN)).toBeUndefined();
+  });
+
+  it('keeps the focus on its button when no answer came, and is sent again from there', async () => {
+    const page = await open(publishedForSupervisor);
+    await page.click(page.button(OPEN));
+    await page.write('withdraw-reason', 'Wrong results');
+    const send = page.button('iep.report.withdraw.send', dialog()!)!;
+    send.focus();
+    await page.click(send);
+    expectFocusWaitsOn('iep.report.withdraw.send');
+    await page.click(page.button('iep.report.withdraw.keep', dialog()!));
+    expect(dialog()).not.toBeNull();
+    page.http
+      .expectOne(`${REPORT}/withdraw`)
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    expectFocusOn('iep.report.withdraw.send');
+    await page.click(send);
+    page.http.expectOne(`${REPORT}/withdraw`);
   });
 
   it('says that the Draft of an updated version goes with it', async () => {

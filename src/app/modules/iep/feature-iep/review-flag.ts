@@ -11,7 +11,7 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, Tag, translationChanges } from '@shared';
+import { AppDatePipe, HasUnsavedChanges, Tag, translationChanges, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepObjective, NOTE_MAX, ReviewFlag } from '../data-access/models';
@@ -129,7 +129,7 @@ export class ReviewFlagView {
 @Component({
   selector: 'app-review-flag-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, ReactiveFormsModule, TranslocoPipe, WrittenField],
+  imports: [MatButton, ReactiveFormsModule, TranslocoPipe, WrittenField, WaitsDirective],
   template: `
     @let key = 'iep.review.' + action();
     @if (error(); as e) {
@@ -150,10 +150,10 @@ export class ReviewFlagView {
         [required]="true"
       />
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ key + '.send' | transloco }}
         </button>
       </div>

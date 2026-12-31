@@ -10,7 +10,7 @@ import {
 import { FormControl } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges } from '@shared';
+import { HasUnsavedChanges, WaitsDirective } from '@shared';
 import { map } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -40,7 +40,7 @@ export function leftToTakeOver(
 @Component({
   selector: 'app-take-over-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, IepPersonPipe, IepTextPipe, MemberSelect, MatButton],
+  imports: [TranslocoPipe, IepPersonPipe, IepTextPipe, MemberSelect, MatButton, WaitsDirective],
   template: `
     @let previous = changed().previousProvider | iepPerson;
     @if (error(); as e) {
@@ -65,10 +65,10 @@ export function leftToTakeOver(
         </button>
       </fieldset>
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ 'iep.services.takeOver.later' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="store.busy()">
+        <button matButton="filled" type="submit" [appWaits]="store.busy()">
           {{ 'iep.services.takeOver.send' | transloco }}
         </button>
       </div>

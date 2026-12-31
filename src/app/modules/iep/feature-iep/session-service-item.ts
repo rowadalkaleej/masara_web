@@ -2,8 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -14,7 +12,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, LocalNamePipe, Tag, translationChanges } from '@shared';
+import { HasUnsavedChanges, LocalNamePipe, Tag, translationChanges, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { IepCareTeamMember } from '../data-access/models';
@@ -50,6 +48,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
     SessionServiceForm,
     Tag,
     TakeOverForm,
+    WaitsDirective,
   ],
   template: `
     @let s = service();
@@ -133,10 +132,9 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
         }
         @if (canAddSession()) {
           <button
-            #adder
             matButton="outlined"
             type="button"
-            [disabled]="store.busy()"
+            [appWaits]="store.busy()"
             (click)="addSession()"
           >
             {{ 'iep.sessions.add' | transloco }}
@@ -144,7 +142,7 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
           </button>
         }
         @if (canRemove()) {
-          <button matButton="outlined" type="button" [disabled]="store.busy()" (click)="remove()">
+          <button matButton="outlined" type="button" [appWaits]="store.busy()" (click)="remove()">
             {{ 'common.remove' | transloco }}
             <span class="cdk-visually-hidden">{{ s.service | localName }}</span>
           </button>
@@ -157,7 +155,6 @@ const ACTIONS: readonly SessionAction[] = ['provider', 'total', 'end'];
 export class SessionServiceItem implements HasUnsavedChanges {
   private readonly api = inject(IepApi);
   private readonly language = inject(LanguageService);
-  private readonly injector = inject(Injector);
   private readonly transloco = inject(TranslocoService);
   private readonly translations = translationChanges();
   protected readonly store = inject(IepStore);
@@ -173,7 +170,6 @@ export class SessionServiceItem implements HasUnsavedChanges {
   protected readonly titleId = computed(() => partTitleId(this.service().id));
   protected readonly iepEnded = computed(() => !!this.store.iep()?.ended);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
-  private readonly adder = viewChild('adder', { read: ElementRef<HTMLElement> });
   private readonly editor = viewChild(SessionServiceForm);
   private readonly action = viewChild(ServiceActionForm);
   private readonly takeOver = viewChild(TakeOverForm);
@@ -228,8 +224,6 @@ export class SessionServiceItem implements HasUnsavedChanges {
     this.notAdded.set(null);
     this.store.save((iep) => this.api.addExtraSession(iep, id), {
       saidKey: 'iep.sessions.added',
-      done: () =>
-        afterNextRender(() => this.adder()?.nativeElement.focus(), { injector: this.injector }),
       refused: (key) => this.notAdded.set(key),
       stillShown: (iep) => !!sessionServiceOf(iep, id),
     });

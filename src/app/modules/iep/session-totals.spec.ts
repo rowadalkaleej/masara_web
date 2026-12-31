@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NotificationService } from '@core';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { Iep } from './data-access/models';
 import { IepSessionService } from './data-access/service-models';
 import { completed, readOnly, speech, started } from './testing/iep-data';
@@ -34,7 +35,9 @@ describe('an extra session', () => {
   it('is added with one press, says so, and is counted in the total', async () => {
     const page = await openPlan(withService({}));
     expect(total(page)).toBe('24 · iep.services.calculated');
+    page.button(ADD, item(page))!.focus();
     await page.click(page.button(ADD, item(page)));
+    expectFocusWaitsOn(ADD);
     const post = page.http.expectOne(`${SERVICE}/sessions`);
     expect(post.request.method).toBe('POST');
     expect(post.request.headers.get('If-Match')).toBe('"7"');
@@ -46,7 +49,7 @@ describe('an extra session', () => {
       'iep.sessions.added',
     );
     // For the next one.
-    expect(document.activeElement).toBe(page.button(ADD, item(page)));
+    expectFocusOn(ADD);
   });
 
   it('is not offered on a Draft, on a service or an IEP that ended, nor to who only reads', async () => {

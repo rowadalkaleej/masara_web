@@ -18,6 +18,7 @@ import {
   HasUnsavedChanges,
   ListSelect,
   Loaded,
+  WaitsDirective,
 } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -36,6 +37,7 @@ import { PresentLevelFields, levelTexts, presentLevelForm } from './present-leve
     ListSelect,
     PresentLevelFields,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     @if (place.opened()) {
@@ -60,10 +62,10 @@ import { PresentLevelFields, levelTexts, presentLevelForm } from './present-leve
         </app-form-field>
         <app-present-level-fields [form]="form" idSuffix="new" />
         <div class="form-actions">
-          <button matButton type="button" [disabled]="store.busy()" (click)="close()">
+          <button matButton type="button" [appWaits]="store.busy()" (click)="close()">
             {{ 'common.cancel' | transloco }}
           </button>
-          <button matButton="filled" type="submit" [disabled]="store.busy()">
+          <button matButton="filled" type="submit" [appWaits]="store.busy()">
             {{ 'common.save' | transloco }}
           </button>
         </div>

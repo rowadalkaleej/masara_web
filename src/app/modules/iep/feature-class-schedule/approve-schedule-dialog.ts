@@ -9,7 +9,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe } from '@shared';
+import { LocalNamePipe, WaitsDirective } from '@shared';
 import { PlaceProblem } from '../data-access/class-schedule-models';
 import { leftOf } from '../data-access/class-schedule-view';
 import {
@@ -40,6 +40,7 @@ const HAS_PROBLEMS = 'iep.class_schedule.has_problems';
     MatDialogContent,
     MatDialogTitle,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -106,11 +107,11 @@ const HAS_PROBLEMS = 'iep.class_schedule.has_problems';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close [disabled]="saving()">
+      <button matButton type="button" mat-dialog-close [appWaits]="saving()">
         {{ (problems() ? 'common.close' : 'common.cancel') | transloco }}
       </button>
       @if (!problems()) {
-        <button matButton="filled" type="button" [disabled]="saving()" (click)="approve()">
+        <button matButton="filled" type="button" [appWaits]="saving()" (click)="approve()">
           {{ 'iep.classSchedule.approve.open' | transloco }}
         </button>
       }

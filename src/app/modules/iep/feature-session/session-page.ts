@@ -15,7 +15,15 @@ import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LocalNamePipe, PageHeader, Tag, PageAbove } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  LocalNamePipe,
+  PageHeader,
+  Tag,
+  PageAbove,
+  WaitsDirective,
+} from '@shared';
 import { RecordEditing } from '../data-access/record-editing';
 import { NotSent, SessionChangeStore } from '../data-access/session-change.store';
 import { SessionFilesStore } from '../data-access/session-files.store';
@@ -90,6 +98,7 @@ import { SubstitutePart } from './substitute-part';
     Tag,
     TranslocoPipe,
     WaitingChange,
+    WaitsDirective,
   ],
   providers: [
     SessionRecordStore,
@@ -259,7 +268,7 @@ import { SubstitutePart } from './substitute-part';
                   class="start"
                   matButton="filled"
                   type="button"
-                  [disabled]="!!store.step()"
+                  [appWaits]="!!store.step()"
                   (click)="start(false)"
                 >
                   <mat-icon svgIcon="play_arrow" aria-hidden="true" />
@@ -270,7 +279,7 @@ import { SubstitutePart } from './substitute-part';
                 <button
                   matButton="outlined"
                   type="button"
-                  [disabled]="!!store.step()"
+                  [appWaits]="!!store.step()"
                   (click)="start(true)"
                 >
                   {{ 'iep.record.alreadyHeld' | transloco }}
@@ -281,7 +290,7 @@ import { SubstitutePart } from './substitute-part';
                   #notHeldButton
                   matButton="outlined"
                   type="button"
-                  [disabled]="!!store.step()"
+                  [appWaits]="!!store.step()"
                   (click)="place.open('notHeld')"
                 >
                   {{ 'iep.record.notHeld.open' | transloco }}
@@ -291,7 +300,7 @@ import { SubstitutePart } from './substitute-part';
                 <button
                   matButton="outlined"
                   type="button"
-                  [disabled]="!!store.step()"
+                  [appWaits]="!!store.step()"
                   (click)="setBack()"
                 >
                   {{ 'iep.record.notHeld.setBack' | transloco }}
@@ -301,7 +310,7 @@ import { SubstitutePart } from './substitute-part';
                 <button
                   matButton="outlined"
                   type="button"
-                  [disabled]="!!store.step()"
+                  [appWaits]="!!store.step()"
                   (click)="change.open()"
                 >
                   {{

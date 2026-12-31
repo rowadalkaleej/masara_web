@@ -17,7 +17,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
 import {
   ScheduleService,
   ScheduleStudent,
@@ -79,6 +79,7 @@ interface Refusal {
     PlannedCount,
     ScheduleDays,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title cdkFocusInitial tabindex="-1">
@@ -135,11 +136,7 @@ interface Refusal {
           </button>
         }
         @if (showsDays() || !s.entry.suggestedDay) {
-          <app-schedule-days
-            [days]="days()"
-            [disabled]="isBusy()"
-            (picked)="place(s.entry, $event)"
-          />
+          <app-schedule-days [days]="days()" [waits]="isBusy()" (picked)="place(s.entry, $event)" />
         }
       } @else if (list.value(); as left) {
         <app-planned-count #now tabindex="-1" [placed]="placed()" [left]="left.length" />
@@ -148,25 +145,18 @@ interface Refusal {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" class="close" mat-dialog-close [disabled]="saving()">
+      <button matButton type="button" class="close" mat-dialog-close [appWaits]="saving()">
         {{ 'common.close' | transloco }}
       </button>
       @if (!list.failed() && shown(); as s) {
-        <button
-          matButton="outlined"
-          disabledInteractive
-          type="button"
-          [disabled]="isBusy()"
-          (click)="leave(s.entry)"
-        >
+        <button matButton="outlined" type="button" [appWaits]="isBusy()" (click)="leave(s.entry)">
           {{ 'iep.classSchedule.remaining.leave' | transloco }}
         </button>
         @if (s.entry.suggestedDay; as day) {
           <button
             matButton="filled"
-            disabledInteractive
             type="button"
-            [disabled]="isBusy()"
+            [appWaits]="isBusy()"
             (click)="place(s.entry, day)"
           >
             {{ 'iep.classSchedule.remaining.accept' | transloco }}

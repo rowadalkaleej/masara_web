@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { IEP_STUDENT_LINKS } from './iep.extensions';
 import { draft, summary } from './testing/iep-data';
 import { API, TEAM, openIep, readOnlyTeam } from './testing/open-iep';
@@ -87,11 +88,12 @@ describe("the student's IEPs", () => {
     it('makes a new Draft after a question that says what it is made from, and opens it', async () => {
       const page = await openList([cancelled, { ...cancelled, id: 'i0', canMakeNewDraft: false }]);
       expect(page.el.querySelectorAll('.card button')).toHaveLength(1);
+      page.button(NEW)!.focus();
       await page.click(page.button(NEW));
       expect(page.asked[0].messageKey).toBe('iep.list.newDraft.message');
       const post = page.http.expectOne({ method: 'POST', url: LIST });
       expect(post.request.body).toBeNull();
-      expect(page.button(NEW)!.disabled).toBe(true);
+      expectFocusWaitsOn(NEW);
       post.flush({ ...draft, id: 'i7' }, { status: 201, statusText: 'Created' });
       // The page of the IEP is loaded first, which takes longer on a busy computer.
       await arrivedAt(page, '/iep/ieps/i7');

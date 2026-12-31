@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, HasUnsavedChanges, todayIn } from '@shared';
+import { DateField, FormField, HasUnsavedChanges, todayIn, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -48,6 +48,7 @@ export const ACTION_RIGHTS = {
     MatButton,
     MatFormField,
     MatInput,
+    WaitsDirective,
   ],
   template: `
     @let id = objective().id;
@@ -123,7 +124,7 @@ export const ACTION_RIGHTS = {
         </app-form-field>
       }
       <div class="form-actions">
-        <button matButton type="button" [disabled]="store.busy()" (click)="closed.emit()">
+        <button matButton type="button" [appWaits]="store.busy()" (click)="closed.emit()">
           {{ 'common.cancel' | transloco }}
         </button>
         @if (action() !== 'responsible' || candidates().length) {
@@ -131,7 +132,7 @@ export const ACTION_RIGHTS = {
             matButton="filled"
             type="submit"
             [class.danger]="action() === 'stop' || action() === 'reject'"
-            [disabled]="store.busy()"
+            [appWaits]="store.busy()"
           >
             {{ 'iep.actions.' + action() + '.send' | transloco }}
           </button>

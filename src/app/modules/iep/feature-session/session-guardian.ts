@@ -10,7 +10,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded } from '@shared';
+import { LoadFailed, Loaded, WaitsDirective } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepSessionRecord } from '../data-access/session-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
@@ -19,7 +19,7 @@ import { SessionRecordStore } from '../data-access/session-record.store';
 @Component({
   selector: 'app-session-guardian',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LoadFailed, MatButton, RouterLink, TranslocoPipe],
+  imports: [LoadFailed, MatButton, RouterLink, TranslocoPipe, WaitsDirective],
   template: `
     @let s = session();
     <section class="card">
@@ -41,7 +41,7 @@ import { SessionRecordStore } from '../data-access/session-record.store';
           <button
             matButton="outlined"
             type="button"
-            [disabled]="!!store.step()"
+            [appWaits]="!!store.step()"
             (click)="store.setGuardianView(!s.isHiddenFromGuardian)"
           >
             {{ 'iep.record.guardian.' + (s.isHiddenFromGuardian ? 'show' : 'hide') | transloco }}

@@ -21,7 +21,7 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { RouterLink } from '@angular/router';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, Loaded, LocalNamePipe } from '@shared';
+import { AppDatePipe, LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { ScheduleRefusal } from '../data-access/class-schedule-models';
 import { CHANGED_MEANWHILE, scheduleErrorKey } from '../data-access/class-schedule.store';
@@ -89,6 +89,7 @@ interface Refusal {
     RouterLink,
     ScheduleDays,
     TranslocoPipe,
+    WaitsDirective,
   ],
   providers: [{ provide: NotHeldStep, useExisting: forwardRef(() => RescheduleDialog) }],
   template: `
@@ -135,7 +136,8 @@ interface Refusal {
                   <button
                     matButton="outlined"
                     type="button"
-                    [disabled]="!!who.refusal || isBusy()"
+                    [disabled]="!!who.refusal"
+                    [appWaits]="isBusy()"
                     (click)="setTeacher(who)"
                   >
                     <bdi>{{ who.person | iepPerson }}</bdi>
@@ -185,13 +187,7 @@ interface Refusal {
             >
               {{ 'iep.sessions.week.previous' | transloco }}
             </button>
-            <button
-              matButton
-              disabledInteractive
-              type="button"
-              [disabled]="isBusy()"
-              (click)="turn(7)"
-            >
+            <button matButton type="button" [appWaits]="isBusy()" (click)="turn(7)">
               {{ 'iep.sessions.week.next' | transloco }}
             </button>
             @if (isFirstWeek()) {
@@ -206,8 +202,8 @@ interface Refusal {
               }}
             </p>
           }
-          <app-schedule-days [days]="days()" [disabled]="isBusy()" (picked)="setDay($event)" />
-          <button matButton="outlined" type="button" [disabled]="isBusy()" (click)="mark()">
+          <app-schedule-days [days]="days()" [waits]="isBusy()" (picked)="setDay($event)" />
+          <button matButton="outlined" type="button" [appWaits]="isBusy()" (click)="mark()">
             {{ 'iep.rescheduling.notHeld' | transloco }}
           </button>
         } @else if (choice.failed()) {
@@ -226,17 +222,11 @@ interface Refusal {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" class="close" mat-dialog-close [disabled]="!!step()">
+      <button matButton type="button" class="close" mat-dialog-close [appWaits]="!!step()">
         {{ 'common.close' | transloco }}
       </button>
       @if (!list.failed() && shown(); as s) {
-        <button
-          matButton="outlined"
-          disabledInteractive
-          type="button"
-          [disabled]="isBusy()"
-          (click)="leave(s.item)"
-        >
+        <button matButton="outlined" type="button" [appWaits]="isBusy()" (click)="leave(s.item)">
           {{ 'iep.rescheduling.leave' | transloco }}
         </button>
       }

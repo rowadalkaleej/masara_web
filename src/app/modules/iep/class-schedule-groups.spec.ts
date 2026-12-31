@@ -1,3 +1,4 @@
+import { expectFocusWaitsOn } from '@shared/testing';
 import {
   ScheduleGroupChoice,
   ScheduleGroupSession,
@@ -94,6 +95,9 @@ describe('groups in the Class Schedule', () => {
     const canJoin = [shown('x-noura', noura, { room: RED })];
     const p = await openPlaced('x-salem', of, choice({ canJoin }));
     expect(words(p.part())).toContain(`${REFUSED}.takesRoom`);
+    p.buttonIn(p.part()!, `${REFUSED}.add Noura`)!.focus();
+    await p.press('add Noura Speech therapy');
+    expectFocusWaitsOn(`${REFUSED}.add Noura`);
     await p.press('add Noura Speech therapy');
     const sent = p.asked('PUT', '/places/x-noura/group');
     expect(sent.request.body).toEqual({ withSessionId: 'x-salem' });
