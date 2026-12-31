@@ -12,6 +12,7 @@ import {
   LocalNamePipe,
   Tag,
   focusAfterRemoval,
+  WaitsDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, map, merge, switchMap } from 'rxjs';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -43,6 +44,7 @@ import { ParentAnswerText } from '../ui/parent-answer';
     MatButton,
     ParentAnswerText,
     Tag,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
@@ -56,7 +58,7 @@ import { ParentAnswerText } from '../ui/parent-answer';
                   matButton
                   type="button"
                   data-removes
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   (click)="turnOff(p)"
                 >
                   {{ 'diagnosis.parentItems.turnOff' | transloco }}
@@ -66,7 +68,7 @@ import { ParentAnswerText } from '../ui/parent-answer';
                 matButton="outlined"
                 type="button"
                 data-after-removal="add"
-                [disabled]="busy()"
+                [appWaits]="busy()"
                 (click)="choose(p)"
               >
                 {{ 'diagnosis.parentItems.choose' | transloco }}

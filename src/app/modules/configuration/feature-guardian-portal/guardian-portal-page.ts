@@ -15,6 +15,7 @@ import {
   applyApiErrors,
   focusAfterRemoval,
   localText,
+  WaitsDirective,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { ConfigurationApi } from '../data-access/configuration.api';
@@ -40,6 +41,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
     MatButton,
     MatFormField,
     MatInput,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -115,7 +117,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
         </div>
         <div class="form-actions">
           @if (p.isClosed) {
-            <button matButton="outlined" type="submit" [disabled]="saving()">
+            <button matButton="outlined" type="submit" [appWaits]="saving()">
               {{ 'configuration.guardianPortal.saveNote' | transloco }}
             </button>
             <button
@@ -123,7 +125,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
               type="button"
               data-removes
               data-after-removal="add"
-              [disabled]="saving()"
+              [appWaits]="saving()"
               (click)="open()"
             >
               {{ 'configuration.guardianPortal.openIt' | transloco }}
@@ -134,7 +136,7 @@ const GUARDIAN_PORTAL_NOT_CLOSED = 'configuration.guardian_portal.not_closed';
               type="submit"
               data-removes
               data-after-removal="add"
-              [disabled]="saving()"
+              [appWaits]="saving()"
             >
               {{ 'configuration.guardianPortal.closeIt' | transloco }}
             </button>

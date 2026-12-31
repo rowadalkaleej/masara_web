@@ -4,7 +4,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, LocalNamePipe, focusAfterRemoval, localName } from '@shared';
+import {
+  ConfirmService,
+  LocalNamePipe,
+  focusAfterRemoval,
+  localName,
+  WaitsDirective,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem } from '../data-access/models';
 import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
@@ -36,6 +42,7 @@ import { ReportExpectationControl } from './report-expectation';
     MedicalDiagnosisRecord,
     ReportExpectationControl,
     MedicalFiles,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
@@ -92,7 +99,7 @@ import { ReportExpectationControl } from './report-expectation';
               matButton="outlined"
               type="button"
               data-removes
-              [disabled]="busy()"
+              [appWaits]="busy()"
               (click)="noLongerApplies(r)"
             >
               {{ 'diagnosis.medical.noLongerApplies.action' | transloco }}

@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, DEFINITION_TYPES, provideHttp, provideTheme } from '@core';
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { MedicalDiagnosisItem, MedicalFile, StudentDiagnosisPage } from './data-access/models';
 import { StudentDiagnosisPageView } from './feature-student-diagnosis/student-diagnosis-page';
 
@@ -572,13 +573,16 @@ describe('the files of a medical diagnosis', () => {
       expect(document.activeElement).toBe(button(CHANGE));
 
       await press(REMOVE);
+      expectFocusWaitsOn(REMOVE);
       await answer({});
       expect(document.activeElement).toBe(button(SET));
 
       await press(NOT_REQUIRED);
+      expectFocusWaitsOn(NOT_REQUIRED);
       await answer({ report: 'NotRequired' });
       expect(document.activeElement).toBe(button(REQUIRE));
       await press(REQUIRE);
+      expectFocusWaitsOn(REQUIRE);
       await answer({});
       expect(document.activeElement).toBe(button(SET));
     });

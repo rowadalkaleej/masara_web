@@ -26,6 +26,7 @@ import {
   focusAfterRemoval,
   personProfileForm,
   personProfileValue,
+  WaitsDirective,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { CreatedUser } from '../data-access/models';
@@ -61,6 +62,7 @@ type AssignmentRow = FormGroup<{
     MatIconButton,
     MatIcon,
     ListSelect,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -213,7 +215,7 @@ type AssignmentRow = FormGroup<{
 
         <div class="form-actions">
           <a matButton routerLink="..">{{ 'common.cancel' | transloco }}</a>
-          <button matButton="filled" type="submit" data-removes="form" [disabled]="saving()">
+          <button matButton="filled" type="submit" data-removes="form" [appWaits]="saving()">
             {{ 'identity.users.create' | transloco }}
           </button>
         </div>

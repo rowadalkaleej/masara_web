@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, LanguageService, NotificationService, provideHttp, provideTheme } from '@core';
 import { ConfirmService } from '@shared';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { GuardianPortal } from '../data-access/models';
 import { GuardianPortalPage } from './guardian-portal-page';
 
@@ -181,10 +181,12 @@ describe('GuardianPortalPage', () => {
     button('configuration.guardianPortal.openIt')!.focus();
     button('configuration.guardianPortal.openIt')!.click();
     await settle();
+    expectFocusWaitsOn('configuration.guardianPortal.openIt');
     http.expectOne(`${URL}/open`).flush(OPEN);
     await settle();
     expectFocusOn('configuration.guardianPortal.closeIt').click();
     await settle();
+    expectFocusWaitsOn('configuration.guardianPortal.closeIt');
     http.expectOne(`${URL}/close`).flush(CLOSED);
     await settle();
     expectFocusOn('configuration.guardianPortal.openIt');

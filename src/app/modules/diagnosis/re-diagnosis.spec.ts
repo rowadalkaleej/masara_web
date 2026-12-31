@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import {
   CareTeamPage,
   EducationalDiagnosisSummary,
@@ -429,6 +429,8 @@ describe('the due date of a re-diagnosis', () => {
     const { http, button, render } = await open({ reDiagnosis: due });
     button(`${T}.clearDate`)!.focus();
     button(`${T}.clearDate`)!.click();
+    await render();
+    expectFocusWaitsOn(`${T}.clearDate`);
     http.expectOne(DUE).flush({ ...ready, version: 4 });
     await render();
     expectFocusOn(`${T}.setDate`);

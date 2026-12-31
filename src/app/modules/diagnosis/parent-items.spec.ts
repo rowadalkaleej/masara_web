@@ -1,4 +1,4 @@
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { EducationalDiagnosis } from './data-access/models';
 import { ParentAnswer, ParentItem, ParentItems } from './data-access/parent-item-models';
 import { openDiagnosis } from './testing/open-diagnosis';
@@ -182,6 +182,7 @@ describe('the parent items of an educational diagnosis', () => {
     button(`${T}.turnOff`, card())!.focus();
     button(`${T}.turnOff`, card())!.click();
     await render();
+    expectFocusWaitsOn(`${T}.turnOff`);
     http.expectOne(ITEMS).flush({ ...off, version: 4 });
     await render();
     expectFocusOn(`${T}.choose`);

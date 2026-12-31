@@ -14,6 +14,7 @@ import { DefinitionSummary } from '../../definitions/definition.models';
 import { HasUnsavedChanges } from '../../guards/unsaved-changes.guard';
 import { LocalNamePipe } from '../../pipes/local-name';
 import { ConfirmService } from '../confirm-dialog/confirm.service';
+import { WaitsDirective } from '../../directives/waits.directive';
 import { focusAfterRemoval } from '../removal-focus/removal-focus';
 
 export type SelectionStatus = 'Available' | 'TemporarilyUnavailable' | 'Discontinued';
@@ -51,7 +52,7 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
 @Component({
   selector: 'app-selection-matrix',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalNamePipe, MatButton],
+  imports: [TranslocoPipe, LocalNamePipe, MatButton, WaitsDirective],
   template: `
     <div class="grid-frame">
       <table
@@ -133,14 +134,14 @@ const NEXT: Record<SelectionStatus | 'none', SelectionStatus> = {
     @if (changes().length) {
       <div class="bar" role="status">
         <span>{{ 'definitions.matrix.summary' | transloco: summary() }}</span>
-        <button matButton type="button" data-removes (click)="discard()">
+        <button matButton type="button" data-removes [appWaits]="saving()" (click)="discard()">
           {{ 'definitions.matrix.discard' | transloco }}
         </button>
         <button
           matButton="filled"
           type="button"
           data-removes
-          [disabled]="saving()"
+          [appWaits]="saving()"
           (click)="confirmSave()"
         >
           {{ 'common.save' | transloco }}
@@ -296,6 +297,10 @@ export class SelectionMatrix implements HasUnsavedChanges {
     return { added, unavailable, discontinued };
   });
 
+  constructor() {
+    focusAfterRemoval(this.pending);
+  }
+
   hasUnsavedChanges(): boolean {
     return this.changes().length > 0;
   }
@@ -332,10 +337,6 @@ export class SelectionMatrix implements HasUnsavedChanges {
       `[data-row="${row + move[0]}"][data-col="${col + move[1]}"]`,
     );
     target?.focus();
-  }
-
-  constructor() {
-    focusAfterRemoval(this.pending);
   }
 
   protected discard(): void {

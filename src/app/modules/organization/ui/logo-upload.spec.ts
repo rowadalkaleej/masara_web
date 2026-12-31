@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { provideTheme } from '@core';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { LogoUpload, MAX_LOGO_BYTES } from './logo-upload';
 
 describe('LogoUpload', () => {
@@ -62,6 +63,7 @@ describe('LogoUpload', () => {
     show({ src: 'data:image/png;base64,AA' });
     button('organization.logo.remove').focus();
     show({ busy: true });
+    expectFocusWaitsOn('organization.logo.remove');
     show({ busy: false, src: null });
     expect(document.activeElement).toBe(button('organization.logo.upload'));
   });

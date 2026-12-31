@@ -25,6 +25,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   localName,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { forkJoin, map } from 'rxjs';
@@ -58,6 +59,7 @@ type Mode = 'grade' | 'subject';
     MatButtonToggleGroup,
     MatButtonToggle,
     ListSelect,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -206,14 +208,14 @@ type Mode = 'grade' | 'subject';
           <span>{{
             'education.gradeSubjects.pending' | transloco: { n: changes(d.items).length }
           }}</span>
-          <button matButton type="button" data-removes (click)="discard()">
+          <button matButton type="button" data-removes [appWaits]="saving()" (click)="discard()">
             {{ 'definitions.matrix.discard' | transloco }}
           </button>
           <button
             matButton="filled"
             type="button"
             data-removes
-            [disabled]="saving()"
+            [appWaits]="saving()"
             (click)="save(d)"
           >
             {{ 'common.save' | transloco }}

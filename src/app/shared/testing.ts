@@ -16,3 +16,17 @@ export function expectFocusOn(name: string): HTMLElement {
   const tag = (active.cloneNode() as HTMLElement).outerHTML.replace(/<\/.*$/, '');
   throw instead(`${tag} has it: "${text}"`);
 }
+
+/**
+ * The button that has the focus waits for an answer: it cannot be pressed again, and is not `disabled`, because a browser
+ * takes the focus from such a button. The DOM of the unit tests does not. Test helper only.
+ */
+export function expectFocusWaitsOn(name: string): void {
+  const button = expectFocusOn(name);
+  if (button.matches(':disabled')) {
+    throw new Error(`"${name}" is disabled, so it loses the focus in a browser`);
+  }
+  if (button.getAttribute('aria-disabled') !== 'true') {
+    throw new Error(`"${name}" does not wait: it can be pressed again`);
+  }
+}

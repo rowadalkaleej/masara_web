@@ -18,6 +18,7 @@ import {
   applyDefinitionErrors,
   focusAfterRemoval,
   todayIn,
+  WaitsDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosis, StudentRef } from '../data-access/models';
@@ -39,6 +40,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
     DateField,
     FormField,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     @let r = reDiagnosis();
@@ -47,7 +49,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
         <div class="title">
           <h2 class="card-title">{{ 'diagnosis.reDiagnosis.title' | transloco }}</h2>
           @if (r.canStart) {
-            <button matButton="outlined" type="button" [disabled]="busy()" (click)="start()">
+            <button matButton="outlined" type="button" [appWaits]="busy()" (click)="start()">
               {{ 'diagnosis.reDiagnosis.start.action' | transloco }}
             </button>
           }
@@ -72,10 +74,10 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
               <app-date-field inputId="re-diagnosis-due" [min]="today()" formControlName="dueOn" />
             </app-form-field>
             <div class="form-actions">
-              <button matButton type="button" [disabled]="busy()" (click)="stop()">
+              <button matButton type="button" [appWaits]="busy()" (click)="stop()">
                 {{ 'common.cancel' | transloco }}
               </button>
-              <button matButton="filled" type="submit" [disabled]="busy()">
+              <button matButton="filled" type="submit" [appWaits]="busy()">
                 {{ 'common.save' | transloco }}
               </button>
             </div>
@@ -102,7 +104,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
                   matButton
                   type="button"
                   data-after-removal="add"
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   (click)="edit()"
                 >
                   {{
@@ -116,7 +118,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
                   matButton
                   type="button"
                   data-removes
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   (click)="save(null, r)"
                 >
                   {{ 'diagnosis.reDiagnosis.clearDate' | transloco }}

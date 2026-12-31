@@ -1,4 +1,4 @@
-import { expectFocusOn } from './testing';
+import { expectFocusOn, expectFocusWaitsOn } from './testing';
 
 describe('expectFocusOn', () => {
   function show(html: string) {
@@ -43,6 +43,37 @@ describe('expectFocusOn', () => {
     find('button').focus();
     expect(() => expectFocusOn('Speech therapy')).toThrow(
       'The focus should be on "Speech therapy", but <button class="add"> has it: "Add a service"',
+    );
+  });
+});
+
+describe('expectFocusWaitsOn', () => {
+  function focusOn(attributes: string) {
+    const page = document.createElement('div');
+    page.innerHTML = `<button>Remove</button>`;
+    document.body.append(page);
+    onTestFinished(() => page.remove());
+    const button = page.querySelector('button')!;
+    button.focus();
+    if (attributes) button.setAttribute(attributes, 'true');
+  }
+
+  it('takes a button that keeps the focus and cannot be pressed', () => {
+    focusOn('aria-disabled');
+    expect(() => expectFocusWaitsOn('Remove')).not.toThrow();
+  });
+
+  it('fails for a button that a browser takes the focus from', () => {
+    focusOn('disabled');
+    expect(() => expectFocusWaitsOn('Remove')).toThrow(
+      '"Remove" is disabled, so it loses the focus in a browser',
+    );
+  });
+
+  it('fails for a button that can be pressed again', () => {
+    focusOn('');
+    expect(() => expectFocusWaitsOn('Remove')).toThrow(
+      '"Remove" does not wait: it can be pressed again',
     );
   });
 });

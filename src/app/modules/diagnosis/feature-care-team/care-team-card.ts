@@ -21,6 +21,7 @@ import {
   SectionTitle,
   Tag,
   focusAfterRemoval,
+  WaitsDirective,
 } from '@shared';
 import { EMPTY, Subject, catchError, merge, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
@@ -51,6 +52,7 @@ import { SpecializationNames } from './specialization-names';
     SpecializationNames,
     Tag,
     SectionTitle,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
@@ -110,7 +112,7 @@ import { SpecializationNames } from './specialization-names';
                   matButton
                   type="button"
                   data-removes
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   (click)="remove(m)"
                 >
                   {{ 'common.remove' | transloco }}

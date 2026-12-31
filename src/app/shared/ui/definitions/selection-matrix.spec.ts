@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { expectFocusWaitsOn } from '../../testing';
 import { ConfirmService } from '../confirm-dialog/confirm.service';
 import { MatrixSelection, SelectionMatrix } from './selection-matrix';
 
@@ -84,17 +85,42 @@ describe('SelectionMatrix', () => {
     expect(el.textContent).not.toContain('common.save');
   });
 
-  it('gives the focus to the first cell when the changes are discarded', async () => {
+  it.each(['definitions.matrix.discard', 'common.save'])(
+    'gives the focus to the first cell once the changes are gone: %s',
+    async (name) => {
+      const { fixture, el, cell, saved } = await setup([]);
+      cell('OT').click();
+      fixture.detectChanges();
+      const button = [...el.querySelectorAll('button')].find((b) => b.textContent.includes(name))!;
+      button.focus();
+      button.click();
+      await fixture.whenStable();
+      if (name === 'common.save') {
+        expect(saved).toHaveLength(1);
+        fixture.componentRef.setInput('saving', true);
+        await fixture.whenStable();
+        expectFocusWaitsOn(name);
+        fixture.componentRef.setInput('saving', false);
+        fixture.componentInstance.reset();
+        await fixture.whenStable();
+      }
+      expect(button.isConnected).toBe(false);
+      expect(document.activeElement).toBe(cell('SPEECH'));
+    },
+  );
+
+  it('keeps the changes while they are being saved, also when "Discard" is pressed', async () => {
     const { fixture, el, cell } = await setup([]);
     cell('OT').click();
-    fixture.detectChanges();
+    fixture.componentRef.setInput('saving', true);
+    await fixture.whenStable();
     const discard = [...el.querySelectorAll('button')].find((b) =>
       b.textContent.includes('definitions.matrix.discard'),
     )!;
     discard.focus();
+    expectFocusWaitsOn('definitions.matrix.discard');
     discard.click();
     await fixture.whenStable();
-    expect(discard.isConnected).toBe(false);
-    expect(document.activeElement).toBe(cell('SPEECH'));
+    expect(discard.isConnected).toBe(true);
   });
 });

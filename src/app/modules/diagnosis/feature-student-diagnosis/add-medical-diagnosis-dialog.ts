@@ -13,7 +13,7 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { applyDefinitionErrors, focusAfterRemoval, todayIn } from '@shared';
+import { applyDefinitionErrors, focusAfterRemoval, todayIn, WaitsDirective } from '@shared';
 import { Observable, catchError, concatMap, from, map, of, reduce, switchMap } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, MedicalFileKind } from '../data-access/models';
@@ -58,6 +58,7 @@ export type AddMedicalDiagnosisResult = AddedMedicalDiagnosis | { error: ApiErro
     MatIcon,
     MedicalDiagnosisFields,
     MedicalFileFields,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'diagnosis.medical.addTitle' | transloco }}</h2>
@@ -75,7 +76,7 @@ export type AddMedicalDiagnosisResult = AddedMedicalDiagnosis | { error: ApiErro
               matButton
               type="button"
               data-removes
-              [disabled]="busy()"
+              [appWaits]="busy()"
               (click)="removeFile(i)"
             >
               <mat-icon svgIcon="delete" /> {{ 'common.remove' | transloco }}
@@ -87,7 +88,7 @@ export type AddMedicalDiagnosisResult = AddedMedicalDiagnosis | { error: ApiErro
           matButton="outlined"
           type="button"
           data-after-removal="add"
-          [disabled]="busy()"
+          [appWaits]="busy()"
           (click)="addFile()"
         >
           <mat-icon svgIcon="attach_file" /> {{ 'diagnosis.files.add' | transloco }}
@@ -99,10 +100,10 @@ export type AddMedicalDiagnosisResult = AddedMedicalDiagnosis | { error: ApiErro
         </p>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>

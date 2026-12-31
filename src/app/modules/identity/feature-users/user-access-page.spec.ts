@@ -182,13 +182,19 @@ describe('UserAccessPage', () => {
       sent = await vi.waitFor(() => http.expectOne((r) => r.method === 'DELETE'));
     }
     await settle();
-    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
+    button().click();
+    await settle();
+    // The question of the second click would stand here.
+    expect(document.querySelector('app-confirm-dialog')).toBeNull();
+    // The dialog gives the focus back to the button that opened it, which a disabled one cannot take.
+    expect(button().disabled).toBe(false);
     sent.flush(
       { code: 'identity.delegation.exceeds_scope' },
       { status: 403, statusText: 'Forbidden' },
     );
     await settle();
-    expect(button().disabled).toBe(false);
+    expect(button().getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('withdraws it, once that is confirmed', async () => {

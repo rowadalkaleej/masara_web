@@ -6,7 +6,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, DEFINITION_TYPES, provideHttp, provideTheme } from '@core';
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { ConfirmOptions, ConfirmService, DefinitionDetails, DefinitionSummary } from '@shared';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from './data-access/models';
 import { diagnosisRoutes } from './diagnosis.routes';
 import { diagnosis as educational, motor } from './testing/sections';
@@ -453,6 +453,7 @@ describe("a student's diagnosis page", () => {
         button(NO_LONGER)!.focus();
         button(NO_LONGER)!.click();
         await render();
+        expectFocusWaitsOn(NO_LONGER);
         http
           .expectOne(`${API}/medical-diagnoses/${record.id}/no-longer-applies`)
           .flush({ ...older, id: record.id });

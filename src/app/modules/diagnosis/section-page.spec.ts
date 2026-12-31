@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { NavBadgesService, SpecialEducationScope, SpecialEducationScopeService } from '@core';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { SectionDetails } from './data-access/section-models';
 import { openDiagnosis } from './testing/open-diagnosis';
 import { SECTION, openSectionPage as open, putSection as put } from './testing/open-section';
@@ -567,6 +567,7 @@ describe('the item list of a section', () => {
       button(REMOVE, row)!.focus();
       button(REMOVE, row)!.click();
       await render();
+      expectFocusWaitsOn(REMOVE);
       const left = latest.items.filter((i) => i.id !== id);
       latest = { ...latest, items: left, version: latest.version + 1 };
       http.expectOne(`${SECTION}/items/${id}/remove`).flush(latest);

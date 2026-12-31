@@ -1,4 +1,4 @@
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import {
   CareTeamCandidate,
   CareTeamPage,
@@ -253,6 +253,7 @@ describe('the care team of a student', () => {
       remove.focus();
       remove.click();
       await render();
+      expectFocusWaitsOn('common.remove');
       http
         .expectOne(`${TEAM}/u2/remove`)
         .flush({ ...answer, members: answer.members.filter(({ user }) => user !== mona) });
