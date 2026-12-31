@@ -1,3 +1,4 @@
+import { HttpParams } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -43,11 +44,26 @@ const ANSWERS = {
   groups: {
     items: [{ ...named('g1', 'Group one'), academicYearId: 'y1' }],
     page: 1,
-    pageSize: 200,
+    pageSize: 100,
     totalCount: 1,
   },
 };
 type Part = keyof typeof ANSWERS;
+
+/** An answer can depend on the page that was asked for. */
+const answerOf = (answer: unknown, params: HttpParams): object =>
+  typeof answer === 'function' ? answer(Number(params.get('page'))) : (answer as object);
+
+/** 101 groups, of which the API gives 100 in a page. `g1` is the last one. */
+const manyGroups = (page: number) => ({
+  items:
+    page === 1
+      ? Array.from({ length: 100 }, (_, i) => named(`other${i}`, 'Other'))
+      : [named('g1', 'Group one')],
+  page,
+  pageSize: 100,
+  totalCount: 101,
+});
 const ENDS: [RegExp, Part][] = [
   [/\/academic-years$/, 'years'],
   [/\/terms$/, 'terms'],
@@ -104,7 +120,7 @@ describe('TeachingAssignmentsPage', () => {
           const part = ENDS.find(([end]) => end.test(r.request.url))![1];
           asked.push(part);
           if (failing.includes(part)) r.flush(null, { status: 503, statusText: 'Unavailable' });
-          else r.flush(answers[part] as object);
+          else r.flush(answerOf(answers[part], r.request.params));
         }
       }
       await fixture.whenStable();
@@ -153,6 +169,12 @@ describe('TeachingAssignmentsPage', () => {
     expect(notices()).toEqual([]);
     expect(rows()[0].textContent).toContain('g1 · Group one');
     expect(assign(rows()[0])).not.toBeNull();
+  });
+
+  it('names a group beyond the first hundred of the branch', async () => {
+    const { rows, notices } = await openAs(() => true, { ...ANSWERS, groups: manyGroups });
+    expect(rows()[0].textContent).toContain('g1 · Group one');
+    expect(notices()).toEqual([]);
   });
 
   it('keeps the rows without the assignments, but changes none and says so in the filter', async () => {

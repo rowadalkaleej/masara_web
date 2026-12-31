@@ -184,9 +184,7 @@ export class MyTeachingPage {
     const branchId = this.context.activeBranchId();
     const academicYearId = this.term()?.academicYearId;
     return branchId && academicYearId && this.auth.hasPermission(P.groupsView)
-      ? this.api
-          .groups({ branchId, academicYearId, page: 1, pageSize: 200 })
-          .pipe(map(({ items }) => groupNames(items)))
+      ? this.api.allGroups(branchId, academicYearId).pipe(map(groupNames))
       : null;
   });
   protected readonly names = partsOf(this.grades, this.subjects, this.groups);

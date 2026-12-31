@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, silentErrors, toParams } from '@core';
-import { AuditPage } from '@shared';
+import { AuditPage, allPages } from '@shared';
 import { Observable } from 'rxjs';
 import {
   AcademicYearDetails,
@@ -166,6 +166,11 @@ export class EducationApi {
     pageSize: number;
   }): Observable<Page<GroupItem>> {
     return this.http.get<Page<GroupItem>>(`${this.base}/groups`, { params: toParams(query) });
+  }
+
+  /** All groups of the branch in that year. */
+  allGroups(branchId: string, academicYearId: string): Observable<GroupItem[]> {
+    return allPages((page, pageSize) => this.groups({ branchId, academicYearId, page, pageSize }));
   }
 
   /** Groups by their ids, without those of a branch that this person may not see. */

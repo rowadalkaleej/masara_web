@@ -636,9 +636,7 @@ export class TeachingAssignmentsPage {
   );
   protected readonly groups = this.about((branchId, academicYearId) =>
     this.auth.hasPermission(P.groupsView)
-      ? this.api
-          .groups({ branchId, academicYearId, page: 1, pageSize: 200 })
-          .pipe(map(({ items }) => groupNames(items)))
+      ? this.api.allGroups(branchId, academicYearId).pipe(map(groupNames))
       : null,
   );
   protected readonly parts = partsOf(this.assignments, this.groups, this.grades, this.subjects);

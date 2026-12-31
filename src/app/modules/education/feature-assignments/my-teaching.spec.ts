@@ -20,12 +20,14 @@ const PARTS = {
   ],
   grades: [/\/grades\/lookup$/, [named('gr1', 'الصف الأول')]],
   subjects: [/\/subjects\/lookup$/, [named('s1', 'القراءة')]],
-  groups: [/\/groups$/, { items: [named('g1', 'فصل أ')], page: 1, pageSize: 200, totalCount: 1 }],
+  groups: [/\/groups$/, { items: [named('g1', 'فصل أ')], page: 1, pageSize: 100, totalCount: 1 }],
 } as const;
 type Part = keyof typeof PARTS;
 interface Held {
   broken?: Part;
   late?: Part;
+  /** Instead of the usual one group, by the page that is asked for. */
+  groups?: (page: number) => object;
   may?: string[];
 }
 
@@ -33,7 +35,7 @@ describe('My teaching', () => {
   const GROUPS_VIEW = 'education.groups.view';
 
   /** Opens the page. `broken` cannot be read until "Try again", and `late` is not answered yet. */
-  async function openPage({ broken, late, may = [GROUPS_VIEW] }: Held = {}) {
+  async function openPage({ broken, late, groups, may = [GROUPS_VIEW] }: Held = {}) {
     const page = await openEducation('/education/my-teaching', [
       ...['education.structure.view', 'education.assignments.view_assigned'],
       ...may,
@@ -48,6 +50,8 @@ describe('My teaching', () => {
             if (request.cancelled) continue;
             asked.push(part);
             if (part === broken) request.flush(null, { status: 503, statusText: 'Unavailable' });
+            else if (part === 'groups' && groups)
+              request.flush(groups(Number(request.request.params.get('page'))));
             else request.flush(answer as object);
           }
         }
@@ -82,6 +86,17 @@ describe('My teaching', () => {
       ['الصف الأول', 'القراءة', 'g1 · فصل أ'],
       ['الصف الأول', 'القراءة', 'education.assignments.wholeGrade'],
     ]);
+  });
+
+  it('names a group beyond the first hundred of the branch', async () => {
+    const groups = (page: number) => ({
+      items:
+        page === 1
+          ? Array.from({ length: 100 }, (_, i) => named(`other${i}`, 'فصل آخر'))
+          : [named('g1', 'فصل أ')],
+      ...{ page, pageSize: 100, totalCount: 101 },
+    });
+    expect((await open({ groups }))[0]).toEqual(['الصف الأول', 'القراءة', 'g1 · فصل أ']);
   });
 
   it.each<[Part, string[]]>([
