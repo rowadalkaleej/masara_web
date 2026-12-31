@@ -355,6 +355,7 @@
     "title": "Year results",
     "pick": "Choose a year and group.",
     "archivedYear": "{{name}} (archived)",
+    "groupWaiting": "{{name}} ({{n}} to approve)",
     "open": "Open"
   },
   "results": {

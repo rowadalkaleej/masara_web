@@ -1,6 +1,13 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { BranchContextService, NavBadgesService, NotificationService } from '@core';
 import { GroupResultRow } from '../data-access/models';
 import { SP } from '../data-access/permissions';
-import { UNAVAILABLE, openPart } from '../testing';
+import { PERMISSIONS, UNAVAILABLE, overMockedApi, signIn } from '../testing';
+import { studentsRoutes } from '../students.routes';
 import { ResultsApproval } from './results-approval';
 
 /** Two of the marks are missing yet, and nobody has saved a result. */
@@ -37,20 +44,48 @@ const YEARS = [
   { id: 'y0', nameAr: 'العام القديم', nameEn: 'Old year', status: 'Archived' },
 ];
 
+const CLASS = { id: 'g1', nameAr: 'فصل', nameEn: 'Class' };
+const WAITING = '/api/v1/students/results/waiting';
+/** So many results of a group wait. */
+const waiting = (groupId: string, count: number, of: object = {}) => ({
+  ...{ academicYearId: 'y1', branchId: 'ruh', groupId, count },
+  ...of,
+});
+
 describe('the approval of results', () => {
-  async function open(years: object[] = YEARS) {
-    const { el, http, settle } = await openPart(ResultsApproval, [SP.resultsApprove], () => ({}));
+  async function open(years: object[] = YEARS, query = '') {
+    TestBed.configureTestingModule(
+      overMockedApi({ students: { approval: { groupWaiting: '({{name}}, {{n}})' } } }),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [{ path: 'students/results', component: ResultsApproval }],
+          withComponentInputBinding(),
+        ),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+      ],
+    });
+    await signIn([SP.resultsApprove]);
+    const harness = await RouterTestingHarness.create(`/students/results${query}`);
+    const http = TestBed.inject(HttpTestingController);
+    const el = harness.fixture.nativeElement as HTMLElement;
+    const settle = async () => {
+      await harness.fixture.whenStable();
+    };
     http.expectOne('/api/v1/education/academic-years?includeArchived=true').flush(years);
     await settle();
     /** The groups of the year that is chosen, which is asked for. */
-    const groupsOf = async (year: string) => {
+    const groupsOf = async (year: string, groups: object[] = [CLASS]) => {
       const request = http.expectOne((r) => r.url === '/api/v1/education/groups');
       expect(request.request.params.get('academicYearId')).toBe(year);
-      request.flush({ items: [{ id: 'g1', nameAr: 'فصل', nameEn: 'Class' }] });
+      request.flush({ items: groups });
       await settle();
     };
     return {
       ...{ el, http, settle, groupsOf },
+      address: () => TestBed.inject(Router).url,
+      waits: () => http.expectOne(WAITING),
       results: () => http.expectOne('/api/v1/students/results/groups/g1'),
       dialog: () => document.querySelector('app-year-result-dialog'),
       /** What the list offers, once it is open. */
@@ -205,5 +240,152 @@ describe('the approval of results', () => {
   it('begins with a year that is not archived when none is active', async () => {
     const { groupsOf } = await open([YEARS[2], YEARS[0]]);
     await groupsOf('y2');
+  });
+
+  describe('the address', () => {
+    it('opens the year and the group that it names', async () => {
+      const { el, groupsOf, results, settle } = await open(YEARS, '?year=y0&group=g1');
+      await groupsOf('y0');
+      results().flush([row]);
+      await settle();
+      expect(el.textContent).toContain('سالم');
+      expect(el.querySelector('#results-year')!.textContent).toContain(
+        'students.approval.archivedYear',
+      );
+      expect(el.querySelector('#results-group')!.textContent).toContain('فصل');
+    });
+
+    it('opens a group that is beyond the first page of the groups', async () => {
+      const { el, http, results, settle } = await open(YEARS, '?year=y1&group=g1');
+      const many = Array.from({ length: 100 }, (_, i) => ({ ...CLASS, id: `a${i}` }));
+      for (const [page, items] of [
+        ['1', many],
+        ['2', [CLASS]],
+      ] as const) {
+        const asked = http.expectOne((r) => r.url === '/api/v1/education/groups');
+        expect(asked.request.params.get('page')).toBe(page);
+        expect(asked.request.params.get('pageSize')).toBe('100');
+        asked.flush({ items, totalCount: 101 });
+        await settle();
+      }
+      results().flush([row]);
+      await settle();
+      expect(el.textContent).toContain('سالم');
+      expect(el.querySelector('#results-group')!.textContent).toContain('فصل');
+    });
+
+    it('keeps the year and the group that are chosen, and drops the group with the year', async () => {
+      const { address, offered, groupsOf, settle } = await openGroup();
+      expect(address()).toBe('/students/results?year=y1&group=g1');
+      (await offered('results-year'))[2].click();
+      await settle();
+      await groupsOf('y0');
+      expect(address()).toBe('/students/results?year=y0');
+    });
+
+    it.each([
+      ['a year that is not known', '?year=gone&group=g1', 'y1', []],
+      ['a group that is not of the year', '?year=y1&group=other', 'y1', [CLASS]],
+    ])('begins as without one for %s', async (_, query, year, groups) => {
+      const { el, http, groupsOf } = await open(YEARS, query);
+      await groupsOf(year, groups);
+      http.expectNone((r) => r.url.includes('/results/groups/'));
+      expect(el.textContent).toContain('students.approval.pick');
+      expect(el.querySelector('app-load-failed')).toBeNull();
+    });
+  });
+
+  it('opens in the branch that a link names', async () => {
+    TestBed.configureTestingModule(overMockedApi());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(
+          [{ path: 'students', children: studentsRoutes }],
+          withComponentInputBinding(),
+        ),
+      ],
+    });
+    await signIn([SP.resultsApprove]);
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+    const opened = router.navigateByUrl('/students/results?inBranch=jed&year=y1&group=g1');
+    await vi.waitFor(() =>
+      http
+        .expectOne((r) => r.url === PERMISSIONS)
+        .flush({ branchId: 'jed', permissions: [SP.resultsApprove] }),
+    );
+    await opened;
+    expect(TestBed.inject(BranchContextService).activeBranchId()).toBe('jed');
+    expect(router.url).toBe('/students/results?year=y1&group=g1');
+  });
+
+  it('has the menu count again after a result was approved, and not when the dialog only closes', async () => {
+    const { results, settle, openOf, dialog, http } = await openGroup();
+    const refresh = vi.spyOn(TestBed.inject(NavBadgesService), 'refresh');
+    results().flush([saved(row, 1, 90)]);
+    await settle();
+    const close = async () => {
+      dialog()!.querySelector<HTMLButtonElement>('[mat-dialog-close]')!.click();
+      await settle();
+      results().flush([saved(row, 1, 90)]);
+      await settle();
+    };
+    openOf('سالم').click();
+    await settle();
+    await close();
+    expect(refresh).not.toHaveBeenCalled();
+
+    openOf('سالم').click();
+    await settle();
+    [...dialog()!.querySelectorAll('button')]
+      .find((b) => b.textContent.includes('students.scores.approve'))!
+      .click();
+    await settle();
+    http
+      .expectOne('/api/v1/students/enrolments/e1/year-result/approve')
+      .flush({ ...saved(row, 2, 90).year.result, status: 'Approved' });
+    await settle();
+    expect(refresh).toHaveBeenCalledExactlyOnceWith(true);
+    await close();
+  });
+
+  describe('how many results wait', () => {
+    const TWO = [CLASS, { id: 'g2', nameAr: 'فصل آخر', nameEn: 'Another' }];
+    const texts = (options: HTMLElement[]) => options.map((o) => o.textContent.trim());
+
+    it('stands with each group of the branch and the year, and is read again after a dialog', async () => {
+      const { groupsOf, waits, offered, settle, results, openOf, dialog, el } = await open();
+      await groupsOf('y1', TWO);
+      waits().flush([
+        waiting('g1', 3),
+        waiting('g1', 7, { academicYearId: 'y0' }),
+        waiting('g1', 8, { branchId: 'jed' }),
+      ]);
+      await settle();
+      const options = await offered('results-group');
+      expect(texts(options)).toEqual(['(فصل, 3)', 'فصل آخر']);
+      options[0].click();
+      await settle();
+      results().flush([row]);
+      await settle();
+      openOf('سالم').click();
+      await settle();
+      dialog()!.querySelector<HTMLButtonElement>('[mat-dialog-close]')!.click();
+      await settle();
+      results().flush([row]);
+      waits().flush([waiting('g1', 2)]);
+      await settle();
+      expect(el.querySelector('#results-group')!.textContent).toContain('(فصل, 2)');
+    });
+
+    it.each([503, 403])('is left out when it cannot be read: %i', async (status) => {
+      const { el, groupsOf, waits, offered, settle } = await open();
+      await groupsOf('y1', TWO);
+      waits().flush(null, { status, statusText: 'No' });
+      await settle();
+      expect(texts(await offered('results-group'))).toEqual(['فصل', 'فصل آخر']);
+      expect(el.querySelector('app-load-failed')).toBeNull();
+      expect(TestBed.inject(NotificationService).notifications()).toEqual([]);
+    });
   });
 });

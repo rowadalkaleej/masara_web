@@ -21,6 +21,7 @@ import {
   HasUnsavedChanges,
   SectionList,
   UNSAVED,
+  WaitsDirective,
   applyDefinitionErrors,
 } from '@shared';
 import { StudentDetails } from '../data-access/models';
@@ -42,7 +43,14 @@ import { studentsErrorKey } from '../ui/student-ui';
 @Component({
   selector: 'app-file-personal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, SectionList, StudentPersonalFields, StudentPersonalText, TranslocoPipe],
+  imports: [
+    MatButton,
+    SectionList,
+    StudentPersonalFields,
+    StudentPersonalText,
+    TranslocoPipe,
+    WaitsDirective,
+  ],
   template: `
     <app-section-list>
       @if (editing()) {
@@ -67,7 +75,14 @@ import { studentsErrorKey } from '../ui/student-ui';
       } @else {
         <app-student-personal-text [student]="shown()">
           @if (canManage()) {
-            <button action matButton="outlined" type="button" class="edit" (click)="edit()">
+            <button
+              action
+              matButton="outlined"
+              type="button"
+              class="edit"
+              [appWaits]="loading()"
+              (click)="edit()"
+            >
               {{ 'students.file.edit' | transloco }}
             </button>
           }
@@ -90,6 +105,8 @@ export class FilePersonal implements HasUnsavedChanges {
   private readonly injector = inject(Injector);
 
   readonly student = input.required<StudentDetails>();
+  /** The file is read again, so the student can be what they were before a change. */
+  readonly loading = input.required<boolean>();
   /** The data was saved, so the rest of the file is out of date. */
   readonly changed = output<void>();
 

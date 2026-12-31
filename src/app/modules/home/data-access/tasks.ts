@@ -1,5 +1,5 @@
 import { QUESTIONS_FRAGMENT, objectiveFragment } from '@core';
-import { HomeData, HomePart } from './models';
+import { HomeData, HomePart, YearResultsWaiting } from './models';
 
 /** A name in both languages. */
 export interface Bilingual {
@@ -249,18 +249,32 @@ export function buildTasks(data: HomeData, branches: BranchNames): HomeTask[] {
         link: ['/students/scores'],
       });
     }
-    if (b.yearResultsToApprove) {
-      tasks.push({
-        kind: 'approveYearResults',
-        about: branch(b.branchId),
-        detail: both('', ''),
-        note: { key: 'home.notes.yearResults', params: { n: b.yearResultsToApprove } },
-        due: null,
-        count: b.yearResultsToApprove,
-        tone: 'gold',
-        link: ['/students/results'],
-      });
-    }
+  }
+
+  // The newest year first. Within a year and a branch the first group is where the row leads.
+  const waiting = new Map<string, YearResultsWaiting[]>();
+  for (const group of data.students?.yearResultsWaiting ?? []) {
+    const key = `${group.academicYearId} ${group.branchId}`;
+    waiting.set(key, [...(waiting.get(key) ?? []), group]);
+  }
+  for (const groups of waiting.values()) {
+    const [first] = groups;
+    const n = groups.reduce((sum, { count }) => sum + count, 0);
+    tasks.push({
+      kind: 'approveYearResults',
+      about: branch(first.branchId),
+      detail: both(first.yearNameAr, first.yearNameEn),
+      note: { key: 'home.notes.yearResults', params: { n } },
+      due: null,
+      count: n,
+      tone: 'gold',
+      link: ['/students/results'],
+      queryParams: {
+        inBranch: first.branchId,
+        year: first.academicYearId,
+        group: first.groupId,
+      },
+    });
   }
 
   for (const b of data.overview?.branches ?? []) {
@@ -428,6 +442,7 @@ const NEVER_SUMMARIZED: readonly TaskKind[] = [
   'reviewObjective',
   'objectiveWithoutSession',
   'checkObjective',
+  'approveYearResults',
   'uncoveredCareTeam',
   'branchWithoutSupervisor',
   'doActivities',

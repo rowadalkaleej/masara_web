@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { APP_CONFIG, inBranch, silentErrors, toParams } from '@core';
-import { AuditPage } from '@shared';
+import { AuditPage, allPages } from '@shared';
 import { Observable } from 'rxjs';
 import {
   EnrolmentGroupOption,
@@ -42,6 +42,7 @@ import {
   StudentStatus,
   SuspensionItem,
   YearOption,
+  YearResultsWaiting,
   YearResultInput,
   YearResultItem,
   YearResults,
@@ -365,10 +366,13 @@ export class StudentsApi {
     });
   }
 
-  groups(branchId: string, academicYearId: string): Observable<Page<GroupOption>> {
-    return this.http.get<Page<GroupOption>>(`${this.root}/education/groups`, {
-      params: toParams({ branchId, academicYearId, page: 1, pageSize: 200 }),
-    });
+  /** All groups of the branch in that year. */
+  groups(branchId: string, academicYearId: string): Observable<GroupOption[]> {
+    return allPages((page, pageSize) =>
+      this.http.get<Page<GroupOption>>(`${this.root}/education/groups`, {
+        params: toParams({ branchId, academicYearId, page, pageSize }),
+      }),
+    );
   }
 
   // ------------------------------------------------------------ scores and results (ST5)
@@ -415,6 +419,13 @@ export class StudentsApi {
   /** Every student's results for the group's year in one call (the approval screen). */
   groupResults(groupId: string): Observable<GroupResultRow[]> {
     return this.http.get<GroupResultRow[]>(`${this.base}/results/groups/${groupId}`);
+  }
+
+  /** Where year results wait to be approved, in the branches where the user may approve them. It raises no message of its own. */
+  yearResultsWaiting(): Observable<YearResultsWaiting[]> {
+    return this.http.get<YearResultsWaiting[]>(`${this.base}/results/waiting`, {
+      context: silentErrors(),
+    });
   }
 
   saveYearResult(

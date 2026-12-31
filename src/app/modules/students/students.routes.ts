@@ -1,6 +1,12 @@
 import { inject } from '@angular/core';
 import { CanMatchFn, Router, Routes } from '@angular/router';
-import { AuthService, FORBIDDEN_PATH, moduleTexts, permissionGuard } from '@core';
+import {
+  AuthService,
+  FORBIDDEN_PATH,
+  linkedBranchGuard,
+  moduleTexts,
+  permissionGuard,
+} from '@core';
 import { loadModuleLayout, unsavedChangesGuard } from '@shared';
 import { ModuleNavGroup } from '@shared/definitions-ui';
 import { SP } from './data-access/permissions';
@@ -93,10 +99,17 @@ export const studentsRoutes: Routes = [
         loadComponent: () => import('./feature-scores/score-sheet').then((c) => c.ScoreSheetPage),
       },
       {
+        // Opened from the home page, which counts them in every branch of the user.
         path: 'results',
-        canMatch: [permissionGuard(SP.resultsApprove)],
-        loadComponent: () =>
-          import('./feature-scores/results-approval').then((c) => c.ResultsApproval),
+        canMatch: [linkedBranchGuard],
+        children: [
+          {
+            path: '',
+            canMatch: [permissionGuard(SP.resultsApprove)],
+            loadComponent: () =>
+              import('./feature-scores/results-approval').then((c) => c.ResultsApproval),
+          },
+        ],
       },
       {
         path: 'erasure',

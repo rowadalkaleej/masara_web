@@ -355,6 +355,7 @@
     "title": "النتائج السنوية",
     "pick": "اختر العام والفصل.",
     "archivedYear": "{{name}} (مؤرشف)",
+    "groupWaiting": "{{name}} (بانتظار الاعتماد: {{n}})",
     "open": "فتح"
   },
   "results": {

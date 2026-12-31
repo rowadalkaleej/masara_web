@@ -24,6 +24,7 @@ import {
   LocalPhonePipe,
   Tag,
   WaitsDirective,
+  focusAfterRemoval,
   translationChanges,
   Skeleton,
 } from '@shared';
@@ -150,9 +151,11 @@ export class GuardianCard {
   template: `
     <section class="card">
       <header class="head">
-        <h2 class="card-title">{{ 'students.tabs.guardians' | transloco }}</h2>
+        <h2 class="card-title" tabindex="-1" data-after-removal="title">
+          {{ 'students.tabs.guardians' | transloco }}
+        </h2>
         @if (canManageParents() && guardians.value()) {
-          <button matButton="outlined" type="button" (click)="add()">
+          <button matButton="outlined" type="button" data-after-removal="add" (click)="add()">
             <mat-icon svgIcon="person_add" /> {{ 'students.guardians.add' | transloco }}
           </button>
         }
@@ -175,6 +178,7 @@ export class GuardianCard {
                 <button
                   matIconButton
                   type="button"
+                  data-removes
                   [appWaits]="guardians.loading()"
                   (click)="remove(g)"
                   [attr.aria-label]="'common.remove' | transloco"
@@ -196,8 +200,9 @@ export class GuardianCard {
 
     @if (relations().failed()) {
       <app-load-failed (retry)="relations().reload()" />
-    } @else if (!isRefused()) {
-      @if (known()?.family; as f) {
+    }
+    @if (!isRefused()) {
+      @if (editing() ?? known()?.family; as f) {
         <section class="card">
           <header class="head">
             <h2 class="card-title">{{ 'students.tabs.family' | transloco }}</h2>
@@ -219,7 +224,7 @@ export class GuardianCard {
             <form (submit)="$event.preventDefault(); saveFamily(edited)" novalidate>
               <app-family-fields [form]="form" [guardians]="known()?.guardians ?? []" />
               <div class="form-actions">
-                <button matButton type="button" (click)="editing.set(null)">
+                <button matButton type="button" (click)="cancelEdit()">
                   {{ 'common.cancel' | transloco }}
                 </button>
                 <button matButton="filled" type="submit" [disabled]="saving()">
@@ -254,7 +259,8 @@ export class GuardianCard {
           }
         </section>
       }
-
+    }
+    @if (!relations().failed() && !isRefused()) {
       <section class="card">
         <h2 class="card-title">{{ 'students.tabs.siblings' | transloco }}</h2>
         @if (known(); as r) {
@@ -350,6 +356,10 @@ export class FileFamily {
   protected readonly known = computed(() => this.relations().value()?.given ?? null);
   protected readonly isRefused = computed(() => this.relations().value()?.given === null);
 
+  constructor() {
+    focusAfterRemoval(() => this.guardians.value());
+  }
+
   protected headName(f: FamilyDetails): string {
     const head = this.known()?.guardians.find((g) => g.userId === f.headUserId);
     return head?.parent.fullName ?? '—';
@@ -432,6 +442,10 @@ export class FileFamily {
     this.editing.set(f);
   }
 
+  protected cancelEdit(): void {
+    this.editing.set(null);
+  }
+
   protected saveFamily(f: FamilyDetails): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
@@ -445,6 +459,8 @@ export class FileFamily {
       error: (e: ApiError) => {
         this.saving.set(false);
         this.error.set(studentsErrorKey(e));
+        // At once, and not only by "Cancel": who leaves the tab comes back to what is stored now. The form stays as it is.
+        if (e.code === 'common.concurrency_conflict') this.relations().reload();
       },
     });
   }
@@ -668,13 +684,22 @@ export class FileRelations {
 @Component({
   selector: 'app-file-enrolment',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, LocalPairPipe, StatusTag, LoadFailed, Skeleton, MatButton, MatIcon],
+  imports: [
+    TranslocoPipe,
+    LocalPairPipe,
+    StatusTag,
+    LoadFailed,
+    Skeleton,
+    MatButton,
+    MatIcon,
+    WaitsDirective,
+  ],
   template: `
     <section class="card">
       <header class="head">
         <h2 class="card-title">{{ 'students.tabs.enrolment' | transloco }}</h2>
         @if (canManage() && enrolments.value() && !current()) {
-          <button matButton="filled" type="button" (click)="open('enrol')">
+          <button matButton="filled" type="button" [appWaits]="waits()" (click)="open('enrol')">
             <mat-icon svgIcon="how_to_reg" /> {{ 'students.enrolment.actions.enrol' | transloco }}
           </button>
         }
@@ -696,16 +721,26 @@ export class FileRelations {
               </div>
               @if (canManage() && e.status === 'Enrolled') {
                 <div class="row">
-                  <button matButton type="button" (click)="open('move', e)">
+                  <button matButton type="button" [appWaits]="waits()" (click)="open('move', e)">
                     <mat-icon svgIcon="swap_horiz" />
                     {{ 'students.enrolment.actions.move' | transloco }}
                   </button>
-                  <button matButton type="button" (click)="open('withdraw', e)">
+                  <button
+                    matButton
+                    type="button"
+                    [appWaits]="waits()"
+                    (click)="open('withdraw', e)"
+                  >
                     <mat-icon svgIcon="logout" />
                     {{ 'students.enrolment.actions.withdraw' | transloco }}
                   </button>
                   @if (canTransfer()) {
-                    <button matButton type="button" (click)="open('transfer', e)">
+                    <button
+                      matButton
+                      type="button"
+                      [appWaits]="waits()"
+                      (click)="open('transfer', e)"
+                    >
                       <mat-icon svgIcon="move_up" />
                       {{ 'students.enrolment.actions.transfer' | transloco }}
                     </button>
@@ -757,6 +792,8 @@ export class FileEnrolment {
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   readonly student = input.required<StudentDetails>();
+  /** The file is read again: a transfer changes the branch of the student. */
+  readonly loading = input.required<boolean>();
   readonly changed = output<void>();
   protected readonly canManage = computed(() => this.permissions.has(SP.enrolmentsManage));
   protected readonly canTransfer = computed(() => this.permissions.has(SP.transfer));
@@ -765,6 +802,7 @@ export class FileEnrolment {
     () => this.api.enrolments(this.student().id),
     () => this.student().id,
   );
+  protected readonly waits = computed(() => this.loading() || this.enrolments.loading());
   protected readonly current = computed(() =>
     this.enrolments.value()?.find((e) => e.status === 'Enrolled'),
   );
@@ -801,9 +839,11 @@ export class FileEnrolment {
   template: `
     <section class="card">
       <header class="head">
-        <h2 class="card-title">{{ 'students.tabs.previousSchools' | transloco }}</h2>
+        <h2 class="card-title" tabindex="-1" data-after-removal="title">
+          {{ 'students.tabs.previousSchools' | transloco }}
+        </h2>
         @if (canManage()) {
-          <button matButton="outlined" type="button" (click)="edit()">
+          <button matButton="outlined" type="button" data-after-removal="add" (click)="edit()">
             <mat-icon svgIcon="add" /> {{ 'students.previousSchools.add' | transloco }}
           </button>
         }
@@ -827,6 +867,7 @@ export class FileEnrolment {
               <button
                 matIconButton
                 type="button"
+                data-removes
                 [appWaits]="loading()"
                 (click)="remove(row)"
                 [attr.aria-label]="'common.remove' | transloco"
@@ -878,6 +919,10 @@ export class FilePreviousSchools {
         : []),
     ];
   });
+
+  constructor() {
+    focusAfterRemoval(() => this.student());
+  }
 
   protected edit(item?: PreviousSchoolItem): void {
     const id = this.student().id;

@@ -1,10 +1,10 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationRef, Type, signal } from '@angular/core';
+import { ApplicationRef, Provider, Type, signal } from '@angular/core';
 import { TestBed, TestModuleMetadata } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { APP_CONFIG, AuthService, MyBranch, provideHttp, provideTheme } from '@core';
-import { TranslocoTestingModule } from '@jsverse/transloco';
+import { Translation, TranslocoTestingModule } from '@jsverse/transloco';
 import { StudentPermissions } from './ui/student-permissions';
 
 export const PERMISSIONS = '/api/v1/identity/me/permissions';
@@ -30,12 +30,12 @@ export async function answerAccess(
   }
 }
 
-/** The real services over a mocked API, with the keys as texts. */
-export const overMockedApi = () =>
+/** The real services over a mocked API, with the keys as texts, except for those that are given. */
+export const overMockedApi = (texts: Translation = {}) =>
   ({
     imports: [
       TranslocoTestingModule.forRoot({
-        langs: { en: {} },
+        langs: { en: texts },
         translocoConfig: { availableLangs: ['en'], defaultLang: 'en' },
       }),
     ],
@@ -120,6 +120,7 @@ export async function openPart<T>(
   part: Type<T>,
   permissions: readonly string[],
   inputs: () => Record<string, unknown>,
+  more: Provider[] = [],
 ) {
   const { imports, providers } = overMockedApi();
   TestBed.configureTestingModule({
@@ -129,6 +130,7 @@ export async function openPart<T>(
       providePermissions(),
       // A dialog is gone at once, so that one which closes is not taken for one that stays.
       { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+      more,
     ],
   });
   await signIn(permissions);

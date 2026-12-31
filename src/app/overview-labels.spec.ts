@@ -235,7 +235,13 @@ describe('the home page of a Supervisor', () => {
       ...{ termEndDate: '2999-01-20', students: 7, entered: 3 },
     };
     await page.answer({
-      '/students/home': { branches: [], grades: [], myStudents: null, teaching: [teaching] },
+      '/students/home': {
+        branches: [],
+        grades: [],
+        myStudents: null,
+        teaching: [teaching],
+        yearResultsWaiting: [],
+      },
     });
     const queue = page.el.querySelector('app-home-queue')!;
     expect(isBefore(page.el.querySelector('app-overview')!, queue)).toBe(true);
@@ -511,7 +517,7 @@ describe('the home page of whoever reads the overview', () => {
     const answers = (lines: object[]) => ({
       '/students/home': {
         ...{ branches: [riyadh, jeddah].map(inTable), grades: [] },
-        ...{ myStudents: null, teaching: [] },
+        ...{ myStudents: null, teaching: [], yearResultsWaiting: [] },
       },
       '/organization/overview': {
         ...{ branchCount: 2, activeBranchCount: 2, userCount: 4, supervision: null },

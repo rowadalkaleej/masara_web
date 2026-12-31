@@ -234,23 +234,55 @@ describe('SchedulingSettings', () => {
       const send = vi.fn().mockReturnValueOnce(answer).mockReturnValue(of(undefined));
       const { el, press, settle, toasts } = await open({ ...rooms, api: { [call]: send } });
       const button = (name: string) => buttonIn(el, `education.scheduling.rooms.${name}`)!;
-      // A double click: the second one comes before the button is shown disabled.
+      // A double click: the second one comes before the button waits.
       button(label).click();
       button(label).click();
       await settle();
       expect(send).toHaveBeenCalledTimes(1);
-      expect(button('activateNamed').disabled).toBe(true);
-      expect(button('deactivateNamed').disabled).toBe(true);
+      const waits = (name: string) => button(name).getAttribute('aria-disabled') === 'true';
+      expect(waits('activateNamed')).toBe(true);
+      expect(waits('deactivateNamed')).toBe(true);
 
       if (outcome === 'success') answer.next();
       else answer.error(refusal('organization.branch.inactive'));
       await settle();
       expect(toasts()).toHaveLength(1);
-      expect(button('activateNamed').disabled).toBe(false);
-      expect(button('deactivateNamed').disabled).toBe(false);
+      expect(waits('activateNamed')).toBe(false);
+      expect(waits('deactivateNamed')).toBe(false);
       await press(`education.scheduling.rooms.${label}`);
       expect(send).toHaveBeenCalledTimes(2);
     });
+
+    it.each([
+      ['renameNamed', 'renameNamed'],
+      ['deactivateNamed', 'activateNamed'],
+    ])(
+      '"%s" keeps the focus and does nothing until the rooms are read again',
+      async (label, after) => {
+        const answers: Subject<RoomItem[]>[] = [];
+        const read = () => (answers.push(new Subject()), answers.at(-1)!);
+        const { el, api, dialog, press, settle } = await open({ ...rooms, api: { rooms: read } });
+        const answer = async (room: RoomItem) => {
+          answers.at(-1)!.next([room]);
+          await settle();
+        };
+        await answer(speech);
+        const button = buttonIn(el, `education.scheduling.rooms.${label}`)!;
+        button.focus();
+        await press(`education.scheduling.rooms.${label}`);
+        const calls = () => dialog.open.mock.calls.length + api.deactivateRoom.mock.calls.length;
+        expect(calls()).toBe(1);
+        expect(answers).toHaveLength(2);
+        expect(document.activeElement).toBe(button);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        await press(`education.scheduling.rooms.${label}`);
+        expect(calls()).toBe(1);
+
+        await answer({ ...speech, isActive: label === 'renameNamed' });
+        expect(document.activeElement).toBe(buttonIn(el, `education.scheduling.rooms.${after}`));
+        expect(document.activeElement!.getAttribute('aria-disabled')).toBeNull();
+      },
+    );
 
     it('says that a room was activated, not added, when the add dialog did that', async () => {
       const { api, press, toasts } = await open({ ...rooms, dialogResult: 'activated' });

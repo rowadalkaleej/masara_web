@@ -249,7 +249,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         </mat-tab>
         <mat-tab [label]="'students.tabs.personal' | transloco" bodyClass="sticks-to-page">
           <div class="tab has-gap">
-            <app-file-personal [student]="s" (changed)="refresh()" />
+            <app-file-personal [student]="s" [loading]="file.loading()" (changed)="refresh()" />
           </div>
         </mat-tab>
         <mat-tab [label]="'students.tabs.family' | transloco">
@@ -280,7 +280,7 @@ import { STUDENTS_ABOVE } from '../ui/pages-above';
         <mat-tab [label]="'students.tabs.enrolment' | transloco">
           <ng-template matTabContent>
             <div class="tab has-gap">
-              <app-file-enrolment [student]="s" (changed)="refresh()" />
+              <app-file-enrolment [student]="s" [loading]="file.loading()" (changed)="refresh()" />
             </div>
           </ng-template>
         </mat-tab>
@@ -586,6 +586,8 @@ export class StudentFile implements HasUnsavedChanges {
       key: 'id',
       labelKey: 'students.idChange.title',
       icon: 'badge',
+      // It is sent with the version of the student.
+      isDisabled: this.file.loading(),
       run: () => this.changeId(s),
     };
     return [

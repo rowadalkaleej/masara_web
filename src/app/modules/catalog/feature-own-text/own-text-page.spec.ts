@@ -216,6 +216,41 @@ describe('OwnTextPage', () => {
     expect(page.dialog()).not.toBeNull();
   });
 
+  it('opens no decision while one is sent or the list is read again, and keeps the focus', async () => {
+    const page = await open([waiting('w1'), waiting('w2')]);
+    const tooLong = { ...written, performance: { ar: 'ا'.repeat(201), en: 'Tells' } };
+    const buttons = (index: number) => {
+      const row = page.el.querySelectorAll('tbody tr')[index];
+      return [...row.querySelectorAll<HTMLButtonElement>('button[data-decision]')];
+    };
+    const expectWaiting = async () => {
+      expect(buttons(1).map((b) => b.getAttribute('aria-disabled'))).toEqual([
+        ...['true', 'true', 'true'],
+      ]);
+      for (const b of buttons(1)) b.click();
+      await page.stable();
+      expect(page.dialog()).toBeNull();
+    };
+    await page.decide('keep');
+    await page.accept();
+    await page.stable();
+    const [, edit] = buttons(1);
+    edit.focus();
+    await expectWaiting();
+    page.decision('w1').flush({ objectiveId: null });
+    await page.stable();
+    await expectWaiting();
+
+    await page.flushList([waiting('w2'), waiting('w3', { wording: tooLong })]);
+    expect(document.activeElement).toBe(edit);
+    expect(buttons(0).map((b) => b.getAttribute('aria-disabled'))).toEqual([null, null, null]);
+    // Its own reason not to be offered still counts.
+    expect(buttons(1).map((b) => b.disabled)).toEqual([true, false, false]);
+    edit.click();
+    await page.stable();
+    expect(page.dialog()).not.toBeNull();
+  });
+
   it('reads the list again when someone else decided first', async () => {
     const page = await open();
     await page.decide('keep');

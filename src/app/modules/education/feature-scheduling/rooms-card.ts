@@ -19,6 +19,7 @@ import {
   EmptyState,
   Loaded,
   StatusBadge,
+  WaitsDirective,
   translationChanges,
 } from '@shared';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -41,6 +42,7 @@ import { RoomDialog, RoomDialogData, RoomDialogResult } from './room-dialog';
     MatButton,
     MatIconButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     <app-settings-card
@@ -73,35 +75,26 @@ import { RoomDialog, RoomDialogData, RoomDialogResult } from './room-dialog';
                 [attr.aria-label]="
                   'education.scheduling.rooms.renameNamed' | transloco: { name: row.name }
                 "
+                [appWaits]="waits()"
                 (click)="edit(row)"
               >
                 <mat-icon svgIcon="edit" />
               </button>
-              @if (row.isActive) {
-                <button
-                  matIconButton
-                  type="button"
-                  [attr.aria-label]="
-                    'education.scheduling.rooms.deactivateNamed' | transloco: { name: row.name }
-                  "
-                  [disabled]="busy()"
-                  (click)="deactivate(row)"
-                >
-                  <mat-icon svgIcon="block" />
-                </button>
-              } @else {
-                <button
-                  matIconButton
-                  type="button"
-                  [attr.aria-label]="
-                    'education.scheduling.rooms.activateNamed' | transloco: { name: row.name }
-                  "
-                  [disabled]="busy()"
-                  (click)="activate(row)"
-                >
-                  <mat-icon svgIcon="check_circle" />
-                </button>
-              }
+              <!-- One button for both, so that it keeps the focus when the Room changes. -->
+              <button
+                matIconButton
+                type="button"
+                [attr.aria-label]="
+                  (row.isActive
+                    ? 'education.scheduling.rooms.deactivateNamed'
+                    : 'education.scheduling.rooms.activateNamed'
+                  ) | transloco: { name: row.name }
+                "
+                [appWaits]="waits()"
+                (click)="row.isActive ? deactivate(row) : activate(row)"
+              >
+                <mat-icon [svgIcon]="row.isActive ? 'block' : 'check_circle'" />
+              </button>
             }
           }
         </ng-template>
@@ -122,7 +115,8 @@ export class RoomsCard implements OnInit {
 
   protected readonly rooms = new Loaded(() => this.api.rooms(this.branchId()));
   /** While a Room is being activated or deactivated. */
-  protected readonly busy = signal(false);
+  private readonly busy = signal(false);
+  protected readonly waits = computed(() => this.busy() || this.rooms.loading());
   protected readonly columns = computed<DataTableColumn[]>(() => {
     this.translations();
     const t = (key: string) => this.transloco.translate(key);
@@ -180,7 +174,7 @@ export class RoomsCard implements OnInit {
   }
 
   private change(send: () => Observable<void>, doneKey: string): void {
-    // A double click comes before the button is shown disabled.
+    // A double click comes before the button waits.
     if (this.busy()) return;
     this.busy.set(true);
     send().subscribe({

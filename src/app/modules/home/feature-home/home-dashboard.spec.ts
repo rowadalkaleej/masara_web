@@ -90,6 +90,27 @@ describe("the Branch Manager's dashboard", () => {
     expect(el.querySelectorAll('app-task-row')).toHaveLength(0);
   });
 
+  it('names the year in the link to the year results of a branch, so that two years can be told apart', async () => {
+    const waiting = (year: string) => ({
+      ...{ academicYearId: year, yearNameAr: year, yearNameEn: year, branchId: 'b1' },
+      ...{ groupId: 'g', groupNameAr: '', groupNameEn: '', count: 1 },
+    });
+    const { el } = await open({
+      ...empty,
+      students: {
+        ...{ branches: [], grades: [], myStudents: null, teaching: [] },
+        yearResultsWaiting: [waiting('2026/2027'), waiting('2025/2026')],
+      },
+    });
+    const names = [...el.querySelectorAll('app-task-row a')].map((a) =>
+      a.getAttribute('aria-label'),
+    );
+    expect(names).toEqual([
+      expect.stringContaining('2026/2027'),
+      expect.stringContaining('2025/2026'),
+    ]);
+  });
+
   it('lists the students whose care team they are on, below what needs action', async () => {
     const { student } = uncovered('1');
     const { el } = await open({
@@ -119,7 +140,7 @@ describe("the Branch Manager's dashboard", () => {
     ...{ branchId, active: 5, applicants: 0 },
     ...{ sheetsToApprove: 0, yearResultsToApprove: 0 },
   });
-  const students = { grades: [], myStudents: null, teaching: [] };
+  const students = { grades: [], myStudents: null, teaching: [], yearResultsWaiting: [] };
   const twoBranches = { ...students, branches: [branch('b1'), branch('b2')] };
 
   it('never says that nothing waits when a part that makes tasks failed, nor how much', async () => {
@@ -177,14 +198,24 @@ describe("the Branch Manager's dashboard", () => {
 
   it('counts the year results that wait for approval, for each branch, and opens their page', async () => {
     const waits = { ...branch('b1'), sheetsToApprove: 2, yearResultsToApprove: 3 };
+    const waiting = {
+      ...{ academicYearId: 'y1', yearNameAr: 'عام', yearNameEn: 'Year', branchId: 'b1' },
+      ...{ groupId: 'g1', groupNameAr: 'فصل', groupNameEn: 'Class', count: 3 },
+    };
     const { el } = await open({
       ...empty,
-      students: { ...students, branches: [waits, branch('b2')] },
+      students: {
+        ...students,
+        branches: [waits, branch('b2')],
+        yearResultsWaiting: [waiting],
+      },
     });
     const task = [...el.querySelectorAll('app-task-row')].at(-1)!;
     expect(words(task)).toContain('home.tasks.approveYearResults');
     expect(words(task.querySelector('.count')!)).toBe('3');
-    expect(task.querySelector('a')!.getAttribute('href')).toBe('/students/results');
+    expect(task.querySelector('a')!.getAttribute('href')).toBe(
+      '/students/results?inBranch=b1&year=y1&group=g1',
+    );
     // The table has one number for what waits in a branch: score sheets and year results.
     const cells = [...el.querySelectorAll('tbody tr')].map((r) => words(r.children[6]));
     expect(cells).toEqual(['5', '0']);

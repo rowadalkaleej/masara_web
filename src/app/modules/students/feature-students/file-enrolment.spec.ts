@@ -1,12 +1,17 @@
+import { DEFINITION_TYPES } from '@core';
+import { EDUCATION_DEFINITION_TYPES } from '@modules/education';
 import { SP } from '../data-access/permissions';
 import { UNAVAILABLE, openPart } from '../testing';
 import { FileEnrolment } from './file-tabs';
 
 describe('the enrolments of a student', () => {
   async function open() {
-    const part = await openPart(FileEnrolment, [SP.enrolmentsManage, SP.transfer], () => ({
-      student: { id: 's1' },
-    }));
+    const part = await openPart(
+      FileEnrolment,
+      [SP.enrolmentsManage, SP.transfer],
+      () => ({ student: { id: 's1' }, loading: false }),
+      [{ provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES }],
+    );
     return { ...part, enrolments: () => part.http.expectOne('/api/v1/students/s1/enrolments') };
   }
 
@@ -46,4 +51,45 @@ describe('the enrolments of a student', () => {
     const buttons = [...el.querySelectorAll('button')];
     expect(buttons.map((b) => /actions\.(\w+)/.exec(b.textContent)?.[1])).toEqual(offered);
   });
+
+  it.each([
+    ['move', 'Enrolled'],
+    ['withdraw', 'Enrolled'],
+    ['transfer', 'Enrolled'],
+    ['enrol', 'Completed'],
+  ])(
+    'opens nothing by "%s" while the file or the enrolments are read again',
+    async (action, status) => {
+      const { el, enrolments, settle, show } = await open();
+      const answer = async () => {
+        enrolments().flush([{ id: 'e1', status }]);
+        await settle();
+      };
+      await answer();
+      const button = [...el.querySelectorAll('button')].find((b) =>
+        b.textContent.includes(`students.enrolment.actions.${action}`),
+      )!;
+      const dialog = () => document.querySelector('app-enrolment-dialog');
+      const expectWaiting = async () => {
+        expect(button.isConnected).toBe(true);
+        expect(document.activeElement).toBe(button);
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        button.click();
+        await settle();
+        expect(dialog()).toBeNull();
+      };
+      button.focus();
+      await show({ loading: true });
+      await expectWaiting();
+      await show({ loading: false, student: { id: 's1' } });
+      await expectWaiting();
+
+      await answer();
+      expect(document.activeElement).toBe(button);
+      expect(button.getAttribute('aria-disabled')).toBeNull();
+      button.click();
+      await settle();
+      expect(dialog()).not.toBeNull();
+    },
+  );
 });
