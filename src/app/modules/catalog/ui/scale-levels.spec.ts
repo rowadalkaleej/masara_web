@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { provideHttp, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { expectFocusOn } from '@shared/testing';
 import { ScaleLevel, ScaleLevelsField, scaleLevelsError } from './scale-levels';
 
 const level = (value: number, code: string, meetsMastery = false): ScaleLevel =>
@@ -66,6 +67,6 @@ describe('ScaleLevelsField', () => {
     expect(document.activeElement).toBe(remove(1));
     press(2);
     expect(document.activeElement!.tagName).toBe('BUTTON');
-    expect(document.activeElement!.textContent).toContain('catalog.scales.addLevel');
+    expectFocusOn('catalog.scales.addLevel');
   });
 });

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { expectFocusOn } from '@shared/testing';
 import { Iep, IepObjective } from './data-access/models';
 import { IepServices, IepSessionService, ProviderChanged } from './data-access/service-models';
 import {
@@ -296,7 +297,7 @@ describe('editing a session service', () => {
     );
     await page.render();
     expect(card(page, 'session').querySelector('form')).toBeNull();
-    expect(document.activeElement!.textContent).toContain('Speech therapy');
+    expectFocusOn('Speech therapy');
   });
 
   it('corrects on a Draft which service it is, and keeps to how the catalog gives it', async () => {
@@ -501,7 +502,7 @@ describe('another provider', () => {
   it('asks nothing when the previous one has no objectives', async () => {
     const page = await changed([]);
     expect(question(page)).toBeNull();
-    expect(document.activeElement!.textContent).toContain('Speech therapy');
+    expectFocusOn('Speech therapy');
   });
 
   it('asks only for what is still left when somebody else was faster', async () => {

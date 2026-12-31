@@ -1,3 +1,4 @@
+import { expectFocusOn } from '@shared/testing';
 import {
   CareTeamCandidate,
   CareTeamPage,
@@ -257,7 +258,7 @@ describe('the care team of a student', () => {
         .flush({ ...answer, members: answer.members.filter(({ user }) => user !== mona) });
       await render();
       expect(card().contains(document.activeElement)).toBe(true);
-      expect(document.activeElement!.textContent).toContain(name);
+      expectFocusOn(name);
     });
 
     it('is not offered to someone who may only add', async () => {

@@ -16,7 +16,7 @@ import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, LocalNamePipe, Skeleton } from '@shared';
+import { AppDatePipe, LoadFailed, LocalNamePipe, Skeleton, focusAfterRemoval } from '@shared';
 import { blockedOf } from '../data-access/start-refusal';
 import { TodayRow } from '../data-access/today-models';
 import { TodayStore, rowKey } from '../data-access/today.store';
@@ -87,7 +87,7 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
           }
           <section class="card">
             <div class="title">
-              <h2 #title class="card-title" tabindex="-1">
+              <h2 #title class="card-title" tabindex="-1" data-after-removal="title">
                 {{ d.left | iepCount: 'iep.today.left' }}
               </h2>
               <a matButton routerLink="/iep/my-week">{{ 'iep.myWeek.title' | transloco }}</a>
@@ -100,7 +100,7 @@ const busyCode = ({ blockedBy }: TodayRow): string | undefined =>
                 @for (row of part.rows; track rowIdOf(row)) {
                   @let session = row.sessions[0].session;
                   <li>
-                    <button type="button" [id]="rowIdOf(row)" (click)="open(row)">
+                    <button type="button" data-removes [id]="rowIdOf(row)" (click)="open(row)">
                       <bdi>{{ row.sessions | iepStudentNames }}</bdi>
                       @if (row.groupId) {
                         <span class="muted">{{ 'iep.group.title' | transloco }}</span>
@@ -274,6 +274,8 @@ export class Today {
     effect(() => {
       if (this.store.outdated()) this.changed.emit();
     });
+    // The sheet can close before the list was read again without the row.
+    focusAfterRemoval(this.parts);
   }
 
   /** One is enough here. The details have each of them. */

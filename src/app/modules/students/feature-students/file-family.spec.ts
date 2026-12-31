@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NotificationService } from '@core';
 import { Loaded } from '@shared';
+import { expectFocusOn } from '@shared/testing';
 import { ifAllowed } from '../data-access/answer';
 import { SP } from '../data-access/permissions';
 import { StudentsApi } from '../data-access/students.api';
@@ -240,7 +241,7 @@ describe('the family of a student', () => {
       const { guardians, settle, shown, left } = await remove(2);
       guardians().flush(left);
       await settle();
-      expect(document.activeElement!.textContent).toContain('students.guardians.add');
+      expectFocusOn('students.guardians.add');
       expect(shown.contains(document.activeElement)).toBe(true);
     });
 

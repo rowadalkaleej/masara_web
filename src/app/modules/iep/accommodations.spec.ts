@@ -1,3 +1,4 @@
+import { expectFocusOn } from '@shared/testing';
 import { IepAccommodation, IepAccommodations } from './data-access/accommodation-models';
 import { HistoryItem, Iep } from './data-access/models';
 import {
@@ -127,7 +128,7 @@ describe('adding accommodations from the offer', () => {
     await page.click(checkboxOf(dialog()!, 'Longer time'));
     await page.click(checkboxOf(dialog()!, 'Front seat'));
     await fillIn(page);
-    expect(document.activeElement!.textContent).toContain('Longer time');
+    expectFocusOn('Longer time');
     await page.click(page.button('iep.accommodations.add.send', dialog()!));
     const one = page.http.expectOne(`${IEP}/accommodations`);
     expect(one.request.headers.get('If-Match')).toBe('"6"');
@@ -140,7 +141,7 @@ describe('adding accommodations from the offer', () => {
     one.flush(withAccommodations({ items: [longerTime] }, { version: 7 }));
     await page.render();
 
-    expect(document.activeElement!.textContent).toContain('Front seat');
+    expectFocusOn('Front seat');
     await page.click(someSubjects(dialog()!));
     await answerSubjects(page);
     // Some subjects have to be at least one.
@@ -229,7 +230,7 @@ describe('an accommodation of the IEP', () => {
     put.flush(withAccommodations({ items: [longerTime] }, { version: 7 }));
     await page.render();
     expect(card(page).querySelector('form')).toBeNull();
-    expect(document.activeElement!.textContent).toContain('Longer time');
+    expectFocusOn('Longer time');
   });
 
   it('keeps what was typed when somebody else was faster', async () => {
@@ -280,7 +281,7 @@ describe('an accommodation of the IEP', () => {
     await page.render();
     expect(card(page).textContent).toContain('iep.accommodations.empty');
     // The button is gone, so the focus goes to the title.
-    expect(document.activeElement!.textContent).toContain('iep.accommodations.title');
+    expectFocusOn('iep.accommodations.title');
   });
 });
 
@@ -347,7 +348,7 @@ describe('a suggested accommodation', () => {
     const [no] = items(card(page, 'suggested'));
     expect(no.textContent).toContain('He sits there already');
     expect(no.querySelectorAll('button')).toHaveLength(0);
-    expect(document.activeElement!.textContent).toContain('Front seat');
+    expectFocusOn('Front seat');
   });
 
   it('says what to do when the IEP has the accommodation already', async () => {

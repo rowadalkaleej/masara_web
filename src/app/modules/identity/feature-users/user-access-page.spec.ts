@@ -5,6 +5,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
+import { expectFocusOn } from '@shared/testing';
 import { AssignmentItem } from '../data-access/models';
 import { identityRoutes } from '../identity.routes';
 
@@ -222,7 +223,7 @@ describe('UserAccessPage', () => {
     http.expectOne(ACCESS).flush({ ...access, branches: [left], waitingAppointments: [] });
     await settle();
     expect(document.activeElement!.tagName).toBe('H2');
-    expect(document.activeElement!.textContent).toContain('identity.access.add');
+    expectFocusOn('identity.access.add');
   });
 
   it('says so and reads again when it was decided meanwhile', async () => {

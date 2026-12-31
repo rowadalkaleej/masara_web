@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 import { provideHttp, provideTheme } from '@core';
 import { TranslocoTestingModule } from '@jsverse/transloco';
+import { expectFocusOn } from '@shared/testing';
 import { SessionAttachmentsField, SessionQuestionsField } from './session-form-items';
 
 const question = (en: string) => ({
@@ -55,7 +56,7 @@ describe('the lists of a session form', () => {
       press(1);
       expect(removes()).toHaveLength(1);
       expect(el.contains(document.activeElement)).toBe(true);
-      expect(document.activeElement!.textContent).toContain(add);
+      expectFocusOn(add);
     },
   );
 });

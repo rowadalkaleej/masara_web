@@ -1,3 +1,4 @@
+import { expectFocusOn } from '@shared/testing';
 import { IepFile, IepSessionForm } from './data-access/accommodation-models';
 import { Iep } from './data-access/models';
 import {
@@ -62,7 +63,7 @@ describe('the placement of an IEP', () => {
     expect(card(page).textContent).toContain('iep.placement.kinds.PartialInclusion');
     expect(valueOf(card(page), 'iep.placement.periodsPerWeek')).toBe('6');
     expect(valueOf(card(page), 'iep.placement.sharedActivities')).toBe('Art');
-    expect(document.activeElement!.textContent).toContain('iep.placement.title');
+    expectFocusOn('iep.placement.title');
   });
 
   it('sends neither field with another choice, also when what was typed there is wrong', async () => {
@@ -171,7 +172,7 @@ describe('the session forms of an IEP', () => {
     post.flush(withForms([speechForm, byMona], 7));
     await page.render();
     expect(dialog()!.querySelectorAll('.offered button')).toHaveLength(0);
-    expect(document.activeElement!.textContent).toContain('Motor form');
+    expectFocusOn('Motor form');
     expect(card(page).querySelectorAll('li')).toHaveLength(2);
   });
 
@@ -202,7 +203,7 @@ describe('the session forms of an IEP', () => {
     gone.flush(withForms([], 7));
     await page.render();
     expect(card(page).textContent).toContain('iep.sessionForms.empty');
-    expect(document.activeElement!.textContent).toContain('iep.sessionForms.title');
+    expectFocusOn('iep.sessionForms.title');
   });
 });
 

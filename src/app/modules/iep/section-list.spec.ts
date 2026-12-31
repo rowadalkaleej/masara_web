@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { expectFocusOn } from '@shared/testing';
 import { addedSection, noSections, readOnly, ready, started } from './testing/iep-data';
 import { openPlan } from './testing/open-iep';
 
@@ -65,7 +66,7 @@ describe('the list of the sections of an IEP', () => {
         needs(page).compareDocumentPosition(list(page)) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       await page.click(leads[0]);
-      expect(document.activeElement!.textContent).toContain('iep.placement.title');
+      expectFocusOn('iep.placement.title');
       expect(list(page).querySelector('[aria-current]')!.textContent).toContain(
         'iep.placement.title',
       );
