@@ -29,6 +29,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatTooltip } from '@angular/material/tooltip';
 import { switchMap } from 'rxjs';
 import {
   EnrolmentItem,
@@ -144,6 +145,7 @@ export class GuardianCard {
     MatButton,
     MatIconButton,
     MatIcon,
+    MatTooltip,
   ],
   template: `
     <section class="card">
@@ -164,7 +166,10 @@ export class GuardianCard {
                 <button
                   matIconButton
                   type="button"
-                  (click)="edit(g)"
+                  disabledInteractive
+                  [disabled]="guardians.loading()"
+                  [matTooltip]="guardians.loading() ? ('common.loading' | transloco) : ''"
+                  (click)="guardians.loading() || edit(g)"
                   [attr.aria-label]="'students.guardians.edit' | transloco"
                 >
                   <mat-icon svgIcon="edit" />
@@ -172,7 +177,10 @@ export class GuardianCard {
                 <button
                   matIconButton
                   type="button"
-                  (click)="remove(g)"
+                  disabledInteractive
+                  [disabled]="guardians.loading()"
+                  [matTooltip]="guardians.loading() ? ('common.loading' | transloco) : ''"
+                  (click)="guardians.loading() || remove(g)"
                   [attr.aria-label]="'common.remove' | transloco"
                 >
                   <mat-icon svgIcon="link_off" />
@@ -886,7 +894,12 @@ export class FilePreviousSchools {
   imports: [ResultsView, LoadFailed, Skeleton],
   template: `
     @if (results().value(); as r) {
-      <app-results-view [results]="r" [showActions]="canEditYear()" (editYear)="editYear($event)" />
+      <app-results-view
+        [results]="r"
+        [showActions]="canEditYear()"
+        [loading]="results().loading()"
+        (editYear)="editYear($event)"
+      />
     } @else if (results().failed()) {
       <app-load-failed (retry)="results().reload()" />
     } @else {

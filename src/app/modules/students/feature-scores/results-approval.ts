@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
+import { MatTooltip } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { BranchContextService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -54,6 +55,7 @@ interface Row {
     StatusTag,
     MatButton,
     MatIcon,
+    MatTooltip,
     ListSelect,
     DataTable,
     EmptyState,
@@ -137,7 +139,14 @@ interface Row {
               }
             }
             @case ('actions') {
-              <button matButton type="button" (click)="open(r.year)">
+              <button
+                matButton
+                type="button"
+                disabledInteractive
+                [disabled]="rows.loading()"
+                [matTooltip]="rows.loading() ? ('common.loading' | transloco) : ''"
+                (click)="rows.loading() || open(r.year)"
+              >
                 {{ 'students.approval.open' | transloco }}
               </button>
             }
