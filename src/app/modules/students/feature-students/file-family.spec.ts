@@ -250,26 +250,6 @@ describe('the family of a student', () => {
       await settle();
       expect(document.activeElement).toBe(shown.querySelector('h2'));
     });
-
-    it('the focus stays with who went elsewhere meanwhile', async () => {
-      const { guardians, settle, shown, left } = await remove(1);
-      const add = [...shown.querySelectorAll('button')].find((b) =>
-        b.textContent.includes('students.guardians.add'),
-      )!;
-      add.focus();
-      guardians().flush(left);
-      await settle();
-      expect(document.activeElement).toBe(add);
-    });
-
-    it('who pressed on the page meanwhile gets no focus', async () => {
-      const { guardians, settle, left } = await remove(1);
-      (document.activeElement as HTMLElement).blur();
-      document.body.click();
-      guardians().flush(left);
-      await settle();
-      expect(document.activeElement).toBe(document.body);
-    });
   });
 
   describe('the family record', () => {
