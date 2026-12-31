@@ -67,4 +67,16 @@ describe('the subjects of the grades', () => {
     expect(save.isConnected).toBe(false);
     expect(document.activeElement).toBe(cell('GR1:AR'));
   });
+
+  it('leave a cell the focus while the changes are being saved, and do not change it', async () => {
+    const ask = vi.spyOn(ConfirmService.prototype, 'ask').mockResolvedValue(true);
+    onTestFinished(() => ask.mockRestore());
+    const { tick, cell, press } = await openMatrix();
+    await press('common.save');
+    cell('GR1:EN').focus();
+    expectFocusWaitsOn('education.gradeSubjects.Mandatory');
+    cell('GR1:EN').click();
+    await tick();
+    expectFocusOn('education.gradeSubjects.Mandatory');
+  });
 });

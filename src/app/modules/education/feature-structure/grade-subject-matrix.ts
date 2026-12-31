@@ -164,7 +164,8 @@ type Mode = 'grade' | 'subject';
                         [class.changed]="changed(d.items, g.id, s.id)"
                         [class.timed]="history(d.all, g.id, s.id) !== ''"
                         [title]="history(d.all, g.id, s.id)"
-                        [disabled]="!canManage() || saving()"
+                        [disabled]="!canManage()"
+                        [attr.aria-disabled]="saving() || null"
                         [attr.data-cell]="g.code + ':' + s.code"
                         (click)="cycle(d.items, g.id, s.id)"
                         [attr.aria-label]="
@@ -505,7 +506,9 @@ export class GradeSubjectMatrix {
     return p !== undefined && p !== this.savedCell(items, gradeId, subjectId);
   }
 
+  /** Waits like `[appWaits]`, which brings a tooltip for each of hundreds of cells. */
   protected cycle(items: GradeSubjectItem[], gradeId: string, subjectId: string): void {
+    if (this.saving()) return;
     const next = NEXT[this.cell(items, gradeId, subjectId)];
     this.pending.update((m) => new Map(m).set(`${gradeId}|${subjectId}`, next));
   }

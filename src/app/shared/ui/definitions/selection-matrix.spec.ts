@@ -13,17 +13,17 @@ const row = (id: string, code: string) => ({
   parentId: null,
   sequence: 0,
 });
-const branch = (id: string, code: string) => ({
+const branch = (id: string, code: string, canManage = true) => ({
   id,
   code,
   nameAr: code,
   nameEn: code,
   isActive: true,
-  canManage: true,
+  canManage,
 });
 
 describe('SelectionMatrix', () => {
-  async function setup(cells: MatrixSelection[]) {
+  async function setup(cells: MatrixSelection[], branches = [branch('b1', 'RYD')]) {
     const ask = vi.fn().mockResolvedValue(true);
     TestBed.configureTestingModule({
       imports: [
@@ -37,15 +37,15 @@ describe('SelectionMatrix', () => {
     });
     const fixture = TestBed.createComponent(SelectionMatrix);
     fixture.componentRef.setInput('rows', [row('d1', 'SPEECH'), row('d2', 'OT')]);
-    fixture.componentRef.setInput('branches', [branch('b1', 'RYD')]);
+    fixture.componentRef.setInput('branches', branches);
     fixture.componentRef.setInput('cells', cells);
     fixture.detectChanges();
     await fixture.whenStable();
     const saved: MatrixSelection[][] = [];
     fixture.componentInstance.save.subscribe((c) => saved.push(c));
     const el = fixture.nativeElement as HTMLElement;
-    const cell = (code: string) =>
-      el.querySelector<HTMLButtonElement>(`[data-cell="RYD:${code}"]`)!;
+    const cell = (code: string, of = 'RYD') =>
+      el.querySelector<HTMLButtonElement>(`[data-cell="${of}:${code}"]`)!;
     return { fixture, el, cell, ask, saved };
   }
 
@@ -108,6 +108,35 @@ describe('SelectionMatrix', () => {
       expect(document.activeElement).toBe(cell('SPEECH'));
     },
   );
+
+  it('gives it to the first cell that can be changed when the first branch is not theirs', async () => {
+    const { fixture, el, cell } = await setup(
+      [],
+      [branch('b2', 'JED', false), branch('b1', 'RYD')],
+    );
+    cell('OT').click();
+    fixture.detectChanges();
+    expect(cell('SPEECH', 'JED').disabled).toBe(true);
+    const discard = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('definitions.matrix.discard'),
+    )!;
+    discard.focus();
+    discard.click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(cell('SPEECH'));
+  });
+
+  it('leaves a cell the focus while the changes are being saved, and does not change it', async () => {
+    const { fixture, cell } = await setup([]);
+    cell('OT').click();
+    cell('OT').focus();
+    fixture.componentRef.setInput('saving', true);
+    await fixture.whenStable();
+    expectFocusWaitsOn('OT');
+    cell('OT').click();
+    await fixture.whenStable();
+    expect(cell('OT').getAttribute('aria-label')).toContain('status.Available');
+  });
 
   it('keeps the changes while they are being saved, also when "Discard" is pressed', async () => {
     const { fixture, el, cell } = await setup([]);
