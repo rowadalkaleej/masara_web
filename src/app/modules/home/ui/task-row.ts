@@ -88,7 +88,7 @@ const ICONS: Record<TaskKind, string> = {
         [routerLink]="t.link"
         [fragment]="t.fragment"
         [queryParams]="t.queryParams"
-        [attr.aria-label]="(titleKey() | transloco) + ' ' + about()"
+        [attr.aria-label]="[titleKey() | transloco, about(), detail()].join(' ').trim()"
       >
         <mat-icon svgIcon="chevron_left" class="flip" />
       </a>

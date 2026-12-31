@@ -53,6 +53,7 @@ describe('HomeQueue', () => {
         branches: [],
         grades: [],
         myStudents: null,
+        yearResultsWaiting: [],
         teaching: [
           {
             branchId: 'b1',

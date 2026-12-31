@@ -674,6 +674,14 @@ export interface MyChildItem {
   relation: GuardianRelation;
 }
 
+/** `GET students/results/waiting`: so many year results of a group that are saved and not approved. */
+export interface YearResultsWaiting {
+  academicYearId: string;
+  branchId: string;
+  groupId: string;
+  count: number;
+}
+
 /** One row of `GET students/results/groups/{groupId}`: the student and the group's year (review fix). */
 export interface GroupResultRow {
   studentId: string;

@@ -1,16 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BranchContextService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -27,7 +20,7 @@ import {
   translationChanges,
 } from '@shared';
 import { map } from 'rxjs';
-import { YearOption, YearResults } from '../data-access/models';
+import { GroupOption, YearOption, YearResults } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { StatusTag } from '../ui/status-tag';
 import { StudentNamePipe } from '../ui/student-ui';
@@ -79,7 +72,7 @@ interface Row {
         <app-list-select
           inputId="results-year"
           [ngModel]="yearId()"
-          (ngModelChange)="yearId.set($event)"
+          (ngModelChange)="choose($event, null)"
           [list]="years"
           [textOf]="yearText()"
           [label]="'students.fields.year' | transloco"
@@ -93,8 +86,9 @@ interface Row {
         <app-list-select
           inputId="results-group"
           [ngModel]="groupId()"
-          (ngModelChange)="groupId.set($event)"
+          (ngModelChange)="choose(yearId(), $event)"
           [list]="groups"
+          [textOf]="groupText()"
           [label]="'students.fields.group' | transloco"
           [placeholder]="'common.choose' | transloco"
         />
@@ -169,15 +163,29 @@ export class ResultsApproval {
   private readonly api = inject(StudentsApi);
   private readonly context = inject(BranchContextService);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
+  private readonly activated = inject(ActivatedRoute);
   private readonly transloco = inject(TranslocoService);
   private readonly language = inject(LanguageService);
   private readonly translations = translationChanges();
   protected readonly branch = this.context.activeBranch;
-  protected readonly yearId = signal('');
-  protected readonly groupId = signal('');
+
+  /** Query parameters: the year and the group of the list. */
+  readonly year = input<string>();
+  readonly group = input<string>();
 
   /** The archived ones too: the home page counts their results that are not approved. */
   protected readonly years = Loaded.now(() => this.api.allYears());
+  /** The one in the address, when there is such a year. */
+  protected readonly yearId = computed(() => {
+    const years = this.years.value() ?? [];
+    const first =
+      years.find((y) => y.id === this.year()) ??
+      years.find((y) => y.status === 'Active') ??
+      years.find((y) => y.status !== 'Archived') ??
+      years[0];
+    return first?.id ?? '';
+  });
   protected readonly yearText = computed(() => {
     this.translations();
     const code = this.language.code();
@@ -191,6 +199,30 @@ export class ResultsApproval {
   protected readonly groups = Loaded.following(() => {
     const [branchId, yearId] = [this.context.activeBranchId(), this.yearId()];
     return branchId && yearId ? this.api.groups(branchId, yearId).pipe(map((p) => p.items)) : null;
+  });
+  /** The one in the address, when the branch has such a group in that year. */
+  protected readonly groupId = computed(
+    () => this.groups.value()?.find((g) => g.id === this.group())?.id ?? '',
+  );
+  /** How many results wait, by group. Without an answer the groups stand without a number. */
+  private readonly waiting = Loaded.now(() => this.api.yearResultsWaiting());
+  protected readonly groupText = computed(() => {
+    this.translations();
+    const code = this.language.code();
+    const counts = new Map(
+      (this.waiting.value() ?? [])
+        .filter(
+          (w) => w.branchId === this.context.activeBranchId() && w.academicYearId === this.yearId(),
+        )
+        .map((w) => [w.groupId, w.count]),
+    );
+    return ({ id, nameAr, nameEn }: GroupOption) => {
+      const name = localName(code, nameAr, nameEn);
+      const n = counts.get(id);
+      return n
+        ? this.transloco.translate<string>('students.approval.groupWaiting', { name, n })
+        : name;
+    };
   });
   protected readonly rows = Loaded.following(() => {
     const groupId = this.groupId();
@@ -224,14 +256,12 @@ export class ResultsApproval {
     ];
   });
 
-  constructor() {
-    effect(() => {
-      const years = this.years.value() ?? [];
-      const active =
-        years.find((y) => y.status === 'Active') ??
-        years.find((y) => y.status !== 'Archived') ??
-        years[0];
-      if (active && !this.yearId()) this.yearId.set(active.id);
+  protected choose(year: string, group: string | null): void {
+    void this.router.navigate([], {
+      relativeTo: this.activated,
+      queryParams: { year, group },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 
@@ -253,6 +283,9 @@ export class ResultsApproval {
         data: { year, readLatest },
       })
       .afterClosed()
-      .subscribe(() => this.rows.reload());
+      .subscribe(() => {
+        this.rows.reload();
+        this.waiting.reload();
+      });
   }
 }

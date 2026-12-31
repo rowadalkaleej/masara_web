@@ -42,6 +42,7 @@ import {
   StudentStatus,
   SuspensionItem,
   YearOption,
+  YearResultsWaiting,
   YearResultInput,
   YearResultItem,
   YearResults,
@@ -415,6 +416,13 @@ export class StudentsApi {
   /** Every student's results for the group's year in one call (the approval screen). */
   groupResults(groupId: string): Observable<GroupResultRow[]> {
     return this.http.get<GroupResultRow[]>(`${this.base}/results/groups/${groupId}`);
+  }
+
+  /** Where year results wait to be approved, in the branches where the user may approve them. It raises no message of its own. */
+  yearResultsWaiting(): Observable<YearResultsWaiting[]> {
+    return this.http.get<YearResultsWaiting[]>(`${this.base}/results/waiting`, {
+      context: silentErrors(),
+    });
   }
 
   saveYearResult(

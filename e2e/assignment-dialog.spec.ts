@@ -67,7 +67,13 @@ const ANSWERS: Record<string, unknown> = {
   '/education/groups': { items: [], totalCount: 0 },
   '/grades/lookup': [],
   '/subjects/lookup': [],
-  '/students/home': { branches: [], grades: [], myStudents: null, teaching: [] },
+  '/students/home': {
+    branches: [],
+    grades: [],
+    myStudents: null,
+    teaching: [],
+    yearResultsWaiting: [],
+  },
   '/education/home': { academicYearId: null, branches: [] },
 };
 

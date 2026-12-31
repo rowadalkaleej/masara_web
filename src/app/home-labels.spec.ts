@@ -83,6 +83,55 @@ async function open(
 describe('the home pages, with the real translations', () => {
   afterEach(() => localStorage.removeItem('masara.lang'));
 
+  describe('year results to approve', () => {
+    const waiting = (year: string, groupId: string, count: number) => ({
+      ...{ academicYearId: `y${year}`, yearNameAr: `عام ${year}`, yearNameEn: `Year ${year}` },
+      ...{ branchId: 'ruh', groupId, groupNameAr: 'فصل', groupNameEn: 'Class', count },
+    });
+
+    it.each([
+      {
+        ...arabic,
+        titles: ['اعتماد النتائج السنوية · الرياض', 'اعتماد النتائج السنوية · الرياض'],
+        details: ['عام 2026 · عدد النتائج: 5', 'عام 2025 · عدد النتائج: 1'],
+      },
+      {
+        ...english,
+        titles: ['Approve year results · Riyadh', 'Approve year results · Riyadh'],
+        details: ['Year 2026 · Results: 5', 'Year 2025 · Results: 1'],
+      },
+    ])(
+      'have a line for each year, which opens it in that branch ($language)',
+      async ({ titles, details, ...given }) => {
+        const el = await open('/home', given, 'staff', {
+          '/students/home': {
+            branches: [
+              {
+                ...{ branchId: 'ruh', active: 9, applicants: 0 },
+                ...{ sheetsToApprove: 0, yearResultsToApprove: 6 },
+              },
+            ],
+            ...{ grades: [], myStudents: null, teaching: [] },
+            yearResultsWaiting: [
+              waiting('2026', 'g1', 2),
+              waiting('2026', 'g2', 3),
+              waiting('2025', 'g3', 1),
+            ],
+          },
+        });
+        const rows = [...el.querySelectorAll('app-task-row')];
+        expect(rows.map((r) => words(r.querySelector('.title')!))).toEqual(titles);
+        expect(rows.map((r) => words(r.querySelector('.detail')!))).toEqual(details);
+        const links = rows.map((r) => r.querySelector('a')!);
+        expect(links.map((a) => a.getAttribute('href'))).toEqual([
+          '/students/results?inBranch=ruh&year=y2026&group=g1',
+          '/students/results?inBranch=ruh&year=y2025&group=g3',
+        ]);
+        expect(el.textContent).not.toMatch(RAW);
+      },
+    );
+  });
+
   describe('what an administrator must fix', () => {
     const overview = (supervision: object | null) => ({
       ...{ branchCount: 2, activeBranchCount: 2, userCount: 4 },

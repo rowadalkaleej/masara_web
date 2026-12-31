@@ -219,11 +219,10 @@ describe('OwnTextPage', () => {
   it('opens no decision while one is sent or the list is read again, and keeps the focus', async () => {
     const page = await open([waiting('w1'), waiting('w2')]);
     const tooLong = { ...written, performance: { ar: 'ا'.repeat(201), en: 'Tells' } };
-    const buttons = (row: number) => [
-      ...page.el
-        .querySelectorAll('tbody tr')
-        [row].querySelectorAll<HTMLButtonElement>('button[data-decision]'),
-    ];
+    const buttons = (index: number) => {
+      const row = page.el.querySelectorAll('tbody tr')[index];
+      return [...row.querySelectorAll<HTMLButtonElement>('button[data-decision]')];
+    };
     const expectWaiting = async () => {
       expect(buttons(1).map((b) => b.getAttribute('aria-disabled'))).toEqual([
         ...['true', 'true', 'true'],

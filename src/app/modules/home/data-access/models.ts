@@ -4,6 +4,20 @@ export interface StudentsHome {
   grades: HomeGradeStudents[];
   myStudents: number | null;
   teaching: HomeTeachingSheet[];
+  /** Where year results wait to be approved, the newest year first. Empty for who may not approve. */
+  yearResultsWaiting: YearResultsWaiting[];
+}
+
+/** So many year results of a group that are saved and not approved. */
+export interface YearResultsWaiting {
+  academicYearId: string;
+  yearNameAr: string;
+  yearNameEn: string;
+  branchId: string;
+  groupId: string;
+  groupNameAr: string;
+  groupNameEn: string;
+  count: number;
 }
 
 export interface HomeBranchStudents {

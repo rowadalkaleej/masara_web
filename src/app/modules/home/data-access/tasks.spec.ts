@@ -148,6 +148,7 @@ describe('home tasks', () => {
       branches: [],
       grades: [],
       myStudents: 3,
+      yearResultsWaiting: [],
       teaching: [
         {
           branchId: 'b1',
@@ -202,6 +203,7 @@ describe('home tasks', () => {
       grades: [],
       myStudents: null,
       teaching: [],
+      yearResultsWaiting: [],
     };
     data.overview = {
       branchCount: 1,
@@ -227,6 +229,58 @@ describe('home tasks', () => {
       ['approveSheets', 'gold'],
       ['branchWithoutManager', 'red'],
     ]);
+  });
+
+  describe('about year results to approve', () => {
+    const waiting = (branchId: string, year: string, group: string, count: number) => ({
+      ...{ academicYearId: `y${year}`, yearNameAr: `عام ${year}`, yearNameEn: `Year ${year}` },
+      ...{ branchId, groupId: group, groupNameAr: 'فصل', groupNameEn: 'Class', count },
+    });
+    const tasksOf = (...yearResultsWaiting: ReturnType<typeof waiting>[]) => {
+      const data = empty();
+      data.students = {
+        ...{ grades: [], myStudents: null, teaching: [], yearResultsWaiting },
+        branches: ['b1', 'b2'].map((branchId) => ({
+          ...{ branchId, active: 10, applicants: 0, sheetsToApprove: null },
+          yearResultsToApprove: 9,
+        })),
+      };
+      return buildTasks(data, names);
+    };
+
+    it('has one for each branch and year, which opens the first group where one waits', () => {
+      const tasks = tasksOf(
+        waiting('b1', '2026', 'g1', 2),
+        waiting('b1', '2026', 'g2', 3),
+        waiting('b2', '2026', 'g3', 1),
+        waiting('b1', '2025', 'g4', 4),
+      );
+      expect(tasks).toHaveLength(3);
+      expect(tasks[0]).toEqual({
+        kind: 'approveYearResults',
+        about: { ar: 'الرياض', en: 'Riyadh' },
+        detail: { ar: 'عام 2026', en: 'Year 2026' },
+        note: { key: 'home.notes.yearResults', params: { n: 5 } },
+        due: null,
+        count: 5,
+        tone: 'gold',
+        link: ['/students/results'],
+        queryParams: { inBranch: 'b1', year: 'y2026', group: 'g1' },
+      });
+      expect(tasks.slice(1).map((t) => [t.count, t.queryParams])).toEqual([
+        [1, { inBranch: 'b2', year: 'y2026', group: 'g3' }],
+        [4, { inBranch: 'b1', year: 'y2025', group: 'g4' }],
+      ]);
+    });
+
+    it('has none when no result waits', () => {
+      expect(tasksOf()).toEqual([]);
+    });
+
+    it('keeps a row for each on the dashboard, because each opens another list', () => {
+      const tasks = tasksOf(waiting('b1', '2026', 'g1', 2), waiting('b1', '2025', 'g4', 4));
+      expect(summarizeTasks(tasks)).toEqual(tasks);
+    });
   });
 
   describe('about the supervisors who are missing', () => {

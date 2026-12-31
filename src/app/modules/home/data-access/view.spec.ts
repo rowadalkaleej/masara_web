@@ -34,6 +34,7 @@ const data = (): HomeData => ({
     ],
     myStudents: null,
     teaching: [],
+    yearResultsWaiting: [],
   },
   education: {
     academicYearId: 'y',
