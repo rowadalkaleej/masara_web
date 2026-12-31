@@ -512,10 +512,6 @@ export class IepPlan implements HasUnsavedChanges {
     return !!view?.parts.includes(part) && view.isCancelledShown !== false;
   }
 
-  constructor() {
-    focusAfterRemoval(this.adder.chosen);
-  }
-
   /** Raised to have the care team read again. */
   protected readonly teamReads = signal(0);
   protected readonly teamError = signal<string | null>(null);
@@ -538,6 +534,10 @@ export class IepPlan implements HasUnsavedChanges {
   private readonly timetable = viewChildren(ClassTimetableCard);
   private readonly sections = viewChildren(OptionalSections);
   private readonly settings = viewChildren(SettingsCard);
+
+  constructor() {
+    focusAfterRemoval(this.adder.chosen);
+  }
 
   hasUnsavedChanges(): boolean {
     return [

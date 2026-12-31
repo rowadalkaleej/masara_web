@@ -295,18 +295,23 @@ export class Today {
   }
 
   protected open(row: TodayRow): void {
+    const all = this.parts().flatMap(({ rows }) => rows.map(rowId));
+    const fromHere = all.slice(all.indexOf(rowId(row)));
     this.sheet.open(row, (result) => {
       // It closes with the page too.
       if (this.destroyRef.destroyed) return;
-      afterNextRender(() => (result === 'started' ? this.runningNow()?.focus() : this.focus(row)), {
-        injector: this.injector,
-      });
+      afterNextRender(
+        () => (result === 'started' ? this.runningNow()?.focus() : this.focus(fromHere)),
+        { injector: this.injector },
+      );
     });
   }
 
-  /** The line can stand somewhere else by now, or be gone. */
-  private focus(row: TodayRow): void {
-    const line = this.host.nativeElement.querySelector<HTMLElement>(`[id="${rowId(row)}"]`);
+  /** The first line can stand somewhere else by now, or be gone. Then one of those that followed it. */
+  private focus(ids: string[]): void {
+    const line = ids
+      .map((id) => this.host.nativeElement.querySelector<HTMLElement>(`[id="${id}"]`))
+      .find((found) => !!found);
     (line ?? this.title()?.nativeElement)?.focus();
   }
 }

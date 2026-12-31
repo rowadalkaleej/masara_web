@@ -97,6 +97,24 @@ describe('the enrolments of a student', () => {
     },
   );
 
+  it('gives the focus after "Enrol" to "Move" of the new enrolment', async () => {
+    const saved = new Subject<object>();
+    const { el, enrolments, settle } = await open([
+      { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => saved }) } },
+    ]);
+    enrolments().flush([]);
+    await settle();
+    const enrol = el.querySelector('button')!;
+    enrol.focus();
+    enrol.click();
+    saved.next({ id: 'e1' });
+    await settle();
+    enrolments().flush([{ id: 'e1', status: 'Enrolled' }]);
+    await settle();
+    expect(enrol.isConnected).toBe(false);
+    expectFocusOn('students.enrolment.actions.move');
+  });
+
   it.each([
     ['move', 'Completed', 'move'],
     ['withdraw', 'Withdrawn', 'enrol'],

@@ -703,11 +703,13 @@ export class FileRelations {
     <section class="card">
       <header class="head">
         <h2 class="card-title">{{ 'students.tabs.enrolment' | transloco }}</h2>
+        <!-- Enrolling gives the focus to "Move", and withdrawing gives it back here. -->
         @if (canManage() && enrolments.value() && !current()) {
           <button
             matButton="filled"
             type="button"
             [appWaits]="waits()"
+            data-removes="move"
             data-after-removal="add"
             data-removal-list="withdraw"
             (click)="open('enrol')"
