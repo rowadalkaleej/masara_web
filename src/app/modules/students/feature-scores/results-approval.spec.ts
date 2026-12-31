@@ -12,6 +12,7 @@ import { ResultsApproval } from './results-approval';
 const row: GroupResultRow = {
   ...{ studentId: 's1', studentNumber: 'RA-1', status: 'Active' },
   ...{ fullNameAr: 'سالم', fullNameEn: 'Salem' },
+  canOpenFile: true,
   year: {
     ...{ academicYearId: 'y1', enrolmentId: 'e1', branchId: 'b1', gradeId: 'gr1' },
     ...{ gradeNameAr: null, gradeNameEn: null, terms: [], subjects: [], result: null },
@@ -101,5 +102,21 @@ describe('the approval of results', () => {
     expect(cells.slice(1)).toEqual([
       ...['87.46', '—', '—', 'students.results.incompleteShort', 'students.approval.open'],
     ]);
+  });
+
+  it('links a name to the file only when the reader may open it, and opens the result of both', async () => {
+    const { el, answers, settle, choose } = await open();
+    await choose('results-group', 'فصل');
+    // Changed branch since that year: the file belongs to the branch of now.
+    const elsewhere = { studentId: 's2', fullNameAr: 'فهد', fullNameEn: 'Fahd' };
+    answers[0].next([row, { ...row, ...elsewhere, canOpenFile: false }]);
+    await settle();
+
+    const names = [...el.querySelectorAll('tbody tr')].map((tr) => tr.querySelector('td')!);
+    expect(names.map((td) => td.textContent.trim())).toEqual(['سالم', 'فهد']);
+    expect(names.map((td) => td.querySelector('a')?.getAttribute('href'))).toEqual([
+      ...['/students/s1', undefined],
+    ]);
+    expect(el.querySelectorAll('tbody button')).toHaveLength(2);
   });
 });

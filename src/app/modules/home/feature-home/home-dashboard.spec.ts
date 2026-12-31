@@ -174,4 +174,19 @@ describe("the Branch Manager's dashboard", () => {
     const { el } = await open({ ...empty, failed: ['careTeamStudents'] });
     expect(failures(el.querySelector('.care-team')!)).toEqual(['common.loadFailed']);
   });
+
+  it('counts the year results that wait for approval, for each branch, and opens their page', async () => {
+    const waits = { ...branch('b1'), sheetsToApprove: 2, yearResultsToApprove: 3 };
+    const { el } = await open({
+      ...empty,
+      students: { ...students, branches: [waits, branch('b2')] },
+    });
+    const task = [...el.querySelectorAll('app-task-row')].at(-1)!;
+    expect(words(task)).toContain('home.tasks.approveYearResults');
+    expect(words(task.querySelector('.count')!)).toBe('3');
+    expect(task.querySelector('a')!.getAttribute('href')).toBe('/students/results');
+    // The table has one number for what waits in a branch: score sheets and year results.
+    const cells = [...el.querySelectorAll('tbody tr')].map((r) => words(r.children[6]));
+    expect(cells).toEqual(['5', '0']);
+  });
 });
