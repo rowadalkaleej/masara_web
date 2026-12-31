@@ -23,6 +23,7 @@ import {
   Tag,
   Skeleton,
   focusAfterRemoval,
+  WaitsDirective,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { AssignmentItem, UserAccess, WaitingAppointment } from '../data-access/models';
@@ -58,6 +59,7 @@ import { PersonNamePipe } from '../ui/person-name';
     PersonNamePipe,
     Tag,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     @if (error(); as e) {
@@ -83,7 +85,13 @@ import { PersonNamePipe } from '../ui/person-name';
               [label]="'identity.users.branch' | transloco"
             />
           }
-          <button matButton="filled" type="button" [disabled]="!canAdd() || busy()" (click)="add()">
+          <button
+            matButton="filled"
+            type="button"
+            [appWaits]="busy()"
+            [disabled]="!canAdd()"
+            (click)="add()"
+          >
             {{ 'identity.access.assign' | transloco }}
           </button>
         </div>
@@ -121,7 +129,7 @@ import { PersonNamePipe } from '../ui/person-name';
                   matButton
                   type="button"
                   data-removes
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   (click)="withdraw(w)"
                 >
                   {{ 'identity.access.withdraw' | transloco }}
@@ -160,7 +168,7 @@ import { PersonNamePipe } from '../ui/person-name';
                   matIconButton
                   type="button"
                   data-removes
-                  [disabled]="busy()"
+                  [appWaits]="busy()"
                   (click)="remove(item)"
                   [attr.aria-label]="'identity.access.remove' | transloco"
                 >

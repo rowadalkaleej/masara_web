@@ -40,6 +40,7 @@ import { LocalNamePipe } from '../../pipes/local-name';
 import { DataTable, DataTableColumn, PageQuery } from '../data-table/data-table';
 import { EmptyState } from '../empty-state/empty-state';
 import { PageHeader } from '../page-header/page-header';
+import { focusAfterRemoval } from '../removal-focus/removal-focus';
 import { ReviewBadge } from '../review-badge/review-badge';
 import { StatusBadge } from '../status-badge/status-badge';
 import { Tag } from '../tag/tag';
@@ -260,11 +261,14 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
             <button
               matIconButton
               type="button"
+              #rowMenu="matMenuTrigger"
               [matMenuTriggerFor]="menu"
+              data-removes
               [attr.aria-label]="('common.actions' | transloco) + ' ' + row.code"
             >
               <mat-icon svgIcon="more_vert" />
             </button>
+            <!-- Closed first, so that the focus comes back to its button after the question. -->
             <mat-menu #menu="matMenu" xPosition="before">
               <a mat-menu-item [routerLink]="row.id">
                 <mat-icon svgIcon="visibility" />
@@ -277,7 +281,7 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
                 </a>
               }
               @if (canManage() && !(row.isActive && config().alwaysActive?.(row))) {
-                <button mat-menu-item type="button" (click)="toggle(row)">
+                <button mat-menu-item type="button" (click)="rowMenu.closeMenu(); toggle(row)">
                   <mat-icon [svgIcon]="row.isActive ? 'block' : 'check_circle'" />
                   <span>{{
                     (row.isActive
@@ -288,13 +292,17 @@ const NO_MARKS: ReadonlyMap<string, string> = new Map();
                 </button>
               }
               @if (canReview() && !row.isReviewed) {
-                <button mat-menu-item type="button" (click)="markReviewed(row)">
+                <button
+                  mat-menu-item
+                  type="button"
+                  (click)="rowMenu.closeMenu(); markReviewed(row)"
+                >
                   <mat-icon svgIcon="verified" />
                   <span>{{ 'definitions.actions.review' | transloco }}</span>
                 </button>
               }
               @if (canDelete(row)) {
-                <button mat-menu-item type="button" (click)="remove(row)">
+                <button mat-menu-item type="button" (click)="rowMenu.closeMenu(); remove(row)">
                   <mat-icon svgIcon="delete" />
                   <span>{{ 'definitions.actions.delete' | transloco }}</span>
                 </button>
@@ -445,6 +453,11 @@ export class DefinitionListPage {
     ),
     { initialValue: NO_MARKS },
   );
+
+  constructor() {
+    // An entry that is deleted, or no longer fits the filters, takes the button of its menu along.
+    focusAfterRemoval(this.list.value);
+  }
 
   protected setFilter<T>(target: { set(value: T): void }, value: T): void {
     target.set(value);

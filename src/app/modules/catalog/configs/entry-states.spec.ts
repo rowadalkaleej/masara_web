@@ -1,4 +1,5 @@
 import { DefinitionScreenConfig, definitionRoutes, mayDelete } from '@shared';
+import { expectFocusOn } from '@shared/testing';
 import { CATALOG_DEFINITION_TYPES } from '../catalog.types';
 import {
   MAINTAINER,
@@ -430,5 +431,59 @@ describe('who deletes an entry', () => {
     expect(mayDelete(configs.SESSION_FORMS, { code: 'DEFAULT', attributes: {} }, all)).toBe(false);
     expect(mayDelete(configs.IEP_TEMPLATES, { code: 'STANDARD' }, all)).toBe(false);
     expect(mayDelete(configs.RATING_MEANINGS, entry, all)).toBe(false);
+  });
+});
+
+describe('the focus in the list of entries', () => {
+  it('comes back to the menu after "Cancel", and goes to the next row or the title after "Delete"', async () => {
+    const { route, key, config } = KINDS.find((k) => k.config === configs.DISCIPLINES)!;
+    const page = await openCatalog(
+      route,
+      [{ path: route.slice(1), children: definitionRoutes(config) }],
+      MAINTAINER,
+    );
+    const show = async (...ids: string[]) => {
+      (await page.requestTo(`/api/v1${route}`)).flush({
+        items: ids.map((id) => listItem(id, key)),
+        page: 1,
+        pageSize: 20,
+        totalCount: ids.length,
+      });
+      page.harness.detectChanges();
+      await page.harness.fixture.whenStable();
+    };
+    const ask = (id: string) => {
+      const menu = page.el.querySelector<HTMLElement>(
+        `button[aria-label="common.actions ${id.toUpperCase()}"]`,
+      )!;
+      menu.focus();
+      menu.click();
+      page.harness.detectChanges();
+      [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')]
+        .find((i) => i.textContent.includes('definitions.actions.delete'))!
+        .click();
+    };
+    const remove = async (id: string) => {
+      ask(id);
+      await page.accept();
+      page.http.expectOne({ method: 'DELETE', url: `/api/v1${route}/${id}` }).flush(null);
+    };
+    await show('e1', 'e2');
+    ask('e1');
+    page.harness.detectChanges();
+    const question = () => document.querySelector('mat-dialog-container');
+    // It takes the focus once it is open.
+    await vi.waitFor(() => expect(question()!.contains(document.activeElement)).toBe(true));
+    [...document.querySelectorAll<HTMLElement>('mat-dialog-actions button')]
+      .find((b) => b.textContent.includes('common.cancel'))!
+      .click();
+    await vi.waitFor(() => expect(question()).toBeNull());
+    expectFocusOn('common.actions E1');
+    await remove('e1');
+    await show('e2');
+    expectFocusOn('common.actions E2');
+    await remove('e2');
+    await show();
+    expect(expectFocusOn('catalog.disciplines.title').tagName).toBe('H1');
   });
 });

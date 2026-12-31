@@ -1,4 +1,5 @@
 import { By } from '@angular/platform-browser';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { MAINTAINER, READER, openCatalog, summary } from '../testing/open-catalog';
 import { StandardSetPage } from './standard-set-page';
 
@@ -232,7 +233,7 @@ describe('StandardSetPage', () => {
   });
 
   it('gives the focus of a removed entry to the next one, and after the last one to the title of the page', async () => {
-    const { http, el, flushSet, openSkillItems } = await open(MAINTAINER);
+    const { harness, http, el, flushSet, openSkillItems } = await open(MAINTAINER);
     await openSkillItems();
     const remove = (code: string) =>
       el.querySelector<HTMLButtonElement>(`button[aria-label="common.remove ${code}"]`)!;
@@ -242,6 +243,8 @@ describe('StandardSetPage', () => {
         .flush(null, { status: 204, statusText: 'No Content' });
     remove('I1').focus();
     remove('I1').click();
+    harness.detectChanges();
+    expectFocusWaitsOn('common.remove I1');
     deleted();
     await flushSet(kinds([entry('i2', { discipline: 'ot' })]));
     expect(document.activeElement).toBe(remove('I2'));

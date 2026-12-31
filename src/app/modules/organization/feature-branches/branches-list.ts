@@ -146,13 +146,15 @@ import { ORGANIZATION_ABOVE } from '../ui/pages-above';
               <button
                 matIconButton
                 type="button"
+                #rowMenu="matMenuTrigger"
                 [matMenuTriggerFor]="menu"
                 [attr.aria-label]="'common.actions' | transloco"
               >
                 <mat-icon svgIcon="more_vert" />
               </button>
+              <!-- Closed first, so that the focus comes back to its button after the question. -->
               <mat-menu #menu="matMenu" xPosition="before">
-                <button mat-menu-item type="button" (click)="toggle(row)">
+                <button mat-menu-item type="button" (click)="rowMenu.closeMenu(); toggle(row)">
                   <mat-icon [svgIcon]="row.isActive ? 'block' : 'check_circle'" />
                   <span>{{
                     (row.isActive

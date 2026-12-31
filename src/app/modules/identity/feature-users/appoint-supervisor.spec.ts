@@ -13,6 +13,7 @@ import {
   provideHttp,
   provideTheme,
 } from '@core';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { identityRoutes } from '../identity.routes';
 
 @Component({ template: 'forbidden' })
@@ -262,6 +263,7 @@ describe('creating a user', () => {
     }
     const create = named(page, 'identity.users.create');
     await press(page, create);
+    expectFocusWaitsOn('identity.users.create');
     page.http
       .expectOne((r) => r.method === 'POST')
       .flush({ user: { id: 'u5', email: 'huda@example.test' }, temporaryPassword: null });

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { expectFocusOn } from '@shared/testing';
 import { MyToday } from './data-access/today-models';
 import { API, openIep } from './testing/open-iep';
 import { refusedWith, words } from './testing/open-session';
@@ -240,6 +241,48 @@ describe('the details of a session in the Today list', () => {
     await page.answer(dayWith([], { done: [ofToday(1, 'Reem', { status: 'NotHeld' })] }));
     await dialogGone(page);
     expect(document.activeElement).toBe(page.el.querySelector('h2'));
+  });
+});
+
+describe('the focus in the Today list', () => {
+  const seenAgain = () => document.dispatchEvent(new Event('visibilitychange'));
+
+  it('stays on a session that is busy once the list is read again', async () => {
+    const page = await open(dayWith([ofToday(1, 'Reem'), ofToday(2, 'Omar')]));
+    row(page, 'Reem').focus();
+    seenAgain();
+    await page.answer(
+      dayWith([
+        ofToday(2, 'Omar'),
+        ofToday(1, 'Reem', { canStart: false }, { blockedBy: ['iep.sessions.student_busy'] }),
+      ]),
+    );
+    expectFocusOn('Reem');
+  });
+
+  it('goes to the next session when the one of the open details has left the list', async () => {
+    const page = await open(dayWith([ofToday(3, 'Huda'), ofToday(1, 'Reem'), ofToday(2, 'Omar')]));
+    await openSheet(page, 'Reem');
+    seenAgain();
+    await page.answer(dayWith([ofToday(3, 'Huda'), ofToday(2, 'Omar')]));
+    await page.click(inSheet(page, 'common.close'));
+    await dialogGone(page);
+    expectFocusOn('Omar');
+  });
+
+  it('goes to the next session when the list is read again after the details have closed', async () => {
+    const page = await open(dayWith([ofToday(3, 'Huda'), ofToday(1, 'Reem'), ofToday(2, 'Omar')]));
+    await openSheet(page, 'Reem');
+    await page.click(inSheet(page, 'iep.record.notHeld.open'));
+    await page.click(dialog()!.querySelector<HTMLElement>('mat-radio-button input'));
+    await page.click(inSheet(page, 'iep.record.notHeld.send'));
+    page.http
+      .expectOne(`${API}/sessions/x1/not-held`)
+      .flush({ ...recording, status: 'NotHeld', runningSince: null });
+    await dialogGone(page);
+    expectFocusOn('Reem');
+    await page.answer(dayWith([ofToday(3, 'Huda'), ofToday(2, 'Omar')]));
+    expectFocusOn('Omar');
   });
 });
 

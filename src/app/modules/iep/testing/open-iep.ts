@@ -1,5 +1,6 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
@@ -162,6 +163,8 @@ export async function openIep(url: string) {
       provideHttp(),
       provideHttpClientTesting(),
       provideTheme(),
+      // A dialog takes the focus once it has opened, which would be some time during a test.
+      { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       { provide: DEFINITION_TYPES, multi: true, useValue: CATALOG_DEFINITION_TYPES },
       { provide: DEFINITION_TYPES, multi: true, useValue: EDUCATION_DEFINITION_TYPES },
       { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import {
   CareTeamPage,
   EducationalDiagnosisSummary,
@@ -422,6 +423,17 @@ describe('the due date of a re-diagnosis', () => {
     const request = http.expectOne(DUE);
     expect(request.request.headers.get('If-Match')).toBe('"3"');
     expect(request.request.body).toEqual({ dueOn: '2999-06-07' });
+  });
+
+  it('gives the focus to "Set date" once it is cleared', async () => {
+    const { http, button, render } = await open({ reDiagnosis: due });
+    button(`${T}.clearDate`)!.focus();
+    button(`${T}.clearDate`)!.click();
+    await render();
+    expectFocusWaitsOn(`${T}.clearDate`);
+    http.expectOne(DUE).flush({ ...ready, version: 4 });
+    await render();
+    expectFocusOn(`${T}.setDate`);
   });
 
   it('is cleared', async () => {

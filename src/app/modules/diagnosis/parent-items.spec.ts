@@ -1,3 +1,4 @@
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { EducationalDiagnosis } from './data-access/models';
 import { ParentAnswer, ParentItem, ParentItems } from './data-access/parent-item-models';
 import { openDiagnosis } from './testing/open-diagnosis';
@@ -174,6 +175,17 @@ describe('the parent items of an educational diagnosis', () => {
     expect(card().textContent).toContain(`${T}.off`);
     expect(rows()).toHaveLength(1);
     expect(rows()[0].textContent).toContain('Only at home');
+  });
+
+  it('give the focus to "Choose" once they are turned off', async () => {
+    const { http, card, button, render } = await open(on);
+    button(`${T}.turnOff`, card())!.focus();
+    button(`${T}.turnOff`, card())!.click();
+    await render();
+    expectFocusWaitsOn(`${T}.turnOff`);
+    http.expectOne(ITEMS).flush({ ...off, version: 4 });
+    await render();
+    expectFocusOn(`${T}.choose`);
   });
 
   it('show a reader what the guardian answered, for information only, and what is still open', async () => {

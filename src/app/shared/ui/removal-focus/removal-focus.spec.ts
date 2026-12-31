@@ -14,7 +14,12 @@ import { focusAfterRemoval } from './removal-focus';
       <h2 tabindex="-1" data-after-removal="title">Card</h2>
     }
     @for (row of rows(); track row) {
-      <button data-removes [disabled]="row === off()">{{ row }}</button>
+      @if (row !== moved()) {
+        <button data-removes [id]="'row-' + row" [disabled]="row === off()">{{ row }}</button>
+      }
+    }
+    @if (moved(); as row) {
+      <button data-removes [id]="'row-' + row">{{ row }}</button>
     }
     @if (add(); as state) {
       <button data-after-removal="add" [disabled]="state === 'off'">Add</button>
@@ -24,11 +29,13 @@ import { focusAfterRemoval } from './removal-focus';
 class Card {
   readonly rows = signal(['1', '2', '3']);
   readonly off = signal('');
+  /** Stands at the end, under a title of its own. */
+  readonly moved = signal('');
   readonly hasTitle = signal(true);
   readonly add = signal<'on' | 'off' | null>('on');
 
   constructor() {
-    focusAfterRemoval(this.rows);
+    focusAfterRemoval(() => [this.rows(), this.moved()]);
   }
 }
 
@@ -129,6 +136,17 @@ describe('focusAfterRemoval', () => {
     card.hasTitle.set(false);
     await remove('3');
     expect(document.activeElement).toBe(el.querySelector('h1'));
+  });
+
+  it('gives it to the same row when that is drawn again in another place', async () => {
+    const { card, cardEl, stable } = await openPage();
+    const row = (id: string) => cardEl.querySelector<HTMLElement>(`#row-${id}`)!;
+    const before = row('1');
+    press(before);
+    card.moved.set('1');
+    await stable();
+    expect(before.isConnected).toBe(false);
+    expect(document.activeElement).toBe(row('1'));
   });
 
   it('leaves out a row that is disabled', async () => {

@@ -4,7 +4,13 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, LocalNamePipe, localName } from '@shared';
+import {
+  ConfirmService,
+  LocalNamePipe,
+  focusAfterRemoval,
+  localName,
+  WaitsDirective,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem } from '../data-access/models';
 import { GuardianVisibility } from '../feature-guardian-visibility/guardian-visibility';
@@ -36,13 +42,14 @@ import { ReportExpectationControl } from './report-expectation';
     MedicalDiagnosisRecord,
     ReportExpectationControl,
     MedicalFiles,
+    WaitsDirective,
   ],
   template: `
     <section class="card">
       <div class="title">
         <h2 class="card-title">{{ 'diagnosis.medical.title' | transloco }}</h2>
         @if (canAdd()) {
-          <button matButton="filled" type="button" (click)="add()">
+          <button matButton="filled" type="button" data-after-removal="add" (click)="add()">
             <mat-icon svgIcon="add" /> {{ 'diagnosis.medical.add' | transloco }}
           </button>
         }
@@ -64,7 +71,12 @@ import { ReportExpectationControl } from './report-expectation';
                 </li>
               }
             </ul>
-            <button type="button" class="link-button" (click)="failed.set(null)">
+            <button
+              type="button"
+              class="link-button"
+              data-removes="failed"
+              (click)="failed.set(null)"
+            >
               {{ 'common.close' | transloco }}
             </button>
           </div>
@@ -86,7 +98,8 @@ import { ReportExpectationControl } from './report-expectation';
             <button
               matButton="outlined"
               type="button"
-              [disabled]="busy()"
+              data-removes
+              [appWaits]="busy()"
               (click)="noLongerApplies(r)"
             >
               {{ 'diagnosis.medical.noLongerApplies.action' | transloco }}
@@ -164,6 +177,10 @@ export class MedicalDiagnosesCard {
   protected readonly failed = signal<{ record: MedicalDiagnosisItem; files: FailedFile[] } | null>(
     null,
   );
+
+  constructor() {
+    focusAfterRemoval(() => [this.records(), this.failed()]);
+  }
 
   protected add(): void {
     this.dialog

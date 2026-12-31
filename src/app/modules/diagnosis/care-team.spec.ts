@@ -1,3 +1,4 @@
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import {
   CareTeamCandidate,
   CareTeamPage,
@@ -252,12 +253,13 @@ describe('the care team of a student', () => {
       remove.focus();
       remove.click();
       await render();
+      expectFocusWaitsOn('common.remove');
       http
         .expectOne(`${TEAM}/u2/remove`)
         .flush({ ...answer, members: answer.members.filter(({ user }) => user !== mona) });
       await render();
       expect(card().contains(document.activeElement)).toBe(true);
-      expect(document.activeElement!.textContent).toContain(name);
+      expectFocusOn(name);
     });
 
     it('is not offered to someone who may only add', async () => {

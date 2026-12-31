@@ -26,6 +26,7 @@ import {
   inlineApiErrorKey,
   translationChanges,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
@@ -67,6 +68,7 @@ const SKILL_ITEM = 'catalog.skill_item';
     MatTab,
     MatTabContent,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -107,7 +109,8 @@ const SKILL_ITEM = 'catalog.skill_item';
                     type="button"
                     class="add"
                     data-after-removal="add"
-                    [disabled]="saving() || !chosen()[k.type]?.length"
+                    [appWaits]="saving()"
+                    [disabled]="!chosen()[k.type]?.length"
                     (click)="add(k.type)"
                   >
                     <mat-icon svgIcon="add" /> {{ 'catalog.standardSet.add' | transloco }}
@@ -169,7 +172,7 @@ const SKILL_ITEM = 'catalog.skill_item';
                         matIconButton
                         type="button"
                         data-removes
-                        [disabled]="saving()"
+                        [appWaits]="saving()"
                         (click)="remove(row)"
                         [attr.aria-label]="('common.remove' | transloco) + ' ' + row.code"
                       >

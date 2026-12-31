@@ -17,7 +17,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIcon } from '@angular/material/icon';
 import { ApiError, LanguageService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, LocalNamePipe, localName, localText } from '@shared';
+import {
+  ConfirmService,
+  LocalNamePipe,
+  focusAfterRemoval,
+  localName,
+  localText,
+  WaitsDirective,
+} from '@shared';
 import { ParentAnswer } from '../data-access/parent-item-models';
 import {
   BilingualText,
@@ -87,19 +94,33 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
 @Component({
   selector: 'app-section-items',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, TranslocoPipe, LocalNamePipe, MatButton, MatIcon, SectionItemRow],
+  imports: [
+    NgTemplateOutlet,
+    TranslocoPipe,
+    LocalNamePipe,
+    MatButton,
+    MatIcon,
+    SectionItemRow,
+    WaitsDirective,
+  ],
   template: `
     <section class="card">
       <div class="title">
         <h2 class="card-title">{{ 'diagnosis.sections.items.title' | transloco }}</h2>
         <div class="actions">
           @if (section().canEditItems) {
-            <button matButton="outlined" type="button" [disabled]="busy()" (click)="addItems()">
+            <button
+              matButton="outlined"
+              type="button"
+              data-after-removal="add"
+              [appWaits]="busy()"
+              (click)="addItems()"
+            >
               <mat-icon svgIcon="add" /> {{ 'diagnosis.sections.items.add' | transloco }}
             </button>
           }
           @if (section().canFill) {
-            <button matButton="outlined" type="button" [disabled]="busy()" (click)="addChecklist()">
+            <button matButton="outlined" type="button" [appWaits]="busy()" (click)="addChecklist()">
               <mat-icon svgIcon="add" /> {{ 'diagnosis.sections.checklists.add' | transloco }}
             </button>
           }
@@ -219,7 +240,7 @@ const isSame = (a: BilingualText, b: BilingualText | null) => a.ar === b?.ar && 
           (answered)="focusNext()"
         >
           @if (section().canEditItems) {
-            <button matButton type="button" [disabled]="busy()" (click)="remove(item)">
+            <button matButton type="button" data-removes [appWaits]="busy()" (click)="remove(item)">
               {{ 'diagnosis.sections.items.remove' | transloco }}
               <span class="cdk-visually-hidden">{{ item | localName }}</span>
             </button>
@@ -380,6 +401,10 @@ export class SectionItems {
       }),
     ];
   });
+
+  constructor() {
+    focusAfterRemoval(this.blocks);
+  }
 
   protected has(type: SectionItem['type']): boolean {
     return this.section().items.some((i) => i.type === type);

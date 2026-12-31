@@ -703,8 +703,17 @@ export class FileRelations {
     <section class="card">
       <header class="head">
         <h2 class="card-title">{{ 'students.tabs.enrolment' | transloco }}</h2>
+        <!-- Enrolling gives the focus to "Move", and withdrawing gives it back here. -->
         @if (canManage() && enrolments.value() && !current()) {
-          <button matButton="filled" type="button" [appWaits]="waits()" (click)="open('enrol')">
+          <button
+            matButton="filled"
+            type="button"
+            [appWaits]="waits()"
+            data-removes="move"
+            data-after-removal="add"
+            data-removal-list="withdraw"
+            (click)="open('enrol')"
+          >
             <mat-icon svgIcon="how_to_reg" /> {{ 'students.enrolment.actions.enrol' | transloco }}
           </button>
         }
@@ -726,7 +735,15 @@ export class FileRelations {
               </div>
               @if (canManage() && e.status === 'Enrolled') {
                 <div class="row">
-                  <button matButton type="button" [appWaits]="waits()" (click)="open('move', e)">
+                  <button
+                    matButton
+                    type="button"
+                    [appWaits]="waits()"
+                    data-removes="move"
+                    data-after-removal="add"
+                    data-removal-list="move"
+                    (click)="open('move', e)"
+                  >
                     <mat-icon svgIcon="swap_horiz" />
                     {{ 'students.enrolment.actions.move' | transloco }}
                   </button>
@@ -734,6 +751,7 @@ export class FileRelations {
                     matButton
                     type="button"
                     [appWaits]="waits()"
+                    data-removes="withdraw"
                     (click)="open('withdraw', e)"
                   >
                     <mat-icon svgIcon="logout" />
@@ -744,6 +762,9 @@ export class FileRelations {
                       matButton
                       type="button"
                       [appWaits]="waits()"
+                      data-removes="transfer"
+                      data-after-removal="add"
+                      data-removal-list="transfer"
                       (click)="open('transfer', e)"
                     >
                       <mat-icon svgIcon="move_up" />
@@ -811,6 +832,10 @@ export class FileEnrolment {
   protected readonly current = computed(() =>
     this.enrolments.value()?.find((e) => e.status === 'Enrolled'),
   );
+
+  constructor() {
+    focusAfterRemoval(this.enrolments.value);
+  }
 
   protected open(action: EnrolmentAction, enrolment?: EnrolmentItem): void {
     this.dialog

@@ -47,4 +47,17 @@ describe('SecurityEvents', () => {
       expect(textOf(id)).toBe('01/03/2025');
     },
   );
+
+  it('gives the focus to the first filter when "Clear" goes away with the filters', async () => {
+    const { fixture, el, type } = await open();
+    await type('events-from', '01/03/2026');
+    const clear = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent.includes('identity.events.clear'),
+    )!;
+    clear.focus();
+    clear.click();
+    await fixture.whenStable();
+    expect(clear.isConnected).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('app-list-select [role="combobox"]'));
+  });
 });

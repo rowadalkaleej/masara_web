@@ -1,3 +1,4 @@
+import { expectFocusOn } from '@shared/testing';
 import { Iep } from './data-access/models';
 import { IepServices, OfferedService } from './data-access/service-models';
 import {
@@ -129,7 +130,7 @@ describe('adding services from the offer', () => {
     await tick(page, 'Speech therapy', 'session');
     await tick(page, 'Resource room', 'session');
     await page.click(fillButton(page));
-    expect(document.activeElement!.textContent).toContain('Speech therapy');
+    expectFocusOn('Speech therapy');
     // The catalog allows both, so somebody has to say which.
     await page.click(page.button('iep.services.add.send', dialog()!));
     page.http.expectNone(`${IEP}/session-services`);
@@ -151,7 +152,7 @@ describe('adding services from the offer', () => {
     first.flush(withServices({ sessionServices: [speech] }, 7));
     await page.render();
 
-    expect(document.activeElement!.textContent).toContain('Resource room');
+    expectFocusOn('Resource room');
     await choose(page, 'provider-new', 'Ali');
     await typeIn(page, 'per-week-new', '4');
     await page.click(page.button('iep.services.add.send', dialog()!));

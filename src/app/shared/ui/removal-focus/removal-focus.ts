@@ -14,7 +14,8 @@ const TAKES_FOCUS = 'button, input, [tabindex]';
  * be used once. Whoever had it there gets it on the button of the next row, else on the button that adds one or took its
  * place, else on the title, else on the title of the page. Somebody who went elsewhere meanwhile is left alone. Call it in
  * the constructor of the component around it, and mark in its template:
- * - `data-removes`: the button of each row that removes it, or a form that closes;
+ * - `data-removes`: the button of each row that removes it, or that opens the menu or the dialog that does so, or a form
+ *   that closes. One that can be drawn again elsewhere, as in another part of the list, has an `id` to be found by;
  * - `data-after-removal="add"`: the button that adds a row, or what takes the place of the one that goes;
  * - `data-after-removal="title"`: the title, with `tabindex="-1"`.
  *
@@ -36,6 +37,11 @@ export function focusAfterRemoval(list: () => unknown): void {
     );
     return { button, name, next: all.slice(all.indexOf(button) + 1) };
   };
+  /** The same button, or the one drawn for its row in another place. */
+  const standing = (button: HTMLElement) =>
+    button.isConnected || !button.id
+      ? button
+      : host.querySelector<HTMLElement>(`${REMOVE}[id="${button.id}"]`);
   /** What stands there now for this list, else the title of the page. */
   const others = (name: string) => [
     ...OTHERS.flatMap((other) => [
@@ -65,12 +71,12 @@ export function focusAfterRemoval(list: () => unknown): void {
       last = withNext(last.button);
       return;
     }
-    const { name, next } = last;
+    const { button, name, next } = last;
     last = null;
     const active = document.activeElement;
     if (active && active !== document.body) return;
-    const target = [...next.filter((button) => button.isConnected), ...others(name)].find(
-      (found) => found && !found.matches(':disabled'),
+    const target = [...[button, ...next].map(standing), ...others(name)].find(
+      (found) => found?.isConnected && !found.matches(':disabled'),
     );
     target?.focus();
   });

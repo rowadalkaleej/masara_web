@@ -6,6 +6,7 @@ import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, DEFINITION_TYPES, provideHttp, provideTheme } from '@core';
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
 import { ConfirmOptions, ConfirmService, DefinitionDetails, DefinitionSummary } from '@shared';
+import { expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 import { MedicalDiagnosisItem, StudentDiagnosisPage, StudentFacts } from './data-access/models';
 import { diagnosisRoutes } from './diagnosis.routes';
 import { diagnosis as educational, motor } from './testing/sections';
@@ -443,6 +444,25 @@ describe("a student's diagnosis page", () => {
       expect(records()[1].textContent).toContain('01/03/2026 11:00');
       expect(button(NO_LONGER, records()[1])).toBeUndefined();
       expect(button(NO_LONGER, records()[0])).toBeTruthy();
+    });
+
+    it('gives the focus to the next Current record, and after the last one to "Add"', async () => {
+      const second = { ...autism, id: 'm2' };
+      await open({ ...page, medicalDiagnoses: [autism, second] });
+      const mark = async (record: MedicalDiagnosisItem) => {
+        button(NO_LONGER)!.focus();
+        button(NO_LONGER)!.click();
+        await render();
+        expectFocusWaitsOn(NO_LONGER);
+        http
+          .expectOne(`${API}/medical-diagnoses/${record.id}/no-longer-applies`)
+          .flush({ ...older, id: record.id });
+        await render();
+      };
+      await mark(autism);
+      expect(records()[1].contains(expectFocusOn(NO_LONGER))).toBe(true);
+      await mark(second);
+      expectFocusOn('diagnosis.medical.add');
     });
 
     it('is offered on a Current record only, and nothing edits or deletes a record', async () => {

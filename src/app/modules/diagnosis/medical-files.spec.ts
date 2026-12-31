@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, DEFINITION_TYPES, provideHttp, provideTheme } from '@core';
 import { CATALOG_DEFINITION_TYPES } from '@modules/catalog';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { MedicalDiagnosisItem, MedicalFile, StudentDiagnosisPage } from './data-access/models';
 import { StudentDiagnosisPageView } from './feature-student-diagnosis/student-diagnosis-page';
 
@@ -572,15 +573,29 @@ describe('the files of a medical diagnosis', () => {
       expect(document.activeElement).toBe(button(CHANGE));
 
       await press(REMOVE);
+      expectFocusWaitsOn(REMOVE);
       await answer({});
       expect(document.activeElement).toBe(button(SET));
 
       await press(NOT_REQUIRED);
+      expectFocusWaitsOn(NOT_REQUIRED);
       await answer({ report: 'NotRequired' });
       expect(document.activeElement).toBe(button(REQUIRE));
       await press(REQUIRE);
+      expectFocusWaitsOn(REQUIRE);
       await answer({});
       expect(document.activeElement).toBe(button(SET));
+    });
+
+    it('keeps the focus in its own record beside another one', async () => {
+      const dated = { ...autism, reportExpectedOn: '2999-05-06' };
+      await openWith({ ...dated, id: 'm0' }, dated);
+      const remove = button(REMOVE, records()[1])!;
+      remove.focus();
+      remove.click();
+      http.expectOne(EXPECT).flush(autism);
+      await render();
+      expect(document.activeElement).toBe(button(SET, records()[1]));
     });
 
     it('takes today or a later date, and no earlier one', async () => {
@@ -763,6 +778,26 @@ describe('the files of a medical diagnosis', () => {
       expect(document.activeElement).toBe(button('common.remove', dialog()));
       await press();
       expect(document.activeElement).toBe(button(ADD_FILE, dialog()));
+    });
+
+    it('gives the focus to the title of the page when the files that failed are closed', async () => {
+      await openForm();
+      await addFile(0, pdf('broken.pdf'), '.Report');
+      submit();
+      http.expectOne(PAGE).flush(asthma, created);
+      http
+        .expectOne(FILES)
+        .flush(
+          { code: 'diagnosis.medical_files.file_type' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await closed('app-add-medical-diagnosis-dialog');
+      const close = button('common.close', el.querySelector('[role=alert]')!)!;
+      close.focus();
+      close.click();
+      await render();
+      expect(close.isConnected).toBe(false);
+      expect(document.activeElement).toBe(el.querySelector('app-page-header h1'));
     });
 
     it('keeps the record when a file fails, says which one, and lets it be attached again', async () => {

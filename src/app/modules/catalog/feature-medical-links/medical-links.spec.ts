@@ -1,5 +1,6 @@
 import { By } from '@angular/platform-browser';
 import { DefinitionSummary } from '@shared';
+import { expectFocusWaitsOn } from '@shared/testing';
 import { catalogRoutes } from '../catalog.routes';
 import { MAINTAINER, READER, detailsOf, openCatalog, summary } from '../testing/open-catalog';
 
@@ -192,6 +193,8 @@ describe('the links of a category or diagnosis', () => {
     const remove = (code: string) => page.row(code)!.querySelector<HTMLButtonElement>('button')!;
     remove('T1').focus();
     remove('T1').click();
+    await page.render();
+    expectFocusWaitsOn('common.remove T1');
     page.linkRequest('DELETE', 't1').flush(links({ tool: [linked('t2')] }));
     await page.flushEntry();
     expect(document.activeElement).toBe(remove('T2'));

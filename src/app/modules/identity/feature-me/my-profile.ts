@@ -24,7 +24,7 @@ import {
   MyBranch,
   NotificationService,
 } from '@core';
-import { FormField, PageHeader, applyApiErrors, localPhone } from '@shared';
+import { FormField, PageHeader, applyApiErrors, focusAfterRemoval, localPhone } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { inlineErrorKey } from '../ui/errors';
 import { LocalNamePipe } from '../ui/local-name';
@@ -75,11 +75,11 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
           hidden
           (change)="upload(file)"
         />
-        <button matButton="outlined" type="button" (click)="file.click()">
+        <button matButton="outlined" type="button" data-after-removal="add" (click)="file.click()">
           {{ 'identity.me.uploadImage' | transloco }}
         </button>
         @if (auth.user()?.hasProfileImage) {
-          <button matButton type="button" (click)="removeImage()">
+          <button matButton type="button" data-removes (click)="removeImage()">
             {{ 'identity.me.removeImage' | transloco }}
           </button>
         }
@@ -248,6 +248,7 @@ export class MyProfile implements OnInit {
   });
 
   constructor() {
+    focusAfterRemoval(this.auth.user);
     inject(DestroyRef).onDestroy(() => this.revokeImageUrl());
   }
 

@@ -1,4 +1,5 @@
 import { HttpRequest } from '@angular/common/http';
+import { expectFocusOn } from '@shared/testing';
 import { Iep, IepObjective, IepPoint, OfferedObjective } from './data-access/models';
 import {
   entry,
@@ -232,6 +233,16 @@ describe('the offer of the catalog', () => {
     await page.render();
     // What was ticked no longer waits.
     expect(page.el.querySelector('.chosen')).toBeNull();
+  });
+
+  it('gives the focus to "From the catalog" when the chosen points are cleared', async () => {
+    const page = await openPlan(withParts([], [asks, waves]));
+    await page.click(pointRow(page, 'Waves').querySelector('input'));
+    const clear = page.button('iep.offer.clear')!;
+    clear.focus();
+    await page.click(clear);
+    expect(clear.isConnected).toBe(false);
+    expectFocusOn('iep.offer.fromCatalog');
   });
 
   it('adds one for no point, and asks for the points of one that is linked to some', async () => {

@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
 import { HasUnsavedChanges } from '@shared';
+import { expectFocusOn } from '@shared/testing';
 import { Question, Questions } from './data-access/parent-item-models';
 import { DIAGNOSIS_MY_CHILD_CARDS } from './diagnosis.extensions';
 import { MY_CHILD } from './testing/open-my-child';
@@ -380,7 +381,7 @@ describe("the questions of the school on a child's page", () => {
 
   it('are what a link to the questions leads to, and only such a link', async () => {
     await open([questions], '/my-children/s1#questions');
-    expect(document.activeElement?.textContent).toContain(`${T}.title`);
+    expectFocusOn(`${T}.title`);
     TestBed.resetTestingModule();
     await open();
     expect(document.activeElement).toBe(document.body);

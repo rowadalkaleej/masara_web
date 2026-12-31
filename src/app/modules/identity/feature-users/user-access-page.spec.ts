@@ -5,6 +5,7 @@ import { Router, provideRouter, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, AuthService, NotificationService, provideHttp, provideTheme } from '@core';
+import { expectFocusOn } from '@shared/testing';
 import { AssignmentItem } from '../data-access/models';
 import { identityRoutes } from '../identity.routes';
 
@@ -181,13 +182,19 @@ describe('UserAccessPage', () => {
       sent = await vi.waitFor(() => http.expectOne((r) => r.method === 'DELETE'));
     }
     await settle();
-    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
+    button().click();
+    await settle();
+    // The question of the second click would stand here.
+    expect(document.querySelector('app-confirm-dialog')).toBeNull();
+    // The dialog gives the focus back to the button that opened it, which a disabled one cannot take.
+    expect(button().disabled).toBe(false);
     sent.flush(
       { code: 'identity.delegation.exceeds_scope' },
       { status: 403, statusText: 'Forbidden' },
     );
     await settle();
-    expect(button().disabled).toBe(false);
+    expect(button().getAttribute('aria-disabled')).not.toBe('true');
   });
 
   it('withdraws it, once that is confirmed', async () => {
@@ -222,7 +229,7 @@ describe('UserAccessPage', () => {
     http.expectOne(ACCESS).flush({ ...access, branches: [left], waitingAppointments: [] });
     await settle();
     expect(document.activeElement!.tagName).toBe('H2');
-    expect(document.activeElement!.textContent).toContain('identity.access.add');
+    expectFocusOn('identity.access.add');
   });
 
   it('says so and reads again when it was decided meanwhile', async () => {

@@ -30,6 +30,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, Subscription, catchError, concatMap, from, map, of, tap, toArray } from 'rxjs';
@@ -203,6 +204,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
     MatButton,
     MatIconButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     @if (links.failed()) {
@@ -248,7 +250,8 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
             type="button"
             class="add"
             data-after-removal="add"
-            [disabled]="links.saving() || !chosen().length"
+            [appWaits]="links.saving()"
+            [disabled]="!chosen().length"
             (click)="add()"
           >
             <mat-icon svgIcon="add" /> {{ 'catalog.links.add' | transloco }}
@@ -290,7 +293,7 @@ function refusal(kind: string, entry: EntryName, error: ApiError): Refusal[] {
                   matIconButton
                   type="button"
                   data-removes
-                  [disabled]="links.saving()"
+                  [appWaits]="links.saving()"
                   (click)="remove(row)"
                   [attr.aria-label]="('common.remove' | transloco) + ' ' + row.code"
                 >

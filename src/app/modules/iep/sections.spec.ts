@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { expectFocusOn } from '@shared/testing';
 import { HistoryChange, HistoryItem, Iep, IepObjective } from './data-access/models';
 import {
   IepBehaviour,
@@ -54,7 +55,6 @@ const valueOf = (root: ParentNode, label: string) => {
   const dt = [...root.querySelectorAll('dt')].find((e) => e.textContent!.trim() === label);
   return dt?.nextElementSibling ? words(dt.nextElementSibling) : undefined;
 };
-const focused = () => document.activeElement!.textContent;
 const refuse = (code: string, status = 409) => [{ code }, { status, statusText: 'No' }] as const;
 
 afterEach(() => {
@@ -81,7 +81,7 @@ describe('the optional sections on the page of an IEP', () => {
     await page.render();
     expect(card(page, 'behaviour-plan')).not.toBeNull();
     expect(page.button('iep.sections.add.BehaviourPlan')).toBeUndefined();
-    expect(focused()).toContain('iep.sections.names.BehaviourPlan');
+    expectFocusOn('iep.sections.names.BehaviourPlan');
   });
 
   it('take no room at all for who only reads', async () => {
@@ -103,7 +103,7 @@ describe('the optional sections on the page of an IEP', () => {
     gone.flush(withSections({}, { version: 7 }));
     await page.render();
     expect(card(page, 'behaviour-plan')).toBeNull();
-    expect(focused()).toContain('iep.sections.title');
+    expectFocusOn('iep.sections.title');
   });
 
   it('say in the section why it cannot be hidden', async () => {
@@ -263,7 +263,7 @@ describe('the behaviour plan', () => {
     });
     put.flush(withPlan([{ ...leaves, whatToDo: 'Offer the red card' }], { version: 7 }));
     await page.render();
-    expect(focused()).toContain('Leaves his seat');
+    expectFocusOn('Leaves his seat');
   });
 
   it('keeps what was typed when somebody else was faster', async () => {
@@ -307,7 +307,7 @@ describe('the behaviour plan', () => {
     gone.flush(withPlan([], { version: 7 }));
     await page.render();
     expect(entries(plan)).toHaveLength(0);
-    expect(focused()).toContain('iep.sections.names.BehaviourPlan');
+    expectFocusOn('iep.sections.names.BehaviourPlan');
   });
 
   it('is read without a button by who may not change it', async () => {
@@ -462,7 +462,7 @@ describe('the transition plan', () => {
     gone.flush(withPlan(null, { version: 7 }));
     await page.render();
     expect(page.button('iep.transition.start')).toBeDefined();
-    expect(focused()).toContain('iep.sections.names.TransitionPlan');
+    expectFocusOn('iep.sections.names.TransitionPlan');
   });
 
   it('is read without a button or a box by who may not change it', async () => {
@@ -717,7 +717,7 @@ describe('the consultation log', () => {
     expect(again.request.body).toMatchObject({ outcome: 'Second row' });
     again.flush(teamMember(withLog([others, talk], { version: 10 }), ['n1']));
     await page.render();
-    expect(focused()).toContain('Seating');
+    expectFocusOn('Seating');
   });
 
   it('says on the page why the form is gone when the entry is no longer theirs to correct', async () => {

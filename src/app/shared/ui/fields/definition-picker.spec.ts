@@ -189,4 +189,17 @@ describe('DefinitionPicker', () => {
       expect(el.querySelector('[role=status]')?.textContent).toBe('');
     },
   );
+
+  it('gives the focus to the search field when "Clear" goes away with what was chosen', () => {
+    const { fixture } = setup();
+    const el = fixture.nativeElement as HTMLElement;
+    fixture.componentInstance.selected.set([goal]);
+    fixture.detectChanges();
+    const clear = el.querySelector<HTMLButtonElement>('button[aria-label="common.clear"]')!;
+    clear.focus();
+    clear.click();
+    fixture.detectChanges();
+    expect(clear.isConnected).toBe(false);
+    expect(document.activeElement).toBe(el.querySelector('input'));
+  });
 });

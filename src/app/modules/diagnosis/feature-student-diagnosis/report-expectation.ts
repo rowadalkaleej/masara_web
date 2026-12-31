@@ -18,6 +18,7 @@ import {
   applyDefinitionErrors,
   focusAfterRemoval,
   todayIn,
+  WaitsDirective,
 } from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { MedicalDiagnosisItem, ReportExpectation } from '../data-access/models';
@@ -31,7 +32,15 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
 @Component({
   selector: 'app-report-expectation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, TranslocoPipe, AppDatePipe, DateField, FormField, MatButton],
+  imports: [
+    ReactiveFormsModule,
+    TranslocoPipe,
+    AppDatePipe,
+    DateField,
+    FormField,
+    MatButton,
+    WaitsDirective,
+  ],
   template: `
     @let r = record();
     @if (r.state === 'Current' && r.report !== 'OnFile') {
@@ -61,10 +70,10 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
             />
           </app-form-field>
           <div class="form-actions">
-            <button matButton type="button" [disabled]="busy()" (click)="editing.set(false)">
+            <button matButton type="button" [appWaits]="busy()" (click)="editing.set(false)">
               {{ 'common.cancel' | transloco }}
             </button>
-            <button matButton="filled" type="submit" [disabled]="busy()">
+            <button matButton="filled" type="submit" [appWaits]="busy()">
               {{ 'common.save' | transloco }}
             </button>
           </div>
@@ -78,7 +87,7 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
               data-removes="date"
               data-after-removal="add"
               data-removal-list="not-required"
-              [disabled]="busy()"
+              [appWaits]="busy()"
               (click)="takeBack()"
             >
               {{ 'diagnosis.report.notRequired.undo' | transloco }}
@@ -90,7 +99,7 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
               data-removes="date"
               data-after-removal="add"
               data-removal-list="date"
-              [disabled]="busy()"
+              [appWaits]="busy()"
               (click)="edit()"
             >
               {{
@@ -105,7 +114,7 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
                 matButton
                 type="button"
                 data-removes="date"
-                [disabled]="busy()"
+                [appWaits]="busy()"
                 (click)="takeBack()"
               >
                 {{ 'diagnosis.report.expected.remove' | transloco }}
@@ -115,7 +124,7 @@ import { diagnosisErrorKey, isOutOfReach, isOutdated, notBefore } from '../ui/di
               matButton
               type="button"
               data-removes="not-required"
-              [disabled]="busy()"
+              [appWaits]="busy()"
               (click)="notRequired()"
             >
               {{ 'diagnosis.report.notRequired.action' | transloco }}

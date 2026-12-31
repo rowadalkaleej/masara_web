@@ -11,7 +11,15 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButton } from '@angular/material/button';
 import { ApiError, EffectiveSettingsService, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, DateField, FormField, applyDefinitionErrors, todayIn } from '@shared';
+import {
+  AppDatePipe,
+  DateField,
+  FormField,
+  applyDefinitionErrors,
+  focusAfterRemoval,
+  todayIn,
+  WaitsDirective,
+} from '@shared';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosis, StudentRef } from '../data-access/models';
 import { DxNamePipe, diagnosisErrorKey, mustReload, notBefore } from '../ui/diagnosis-ui';
@@ -32,6 +40,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
     DateField,
     FormField,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     @let r = reDiagnosis();
@@ -40,7 +49,7 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
         <div class="title">
           <h2 class="card-title">{{ 'diagnosis.reDiagnosis.title' | transloco }}</h2>
           @if (r.canStart) {
-            <button matButton="outlined" type="button" [disabled]="busy()" (click)="start()">
+            <button matButton="outlined" type="button" [appWaits]="busy()" (click)="start()">
               {{ 'diagnosis.reDiagnosis.start.action' | transloco }}
             </button>
           }
@@ -65,10 +74,10 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
               <app-date-field inputId="re-diagnosis-due" [min]="today()" formControlName="dueOn" />
             </app-form-field>
             <div class="form-actions">
-              <button matButton type="button" [disabled]="busy()" (click)="stop()">
+              <button matButton type="button" [appWaits]="busy()" (click)="stop()">
                 {{ 'common.cancel' | transloco }}
               </button>
-              <button matButton="filled" type="submit" [disabled]="busy()">
+              <button matButton="filled" type="submit" [appWaits]="busy()">
                 {{ 'common.save' | transloco }}
               </button>
             </div>
@@ -91,7 +100,13 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
           @if (canEdit()) {
             <div class="buttons">
               @if (!hasLeft()) {
-                <button matButton type="button" [disabled]="busy()" (click)="edit()">
+                <button
+                  matButton
+                  type="button"
+                  data-after-removal="add"
+                  [appWaits]="busy()"
+                  (click)="edit()"
+                >
                   {{
                     (r.dueOn ? 'diagnosis.reDiagnosis.changeDate' : 'diagnosis.reDiagnosis.setDate')
                       | transloco
@@ -99,7 +114,13 @@ import { ReDiagnosisStarter } from './re-diagnosis-starter';
                 </button>
               }
               @if (r.dueOn) {
-                <button matButton type="button" [disabled]="busy()" (click)="save(null, r)">
+                <button
+                  matButton
+                  type="button"
+                  data-removes
+                  [appWaits]="busy()"
+                  (click)="save(null, r)"
+                >
                   {{ 'diagnosis.reDiagnosis.clearDate' | transloco }}
                 </button>
               }
@@ -167,6 +188,10 @@ export class ReDiagnosisCard {
       validators: [Validators.required, notBefore(() => this.today())],
     }),
   });
+
+  constructor() {
+    focusAfterRemoval(this.reDiagnosis);
+  }
 
   /** Goes on to the new diagnosis. */
   protected start(): void {

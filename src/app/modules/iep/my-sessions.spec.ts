@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
+import { expectFocusOn } from '@shared/testing';
 import { MyStudentSessions, SessionNeedingAction } from './data-access/session-models';
 import { API, IEP, answerTeam, openIep, openPlan } from './testing/open-iep';
 import { mona, sara } from './testing/iep-data';
@@ -241,7 +242,7 @@ describe('the start of a session from "My sessions"', () => {
     start.flush({ ...recording, id: 'x7' });
     await page.render();
     expect(refresh).toHaveBeenCalledWith(true);
-    expect(words(document.activeElement)).toContain('iep.record.runningSince');
+    expectFocusOn('iep.record.runningSince');
     expect(page.el.querySelector('h2 a')).toBeNull();
     await page.click(page.link('iep.today.record'));
     await arrivedAt(page, '/iep/sessions/x7');
@@ -249,7 +250,7 @@ describe('the start of a session from "My sessions"', () => {
     await page.render();
     expect(page.el.querySelector('app-session-board')).not.toBeNull();
     expect(page.el.querySelector('.back')!.getAttribute('href')).toBe('/iep/sessions');
-    expect(words(document.activeElement)).toContain('iep.record.runningSince');
+    expectFocusOn('iep.record.runningSince');
   });
 
   it('opens the board at once of one that was held already, which does not run', async () => {

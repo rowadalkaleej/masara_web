@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { focusAfterRemoval } from '@shared';
+import { focusAfterRemoval, WaitsDirective } from '@shared';
 
 /** The API's limits (`LogoLimits`), checked here first so a wrong file never leaves the browser. */
 export const MAX_LOGO_BYTES = 1024 * 1024;
@@ -15,7 +15,7 @@ const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 @Component({
   selector: 'app-logo-upload',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, MatButton, MatIcon],
+  imports: [TranslocoPipe, MatButton, MatIcon, WaitsDirective],
   template: `
     <div class="logo-row">
       <div class="logo">
@@ -42,7 +42,7 @@ const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
             matButton="outlined"
             type="button"
             data-after-removal="add"
-            [disabled]="busy()"
+            [appWaits]="busy()"
             (click)="file.click()"
           >
             {{ 'organization.logo.upload' | transloco }}
@@ -52,7 +52,7 @@ const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
               matButton
               type="button"
               data-removes
-              [disabled]="busy()"
+              [appWaits]="busy()"
               (click)="remove.emit()"
             >
               {{ 'organization.logo.remove' | transloco }}
