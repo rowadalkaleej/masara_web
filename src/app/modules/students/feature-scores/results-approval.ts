@@ -34,6 +34,7 @@ import { YearResultDialog, YearResultDialogData } from '../ui/year-result-dialog
 
 interface Row {
   student: { id: string; fullNameAr: string; fullNameEn: string | null };
+  canOpenFile: boolean;
   year: YearResults;
 }
 
@@ -110,7 +111,11 @@ interface Row {
           @let r = asRow(row);
           @switch (column.field) {
             @case ('name') {
-              <a [routerLink]="['/students', r.student.id]">{{ r.student | studentName }}</a>
+              @if (r.canOpenFile) {
+                <a [routerLink]="['/students', r.student.id]">{{ r.student | studentName }}</a>
+              } @else {
+                {{ r.student | studentName }}
+              }
             }
             @case ('average') {
               {{ num(r.year.result?.average ?? r.year.calculated.average) }}
@@ -185,6 +190,7 @@ export class ResultsApproval {
       map((list) =>
         list.map((r): Row => ({
           student: { id: r.studentId, fullNameAr: r.fullNameAr, fullNameEn: r.fullNameEn },
+          canOpenFile: r.canOpenFile,
           year: r.year,
         })),
       ),

@@ -681,6 +681,8 @@ export interface GroupResultRow {
   fullNameAr: string;
   fullNameEn: string | null;
   status: StudentStatus;
+  /** False for a student whose file belongs to another branch now, or whom the reader does not teach. */
+  canOpenFile: boolean;
   year: YearResults;
 }
 
