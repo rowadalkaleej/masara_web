@@ -37,6 +37,16 @@ const noOptionClicks = {
     'mat-select ignores a click while its options load, and does not open later. Use choose() from support.ts.',
 };
 
+// Names of what passes: a request that is sent, or something that is read. `disabledInteractive` keeps the focus too, and an
+// entry of a menu never has it by then: the menu closes at the click.
+const PASSING_STATE =
+  '/^(is)?(asking|busy|changing|checking|deleting|downloading|erasing|leaving|loading|making|opening|reading|saving|sending|step|submitting|trying|waiting|waits|working)$/i';
+const noDisabledWhileWaiting = {
+  selector: `Element[name="button"]:not(:has(> TextAttribute[name=/^(disabledInteractive|mat-menu-item)$/])):not(:has(> BoundAttribute[name="disabledInteractive"])) > BoundAttribute[name="disabled"]:has(PropertyRead[name=${PASSING_STATE}])`,
+  message:
+    'A disabled button loses the keyboard focus. Bind what passes to [appWaits] (WaitsDirective of @shared), and leave in [disabled] only what lasts.',
+};
+
 module.exports = defineConfig([
   {
     files: ['**/*.ts'],
@@ -191,6 +201,7 @@ module.exports = defineConfig([
           message:
             "A browser's date input follows the language of the browser. Use <app-date-field> (@shared), which follows the school's date format.",
         },
+        noDisabledWhileWaiting,
       ],
     },
   },
