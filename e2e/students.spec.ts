@@ -345,6 +345,56 @@ test.describe('the student file, scores and the parent area', () => {
     await expect(page.getByText('Sent for approval.')).toBeVisible();
   });
 
+  test('a year result is approved and published from the home page, and is gone from it', async ({
+    page,
+    request,
+  }) => {
+    const api = await ApiAs.signIn(request, AHMED);
+    const enrolments = await api.get<{ id: string }[]>(`${STUDENTS}/${world.studentId}/enrolments`);
+    await api.send('put', `${STUDENTS}/enrolments/${enrolments[0].id}/year-result`, {
+      conductMark: 90,
+      result: 'Passed',
+    });
+
+    await signIn(page, AHMED);
+    const line = page.locator('app-task-row').filter({
+      has: page.locator(`a[href*="year=${world.yearId}&group=${world.groupId}"]`),
+    });
+    await expect(line).toContainText('Approve year results');
+    await expect(line).toContainText(`${world.yearName} · Results: 1`);
+    await line.getByRole('link').click();
+    await expect(page).toHaveURL(`/students/results?year=${world.yearId}&group=${world.groupId}`);
+    const group = page.locator('#results-group');
+    await expect(group).toContainText(`Students class ${world.tag} (1 to approve)`);
+    await expectNoViolations(page, 'year results of a group');
+
+    const student = page.getByRole('row').filter({ hasText: 'Salem' });
+    const open = student.getByRole('button', { name: 'Open' });
+    await open.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Conduct').fill('95');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    const isSaved = async (of: string) => {
+      await expect(dialog.locator('app-status-tag')).toHaveText(of);
+      await expect(dialog.getByRole('button', { name: 'Close' })).toBeEnabled();
+    };
+    await isSaved('Draft');
+    await dialog.getByRole('button', { name: 'Approve' }).click();
+    await isSaved('Approved');
+    await dialog.getByRole('button', { name: 'Publish to parents' }).click();
+    await isSaved('Published');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // The group stands without a number, and the focus is where the dialog was opened.
+    await expect(group).toHaveText(`Students class ${world.tag}`);
+    await expect(student.locator('app-status-tag')).toHaveText('Published');
+    await expect(open).toBeFocused();
+    await page.goto('/home');
+    await expect(page.getByRole('heading', { name: 'Needs my action' })).toBeVisible();
+    await expect(line).toHaveCount(0);
+  });
+
   // G5: the father signs in with his phone and an SMS code, sees only his child and the bell.
   test('the father signs in with an SMS code and sees his child', async ({ page }) => {
     test.skip(
