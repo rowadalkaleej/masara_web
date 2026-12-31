@@ -12,7 +12,7 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, NumberText } from '@shared';
+import { FormField, NumberText, WaitsDirective } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
 import { ErasureStudent } from '../ui/erasure-student';
@@ -38,6 +38,7 @@ import { TellChoice, tellControl } from '../ui/tell-choice';
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.extend.title' | transloco }}</h2>
@@ -90,10 +91,10 @@ import { TellChoice, tellControl } from '../ui/tell-choice';
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'students.erasure.extend.title' | transloco }}
         </button>
       </mat-dialog-actions>

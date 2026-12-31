@@ -4,6 +4,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { CalendarSettings } from '../data-access/models';
 import { SchoolCalendarCard } from './school-calendar-card';
 import { RenderOptions, alertsIn, buttonIn, refusal, render, settings } from './testing';
+import { expectFocusWaitsOn } from '@shared/testing';
 
 const DAYS = 'education.scheduling.schoolDays';
 const LENGTH = 'education.scheduling.length';
@@ -186,7 +187,8 @@ describe('SchoolCalendarCard', () => {
       setSchoolDayLength,
     });
     await saveDays();
-    expect(buttonIn(el, `${LENGTH}.save`)!.disabled).toBe(true);
+    buttonIn(el, `${LENGTH}.save`)!.focus();
+    expectFocusWaitsOn(`${LENGTH}.save`);
     await saveLength('5', '0');
     expect(setSchoolDayLength).not.toHaveBeenCalled();
   });

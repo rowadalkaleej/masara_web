@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
 import { RoomItem } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { isolate, messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-forms';
@@ -43,6 +43,7 @@ export type RoomDialogResult = RoomItem | 'activated';
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -72,7 +73,7 @@ export type RoomDialogResult = RoomItem | 'activated';
             <button
               type="button"
               class="link-button"
-              [disabled]="saving()"
+              [appWaits]="saving()"
               (click)="activate(found.id)"
             >
               {{
@@ -84,10 +85,10 @@ export type RoomDialogResult = RoomItem | 'activated';
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>

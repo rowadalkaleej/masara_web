@@ -24,6 +24,7 @@ import {
   PageHeader,
   translationChanges,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { Observable, catchError, of } from 'rxjs';
 import {
@@ -67,6 +68,7 @@ const MAX_PERIODS = 4;
     ListSelect,
     LoadFailed,
     Skeleton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -259,7 +261,8 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="save()"
-              [disabled]="busy() || !dirty()"
+              [disabled]="!dirty()"
+              [appWaits]="busy()"
             >
               <mat-icon svgIcon="save" /> {{ 'common.save' | transloco }}
             </button>
@@ -267,7 +270,8 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="act('Submit')"
-              [disabled]="busy() || dirty()"
+              [disabled]="dirty()"
+              [appWaits]="busy()"
             >
               <mat-icon svgIcon="send" /> {{ 'students.scores.submit' | transloco }}
             </button>
@@ -277,7 +281,8 @@ const MAX_PERIODS = 4;
               matButton="outlined"
               type="button"
               (click)="act('Approve')"
-              [disabled]="busy() || dirty()"
+              [disabled]="dirty()"
+              [appWaits]="busy()"
             >
               <mat-icon svgIcon="verified" /> {{ 'students.scores.approve' | transloco }}
             </button>
@@ -285,7 +290,8 @@ const MAX_PERIODS = 4;
               matButton="filled"
               type="button"
               (click)="act('Publish')"
-              [disabled]="busy() || dirty()"
+              [disabled]="dirty()"
+              [appWaits]="busy()"
             >
               <mat-icon svgIcon="campaign" /> {{ 'students.scores.publish' | transloco }}
             </button>

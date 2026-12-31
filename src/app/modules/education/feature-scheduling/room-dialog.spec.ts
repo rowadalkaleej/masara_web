@@ -11,6 +11,7 @@ import {
   speech,
   takenByInactive,
 } from './testing';
+import { expectFocusWaitsOn } from '@shared/testing';
 
 const NAME = '#room-name';
 const open = (api: RenderOptions['api'], room?: RoomItem) =>
@@ -110,11 +111,16 @@ describe('RoomDialog', () => {
     });
 
     it('stays open, and takes nothing else, while the room is being activated', async () => {
-      const { el, press, ref } = await refused({ activateRoom: () => new Subject() });
+      const activateRoom = vi.fn(() => new Subject());
+      const { el, press, ref } = await refused({ activateRoom });
+      buttonIn(el, ACTIVATE)!.focus();
       await press(ACTIVATE);
+      expectFocusWaitsOn(ACTIVATE);
       expect(ref.disableClose).toBe(true);
       const buttons = [...el.querySelectorAll('button')];
-      expect(buttons.map((b) => b.disabled)).toEqual([true, true, true]);
+      for (const button of buttons) button.click();
+      expect(buttons.map((b) => b.getAttribute('aria-disabled'))).toEqual(['true', 'true', 'true']);
+      expect(activateRoom).toHaveBeenCalledTimes(1);
       expect(ref.close).not.toHaveBeenCalled();
     });
 

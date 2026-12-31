@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, NotificationService } from '@core';
-import { FormField, PageHeader, applyApiErrors, localPhone } from '@shared';
+import { FormField, PageHeader, applyApiErrors, localPhone, WaitsDirective } from '@shared';
 import { BranchDetails } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { inlineErrorKey } from '../ui/errors';
@@ -41,6 +41,7 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -154,7 +155,7 @@ export const BRANCH_CODE_PATTERN = /^[A-Z0-9-]{2,20}$/;
           "
           >{{ 'common.cancel' | transloco }}</a
         >
-        <button matButton="filled" type="submit" [disabled]="saving() || loading()">
+        <button matButton="filled" type="submit" [appWaits]="saving() || loading()">
           {{ 'common.save' | transloco }}
         </button>
       </div>

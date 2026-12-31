@@ -16,6 +16,7 @@ import { StudentDetails } from '../data-access/models';
 import { SP } from '../data-access/permissions';
 import { providePermissions, signIn } from '../testing';
 import { FilePersonal } from './file-personal';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 
 const LIST = '/api/v1/students/lists/nationalities';
 const NAMES = '/api/v1/students/lists/names';
@@ -312,12 +313,28 @@ describe('the personal data of a student', () => {
     expect(sent.request.headers.get('If-Match')).toBe('"4"');
   });
 
+  it('is sent once, with "Cancel" waiting too, and keeps the focus on "Save" when it is refused', async () => {
+    const { http, el, button, click, type } = await open({ manages: true });
+    await click('students.file.edit');
+    await type('#birthCity', 'Jeddah');
+    button('common.save')!.focus();
+    await click('common.save');
+    expectFocusWaitsOn('common.save');
+    await click('common.cancel');
+    await click('common.save');
+    expect(el.querySelector('form')).not.toBeNull();
+    http
+      .expectOne({ method: 'PUT', url: '/api/v1/students/s1' })
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await vi.waitFor(() => expect(canBePressed(expectFocusOn('common.save'))).toBe(true));
+  });
+
   it('can be saved when only the box about friends was changed', async () => {
     const { fixture, el, button, click } = await open({ manages: true });
     await click('students.file.edit');
     el.querySelector<HTMLInputElement>('mat-checkbox input')!.click();
     await fixture.whenStable();
-    expect(button('common.save')!.disabled).toBe(false);
+    expect(canBePressed(button('common.save')!)).toBe(true);
   });
 
   it('has the same sections as text and as a form', async () => {

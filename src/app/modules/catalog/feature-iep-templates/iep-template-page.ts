@@ -16,6 +16,7 @@ import {
   Tag,
   inlineApiErrorKey,
   localName,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, catchError, of, tap } from 'rxjs';
@@ -58,6 +59,7 @@ const IN_DAYS: readonly string[] = [
     MatInput,
     MatRadioButton,
     MatRadioGroup,
+    WaitsDirective,
   ],
   template: `
     <app-entry-frame [page]="this">
@@ -200,7 +202,7 @@ const IN_DAYS: readonly string[] = [
                                   <button
                                     matButton="outlined"
                                     type="button"
-                                    [disabled]="busy()"
+                                    [appWaits]="busy()"
                                     (click)="makeDefault(r)"
                                   >
                                     {{

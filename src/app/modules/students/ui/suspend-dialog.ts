@@ -12,7 +12,7 @@ import {
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, WaitsDirective } from '@shared';
 import { SUSPENSION_REASON_MAX, StudentInBranch } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { formSender } from './form-sender';
@@ -32,6 +32,7 @@ import { formSender } from './form-sender';
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.suspension.title' | transloco }}</h2>
@@ -60,10 +61,10 @@ import { formSender } from './form-sender';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'students.suspension.action' | transloco }}
         </button>
       </mat-dialog-actions>

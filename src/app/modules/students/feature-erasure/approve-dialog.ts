@@ -13,7 +13,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, applyDefinitionErrors } from '@shared';
+import { FormField, LoadFailed, Loaded, applyDefinitionErrors, WaitsDirective } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ErasureRequestItem } from '../data-access/erasure.models';
 import { ErasureStudent } from '../ui/erasure-student';
@@ -62,6 +62,7 @@ export type ApproveResult = 'erased' | 'unknown';
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.approve.title' | transloco }}</h2>
@@ -169,11 +170,11 @@ export type ApproveResult = 'erased' | 'unknown';
             {{ 'common.close' | transloco }}
           </button>
         } @else {
-          <button matButton type="button" mat-dialog-close [disabled]="busy()">
+          <button matButton type="button" mat-dialog-close [appWaits]="busy()">
             {{ 'common.cancel' | transloco }}
           </button>
           @if (canErase()) {
-            <button matButton="filled" class="danger" type="submit" [disabled]="busy()">
+            <button matButton="filled" class="danger" type="submit" [appWaits]="busy()">
               {{ 'students.erasure.approve.submit' | transloco }}
             </button>
           }

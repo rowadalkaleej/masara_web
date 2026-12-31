@@ -23,6 +23,7 @@ import {
   LocalPhonePipe,
   applyDefinitionErrors,
   localPhone,
+  WaitsDirective,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
@@ -153,6 +154,7 @@ function linkForm() {
     MatOption,
     MatCheckbox,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -193,7 +195,7 @@ function linkForm() {
             </app-form-field>
           </div>
           <div class="row">
-            <button matButton="outlined" type="button" (click)="lookUp()" [disabled]="busy()">
+            <button matButton="outlined" type="button" (click)="lookUp()" [appWaits]="busy()">
               {{ 'students.guardians.findButton' | transloco }}
             </button>
             <button matButton type="button" (click)="startNew()">
@@ -479,11 +481,11 @@ function linkForm() {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
         @if (mode() !== 'find' || data.guardian) {
-          <button matButton="filled" type="submit" [disabled]="busy()">
+          <button matButton="filled" type="submit" [appWaits]="busy()">
             {{ 'common.save' | transloco }}
           </button>
         }

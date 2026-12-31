@@ -1,4 +1,4 @@
-import { expectFocusOn, expectFocusWaitsOn } from './testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from './testing';
 
 describe('expectFocusOn', () => {
   function show(html: string) {
@@ -75,5 +75,18 @@ describe('expectFocusWaitsOn', () => {
     expect(() => expectFocusWaitsOn('Remove')).toThrow(
       '"Remove" does not wait: it can be pressed again',
     );
+  });
+});
+
+describe('canBePressed', () => {
+  it.each([
+    ['<button>Save</button>', true],
+    ['<button aria-disabled="false">Save</button>', true],
+    ['<button disabled>Save</button>', false],
+    ['<button aria-disabled="true">Save</button>', false],
+  ])('%s: %s', (html, expected) => {
+    const page = document.createElement('div');
+    page.innerHTML = html;
+    expect(canBePressed(page.firstElementChild!)).toBe(expected);
   });
 });

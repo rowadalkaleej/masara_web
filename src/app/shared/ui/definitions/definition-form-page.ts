@@ -55,6 +55,7 @@ import { localName } from '../../pipes/local-name';
 import { PageHeader, PageAbove } from '../page-header/page-header';
 import { DefinitionPicker } from '../fields/definition-picker';
 import { listAbove } from '../../definitions/pages-above';
+import { WaitsDirective } from '../../directives/waits.directive';
 
 /**
  * Create or edit a definition of any config-driven type: code, names in both languages, parent, descriptions,
@@ -81,6 +82,7 @@ import { listAbove } from '../../definitions/pages-above';
     MatChipListbox,
     MatChipOption,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -420,7 +422,7 @@ import { listAbove } from '../../definitions/pages-above';
 
       <div class="form-actions">
         <a matButton [routerLink]="cancelLink()">{{ 'common.cancel' | transloco }}</a>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </div>

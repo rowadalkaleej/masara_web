@@ -21,7 +21,13 @@ import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
 import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ConfirmService, DefinitionApis, LocalNamePipe, focusAfterRemoval } from '@shared';
+import {
+  ConfirmService,
+  DefinitionApis,
+  LocalNamePipe,
+  focusAfterRemoval,
+  WaitsDirective,
+} from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { forkJoin } from 'rxjs';
 import { LocalTextPipe } from '../ui/local-text';
@@ -75,6 +81,7 @@ const NONE: readonly Problem[] = [];
     MatMenuContent,
     MatMenuItem,
     MatMenuTrigger,
+    WaitsDirective,
   ],
   host: { '(keydown.enter)': 'keepOpen($event)' },
   template: `
@@ -315,7 +322,7 @@ const NONE: readonly Problem[] = [];
                       matButton="outlined"
                       type="button"
                       class="put-existing"
-                      [disabled]="reading()"
+                      [appWaits]="reading()"
                       (click)="putExisting(section.key)"
                     >
                       {{ 'catalog.checklists.putExisting' | transloco }}

@@ -15,6 +15,7 @@ import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { map } from 'rxjs';
+import { WaitsDirective } from '../../directives/waits.directive';
 import { keepFocus } from './title-focus';
 import { BarAction, MenuAction, TitleMenu } from './title-menu';
 
@@ -38,7 +39,7 @@ function onPhone(): Signal<boolean> {
 @Component({
   selector: 'app-title-actions',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButton, MatIcon, TitleMenu, RouterLink, TranslocoPipe],
+  imports: [MatButton, MatIcon, TitleMenu, RouterLink, TranslocoPipe, WaitsDirective],
   template: `
     @for (a of buttons(); track a.key) {
       @if (a.run) {
@@ -48,6 +49,7 @@ function onPhone(): Signal<boolean> {
           [class]="a.key"
           [attr.data-action]="a.key"
           [disabled]="a.isDisabled"
+          [appWaits]="!!a.waits"
           (click)="a.run()"
         >
           @if (a.icon; as icon) {

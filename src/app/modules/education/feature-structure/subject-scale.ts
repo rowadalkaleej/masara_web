@@ -17,7 +17,14 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, LanguageService, NotificationService } from '@core';
-import { FormField, PageHeader, apiErrorKey, focusAfterRemoval, inlineApiErrorKey } from '@shared';
+import {
+  FormField,
+  PageHeader,
+  apiErrorKey,
+  focusAfterRemoval,
+  inlineApiErrorKey,
+  WaitsDirective,
+} from '@shared';
 import { catchError, of, switchMap } from 'rxjs';
 import { RESULT_LAYOUTS } from '../configs/education-configs';
 import { EducationApi } from '../data-access/education.api';
@@ -53,6 +60,7 @@ type ComponentForm = FormGroup<{
     MatButton,
     MatIconButton,
     MatIcon,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -258,7 +266,7 @@ type ComponentForm = FormGroup<{
               {{ 'education.scale.addComponent' | transloco }}
             </button>
             <span class="sp"></span>
-            <button matButton="filled" type="submit" [disabled]="saving()">
+            <button matButton="filled" type="submit" [appWaits]="saving()">
               {{ 'common.save' | transloco }}
             </button>
           </div>

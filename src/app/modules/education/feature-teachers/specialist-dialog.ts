@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EducationApi } from '../data-access/education.api';
 import { SpecialistItem } from '../data-access/models';
@@ -41,6 +41,7 @@ export type SpecialistDialogResult = 'saved' | 'gone';
     MatDialogActions,
     MatDialogClose,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.specialists.edit' | transloco }}</h2>
@@ -67,10 +68,10 @@ export type SpecialistDialogResult = 'saved' | 'gone';
         </app-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>

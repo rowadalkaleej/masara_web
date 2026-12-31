@@ -25,6 +25,7 @@ import {
   Tag,
   inlineApiErrorKey,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
 import { P } from '../data-access/permissions';
@@ -176,7 +177,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
 @Component({
   selector: 'app-session-form-state',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoPipe, AppDatePipe, LoadFailed, Tag, MatButton],
+  imports: [TranslocoPipe, AppDatePipe, LoadFailed, Tag, MatButton, WaitsDirective],
   template: `
     @if (form.conflict()) {
       <div class="alert alert-warning" role="alert">
@@ -221,7 +222,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
               <button
                 matButton="filled"
                 type="button"
-                [disabled]="form.busy()"
+                [appWaits]="form.busy()"
                 (click)="form.publish()"
               >
                 {{ 'catalog.sessionForms.publish.action' | transloco }}
@@ -231,7 +232,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="form.busy()"
+                [appWaits]="form.busy()"
                 (click)="form.discard()"
               >
                 {{ 'catalog.sessionForms.discard.action' | transloco }}
@@ -241,7 +242,7 @@ export class SessionFormVersions implements DefinitionEntryTabs {
               <button
                 matButton="outlined"
                 type="button"
-                [disabled]="form.busy()"
+                [appWaits]="form.busy()"
                 (click)="form.apply()"
               >
                 {{ 'catalog.sessionForms.apply.action' | transloco }}

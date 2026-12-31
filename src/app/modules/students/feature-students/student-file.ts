@@ -587,7 +587,7 @@ export class StudentFile implements HasUnsavedChanges {
       labelKey: 'students.idChange.title',
       icon: 'badge',
       // It is sent with the version of the student.
-      isDisabled: this.file.loading(),
+      waits: this.file.loading(),
       run: () => this.changeId(s),
     };
     return [

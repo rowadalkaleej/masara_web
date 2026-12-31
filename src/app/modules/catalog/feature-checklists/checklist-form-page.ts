@@ -24,6 +24,7 @@ import {
   clearApiErrors,
   refuseDefinition,
   Skeleton,
+  WaitsDirective,
 } from '@shared';
 import { ChecklistDetails, ChecklistInput } from '../data-access/checklists.api';
 import { AcademicAreas } from './academic-areas';
@@ -55,6 +56,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
     ChecklistItemsEditor,
     MatButton,
     Skeleton,
+    WaitsDirective,
   ],
   providers: [AcademicAreas],
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
@@ -124,7 +126,7 @@ import { CATALOG_ABOVE } from '../ui/pages-above';
               }
               <span class="grow"></span>
               <a matButton [routerLink]="cancelLink()">{{ 'common.cancel' | transloco }}</a>
-              <button matButton="filled" type="submit" [disabled]="saving()">
+              <button matButton="filled" type="submit" [appWaits]="saving()">
                 {{ 'common.save' | transloco }}
               </button>
             </div>

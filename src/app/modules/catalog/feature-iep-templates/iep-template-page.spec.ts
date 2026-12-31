@@ -5,6 +5,7 @@ import { NotificationService } from '@core';
 import { DefinitionDetails, DefinitionScreenConfig, definitionRoutes } from '@shared';
 import { IEP_TEMPLATES } from '../configs/catalog-configs';
 import { MAINTAINER, READER, detailsOf, openCatalog, summary } from '../testing/open-catalog';
+import { canBePressed } from '@shared/testing';
 
 const API = '/api/v1/catalog/iep-templates';
 const LIST = '/catalog/iep-templates';
@@ -326,7 +327,9 @@ describe('the IEP template page', () => {
     page.http.expectOne({ method: 'POST', url: `${API}/t1/deactivate` }).flush({});
     await page.flush({ isActive: false });
     const actions = ['definitions.actions.activate', 'definitions.actions.review'];
-    for (const action of actions) expect(page.button(action)!.disabled).toBe(false);
+    for (const action of actions) {
+      expect(canBePressed(page.button(action)!)).toBe(true);
+    }
     await page.click('definitions.actions.edit');
     for (const action of actions) expect(page.button(action)).toBeUndefined();
     await page.click('common.cancel');
@@ -379,8 +382,8 @@ describe('the IEP template page', () => {
           .map((n) => [n.severity, n.messageKey]),
       ).toEqual([['error', 'catalog.errors.age_ranges.template_not_linked']]);
       expect(rows(page).map((r) => r.isDefault)).toEqual([true, false, false]);
-      expect(rows(page)[1].button!.disabled).toBe(false);
-      expect(page.button('definitions.actions.edit')!.disabled).toBe(false);
+      expect(canBePressed(rows(page)[1].button!)).toBe(true);
+      expect(canBePressed(page.button('definitions.actions.edit')!)).toBe(true);
     });
 
     it('shows a reader the mark, and no button', async () => {
@@ -476,7 +479,7 @@ describe('deleting an IEP template', () => {
     (await remove(page)).flush({ code: 'catalog.iep_templates.in_use' }, CONFLICT);
     await page.tick();
     expect(TestBed.inject(Router).url).toBe(`${LIST}/t1`);
-    expect(page.button(DELETE)!.disabled).toBe(false);
+    expect(canBePressed(page.button(DELETE)!)).toBe(true);
   });
 
   it('is not offered to a reader, whose page does not ask what uses the template', async () => {

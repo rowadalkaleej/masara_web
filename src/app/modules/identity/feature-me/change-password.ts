@@ -7,7 +7,7 @@ import { MatInput } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError, AuthService, NotificationService } from '@core';
-import { FormField, PageHeader } from '@shared';
+import { FormField, PageHeader, WaitsDirective } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
 
@@ -27,6 +27,7 @@ import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header [title]="'identity.password.changeTitle' | transloco" />
@@ -89,7 +90,7 @@ import { PasswordRules, passwordErrorKey } from '../ui/password-rules';
         /></mat-form-field>
       </app-form-field>
       <div class="form-actions">
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'identity.password.change' | transloco }}
         </button>
       </div>

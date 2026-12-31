@@ -17,6 +17,7 @@ import {
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '@core';
+import { WaitsDirective } from '@shared';
 import { BranchDetails } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { inlineErrorKey } from './errors';
@@ -39,6 +40,7 @@ import { UserPicker } from './user-picker';
     MatDialogContent,
     MatDialogActions,
     MatDialogClose,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'organization.manager.title' | transloco }}</h2>
@@ -55,15 +57,18 @@ import { UserPicker } from './user-picker';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (branch.manager) {
-        <button matButton type="button" class="clear" [disabled]="saving()" (click)="save(null)">
+        <button matButton type="button" class="clear" [appWaits]="saving()" (click)="save(null)">
           {{ 'organization.manager.clear' | transloco }}
         </button>
       }
-      <button matButton mat-dialog-close type="button">{{ 'common.cancel' | transloco }}</button>
+      <button matButton mat-dialog-close type="button" [appWaits]="saving()">
+        {{ 'common.cancel' | transloco }}
+      </button>
       <button
         matButton="filled"
         type="button"
-        [disabled]="!userId() || saving()"
+        [disabled]="!userId()"
+        [appWaits]="saving()"
         (click)="save(userId())"
       >
         {{ 'common.save' | transloco }}

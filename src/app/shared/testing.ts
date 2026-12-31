@@ -30,3 +30,7 @@ export function expectFocusWaitsOn(name: string): void {
     throw new Error(`"${name}" does not wait: it can be pressed again`);
   }
 }
+
+/** Neither `disabled` nor waiting: `disabled` alone says nothing of a button that waits. Test helper only. */
+export const canBePressed = (button: Element): boolean =>
+  !button.matches(':disabled, [aria-disabled="true"]');

@@ -28,6 +28,7 @@ import {
   applyDefinitionErrors,
   clearApiErrors,
   inlineApiErrorKey,
+  WaitsDirective,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { CatalogApi, LocalizedText, OwnTextItem } from '../data-access/catalog.api';
@@ -73,6 +74,7 @@ const pair = (text: LocalizedText, max: number) => {
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>
@@ -139,10 +141,10 @@ const pair = (text: LocalizedText, max: number) => {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'catalog.ownText.add' | transloco }}
         </button>
       </mat-dialog-actions>

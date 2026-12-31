@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField } from '@shared';
+import { FormField, WaitsDirective } from '@shared';
 import { ID_TYPES, IdType, STUDENT_NUMBER_PREFIX, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { studentsErrorKey } from './student-ui';
@@ -40,6 +40,7 @@ import { studentsErrorKey } from './student-ui';
     MatSelect,
     MatOption,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.idChange.title' | transloco }}</h2>
@@ -99,12 +100,14 @@ import { studentsErrorKey } from './student-ui';
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close>{{ 'common.cancel' | transloco }}</button>
-        <button matButton="outlined" type="button" (click)="sendCode()" [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
+          {{ 'common.cancel' | transloco }}
+        </button>
+        <button matButton="outlined" type="button" (click)="sendCode()" [appWaits]="busy()">
           {{ (sentTo() ? 'students.idChange.resend' : 'students.idChange.send') | transloco }}
         </button>
         @if (sentTo()) {
-          <button matButton="filled" type="submit" [disabled]="busy()">
+          <button matButton="filled" type="submit" [appWaits]="busy()">
             {{ 'students.idChange.change' | transloco }}
           </button>
         }

@@ -1,5 +1,6 @@
 import { SP } from '../data-access/permissions';
 import { BASE, ended, erased, openErasure, pageOf, preview, request } from './testing';
+import { canBePressed } from '@shared/testing';
 
 const REQUESTS = `${BASE}/erasure-requests`;
 const REQUEST = `${REQUESTS}/r1`;
@@ -293,7 +294,7 @@ describe('requests for erasure', () => {
       (await page.sent(`${REQUEST}/approve`)).flush(...refused('students.erasure.on_hold'));
       await page.settle();
       expect(page.dialog().textContent).toContain('students.errors.erasure.on_hold');
-      expect(page.button('approve.submit', page.dialog())!.disabled).toBe(false);
+      expect(canBePressed(page.button('approve.submit', page.dialog())!)).toBe(true);
     });
 
     it('does not offer to try again when no answer came, because the data can be gone', async () => {

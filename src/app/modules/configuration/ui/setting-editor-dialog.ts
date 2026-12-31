@@ -24,6 +24,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '@core';
+import { WaitsDirective } from '@shared';
 import { map, startWith } from 'rxjs';
 import { SettingRow, SettingValue, SettingsTarget } from '../data-access/models';
 import { ConfigurationApi } from '../data-access/configuration.api';
@@ -72,6 +73,7 @@ export function timeZones(): string[] {
     MatSlideToggle,
     MatAutocomplete,
     MatAutocompleteTrigger,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ label }}</h2>
@@ -191,11 +193,14 @@ export function timeZones(): string[] {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton mat-dialog-close type="button">{{ 'common.cancel' | transloco }}</button>
+      <button matButton mat-dialog-close type="button" [appWaits]="saving()">
+        {{ 'common.cancel' | transloco }}
+      </button>
       <button
         matButton="filled"
         type="button"
-        [disabled]="control.invalid || saving()"
+        [disabled]="control.invalid"
+        [appWaits]="saving()"
         (click)="save()"
       >
         {{ 'common.save' | transloco }}

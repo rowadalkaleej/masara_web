@@ -25,6 +25,7 @@ import {
   namesOfList,
   Skeleton,
   LoadFailed,
+  WaitsDirective,
 } from '@shared';
 import { IdentityApi } from '../data-access/identity.api';
 import { PermissionModule, RoleDetails } from '../data-access/models';
@@ -58,6 +59,7 @@ import { PermissionMatrix } from '../ui/permission-matrix';
     MatTab,
     Skeleton,
     LoadFailed,
+    WaitsDirective,
   ],
   template: `
     @if (role(); as r) {
@@ -115,13 +117,20 @@ import { PermissionMatrix } from '../ui/permission-matrix';
                     {{ 'identity.roles.unsaved' | transloco }}
                   }
                 </span>
-                <button matButton type="button" [disabled]="!dirty() || saving()" (click)="reset()">
+                <button
+                  matButton
+                  type="button"
+                  [disabled]="!dirty()"
+                  [appWaits]="saving()"
+                  (click)="reset()"
+                >
                   {{ 'identity.roles.discard' | transloco }}
                 </button>
                 <button
                   matButton="filled"
                   type="button"
-                  [disabled]="!dirty() || saving()"
+                  [disabled]="!dirty()"
+                  [appWaits]="saving()"
                   (click)="save(r)"
                 >
                   {{ 'common.save' | transloco }}

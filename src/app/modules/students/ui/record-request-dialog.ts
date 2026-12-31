@@ -15,7 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { EffectiveSettingsService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, ListSelect, Loaded, todayIn } from '@shared';
+import { FormField, ListSelect, Loaded, todayIn, WaitsDirective } from '@shared';
 import { ErasureApi } from '../data-access/erasure.api';
 import { ERASURE_ASKERS, ErasureAsker } from '../data-access/erasure.models';
 import { GuardianItem, StudentDetails } from '../data-access/models';
@@ -46,6 +46,7 @@ import { formSender } from './form-sender';
     MatRadioGroup,
     MatRadioButton,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'students.erasure.request.record' | transloco }}</h2>
@@ -168,10 +169,10 @@ import { formSender } from './form-sender';
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="busy()">
+        <button matButton type="button" mat-dialog-close [appWaits]="busy()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="busy()">
+        <button matButton="filled" type="submit" [appWaits]="busy()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>

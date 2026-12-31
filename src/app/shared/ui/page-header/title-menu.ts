@@ -35,6 +35,8 @@ export interface LeadingAction extends Named {
 export interface RunningAction extends Named {
   run: () => void;
   isDisabled?: boolean;
+  /** Something is sent or read for it. Its button keeps the focus and does nothing. In a menu it is disabled. */
+  waits?: boolean;
   link?: never;
   submenu?: never;
 }
@@ -80,7 +82,7 @@ export type MenuAction = BarAction | SubmenuAction;
             mat-menu-item
             type="button"
             [attr.data-action]="a.key"
-            [disabled]="a.isDisabled"
+            [disabled]="a.isDisabled || a.waits"
             (click)="choose(a)"
           >
             @if (a.icon; as icon) {
@@ -105,7 +107,7 @@ export type MenuAction = BarAction | SubmenuAction;
               <button
                 mat-menu-item
                 type="button"
-                [disabled]="item.isDisabled"
+                [disabled]="item.isDisabled || item.waits"
                 (click)="choose(item)"
               >
                 {{ item.labelKey | transloco }}

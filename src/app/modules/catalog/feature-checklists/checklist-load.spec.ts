@@ -14,6 +14,7 @@ import {
 // The routes load these pages on their first use: loaded with this file, that is not in the time of a test.
 import './checklist-load-page';
 import '@shared/definitions-ui';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
 
 const API = '/api/v1/catalog';
 const CHECKLISTS = `${API}/checklists`;
@@ -176,6 +177,23 @@ describe('loading a new checklist from a file', () => {
     expect(page.status()).toContain('status.ready');
   });
 
+  it('is loaded once, and "Load" keeps the focus when it is refused', async () => {
+    const page = await openNew();
+    await page.fill();
+    await page.choose(xlsx());
+    page.previewing().flush(previewOf([row(2)]));
+    await page.answer();
+    page.button('confirm').focus();
+    await page.click('confirm');
+    expectFocusWaitsOn('load.confirm');
+    expect(canBePressed(page.button('check'))).toBe(false);
+    expect(canBePressed(page.button('choose'))).toBe(false);
+    await page.click('confirm');
+    page.loading().flush(null, refusal(503));
+    await page.answer();
+    expect(canBePressed(expectFocusOn('load.confirm'))).toBe(true);
+  });
+
   it('loads what was checked once it is confirmed, and opens the items', async () => {
     const page = await openNew();
     await page.fill();
@@ -238,7 +256,7 @@ describe('loading a new checklist from a file', () => {
     expect(page.value('nameEn')).toBe('Speech checklist');
     again.flush(previewOf([row(2), row(3)]));
     await page.answer();
-    expect(page.button('confirm').disabled).toBe(false);
+    expect(canBePressed(page.button('confirm'))).toBe(true);
   });
 
   it('tells the notices apart from the errors, and lets them be', async () => {
@@ -253,7 +271,7 @@ describe('loading a new checklist from a file', () => {
     expect(page.el.querySelector('.errors')).toBeNull();
     expect(page.el.querySelectorAll('.notices li')).toHaveLength(1);
     expect(page.text('.notices li')).toContain('2–4');
-    expect(page.button('confirm').disabled).toBe(false);
+    expect(canBePressed(page.button('confirm'))).toBe(true);
   });
 
   it('shows what is wrong with a file that has no rows to show', async () => {

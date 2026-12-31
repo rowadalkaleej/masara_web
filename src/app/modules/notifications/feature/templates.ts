@@ -22,6 +22,7 @@ import {
   Skeleton,
   UNSAVED,
   inlineApiErrorKey,
+  WaitsDirective,
 } from '@shared';
 import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifications.api';
 
@@ -46,6 +47,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
     MatSelect,
     MatOption,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <app-page-header
@@ -85,7 +87,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
                 type="button"
                 class="key"
                 [attr.aria-current]="t.id === selected()?.id"
-                [disabled]="busy()"
+                [appWaits]="busy()"
                 (click)="pick(t)"
               >
                 {{ 'notifications.keys.' + keyName(t.key) | transloco }}
@@ -157,7 +159,7 @@ import { Channel, NotificationsApi, TemplateItem } from '../data-access/notifica
           </app-form-field>
           <p class="muted">{{ 'notifications.templates.placeholders' | transloco }}</p>
           <div class="form-actions">
-            <button matButton="filled" type="submit" [disabled]="busy() || form.pristine">
+            <button matButton="filled" type="submit" [disabled]="form.pristine" [appWaits]="busy()">
               {{ 'common.save' | transloco }}
             </button>
           </div>

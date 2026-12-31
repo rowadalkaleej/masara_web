@@ -23,7 +23,14 @@ import { MatInput } from '@angular/material/input';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { DateField, FormField, Loaded, applyDefinitionErrors, localName } from '@shared';
+import {
+  DateField,
+  FormField,
+  Loaded,
+  applyDefinitionErrors,
+  localName,
+  WaitsDirective,
+} from '@shared';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 import { AbsencePerson, TimeOffInput } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
@@ -79,6 +86,7 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
     MatFormField,
     MatInput,
     MatButton,
+    WaitsDirective,
   ],
   template: `
     <h2 mat-dialog-title>{{ 'education.scheduling.addTimeOff' | transloco }}</h2>
@@ -198,10 +206,10 @@ function notBeforeStart(control: AbstractControl<string>): ValidationErrors | nu
         </div>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button matButton type="button" mat-dialog-close [disabled]="saving()">
+        <button matButton type="button" mat-dialog-close [appWaits]="saving()">
           {{ 'common.cancel' | transloco }}
         </button>
-        <button matButton="filled" type="submit" [disabled]="saving()">
+        <button matButton="filled" type="submit" [appWaits]="saving()">
           {{ 'common.save' | transloco }}
         </button>
       </mat-dialog-actions>

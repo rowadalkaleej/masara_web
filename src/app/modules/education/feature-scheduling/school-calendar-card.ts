@@ -12,7 +12,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, Loaded, apiErrorKey } from '@shared';
+import { FormField, Loaded, apiErrorKey, WaitsDirective } from '@shared';
 import { Observable } from 'rxjs';
 import { CalendarSettings, WEEK_DAYS, WeekDay } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
@@ -50,6 +50,7 @@ function wholeNumber(control: AbstractControl<string>): ValidationErrors | null 
     MatCheckbox,
     MatFormField,
     MatInput,
+    WaitsDirective,
   ],
   template: `
     <app-settings-card
@@ -85,7 +86,7 @@ function wholeNumber(control: AbstractControl<string>): ValidationErrors | null 
             <div class="error" role="alert">{{ e | transloco }}</div>
           }
           <div class="form-actions">
-            <button matButton="filled" type="submit" [disabled]="saving()">
+            <button matButton="filled" type="submit" [appWaits]="saving()">
               {{ 'education.scheduling.schoolDays.save' | transloco }}
             </button>
           </div>
@@ -132,7 +133,7 @@ function wholeNumber(control: AbstractControl<string>): ValidationErrors | null 
             </app-form-field>
           </div>
           <div class="form-actions">
-            <button matButton="filled" type="submit" [disabled]="saving()">
+            <button matButton="filled" type="submit" [appWaits]="saving()">
               {{ 'education.scheduling.length.save' | transloco }}
             </button>
           </div>
