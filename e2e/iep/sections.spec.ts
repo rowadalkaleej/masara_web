@@ -92,7 +92,25 @@ test('a Supervisor adds a behaviour plan linked to a Quantity objective, a trans
   await behaviours.locator('#what-to-do-new').fill('Offer the break card');
   await choose(behaviours.locator('#behaviour-objective-new'), objective.nameEn);
   await expectNoViolations(page, 'form of a target behaviour');
-  await behaviours.getByRole('button', { name: 'Save' }).click();
+
+  // The API does not answer at first. The focus stays on the button, so that the next press sends again.
+  const save = behaviours.getByRole('button', { name: 'Save' });
+  const saving = '**/behaviour-plan';
+  let refuse!: () => void;
+  const isRefused = new Promise<void>((resolve) => (refuse = resolve));
+  await page.route(saving, async (route) => {
+    await isRefused;
+    await route.fulfill({ status: 503 });
+  });
+  await save.focus();
+  await page.keyboard.press('Enter');
+  await expect(save).toHaveAttribute('aria-disabled', 'true');
+  await expect(save).toBeFocused();
+  refuse();
+  await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(save).toBeFocused();
+  await page.unroute(saving);
+  await page.keyboard.press('Enter');
   const behaviour = behaviours.locator('app-section-entry');
   await expect(behaviour).toContainText('Leaves his seat');
   await expect(behaviour).toContainText(strategy.nameEn);
