@@ -44,6 +44,7 @@
     "photo": "Change photo",
     "photoAlt": "Photo of {{name}}",
     "status": "Change status",
+    "isCurrentStatus": "This is the current status",
     "leftOn": "Left on",
     "edit": "Edit"
   },

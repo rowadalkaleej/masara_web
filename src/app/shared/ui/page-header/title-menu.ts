@@ -15,6 +15,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { Params, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { MenuFocusDirective } from '../../directives/menu-focus.directive';
+import { WaitsDirective } from '../../directives/waits.directive';
 
 interface Named {
   /** Tells it apart from the others. Its button in the title bar has it as a class. */
@@ -35,9 +36,9 @@ export interface LeadingAction extends Named {
 /** Does something here. */
 export interface RunningAction extends Named {
   run: () => void;
-  /** Translation key of the reason why there is nothing to do yet. Its button keeps the focus and says so. In a menu it is disabled. */
+  /** Translation key of the reason why there is nothing to do now. Its button or its entry in the menu keeps the focus and says so. */
   notNow?: string | false;
-  /** Something is sent or read for it. Its button keeps the focus and does nothing. In a menu it is disabled. */
+  /** Something is sent or read for it. Its button or its entry in the menu keeps the focus and does nothing. */
   waits?: boolean;
   link?: never;
   submenu?: never;
@@ -45,8 +46,7 @@ export interface RunningAction extends Named {
 
 /** Opens a menu of its own. */
 export interface SubmenuAction extends Named {
-  /** One with `isDisabled` is what holds already. */
-  submenu: readonly (RunningAction & { isDisabled?: boolean })[];
+  submenu: readonly RunningAction[];
   link?: never;
   run?: never;
 }
@@ -75,6 +75,7 @@ export type MenuAction = BarAction | SubmenuAction;
     MenuFocusDirective,
     RouterLink,
     TranslocoPipe,
+    WaitsDirective,
   ],
   template: `
     <button
@@ -94,7 +95,8 @@ export type MenuAction = BarAction | SubmenuAction;
             mat-menu-item
             type="button"
             [attr.data-action]="a.key"
-            [disabled]="!!a.notNow || a.waits"
+            [appWaits]="!!a.waits"
+            [notNow]="a.notNow ?? false"
             (click)="choose(a)"
           >
             @if (a.icon; as icon) {
@@ -119,7 +121,8 @@ export type MenuAction = BarAction | SubmenuAction;
               <button
                 mat-menu-item
                 type="button"
-                [disabled]="item.isDisabled || !!item.notNow || item.waits"
+                [appWaits]="!!item.waits"
+                [notNow]="item.notNow ?? false"
                 (click)="choose(item)"
               >
                 {{ item.labelKey | transloco }}

@@ -13,6 +13,8 @@ import {
   expect,
   expectNoViolations,
   fillDate,
+  holdRequests,
+  openMore,
   openYear,
   openedDialog,
   run,
@@ -362,6 +364,39 @@ test.describe('the student file, scores and the parent area', () => {
       await cells.first().fill('');
       await cells.first().press('ArrowRight');
       await expect(submit).not.toHaveAttribute('aria-disabled', 'true');
+    },
+  );
+
+  test(
+    'the current status stands in the menu with its reason, and is not set again',
+    { tag: EVERY_BROWSER },
+    async ({ page }) => {
+      const changes = await holdRequests(page, /\/students\/[\w-]{36}\/status$/, 'PUT');
+      await signIn(page, AHMED);
+      await page.goto(`/students/${world.studentId}`);
+      await (
+        await openMore(page)
+      )
+        .getByRole('menuitem', { name: 'Change status', exact: true })
+        .press('Enter');
+      const current = page.getByRole('menuitem', { name: 'Active', exact: true });
+      // Its first letters lead there too.
+      await page.keyboard.type('act');
+      await expect(current).toBeFocused();
+      await expect(current).toHaveAttribute('aria-disabled', 'true');
+      await expect(current).toHaveAccessibleDescription('This is the current status');
+      for (const key of ['Enter', 'Space']) {
+        await page.keyboard.press(key);
+        await expect(current).toBeFocused();
+      }
+      // A click as a person makes it: Playwright would wait until the entry can be used.
+      await current.click({ force: true });
+      await expect(current).toBeVisible();
+      await expect(page.locator('mat-tooltip-component')).toHaveText('This is the current status');
+      await page.keyboard.press('ArrowDown');
+      await expect(current).not.toBeFocused();
+      await expect(page.getByRole('menuitem').and(page.locator(':focus'))).toHaveCount(1);
+      expect(changes.sent()).toBe(0);
     },
   );
 

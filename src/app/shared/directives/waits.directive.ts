@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatMenuItem } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TranslocoService } from '@jsverse/transloco';
 import { of, switchMap } from 'rxjs';
@@ -27,6 +28,8 @@ import { of, switchMap } from 'rxjs';
  * Where the reason stands beside the button, it is the id of that text, with "#": `[notNow]="!file() && '#load-status'"`. A
  * screen reader then reads that text with the button, and it is shown only there.
  *
+ * An entry of a menu has it in the same way: the arrows and its first letter reach it, and a press leaves the menu open.
+ *
  * Beside them `[disabled]` keeps its meaning, as for somebody who may not change the row.
  */
 @Directive({ selector: 'button[appWaits]', hostDirectives: [MatTooltip] })
@@ -34,7 +37,8 @@ export class WaitsDirective implements OnChanges {
   /** Null for a button that is not Material's. */
   private readonly button =
     inject(MatButton, { self: true, optional: true }) ??
-    inject(MatIconButton, { self: true, optional: true });
+    inject(MatIconButton, { self: true, optional: true }) ??
+    inject(MatMenuItem, { self: true, optional: true });
   private readonly host = inject<ElementRef<HTMLButtonElement>>(ElementRef).nativeElement;
   private readonly renderer = inject(Renderer2);
 

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { DefinitionSummary } from '@shared';
-import { expectArrowsToFollow, expectFocusOn } from '@shared/testing';
+import { expectArrowsToFollow, expectFocusOn, whyNot } from '@shared/testing';
 import { catalogRoutes } from '../catalog.routes';
 import {
   MAINTAINER,
@@ -425,6 +425,28 @@ describe('editing the items of a checklist', () => {
       { ...sent(points), name: { ...points.name, en: 'Points to a picture' } },
       sent(waves),
     ]);
+  });
+
+  it('says in the menu of the first and of the last item why they do not move further, and does nothing', async () => {
+    const page = await edit([points, waves]);
+    const before = page.outline();
+    const why = (name: string) => {
+      const entry = [...document.querySelectorAll('[mat-menu-item]')].find((m) =>
+        m.textContent!.includes(name),
+      )!;
+      return whyNot(entry);
+    };
+    await page.menu('Points', 'definitions.order.up');
+    expect(page.outline()).toEqual(before);
+    // The menu is still open.
+    expect(why('definitions.order.up')).toBe('definitions.order.isFirst');
+    expect(why('definitions.order.down')).toBeNull();
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    await vi.waitFor(() => expect(document.querySelector('[mat-menu-item]')).toBeNull());
+    await page.menu('Waves', 'definitions.order.down');
+    expect(page.outline()).toEqual(before);
+    expect(why('definitions.order.down')).toBe('definitions.order.isLast');
+    expect(why('definitions.order.up')).toBeNull();
   });
 
   it('moves an item up and down, and from one section into the next', async () => {

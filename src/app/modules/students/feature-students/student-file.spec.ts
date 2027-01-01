@@ -30,6 +30,7 @@ import {
 } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { StudentFile } from './student-file';
+import { canBePressed, expectFocusNotNowOn } from '@shared/testing';
 
 const student = {
   id: 's1',
@@ -409,6 +410,22 @@ describe('the student file', () => {
       expect(el.querySelector<HTMLInputElement>('#birthCity')!.value).toBe('جدة');
     });
 
+    it('says in the menu which status is the current one, and does not set it again', async () => {
+      const { el, answers, settle, press } = await openRead();
+      answers[0].next(student);
+      await settle();
+      await press(el, '[actions] [aria-haspopup=menu]', 'common.more');
+      await press(document, '[mat-menu-item]', 'students.file.status');
+      const current = [...document.querySelectorAll<HTMLElement>('[mat-menu-item]')].find((b) =>
+        b.textContent.includes(`students.statuses.${student.status}`),
+      )!;
+      current.focus();
+      current.click();
+      await settle();
+      expect(answers).toHaveLength(1);
+      expectFocusNotNowOn(`students.statuses.${student.status}`, 'students.file.isCurrentStatus');
+    });
+
     it('changes the ID only once the file is read again, or could not be', async () => {
       const { el, answers, settle, press, retry } = await openRead();
       answers[0].next(student);
@@ -422,16 +439,16 @@ describe('the student file', () => {
       await press(document, '[mat-menu-item]', 'students.file.status');
       await press(document, '[mat-menu-item]', 'students.statuses.Withdrawn');
       await menu();
-      expect(changeId().disabled).toBe(true);
+      expect(canBePressed(changeId())).toBe(false);
       answers[1].error(unavailable);
       await settle();
-      expect(changeId().disabled).toBe(false);
+      expect(canBePressed(changeId())).toBe(true);
 
       await retry();
-      expect(changeId().disabled).toBe(true);
+      expect(canBePressed(changeId())).toBe(false);
       answers[2].next(student);
       await settle();
-      expect(changeId().disabled).toBe(false);
+      expect(canBePressed(changeId())).toBe(true);
     });
 
     it('does not show the student before', async () => {

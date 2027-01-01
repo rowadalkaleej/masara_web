@@ -579,7 +579,7 @@ export class StudentFile implements HasUnsavedChanges {
         submenu: this.statuses().map((status) => ({
           key: status,
           labelKey: `students.statuses.${status}`,
-          isDisabled: status === s.status,
+          notNow: status === s.status && 'students.file.isCurrentStatus',
           run: () => this.setStatus(s, status),
         })),
       },

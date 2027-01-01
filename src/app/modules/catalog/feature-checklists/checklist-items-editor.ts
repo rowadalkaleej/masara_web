@@ -349,10 +349,22 @@ const NONE: readonly Problem[] = [];
 
     <mat-menu #menu="matMenu">
       <ng-template matMenuContent let-key="key" let-first="first" let-last="last">
-        <button mat-menu-item type="button" [disabled]="first" (click)="move(key, -1)">
+        <button
+          mat-menu-item
+          type="button"
+          [appWaits]="false"
+          [notNow]="first && 'definitions.order.isFirst'"
+          (click)="move(key, -1)"
+        >
           <mat-icon svgIcon="arrow_upward" />{{ 'definitions.order.up' | transloco }}
         </button>
-        <button mat-menu-item type="button" [disabled]="last" (click)="move(key, 1)">
+        <button
+          mat-menu-item
+          type="button"
+          [appWaits]="false"
+          [notNow]="last && 'definitions.order.isLast'"
+          (click)="move(key, 1)"
+        >
           <mat-icon svgIcon="arrow_downward" />{{ 'definitions.order.down' | transloco }}
         </button>
         <button mat-menu-item type="button" (click)="draft.set(removeItem(draft(), key))">
