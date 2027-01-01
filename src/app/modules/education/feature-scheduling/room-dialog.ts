@@ -14,7 +14,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective, staysOpenWhile } from '@shared';
 import { RoomItem } from '../data-access/models';
 import { SchedulingApi } from '../data-access/scheduling.api';
 import { isolate, messageError, notBlank, schedulingErrorKey } from '../ui/scheduling-forms';
@@ -125,6 +125,7 @@ export class RoomDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     // The offer is about the name that was refused, not about another one.
     this.form.controls.name.valueChanges
       .pipe(takeUntilDestroyed())
@@ -138,7 +139,7 @@ export class RoomDialog {
     if (this.form.invalid || this.saving()) return;
     const { branchId, room } = this.data;
     const name = control.value.trim();
-    this.busy(true);
+    this.saving.set(true);
     this.error.set(null);
     (room
       ? this.api.renameRoom(branchId, room.id, name, this.version)
@@ -150,7 +151,7 @@ export class RoomDialog {
           this.showLatest(room.id);
           return;
         }
-        this.busy(false);
+        this.saving.set(false);
         if (e.code === 'iep.rooms.name_taken' || e.code === 'iep.rooms.name_taken_inactive') {
           control.setErrors(messageError(schedulingErrorKey(e)!));
           if (!room && e.code === 'iep.rooms.name_taken_inactive') {
@@ -170,12 +171,12 @@ export class RoomDialog {
 
   /** Instead of adding a Room: the one that has the name is used again. */
   protected activate(id: string): void {
-    this.busy(true);
+    this.saving.set(true);
     this.error.set(null);
     this.api.activateRoom(this.data.branchId, id).subscribe({
       next: () => this.ref.close('activated'),
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         this.error.set(schedulingErrorKey(e));
       },
     });
@@ -185,21 +186,15 @@ export class RoomDialog {
   private showLatest(id: string): void {
     this.api.room(this.data.branchId, id).subscribe({
       next: (latest) => {
-        this.busy(false);
+        this.saving.set(false);
         this.version = latest.version;
         this.form.reset({ name: latest.name });
         this.error.set('definitions.errors.concurrency_conflict');
       },
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         this.error.set(schedulingErrorKey(e));
       },
     });
-  }
-
-  /** Stays open while it is being saved, so that the list behind it learns of it. */
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

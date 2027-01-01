@@ -1,5 +1,5 @@
 import { SP } from '../data-access/permissions';
-import { openPart } from '../testing';
+import { UNAVAILABLE, openPart, tryToClose } from '../testing';
 import { FilePreviousSchools } from './file-tabs';
 
 const student = (average: number) => ({
@@ -35,6 +35,27 @@ describe('the previous schools of a student', () => {
       expect(document.querySelector(dialog)).not.toBeNull();
     },
   );
+
+  it('keeps the dialog of one open while it is saved, and lets it go when that failed', async () => {
+    const { el, http, settle } = await openPart(FilePreviousSchools, [SP.studentsManage], () => ({
+      student: student(80),
+      loading: false,
+    }));
+    el.querySelector<HTMLElement>('button[aria-label="students.previousSchools.edit"]')!.click();
+    await settle();
+    const dialog = () => document.querySelector('app-previous-school-dialog');
+    dialog()!
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    await tryToClose();
+    expect(dialog()).not.toBeNull();
+
+    http.expectOne((r) => r.method !== 'GET').flush(null, UNAVAILABLE);
+    await settle();
+    await tryToClose();
+    expect(dialog()).toBeNull();
+  });
 
   it.each([
     [0, 'the button to remove the next one', 'common.remove'],

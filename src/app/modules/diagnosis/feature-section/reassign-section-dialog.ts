@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, WaitsDirective } from '@shared';
+import { LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { SectionDetails } from '../data-access/section-models';
@@ -123,6 +123,7 @@ export class ReassignSectionDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 

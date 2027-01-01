@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, LocalNamePipe, WaitsDirective } from '@shared';
+import { LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { CatalogName } from '../data-access/models';
 import { ItemOption, SectionDetails } from '../data-access/section-models';
 import { SectionsApi } from '../data-access/sections.api';
@@ -116,6 +116,7 @@ export class AddItemsDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 

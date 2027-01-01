@@ -14,7 +14,7 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, WaitsDirective } from '@shared';
+import { FormField, WaitsDirective, staysOpenWhile } from '@shared';
 import { ID_TYPES, IdType, STUDENT_NUMBER_PREFIX, StudentDetails } from '../data-access/models';
 import { StudentsApi } from '../data-access/students.api';
 import { studentsErrorKey } from './student-ui';
@@ -132,6 +132,10 @@ export class IdChangeDialog {
     }),
     code: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
+
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
 
   protected sendCode(): void {
     this.busy.set(true);

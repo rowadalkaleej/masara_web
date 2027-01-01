@@ -9,14 +9,13 @@ import {
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed } from '@shared';
+import { HasUnsavedChanges, LoadFailed, closesByButtonOnly } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { NOTE_MAX } from '../data-access/models';
 import { textControl } from './controls';
 import { DAY_IN_DIALOG, DayField, schoolToday } from './day-field';
 import { DialogFrame } from './dialog-frame';
-import { closesByButtonOnly } from './iep-dialog';
 import { WrittenField } from './section-form';
 
 /** `refused`: it can no longer be reopened, and the store says why. */
@@ -91,7 +90,7 @@ export class ReopenDialog implements HasUnsavedChanges {
   private isDone = false;
 
   constructor() {
-    closesByButtonOnly(this.ref, this.form);
+    closesByButtonOnly(this.form);
     // It is Active again, or the page behind says why it cannot be.
     effect(() => {
       const iep = this.store.iep();

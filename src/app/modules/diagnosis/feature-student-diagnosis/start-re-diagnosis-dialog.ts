@@ -12,7 +12,7 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { RouterLink } from '@angular/router';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, localText, WaitsDirective } from '@shared';
+import { AppDatePipe, LoadFailed, localText, WaitsDirective, staysOpenWhile } from '@shared';
 import { Observable } from 'rxjs';
 import { DiagnosisApi } from '../data-access/diagnosis.api';
 import { ReDiagnosisOptions, UsedChecklist } from '../data-access/models';
@@ -174,6 +174,7 @@ export class StartReDiagnosisDialog<T> {
   protected readonly useNew = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 

@@ -19,7 +19,7 @@ import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { ErrorKey, FormField, WaitsDirective } from '@shared';
+import { ErrorKey, FormField, WaitsDirective, staysOpenWhile } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
 import { focusMover } from '../ui/focus';
@@ -139,6 +139,7 @@ export class ResponseTimeDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 
@@ -174,7 +175,7 @@ export class ResponseTimeDialog {
     const control = this.form.controls.workingDays;
     control.markAsTouched();
     if (this.form.invalid || this.busy() || this.state() !== 'loaded') return;
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     this.api.setResponseTime(toWorkingDays(control.value), this.version).subscribe({
       next: () => {
@@ -183,7 +184,7 @@ export class ResponseTimeDialog {
       },
       error: (e: ApiError) => {
         if (this.destroyRef.destroyed) return;
-        this.setBusy(false);
+        this.busy.set(false);
         if (e.status === 400) {
           applyFormErrors(this.form, e);
           // The one field is all there is to refuse, also when the API does not name it.
@@ -198,11 +199,5 @@ export class ResponseTimeDialog {
         }
       },
     });
-  }
-
-  /** Stays open while it is being saved, so that the inbox behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }

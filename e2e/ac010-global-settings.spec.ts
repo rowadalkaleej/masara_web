@@ -2,6 +2,7 @@ import {
   AHMED,
   ApiAs,
   SARA,
+  choose,
   chooseSetting,
   expect,
   newSession,
@@ -54,6 +55,46 @@ test('the organization administrator sets a global value that every branch inher
     await expect(sara.getByText('Global settings need organization-wide access')).toBeVisible();
     await sara.context().close();
   } finally {
+    await ahmedApi.setSetting(`${KEY}/global`, before);
+  }
+});
+
+test('Escape and a click outside do not close the dialog while it saves, and the page shows what was saved', async ({
+  page,
+  request,
+}) => {
+  const ahmedApi = await ApiAs.signIn(request, AHMED);
+  const before = await globalValue(ahmedApi, KEY);
+  let letGo!: () => void;
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+
+  try {
+    await ahmedApi.setSetting(`${KEY}/global`, 'sunday');
+    await signIn(page, AHMED);
+    await page.goto('/configuration/settings/global');
+    const row = await settingRow(page, 'Localization', KEY);
+    await expect(row).toContainText('Sunday');
+    await row.getByRole('button', { name: 'Edit' }).click();
+    const dialog = page.getByRole('dialog');
+    await choose(dialog.locator('#setting-value'), 'Monday', { exact: true });
+    await page.route(/\/configuration\/settings\//, async (route) => {
+      if (route.request().method() === 'PUT') await held;
+      await route.fallback();
+    });
+    const save = dialog.getByRole('button', { name: 'Save' });
+    await save.click();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(5, 5);
+    // Longer than a dialog takes to close.
+    await page.waitForTimeout(500);
+    await expect(dialog).toBeVisible();
+
+    letGo();
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toContainText('Monday');
+  } finally {
+    letGo();
     await ahmedApi.setSetting(`${KEY}/global`, before);
   }
 });

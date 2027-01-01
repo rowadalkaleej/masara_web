@@ -30,6 +30,7 @@ import {
   applyDefinitionErrors,
   localName,
   WaitsDirective,
+  staysOpenWhile,
 } from '@shared';
 import { debounceTime, distinctUntilChanged, filter, map } from 'rxjs';
 import { AbsencePerson, TimeOffInput } from '../data-access/models';
@@ -267,6 +268,7 @@ export class TimeOffDialog {
   );
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     const { who, name, person, startDate, endDate } = this.form.controls;
     name.disable();
     person.disable();
@@ -315,12 +317,12 @@ export class TimeOffDialog {
       v.who === 'daysOff'
         ? { wholeBranch: true, name: v.name.trim(), ...days }
         : { teacherId: (v.person as AbsencePerson).id, ...days };
-    this.busy(true);
+    this.saving.set(true);
     this.error.set(null);
     this.api.addTimeOff(this.data.branchId, input).subscribe({
       next: () => this.ref.close(v.who!),
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         if (e.code === 'validation.failed') {
           this.error.set(applyDefinitionErrors(this.form, e)[0] ?? null);
           if (endDate.errors?.['api']?.code === 'validation.out_of_range') {
@@ -333,11 +335,5 @@ export class TimeOffDialog {
         }
       },
     });
-  }
-
-  /** Stays open while it is being saved, so that the list behind it learns of it. */
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

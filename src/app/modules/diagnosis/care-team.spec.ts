@@ -1,4 +1,6 @@
-import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogState } from '@angular/material/dialog';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, tryToClose } from '@shared/testing';
 import {
   CareTeamCandidate,
   CareTeamPage,
@@ -488,6 +490,11 @@ describe('the care team of a student', () => {
       await render();
       expectFocusWaitsOn('diagnosis.careTeam.add.one');
       add().click();
+      tryToClose();
+      await render();
+      // One that closes is still there until its animation has ended.
+      const { openDialogs } = TestBed.inject(MatDialog);
+      expect(openDialogs.map((d) => d.getState())).toEqual([MatDialogState.OPEN]);
       http.expectOne(TEAM).flush(null, { status: 503, statusText: 'Unavailable' });
       await render();
       add().click();

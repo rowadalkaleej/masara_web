@@ -1,20 +1,10 @@
 import { ComponentType } from '@angular/cdk/portal';
 import { DestroyRef, Injector, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AbstractControl } from '@angular/forms';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { HasUnsavedChanges } from '@shared';
 
 /** The size of the dialogs that add something to the IEP. */
 export const IEP_DIALOG = { width: '56rem', maxWidth: 'calc(100vw - 32px)' } as const;
-
-/**
- * Once something was typed or chosen, only the buttons close the dialog: a click beside it or the Escape key would lose it.
- * Call it in an injection context.
- */
-export function closesByButtonOnly(ref: MatDialogRef<unknown>, typed: AbstractControl): void {
-  typed.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => (ref.disableClose = typed.dirty));
-}
 
 /**
  * The dialog of a part of the page. It gets the store of the page, counts as unsaved with the part, and goes with it. Create

@@ -18,7 +18,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { WaitsDirective } from '@shared';
+import { WaitsDirective, staysOpenWhile } from '@shared';
 import { IepStore } from '../data-access/iep.store';
 import { leadTo } from '../ui/iep-ui';
 
@@ -105,6 +105,7 @@ export class DialogFrame {
   private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
 
   constructor() {
+    staysOpenWhile(() => this.store.busy());
     effect(() => {
       if (!this.error()) return;
       // The button is at the bottom, and what there is to read at the top.

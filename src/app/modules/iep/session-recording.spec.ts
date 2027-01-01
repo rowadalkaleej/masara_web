@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { NavBadgesService } from '@core';
+import { pressEscape, tryToClose } from '@shared/testing';
 import { IepSessionRecord, SessionObjective } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import { CONFLICT, openIep } from './testing/open-iep';
@@ -633,12 +634,28 @@ describe('"Finish session"', () => {
     expect(document.activeElement).toBe(field('held-date'));
   });
 
+  it('stays open over a value that was refused, and not once that is corrected', async () => {
+    const page = await openSession(recording);
+    await page.tap(ASKS, '7');
+    await openSheet(page);
+    await fill(page, 'actual-minutes', '0');
+    pressEscape();
+    await page.pass(200);
+    expect(dialog()).not.toBeNull();
+    await fill(page, 'actual-minutes', '30');
+    pressEscape();
+    await sheetGone(page);
+  });
+
   it('stays open without a connection, and knows a signature whose answer was lost', async () => {
     const page = await openSession(recording);
     await page.tap(ASKS, '7');
     await openSheet(page);
     await inSheet(page, 'sign');
     const lost = page.http.expectOne(`${SESSION}/sign`);
+    tryToClose();
+    await page.pass(200);
+    expect(dialog()).not.toBeNull();
     await page.fail(lost);
     expect(words(dialog()!.querySelector('[role=alert]'))).toBe('iep.record.notReached');
     await inSheet(page, 'sign');

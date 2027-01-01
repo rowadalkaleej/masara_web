@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, tryToClose } from '@shared/testing';
 import { MyToday } from './data-access/today-models';
 import { API, openIep } from './testing/open-iep';
 import { refusedWith, words } from './testing/open-session';
@@ -129,6 +129,9 @@ describe('the details of a session in the Today list', () => {
     await page.click(inSheet(page, 'iep.record.start'));
     const start = page.http.expectOne(`${API}/sessions/x3/start`);
     expect(start.request.headers.get('If-Match')).toBe('"3"');
+    tryToClose();
+    await page.render();
+    expect(dialog()).not.toBeNull();
     start.flush(recording);
     await page.render();
     await dialogGone(page);

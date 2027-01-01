@@ -24,7 +24,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { ApiError } from '@core';
-import { WaitsDirective } from '@shared';
+import { WaitsDirective, staysOpenWhile } from '@shared';
 import { map, startWith } from 'rxjs';
 import { SettingRow, SettingValue, SettingsTarget } from '../data-access/models';
 import { ConfigurationApi } from '../data-access/configuration.api';
@@ -254,6 +254,10 @@ export class SettingEditorDialog {
     const text = this.typed().toLowerCase();
     return this.zones.filter((z) => z.toLowerCase().includes(text)).slice(0, 50);
   });
+
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
 
   protected sourceLabel(): string {
     return this.transloco.translate(`configuration.source.${this.row.inheritedFrom}`);

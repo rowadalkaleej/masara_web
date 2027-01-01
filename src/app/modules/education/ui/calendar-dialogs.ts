@@ -20,6 +20,7 @@ import {
   applyDefinitionErrors,
   inlineApiErrorKey,
   WaitsDirective,
+  staysOpenWhile,
 } from '@shared';
 import { Observable } from 'rxjs';
 import {
@@ -169,6 +170,10 @@ export class YearDialog {
     descriptionAr: new FormControl(this.data.year?.descriptionAr ?? '', { nonNullable: true }),
     descriptionEn: new FormControl(this.data.year?.descriptionEn ?? '', { nonNullable: true }),
   });
+
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();
@@ -368,6 +373,10 @@ export class TermDialog {
     }),
     status: new FormControl<TermStatus>(this.data.term?.status ?? 'Planned', { nonNullable: true }),
   });
+
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();

@@ -9,7 +9,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, WaitsDirective } from '@shared';
+import { LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { PlaceProblem } from '../data-access/class-schedule-models';
 import { leftOf } from '../data-access/class-schedule-view';
 import {
@@ -167,9 +167,13 @@ export class ApproveScheduleDialog {
     );
   });
 
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
+
   protected approve(): void {
     if (this.saving()) return;
-    this.busy(true);
+    this.saving.set(true);
     this.error.set(null);
     this.store.approve().subscribe({
       next: () => {
@@ -177,7 +181,7 @@ export class ApproveScheduleDialog {
         this.ref.close();
       },
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         if (e.code === HAS_PROBLEMS) {
           this.refused.set((e.args?.['problems'] as PlaceProblem[] | undefined) ?? []);
           this.store.refresh();
@@ -194,10 +198,5 @@ export class ApproveScheduleDialog {
         }
       },
     });
-  }
-
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

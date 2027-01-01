@@ -9,7 +9,15 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatDialogRef } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, LoadFailed, Loaded, LocalNamePipe, Tag, WaitsDirective } from '@shared';
+import {
+  HasUnsavedChanges,
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  Tag,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { ObjectiveToCarry } from '../data-access/next-models';
@@ -179,9 +187,7 @@ export class CarryObjectivesDialog implements HasUnsavedChanges {
 
   constructor() {
     // Once something was ticked, only its buttons close it: a click beside it or the Escape key would lose it.
-    effect(() => {
-      this.ref.disableClose = this.hasUnsavedChanges();
-    });
+    staysOpenWhile(() => this.hasUnsavedChanges());
     // The page behind says why.
     effect(() => {
       if (!this.store.iep()?.carriedOver?.offersObjectives) this.ref.close();

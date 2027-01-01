@@ -17,7 +17,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
+import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import {
   ScheduleService,
   ScheduleStudent,
@@ -228,6 +228,7 @@ export class RemainingDaysDialog {
   protected readonly hasFreeDay = computed(() => this.days().some((d) => !d.isDisabled));
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     this.list.reload();
   }
 
@@ -246,18 +247,18 @@ export class RemainingDaysDialog {
 
   protected place({ sessionServiceId }: ScheduleToPlace, day: string): void {
     if (this.isBusy()) return;
-    this.busy(true);
+    this.saving.set(true);
     this.refusal.set(null);
     this.steps.start();
     this.store.place(sessionServiceId, day).subscribe({
       next: () => {
-        this.busy(false);
+        this.saving.set(false);
         this.placed.update((n) => n + 1);
         // Each place changes what is suggested for the others.
         this.list.reload();
       },
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         const key = scheduleErrorKey(e);
         if (e.code === WEEK_OVER) {
           this.store.refresh(key);
@@ -310,10 +311,5 @@ export class RemainingDaysDialog {
       this.steps.announce(shown.student, shown.service.service, shown.at, shown.total);
     }
     this.steps.focus();
-  }
-
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

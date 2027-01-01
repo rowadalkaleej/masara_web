@@ -15,7 +15,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { OfferedSessionForm } from '../data-access/accommodation-models';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
@@ -84,7 +84,9 @@ import { OFFERED_STYLES } from './ticklist';
       </app-offer-finder>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close>{{ 'common.close' | transloco }}</button>
+      <button matButton type="button" mat-dialog-close [appWaits]="store.busy()">
+        {{ 'common.close' | transloco }}
+      </button>
     </mat-dialog-actions>
   `,
   styles: [
@@ -127,6 +129,7 @@ export class AddSessionFormsDialog implements HasUnsavedChanges {
   );
 
   constructor() {
+    staysOpenWhile(() => this.store.busy());
     // The page behind says why.
     effect(() => {
       if (!this.store.iep()?.canEdit) this.ref.close();

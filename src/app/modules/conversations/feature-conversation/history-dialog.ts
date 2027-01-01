@@ -15,7 +15,7 @@ import { MatInput } from '@angular/material/input';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective } from '@shared';
+import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective, staysOpenWhile } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationStudent, REASON_MAX_LENGTH } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
@@ -171,12 +171,16 @@ export class HistoryDialog {
   protected readonly title = isolated(this.data.title);
   protected readonly student = computed(() => isolated(this.nameOf(this.data.student)));
 
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
+
   protected save(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
     const { studentId, reason } = this.form.getRawValue();
     const { action, conversationId } = this.data;
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     const request =
       action === 'move'
@@ -185,7 +189,7 @@ export class HistoryDialog {
     request.subscribe({
       next: () => this.ref.close('done'),
       error: (e: ApiError) => {
-        this.setBusy(false);
+        this.busy.set(false);
         if (isOutdated(e)) {
           this.ref.close({ error: e });
           return;
@@ -197,12 +201,6 @@ export class HistoryDialog {
         }
       },
     });
-  }
-
-  /** Stays open while it is being saved, so that the page behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }
 

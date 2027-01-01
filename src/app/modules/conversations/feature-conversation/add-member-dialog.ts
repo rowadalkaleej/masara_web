@@ -13,7 +13,7 @@ import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { ApiError, LanguageService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { personName } from '@modules/students';
-import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective } from '@shared';
+import { ErrorKey, FormField, ListSelect, Loaded, WaitsDirective, staysOpenWhile } from '@shared';
 import { ConversationsApi } from '../data-access/conversations.api';
 import { ConversationMember, ConversationPerson, MemberPermission } from '../data-access/models';
 import { applyFormErrors, silentErrorKey } from '../ui/error-key';
@@ -126,16 +126,20 @@ export class AddMemberDialog {
   protected readonly nameOf = (person: ConversationPerson) =>
     personName(this.language.code(), person.fullName, person.fullNameEn);
 
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
+
   protected save(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
     const { userId, permission } = this.form.getRawValue();
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     this.api.addMember(this.conversationId, userId, permission).subscribe({
       next: (member) => this.ref.close(member),
       error: (e: ApiError) => {
-        this.setBusy(false);
+        this.busy.set(false);
         if (e.status === 404) {
           this.ref.close('outdated');
           return;
@@ -148,11 +152,5 @@ export class AddMemberDialog {
         }
       },
     });
-  }
-
-  /** Stays open while it is being saved, so that the page behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }

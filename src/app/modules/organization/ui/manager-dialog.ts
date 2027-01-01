@@ -17,7 +17,7 @@ import {
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { ApiError } from '@core';
-import { WaitsDirective } from '@shared';
+import { WaitsDirective, staysOpenWhile } from '@shared';
 import { BranchDetails } from '../data-access/models';
 import { OrganizationApi } from '../data-access/organization.api';
 import { inlineErrorKey } from './errors';
@@ -93,6 +93,10 @@ export class ManagerDialog implements AfterViewInit {
   protected readonly userId = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
 
   ngAfterViewInit(): void {
     const m = this.branch.manager;

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { expectFocusWaitsOn } from '@shared/testing';
+import { expectFocusWaitsOn, pressEscape, tryToClose } from '@shared/testing';
 import { IepSessionRecord, SessionChange } from './data-access/session-models';
 import { mona, sara } from './testing/iep-data';
 import { CONFLICT } from './testing/open-iep';
@@ -148,6 +148,9 @@ describe('a change of a Complete session', () => {
     sendButton().focus();
     await page.click(sendButton());
     expectFocusWaitsOn(`${CHANGE}propose.send`);
+    tryToClose();
+    await page.pass(200);
+    expect(dialog()).not.toBeNull();
     const sent = page.http.expectOne(CHANGE_URL);
     expect(sent.request.method).toBe('POST');
     expect(sent.request.headers.get('If-Match')).toBe('"20"');
@@ -166,6 +169,18 @@ describe('a change of a Complete session', () => {
     // The old value counts.
     expect(words(page.el.querySelector('app-session-record-view'))).toContain('7 / 10');
     expect(words(document.activeElement)).toBe('iep.record.titles.Complete');
+  });
+
+  it('keeps its sheet open over a value that was refused, and not once that is corrected', async () => {
+    const page = await openChange(mine);
+    await openSheet(page);
+    await fill(page, 'actual-minutes', '0');
+    pressEscape();
+    await page.pass(200);
+    expect(dialog()).not.toBeNull();
+    await fill(page, 'actual-minutes', '30');
+    pressEscape();
+    await sheetGone(page);
   });
 
   it('counts at once for who may change the IEP, who reads nothing of a Supervisor', async () => {

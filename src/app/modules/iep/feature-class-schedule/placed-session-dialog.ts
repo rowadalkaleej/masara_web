@@ -21,7 +21,14 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
+import {
+  FormField,
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { Observable, of } from 'rxjs';
 import {
   PRIORITIES,
@@ -222,7 +229,7 @@ interface Refusal {
             </mat-form-field>
           </app-form-field>
           @if (i.isGroupService && (i.groupId || !isPast())) {
-            <app-placed-group [item]="i" [waits]="saving()" (saving)="busy($event)" />
+            <app-placed-group [item]="i" [waits]="saving()" (saving)="saving.set($event)" />
           }
         } @else {
           <dl>
@@ -396,6 +403,7 @@ export class PlacedSessionDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     // Another version can have another day, and then the others are free for it.
     const version = computed(() => this.item()?.version);
     effect(() => {
@@ -446,12 +454,12 @@ export class PlacedSessionDialog {
     result: (saved: ScheduleItem | null) => PlacedSessionResult,
   ): void {
     if (this.saving()) return;
-    this.busy(true);
+    this.saving.set(true);
     this.refusal.set(null);
     step().subscribe({
       next: ({ item }) => this.ref.close(result(item)),
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         // Another Room is one for the whole group, and any of it can be the reason.
         const key =
           e.code === 'iep.sessions.not_planned' && this.item()?.groupId
@@ -472,10 +480,5 @@ export class PlacedSessionDialog {
     return item && this.canChange()
       ? this.api.days(this.branchId, item.day, { sessionId: item.sessionId })
       : of([]);
-  }
-
-  protected busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

@@ -10,7 +10,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { WaitsDirective } from '@shared';
+import { WaitsDirective, staysOpenWhile } from '@shared';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { CareTeamCandidate, CareTeamPage, PersonRef } from '../data-access/models';
 import { diagnosisErrorKey } from '../ui/diagnosis-ui';
@@ -80,6 +80,10 @@ export class AddCareTeamMemberDialog {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly find = (search: string) => this.api.candidates(this.data.studentId, search);
+
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
 
   protected add({ user }: CareTeamCandidate): void {
     if (this.busy()) return;

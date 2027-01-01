@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
+import { LoadFailed, Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { ScheduleService } from '../data-access/class-schedule-models';
 import { coloursOf } from '../data-access/class-schedule-view';
 import { ClassScheduleApi } from '../data-access/class-schedule.api';
@@ -199,14 +199,18 @@ export class PlaceDialog {
   protected readonly due = computed(() => this.offered().filter((o) => o.service.left > 0));
   protected readonly extra = computed(() => this.offered().filter((o) => o.service.left === 0));
 
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
+
   protected place(service: ScheduleService): void {
     if (this.saving()) return;
-    this.busy(true);
+    this.saving.set(true);
     this.error.set(null);
     this.store.place(service.id, this.data.day).subscribe({
       next: (edit) => this.ref.close(edit.item?.sessionId),
       error: (e: ApiError) => {
-        this.busy(false);
+        this.saving.set(false);
         const key = scheduleErrorKey(e);
         this.error.set({ key, args: e.args });
         // What was offered is out of date.
@@ -214,10 +218,5 @@ export class PlaceDialog {
         this.store.refresh(key === CHANGED_MEANWHILE ? key : null);
       },
     });
-  }
-
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

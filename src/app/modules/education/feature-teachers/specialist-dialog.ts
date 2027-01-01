@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, applyDefinitionErrors, WaitsDirective } from '@shared';
+import { FormField, applyDefinitionErrors, WaitsDirective, staysOpenWhile } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { EducationApi } from '../data-access/education.api';
 import { SpecialistItem } from '../data-access/models';
@@ -93,9 +93,13 @@ export class SpecialistDialog {
     ),
   });
 
+  constructor() {
+    staysOpenWhile(() => this.saving());
+  }
+
   protected submit(): void {
     if (this.saving()) return;
-    this.busy(true);
+    this.saving.set(true);
     this.error.set(null);
     const { branchId, specialist } = this.data;
     this.api
@@ -111,7 +115,7 @@ export class SpecialistDialog {
             this.ref.close('gone');
             return;
           }
-          this.busy(false);
+          this.saving.set(false);
           this.error.set(
             e.code === 'validation.failed'
               ? (applyDefinitionErrors(this.form, e)[0] ?? null)
@@ -119,11 +123,5 @@ export class SpecialistDialog {
           );
         },
       });
-  }
-
-  /** Stays open while it is being saved, so that the list behind it learns of it. */
-  private busy(saving: boolean): void {
-    this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

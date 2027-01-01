@@ -1,5 +1,5 @@
 import { HttpRequest } from '@angular/common/http';
-import { canBePressed, expectFocusOn, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusOn, expectFocusWaitsOn, tryToClose } from '@shared/testing';
 import { Iep, IepObjective, IepPoint, OfferedObjective } from './data-access/models';
 import {
   entry,
@@ -172,6 +172,9 @@ describe('the offer of the catalog', () => {
     const post = page.http.expectOne(`${IEP}/objectives`);
     expect(post.request.body).toEqual({ objectiveId: 'c2', pointIds: ['p2'] });
     expect(post.request.headers.get('If-Match')).toBe('"6"');
+    tryToClose();
+    await page.render();
+    expect(dialog()).not.toBeNull();
     post.flush(withParts([{ ...objective, points: [asks] }], [waves], { version: 7 }));
     await page.render();
     await dialogGone(page);

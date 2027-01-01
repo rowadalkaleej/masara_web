@@ -4,7 +4,7 @@ import { MatDialog, MatDialogState } from '@angular/material/dialog';
 import { objectiveFragment } from '@core';
 import { ConfirmService } from '@shared';
 import { BehaviorSubject, EMPTY } from 'rxjs';
-import { canBePressed, expectFocusWaitsOn } from '@shared/testing';
+import { canBePressed, expectFocusWaitsOn, pressEscape, tryToClose } from '@shared/testing';
 import { IepEnding } from './data-access/ending-models';
 import { HistoryItem, Iep } from './data-access/models';
 import {
@@ -465,6 +465,23 @@ describe('changing the end date', () => {
     expect(again.request.body).toEqual({ endDate: '2999-01-31' });
   });
 
+  it('is left by its buttons only once something was typed, also after a refusal', async () => {
+    const page = await openPlan(activated);
+    await choose(page, 'extend');
+    await typeIn(page, 'new-end-date', '2999-01-31');
+    pressEscape();
+    await page.render();
+    expect(dialog()).not.toBeNull();
+    await page.click(send(page, 'extend'));
+    page.http.expectOne(`${IEP}/end-date`).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    pressEscape();
+    await page.render();
+    expect(dialog()).not.toBeNull();
+    await page.click(page.button('common.cancel', dialog()!));
+    await dialogGone(page);
+  });
+
   it('asks before the page is left with a date typed in', async () => {
     const page = await openPlan(activated);
     await choose(page, 'extend');
@@ -528,6 +545,19 @@ describe('completing an IEP by hand', () => {
     expect(menuButton(page)).toBeNull();
     // Nobody asks about a re-diagnosis that cannot start.
     expect(page.asked).toEqual([]);
+  });
+
+  it('keeps its dialog open while it is sent, and lets it go when that failed', async () => {
+    const page = await openPlan(activated);
+    await choose(page, 'complete');
+    await page.click(send(page, 'complete'));
+    tryToClose();
+    await page.render();
+    expect(dialog()).not.toBeNull();
+    page.http.expectOne(COMPLETE).flush(null, { status: 503, statusText: 'Unavailable' });
+    await page.render();
+    pressEscape();
+    await dialogGone(page);
   });
 
   it('is not possible while something waits: each is named and leads to its place, also before the notice period', async () => {

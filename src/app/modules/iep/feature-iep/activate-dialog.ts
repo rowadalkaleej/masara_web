@@ -16,7 +16,13 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, HasUnsavedChanges, LoadFailed, LocalNamePipe } from '@shared';
+import {
+  AppDatePipe,
+  HasUnsavedChanges,
+  LoadFailed,
+  LocalNamePipe,
+  closesByButtonOnly,
+} from '@shared';
 import { IepActivation, IepTermEnd } from '../data-access/activation-models';
 import { IepUnfinished } from '../data-access/ending-models';
 import { IepApi } from '../data-access/iep.api';
@@ -28,7 +34,6 @@ import { fillUntouched } from './controls';
 import { DAY_IN_DIALOG, DayField } from './day-field';
 import { DialogFrame } from './dialog-frame';
 import { GuardianPartsChoice, GuardianPartsField } from './guardian-parts-field';
-import { closesByButtonOnly } from './iep-dialog';
 import { ABOUT_TITLE } from './iep-titles';
 import { Place, PlaceList } from './place-list';
 import { notBefore } from './service-fields';
@@ -320,7 +325,7 @@ export class ActivateDialog implements HasUnsavedChanges {
     end.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((value) => (value === OTHER ? otherDay.enable() : otherDay.disable()));
-    closesByButtonOnly(this.ref, this.form);
+    closesByButtonOnly(this.form);
     effect(() => {
       const standing = this.standing.value();
       if (standing) untracked(() => this.show(standing));

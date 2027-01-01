@@ -31,6 +31,7 @@ import {
   applyDefinitionErrors,
   localName,
   WaitsDirective,
+  staysOpenWhile,
 } from '@shared';
 import { DefinitionPicker } from '@shared/definitions-ui';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
@@ -383,6 +384,7 @@ export class EnrolmentDialog {
   );
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     effect(() => {
       const terms = this.terms.value() ?? [];
       const t = terms.find((x) => x.status === 'Active') ?? terms[0];
@@ -543,6 +545,10 @@ export class PreviousSchoolDialog {
       Validators.max(100),
     ]),
   });
+
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
 
   protected submit(): void {
     this.form.markAllAsTouched();

@@ -16,7 +16,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { FormField, LoadFailed, LocalNamePipe, WaitsDirective } from '@shared';
+import { FormField, LoadFailed, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { EMPTY, Observable, catchError, of, switchMap } from 'rxjs';
 import { CareTeamApi } from '../data-access/care-team.api';
 import { EducationalDiagnosis } from '../data-access/models';
@@ -181,6 +181,7 @@ export class PickSectionDialog {
   );
 
   constructor() {
+    staysOpenWhile(() => this.busy());
     this.load();
   }
 

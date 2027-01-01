@@ -11,7 +11,7 @@ import {
 } from '@angular/material/dialog';
 import { ApiError } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { LocalNamePipe, WaitsDirective } from '@shared';
+import { LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { ParentItem, ParentItems } from '../data-access/parent-item-models';
 import { ParentItemsApi } from '../data-access/parent-items.api';
 import { diagnosisErrorKey, mustReload } from '../ui/diagnosis-ui';
@@ -130,6 +130,10 @@ export class ChooseParentItemsDialog {
   protected readonly chosen = signal<ReadonlySet<string>>(
     new Set(this.data.parentItems.items.filter((i) => i.isChosen).map((i) => i.itemId)),
   );
+
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
 
   protected choose(id: string, checked: boolean): void {
     this.chosen.update((chosen) => {

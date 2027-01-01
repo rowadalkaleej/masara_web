@@ -41,6 +41,7 @@ import {
   focusAfterRemoval,
   inlineApiErrorKey,
   translationChanges,
+  staysOpenWhile,
 } from '@shared';
 import { Observable, firstValueFrom, forkJoin, map } from 'rxjs';
 import { EducationApi } from '../data-access/education.api';
@@ -258,6 +259,7 @@ export class AssignmentDialog {
   private readonly translations = translationChanges();
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     if (!this.data.assignment) this.teachers.reload();
   }
 

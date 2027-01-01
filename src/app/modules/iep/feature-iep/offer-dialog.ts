@@ -16,7 +16,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Loaded, LocalNamePipe, WaitsDirective } from '@shared';
+import { Loaded, LocalNamePipe, WaitsDirective, staysOpenWhile } from '@shared';
 import { IepApi } from '../data-access/iep.api';
 import { IepStore } from '../data-access/iep.store';
 import { Iep } from '../data-access/models';
@@ -120,6 +120,7 @@ export class OfferDialog {
   });
 
   constructor() {
+    staysOpenWhile(() => this.store.busy());
     // The page behind says why.
     effect(() => {
       if (!this.mayPick(this.store.iep())) this.ref.close();

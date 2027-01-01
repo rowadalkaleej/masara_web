@@ -14,14 +14,20 @@ import {
   MatDialogActions,
   MatDialogClose,
   MatDialogContent,
-  MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { MatRadioButton, MatRadioGroup } from '@angular/material/radio';
 import { RouterLink } from '@angular/router';
 import { ApiError, BranchContextService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, LoadFailed, Loaded, LocalNamePipe, WaitsDirective } from '@shared';
+import {
+  AppDatePipe,
+  LoadFailed,
+  Loaded,
+  LocalNamePipe,
+  WaitsDirective,
+  staysOpenWhile,
+} from '@shared';
 import { Observable } from 'rxjs';
 import { ScheduleRefusal } from '../data-access/class-schedule-models';
 import { CHANGED_MEANWHILE, scheduleErrorKey } from '../data-access/class-schedule.store';
@@ -291,7 +297,6 @@ interface Refusal {
 export class RescheduleDialog implements NotHeldStep {
   private readonly api = inject(ReschedulingApi);
   private readonly branchId = inject(BranchContextService).activeBranchId()!;
-  private readonly ref = inject<MatDialogRef<RescheduleDialog>>(MatDialogRef);
   private readonly sessions = inject(IepApi);
   /** What is shown now: the name of the student, or the end. */
   private readonly now = viewChild<string, ElementRef<HTMLElement>>('now', { read: ElementRef });
@@ -348,6 +353,7 @@ export class RescheduleDialog implements NotHeldStep {
   });
 
   constructor() {
+    staysOpenWhile(() => !!this.step());
     this.list.reload();
   }
 
@@ -411,13 +417,11 @@ export class RescheduleDialog implements NotHeldStep {
     const item = this.shown()?.item;
     if (!item || this.isBusy()) return Promise.resolve(false);
     this.step.set(step);
-    this.ref.disableClose = true;
     this.refusal.set(null);
     this.steps.start();
     return new Promise((resolve) => {
       const done = (isSaved: boolean) => {
         this.step.set(null);
-        this.ref.disableClose = false;
         // After a refusal the same session is offered anew. After a decision too, when it has another reason that still stands.
         this.wanted = item.sessionId;
         this.list.reload();

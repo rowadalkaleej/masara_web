@@ -18,7 +18,7 @@ import {
 } from '@angular/material/dialog';
 import { NotificationService } from '@core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { HasUnsavedChanges, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, WaitsDirective, staysOpenWhile } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { SessionChangeStore } from '../data-access/session-change.store';
 import { textControl } from '../feature-iep/controls';
@@ -151,15 +151,10 @@ export class ChangeSheet implements HasUnsavedChanges {
   );
 
   constructor() {
+    staysOpenWhile(() => !!this.store.step());
     this.reason.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((reason) => this.store.reason.set(reason));
-    // A value that was refused is only in its field.
-    effect((onCleanup) => {
-      const form = this.fields()?.form;
-      const watch = form?.statusChanges.subscribe(() => (this.ref.disableClose = form.invalid));
-      onCleanup(() => watch?.unsubscribe());
-    });
     this.reason.setValue(this.store.reason());
     // It was sent, or the page says why that is no longer possible.
     effect(() => {

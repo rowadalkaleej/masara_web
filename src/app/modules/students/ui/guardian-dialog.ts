@@ -24,6 +24,7 @@ import {
   applyDefinitionErrors,
   localPhone,
   WaitsDirective,
+  staysOpenWhile,
 } from '@shared';
 import { Observable } from 'rxjs';
 import { StudentsApi } from '../data-access/students.api';
@@ -562,6 +563,7 @@ export class GuardianDialog {
   protected readonly link = linkForm();
 
   constructor() {
+    staysOpenWhile(() => this.saving());
     for (const part of ['first', 'family'] as const) {
       this.parent.controls.nameAr.controls[part].addValidators(Validators.required);
     }
@@ -772,10 +774,8 @@ export class GuardianDialog {
     });
   }
 
-  /** Stays open while it is being saved, so that the page behind it learns of it. */
   private setSaving(saving: boolean): void {
     this.busy.set(saving);
     this.saving.set(saving);
-    this.ref.disableClose = saving;
   }
 }

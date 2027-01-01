@@ -1,9 +1,12 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { TranslocoTestingModule } from '@jsverse/transloco';
 import { APP_CONFIG, provideHttp, provideTheme } from '@core';
+import { tryToClose } from '@shared/testing';
 import { SettingRow } from '../data-access/models';
 import { row } from '../testing';
 import {
@@ -14,7 +17,7 @@ import {
 } from './setting-editor-dialog';
 
 describe('SettingEditorDialog', () => {
-  function setUp(r: SettingRow, level: 'global' | 'branch' = 'global') {
+  function configure(r: SettingRow, level: 'global' | 'branch' = 'global') {
     const ref = { close: vi.fn() };
     TestBed.configureTestingModule({
       imports: [
@@ -29,6 +32,7 @@ describe('SettingEditorDialog', () => {
         provideHttp(),
         provideHttpClientTesting(),
         provideTheme(),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
         { provide: APP_CONFIG, useValue: { production: false, apiBaseUrl: '/api' } },
         { provide: MatDialogRef, useValue: ref },
         {
@@ -37,6 +41,11 @@ describe('SettingEditorDialog', () => {
         },
       ],
     });
+    return ref;
+  }
+
+  function setUp(...given: Parameters<typeof configure>) {
+    const ref = configure(...given);
     const fixture = TestBed.createComponent(SettingEditorDialog);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
@@ -115,6 +124,30 @@ describe('SettingEditorDialog', () => {
       .expectOne(() => true)
       .flush({ code: 'common.concurrency_conflict' }, { status: 409, statusText: 'Conflict' });
     expect(ref.close).toHaveBeenCalledWith(null);
+  });
+
+  it('stays open while it saves, and can be left when that failed', async () => {
+    configure(minLength);
+    const data: SettingEditorData = { row: minLength, target: { level: 'global' } };
+    TestBed.inject(MatDialog).open(SettingEditorDialog, { data });
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    await settle();
+    const dialog = () => document.querySelector('app-setting-editor-dialog');
+    [...dialog()!.querySelectorAll('button')]
+      .find((b) => b.textContent.includes('common.save'))!
+      .click();
+    await settle();
+    tryToClose();
+    await settle();
+    expect(dialog()).not.toBeNull();
+
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.method === 'PUT')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    tryToClose();
+    await settle();
+    expect(dialog()).toBeNull();
   });
 
   it('maps value types to editors and values to JSON', () => {

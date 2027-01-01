@@ -12,7 +12,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatFormField } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AppDatePipe, FormField, NumberText, appDateText } from '@shared';
+import { AppDatePipe, FormField, NumberText, appDateText, staysOpenWhile } from '@shared';
 import { NOTE_MAX } from '../data-access/models';
 import { RecordEditing } from '../data-access/record-editing';
 import { numberControl } from '../feature-iep/controls';
@@ -157,6 +157,8 @@ export class RecordFields {
   });
 
   constructor() {
+    // A value that was refused is only in its field, and would be lost with the sheet.
+    staysOpenWhile(() => this.form.invalid);
     const { heldDate, actualMinutes, sessionNote, internalNote } = this.form.controls;
     // A value that cannot be saved stays in its field, and holds nothing else up.
     const follow = <T>(control: FormControl<T>, take: (value: T) => void) =>

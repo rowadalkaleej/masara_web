@@ -1,4 +1,4 @@
-import { expectFocusOn } from '@shared/testing';
+import { expectFocusOn, tryToClose } from '@shared/testing';
 import { IepFile, IepSessionForm } from './data-access/accommodation-models';
 import { Iep } from './data-access/models';
 import {
@@ -169,6 +169,9 @@ describe('the session forms of an IEP', () => {
     const post = page.http.expectOne(FORMS);
     expect(post.request.headers.get('If-Match')).toBe('"6"');
     expect(post.request.body).toEqual({ sessionFormId: 'mf' });
+    tryToClose();
+    await page.render();
+    expect(dialog()).not.toBeNull();
     post.flush(withForms([speechForm, byMona], 7));
     await page.render();
     expect(dialog()!.querySelectorAll('.offered button')).toHaveLength(0);

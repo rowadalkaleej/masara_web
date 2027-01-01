@@ -19,6 +19,7 @@ import {
   appDateText,
   localText,
   WaitsDirective,
+  staysOpenWhile,
 } from '@shared';
 import { map } from 'rxjs';
 import { PublishedReport, ReportRequestsApi } from '../data-access/report-requests.api';
@@ -119,15 +120,19 @@ export class LinkReportDialog {
       to: isolated(this.dateText(lastDay)),
     });
 
+  constructor() {
+    staysOpenWhile(() => this.busy());
+  }
+
   protected send(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.busy()) return;
-    this.setBusy(true);
+    this.busy.set(true);
     this.error.set(null);
     this.api.link(this.data.conversationId, this.form.controls.reportId.value).subscribe({
       next: () => this.ref.close('linked'),
       error: (e: ApiError) => {
-        this.setBusy(false);
+        this.busy.set(false);
         if (e.status === 404 && e.code !== REPORT_NOT_FOUND) {
           this.ref.close('outdated');
           return;
@@ -140,11 +145,5 @@ export class LinkReportDialog {
         }
       },
     });
-  }
-
-  /** Stays open while it is being sent, so that the page behind it learns of it. */
-  private setBusy(busy: boolean): void {
-    this.busy.set(busy);
-    this.ref.disableClose = busy;
   }
 }

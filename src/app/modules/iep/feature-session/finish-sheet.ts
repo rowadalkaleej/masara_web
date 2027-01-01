@@ -23,7 +23,7 @@ import {
 } from '@angular/material/dialog';
 import { AuthService, LanguageService } from '@core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { HasUnsavedChanges, WaitsDirective } from '@shared';
+import { HasUnsavedChanges, WaitsDirective, staysOpenWhile } from '@shared';
 import { IepStudent } from '../data-access/models';
 import type { SessionQuestion } from '../data-access/session-file-models';
 import { SessionRecordStore } from '../data-access/session-record.store';
@@ -242,12 +242,7 @@ export class FinishSheet implements HasUnsavedChanges {
   });
 
   constructor() {
-    // A value that was refused is only in its field.
-    effect((onCleanup) => {
-      const form = this.fields()?.form;
-      const watch = form?.statusChanges.subscribe(() => (this.ref.disableClose = form.invalid));
-      onCleanup(() => watch?.unsubscribe());
-    });
+    staysOpenWhile(() => this.isBusy());
     // The page says what became of it.
     effect(() => {
       if (!this.store.session()?.canRecord || this.store.conflict()) this.ref.close('done');
